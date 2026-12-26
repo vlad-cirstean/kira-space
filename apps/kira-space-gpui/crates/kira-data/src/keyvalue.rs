@@ -52,7 +52,7 @@ fn parse(stored: &Json) -> Json {
 
 pub(crate) const TAB: NodeKind = NodeKind {
     kind: KIND,
-    icon: "key",
+    icon: "symbol-key",
     parse,
     duplicate: |state| state_of(page_size_of(state, 100), 0),
 };

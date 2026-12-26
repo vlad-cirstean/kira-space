@@ -29,30 +29,32 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
 2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
-   - Diff says "unchanged lines" and drops context line 1.
-   - SQL highlight colours change from the second line of a statement. `?`
-   - Completion menu row height, width, kind icons. `?`
-   - JSON key colour `#93c6e8`, web `#9cdcfe`. `?`
    - Diffs the web wraps (`MonacoDiff`, `wordWrap: 'on'`: preview command, cell editor, port export, config sync,
      prompt) do not wrap: `DiffView` never sets `soft_wrap`.
    - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.
-     RSS is inside the 850 MiB limit.
-   - Split diff drops the trailing empty line (`vendor/gpui-component/src/diff/document.rs`, `split_inclusive`)
-     and has no overview ruler.
-4. **Git**: none left. The split diff leftovers are in item 3.
+     RSS is inside the 850 MiB limit. The SQL overlay marks every token, so a large SQL diff now holds more marks
+     (not measured).
+4. **Git**: none left.
 5. **Ops** (`kira-ops`):
 6. **UI kit**: none left.
-7. **Pending list** (specs, `gpui-pending.json`): 2 cases left. `graph-blank-rows` "relayout that races a scroll and a
-   click"; `ui-leftovers` "notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner decision).
+7. **Pending list** (specs, `gpui-pending.json`): 2 cases stay listed, neither is writer work.
+   - `graph-blank-rows` "relayout that races a scroll and a click": not a GPUI bug. The case drives the browser's
+     layout `Worker` (`support/layoutWorkerProbe.ts`, spec-locked) and reads the DOM. GPUI lays out off thread from
+     5,000 rows, draws rows and their sizes from the current plan each frame, and names a pressed row by commit, not
+     index. `kira-git/tests/painted_row.rs` covers a click across a publish.
+   - `ui-leftovers` "notes toolbar toggles expose aria-pressed": GPUI notes have no toolbar by owner decision.
 8. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
-   - Settings File types error state; paste credentials and DataGrip dialogs.
-   - Truncated result, Mongo and Redis consoles, list, set, sorted set and stream Redis keys, SQS, file and diff
-     editor.
-   - Git search, create worktree and rebase dialogs.
-   - ADE workflows, review commits tab, board narrow, session header, launch dialog.
+   - Truncated result, Mongo and Redis consoles, set Redis key (list, sorted set and stream are pictured), file and
+     diff editor.
+   - Git search and rebase dialogs.
+   - ADE approvals, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
+   - DataGrip import report (only the preview is pictured).
    - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
-     buttons show their Mod+Enter keys. The 11 new states add unaccepted differences to item 9.
+     buttons show their Mod+Enter keys. The new states add unaccepted differences to item 9.
+   - Seen by picture, not fixed: in the create worktree state the web shows the commit detail loading beside the
+     dialog, GPUI leaves it empty (selection logic, not look); ADE workflow rows are 2 px lower; key/value rows are
+     12 px narrower than the web's.
 9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
    `specs/look/compare.ts` still fails with 10594 unaccepted differences over 157 states. Causes, and what needs a
    spec-locked change: `look-compare-triage.md`. CI runs only its `--self-check`.
@@ -90,6 +92,7 @@ only; not worth another vendor patch); File view inline blame (draws after the c
 `git-diff--git-file-blame`); deleted lines in `review/removed.rs` (red as the web's, not an error message); Automations
 rows' right-click menu (the web's rows have no button either; menu key and Shift+F10 work); Docker unavailable Retry
 (already `empty_state` and `action_button`, as the web's).
+Completion popover font and item detail: not part of the reported size and icon differences, left as the library's.
 UI kit notes: long menu scroll to highlight (`bring_into_view`), read-only `NumberInput` label, secrets heading case and
 `gh-token` font (already as the web's); splitter extra frame at first mount (vendored `gpui-base` settling frame, not
 visible); `field_legend` returning `Div` and `Badge` raw colours (no visible difference; `check-tokens.sh` refuses

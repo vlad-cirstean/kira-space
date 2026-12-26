@@ -21,7 +21,9 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, error_alert,
 };
-use kira_ui::forms::{ToggleItem, ToggleSize, field, field_legend, form_input, single_pick};
+use kira_ui::forms::{
+    ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_input, single_pick,
+};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::picker::{PickerOption, picker_popover};
@@ -276,7 +278,7 @@ impl WorktreeDialog {
             value.to_owned()
         };
         let this = cx.entity().downgrade();
-        picker_popover(testid, trigger, move |close, _, _| {
+        let popover = picker_popover(testid, trigger, move |close, _, _| {
             let picked = {
                 let (close, this) = (close.clone(), this.clone());
                 Rc::new(
@@ -305,7 +307,8 @@ impl WorktreeDialog {
                 );
             }
             body.into_any_element()
-        })
+        });
+        popover.icon("git-branch")
     }
 
     fn verdict(&self, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
@@ -422,7 +425,8 @@ impl Render for WorktreeDialog {
             })
             .ok();
         })
-        .size(ToggleSize::KiraLg);
+        .size(ToggleSize::KiraLg)
+        .variant(ToggleVariant::Outline);
         let start = column(Space::S2)
             .child(field_legend(say(cx, git::DIALOG_WORKTREE_START_FROM_LABEL)))
             .child(div().flex().child(mode));

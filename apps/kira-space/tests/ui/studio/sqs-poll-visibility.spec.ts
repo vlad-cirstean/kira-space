@@ -8,7 +8,12 @@ import { expect, studioTest as test, webEval } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectFirst } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
-import { readOnlySqsSnapshots, SQS_QUEUE_PATH, SQS_REDRIVE_LIMIT } from './support/sqsFixture';
+import {
+  openQueue,
+  readOnlySqsSnapshots,
+  SQS_QUEUE_PATH,
+  SQS_REDRIVE_LIMIT,
+} from './support/sqsFixture';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
@@ -80,13 +85,6 @@ const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
     payload: { connectionId: SQS_ID, path: SQS_QUEUE_PATH, ops },
     ...reply,
   }) as PortSnapshot;
-
-async function openQueue(page: import('@workbench/testing/ui/driver/api').UiPage) {
-  await connectFirst(page);
-  await expandRow(page, '');
-  await (await findRow(page, SQS_QUEUE_PATH)).dblclick();
-  return page.locator(`[data-testid="stream-view"][data-path="${SQS_QUEUE_PATH}"]`);
-}
 
 test('opening the tab never polls; only Poll reads', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({

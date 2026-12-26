@@ -600,8 +600,12 @@ impl TabKind for NodeKind {
 
     fn drop_resources(&self, _: &str, _: &mut App) {}
 
-    fn icon(&self, _tab: &TabRecord, _cx: &App) -> TabIcon {
-        TabIcon::Named(self.icon.into())
+    fn icon(&self, tab: &TabRecord, _cx: &App) -> TabIcon {
+        // An S3 object opens in the key/value view; its tab keeps the file glyph.
+        TabIcon::Named(match kira_studio::path::tail(&tab.path) {
+            Some(("object", _)) => "file".into(),
+            _ => self.icon.into(),
+        })
     }
 
     fn module(&self) -> Option<&'static str> {

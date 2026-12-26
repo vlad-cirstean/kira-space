@@ -20,7 +20,7 @@ pub use parser::{DiffParseError, DiffParseOptions};
 pub use presentation::DiffInlineUnit;
 pub use state::{DiffEvent, DiffState};
 
-use std::{collections::HashMap, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 
 use gpui::{
     AnyElement, App, Axis, ClickEvent, ClipboardItem, Context, Div, ElementId, Entity,
@@ -44,7 +44,7 @@ use actions::*;
 use conflict::ConflictPart;
 use decoration::{Decorations, GutterMarkers, SpanHighlights};
 use presentation::FilePresentation;
-use selection::{CodeText, SelectionLayer};
+use selection::{CodeText, SelectionGeometry, SelectionLayer};
 use state::{DisplayRow, FoldExpansion, LayoutKey, SelectedLines};
 
 // Private: bindings serve the focused code body only.
@@ -167,6 +167,16 @@ pub struct DiffLook {
     pub added_text: Hsla,
     /// The slash hatch over a line one side of a split diff lacks.
     pub filler: Hsla,
+    /// A map of the changes along the right edge.
+    pub overview: Option<DiffOverview>,
+}
+
+/// The change map of [`DiffLook::overview`]: two lanes, removed lines left and added right.
+#[derive(Clone, Copy, Debug)]
+pub struct DiffOverview {
+    pub lane: Pixels,
+    pub removed: Hsla,
+    pub added: Hsla,
 }
 
 /// What one [`Diff::on_box_layout`] report measures.
@@ -788,6 +798,88 @@ impl RenderOnce for Diff {
     }
 }
 
+/// Paints a bar for each run of changed rows. Content that fits the view takes the painted lines'
+/// places; taller content is shrunk to it by each row's usual height.
+fn render_overview(
+    rows: Rc<Vec<DisplayRow>>,
+    geometry: Rc<RefCell<SelectionGeometry>>,
+    row_height: Pixels,
+    look: DiffOverview,
+) -> impl IntoElement {
+    gpui::canvas(
+        |_, _, _| {},
+        move |bounds, _, window, _| {
+            // A fold is `h_6`; hidden headers and empty hunk separators take no room.
+            let fold = window.rem_size() * 1.5;
+            let mut total = px(0.);
+            let tops: Vec<Pixels> = rows
+                .iter()
+                .map(|row| {
+                    let top = total;
+                    total += match row {
+                        DisplayRow::Code { .. } | DisplayRow::Conflict { .. } => row_height,
+                        DisplayRow::Fold { .. } => fold,
+                        DisplayRow::File(_) | DisplayRow::Notice(_) | DisplayRow::Hunk { .. } => {
+                            px(0.)
+                        }
+                    };
+                    top
+                })
+                .collect();
+            let fits = total <= bounds.size.height;
+            let scale = if fits { 1. } else { bounds.size.height / total };
+            let geometry = geometry.borrow();
+            for (lane, color) in [look.removed, look.added].into_iter().enumerate() {
+                let side = [DiffSide::Original, DiffSide::Modified][lane];
+                // Rows above a line and comment cards under it share its list item, so the
+                // line's own text places it.
+                let top_of = |ix: usize| {
+                    let line = match &rows[ix] {
+                        DisplayRow::Code {
+                            file,
+                            original,
+                            modified,
+                            ..
+                        } => [original, modified][lane].map(|line| (*file, line)),
+                        _ => None,
+                    };
+                    let painted = line
+                        .filter(|_| fits)
+                        .and_then(|(file, line)| geometry.line_top(file, side, line));
+                    painted.map_or(tops[ix] * scale, |top| top - bounds.origin.y)
+                };
+                let changed = |row: &DisplayRow| match row {
+                    DisplayRow::Code {
+                        original,
+                        modified,
+                        changed: true,
+                        ..
+                    } => [original, modified][lane].is_some(),
+                    _ => false,
+                };
+                let x = bounds.origin.x + look.lane * lane as f32;
+                let mut start = None;
+                for ix in 0..=rows.len() {
+                    if rows.get(ix).is_some_and(changed) {
+                        start.get_or_insert(ix);
+                    } else if let Some(from) = start.take() {
+                        let top = top_of(from);
+                        let height = (top_of(ix - 1) + row_height * scale - top).max(px(1.));
+                        let origin = gpui::point(x, bounds.origin.y + top);
+                        let size = gpui::size(look.lane, height);
+                        window.paint_quad(gpui::fill(gpui::Bounds::new(origin, size), color));
+                    }
+                }
+            }
+        },
+    )
+    .absolute()
+    .top_0()
+    .right_0()
+    .h_full()
+    .w(look.lane * 2.)
+}
+
 fn render_diff(
     props: Diff,
     state: &mut DiffState,
@@ -931,6 +1023,14 @@ fn render_diff(
         state: cx.entity(),
     });
     let rows = state.rows().clone();
+    let overview = props.look.and_then(|look| look.overview);
+    let overview = overview.map(|look| {
+        let geometry = state.geometry().clone();
+        (
+            look,
+            render_overview(rows.clone(), geometry, row_height, look),
+        )
+    });
     let scrollbar = state.list().clone();
     let horizontal = state.horizontal_scroll().clone();
     let has_rows = !rows.is_empty();
@@ -980,6 +1080,9 @@ fn render_diff(
         .min_h_0()
         .min_w_0()
         .flex_1()
+        .when_some(overview, |this, (look, map)| {
+            this.pr(look.lane * 2.).child(map)
+        })
         .child(SelectionLayer::new(
             div()
                 .id("diff-horizontal")
