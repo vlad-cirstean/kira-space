@@ -20,8 +20,8 @@ use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::TooltipCard;
-use crate::overlay::tooltip::focus_tipped;
 use crate::overlay::tooltip::{DelayedTooltip as _, tooltip_of};
+use crate::overlay::tooltip::{focus_tipped, tip_column};
 use crate::scale::{IconSize, Space};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only};
 use crate::tokens::{Colour, colours, lengths};
@@ -727,14 +727,7 @@ impl RenderOnce for ActionButton {
         if !tipped {
             return marked;
         }
-        // A column of one keeps the button's size in whatever row or column holds it.
-        let column = div()
-            .relative()
-            .flex()
-            .flex_col()
-            .flex_none()
-            .child(marked)
-            .children(tip);
+        let column = tip_column(marked, tip);
         if disabled {
             // The web hovers a disabled button through a wrapper; specs find it by this slot.
             return mark("tooltip-trigger", column)

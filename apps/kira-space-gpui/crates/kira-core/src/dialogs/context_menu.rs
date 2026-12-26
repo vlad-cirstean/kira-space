@@ -2,10 +2,13 @@
 
 use std::rc::Rc;
 
-use gpui::{App, Context, Pixels, Point, SharedString, point, px};
+use gpui::{
+    AnyWindowHandle, App, Context, Pixels, Point, SharedString, WeakEntity, Window, point, px,
+};
 use kira_ui::overlay::TooltipCard;
 
 use crate::shortcuts::ShortcutId;
+use crate::view::dialog_host::run_later;
 
 /// What a menu item does. The menu closes first, so an item that moves focus itself uses
 /// [`ContextMenu::after_close`].
@@ -152,6 +155,47 @@ impl MenuItem {
             shortcut: None,
             run: Rc::new(run),
         }
+    }
+
+    /// An item that runs `run` on `view` in the window `handle`, once the menu's update ended.
+    pub fn on_view<V: 'static>(
+        entry: Entry,
+        view: WeakEntity<V>,
+        handle: AnyWindowHandle,
+        run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+    ) -> Self {
+        let run = Rc::new(run);
+        Self::item(entry, move |cx| {
+            let run = run.clone();
+            run_later(view.clone(), handle, cx, move |view, window, cx| {
+                run(view, window, cx);
+            });
+        })
+    }
+
+    #[must_use]
+    pub fn danger(mut self) -> Self {
+        if let Self::Item { danger, .. } = &mut self {
+            *danger = true;
+        }
+        self
+    }
+
+    /// Prints `id` as the item's shortcut.
+    #[must_use]
+    pub fn chorded(mut self, id: ShortcutId) -> Self {
+        if let Self::Item { shortcut, .. } = &mut self {
+            *shortcut = Some(id);
+        }
+        self
+    }
+
+    #[must_use]
+    pub fn enabled(mut self, on: bool) -> Self {
+        if let Self::Item { entry, .. } = &mut self {
+            entry.disabled = !on;
+        }
+        self
     }
 }
 

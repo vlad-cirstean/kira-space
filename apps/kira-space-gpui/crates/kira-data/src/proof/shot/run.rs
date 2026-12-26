@@ -442,7 +442,8 @@ async fn shoot(job: &Job, index: usize, cx: &mut AsyncApp) -> Result<Vec<u8>, St
         encode::png(&svg, shot.size, scale)
     })
     .await
-    .map_err(|error| cx.update(|cx| failed(&error.to_string(), cx)))
+    // Raw: each run words the failure once.
+    .map_err(|error| error.to_string())
 }
 
 fn base64(bytes: &[u8]) -> String {
@@ -460,7 +461,9 @@ async fn copy(job: &Job, this: &WeakEntity<ShotRun>, cx: &mut AsyncApp) -> Resul
         .iter()
         .position(|s| s.ordinal == job.source.active)
         .unwrap_or_default();
-    let png = shoot(job, index, cx).await?;
+    let png = shoot(job, index, cx)
+        .await
+        .map_err(|why| cx.update(|cx| failed(&why, cx)))?;
     this.upgrade().ok_or(()).map_err(gone)?;
     cx.update(|cx| {
         let image = Image::from_bytes(ImageFormat::Png, png);
@@ -477,7 +480,9 @@ async fn add_all(
 ) -> Result<usize, String> {
     for index in 0..job.source.detail.current.steps.len() {
         this.upgrade().ok_or(()).map_err(gone)?;
-        let png = shoot(job, index, cx).await?;
+        let png = shoot(job, index, cx)
+            .await
+            .map_err(|why| cx.update(|cx| failed(&why, cx)))?;
         let args = ProofAddShotClipArgs {
             clip_id: clip.to_owned(),
             filename: name(job, index),

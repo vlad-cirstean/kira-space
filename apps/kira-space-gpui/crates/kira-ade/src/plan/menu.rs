@@ -312,9 +312,7 @@ impl PlanView {
                 this.request_archive(task_id.clone(), title.clone(), true, window, cx);
             },
         );
-        if let MenuItem::Item { danger, .. } = &mut archive {
-            *danger = true;
-        }
+        archive = archive.danger();
         out.push(archive);
         out
     }
