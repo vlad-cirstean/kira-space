@@ -619,11 +619,10 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
 });
 
 // With a 10 000-match search active, selection change still lands inside the 150ms gate.
-test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 10 000 search matches active', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  test.setTimeout(60_000);
-
+/** A 10 000 row page with one search match per row. */
+async function openTenThousandMatches(
+  relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
+): Promise<import('@workbench/testing/ui/driver/api').UiPage> {
   const BIG_CONNECTION_ID = 'conn-slick-search-big';
   const BIG_CONNECTION_SUMMARY = postgresConnectionSummary(
     BIG_CONNECTION_ID,
@@ -660,6 +659,14 @@ test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 
   await expect(page.locator('[data-testid="search-count"]')).toContainText('of 10,000', {
     timeout: 15_000,
   });
+  return page;
+}
+
+test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 10 000 search matches active', {
+  tag: '@web',
+}, async ({ relaunch }) => {
+  test.setTimeout(60_000);
+  const page = await openTenThousandMatches(relaunch);
 
   const elapsedMs = await webEval(page, () => {
     const corner = document.querySelector<HTMLElement>('[data-testid="grid-select-all"]');
@@ -676,44 +683,7 @@ test('select-all works with 10 000 search matches, counted with digit grouping @
   relaunch,
 }) => {
   test.setTimeout(60_000);
-
-  const BIG_CONNECTION_ID = 'conn-slick-search-big';
-  const BIG_CONNECTION_SUMMARY = postgresConnectionSummary(
-    BIG_CONNECTION_ID,
-    'Search Big DB',
-    'cyan',
-  );
-  const bigControl: ControlSnapshot[] = [
-    ...newConnectionControl(postgresCreateArgs('Search Big DB'), BIG_CONNECTION_SUMMARY),
-    ...bigRowsFixture(BIG_CONNECTION_ID).control,
-  ];
-  const bigPort: PortSnapshot[] = [
-    ...bigRowsFixture(BIG_CONNECTION_ID).port, // pageSize=100 — the tab's own initial load
-    bigRowsHugePage(BIG_CONNECTION_ID), // pageSize=10000 — page-size-10000's own request
-  ];
-
-  const { window: page } = await relaunch({ control: bigControl, stream: bigPort });
-  await connectAndExpand(page, 'Search Big DB');
-  const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
-  await bigRowsRow.dblclick();
-  await expect(page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`)).not.toHaveCount(0);
-  await page.click('[data-testid="page-size-10000"]');
-  await expect
-    .poll(async () => page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`).count(), {
-      timeout: 15_000,
-    })
-    .toBeGreaterThan(0);
-
-  // 10 000 matches, one per row: big_rows `id` is a bare digit string, so a digit-run regex matches
-  // `id` once per row, never `hash`.
-  await page.click('[data-testid="toolbar-search"]');
-  await expect(page.locator('[data-testid="search-bar"]')).toBeVisible();
-  await page.click('[data-testid="search-regex"]');
-  await page.fill('[data-testid="search-input"]', '^\\d+$');
-  await expect(page.locator('[data-testid="search-count"]')).toContainText('of 10,000', {
-    timeout: 15_000,
-  });
-
+  const page = await openTenThousandMatches(relaunch);
   await page.click('[data-testid="grid-select-all"]');
   await expect(page.locator(`${part('grid-select-all-active')}`)).toHaveCount(1);
 });
