@@ -17,13 +17,11 @@ use crate::client::{self, Client, Keep};
 use crate::hub;
 use crate::hydrate::{Hydrated, hydrate};
 use crate::key::{Key, Prefix};
-use crate::mutate::{Mutation, Optimistic, Write};
 use crate::query::Query;
 
 const GET: Method<(String,), String> = Method::new("TestSvc.Get");
 const OTHER: Method<(String,), String> = Method::new("TestSvc.Other");
 const ELSEWHERE: Method<(String,), String> = Method::new("ElseSvc.Get");
-const SAVE: Method<(String,), String> = Method::new("TestSvc.Save");
 const SNAPSHOT: Method<(), String> = Method::new("TestSvc.Snapshot");
 const PUSHED: Channel<String> = Channel::new("test:pushed");
 
@@ -138,164 +136,6 @@ fn a_prefix_hits_only_its_keys(cx: &mut TestAppContext) {
     assert_eq!(calls(&fake, "TestSvc.Other"), 2);
     assert_eq!(calls(&fake, "ElseSvc.Get"), 1);
     drop(held);
-}
-
-/// A held write showing "optimistic" over the cached "base:a".
-fn optimistic_write(
-    cx: &mut TestAppContext,
-) -> (Arc<Fake>, Key<(String,), String>, Query<String>, Mutation) {
-    let fake = setup(4096, cx);
-    answer_with(&fake, GET, "base");
-    fake.hold(SAVE);
-    let k = key(GET, "a");
-    let q = query(&k, Keep::Idle, cx);
-    cx.run_until_parked();
-    let mutation = cx.update(Mutation::new);
-    let started = cx.update(|cx| {
-        mutation.run_optimistic(
-            SAVE,
-            ("v".into(),),
-            Optimistic::new(&k, "optimistic".to_owned()),
-            Write::default(),
-            |_, _| {},
-            cx,
-        )
-    });
-    assert!(started);
-    (fake, k, q, mutation)
-}
-
-#[gpui::test]
-fn a_failed_write_restores_the_value(cx: &mut TestAppContext) {
-    let (fake, _, q, mutation) = optimistic_write(cx);
-    cx.run_until_parked();
-    assert_eq!(data(&q, cx).as_deref(), Some("optimistic"));
-    assert!(cx.read(|cx| mutation.status(cx).pending()));
-    fake.exit("write failed");
-    cx.run_until_parked();
-    assert_eq!(data(&q, cx).as_deref(), Some("base:a"));
-    assert!(cx.read(|cx| mutation.status(cx).error.is_some()));
-}
-
-#[gpui::test]
-fn rollback_is_skipped_after_a_newer_write(cx: &mut TestAppContext) {
-    let (fake, k, q, _mutation) = optimistic_write(cx);
-    cx.run_until_parked();
-    cx.update(|cx| {
-        cx.global::<Client>()
-            .swr
-            .set::<_, String, CallError>(k.segments(), "newer".to_owned());
-    });
-    cx.run_until_parked();
-    fake.exit("write failed");
-    cx.run_until_parked();
-    assert_eq!(data(&q, cx).as_deref(), Some("newer"));
-}
-
-#[gpui::test]
-fn two_writes_refetch_once(cx: &mut TestAppContext) {
-    let fake = setup(4096, cx);
-    answer_with(&fake, GET, "g");
-    fake.answer_later();
-    let k = key(GET, "a");
-    let q = query(&k, Keep::Idle, cx);
-    cx.run_until_parked();
-    assert_eq!(calls(&fake, "TestSvc.Get"), 1);
-    let mutation = cx.update(Mutation::new);
-    let write = || Write {
-        overlap: true,
-        ..Write::default()
-    };
-    let done = Rc::new(RefCell::new(0));
-    for text in ["one", "two"] {
-        let done = done.clone();
-        let started = cx.update(|cx| {
-            mutation.run_optimistic(
-                SAVE,
-                (text.into(),),
-                Optimistic::new(&k, text.to_owned()),
-                write(),
-                move |_, _| *done.borrow_mut() += 1,
-                cx,
-            )
-        });
-        assert!(started);
-    }
-    cx.run_until_parked();
-    open_all(&fake, "saved");
-    cx.run_until_parked();
-    assert_eq!(*done.borrow(), 2);
-    assert_eq!(calls(&fake, "TestSvc.Get"), 2);
-    drop(q);
-}
-
-#[gpui::test]
-fn a_second_write_is_refused_while_one_is_pending(cx: &mut TestAppContext) {
-    let fake = setup(4096, cx);
-    fake.answer_later();
-    let mutation = cx.update(Mutation::new);
-    let results = Rc::new(RefCell::new(Vec::new()));
-    let run = |cx: &mut TestAppContext, overlap: bool| {
-        let results = results.clone();
-        cx.update(|cx| {
-            mutation.run(
-                SAVE,
-                ("v".into(),),
-                Write {
-                    overlap,
-                    ..Write::default()
-                },
-                move |result, _| results.borrow_mut().push(result),
-                cx,
-            )
-        })
-    };
-    assert!(run(cx, false));
-    cx.run_until_parked();
-    assert!(!run(cx, false));
-    assert!(run(cx, true));
-    cx.run_until_parked();
-    assert!(cx.read(|cx| mutation.status(cx).pending()));
-    let ids = fake.open_calls();
-    let refused = WireError {
-        code: "E_X".into(),
-        ..WireError::default()
-    };
-    fake.answer(ids[0], Err(refused));
-    cx.run_until_parked();
-    fake.answer(ids[1], Ok(json!("saved")));
-    cx.run_until_parked();
-    assert!(!cx.read(|cx| mutation.status(cx).pending()));
-    assert!(
-        cx.read(|cx| mutation.status(cx).error.is_some()),
-        "the later success keeps the earlier failure"
-    );
-    assert_eq!(results.borrow().len(), 2);
-}
-
-#[gpui::test]
-fn a_write_marks_its_keys_stale(cx: &mut TestAppContext) {
-    let fake = setup(4096, cx);
-    answer_with(&fake, GET, "g");
-    answer_with(&fake, SAVE, "s");
-    let q = query(&key(GET, "a"), Keep::Idle, cx);
-    cx.run_until_parked();
-    let mutation = cx.update(Mutation::new);
-    cx.update(|cx| {
-        mutation.run(
-            SAVE,
-            ("v".into(),),
-            Write {
-                invalidate: vec![Prefix::method(GET)],
-                ..Write::default()
-            },
-            |_, _| {},
-            cx,
-        )
-    });
-    cx.run_until_parked();
-    assert_eq!(calls(&fake, "TestSvc.Get"), 2);
-    drop(q);
 }
 
 #[gpui::test]

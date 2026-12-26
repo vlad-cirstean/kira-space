@@ -60,7 +60,7 @@ pub fn install(backend: Arc<dyn Backend>, cx: &mut App) {
     cx.set_global(Client { swr, backend });
 }
 
-/// One uncached call, for writes and commands. Views use a query or a mutation instead.
+/// One uncached call, for writes and commands. Views use a query instead.
 pub fn call<A: Serialize, R: DeserializeOwned>(method: Method<A, R>, args: A, cx: &App) -> Call<R> {
     cx.global::<Client>().backend.call(method, args)
 }
