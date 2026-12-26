@@ -28,6 +28,7 @@ use kira_wire::bridge;
 use super::PlanView;
 use super::add::watched;
 use super::model::repo_label;
+use crate::links::status_face;
 
 /// What the branch search holds, as the backend reads it once typing pauses.
 pub(super) struct LinkSearch {
@@ -224,10 +225,24 @@ impl PlanView {
         let hue = Shared::<CodeRepos>::try_get(cx)
             .and_then(|r| Hue::from_name(r.read(cx).color_of(&target.code_repo_id)));
         let request = target.change_request.as_ref();
-        let named = request.map_or_else(
-            || target.branch.clone(),
-            |r| format!("#{} {}", r.number, r.title),
-        );
+        // A pull request reads as its title and state over its number; a branch as its name.
+        let pill = match request {
+            Some(request) => {
+                let (state, tone) = status_face(&request.state.to_lowercase(), cx);
+                column(Space::S0)
+                    .child(
+                        row(Space::S3)
+                            .child(clipped(request.title.clone()).flex_1())
+                            .child(toned(tone, state).flex_none()),
+                    )
+                    .child(
+                        row(Space::S0)
+                            .justify_end()
+                            .child(quiet(format!("#{}", request.number))),
+                    )
+            }
+            None => column(Space::S0).child(clipped(target.branch.clone()).font_data()),
+        };
         let attaching = self.add.as_ref().is_some_and(|a| a.attach.is_some());
         let taken = !target.on_task_id.is_empty();
         let view = cx.entity();
@@ -251,10 +266,7 @@ impl PlanView {
                 "git-branch"
             }))
             .child(colour_chip(hue, repo))
-            .child(mark("ade-link-target-pill", clipped(named).flex_1()))
-            .child(button);
-        let facts = row(Space::S2)
-            .flex_wrap()
+            .child(mark("ade-link-target-pill", pill.min_w_0().flex_1()))
             .when(request.is_some(), |facts| {
                 facts.child(branch_chip(target.branch.clone(), ChipVariant::Default))
             })
@@ -277,17 +289,15 @@ impl PlanView {
                     &[("author", Arg::Text(target.author.clone()))],
                 );
                 facts.child(quiet(words))
-            });
+            })
+            .child(button);
         let on_task = taken.then(|| {
             let words = t(cx, space::ADE_ADD_LINK_ON_TASK_LABEL, &[]);
             let line = toned(Tone::Warn, words);
             mark("ade-link-on-task", line)
         });
         block
-            .child(mark(
-                "ade-link-target",
-                column(Space::S2).child(head).child(facts),
-            ))
+            .child(mark("ade-link-target", head))
             .children(on_task)
             .into_any_element()
     }

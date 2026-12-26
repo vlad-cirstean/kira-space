@@ -329,6 +329,7 @@ impl PlanView {
             .group_mark("ade-sessions-group")
             .searchable(total >= FILTER_FROM)
             .search_id("ade-sessions-menu-filter")
+            .first_active()
             .placeholder(t(cx, space::ADE_SESSION_LIST_FILTER_PLACEHOLDER, &[]))
             .empty(t(cx, common::STATE_NO_MATCHES_EMPTY, &[]))
             .step(total)
