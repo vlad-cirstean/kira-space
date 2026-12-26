@@ -2,8 +2,8 @@
 //! and More.
 
 use gpui::{
-    App, Context, Entity, FocusHandle, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Window,
+    App, Context, Entity, FocusHandle, IntoElement, ParentElement as _, Pixels, Point,
+    SharedString, Styled as _, Window,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -195,8 +195,8 @@ impl PlanView {
         let view = cx.entity();
         let task_id = card.task_id.clone();
         let label = t(cx, common::MORE_ACTIONS_TOOLTIP, &[]);
-        tool_button("ade-panel-more", "ellipsis", label).on_press(move |window, cx| {
-            let at = window.mouse_position();
+        tool_button("ade-panel-more", "ellipsis", label).on_press_at(move |bounds, window, cx| {
+            let at = bounds.bottom_left();
             view.update(cx, |this, cx| this.open_card_menu(&task_id, at, window, cx));
         })
     }
@@ -219,13 +219,14 @@ fn review_choices(card: &Card) -> Vec<Choice> {
         .collect()
 }
 
-/// The only choice runs at once; several open a menu at the pointer.
+/// The only choice runs at once; several open a menu at `at`.
 fn pick(
     view: &Entity<PlanView>,
     prefix: &'static str,
     header: &str,
     choices: &[Choice],
     run: Run,
+    at: Point<Pixels>,
     window: &mut Window,
     cx: &mut App,
 ) {
@@ -250,7 +251,7 @@ fn pick(
             run(this, &branch, window, cx);
         })
     }));
-    open_menu(window, window.mouse_position(), items, cx);
+    open_menu(window, at, items, cx);
 }
 
 impl PlanView {
@@ -296,6 +297,8 @@ impl PlanView {
         }
         let header = t(cx, space::ADE_BOARD_REVIEW_CHOICE_PICK_TOOLTIP, &[]);
         let view = cx.entity();
+        // Under the card's head, as the web's menu.
+        let at = self.head_anchor(&card.task_id).get().bottom_left();
         // The pick updates this view, which the running update holds.
         window.defer(cx, move |window, cx| {
             let run: Run = |this, branch, window, cx| this.open_review(branch, window, cx);
@@ -305,6 +308,7 @@ impl PlanView {
                 &header,
                 &choices,
                 run,
+                at,
                 window,
                 cx,
             );
@@ -322,5 +326,8 @@ fn pick_button(
     cx: &mut Context<PlanView>,
 ) -> impl IntoElement + use<> {
     let view = cx.entity();
-    button.on_press(move |window, cx| pick(&view, prefix, &header, &choices, run, window, cx))
+    button.on_press_at(move |bounds, window, cx| {
+        let at = bounds.bottom_left();
+        pick(&view, prefix, &header, &choices, run, at, window, cx);
+    })
 }

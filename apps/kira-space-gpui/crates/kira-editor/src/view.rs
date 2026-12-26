@@ -890,6 +890,13 @@ impl Editor {
         self.state.read(cx).cursor()
     }
 
+    /// Where the caret was last painted, in window coordinates.
+    pub fn caret_bounds(&self, cx: &App) -> Option<Bounds<Pixels>> {
+        let state = self.state.read(cx);
+        let at = state.cursor();
+        state.range_to_bounds(&(at..at))
+    }
+
     /// The selection, empty at the caret.
     pub fn selection(&self, cx: &App) -> Range<usize> {
         self.state.read(cx).selected_range()

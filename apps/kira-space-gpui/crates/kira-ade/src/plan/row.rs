@@ -97,6 +97,7 @@ pub(crate) struct BranchLine {
     pub(super) fixes: Option<Vec<Fix>>,
     /// Whether Review code can open, and why.
     pub(crate) review: Option<(bool, Vec<tip::Part>)>,
+    reviewing: bool,
     tip: Rc<BranchTip>,
 }
 
@@ -177,6 +178,8 @@ pub(super) struct LineInput<'a> {
     pub(super) targets: &'a [String],
     pub(super) had_session: bool,
     pub(super) names: &'a [(&'static str, Arg)],
+    /// The review window of this branch is being asked for.
+    pub(super) reviewing: bool,
 }
 
 impl BranchLine {
@@ -236,6 +239,7 @@ impl BranchLine {
                 tags.unpushed,
                 tags.main_name,
             ),
+            reviewing: input.reviewing,
             review: review_choice(branch).map(|(disabled, tip)| {
                 let base = base_name(branch, graph, tags.main_name);
                 (disabled, review_tip(tip, &branch.name, &base, cx))
@@ -731,6 +735,7 @@ fn review_button(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Option<
         .name(label.clone())
         .size(ButtonSize::KiraIcon)
         .disabled(*disabled)
+        .pending(row.reviewing)
         .tooltip(
             tip::review_card(label, tip.clone()).shortcut(chord(ShortcutId::AdeReviewCode, cx)),
         )
@@ -1133,8 +1138,8 @@ pub(super) fn draw_panel(
             .icon("kebab-vertical")
             .name(t(cx, common::MORE_ACTIONS_TOOLTIP, &[]))
             .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
                     this.open_row_menu(&branch, at, window, cx);
                 });

@@ -8,13 +8,14 @@ use kira_ui::scale::{GRAPH_DETAIL_MAX_W, GRAPH_DETAIL_MIN_W, GRAPH_WIDE_W};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
 use kira_ui::{Ground, pane_root};
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Axis, Context, Entity, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render, ScrollStrategy, Size,
-    Styled as _, Subscription, WeakEntity, Window, WindowId, div, point, px,
+    AnyElement, App, AppContext as _, Axis, Bounds, Context, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render,
+    ScrollStrategy, Size, Styled as _, Subscription, WeakEntity, Window, WindowId, div, point, px,
 };
 use gpui_component::VirtualListScrollHandle;
 use kira_core::announce::announce;
@@ -181,6 +182,8 @@ pub(crate) struct RepoGraphView {
     /// Whether the window is active with this graph shown.
     app_focused: bool,
     focus_sync: Debounce<Self>,
+    pub(crate) pull_anchor: Rc<Cell<Bounds<Pixels>>>,
+    pub(crate) push_anchor: Rc<Cell<Bounds<Pixels>>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -485,6 +488,8 @@ impl RepoGraphView {
                 opened_stash: None,
                 app_focused,
                 focus_sync: Debounce::new(FOCUS_SYNC),
+                pull_anchor: Rc::default(),
+                push_anchor: Rc::default(),
                 _subscriptions: subscriptions,
             };
             this.init(cx);

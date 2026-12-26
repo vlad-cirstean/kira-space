@@ -105,10 +105,8 @@ impl PlanView {
             .icon("search")
             .label(label.clone())
             .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| {
-                // Below the button and level with its left edge, as the web's popover.
-                let half = Height::Control.px() / 2.;
-                let at = window.mouse_position() + point(-half, half);
+            .on_press_at(move |bounds, _, cx| {
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| this.open_finder(at, cx));
             });
         let list = self.finder.as_ref().map(|finder| {

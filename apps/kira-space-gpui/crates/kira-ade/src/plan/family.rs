@@ -241,9 +241,9 @@ impl PlanView {
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Status)
             .align_start()
-            .on_press(move |window, cx| {
+            .on_press_at(move |bounds, window, cx| {
                 cx.stop_propagation();
-                let at = window.mouse_position();
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
                     this.archived_children = Some((toggled.clone(), at));
                     cx.notify();

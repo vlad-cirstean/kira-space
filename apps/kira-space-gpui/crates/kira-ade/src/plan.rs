@@ -55,7 +55,7 @@ use crate::ops::Ops;
 use crate::panel::Panel;
 use crate::repos::ReposPage;
 use crate::workflows::WorkflowsPage;
-use gpui::{App, AppContext as _, Entity, FocusHandle, Pixels, Point, point};
+use gpui::{App, AppContext as _, Bounds, Entity, FocusHandle, Pixels, Point, point};
 use kira_core::ade_pages::ReposAsk;
 use kira_core::tabs::store::TabsStore;
 use kira_core::view::agent_start::{self, ServicesGate};
@@ -169,10 +169,14 @@ pub(crate) use add::watched;
 pub(crate) use flow::launch_agent_terminal;
 pub(crate) use kira_core::view::agent_start::open_agent_terminal;
 
+type Anchor = std::rc::Rc<std::cell::Cell<Bounds<Pixels>>>;
+
 pub(crate) struct PlanView {
     pub(crate) tab: Tab,
     /// Focus of the board's card heads and branch rows, which Review code reads.
     pub(crate) focus_marks: RefCell<HashMap<String, FocusHandle>>,
+    /// Where each card's head was drawn, for menus a key opens.
+    head_anchors: RefCell<HashMap<String, Anchor>>,
     /// Built at the first visit of its tab.
     repos_page: Option<Entity<ReposPage>>,
     agents_page: Option<Entity<AgentsPage>>,
@@ -268,6 +272,11 @@ pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Sessi
 
 impl PlanView {
     /// A tab stop for a row of the board, the same handle across frames.
+    pub(crate) fn head_anchor(&self, task_id: &str) -> Anchor {
+        let mut anchors = self.head_anchors.borrow_mut();
+        anchors.entry(task_id.to_string()).or_default().clone()
+    }
+
     pub(super) fn stop(&self, key: String, cx: &App) -> FocusHandle {
         self.focus_mark(key, cx).tab_stop(true)
     }
@@ -384,6 +393,7 @@ impl PlanView {
             expanded_run: None,
             tab: Tab::Plan,
             focus_marks: RefCell::new(HashMap::new()),
+            head_anchors: RefCell::new(HashMap::new()),
             repos_page: None,
             agents_page: None,
             workflows_page: None,
@@ -679,6 +689,7 @@ impl PlanView {
         let names = self.agent_args(cx);
         let inputs = Inputs {
             names: &names,
+            reviewing: &self.reviewing,
             board,
             sessions: &sessions,
             history: queries

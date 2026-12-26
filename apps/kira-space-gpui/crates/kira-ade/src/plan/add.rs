@@ -745,8 +745,8 @@ impl PlanView {
         let label = t(cx, space::ADE_PLAN_CARD_ADD_ARIA, &[]);
         icon_button("ade-card-add", "add", label)
             .focus_key(format!("ade-card-add-{}", card.task_id))
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| this.open_card_add(task_id.clone(), at, cx));
             })
             .into_any_element()

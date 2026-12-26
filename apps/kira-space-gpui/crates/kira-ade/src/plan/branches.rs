@@ -158,8 +158,8 @@ impl PlanView {
             .icon("add")
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 let attach = Some((task_id.clone(), title.clone()));
                 view.update(cx, |this, cx| this.open_add(at, attach, window, cx));
             });
@@ -314,12 +314,17 @@ impl PlanView {
     }
 
     /// The edit menu of a branch row.
-    fn open_branch_menu(&mut self, branch_id: &str, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_branch_menu(
+        &mut self,
+        branch_id: &str,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(branch) = self.board_branch(branch_id, cx) else {
             return;
         };
         let view = cx.entity();
-        let at = window.mouse_position();
         let id = window.window_handle().window_id();
         let dirty = branch.dirty.len();
         let count = [("count", Arg::Count(dirty as i64))];
@@ -723,8 +728,11 @@ pub(super) fn branch_menu_button(
     let (view, branch) = (view.clone(), row.id.clone());
     let testid = SharedString::from(format!("ade-task-branch-edit-{}", row.id));
     let label = t(cx, space::ADE_TASK_TAB_BRANCH_MENU_TRIGGER_ARIA, &[]);
-    let button = icon_button(testid, "edit", label).on_press(move |window, cx| {
-        view.update(cx, |this, cx| this.open_branch_menu(&branch, window, cx));
+    let button = icon_button(testid, "edit", label).on_press_at(move |bounds, window, cx| {
+        let at = bounds.bottom_left();
+        view.update(cx, |this, cx| {
+            this.open_branch_menu(&branch, at, window, cx)
+        });
     });
     mark("ade-task-branch-menu", div().child(button))
         .data("branch-id", row.id.clone())

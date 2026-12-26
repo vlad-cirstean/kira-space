@@ -144,8 +144,8 @@ impl PlanView {
             .size(ButtonSize::Inline)
             .name(name)
             .content(content)
-            .on_press(move |window, cx| {
-                let at = window.mouse_position();
+            .on_press_at(move |bounds, window, cx| {
+                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
                     this.sandbox_ack.reset();
                     this.sandbox_popover_at = Some((id.clone(), at));

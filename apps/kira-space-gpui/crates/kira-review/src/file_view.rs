@@ -1024,8 +1024,11 @@ impl Render for FileView {
         }
         let prefix = self.spec.prefix;
         let root = root.on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-            if is_menu_key(&event.keystroke) {
-                this.blame_menu(window.mouse_position(), window, cx);
+            if is_menu_key(&event.keystroke)
+                && let Some(editor) = &this.editor
+                && let Some(caret) = editor.read(cx).caret_bounds(cx)
+            {
+                this.blame_menu(caret.bottom_left(), window, cx);
             }
         }));
         let annotation = self

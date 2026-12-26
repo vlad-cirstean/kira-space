@@ -6,6 +6,7 @@ use kira_ui::controls::colour_dot;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
+use kira_ui::controls::{clipped_tip, data_of};
 use kira_ui::scale::{Dot, HAIRLINE, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
@@ -561,8 +562,8 @@ impl ReposPage {
             .child(mark(testid, value))
     }
 
-    fn data_value(value: String) -> impl IntoElement {
-        data_text(value).min_w_0().font_data()
+    fn data_value(id: &str, value: String) -> impl IntoElement {
+        data_of(clipped_tip(format!("{id}-value"), value))
     }
 
     fn identity(&self, repo: &Repo, color: &str, cx: &mut Context<Self>) -> impl IntoElement {
@@ -613,12 +614,12 @@ impl ReposPage {
                         .child(Self::kv(
                             "repo-full",
                             t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
-                            Self::data_value(repo.name.clone()),
+                            Self::data_value("repo-full", repo.name.clone()),
                         ))
                         .child(Self::kv(
                             "repo-path",
                             t(cx, common::PATH_LABEL, &[]),
-                            Self::data_value(repo.path.clone()),
+                            Self::data_value("repo-path", repo.path.clone()),
                         ))
                         .child(Self::kv(
                             "repo-source",
@@ -934,10 +935,13 @@ impl ReposPage {
                 };
                 let row = row(Space::S2)
                     .child(
-                        div().flex_1().min_w_0().truncate().child(
+                        div().flex_1().min_w_0().child(
                             mark(
                                 "ade-repos-folder-path",
-                                div().child(text(SharedString::from(folder.path.clone()))),
+                                div().child(clipped_tip(
+                                    format!("ade-repos-folder-{}", folder.path),
+                                    folder.path.clone(),
+                                )),
                             )
                             .font_data(),
                         ),
