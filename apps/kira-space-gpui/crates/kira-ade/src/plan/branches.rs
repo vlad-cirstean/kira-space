@@ -5,7 +5,7 @@ use kira_ui::column;
 use kira_ui::controls::icon_button;
 use kira_ui::controls::{Press, Tone, error_alert, pressable, subtle, toned};
 use kira_ui::forms::section_heading;
-use kira_ui::scale::{Extent, IconSize, Space};
+use kira_ui::scale::{Extent, Height, IconSize, Space};
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -269,6 +269,7 @@ impl PlanView {
                 mark("ade-task-branch-pr-base", subtle(words).flex_none())
             });
             let body = kira_ui::row(Space::S4)
+                .min_h(Height::Row.px())
                 .pl(indent)
                 .child(row::pr_glyph("ade-task-branch-pr-state", &row.id, pr))
                 .child(link)

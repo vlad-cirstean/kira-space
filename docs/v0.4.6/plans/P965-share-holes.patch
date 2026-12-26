@@ -1,0 +1,263 @@
+diff --git a/scripts/checks/gpuiShare.ts b/scripts/checks/gpuiShare.ts
+index 304ed3f909..6f1a78456b 100644
+--- a/scripts/checks/gpuiShare.ts
++++ b/scripts/checks/gpuiShare.ts
+@@ -5,13 +5,14 @@
+  * Shared owners are `kira-ui` and the `core` and `widget` layers. A shared site calls an element
+  * constructor an owner exports. A hand-styled site is a `div`, `canvas`, `svg`, `img` or
+  * `uniform_list` with a style call on its chain, counted as layout only or as own look. A shared
+- * call that restyles its component on the chain is own look, not shared.
++ * call that restyles its component on the chain is own look, not shared. A call of a local value
++ * counts as nothing. Look set on an element no counted call starts is own look.
+  * Share = shared / (shared + hand-styled).
+  * `row`, `column`, `spacer`, `h_flex` and `v_flex` count only once their chain adds a look; `grow`
+  * is a content box and counts as layout, and so is a gapless row or column around one child. The
+  * other rows and columns are neutral: they are printed apart, with the share that counting them as
+  * layout would give. A bare name resolves through the file's imports, else to the crate's own free
+- * function; a call of a closure the file binds is never own look. A `kira_x::` name the crate
++ * function; `h_flex` and `v_flex` of `gpui_component` are layout helpers. A `kira_x::` name the crate
+  * `kira-x` defines itself, `kira-x` being no owner, is not shared. A look set later on the `let` a
+  * call is bound to counts as set on the call.
+  */
+@@ -34,6 +35,9 @@ const LAYOUT =
+   /^(?:flex(?:_\w+)?|grid(?:_\w+)?|block|hidden|visible|invisible|absolute|relative|(?:items|justify|content|self|min|max|overflow|whitespace|aspect|col)_\w+|row_(?:start|end|span)\w*|gap(?:_\w+)?|[pm][trblxy]?(?:_\w+)?|[wh](?:_\w+)?|size(?:_\w+)?|(?:top|left|right|bottom|inset)(?:_\w+)?|z_index|truncated|control_height(?:_lg)?|pad(?:_[xy])?|gap_by|tall|wide|square)$/;
+ const LOOK =
+   /^(?:bg|border(?:_\w+)?|rounded(?:_\w+)?|shadow(?:_\w+)?|text_\w+|font(?:_\w+)?|opacity|cursor(?:_\w+)?|medium|semibold|italic|underline|line_(?:through|height|clamp)|hover|active|group_hover|focus(?:_visible|_ring)?|radius(?:_sm)?|edge|round)$/;
++/** Setters of `KiraStyle` and `Surface` that draw a surface, a rule or a weight. */
++const SURFACE =
++  /^(?:floating_surface|dialog_surface|scrim|section_head|rule_\w+|framed(?:_thick)?|bold)$/;
+ /** Links whose arguments never style the chain's own element. */
+ const OTHER_ELEMENT = /^(?:child|children|tooltip|on_\w+)$/;
+ 
+@@ -43,7 +47,7 @@ export type Look = 'none' | 'layout' | 'own';
+ export function chainLook(code: string, links: readonly Link[]): Look {
+   let look: Look = 'none';
+   const add = (name: string) => {
+-    if (LOOK.test(name)) look = 'own';
++    if (LOOK.test(name) || SURFACE.test(name)) look = 'own';
+     else if (look === 'none' && LAYOUT.test(name)) look = 'layout';
+   };
+   for (const { name, args } of links) {
+@@ -75,7 +79,7 @@ const QUIET = new Set(['muted', 'muted_sm', 'hint', 'note', 'toned', 'data_text'
+ 
+ function restyles(code: string, links: readonly Link[], word: string): boolean {
+   const over = (setter: string) =>
+-    RESTYLE.test(setter) || (setter === 'text_scale' && QUIET.has(word));
++    RESTYLE.test(setter) || SURFACE.test(setter) || (setter === 'text_scale' && QUIET.has(word));
+   return links.some(
+     ({ name, args }) =>
+       over(name) ||
+@@ -185,6 +189,39 @@ export function sharedExports(crates: readonly Crate[]): Shared {
+   return shared;
+ }
+ 
++/**
++ * Style setters as written on an element. A name other code also uses (`round()`, `self.font(..)`,
++ * `rule_of(..)`) counts only in the setter's own shape.
++ */
++const SETTER =
++  /(?<!\bself)(?<!\bpen)(?<!\bcx)\.\s*((?:bg|border(?:_\w+)?|rounded(?:_\w+)?|shadow(?:_\w+)?|text_(?:color|size|bg|2xs|xs|sm|base|lg|xl|2xl|3xl|decoration_\w+|scale)|font_family|font_weight|line_height|opacity)\s*\(|(?:semibold|italic|underline|line_through|radius(?:_sm)?|edge|floating_surface|dialog_surface|section_head|rule_(?:top|bottom|left|right)|framed(?:_thick)?|bold)\s*\(\s*\)|round\s*\(\s*Radius::)/g;
++
++/** The `(` of each method call of the chain part `link` that styles the chain's own element. */
++function ownParens(code: string, { name, args }: Link): number[] {
++  const inner = SAME_ELEMENT.test(name)
++    ? [...code.slice(...args).matchAll(/\.\s*\w+\s*\(/g)].map(
++        (m) => args[0] + m.index + m[0].length - 1,
++      )
++    : [];
++  return [args[0] - 1, ...inner];
++}
++
++/**
++ * Look set on an element no counted call starts: the result of a local function or closure, or an
++ * element passed in. Each such chain is one own-look site.
++ */
++function unfollowed(code: string, followed: Set<number>): number[] {
++  const sites: number[] = [];
++  for (const m of code.matchAll(SETTER)) {
++    const paren = code.indexOf('(', m.index);
++    if (followed.has(paren)) continue;
++    sites.push(m.index);
++    for (const link of chain(code, closing(code, paren)))
++      for (const at of ownParens(code, link)) followed.add(at);
++  }
++  return sites;
++}
++
+ export interface Share {
+   shared: number;
+   layout: number;
+@@ -293,6 +330,28 @@ function laterLinks(code: string, index: number): Link[] {
+   return links;
+ }
+ 
++/**
++ * Whether `name` at `index` is a local value, so the call is of a closure and no shared function:
++ * a `let`, an `if let Some(..)` or an `Fn` parameter in scope.
++ */
++function isClosure(code: string, name: string, index: number): boolean {
++  const bound = new RegExp(
++    `\\blet\\s+(?:(?:mut\\s+)?${name}\\b|Some\\(\\s*(?:mut\\s+)?${name}\\s*\\))\\s*(?::[^=;{}]+)?=` +
++      `|\\b${name}\\s*:\\s*(?:&\\s*(?:'\\w+\\s+)?(?:mut\\s+)?)?(?:(?:impl|dyn)\\s+|(?:Rc|Box|Arc)<dyn\\s+)Fn(?:Mut|Once)?\\b`,
++    'g',
++  );
++  const within = (open: number) => open >= 0 && open < index && index < closing(code, open);
++  return [...code.matchAll(bound)].some((m) => {
++    if (m.index >= index) return false;
++    // A parameter or an `if let` is in scope in the block that follows.
++    if (!m[0].startsWith('let')) return within(code.indexOf('{', blockEnd(code, m.index)));
++    const from = statementEnd(code, m.index);
++    if (/\b(?:if|while)\s+$/.test(code.slice(Math.max(0, m.index - 8), m.index)))
++      return within(code.indexOf('{', m.index + m[0].length));
++    return from < index && index < blockEnd(code, from);
++  });
++}
++
+ /** What one call of a screen counts as. `follow` reads the later chains of its `let` too. */
+ function siteKind(
+   code: string,
+@@ -304,6 +363,8 @@ function siteKind(
+ ): keyof Share | 'neutral' | undefined {
+   const [, path, name] = call;
+   if (/\bfn\s+$/.test(code.slice(Math.max(0, call.index - 8), call.index))) return;
++  // A closure's look and elements count where it is written, never where it is called.
++  if (!path && isClosure(code, name, call.index)) return;
+   const type = /(\w+)::$/.exec(path)?.[1];
+   const later = () => (follow ? laterLinks(code, call.index) : []);
+   const reused = (): keyof Share =>
+@@ -318,8 +379,11 @@ function siteKind(
+     const added = look();
+     return added === 'none' ? undefined : added;
+   }
+-  // A crate's own function shadows a shared one of the same name.
+-  if (isLocal(path, name, local.free, imports, shared)) return;
++  // A crate's own function shadows a shared one of the same name. The library's `h_flex` and
++  // `v_flex` are no local names, though the library is external.
++  const first = path.split('::')[0] || name;
++  const library = LIBRARY_HELPER.has(name) && (imports.get(first) ?? first) === 'gpui_component';
++  if (!library && isLocal(path, name, local.free, imports, shared)) return;
+   if (shared.layout.has(name) || LIBRARY_HELPER.has(name)) {
+     if (look() === 'own') return 'own';
+     if (name === 'grow' || boxesOne(code, name, call, linksOf(code, call))) return 'layout';
+@@ -357,12 +421,6 @@ const localNames = (crate: Crate): Local => {
+   };
+ };
+ 
+-/** `local` with the closures `code` binds. A call of one restyles no shared component. */
+-const withClosures = (local: Local, code: string): Local => {
+-  const bound = [...code.matchAll(/\blet\s+(\w+)\s*=\s*(?:move\s*)?\|/g)].map((m) => m[1]);
+-  return bound.length === 0 ? local : { ...local, free: new Set([...local.free, ...bound]) };
+-};
+-
+ /** What a share leaves out. `ownSites` collects where the own look of a crate stands. */
+ export interface Notes {
+   ownSites?: OwnSite[];
+@@ -375,16 +433,23 @@ export function crateShare(crate: Crate, shared: Shared, notes: Notes = {}): Sha
+   const local = localNames(crate);
+   for (const { path, code, lines } of crate.files) {
+     const imports = fileImports(code);
+-    const inFile = withClosures(local, code);
++    const followed = new Set<number>();
++    const own = (index: number) => {
++      const line = lineAt(code, index);
++      notes.ownSites?.push({ file: path, line, text: lines[line - 1].trim() });
++    };
+     for (const call of code.matchAll(CALL)) {
+       const kind = siteKind(code, call, shared, local, imports);
+-      if (kind === 'own' && !siteKind(code, call, shared, inFile, imports)) continue;
++      if (!kind) continue;
++      const links = [...linksOf(code, call), ...laterLinks(code, call.index)];
++      for (const link of links) for (const at of ownParens(code, link)) followed.add(at);
+       if (kind === 'neutral') notes.neutral = (notes.neutral ?? 0) + 1;
+-      else if (kind) count[kind]++;
+-      if (kind === 'own' && notes.ownSites) {
+-        const line = lineAt(code, call.index);
+-        notes.ownSites.push({ file: path, line, text: lines[line - 1].trim() });
+-      }
++      else count[kind]++;
++      if (kind === 'own') own(call.index);
++    }
++    for (const index of unfollowed(code, followed)) {
++      count.own++;
++      own(index);
+     }
+   }
+   return count;
+@@ -399,7 +464,6 @@ export function restyledCalls(
+   const local = localNames(crate);
+   return crate.files.flatMap((file) => {
+     const imports = fileImports(file.code);
+-    const inFile = withClosures(local, file.code);
+     return [...file.code.matchAll(CALL)].flatMap((call) => {
+       const [, path, name] = call;
+       const type = /(\w+)::$/.exec(path)?.[1];
+@@ -407,9 +471,7 @@ export function restyledCalls(
+         type && /^[A-Z]/.test(type)
+           ? shared.assoc.has(`${type}::${name}`)
+           : shared.free.has(name) && !RAW.has(name) && !BOXES.has(name);
+-      return component &&
+-        siteKind(file.code, call, shared, local, imports, follow) === 'own' &&
+-        siteKind(file.code, call, shared, inFile, imports, follow) === 'own'
++      return component && siteKind(file.code, call, shared, local, imports, follow) === 'own'
+         ? [{ file, index: call.index }]
+         : [];
+     });
+diff --git a/scripts/checks/gpuiStyle.spec.ts b/scripts/checks/gpuiStyle.spec.ts
+index a888a9e4f9..0254c20e65 100644
+--- a/scripts/checks/gpuiStyle.spec.ts
++++ b/scripts/checks/gpuiStyle.spec.ts
+@@ -197,7 +197,7 @@ describe('gpui share counter', () => {
+       count(`let mut a = badge(); if on { a = a.bg(c); }
+              let b = row(Space::S2); let b = if on { b.rounded(r) } else { b };
+              let c = badge(); let c = other; c.bg(x);`),
+-    ).toEqual({ shared: 1, layout: 0, own: 2, neutral: 0 });
++    ).toEqual({ shared: 1, layout: 0, own: 3, neutral: 0 });
+   });
+ 
+   test('does not share a name that a crate without shared owners defines', () => {
+@@ -228,4 +228,45 @@ describe('gpui share counter', () => {
+     const view = crate('kira-x', 'slice', 'fn a() { let badge = |w| w; badge(1).px(px(4.0)); }');
+     expect(crateShare(view, sharedExports([ui, view])).own).toBe(0);
+   });
++
++  const share = (text: string) => {
++    const view = crate('kira-x', 'slice', text);
++    const { shared, layout, own } = crateShare(view, sharedExports([ui, view]));
++    return { shared, layout, own };
++  };
++
++  test('reads the library h_flex and v_flex as layout helpers, imported or not', () => {
++    expect(
++      share(`use gpui_component::{h_flex, v_flex};
++             fn a() { h_flex().bg(c); v_flex().child(x); }`),
++    ).toEqual({ shared: 0, layout: 1, own: 1 });
++  });
++
++  test('counts no call of a closure as shared', () => {
++    expect(
++      share(`use kira_ui::badge;
++             fn a() { let badge = |w| w; badge(1); }
++             fn b(badge: impl Fn(u8)) { badge(1); }
++             fn c() { if let Some(badge) = make() { badge(); } }
++             fn d() { badge(); }`),
++    ).toEqual({ shared: 1, layout: 0, own: 0 });
++  });
++
++  test('reads the surface and rule setters as own look', () => {
++    expect(
++      share(`fn a() { div().floating_surface(); div().rule_top(); div().section_head(); }`),
++    ).toEqual({ shared: 0, layout: 0, own: 3 });
++  });
++
++  test('counts a look set on an element no counted call starts, once a chain', () => {
++    expect(
++      share(`fn a(el: Div) {
++               el.bg(c).text_color(c);
++               self.head(cx).when(on, |d| d.italic().bg(c));
++               cell(1).rounded(r);
++               badge().medium(); at.round(); self.font_family(f);
++               div().bg(c).text_color(c);
++             }`),
++    ).toEqual({ shared: 0, layout: 0, own: 5 });
++  });
+ });
