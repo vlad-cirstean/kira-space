@@ -269,16 +269,12 @@ title bar `padding-left` check is answered.
 
 Open:
 
-- Repository settings form not built: `kira-ade/src/repos.rs` `repo-config` shows colour, name, path and source only. Owner:
-  main session.
-- Stream filter has no calendar button (`kira-data/src/stream/filter.rs`). Owner: main session.
-- H3 recorded in `plans/P962-red.md`, red: GPUI 98 failed (96 listed pending, 2 unlisted), web driver 15 failed, 1
-  crate test failed, look compare 16,440 differences, 5 MB split diff over its limit. Two speed subjects not run.
-- Pending list: 127 cases, no P964 or P966 reason per case (H3 item 7). Owners: helper session (ops, proof, shell, review),
-  main session (ADE, studio, other shell).
-- Request lines: each served or listed as open in the "Closure" section of `plans/requests-P962.md` and
-  `requests-P962-helper.md`. Unbuilt there: masking prompt, window-visibility seam (F1-15), services "Run" button,
-  `FittedCode` range marks.
+- H3 recorded in `plans/P962-red.md`, red, not re-run since: GPUI 98 failed (96 listed pending, 2 unlisted), web driver
+  15 failed, 1 crate test failed, look compare 16,440 differences, 5 MB split diff over its limit. Two speed subjects not
+  run.
+- Pending list: 2 cases (`scripts/checks/baselines/gpui-pending.json`): `graph-blank-rows` "a relayout that races a scroll
+  and a click…", `ui-leftovers` "the notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner
+  decision).
 
 ### P963: Wire correctness (Done)
 

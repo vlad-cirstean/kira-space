@@ -1,14 +1,19 @@
 //! Text that stands back: muted words, hints and toned notes.
 
-use gpui::{Div, IntoElement, ParentElement as _, SharedString, Styled as _, div, px, relative};
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    App, Div, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, Styled as _, Window, div, relative,
+};
 
 use super::tone::Tone;
 use crate::icon::icon;
 use crate::layout::row;
 use crate::mark::{Text, text};
+use crate::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use crate::scale::{IconSize, SNUG_LINE, Space};
 use crate::style::{KiraStyle as _, TextSize, Truncate, one_line};
-use crate::tokens::{Colour, colours, lengths};
+use crate::tokens::{Colour, colours};
 
 /// Muted words at the size around them.
 pub fn muted(body: impl Into<SharedString>) -> Div {
@@ -24,7 +29,7 @@ pub fn text_with_data(body: impl Into<SharedString>, word: &str) -> Text {
 
 /// The muted name over a value or a choice that is no field.
 pub fn muted_label(body: impl Into<SharedString>) -> Div {
-    muted(body).medium().line_height(px(lengths::T_MD))
+    muted(body).medium().line_height(TextSize::Md.size())
 }
 
 /// [`muted_label`] with a subtle aside after it.
@@ -33,7 +38,7 @@ pub fn muted_label_noted(label: impl Into<SharedString>, note: impl Into<SharedS
         .flex()
         .flex_wrap()
         .gap(Space::S4.px())
-        .line_height(px(lengths::T_MD))
+        .line_height(TextSize::Md.size())
         .child(muted_label(label))
         .child(subtle(note))
 }
@@ -203,6 +208,51 @@ pub fn clipped(body: impl Into<SharedString>) -> Div {
     div()
         .truncated(Truncate::End)
         .child(text(single_line(body.into())))
+}
+
+/// [`clipped`] that offers its whole text on hover, only while cut: the web's `TruncatedText`.
+pub fn clipped_tip(id: impl Into<SharedString>, body: impl Into<SharedString>) -> ClippedTip {
+    ClippedTip {
+        id: id.into(),
+        body: single_line(body.into()),
+    }
+}
+
+#[derive(IntoElement)]
+pub struct ClippedTip {
+    id: SharedString,
+    body: SharedString,
+}
+
+impl RenderOnce for ClippedTip {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.id);
+        let cut = window.use_keyed_state(id.clone(), cx, |_, _| false);
+        let shown = *cut.read(cx);
+        let tip = tooltip_of(tooltip_card(self.body.clone()));
+        div()
+            .relative()
+            .min_w_0()
+            // The second child is never painted: it lays the text out unconstrained.
+            .on_children_prepainted(move |bounds, window, cx| {
+                let now =
+                    matches!(&bounds[..], [seen, whole] if whole.size.width > seen.size.width);
+                if now != *cut.read(cx) {
+                    cut.update(cx, |cut, _| *cut = now);
+                    window.refresh();
+                }
+            })
+            .child(clipped(self.body.clone()))
+            .child(
+                div()
+                    .absolute()
+                    .invisible()
+                    .whitespace_nowrap()
+                    .child(self.body),
+            )
+            .id(id)
+            .when(shown, |el| el.delayed_tooltip(tip))
+    }
 }
 
 /// One line that the box around it clips, such as a cell that cuts at its own edge.

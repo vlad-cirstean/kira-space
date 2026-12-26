@@ -6,7 +6,7 @@ use kira_ui::row;
 use kira_ui::scale::Space;
 use std::time::Duration;
 
-use super::error_line;
+use super::tipped_error_line;
 use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, Window, div,
@@ -340,7 +340,8 @@ impl Render for SyncStrip {
         let failed = self.fetching.error().or(self.updating.error());
         let error = failed.map_or_else(|| self.error.clone(), |e| e.to_owned().into());
         if !error.is_empty() {
-            strip = strip.child(mark("ade-review-sync-error", error_line(&error).min_w_0()));
+            let line = tipped_error_line("ade-review-sync-error-text", &error);
+            strip = strip.child(mark("ade-review-sync-error", line));
         }
         mark("ade-review-sync", strip).into_any_element()
     }

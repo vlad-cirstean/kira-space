@@ -24,7 +24,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, TINT, Tone, action_button, alert, badge,
-    empty_state, tint,
+    empty_state, tint, tool_button,
 };
 use kira_ui::forms::{Tint, ToggleGroup, icon_switch};
 use kira_ui::mark::mark;
@@ -402,11 +402,8 @@ impl DiffPane {
             false => ("prev", "arrow-up", space::REPO_VIEW_PREVIOUS_CHANGE_LABEL),
         };
         let pane = cx.entity();
-        action_button(format!("{}-{suffix}-change", self.spec.prefix))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .icon(icon)
-            .label(t(cx, message, &[]))
+        let id = format!("{}-{suffix}-change", self.spec.prefix);
+        tool_button(id, icon, t(cx, message, &[]))
             .disabled(!self.can_step(forward, cx))
             .on_press(move |_, cx| pane.update(cx, |this, cx| this.step(forward, cx)))
     }
@@ -465,16 +462,30 @@ impl DiffPane {
         let retry = retry.then(|| {
             action_button("review-banner-retry")
                 .variant(ButtonVariant::Link)
+                .size(ButtonSize::Inline)
                 .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
                 .on_press(move |_, cx| layer.update(cx, |layer, cx| layer.reload(cx)))
         });
-        let said = kira_ui::text(t(cx, message, &[]));
-        Some(
-            alert(variant)
-                .child(said)
-                .children(retry)
-                .into_any_element(),
-        )
+        let said = alert(variant).child(kira_ui::text(t(cx, message, &[])));
+        Some(match retry {
+            Some(retry) => said.action(retry).into_any_element(),
+            None => said.into_any_element(),
+        })
+    }
+
+    /// "Go to file" for a diff that is drawn and has a file to lead to. A pane in a list of
+    /// files leaves it to the file's header.
+    pub(crate) fn go_button(&self, cx: &App) -> Option<ActionButton> {
+        let found = self.failed.is_none() && matches!(self.state, State::Found(_));
+        let go = self.go_to_file.clone();
+        let go = go.filter(|_| found && !self.spec.uncommitted)?;
+        let button = action_button(format!("{}-go-to-file", self.spec.prefix))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .icon("go-to-file")
+            .label(t(cx, common::GO_TO_FILE_LABEL, &[]))
+            .on_press(move |_, cx| go(cx));
+        Some(button)
     }
 
     fn toolbar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -491,10 +502,7 @@ impl DiffPane {
         }
         let prefix = self.spec.prefix;
         let steps = prefix == "repo-diff";
-        let go = self
-            .go_to_file
-            .clone()
-            .filter(|_| found && !self.spec.uncommitted && !deleted);
+        let go = steps.then(|| self.go_button(cx)).flatten();
         if !steps && go.is_none() && !deleted && !self.spec.uncommitted {
             return None;
         }
@@ -505,14 +513,7 @@ impl DiffPane {
                 .child(self.step_button(true, cx));
         }
         if let Some(go) = go {
-            bar = bar.child(
-                action_button(format!("{prefix}-go-to-file"))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .icon("go-to-file")
-                    .label(t(cx, common::GO_TO_FILE_LABEL, &[]))
-                    .on_press(move |_, cx| go(cx)),
-            );
+            bar = bar.child(go);
         }
         if deleted {
             let label = t(cx, space::REPO_VIEW_DELETED_FILE_LABEL, &[]);

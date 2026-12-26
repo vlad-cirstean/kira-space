@@ -9,13 +9,12 @@ use std::rc::Rc;
 
 use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{empty_state, tool_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::tooltip_card;
 
 use crate::diff_view::DiffPane;
 use crate::model::base_name;
@@ -25,7 +24,8 @@ pub type OpenPane = Rc<dyn Fn(&str, &mut Window, &mut App) -> Entity<DiffPane>>;
 
 struct Section {
     path: SharedString,
-    pane: Option<Entity<DiffPane>>,
+    /// With the watch that redraws the header when the pane's read answers.
+    pane: Option<(Entity<DiffPane>, Subscription)>,
     open: bool,
 }
 
@@ -65,9 +65,11 @@ impl MultiDiff {
             return;
         };
         section.open = !section.open;
-        section.pane = section
-            .open
-            .then(|| (self.open_pane)(&section.path, window, cx));
+        section.pane = section.open.then(|| {
+            let pane = (self.open_pane)(&section.path, window, cx);
+            let drawn = cx.observe(&pane, |_, _, cx| cx.notify());
+            (pane, drawn)
+        });
         cx.notify();
     }
 
@@ -84,18 +86,16 @@ impl MultiDiff {
         } else {
             common::ACTION_EXPAND_LABEL
         };
-        let toggle = action_button("repo-multi-diff-toggle")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .icon(if section.open {
-                "chevron-down"
-            } else {
-                "chevron-right"
-            })
-            .tooltip(tooltip_card(t(cx, label, &[])))
-            .on_press(move |window, cx| {
+        let chevron = if section.open {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        };
+        let toggle = tool_button("repo-multi-diff-toggle", chevron, t(cx, label, &[])).on_press(
+            move |window, cx| {
                 view.update(cx, |this, cx| this.toggle(at, window, cx));
-            });
+            },
+        );
         let header = toolbar()
             .child(toggle)
             .child(div().flex_none().child(text(SharedString::from(
@@ -107,7 +107,13 @@ impl MultiDiff {
                     .flex_1()
                     .min_w_0()
                     .truncate(),
-            ));
+            ))
+            .children(
+                section
+                    .pane
+                    .as_ref()
+                    .and_then(|(pane, _)| pane.read(cx).go_button(cx)),
+            );
         v_flex()
             .id(("section", at))
             .flex_none()
@@ -115,8 +121,8 @@ impl MultiDiff {
             .children(
                 section
                     .pane
-                    .clone()
-                    .map(|pane| div().flex_none().h(editor).child(pane)),
+                    .as_ref()
+                    .map(|(pane, _)| div().flex_none().h(editor).child(pane.clone())),
             )
     }
 }

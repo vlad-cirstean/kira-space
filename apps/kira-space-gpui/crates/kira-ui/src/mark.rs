@@ -340,8 +340,19 @@ pub fn text(content: impl Into<SharedString>) -> Text {
         data: Vec::new(),
         marked_ranges: Vec::new(),
         caps: false,
+        anywhere: false,
         #[cfg(feature = "record")]
         selectable: None,
+    }
+}
+
+/// [`text`] that may break between any two characters, as `word-break: break-all` shows it: an
+/// address would else break after its slashes. Not for text a reader copies or highlights, as the
+/// drawn string holds break points.
+pub fn break_anywhere(content: impl Into<SharedString>) -> Text {
+    Text {
+        anywhere: true,
+        ..text(content)
     }
 }
 
@@ -378,6 +389,7 @@ pub struct Text {
     /// The test id of a mark stated over each of these byte ranges.
     marked_ranges: Vec<(&'static str, Vec<Range<usize>>)>,
     caps: bool,
+    anywhere: bool,
     /// Byte ranges drawn in the data font.
     data: Vec<Range<usize>>,
     #[cfg(feature = "record")]
@@ -420,12 +432,27 @@ impl Text {
         self
     }
 
-    fn styled(&self) -> StyledText {
-        let shown = if self.caps {
+    /// The string the glyphs are shaped from.
+    fn drawn(&self) -> SharedString {
+        if self.caps {
             self.content.to_uppercase().into()
+        } else if self.anywhere {
+            let mut out = String::with_capacity(self.content.len() * 4);
+            for (at, c) in self.content.char_indices() {
+                if at > 0 {
+                    // Zero width space: a break point that draws nothing.
+                    out.push('\u{200b}');
+                }
+                out.push(c);
+            }
+            out.into()
         } else {
             self.content.clone()
-        };
+        }
+    }
+
+    fn styled(&self) -> StyledText {
+        let shown = self.drawn();
         let data = self.data.iter().map(|r| (r.clone(), DATA_FONT.into()));
         StyledText::new(shown)
             .with_highlights(self.highlights.clone())

@@ -133,6 +133,8 @@ pub const SECTIONS: [&str; 20] = [
 pub struct SettingsStore {
     live: Rc<Hydrated<Settings>>,
     writes: Rc<OrderedWrites<Write>>,
+    /// Puts the Appearance font size into the theme.
+    _themed: gpui::Subscription,
 }
 
 /// One queued write, and who waits for its answer.
@@ -185,7 +187,12 @@ impl SettingsStore {
             },
             |_, _| {},
         );
+        let themed = live.watch(cx, |cx| {
+            let size = Self::get(cx).appearance.font_size;
+            kira_ui::theme::set_font_size(size as f32, cx);
+        });
         cx.set_global(Self {
+            _themed: themed,
             live,
             writes: Rc::new(writes),
         });
@@ -305,12 +312,41 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
+    use gpui_component::theme::Theme;
     use kira_backend::fake::Fake;
+    use kira_ui::TextSize;
     use kira_wire::model::SettingsPatch;
     use serde_json::json;
 
     use super::{SettingsStore, default_settings};
+
+    #[gpui::test]
+    fn the_appearance_font_size_reaches_the_type_scale_and_the_theme(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        fake.answer_later();
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            kira_ui::theme::apply(cx);
+            crate::testing::install_backend(&fake, cx);
+            SettingsStore::install(cx);
+        });
+        cx.run_until_parked();
+        let read = fake.take_calls();
+        assert_eq!(TextSize::Md.size(), px(12.));
+
+        let mut settings = default_settings();
+        settings.appearance.font_size = 16;
+        fake.answer(read[0].id, Ok(json!(settings)));
+        cx.run_until_parked();
+        assert_eq!(TextSize::Xs.size(), px(14.));
+        assert_eq!(TextSize::Lg.size(), px(17.));
+        assert_eq!(TextSize::Xl.size(), px(20.));
+        cx.update(|cx| {
+            assert_eq!(Theme::global(cx).font_size, px(16.));
+            assert_eq!(Theme::global(cx).mono_font_size, px(16.));
+        });
+    }
 
     /// A dialog's write waits for the patch before it: it cannot overtake it.
     #[gpui::test]

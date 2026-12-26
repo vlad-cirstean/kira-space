@@ -51,7 +51,8 @@ function onOpen(): void {
 }
 
 async function onSave(): Promise<void> {
-  if (!props.keyName || props.disabled) return;
+  // Enter in the input bypasses the pending button.
+  if (!props.keyName || props.disabled || pending.value) return;
   if (await run()) open.value = false;
 }
 

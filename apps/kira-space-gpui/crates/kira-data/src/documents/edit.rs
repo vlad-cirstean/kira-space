@@ -1,7 +1,9 @@
 //! Adding, replacing and deleting documents. A write goes to the server at once.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div, px};
+use gpui::{
+    AnyElement, App, Context, Entity, EntityId, SharedString, Subscription, Window, div, px,
+};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::answer::answered_in;
 use kira_core::dialogs::confirm::Question;
@@ -227,13 +229,25 @@ impl DocumentView {
             Ok(_) => view.written(closes, cx),
             Err(error) => view.write_failed(error, op, closes, window, cx),
         };
+        let (connection_id, path) = (self.connection_id.clone(), self.path.clone());
+        let gone = move |by: EntityId, cx: &mut App| {
+            let target = path.clone();
+            committed::announce_dropped(by, connection_id, &path, Some(Scope::Pages), target, cx);
+        };
         // Only a save holds the button: each confirmed delete goes out on its own.
         if closes.is_none() {
-            answered_in(reply, window, cx, answered).detach();
+            let reply = view::outliving(reply, cx, gone);
+            answered_in(reply, window, cx, move |view, reply, window, cx| {
+                // `Err` only when the app is on its way out.
+                if let Ok(reply) = reply {
+                    answered(view, reply, window, cx);
+                }
+            })
+            .detach();
             return;
         }
         let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
-        view::write_in(&mut self.saving, saving, reply, window, cx, answered);
+        view::write_in(&mut self.saving, saving, reply, gone, window, cx, answered);
     }
 
     fn written(&mut self, closes: Option<bool>, cx: &mut Context<Self>) {

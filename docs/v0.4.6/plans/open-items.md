@@ -27,45 +27,35 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
      `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
    - Library `Tooltip`: `plan/pr_tip.rs`, `plan/tip.rs`.
    - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
-2. **Review** (`kira-review`, `kira-review-window`):
-   - Errors by `note(Tone::Error)`: `review/agent.rs`, `review/mod.rs`, `review/removed.rs`.
-   - Diff step button and retry banner built by hand, `diff_view.rs`. `?`
-   - Files view: extra fold chevron on line 1; Source and Reading toggle has no border, `file_view.rs`. `?`
-   - File view inline blame after the cursor line draws nothing. `?`
+2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
-   - Diff has no hatched filler for one-side lines. Says "unchanged lines" and drops context line 1.
+   - Diff says "unchanged lines" and drops context line 1.
    - SQL highlight colours change from the second line of a statement. `?`
    - Completion menu row height, width, kind icons. `?`
    - JSON key colour `#93c6e8`, web `#9cdcfe`. `?`
    - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.
      RSS is inside the 850 MiB limit.
-   - `kira-editor/src/lib.rs` and `marks.rs` are also changed on `p971-main-items`; start after it lands.
-4. **Git** (`kira-git`): compare file label 9 px right; split diff lacks the trailing empty line and overview ruler. `?`
-5. **Ops** (`kira-ops`): Automations panel menu opens by right click only (`automations/side.rs`); Docker
-   unavailable retry built by hand (`docker/unavailable.rs`); toned error in `automations/outcome.rs`.
-6. **UI kit** (`kira-ui`, `kira-shell` settings):
-   - Appearance font size does nothing outside its own page and the terminal (`P965-part2.md` 11.2).
-   - Splitter draws an extra frame at first mount; long menu does not scroll to the highlight; `NumberInput`
-     has no accessible label. `?`
-   - `field_legend` returns a restylable `Div`; `Badge` still takes raw colours. `?`
-   - Secrets editor (`kira-core/src/view/config_secrets.rs`): heading case, `gh-token` font, Delete colour differ from web. `?`
-   - `kira-shell` and `kira-ui` `tool_button.rs` are also changed on `p971-main-items`.
-7. **Review code command** (`kira-app`, review window): no window serves `ade.reviewCode`; menu item is greyed.
-8. **Pending list** (specs, `gpui-pending.json`): 2 cases left. `graph-blank-rows` "relayout that races a scroll and a
+   - Split diff drops the trailing empty line (`vendor/gpui-component/src/diff/document.rs`, `split_inclusive`)
+     and has no overview ruler.
+4. **Git**: none left. The split diff leftovers are in item 3.
+5. **Ops** (`kira-ops`):
+6. **UI kit** (`kira-ui`, `kira-shell` settings). Other Appearance settings reach few places (greps, no run):
+   - Data font reaches only the terminal: `DATA_FONT` is a constant; the web sets `--kira-font-data`.
+   - Word wrap has no GPUI reader; the web wraps its editors by it.
+   - Row density reaches only tree panels (`kira-core/src/view/tree_panel.rs`); the web sets `--kira-row-height`.
+7. **Pending list** (specs, `gpui-pending.json`): 2 cases left. `graph-blank-rows` "relayout that races a scroll and a
    click"; `ui-leftovers` "notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner decision).
-9. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
-   - Settings CLI tools, About, File types; MCP panes Connections, Scripts, Exec, Temporary variables; paste
+8. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
+   - Settings CLI tools, About, File types (error state alone compared, no mocks for their reads); paste
      credentials and DataGrip dialogs.
    - Staged edits, truncated result, explain plan, Mongo and Redis consoles, non-hash Redis keys, SQS, document
      editor, file and diff editor.
    - Git search, worktree, force push and rebase dialogs, S3 upload.
    - ADE workflows, approvals, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
-10. **Look accepted rows** (`specs/look/accepted.ts`): some name no value or bound (`known-open-items.md`); needs a look run.
-11. **Docs** (orchestrator or one writer):
-    - SPEC P962 Result is stale: repository settings form and calendar button exist; pending list is 2.
-    - `known-open-items.md` "response-formatting indicator has no passing UI spec" is stale: the case passes.
-    - `handover/` predates P961; its own rule says delete it when done.
+9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
+   `specs/look/compare.ts` still fails with 11461 unaccepted differences over 138 states. The GPUI run of
+   `gallery.spec.ts` "controls" fails: `text no mark records: "No environment"`.
 
 ## C. Waiting on other work
 
@@ -92,4 +82,15 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
 Review findings `review-P969-P964B1` (CI-1 to CI-4, CI-6, B1-1 to B1-3), `review-P965p2-f2` 2 and nits 11, 12,
 the `review-P965-l0` important set (fix commits `a8cc5b34dd`, `c1645bc8f6`; findings not re-seeded), stale diff tab,
 repo settings form, stream calendar button, masking prompt, services Run, NFC path, ADE Later family chip focus,
-ops schedule target submit, git submit footer and boot error, data popover forms, look goals 1 and 2.
+ops schedule target submit, git submit footer and boot error, data popover forms, look goals 1 and 2,
+Review code command (served by the ADE Plan view), `menu_events` subscriptions (kept: shared UI specs push those
+channels), P962 Result and known-open text, `handover/`.
+Also dropped: File view fold chevron on line 1 (vendored `gpui-base` shows it on the caret's line, Monaco on hover
+only; not worth another vendor patch); File view inline blame (draws after the caret line, look picture
+`git-diff--git-file-blame`); deleted lines in `review/removed.rs` (red as the web's, not an error message); Automations
+rows' right-click menu (the web's rows have no button either; menu key and Shift+F10 work); Docker unavailable Retry
+(already `empty_state` and `action_button`, as the web's).
+UI kit notes: long menu scroll to highlight (`bring_into_view`), read-only `NumberInput` label, secrets heading case and
+`gh-token` font (already as the web's); splitter extra frame at first mount (vendored `gpui-base` settling frame, not
+visible); `field_legend` returning `Div` and `Badge` raw colours (no visible difference; `check-tokens.sh` refuses
+literal colours).

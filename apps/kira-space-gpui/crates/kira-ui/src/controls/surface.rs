@@ -868,7 +868,7 @@ impl Disclosure {
         self
     }
 
-    /// The trigger's words underlined, as the web's `link-meta` button.
+    /// The web's `link-meta` button as trigger: underlined words in its one-pixel clear border.
     #[must_use]
     pub fn underlined(mut self) -> Self {
         self.underlined = true;
@@ -965,7 +965,9 @@ impl RenderOnce for Disclosure {
                             lengths::S_2
                         }))
                         .when(self.underlined, |el| {
-                            el.underline().text_decoration_color(colours::BORDER.hsla())
+                            el.underline()
+                                .text_decoration_color(colours::BORDER.hsla())
+                                .framed()
                         })
                         .child(
                             icon(if open {

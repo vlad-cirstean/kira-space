@@ -1,7 +1,7 @@
 //! Objects of a bucket: the upload dialog, the download and the upload's content type.
 
 use gpui::prelude::*;
-use gpui::{Context, Empty, Entity, Subscription, Task, Window, div};
+use gpui::{App, Context, Empty, Entity, EntityId, Subscription, Task, Window, div};
 use gpui_component::input::InputState;
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::content_type::content_type_for;
@@ -11,10 +11,11 @@ use kira_core::view::dialog_host::{SubmitFooter, framed, guarded, submits};
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_i18n::format::bytes;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client;
+use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_studio::api::template::encode_component;
 use kira_studio::data;
+use kira_studio::engine::EngineError;
 use kira_studio::objects::{Upload, Uploads};
 use kira_studio::path;
 use kira_ui::controls::error_alert;
@@ -115,8 +116,13 @@ impl Render for UploadHost {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let shown = self.dialog.is_some();
         self.layers.sync(&mut self.layer, shown, window, cx);
+        let top = self.layers.is_top(&self.layer, cx);
         match &self.dialog {
-            Some(dialog) => dialog.clone().into_any_element(),
+            Some(dialog) => {
+                // Only the top dialog holds the focus: the discard question opens over this one.
+                dialog.update(cx, |dialog, _| dialog.top = top);
+                dialog.clone().into_any_element()
+            }
             None => Empty.into_any_element(),
         }
     }
@@ -131,6 +137,7 @@ struct UploadDialog {
     content_type: Entity<InputState>,
     saving: AsyncAction,
     error: Option<String>,
+    top: bool,
     /// Dropping it discards a file picked for a closed dialog.
     choosing: Option<Task<()>>,
 }
@@ -152,6 +159,7 @@ impl UploadDialog {
             content_type: cx.new(|cx| InputState::new(window, cx)),
             saving: AsyncAction::default(),
             error: None,
+            top: true,
             choosing: None,
         }
     }
@@ -239,32 +247,45 @@ impl UploadDialog {
             std::slice::from_ref(&op),
             cx,
         );
+        let by = cx.entity_id();
+        let tabs = self.tabs.clone();
+        // The object is there whether or not the dialog still is.
+        let landed = move |reply: &Result<Result<i64, EngineError>, CallError>, cx: &mut App| {
+            if matches!(reply, Ok(Ok(_))) {
+                uploaded(by, &connection_id, &container, &key, &tabs, cx);
+            }
+        };
         self.saving.run(
             cx,
             |view: &mut Self| &mut view.saving,
-            |cx| held(cx, async move { Ok(reply.await) }, |_, _| {}),
-            move |reply, view, cx| match reply {
-                Ok(_) => view.uploaded(&key, cx),
+            |cx| held(cx, async move { Ok(reply.await) }, landed),
+            |reply, view, cx| match reply {
+                Ok(_) => view.uploads.update(cx, Uploads::close),
                 Err(error) => view.error = Some(error.message),
             },
         );
     }
+}
 
-    /// The listing re-reads and the new object opens in a tab of its own.
-    fn uploaded(&mut self, key: &str, cx: &mut Context<Self>) {
-        let (connection_id, container) = (&self.upload.connection_id, &self.upload.container);
-        committed::announce(connection_id, container, cx);
-        let bucket = container.split('/').next().unwrap_or(container);
-        let path = format!("{bucket}/object:{}", encode_component(key));
-        crate::view::open_tab(
-            &self.tabs,
-            crate::keyvalue::KIND.to_owned(),
-            connection_id.clone(),
-            path,
-            cx,
-        );
-        self.uploads.update(cx, Uploads::close);
-    }
+/// The listing re-reads and the new object opens in a tab of its own.
+fn uploaded(
+    by: EntityId,
+    connection_id: &str,
+    container: &str,
+    key: &str,
+    tabs: &Entity<TabsStore>,
+    cx: &mut App,
+) {
+    committed::announce_by(by, connection_id, container, cx);
+    let bucket = container.split('/').next().unwrap_or(container);
+    let path = format!("{bucket}/object:{}", encode_component(key));
+    crate::view::open_tab(
+        tabs,
+        crate::keyvalue::KIND.to_owned(),
+        connection_id.to_owned(),
+        path,
+        cx,
+    );
 }
 
 impl Render for UploadDialog {
@@ -305,6 +326,7 @@ impl Render for UploadDialog {
         )
         .close_testid("upload-close")
         .dirty(self.chosen.is_some())
+        .top(self.top)
         .body(body);
         let surface = guarded(
             footer.on(surface, send, cx),

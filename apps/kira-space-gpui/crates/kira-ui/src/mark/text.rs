@@ -15,6 +15,7 @@ impl IntoElement for Text {
     type Element = MarkedText;
 
     fn into_element(self) -> Self::Element {
+        let drawn = self.drawn();
         let inner = match self.selectable {
             Some(id) => Inner::Selectable(Box::new(SelectableText::new(id, self.content.clone()))),
             None => Inner::Plain(self.styled()),
@@ -23,6 +24,7 @@ impl IntoElement for Text {
             inner,
             caps: self.caps,
             content: self.content,
+            drawn,
             highlights: self.highlights,
             marked_ranges: self.marked_ranges,
         }
@@ -40,6 +42,8 @@ pub struct MarkedText {
     inner: Inner,
     content: SharedString,
     caps: bool,
+    /// The string the glyphs are shaped from: `content` in capitals or with break points.
+    drawn: SharedString,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
     marked_ranges: Vec<(&'static str, Vec<Range<usize>>)>,
 }
@@ -165,8 +169,8 @@ impl Element for MarkedText {
         let shaped = Shaped::now(window);
         // Noted before painting: a list shapes rows past its view that it never paints.
         record::note(&self.content);
-        if self.caps {
-            record::note(&self.content.to_uppercase());
+        if self.drawn != self.content {
+            record::note(&self.drawn);
         }
         match &mut self.inner {
             Inner::Plain(inner) => {
@@ -236,11 +240,7 @@ impl Element for MarkedText {
         };
         let shown = layout.map_or_else(|| self.content.to_string(), TextLayout::text);
         // The whole string, as a browser holds it under `text-overflow: ellipsis`.
-        let drawn: SharedString = if self.caps {
-            self.content.to_uppercase().into()
-        } else {
-            self.content.clone()
-        };
+        let drawn = &self.drawn;
         let clip = window.content_mask().bounds.intersect(&bounds);
         let opacity = record::opacity();
         let mut runs = runs(self.content.len(), style.color, &self.highlights);

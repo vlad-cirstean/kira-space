@@ -51,7 +51,7 @@ pub(crate) fn row_metrics(cx: &App) -> RowMetrics {
     let font = if chosen > 0 {
         chosen as f32
     } else {
-        lengths::FONT_SIZE
+        kira_ui::style::font_size()
     };
     let line = font + lengths::S_3;
     let compact = lengths::ROW_HEIGHT.max(line + lengths::S_1);
