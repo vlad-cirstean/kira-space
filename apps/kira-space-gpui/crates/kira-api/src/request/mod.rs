@@ -6,6 +6,7 @@ mod draft;
 mod find;
 mod history;
 mod popover;
+mod run;
 mod tab;
 mod variables;
 
@@ -45,6 +46,7 @@ pub(crate) use draft::Draft;
 pub(crate) use find::{Find, FindHost, Side};
 pub(crate) use history::{HistoryHost, HistoryIds, HistoryList, HistoryTexts, Recorded, Snapshot};
 pub(crate) use popover::{VarPanel, VarPopover};
+pub(crate) use run::{Flight, field_spec};
 pub(crate) use tab::{RequestView, TabCore, later};
 pub(crate) use variables::{BodySource, Extra, FieldSource, Scope as VarScope, SharedScope};
 

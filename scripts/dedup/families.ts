@@ -765,6 +765,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A request's stop or its key and value table spec written by hand.
+    id: 'gpui-request-flight',
+    rs: {
+      body: /kira_studio::data::cancel\([\s\S]{0,200}?\.task = None|enabled_name: say\(studio::KEY_VALUE_ENABLED_ARIA\)/,
+      notIn: /(?:^|\/)crates\/kira-api\/src\/request\/run\.rs$/,
+    },
+  },
+  {
     // An app-wide store's first use written by hand.
     id: 'gpui-shared-store',
     rs: {

@@ -1,12 +1,11 @@
 //! Substitution of a request, and one send through the backend.
 
-use gpui::{App, Context, Task};
+use gpui::{App, Context};
 use kira_core::clock::Clock;
 use kira_core::ids::new_op_uuid;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{backend, studio};
 use kira_query::client::{self, CallError};
-use kira_query::error::{error_text, has_code};
 use kira_studio::api::dynamic::{generate, is_catalogued};
 use kira_studio::api::reference::ReferenceKind;
 use kira_studio::api::request::HttpState;
@@ -16,9 +15,7 @@ use kira_wire::httpclient::{Body, Header, Response};
 use std::rc::Rc;
 
 use super::view::HttpView;
-use crate::request::{RequestView as _, Shared, VarScope, is_private};
-
-const CANCELLED_CODE: &str = "E_CANCELLED";
+use crate::request::{Flight, RequestView as _, Shared, VarScope, is_private};
 
 pub(super) struct Resolved {
     pub url: String,
@@ -106,25 +103,22 @@ pub(crate) fn unresolved_hint(refs: &[&Reference], cx: &App) -> String {
 
 #[derive(Default)]
 pub(super) struct Run {
-    pub running: bool,
-    pub cancelled: bool,
-    pub error: Option<String>,
+    pub flight: Flight,
     pub response: Option<Rc<Response>>,
     /// The op the backend was told of; `None` before the call leaves.
     op: Option<String>,
-    task: Option<Task<()>>,
 }
 
 impl HttpView {
     pub(super) fn send(&mut self, cx: &mut Context<Self>) {
-        if self.run.running {
+        if self.run.flight.running {
             return;
         }
-        self.run.running = true;
-        self.run.cancelled = false;
-        self.run.error = None;
+        self.run.flight.running = true;
+        self.run.flight.cancelled = false;
+        self.run.flight.error = None;
         self.run.op = None;
-        self.run.task =
+        self.run.flight.task =
             Some(self.run_resolved(Self::start_send, Self::fail, Self::settle_send, cx));
         cx.notify();
     }
@@ -176,44 +170,31 @@ impl HttpView {
     }
 
     fn fail(&mut self, message: String, cx: &mut Context<Self>) {
-        self.run.running = false;
-        self.run.error = Some(message);
+        self.run.flight.running = false;
+        self.run.flight.error = Some(message);
         cx.notify();
     }
 
     fn settle_send(&mut self, answer: Result<Response, CallError>, cx: &mut Context<Self>) {
-        cx.default_global::<Shared>()
-            .running
-            .remove(&self.core.tab_id);
-        self.run.running = false;
+        self.run.flight.landed(&self.core.tab_id, cx);
         self.run.op = None;
         match answer {
             Ok(response) => {
                 self.run.response = Some(Rc::new(response));
                 self.show_response(cx);
             }
-            Err(error) if has_code(&error, CANCELLED_CODE) => self.run.cancelled = true,
             Err(error) => {
-                self.run.response = None;
-                self.run.error = Some(error_text(&error));
+                if self.run.flight.failed(&error) {
+                    self.run.response = None;
+                }
             }
         }
         cx.notify();
     }
 
     pub(super) fn stop(&mut self, cx: &mut Context<Self>) {
-        if !self.run.running {
-            return;
-        }
-        match &self.run.op {
-            // The call reports the cancel.
-            Some(op) => kira_studio::data::cancel(op, cx),
-            None => {
-                self.run.task = None;
-                self.run.running = false;
-                self.run.cancelled = true;
-                cx.notify();
-            }
+        if self.run.flight.stop(self.run.op.as_deref(), cx) {
+            cx.notify();
         }
     }
 }

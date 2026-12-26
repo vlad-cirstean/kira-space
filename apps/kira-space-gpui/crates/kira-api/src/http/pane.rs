@@ -65,7 +65,7 @@ impl HttpView {
     }
 
     fn send_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let running = self.run.running;
+        let running = self.run.flight.running;
         let [refresh, stop] = Self::run_buttons(
             ("http-request-refresh", "http-request-stop"),
             running,
