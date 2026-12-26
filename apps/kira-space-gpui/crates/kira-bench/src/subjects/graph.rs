@@ -327,7 +327,7 @@ fn answer(fake: &Fake, shape: Shape, limit: &Arc<AtomicU32>) {
 }
 
 /// What the app installs before a tab can draw.
-fn app_stores(cx: &mut App) {
+pub(super) fn app_stores(cx: &mut App) {
     FlushWiring::install(cx);
     TabStores::install(cx);
     Commands::install(cx);

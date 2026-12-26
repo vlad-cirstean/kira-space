@@ -135,7 +135,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `studio/font-roles.spec.ts`:61 | font-roles — data surfaces render in the data font, not the interface font (F6) | ported | the same test runs on GPUI |
 | `studio/font-roles.spec.ts`:89 | font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3) | ported | the same test runs on GPUI |
 | `studio/http-request.spec.ts`:635 | Http request — a grow field wraps its textarea and overlay onto the same lines | ported | the same test runs on GPUI (textarea and overlay alignment stays browser-only: GPUI draws one element) |
-| `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | ported | `studio/leaks.spec.ts` deleting a connection drops its tabs and their stored state @desktop (found and fixed: GPUI kept them) |
+| `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | ported | `studio/leaks.spec.ts` deleting a connection drops its tabs and their stored state @desktop (found and fixed: GPUI kept them); closing data, console, definition, repeated, document, browse, key-value, stream, gRPC and HTTP tabs returns the live entities to baseline, per type and exactly, in the five "closing ... tabs" tests @desktop (held, no leak found) |
 | `studio/mode-switch.spec.ts`:316 | a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438) | ported | `studio/mode-switch.spec.ts` a mode tab’s icon is 16px and centred in its tab @desktop (web ink bounds are web only) |
 | `studio/perf.spec.ts`:41 | perf tripwires — scroll frame time, DOM cell bound, retained bytes | bench | `grid` `draw_p50_ms` <= 16, `rss_mib` <= 260, 100k and 1M rows within 1 ms |
 | `studio/proof-grid-lines.spec.ts`:39 | table cells draw grid lines | ported | `studio/proof-grid-lines.spec.ts` table cells draw grid lines in the grid line colour @desktop |
@@ -171,7 +171,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `studio/slick-grid.spec.ts`:983 | P22 Pass B follow-up — a column-resize drag does not force a full grid rebuild (finding 5) | ported | `studio/slick-grid.spec.ts` a column-resize drag keeps the scroll, the selection and the open editor @desktop |
 | `studio/slick-grid.spec.ts`:1184 | P16 D3/D4 — a column min-width knows what its header renders, and overscroll agrees on all four edges | ported | `studio/slick-grid.spec.ts` a column min width fits its header, and no edge scrolls past its end @desktop |
 | `studio/slick-grid.spec.ts`:1280 | P182 — header columns move with the body in the same task as a scrollLeft write, with no JS sync | browser | GPUI draws header and body from one scroll offset in one frame, so no sync can lag. |
-| `studio/slick-grid.spec.ts`:1329 | P848 — fast vertical scroll keeps the viewport covered and the gutter pinned without sticky | bench | `grid` `draw_p50_ms` <= 16; rows are laid out for the viewport each frame |
+| `studio/slick-grid.spec.ts`:1329 | P848 — fast vertical scroll keeps the viewport covered and the gutter pinned without sticky | ported | `studio/slick-grid.spec.ts` rows fill the viewport right after each fast vertical scroll, gutter pinned @desktop (held: rows reach both edges within 1 px after 16 jumps of 600 and 2000 px) |
 | `studio/sqs-poll-visibility.spec.ts`:104 | moving window focus never polls | ported | same test: moving window focus never polls |
 | `studio/tabs.spec.ts`:164 | the overflowing tab strip does not hide its overflow | covered | `studio/tabs.spec.ts` — the tab strip scrolls once tabs overflow it (P31 D6/D7) |
 | `studio/tooltips.spec.ts`:242 | tooltips — flips below the trigger when there is no room above | ported | `studio/tooltips.spec.ts` a title bar trigger opens its tooltip below @desktop |
@@ -410,7 +410,7 @@ test" are parser-like and recommended for P966.
 | `heap-ade-push` | `gpui/ade.spec.ts` push, 20 and 200 tasks | ported as the web probe is: prints, holds no time (78 and 104 ms p50; web main thread 30.6 and 40.6, settled 52.5 and 62.9). The test platform draws after every effect flush, so the figure counts several draws where a window draws once; no budget existed |
 | `heap-ram` graph, repo-file, diff, terminal | `rss_mib` of `graph-*`, `editor-*`, `diff-*`, `terminal` | idle modes and ADE shapes: no bench limit |
 | `heap-startup` | `start` `first_frame_ms` <= 450 | heap after reload has no meaning natively |
-| `heap-tabs` | `growth` `survivors` 0, `rss_spread_pct` <= 5 | none |
+| `heap-tabs` | `growth` `survivors` 0, `rss_spread_pct` <= 5; grid, editor, diff, log, terminal, console, definition, document, stream and HTTP tabs (measured: 0 survivors, spread 0.34) | none |
 
 `gpui/*.spec.ts` is `apps/kira-space/tests/perf/gpui`, run by `sh scripts/bench-gpui.sh ui`: the app in a release
 `kira-testhost`, timed by the host (`busyMs`), fixtures shared with the web probes. Not `kira-bench`: a subject there

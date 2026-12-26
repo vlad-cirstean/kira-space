@@ -14,14 +14,17 @@ gpui-component.workspace = true
 gpui-kit-assets.workspace = true
 gpui_platform.workspace = true
 hdrhistogram.workspace = true
+kira-api.workspace = true
 kira-app.workspace = true
 kira-backend = { workspace = true, features = ["fake"] }
 kira-core.workspace = true
+kira-data.workspace = true
 kira-editor.workspace = true
 kira-git.workspace = true
 kira-git-state.workspace = true
 kira-grid.workspace = true
 kira-query.workspace = true
+kira-studio.workspace = true
 kira-terminal.workspace = true
 kira-ui.workspace = true
 kira-wire.workspace = true

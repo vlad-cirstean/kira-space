@@ -57,6 +57,9 @@ export interface UiDriverOps {
   /** The drawn subtree of `locator`, or of the whole window, for a driver whose app has no DOM
    * to walk. */
   markTree(locator: UiLocator | null): Promise<MarkNode>;
+  /** Counts, by type, what the app made since it started and still holds. Only an app that tracks
+   * its objects answers. */
+  retention(): Promise<Record<string, number>>;
   /** Writes a PNG of the window; only in a look run. */
   screenshot(path: string): Promise<void>;
   settle(page: UiPage, reason: string, ms?: number): Promise<void>;
@@ -228,6 +231,13 @@ export const selectedText = (page: UiPage): Promise<string> => driverOf(page).se
 
 /** Before an action whose pending state the spec asserts: see `UiDriverOps.holdWork`. */
 export const holdWork = (page: UiPage): Promise<void> => driverOf(page).holdWork(page);
+
+/** The GPUI half of a retained-memory claim; the web reads its own page stores. */
+export function retention(page: UiPage): Promise<Record<string, number>> {
+  const driver = drivers.get(page);
+  if (!driver) throw new Error('retention: only the GPUI driver tracks what the app holds');
+  return driver.retention();
+}
 
 /** Without `ms`: until no call is unanswered and the screen caught up. With `ms`: that much time
  * passes, only for a claim that nothing happens in it. */
