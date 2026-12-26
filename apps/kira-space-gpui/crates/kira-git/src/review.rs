@@ -37,10 +37,12 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_review::changed::list_mode_toggle;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
-use kira_ui::forms::{ToggleItem, ToggleSize, search_field, single_pick, sync_placeholder};
+use kira_ui::forms::{
+    InputSize, ToggleItem, ToggleSize, search_field, single_pick, sync_placeholder,
+};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::picker::{PickerGroup, PickerOption, picker_popover};
+use kira_ui::picker::{PickerGroup, PickerOption, branch_popover};
 use kira_ui::sr_only;
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
@@ -590,9 +592,10 @@ impl ReviewView {
             .filter(|r| r.base.is_some())
             .and_then(|r| reason_label(&r.reason))
             .map(|message| t(cx, message, &[]));
-        let mut trigger = picker_popover("base-selector", label, move |_, window, cx| {
+        let mut trigger = branch_popover("base-selector", label, move |_, window, cx| {
             body(window, cx)
-        });
+        })
+        .size(InputSize::Kira);
         if let Some(reason) = reason {
             trigger = trigger.detail(reason);
         }

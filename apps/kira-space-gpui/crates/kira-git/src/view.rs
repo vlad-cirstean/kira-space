@@ -1057,14 +1057,21 @@ impl RepoGraphView {
         self.show_menu(at, items, window, cx);
     }
 
+    /// A ref badge's menu; the right click selects its row, as on the rest of the row.
     pub(crate) fn ref_menu_at(
         &mut self,
+        painted: &Cursor,
         name: &str,
         remote: bool,
         at: Point<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Some(row) = self.display_of(painted, cx)
+            && self.selected_display(cx) != Some(row)
+        {
+            self.select_row(row, window, cx);
+        }
         let refs = self.session.read(cx).refs.read(cx);
         let target = if remote {
             let local = local_name(name);
