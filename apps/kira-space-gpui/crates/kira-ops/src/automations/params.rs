@@ -1,27 +1,23 @@
 //! The inputs of a script's parameters, holding their values; secrets stay masked.
 
 use kira_ui::layout::column;
-use kira_ui::scale::PARAM_LABEL_LINE;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 use std::collections::{BTreeMap, HashMap};
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, EventEmitter, IntoElement, ParentElement as _,
-    Render, SharedString, Styled as _, Subscription, Window, div, px,
+    Render, SharedString, Subscription, Window, div,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
-use kira_ui::controls::DATA_FONT;
 use kira_ui::forms::{
-    Listed, Pick, SelectSize, ToggleItem, form_checkbox, form_input, form_select, secret_input,
-    sync_placeholder, toggle_group,
+    Listed, Pick, SelectSize, ToggleItem, field, form_checkbox, form_input, form_select,
+    secret_input, sync_placeholder, toggle_group,
 };
-use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
+use kira_ui::mark::mark;
 use kira_wire::scripts::Param;
 
 struct Field {
@@ -311,27 +307,14 @@ impl ParamsForm {
                 mark(input_id, column).into_any_element()
             }
         };
-        let label = if p.required && !saved {
-            format!("{name} *")
-        } else {
-            name.clone()
-        };
         mark(
             format!("run-param-{name}"),
-            column(Space::S1)
-                .child(
-                    mark(
-                        "run-param-label",
-                        div()
-                            .font_family(DATA_FONT)
-                            .medium()
-                            .line_height(px(PARAM_LABEL_LINE))
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(label)),
-                    )
-                    .font_data(),
-                )
-                .child(control),
+            div().child(
+                field(name)
+                    .data_label()
+                    .required(p.required && !saved)
+                    .child(control),
+            ),
         )
         .into_any_element()
     }

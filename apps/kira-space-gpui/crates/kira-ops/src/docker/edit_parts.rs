@@ -1,8 +1,9 @@
 //! Parts both halves of the edit form draw with.
 
+use crate::automations::error_line;
 use kira_ui::Fit;
+use kira_ui::controls::hint;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{hint, note};
 use kira_ui::layout::grow;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
@@ -73,7 +74,7 @@ impl Group {
         }
         let mut column = column(Space::S1).child(body.child(grow().child(control)));
         if let Some(error) = self.error {
-            column = column.child(mark("docker-edit-field-error", note(Tone::Error, error)));
+            column = column.child(error_line("docker-edit-field-error", error));
         } else if self.needs_recreate {
             let words = t(cx, docker::EDIT_NEEDS_RECREATE_HINT, &[]);
             column = column.child(mark("docker-edit-field-recreate-hint", hint(words)));
