@@ -191,6 +191,35 @@ pub(crate) fn reconnect<V: 'static>(
     });
 }
 
+/// A view that reads its tab once: once its connection is back, it reads again.
+pub(crate) trait Reread: Sized + 'static {
+    fn connection(&self) -> &str;
+    fn reconnecting_flag(&mut self) -> &mut bool;
+    fn reread(&mut self, cx: &mut Context<Self>);
+    fn refused(&mut self, error: String);
+
+    fn reconnect(&mut self, cx: &mut Context<Self>) {
+        let id = self.connection().to_owned();
+        let after = |view: &mut Self, result, cx: &mut Context<Self>| match result {
+            Ok(()) => view.reread(cx),
+            Err(error) => view.refused(error),
+        };
+        reconnect(&id, Self::reconnecting_flag, after, self, cx);
+    }
+}
+
+/// [`disconnected_panel`] filling the pane, marked `testid`.
+pub(crate) fn disconnected_pane<V: 'static>(
+    testid: &'static str,
+    load_testid: &'static str,
+    pending: bool,
+    reconnect: fn(&mut V, &mut Context<V>),
+    cx: &mut Context<V>,
+) -> AnyElement {
+    let panel = disconnected_panel(load_testid, pending, reconnect, cx);
+    mark(testid, div().size_full().child(panel)).into_any_element()
+}
+
 /// Runs `run` on the view for the shortcut `id` while the registration is held.
 pub(crate) fn command<V: 'static>(
     id: ShortcutId,

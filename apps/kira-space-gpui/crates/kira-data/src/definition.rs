@@ -2,6 +2,7 @@
 
 mod sections;
 
+use crate::view::Reread;
 use gpui::prelude::*;
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Entity, ScrollHandle, SharedString, Subscription,
@@ -242,15 +243,6 @@ impl DefinitionView {
         self.document = Some(document);
     }
 
-    fn reconnect(&mut self, cx: &mut Context<Self>) {
-        let id = self.connection_id.clone();
-        let after = |view: &mut Self, result, cx: &mut Context<Self>| match result {
-            Ok(()) => view.load(false, cx),
-            Err(error) => view.error = Some(error),
-        };
-        view::reconnect(&id, |view| &mut view.reconnecting, after, self, cx);
-    }
-
     fn refresh(&mut self, cx: &mut Context<Self>) {
         if view::connected(&self.connection_id, cx) {
             self.load(true, cx);
@@ -474,6 +466,24 @@ impl TextFindHost for DefinitionView {
         self.search_open = false;
         self.source
             .update(cx, |editor, cx| editor.focus(window, cx));
+    }
+}
+
+impl Reread for DefinitionView {
+    fn connection(&self) -> &str {
+        &self.connection_id
+    }
+
+    fn reconnecting_flag(&mut self) -> &mut bool {
+        &mut self.reconnecting
+    }
+
+    fn reread(&mut self, cx: &mut Context<Self>) {
+        self.load(false, cx);
+    }
+
+    fn refused(&mut self, error: String) {
+        self.error = Some(error);
     }
 }
 
