@@ -9,7 +9,8 @@ use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
 use kira_ui::controls::clipped;
 use kira_ui::controls::{Press, badge, empty_state, pressable};
-use kira_ui::panel::resize_grip;
+use kira_ui::panel::{GripKey, resize_grip};
+use kira_ui::scale::COLUMN_KEY_STEP;
 use kira_ui::scale::STREAM_COLUMN_MIN_W;
 use kira_ui::scale::STREAM_COLUMN_WIDTHS;
 use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W, STREAM_BODY_LINE, STREAM_CELL_LINE};
@@ -96,8 +97,15 @@ impl StreamView {
         cx.notify();
     }
 
-    fn step_column(&mut self, at: usize, step: f32, cx: &mut Context<Self>) {
-        let width = (self.width(at) + step).max(STREAM_COLUMN_MIN_W);
+    fn step_column(&mut self, at: usize, key: GripKey, cx: &mut Context<Self>) {
+        let width = match key {
+            GripKey::Left => self.width(at) - COLUMN_KEY_STEP,
+            GripKey::Right => self.width(at) + COLUMN_KEY_STEP,
+            GripKey::Home => STREAM_COLUMN_MIN_W,
+            // A stream column has no upper bound to take.
+            GripKey::End => return,
+        }
+        .max(STREAM_COLUMN_MIN_W);
         self.widths.insert(NAMES[at].to_owned(), width);
         self.save(cx);
         cx.notify();
@@ -134,9 +142,8 @@ impl StreamView {
                 aria,
                 focus,
                 Resizing(at),
-                move |step, _, cx| {
-                    me.update(cx, |view, cx| view.step_column(at, step, cx))
-                        .ok();
+                move |key, _, cx| {
+                    me.update(cx, |view, cx| view.step_column(at, key, cx)).ok();
                 },
             );
             let grip = mark(format!("stream-column-resize-{}", NAMES[at]), grip)
