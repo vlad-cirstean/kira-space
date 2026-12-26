@@ -7,6 +7,7 @@ use kira_ui::controls::clipped_tip;
 use kira_ui::controls::close_button;
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::controls::{inked, muted};
+use kira_ui::forms::sync_value;
 use kira_ui::layout::row;
 use kira_ui::list::list_row;
 use kira_ui::scale::Extent;
@@ -126,10 +127,7 @@ impl SchemaInputs {
             (&self.target, &state.target),
             (&self.proto_path, &state.proto_path),
         ] {
-            if input.read(cx).value() != want.as_str() {
-                let want = want.clone();
-                input.update(cx, |input, cx| input.set_value(want, window, cx));
-            }
+            sync_value(input, want, window, cx);
         }
     }
 }

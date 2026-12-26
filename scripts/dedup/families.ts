@@ -332,11 +332,19 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-query-open',
     rs: {
       body: /\.map\(\s*\|\w+(?::[^|]*)?\|\s*\{?\s*Query::(?:new|watched)\(/,
-      // The owner, then sites other work in progress holds.
-      notIn:
-        /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/panel\.rs$|kira-api\/src\/environments\/status\.rs$|kira-shell\/src\/(?:config_sync\/review|settings\/hosts)\.rs$)/,
+      notIn: /(?:^|\/)crates\/kira-query\//,
     },
     lib: { rs: /\bQuery::(?:open|watched)\(/ },
+  },
+  {
+    // A box follows its model through `sync_value` or `Boxes`.
+    id: 'gpui-value-sync',
+    rs: {
+      body: /\.value\(\)\s*!=[^;{]*\{[^}]{0,200}\.set_value\(/,
+      // The owner, then a file other work in progress holds.
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-connect\/src\/file_dialog\.rs$)/,
+    },
+    lib: { rs: /\bsync_value\(/ },
   },
   {
     id: 'gpui-confirm',

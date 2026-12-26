@@ -947,7 +947,6 @@ pub struct SearchField {
     invalid: bool,
 }
 
-/// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
 /// Keeps a placeholder set at construction in the current language.
 pub fn sync_placeholder<M: InputModeKind>(
     input: &Entity<InputBaseState<M>>,
@@ -962,6 +961,20 @@ pub fn sync_placeholder<M: InputModeKind>(
     }
 }
 
+/// Writes `value` into a box showing something else, for a box that follows its model.
+pub fn sync_value<M: InputModeKind>(
+    input: &Entity<InputBaseState<M>>,
+    value: &str,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if input.read(cx).value() != value {
+        let value = value.to_owned();
+        input.update(cx, |input, cx| input.set_value(value, window, cx));
+    }
+}
+
+/// The search or filter box. Escape clears a value; with none it bubbles to close the surface.
 pub fn search_field(
     testid: impl Into<SharedString>,
     state: &Entity<InputState>,

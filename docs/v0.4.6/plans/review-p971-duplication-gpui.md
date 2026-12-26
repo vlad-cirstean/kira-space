@@ -77,9 +77,8 @@ gives `data(cx)`. Extend `Query::watched`, add no second type. Size: 120 to 150 
 Guard: `.map(|key| Query::new(&key` outside `kira-query`.
 
 State: fixed. `Query::open`, `Query::watched` and `Answer::data` in `query/query.rs`; family
-`gpui-query-open`. Left for after parity push, named as guard exceptions: `connect/panel.rs:95`,
-`api/environments/status.rs:43` (the second read of the environment list), `shell/config_sync/review.rs:112`,
-`shell/settings/hosts.rs:707`. `connect/file_dialog.rs` moved with finding 1. Reads left in the forbidden `kira-ade` and `connect` files keep `state(cx).data`.
+`gpui-query-open`, with no exception. The environment list is read by `environment_list` in
+`api/environments/data.rs` for both views. `connect/file_dialog.rs` moved with finding 1.
 
 ### 3. Text box that follows a model value
 
@@ -95,6 +94,11 @@ Owner: `ui/forms/input.rs`, `sync_value(input, value, window, cx)` beside `sync_
 `Boxes` moves to a shared crate as the keyed owner over it. Size: about 100 lines.
 Guard: `.value() != ` followed by `set_value`, outside `kira-ui`. The dirty checks in
 `shell/settings/hosts.rs:544` and `git/worktree_dialog.rs:482` set nothing and stay.
+
+State: fixed. `sync_value` in `ui/forms/input.rs`; `Boxes` in `ui/forms/boxes.rs`, also used by
+`ParamsForm` and the environment dialog. `TypeInputs` calls `sync_value`. The `fix` boxes in
+`api/request/popover.rs` follow no model value and stay. Family `gpui-value-sync`; its one
+exception is `connect/file_dialog.rs`, owned by the finding 1 fixer.
 
 ### 4. Find state over an editor
 
