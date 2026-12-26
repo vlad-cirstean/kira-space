@@ -334,9 +334,6 @@
       "github.com/kirathecat/kira-studio": {
         "reviewed": "baseline"
       },
-      "github.com/leaanthony/dmg": {
-        "reviewed": "2026-12-24"
-      },
       "github.com/matoous/go-nanoid/v2": {
         "reviewed": "baseline"
       },
