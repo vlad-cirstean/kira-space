@@ -843,7 +843,8 @@ pub struct ToggleGroup {
 }
 
 /// A switch between two views drawn as icon toggles. `icons` pair with `items`, `second` presses
-/// the second one, and `on_change` runs with the same flag for the press.
+/// the second one, and `on_change` runs with the same flag for the press. A press on the chosen one
+/// keeps it and does not run `on_change`.
 pub fn icon_switch(
     testid: impl Into<SharedString>,
     mut items: Vec<ToggleItem>,
@@ -861,8 +862,9 @@ pub fn icon_switch(
         .variant(ToggleVariant::Outline)
         .size(ToggleSize::Kira)
         .on_change(move |values, window, cx| {
-            let second = values.iter().any(|v| Some(v) == other.as_ref());
-            on_change(second, window, cx);
+            if let Some(value) = values.first() {
+                on_change(Some(value) == other.as_ref(), window, cx);
+            }
         })
 }
 
