@@ -6,7 +6,7 @@ use kira_ui::controls::hint;
 use kira_ui::scale::SETTING_FIELD_W;
 use kira_ui::scale::Space;
 
-use crate::dialogs::submitting;
+use crate::dialogs::submit_footer;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, px,
@@ -16,7 +16,7 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::dialogs::confirm::Tone as Ahead;
 use kira_core::text::{t, toggle_items};
-use kira_core::view::dialog_host::{DialogView, framed};
+use kira_core::view::dialog_host::{DialogView, framed, submits};
 use kira_git_state::repo_settings::RepoSettings;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -427,6 +427,7 @@ impl Render for RepoSettingsDialog {
         let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
         let button = ("repo-settings-save", label, Ahead::Primary);
         let ready = self.valid && !self.saving;
-        submitting(surface, button, ready, Self::save, cx)
+        let run = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.save(cx);
+        submits(submit_footer(surface, button, ready, run, cx), run, cx)
     }
 }

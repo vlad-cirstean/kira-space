@@ -30,7 +30,8 @@ use kira_ui::scale::LIST_MAX_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::{colours, numbers};
+use kira_ui::tokens::numbers;
+use kira_ui::tree::pick_row;
 
 /// Rows a section draws; the rest is counted.
 const SECTION_CAP: usize = 50;
@@ -418,9 +419,10 @@ impl SearchBox {
                     _ => "tag",
                 };
                 let name = found.row.short_name.clone();
-                let body = div()
-                    .child(icon(glyph))
-                    .child(clipped(name.clone()).flex_1());
+                let body = vec![
+                    icon(glyph).into_any_element(),
+                    clipped(name.clone()).flex_1().into_any_element(),
+                ];
                 (body, &found.fields, name)
             }
             Hit::Commit(found) => {
@@ -430,33 +432,24 @@ impl SearchBox {
                     found.author_time,
                     Clock::now(cx).as_millisecond(),
                 );
-                let body = div()
-                    .child(muted(short))
-                    .child(clipped(found.subject.clone()).flex_1())
-                    .child(muted(found.author_name.clone()))
-                    .child(muted(age));
+                let body = vec![
+                    muted(short).into_any_element(),
+                    clipped(found.subject.clone()).flex_1().into_any_element(),
+                    muted(found.author_name.clone()).into_any_element(),
+                    muted(age).into_any_element(),
+                ];
                 (body, &found.fields, found.subject.clone())
             }
         };
         if let Some(label) = self.field_label(fields, cx) {
-            body = body.child(muted(label));
+            body.push(muted(label).into_any_element());
         }
-        let row = body
-            .id(("search-option", at))
+        let row = pick_row(("search-option", at), 0, on, false)
+            .tall(Height::Row)
             .role(Role::ListBoxOption)
             .aria_selected(on)
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .tall(Height::Row)
-            .pad_x(Space::S4)
-            .cursor_pointer()
+            .children(body)
             .on_click(cx.listener(move |this, _, _, cx| this.select(&hit, cx)));
-        let row = if on {
-            row.bg(colours::SELECT.hsla())
-        } else {
-            row.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
-        };
         mark("search-option", row)
             .selected(on)
             .role(Role::ListBoxOption, name)
