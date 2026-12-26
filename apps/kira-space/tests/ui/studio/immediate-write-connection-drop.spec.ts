@@ -7,19 +7,18 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, settle, studioTest as test } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { connectFirst, createConnection, disconnectConnection } from './support/connect';
+import { disconnectConnection } from './support/connect';
 import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import { swapSession } from './support/connectionState';
 import {
   CAPS as MONGO_CAPS,
-  DB_PATH as MONGO_DB_PATH,
   mongoConnectionSummary,
-  WIDGETS_PATH,
+  openWidgets,
   widgetsFixture,
 } from './support/mongoFixture';
 import { connectionsDisconnectSnapshot } from './support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
-import { expandRow, findRow, openBrowseLeaf } from './support/tree';
+import { openBrowseLeaf } from './support/tree';
 
 // Documents, KeyValue and Browse keep data on a connection drop, read-only behind the stale strip.
 
@@ -42,13 +41,7 @@ test('documents under a new session stay stale until Reconnect or Refresh reads 
     stream,
     control,
   } = await relaunch({ control: MONGO_CONTROL, stream: MONGO_FIXTURE.port });
-  await createConnection(page, 'mongodb', 'Mongo Drop');
-  await connectFirst(page);
-  await expandRow(page, '');
-  await expandRow(page, MONGO_DB_PATH);
-  await (await findRow(page, WIDGETS_PATH)).dblclick();
-  const rows = page.locator('[data-testid="document-row"]');
-  await expect(rows.first()).toBeVisible({ timeout: 15_000 });
+  await openWidgets(page, 'Mongo Drop');
   const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
   const connects = () => calls(control, IPC.connectionsConnect).length;
   const loaded = await reads();
@@ -85,14 +78,7 @@ test('documents keep rows and the open editor read-only after a drop', async ({ 
     control: MONGO_CONTROL,
     stream: MONGO_FIXTURE.port,
   });
-  await createConnection(page, 'mongodb', 'Mongo Drop');
-  await connectFirst(page);
-  await expandRow(page, '');
-  await expandRow(page, MONGO_DB_PATH);
-  await (await findRow(page, WIDGETS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
-    timeout: 15_000,
-  });
+  await openWidgets(page, 'Mongo Drop');
 
   await page.locator('[data-testid="document-edit"]').first().click();
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();

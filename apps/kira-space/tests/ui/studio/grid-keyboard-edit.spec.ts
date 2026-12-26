@@ -4,6 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { installClipboardShim } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
+import { commitSnapshots } from './support/engineFixture';
 import { cellText, gridCell } from './support/grid';
 import {
   COMPOSITE_PK_PATH,
@@ -36,16 +37,7 @@ const CONTROL: ControlSnapshot[] = [
 
 const PORT: PortSnapshot[] = [
   ...FIXTURE.port,
-  {
-    op: DATA_OP.mutate,
-    payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, ops: OPS },
-    response: { kind: 'mutate', affectedRows: 1 },
-  },
-  {
-    op: DATA_OP.invalidate,
-    payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, scope: 'pages' },
-    response: { kind: 'invalidate' },
-  },
+  ...commitSnapshots(CONNECTION_ID, COMPOSITE_PK_PATH, OPS),
 ];
 
 test('Delete clears a nullable cell to NULL and refuses a NOT NULL column', async ({

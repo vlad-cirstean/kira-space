@@ -65,6 +65,48 @@
       "old": "4c1683f4d8733a994c46d95f14dbd6667258b4df",
       "new": "99ec1579b8d4a1e4feb667abbe1e418f7ad14909",
       "reason": "Refresh button instead of the menu event: the GPUI window takes no refresh menu event"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-edit.spec.ts",
+      "old": "f8aa3b5eac7c22a9f96af15757feb56bb14268b0",
+      "new": "21b9cf24fe28186c7bde8957f52702d145a58090",
+      "reason": "shared helpers for the opening steps and commit replies the new cases repeat"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts",
+      "old": "8107a8c46d234ac037d4c77293a20147c0a1598a",
+      "new": "df5eacd73a0ff591d3e016f3bf9dbd4078a55cb7",
+      "reason": "shared helpers for the opening steps and commit replies the new cases repeat"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts",
+      "old": "3dc20553af208d8f473146697de81e09e5a373c6",
+      "new": "ba22ce20c5ce9869f4be68d4d87efc3ef27de1b4",
+      "reason": "shared helpers for the opening steps and commit replies the new cases repeat"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/immediate-write-connection-drop.spec.ts",
+      "old": "99ec1579b8d4a1e4feb667abbe1e418f7ad14909",
+      "new": "99fd1debd8b1b9a6807325a97e63435275a29b05",
+      "reason": "shared helpers for the opening steps and commit replies the new cases repeat"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/engineFixture.ts",
+      "old": "5205f94068e5cfefdd4cfb71e90297c3a7b31ac3",
+      "new": "bb40c6c2efcaeac77d595862059586573bf02a58",
+      "reason": "shared helpers for the opening steps and commit replies the new cases repeat"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mongoFixture.ts",
+      "old": "babcfbdfeba96ed92c2543aa3bad16bcdd1cbf2e",
+      "new": "62e923a1c524295c0be8d7cb2fda82832a792a72",
+      "reason": "shared helpers for the opening steps and commit replies the new cases repeat"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts",
+      "old": "d13282b043abf9b13eae1b7819975fbf265aba4b",
+      "new": "02d618018a453ddd0f950fd45f80d41d85ae6844",
+      "reason": "shared helpers for the opening steps and commit replies the new cases repeat"
     }
   ]
 }

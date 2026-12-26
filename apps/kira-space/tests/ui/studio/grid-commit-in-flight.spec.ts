@@ -3,7 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { domClick, expect, part, type Relaunch, settle, studioTest as test } from '../fixtures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
-import { readSnapshot } from './support/engineFixture';
+import { commitSnapshots, readSnapshot } from './support/engineFixture';
 import { gridCell, gutterCell, insertRow } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
@@ -205,26 +205,13 @@ test('a commit that empties page 2 reads page 1 and ends', async ({ relaunch }) 
       first,
       at(100, [['2', '1', 'tenant 2 / entity 1']], false),
       at(100, [], false),
-      {
-        op: DATA_OP.mutate,
-        payload: {
-          connectionId: CONNECTION_ID,
-          path: COMPOSITE_PK_PATH,
-          ops: [
-            {
-              kind: 'delete',
-              key: { tenant_id: '2', entity_id: '1' },
-              expect: { tenant_id: '2', entity_id: '1', name: 'tenant 2 / entity 1' },
-            },
-          ],
+      ...commitSnapshots(CONNECTION_ID, COMPOSITE_PK_PATH, [
+        {
+          kind: 'delete',
+          key: { tenant_id: '2', entity_id: '1' },
+          expect: { tenant_id: '2', entity_id: '1', name: 'tenant 2 / entity 1' },
         },
-        response: { kind: 'mutate', affectedRows: 1 },
-      },
-      {
-        op: DATA_OP.invalidate,
-        payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, scope: 'pages' },
-        response: { kind: 'invalidate' },
-      },
+      ]),
     ],
   });
   await openGrid(page);
