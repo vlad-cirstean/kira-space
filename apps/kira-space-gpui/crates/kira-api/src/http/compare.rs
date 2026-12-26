@@ -5,6 +5,7 @@ use gpui::{
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Window, div,
     relative,
 };
+use kira_core::behaviour::answer::answered_in;
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
@@ -178,18 +179,13 @@ impl CompareDialog {
                 cx,
             )
         });
-        cx.spawn_in(window, async move |this, cx| {
-            let [first, second] = calls;
-            let first = first.wait().await;
-            let second = second.wait().await;
-            this.update(cx, |this, cx| {
-                this.loaded = Some(match (first, second) {
-                    (Ok(a), Ok(b)) => Ok(Box::new(load(a, b, cx))),
-                    (Err(error), _) | (_, Err(error)) => Err(error),
-                });
-                cx.notify();
-            })
-            .ok();
+        let [first, second] = calls;
+        let both = async move { (first.wait().await, second.wait().await) };
+        answered_in(both, window, cx, |this, (first, second), _, cx| {
+            this.loaded = Some(match (first, second) {
+                (Ok(a), Ok(b)) => Ok(Box::new(load(a, b, cx))),
+                (Err(error), _) | (_, Err(error)) => Err(error),
+            });
         })
         .detach();
     }

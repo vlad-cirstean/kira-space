@@ -40,7 +40,7 @@ use kira_wire::model::TabRecord;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-pub(crate) use chrome::{Frame, Head, RequestChrome};
+pub(crate) use chrome::{Frame, Head, RequestChrome, strip};
 pub(crate) use draft::Draft;
 pub(crate) use find::{Find, FindHost, Side};
 pub(crate) use history::{HistoryHost, HistoryIds, HistoryList, HistoryTexts, Recorded, Snapshot};

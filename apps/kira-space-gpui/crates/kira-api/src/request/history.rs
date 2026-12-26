@@ -2,6 +2,7 @@
 //! its calls, its texts and its rows.
 
 use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::answer::answered;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
@@ -239,9 +240,10 @@ pub(crate) trait HistoryHost: RequestView {
         dropped: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        cx.spawn(async move |this, cx| {
-            let answer: Result<(), CallError> = call.wait().await;
-            this.update(cx, |view, cx| match answer {
+        answered(
+            call.wait(),
+            cx,
+            move |view: &mut Self, answer, cx| match answer {
                 Ok(()) => {
                     if dropped
                         .as_deref()
@@ -251,13 +253,9 @@ pub(crate) trait HistoryHost: RequestView {
                     }
                     view.read_history(cx);
                 }
-                Err(error) => {
-                    view.history_mut().write_failed(&error);
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
+                Err(error) => view.history_mut().write_failed(&error),
+            },
+        )
         .detach();
     }
 
