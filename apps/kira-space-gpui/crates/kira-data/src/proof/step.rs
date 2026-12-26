@@ -522,10 +522,12 @@ impl StepView {
         };
         let keys = roving(listed, handle).on_move(pick.clone()).on_select(pick);
         let rows = entries.iter().enumerate().map(|(at, (field, value))| {
-            let field = muted(field.clone())
-                .wide(Width::W50)
-                .flex_none()
-                .pad_x(Space::S4);
+            let field = div().flex_none().grid_rule_right().child(
+                muted(field.clone())
+                    .wide(Width::W50)
+                    .flex_none()
+                    .pad_x(Space::S4),
+            );
             let value = div()
                 .flex_1()
                 .min_w_0()
@@ -549,6 +551,7 @@ impl StepView {
                     pad_y: Some(Space::S2),
                     ring: true,
                     rule: true,
+                    rule_ink: Some(colours::GRID_LINE.hsla()),
                     option: true,
                     plain_cursor: true,
                     ..RowLook::default()
@@ -660,6 +663,7 @@ fn image(step: &StepDetail, cx: &Context<StepView>) -> Body {
 
 impl DocList for StepView {
     const ROW: &'static str = "console-result-doc-row";
+    const LINED: bool = true;
 
     fn docs(&self) -> Option<Rc<Vec<Doc>>> {
         match &self.body {

@@ -288,6 +288,15 @@ pub trait KiraStyle: Styled + Sized {
         self.border_b_1()
     }
 
+    /// A row's line in the grid line colour, which reads apart where the border colour does not.
+    fn grid_rule_bottom(self) -> Self {
+        self.rule_bottom().border_color(colours::GRID_LINE.hsla())
+    }
+
+    fn grid_rule_right(self) -> Self {
+        self.rule_right().border_color(colours::GRID_LINE.hsla())
+    }
+
     fn rule_left(self) -> Self {
         self.border_l_1()
     }
