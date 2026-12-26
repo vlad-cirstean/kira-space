@@ -16,6 +16,7 @@ import {
 } from './support/sqsFixture';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
+import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
 
 // A read-only SQS tab sets its poll hide time in the toolbar; the value rides the read request's
 // filter.
@@ -74,17 +75,9 @@ test('read-only sqs poll hide time: validated field, confirm text, filter on the
 // J-STR-012, UI half: only Poll reads, and the engine's refusal texts reach the screen.
 const SQS_ID = 'test-sqs';
 const POLL = sqsPorts.find((p) => p.op === DATA_OP.read) as PortSnapshot;
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: SQS_ID, path: SQS_QUEUE_PATH },
-  response: { kind: 'invalidate' },
-};
-const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: SQS_ID, path: SQS_QUEUE_PATH, ops },
-    ...reply,
-  }) as PortSnapshot;
+const INVALIDATE = invalidateSnapshot(SQS_ID, SQS_QUEUE_PATH);
+const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>) =>
+  mutateSnapshot(SQS_ID, SQS_QUEUE_PATH, ops, reply);
 
 test('opening the tab never polls; only Poll reads', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({
@@ -190,5 +183,5 @@ test('a repeated attribute name is refused with the engine text and nothing is s
   await expect(page.locator('[data-testid="stream-add-message-headers"]')).toHaveValue(
     values.$headers,
   );
-  expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
 });

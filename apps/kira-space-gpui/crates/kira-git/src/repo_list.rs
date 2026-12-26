@@ -20,7 +20,7 @@ use kira_core::log;
 use kira_core::mode::ModeStore;
 use kira_core::persisted::Persisted;
 use kira_core::repos::CodeRepos;
-use kira_core::repos::{remove_repo_question, set_repo_color};
+use kira_core::repos::{remove_repo, remove_repo_question, set_repo_color, set_repo_hidden};
 use kira_core::shortcuts::{Shortcut, ShortcutId, chord};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
@@ -28,6 +28,7 @@ use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask;
+use kira_core::view::inline_edit::inline_edit;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays;
 use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_field};
@@ -50,9 +51,7 @@ use kira_ui::overlay::text_prompt;
 use kira_ui::panel::{Toolbar, ToolbarKind, toolbar};
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
-    CODE_WORKSPACE_SERVICE_REMOVE_REPO, CODE_WORKSPACE_SERVICE_RENAME_REPO,
-    CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, CodeWorkspaceIdArgs, CodeWorkspaceImportArgs,
-    CodeWorkspaceRenameArgs, CodeWorkspaceSetHiddenArgs,
+    CODE_WORKSPACE_SERVICE_RENAME_REPO, CodeWorkspaceImportArgs, CodeWorkspaceRenameArgs,
 };
 use kira_wire::model::CodeRepo;
 
@@ -418,27 +417,12 @@ impl RepoList {
         .detach();
     }
 
-    /// Hiding also closes the repository's workspace.
-    fn set_hidden(&mut self, id: String, hidden: bool, cx: &mut Context<Self>) {
-        let args = CodeWorkspaceSetHiddenArgs { id, hidden };
-        let call = client::call(CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| match result {
-                Ok(repo) => {
-                    let id = repo.id.clone();
-                    this.repos.update(cx, |repos, cx| {
-                        repos.upsert(repo);
-                        cx.notify();
-                    });
-                    if hidden {
-                        this.workspace
-                            .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
-                    }
-                }
-                Err(error) => log::warn("git", "cannot change repo visibility", Some(&error)),
-            })
-            .ok();
+    fn set_hidden(&mut self, id: String, hidden: bool, window: WindowId, cx: &mut Context<Self>) {
+        let repos = Some(self.repos.clone());
+        let saving = set_repo_hidden(id, hidden, repos, self.workspace.clone(), cx);
+        cx.spawn(async move |_, cx| {
+            let Err(error) = saving.await else { return };
+            cx.update(|cx| toast_error(window, error_text(&error), cx));
         })
         .detach();
     }
@@ -763,21 +747,15 @@ fn panel_empty(hint: Message, cx: &App) -> AnyElement {
 }
 
 fn remove(view: WeakEntity<RepoList>, id: String, cx: &mut App) -> Task<Result<(), String>> {
-    let args = CodeWorkspaceIdArgs { id: id.clone() };
-    let call = client::call(CODE_WORKSPACE_SERVICE_REMOVE_REPO, (args,), cx);
-    cx.spawn(async move |cx| {
-        call.wait().await.map_err(|error| error_text(&error))?;
-        view.update(cx, |this, cx| {
-            this.workspace
-                .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
-            this.repos.update(cx, |repos, cx| {
-                repos.remove(&id);
-                cx.notify();
-            });
-        })
-        .ok();
-        Ok(())
-    })
+    let Some(list) = view.upgrade() else {
+        return Task::ready(Ok(()));
+    };
+    let (repos, workspace) = {
+        let list = list.read(cx);
+        (list.repos.clone(), list.workspace.clone())
+    };
+    let removing = remove_repo(id, Some(repos), workspace, cx);
+    cx.spawn(async move |_| removing.await.map_err(|error| error_text(&error)))
 }
 
 /// A button's handler over the list, which redraws after it.
@@ -904,31 +882,25 @@ impl RepoList {
             self.renaming = None;
             return;
         };
-        let (commits, cancels, repo) = (cx.weak_entity(), cx.weak_entity(), id.clone());
+        let (commits, repo) = (cx.weak_entity(), id.clone());
         let label = t(cx, common::FIELD_NAME_LABEL, &[]);
-        let editor = cx.new(|cx| {
-            InlineEdit::new(
-                "repo-rename-input",
-                label,
-                &name,
-                move |name, _, cx| {
-                    let (repo, name) = (repo.clone(), name.to_owned());
-                    commits
-                        .update(cx, |this, cx| this.rename(repo, name, cx))
-                        .unwrap_or_else(|_| Task::ready(Ok(())))
-                },
-                move |_, cx| {
-                    cancels
-                        .update(cx, |this, cx| {
-                            this.renaming = None;
-                            cx.notify();
-                        })
-                        .ok();
-                },
-                window,
-                cx,
-            )
-        });
+        let editor = inline_edit(
+            ("repo-rename-input", label),
+            &name,
+            move |name, cx| {
+                let repo = repo.clone();
+                commits
+                    .update(cx, |this, cx| this.rename(repo, name, cx))
+                    .unwrap_or_else(|_| Task::ready(Ok(())))
+            },
+            |this: &mut Self, _, cx| {
+                this.renaming = None;
+                cx.notify();
+            },
+            |field| field,
+            window,
+            cx,
+        );
         editor.update(cx, |editor, cx| editor.focus(window, cx));
         self.renaming = Some((id, Some(editor)));
     }

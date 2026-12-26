@@ -547,6 +547,19 @@ impl TerminalStore {
         );
     }
 
+    /// Takes a running terminal that no window holds.
+    pub fn claim(
+        &mut self,
+        terminal_id: &str,
+        cwd: &str,
+        size: (i64, i64),
+        window_key: &str,
+        cx: &mut Context<Self>,
+    ) {
+        let entry = TerminalSession::running(terminal_id, cwd);
+        self.adopt(entry, size, "", window_key, true, cx);
+    }
+
     /// Target side of a move, or the claim of a terminal no window owns (`claim`): re-creates the
     /// session and, when it runs, takes over its output.
     pub fn adopt(

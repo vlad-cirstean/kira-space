@@ -32,6 +32,7 @@ use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
+use kira_core::view::inline_edit::applied_edit;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::reference::is_dynamic;
@@ -44,7 +45,6 @@ use kira_wire::environments::VariableEdit;
 use kira_wire::model::{Variable, VariableScope};
 
 use super::RequestView;
-use crate::environments::inline_field;
 use crate::environments::{report, send_edits};
 
 const MASK: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
@@ -239,7 +239,7 @@ pub(crate) trait VarPopover: RequestView {
             &[("name", name.as_str().into())],
         );
         let edited = name.clone();
-        let field = inline_field(
+        let field = applied_edit(
             ("request-var-input", label),
             &start,
             true,
@@ -255,7 +255,7 @@ pub(crate) trait VarPopover: RequestView {
                 view.set_variable(&target, &edited, value, cx);
                 cx.notify();
             },
-            |view| {
+            |view, _| {
                 if let Some(panel) = view.panel_mut() {
                     panel.editing = None;
                 }

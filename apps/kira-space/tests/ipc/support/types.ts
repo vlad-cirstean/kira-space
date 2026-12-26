@@ -24,6 +24,8 @@ export interface PortSnapshot {
   response?: LogicalPortResponse;
   error?: { code: string; message: string; details?: string };
   delayMs?: number;
+  /** The reply waits for the stream handle's `release()`. */
+  hold?: boolean;
 }
 
 export type LogicalPortResponse =

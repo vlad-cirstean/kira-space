@@ -5,6 +5,7 @@
 
 use std::sync::LazyLock;
 
+use kira_core::percent::decode_strict;
 use regex::Regex;
 
 const MAX_MATCHES_PER_LINE: usize = 20;
@@ -85,21 +86,6 @@ fn qualifies(path: &str, patterns: &Patterns) -> bool {
     path.contains('/') || patterns.extension.is_match(path)
 }
 
-fn percent_decode(text: &str) -> Option<String> {
-    let mut out = Vec::with_capacity(text.len());
-    let mut bytes = text.bytes();
-    while let Some(byte) = bytes.next() {
-        if byte == b'%' {
-            let high = char::from(bytes.next()?).to_digit(16)?;
-            let low = char::from(bytes.next()?).to_digit(16)?;
-            out.push(u8::try_from(high * 16 + low).ok()?);
-        } else {
-            out.push(byte);
-        }
-    }
-    String::from_utf8(out).ok()
-}
-
 fn file_url_path(url: &str) -> Option<String> {
     let rest = url.strip_prefix("file://")?;
     let rest = match rest.strip_prefix("localhost") {
@@ -109,7 +95,7 @@ fn file_url_path(url: &str) -> Option<String> {
     if !rest.starts_with('/') {
         return None;
     }
-    percent_decode(rest)
+    decode_strict(rest)
 }
 
 fn parse(raw: &str, start: usize, patterns: &Patterns) -> Option<PathMatch> {

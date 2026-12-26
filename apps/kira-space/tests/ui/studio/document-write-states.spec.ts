@@ -12,6 +12,7 @@ import {
 } from './support/mongoFixture';
 import { closeAllTabs } from './support/tabs';
 import { findRow, openRowMenu } from './support/tree';
+import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
 
 // Document writes: Save is held while one is out, a refusal keeps the editor, confirmed deletes do
 // not queue behind each other, and a late answer after the tab closed is harmless.
@@ -26,20 +27,12 @@ const CONTROL: ControlSnapshot[] = [
   ),
   ...FIXTURE.control,
 ];
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: CONNECTION_ID, path: WIDGETS_PATH },
-  response: { kind: 'invalidate' },
-};
-const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: CONNECTION_ID, path: WIDGETS_PATH, ops },
-    delayMs: 1500,
-    ...reply,
-  }) as PortSnapshot;
+const INVALIDATE = invalidateSnapshot(CONNECTION_ID, WIDGETS_PATH);
+const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>) =>
+  mutateSnapshot(CONNECTION_ID, WIDGETS_PATH, ops, reply);
 const INSERT = [{ kind: 'insert', values: { $document: '{\n  \n}' } }];
 const OK: Partial<PortSnapshot> = { response: { kind: 'mutate', affectedRows: 1 } };
+const HELD: Partial<PortSnapshot> = { ...OK, hold: true };
 const REFUSED: Partial<PortSnapshot> = {
   error: { code: 'E_QUERY', message: 'the insert was refused' },
 };
@@ -49,8 +42,6 @@ const port = (...mutates: PortSnapshot[]): PortSnapshot[] => [
   INVALIDATE,
   ...mutates,
 ];
-const mutations = async (stream: { ops(): Promise<{ op: string }[]> }) =>
-  (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
 const save = (page: UiPage) => page.locator('[data-testid="document-new-save"]');
 
 async function startInsert(page: UiPage) {
@@ -64,12 +55,13 @@ test('Save is held while the insert is out and the editor closes when it lands',
 }) => {
   const { window: page, stream } = await relaunch({
     control: CONTROL,
-    stream: port(mutateOf(INSERT, OK)),
+    stream: port(mutateOf(INSERT, HELD)),
   });
   await startInsert(page);
   await expect(save(page)).toHaveAttribute('aria-busy', 'true');
+  await stream.release();
   await expect(page.locator('[data-testid="document-new"]')).toHaveCount(0, { timeout: 15_000 });
-  expect(await mutations(stream)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
 });
 
 test('a refused insert shows the engine text and keeps the editor', async ({ relaunch }) => {
@@ -87,7 +79,7 @@ test('a refused insert shows the engine text and keeps the editor', async ({ rel
 });
 
 test('a second confirmed delete goes out while the first is out', async ({ relaunch }) => {
-  const del = (id: string | null) => mutateOf([{ kind: 'delete', key: { _id: id } }], OK);
+  const del = (id: string | null) => mutateOf([{ kind: 'delete', key: { _id: id } }], HELD);
   const { window: page, stream } = await relaunch({
     control: CONTROL,
     stream: port(del(WIDGETS_IDS[0]), del(WIDGETS_IDS[1])),
@@ -98,23 +90,26 @@ test('a second confirmed delete goes out while the first is out', async ({ relau
   await acceptConfirm(page);
   await remove.nth(1).click();
   await acceptConfirm(page);
-  await expect.poll(async () => (await mutations(stream)).length).toBe(2);
+  // Both replies are held, so a delete queued behind the first would never leave.
+  await expect.poll(async () => (await sentMutates(stream)).length).toBe(2);
+  await stream.release();
 });
 
 test('a tab closed while its insert is out reopens clean', async ({ relaunch, consoleErrors }) => {
   const { window: page, stream } = await relaunch({
     control: CONTROL,
-    stream: port(mutateOf(INSERT, OK)),
+    stream: port(mutateOf(INSERT, HELD)),
   });
   await startInsert(page);
   await closeAllTabs(page);
-  await settle(page, 'the late answer must arrive with its tab gone', 2000);
+  await stream.release();
+  await settle(page, 'the late answer must arrive with its tab gone', 500);
 
   await (await findRow(page, WIDGETS_PATH)).dblclick();
   await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible();
   await expect(page.locator('[data-testid="document-new"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="document-add"]')).toBeEnabled();
-  expect(await mutations(stream)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
   expect(consoleErrors).toEqual([]);
 });
 
@@ -123,7 +118,7 @@ test('an insert answered after its tab closed re-reads the other tab on the coll
 }) => {
   const { window: page, stream } = await relaunch({
     control: CONTROL,
-    stream: port(mutateOf(INSERT, OK)),
+    stream: port(mutateOf(INSERT, HELD)),
   });
   const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
   await openWidgets(page, NAME);
@@ -136,7 +131,8 @@ test('an insert answered after its tab closed re-reads the other tab on the coll
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible();
   const before = await reads();
+  await stream.release();
 
   await expect.poll(reads, { timeout: 15_000 }).toBe(before + 1);
-  expect(await mutations(stream)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
 });

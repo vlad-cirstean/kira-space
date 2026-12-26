@@ -3,6 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, type Relaunch, settle, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
+import { pressMenuKey } from '../support/mockRuntime';
 import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -150,18 +151,31 @@ test('a connect that answers with an error keeps the page and its strip', async 
   expect(await reads()).toBe(1);
 });
 
-test('Refresh while disconnected connects once, then reads once', async ({ relaunch }) => {
-  const { page, reads, connects } = await openGrid(relaunch);
-  await disconnect(page);
-  const connected = connects();
+const REFRESH_BY: [string, (page: UiPage) => Promise<void>][] = [
+  ['Refresh', (page) => page.click('[data-testid="toolbar-refresh"]')],
+  [
+    'F5',
+    async (page) => {
+      await gridCell(page, 0, 'name').click();
+      await pressMenuKey(page, 'F5', IPC.viewRefresh);
+    },
+  ],
+];
 
-  await page.click('[data-testid="toolbar-refresh"]');
-  await expect(page.locator('[data-testid="grid-stale"]')).toHaveCount(0);
-  await expect.poll(reads).toBe(2);
-  await settle(page, 'no second read or connect may follow', 300);
-  expect(await reads()).toBe(2);
-  expect(connects()).toBe(connected + 1);
-});
+for (const [name, refresh] of REFRESH_BY) {
+  test(`${name} while disconnected connects once, then reads once`, async ({ relaunch }) => {
+    const { page, reads, connects } = await openGrid(relaunch);
+    await disconnect(page);
+    const connected = connects();
+
+    await refresh(page);
+    await expect(page.locator('[data-testid="grid-stale"]')).toHaveCount(0);
+    await expect.poll(reads).toBe(2);
+    await settle(page, 'no second read or connect may follow', 300);
+    expect(await reads()).toBe(2);
+    expect(connects()).toBe(connected + 1);
+  });
+}
 
 test('the first read of a restored tab survives its own reconnect', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({
@@ -187,13 +201,14 @@ test('the first read of a restored tab survives its own reconnect', async ({ rel
         ],
       },
     ],
-    stream: [{ ...FIXTURE.port[0], delayMs: 3000 }],
+    stream: [{ ...FIXTURE.port[0], hold: true }],
   });
 
   await page.click('[data-testid="reconnect-load"]');
   await expect(page.locator('[data-testid="toolbar-stop"]')).toBeEnabled();
   await settle(page, 'the reconnect must not start a second read', 300);
   await expect(page.locator('[data-testid="toolbar-stop"]')).toBeEnabled();
+  await stream.release();
   await expect(gridCell(page, 0, 'name')).toBeVisible({ timeout: 15_000 });
   expect((await stream.ops()).filter((o) => o.op === DATA_OP.read)).toHaveLength(1);
 });

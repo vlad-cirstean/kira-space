@@ -2,7 +2,8 @@
 
 use std::ops::Range;
 
-use regex::{Regex, RegexBuilder};
+use kira_core::search_pattern::search_pattern;
+use regex::Regex;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FindQuery {
@@ -15,17 +16,7 @@ pub struct FindQuery {
 
 impl FindQuery {
     fn compile(&self) -> Result<Regex, regex::Error> {
-        let pattern = if self.regex {
-            self.text.clone()
-        } else if self.whole_word {
-            // ASCII boundaries, as the web's expression has them.
-            format!(r"(?-u:\b){}(?-u:\b)", regex::escape(&self.text))
-        } else {
-            regex::escape(&self.text)
-        };
-        RegexBuilder::new(&pattern)
-            .case_insensitive(!self.match_case)
-            .build()
+        search_pattern(&self.text, self.match_case, self.whole_word, self.regex)
     }
 
     /// Every match of `doc`, empty ones skipped. `None` for an expression that does not compile,

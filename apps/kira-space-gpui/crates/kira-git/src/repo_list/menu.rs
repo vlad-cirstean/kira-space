@@ -57,7 +57,7 @@ impl RepoList {
                 items.push(menu_item(entry(key, label, glyph, cx), None, {
                     let id = id.clone();
                     act(&view, move |this, cx| {
-                        this.set_hidden(id.clone(), !hidden, cx)
+                        this.set_hidden(id.clone(), !hidden, window, cx)
                     })
                 }));
                 items.push(MenuItem::Separator);

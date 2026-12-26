@@ -7,10 +7,11 @@ use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::{Scope, ShortcutId};
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard_saying;
+use kira_core::view::save_failure::save_failure;
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{SaveError, save_error};
+use kira_ui::controls::SaveError;
 use kira_ui::forms::{SaveBar, save_bar};
 
 /// The view that owns a [`DraftEditor`].
@@ -140,18 +141,13 @@ impl DraftEditor {
         prefix: &'static str,
         cx: &mut Context<V>,
     ) -> Option<SaveError> {
-        let mut alert = save_error(prefix, self.draft.save_error()?.to_owned());
-        if self.draft.conflict() {
-            let this = cx.entity();
-            let other = this.clone();
-            alert = alert.conflict(
-                t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                move |_, cx: &mut App| this.update(cx, |this, cx| this.reload(false, cx)),
-                t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-                move |_, cx: &mut App| other.update(cx, |this, cx| this.reload(true, cx)),
-            );
-        }
-        Some(alert)
+        save_failure(
+            prefix,
+            self.draft.save_error().map(str::to_owned),
+            self.draft.conflict(),
+            |this: &mut V, keep, _, cx| this.reload(keep, cx),
+            cx,
+        )
     }
 }
 

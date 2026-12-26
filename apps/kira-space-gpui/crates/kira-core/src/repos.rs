@@ -2,16 +2,16 @@
 
 use std::collections::HashMap;
 
-use gpui::{App, Context, EventEmitter};
+use gpui::{App, Context, Entity, EventEmitter, Task};
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::{self, Call};
+use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_query::hub;
 use kira_ui::tree::move_key;
 use kira_wire::bridge::{
     self as b, CODE_WORKSPACE_SERVICE_LIST_REPOS, CODE_WORKSPACE_SERVICE_REORDER_REPOS,
-    CODE_WORKSPACE_SERVICE_REPO_WORKTREE_LINKS, CodeWorkspaceReorderArgs,
-    CodeWorkspaceSetColorArgs,
+    CODE_WORKSPACE_SERVICE_REPO_WORKTREE_LINKS, CodeWorkspaceIdArgs, CodeWorkspaceReorderArgs,
+    CodeWorkspaceSetColorArgs, CodeWorkspaceSetHiddenArgs,
 };
 use kira_wire::channels::ADETASK_REPOS;
 use kira_wire::model::CodeRepo;
@@ -21,6 +21,7 @@ use crate::dialogs::confirm::Question;
 use crate::log;
 use crate::terminals::canonical_path;
 use crate::text::t;
+use crate::workspace::WorkspaceStore;
 
 /// The ids of an accepted list: the live repositories, not a difference, so that a removal from
 /// before the first list is seen too.
@@ -35,6 +36,58 @@ pub fn set_repo_color(id: String, color: &str, cx: &App) -> Call<CodeRepo> {
         color: color.to_owned(),
     };
     client::call(b::CODE_WORKSPACE_SERVICE_SET_REPO_COLOR, (args,), cx)
+}
+
+/// Hides or shows a repository; hiding also closes its workspace.
+pub fn set_repo_hidden(
+    id: String,
+    hidden: bool,
+    repos: Option<Entity<CodeRepos>>,
+    workspace: Entity<WorkspaceStore>,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let args = CodeWorkspaceSetHiddenArgs { id, hidden };
+    let call = client::call(b::CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, (args,), cx);
+    cx.spawn(async move |cx| {
+        let repo = call.wait().await?;
+        cx.update(|cx| {
+            let id = repo.id.clone();
+            if let Some(repos) = repos {
+                repos.update(cx, |repos, cx| {
+                    repos.upsert(repo);
+                    cx.notify();
+                });
+            }
+            if hidden {
+                workspace.update(cx, |w, cx| w.close_repo_workspace(&id, cx));
+            }
+        });
+        Ok(())
+    })
+}
+
+/// Takes a repository off the list and closes its workspace.
+pub fn remove_repo(
+    id: String,
+    repos: Option<Entity<CodeRepos>>,
+    workspace: Entity<WorkspaceStore>,
+    cx: &mut App,
+) -> Task<Result<(), CallError>> {
+    let args = CodeWorkspaceIdArgs { id: id.clone() };
+    let call = client::call(b::CODE_WORKSPACE_SERVICE_REMOVE_REPO, (args,), cx);
+    cx.spawn(async move |cx| {
+        call.wait().await?;
+        cx.update(|cx| {
+            workspace.update(cx, |w, cx| w.close_repo_workspace(&id, cx));
+            if let Some(repos) = repos {
+                repos.update(cx, |repos, cx| {
+                    repos.remove(&id);
+                    cx.notify();
+                });
+            }
+        });
+        Ok(())
+    })
 }
 
 /// Asks before a repository leaves the list; `folder` is the one that imported it, as a rescan

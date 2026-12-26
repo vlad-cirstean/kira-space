@@ -12,6 +12,8 @@ interface Row {
   gpui?: RegExp;
   /** The most two numbers may differ. */
   within?: number;
+  /** Accepts only while, in one state, the test id is lone on each side equally often. */
+  mirrored?: boolean;
   prop: RegExp;
   reason: string;
 }
@@ -522,6 +524,7 @@ export const ACCEPTED: Accepted[] = [
     web: /^(yes|no)$/,
     gpui: /^(yes|no)$/,
     prop: /^present$/,
+    mirrored: true,
     reason:
       'the web nests the stderr box in the step line and GPUI draws it after, so the trees never pair them',
   },

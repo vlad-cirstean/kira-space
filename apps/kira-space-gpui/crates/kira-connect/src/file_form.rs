@@ -18,6 +18,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{SaveFooter, framed, submits};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
+use kira_core::view::save_failure::save_failure;
 use kira_core::view::swatch::swatch_row;
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
@@ -28,7 +29,7 @@ use kira_studio::connections::{
     EXPLAIN_THRESHOLD_RANGE, PRECONNECT_DELAY_MAX_S, THROTTLE_RANGE, mcp,
 };
 use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert, save_error,
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert,
 };
 use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox,
@@ -195,7 +196,7 @@ impl FileDialog {
                 _ => self.general(cx),
             });
         }
-        body.children(self.save_failure(cx)).into_any_element()
+        body.children(self.failure_bar(cx)).into_any_element()
     }
 
     fn show_yaml(&self, testid: &str, cx: &Context<Self>) -> AnyElement {
@@ -261,29 +262,21 @@ impl FileDialog {
         bar.into_any_element()
     }
 
-    fn save_failure(&self, cx: &Context<Self>) -> Option<AnyElement> {
+    fn failure_bar(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let message = self
             .draft
             .save_error()
             .or_else(|| self.lifecycle.error())
-            .or_else(|| self.flush.error())?
-            .to_owned();
-        let mut view = save_error("connection-file", message);
-        if self.draft.conflict() {
-            let refresh = cx.entity().downgrade();
-            let overwrite = refresh.clone();
-            view = view.conflict(
-                t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                move |_, cx| {
-                    refresh.update(cx, |this, cx| this.refetch(false, cx)).ok();
-                },
-                t(cx, common::ACTION_OVERWRITE_LABEL, &[]),
-                move |_, cx| {
-                    overwrite.update(cx, |this, cx| this.refetch(true, cx)).ok();
-                },
-            );
-        }
-        Some(view.into_any_element())
+            .or_else(|| self.flush.error())
+            .map(str::to_owned);
+        save_failure(
+            "connection-file",
+            message,
+            self.draft.conflict(),
+            |this: &mut Self, keep, _, cx| this.refetch(keep, cx),
+            cx,
+        )
+        .map(IntoElement::into_any_element)
     }
 
     fn footer_view(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, SaveFooter) {

@@ -11,7 +11,7 @@ use kira_ui::scale::BLAME_STATUS_MAX_W;
 
 use crate::clock::Clock;
 use crate::text::t;
-use crate::work::blame::{BlameLine, BlameStatus, blame_status, clamp_subject};
+use crate::work::blame::{BlameLine, BlameStatus, blame_status, byline, clamp_subject};
 
 pub struct BlameStatusItem {
     status: Entity<BlameStatus>,
@@ -47,12 +47,7 @@ impl Render for BlameStatusItem {
         };
         let can_reveal = status.can_reveal();
         let now = Clock::now(cx).as_millisecond();
-        let age = format::age_compact(&self.translator, author_time_seconds, now);
-        let shown = t(
-            cx,
-            common::COMMA_PAIR_LABEL,
-            &[("first", author.as_str().into()), ("second", age.into())],
-        );
+        let shown = byline(&self.translator, &author, author_time_seconds, cx);
         let mut subject = clamp_subject(&summary);
         if subject.is_empty() {
             subject = t(cx, space::REPO_BLAME_NO_MESSAGE_LABEL, &[]);
