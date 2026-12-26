@@ -3,9 +3,7 @@
 
 use std::rc::Rc;
 
-use gpui::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Window, div,
-};
+use gpui::{AppContext as _, Context, Empty, Entity, IntoElement, Render, Window};
 use kira_core::text::t;
 use kira_core::view::config_secrets::{
     ConfigSecrets, SecretChange, SecretList, SecretRow, SecretWrite,
@@ -128,6 +126,10 @@ impl Render for SecretsSection {
         entries.update(cx, |entries, cx| entries.show(list, cx));
         // An open entry dialog keeps its layer, so it stays drawn.
         let shown = shown || entries.read(cx).typing();
-        div().children(shown.then_some(entries))
+        if shown {
+            entries.into_any_element()
+        } else {
+            Empty.into_any_element()
+        }
     }
 }
