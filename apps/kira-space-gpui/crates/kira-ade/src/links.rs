@@ -1,6 +1,6 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::{Tone, clipped, inked_of, note, subtle, toned_of};
+use kira_ui::controls::{Tone, clipped, inked_of, note, subtle, tint, toned_of};
 use kira_ui::forms::section_heading;
 use kira_ui::mark::caps;
 use kira_ui::scale::{
@@ -882,14 +882,13 @@ impl PlanView {
         let boxes: Vec<AnyElement> = items
             .chunks(size.max(1))
             .map(|chunk| {
-                let head = row(Space::S2)
-                    .tall(Height::Control)
+                let head = row(Space::S3)
                     .mb(Space::S2.px())
                     .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
                     .line_height(Leading::L18.px())
                     .text_color(colours::FG_SUBTLE.hsla())
-                    .child(icon(glyph))
+                    .child(icon(glyph).ink(colours::FG_MUTED.hsla()))
                     .child(div().min_w_0().truncate().child(caps(title.clone())));
                 let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
                     let rows: Vec<AnyElement> = chunk
@@ -913,7 +912,7 @@ impl PlanView {
                     } else {
                         mark(
                             "ade-links-related",
-                            block.border_color(colours::BG.hsla()).children(rows),
+                            block.border_color(tint(colours::BG, 0.0)).children(rows),
                         )
                         .into_any_element()
                     })
@@ -1007,7 +1006,7 @@ impl PlanView {
                 hover: Some(colours::BG_ELEVATED.hsla()),
                 focus: Some(colours::BG_ELEVATED.hsla()),
                 radius: Some(Radius::Sm),
-                pad_y: Some(Space::S1),
+                pad_y: Some(Space::S2),
                 ..RowLook::default()
             })
             .expanded(open)
@@ -1024,7 +1023,7 @@ impl PlanView {
                 .ok();
             })
             // Set where the row's content starts: the card popover hangs from these bounds.
-            .leading(anchor.top(Space::S1.px()).left(Space::S4.px()))
+            .leading(anchor.top(Space::S2.px()).left(Space::S4.px()))
             .body(lines)
             .data("tier", if main { "main" } else { "related" })
             .data("category", item.category.clone())
