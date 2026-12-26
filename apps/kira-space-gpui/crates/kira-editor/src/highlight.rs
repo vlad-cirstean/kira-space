@@ -11,6 +11,10 @@ use gpui_component::input::{
     InputHighlighterFactory, Rope,
 };
 
+use crate::deferred::Deferred;
+
+type Token = (Range<usize>, &'static str);
+
 /// The web colours JSON's keys and values unlike other languages' properties, strings and
 /// keywords: the theme's `variant` and `label` carry those colours.
 const JSON_RENAMES: [(&str, &str); 5] = [
@@ -36,7 +40,7 @@ pub(crate) fn register_json() {
 }
 
 /// The theme names of Redis tokens: the first word of each `;` statement is its command.
-fn redis_tokens(text: &str) -> Vec<(Range<usize>, &'static str)> {
+fn redis_tokens(text: &str) -> Vec<Token> {
     let bytes = text.as_bytes();
     let (mut out, mut at, mut command) = (Vec::new(), 0, true);
     while at < bytes.len() {
@@ -88,9 +92,49 @@ fn redis_tokens(text: &str) -> Vec<(Range<usize>, &'static str)> {
     out
 }
 
+/// The runs cover `range` whole, plain ones between the tokens.
+fn runs(
+    tokens: &[Token],
+    range: &Range<usize>,
+    resolver: &dyn HighlightStyleResolver,
+) -> Vec<(Range<usize>, HighlightStyle)> {
+    let mut out = Vec::new();
+    let mut at = range.start;
+    let first = tokens.partition_point(|(t, _)| t.end <= range.start);
+    for (token, name) in &tokens[first..] {
+        if token.start >= range.end {
+            break;
+        }
+        let (from, to) = (token.start.max(at), token.end.min(range.end));
+        if from > at {
+            out.push((at..from, HighlightStyle::default()));
+        }
+        if to > from {
+            out.push((from..to, resolver.style(name).unwrap_or_default()));
+            at = to;
+        }
+    }
+    if at < range.end {
+        out.push((at..range.end, HighlightStyle::default()));
+    }
+    out
+}
+
 #[derive(Default)]
 struct Redis {
-    tokens: Vec<(Range<usize>, &'static str)>,
+    tokens: Deferred<Vec<Token>>,
+}
+
+impl Redis {
+    fn rescan(
+        &mut self,
+        edits: impl Iterator<Item = InputEdit>,
+        text: &Rope,
+        cx: &mut Context<EditorState>,
+    ) {
+        let scan = |text: &Rope| redis_tokens(&text.to_string());
+        self.tokens.update(edits, text, scan, cx);
+    }
 }
 
 impl InputHighlighter for Redis {
@@ -100,13 +144,17 @@ impl InputHighlighter for Redis {
 
     fn update(
         &mut self,
-        _: Option<InputEdit>,
+        edit: Option<InputEdit>,
         text: &Rope,
         _: bool,
         _: &mut Window,
-        _: &mut Context<EditorState>,
+        cx: &mut Context<EditorState>,
     ) {
-        self.tokens = redis_tokens(&text.to_string());
+        // Without an edit there is nothing to move the tokens by.
+        if edit.is_none() {
+            self.tokens.clear();
+        }
+        self.rescan(edit.into_iter(), text, cx);
     }
 
     fn styles(
@@ -114,27 +162,8 @@ impl InputHighlighter for Redis {
         range: &Range<usize>,
         resolver: &dyn HighlightStyleResolver,
     ) -> Vec<(Range<usize>, HighlightStyle)> {
-        // The runs cover `range` whole, plain ones between the tokens.
-        let mut out = Vec::new();
-        let mut at = range.start;
-        let first = self.tokens.partition_point(|(t, _)| t.end <= range.start);
-        for (token, name) in &self.tokens[first..] {
-            if token.start >= range.end {
-                break;
-            }
-            let (from, to) = (token.start.max(at), token.end.min(range.end));
-            if from > at {
-                out.push((at..from, HighlightStyle::default()));
-            }
-            if to > from {
-                out.push((from..to, resolver.style(name).unwrap_or_default()));
-                at = to;
-            }
-        }
-        if at < range.end {
-            out.push((at..range.end, HighlightStyle::default()));
-        }
-        out
+        let tokens = self.tokens.marks();
+        runs(tokens.as_deref().unwrap_or_default(), range, resolver)
     }
 
     fn fold_ranges(&self, _: &Rope) -> Vec<FoldRange> {
@@ -147,8 +176,7 @@ pub(crate) fn redis_styles(
     text: &str,
     resolver: &dyn HighlightStyleResolver,
 ) -> Vec<(Range<usize>, HighlightStyle)> {
-    let tokens = redis_tokens(text);
-    Redis { tokens }.styles(&(0..text.len()), resolver)
+    runs(&redis_tokens(text), &(0..text.len()), resolver)
 }
 
 pub(crate) fn redis_factory() -> InputHighlighterFactory {
