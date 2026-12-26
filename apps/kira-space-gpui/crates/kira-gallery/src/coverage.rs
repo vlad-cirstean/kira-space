@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 31] = [
+const NOT_WIDGETS: [(&str, &str); 38] = [
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
@@ -73,6 +73,13 @@ const NOT_WIDGETS: [(&str, &str); 31] = [
         "inline_picker",
         "box that draws a caller's picker open in a page",
     ),
+    ("bounds_probe", "measured for a box that cannot be wrapped"),
+    ("double_press", "double-click added to any element"),
+    ("is_popup_key", "the key test that opens a popup"),
+    ("pointer_menu", "right click added to any element"),
+    ("reorder_step", "reorder keys"),
+    ("narrow", "suggestion filtering"),
+    ("tooltip_below", "hover attachment under its trigger"),
 ];
 
 /// Views that are structs with their own state, so no builder fn names them.

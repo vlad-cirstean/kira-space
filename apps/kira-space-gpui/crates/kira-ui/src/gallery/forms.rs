@@ -18,8 +18,8 @@ use crate::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, cell_textarea, date_field, error_text,
     field, field_legend, form_checkbox, form_input, form_radio, form_radio_group, form_select,
     form_switch, form_textarea, icon_switch, input_group, number_stepper, pick_select, save_bar,
-    search_field, secret_input, section_heading, sync_placeholder, tags_input, tint_layer,
-    toggle_button, toggle_group,
+    search_field, secret_input, section_heading, single_pick, sync_placeholder, tags_input,
+    tint_layer, toggle_button, toggle_group,
 };
 use crate::icon::icon;
 use crate::mark::text;
@@ -595,6 +595,7 @@ impl FormsGallery {
                             });
                         })
                         .into_any_element(),
+                    single_pick("toggles-single", items(), "list", |_, _, _| {}).into_any_element(),
                     toggle_group("toggles-multi", items(), self.toggled.clone())
                         .multiple(true)
                         .variant(ToggleVariant::Outline)
