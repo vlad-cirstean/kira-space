@@ -286,7 +286,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | GPUI requests between slices and the ADE pages | `apps/kira-space-gpui/crates/kira-core/src/ade_pages.rs` | - | A slice opens the Repositories page (`ReposAsk`), or gives it the settings editor (`RepoFileSlot`). |
 | Links that leave the app (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/external.rs` | - | Any link opened in the system browser: `open_url` or `open_announced`, behind `is_web_url`; never `cx.open_url` in a slice |
 | Operations log (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/oplog.rs` | - | An operation shown or cancelled outside the log itself: `OpLog`; never a second join of snapshot and events |
-| Code repository list (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/repos.rs` | - | Any list or lookup of code repositories: `CodeRepos`, `set_repo_color`, `remove_repo_question` |
+| Code repository list (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/repos.rs` | `gpui-repo-removal` | Any list or lookup of code repositories: `CodeRepos`, `set_repo_color`, `set_repo_hidden`, `remove_repo`, `remove_repo_question`; never a second hide or remove call |
 | App update state (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/update.rs` | - | The polled update status, its popup and app info: `AppUpdate`; never a second poll |
 | Custom scripts snapshot (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/scripts.rs` | - | Any surface that lists or reorders custom scripts: `CustomScripts` |
 | Agent sessions and tab activity (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/agents.rs` | - | Whether an agent works or waits in a tab, and its usage: `AgentSessions`, `AgentActivity`; never a second reducer of hook events |

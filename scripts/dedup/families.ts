@@ -748,6 +748,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // Hiding or removing a repository by hand: both also close its workspace and update `CodeRepos`.
+    id: 'gpui-repo-removal',
+    rs: {
+      body: /\bCODE_WORKSPACE_SERVICE_(?:SET_REPO_HIDDEN|REMOVE_REPO)\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/repos\.rs$|kira-wire\/|kira-testhost\/)/,
+    },
+  },
+  {
     // A `data:` operation sent by hand. The engine lookup, decode and error texts live in `data.rs`.
     id: 'gpui-data-request',
     rs: {

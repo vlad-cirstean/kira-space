@@ -20,7 +20,7 @@ use kira_core::log;
 use kira_core::mode::ModeStore;
 use kira_core::persisted::Persisted;
 use kira_core::repos::CodeRepos;
-use kira_core::repos::{remove_repo_question, set_repo_color};
+use kira_core::repos::{remove_repo, remove_repo_question, set_repo_color, set_repo_hidden};
 use kira_core::shortcuts::{Shortcut, ShortcutId, chord};
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
@@ -50,9 +50,7 @@ use kira_ui::overlay::text_prompt;
 use kira_ui::panel::{Toolbar, ToolbarKind, toolbar};
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
-    CODE_WORKSPACE_SERVICE_REMOVE_REPO, CODE_WORKSPACE_SERVICE_RENAME_REPO,
-    CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, CodeWorkspaceIdArgs, CodeWorkspaceImportArgs,
-    CodeWorkspaceRenameArgs, CodeWorkspaceSetHiddenArgs,
+    CODE_WORKSPACE_SERVICE_RENAME_REPO, CodeWorkspaceImportArgs, CodeWorkspaceRenameArgs,
 };
 use kira_wire::model::CodeRepo;
 
@@ -419,27 +417,12 @@ impl RepoList {
         .detach();
     }
 
-    /// Hiding also closes the repository's workspace.
-    fn set_hidden(&mut self, id: String, hidden: bool, cx: &mut Context<Self>) {
-        let args = CodeWorkspaceSetHiddenArgs { id, hidden };
-        let call = client::call(CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| match result {
-                Ok(repo) => {
-                    let id = repo.id.clone();
-                    this.repos.update(cx, |repos, cx| {
-                        repos.upsert(repo);
-                        cx.notify();
-                    });
-                    if hidden {
-                        this.workspace
-                            .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
-                    }
-                }
-                Err(error) => log::warn("git", "cannot change repo visibility", Some(&error)),
-            })
-            .ok();
+    fn set_hidden(&mut self, id: String, hidden: bool, window: WindowId, cx: &mut Context<Self>) {
+        let repos = Some(self.repos.clone());
+        let saving = set_repo_hidden(id, hidden, repos, self.workspace.clone(), cx);
+        cx.spawn(async move |_, cx| {
+            let Err(error) = saving.await else { return };
+            cx.update(|cx| toast_error(window, error_text(&error), cx));
         })
         .detach();
     }
@@ -764,21 +747,15 @@ fn panel_empty(hint: Message, cx: &App) -> AnyElement {
 }
 
 fn remove(view: WeakEntity<RepoList>, id: String, cx: &mut App) -> Task<Result<(), String>> {
-    let args = CodeWorkspaceIdArgs { id: id.clone() };
-    let call = client::call(CODE_WORKSPACE_SERVICE_REMOVE_REPO, (args,), cx);
-    cx.spawn(async move |cx| {
-        call.wait().await.map_err(|error| error_text(&error))?;
-        view.update(cx, |this, cx| {
-            this.workspace
-                .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
-            this.repos.update(cx, |repos, cx| {
-                repos.remove(&id);
-                cx.notify();
-            });
-        })
-        .ok();
-        Ok(())
-    })
+    let Some(list) = view.upgrade() else {
+        return Task::ready(Ok(()));
+    };
+    let (repos, workspace) = {
+        let list = list.read(cx);
+        (list.repos.clone(), list.workspace.clone())
+    };
+    let removing = remove_repo(id, Some(repos), workspace, cx);
+    cx.spawn(async move |_| removing.await.map_err(|error| error_text(&error)))
 }
 
 /// A button's handler over the list, which redraws after it.

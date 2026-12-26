@@ -19,8 +19,9 @@ use gpui::{
 use kira_core::ade_pages::{RepoFileRef, RepoFileSlot, RepoFileView};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::Question;
-use kira_core::repos::CodeRepos;
-use kira_core::repos::{remove_repo_question, set_repo_color};
+use kira_core::repos::{
+    CodeRepos, remove_repo, remove_repo_question, set_repo_color, set_repo_hidden,
+};
 use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_core::view::confirm::ask;
@@ -42,10 +43,7 @@ use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{FolderArgs, FolderHiddenArgs, PathArgs, Repo, ReposResult};
-use kira_wire::bridge::{
-    self, CodeWorkspaceIdArgs, CodeWorkspaceImportArgs, CodeWorkspaceSetHiddenArgs,
-    FilesChooseFolderArgs,
-};
+use kira_wire::bridge::{self, CodeWorkspaceImportArgs, FilesChooseFolderArgs};
 use kira_wire::model::CodeRepo;
 use kira_wire::repocfg;
 
@@ -267,22 +265,9 @@ impl ReposPage {
         self.write(call.wait(), |repo, this, cx| this.upsert(repo, cx), cx);
     }
 
-    /// Hiding also closes the repository's workspace.
     fn set_hidden(&mut self, id: String, hidden: bool, cx: &mut Context<Self>) {
-        let args = CodeWorkspaceSetHiddenArgs { id, hidden };
-        let call = client::call(bridge::CODE_WORKSPACE_SERVICE_SET_REPO_HIDDEN, (args,), cx);
-        self.write(
-            call.wait(),
-            move |repo: CodeRepo, this, cx| {
-                let id = repo.id.clone();
-                this.upsert(repo, cx);
-                if hidden {
-                    this.workspace
-                        .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
-                }
-            },
-            cx,
-        );
+        let saving = set_repo_hidden(id, hidden, self.code.clone(), self.workspace.clone(), cx);
+        self.write(saving, |(), _, _| {}, cx);
     }
 
     fn choose_folder(
@@ -360,22 +345,8 @@ impl ReposPage {
     }
 
     fn remove(&mut self, id: String, cx: &mut Context<Self>) {
-        let args = CodeWorkspaceIdArgs { id: id.clone() };
-        let call = client::call(bridge::CODE_WORKSPACE_SERVICE_REMOVE_REPO, (args,), cx);
-        self.write(
-            call.wait(),
-            move |(), this, cx| {
-                this.workspace
-                    .update(cx, |w, cx| w.close_repo_workspace(&id, cx));
-                if let Some(code) = &this.code {
-                    code.update(cx, |repos, cx| {
-                        repos.remove(&id);
-                        cx.notify();
-                    });
-                }
-            },
-            cx,
-        );
+        let removing = remove_repo(id, self.code.clone(), self.workspace.clone(), cx);
+        self.write(removing, |(), _, _| {}, cx);
     }
 
     /// Builds the editor of `key` unless it is the one held.
