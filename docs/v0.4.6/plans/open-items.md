@@ -33,13 +33,13 @@ singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml
    - 17: two `filter_bar` (grid, documents).
    - 18: console saved queries and filter history keep own saved-list actions.
    - 19: `kira-data/src/grid/menu.rs` keeps local menu item helpers.
-2. **Pending list** (specs, `gpui-pending.json`): 2 cases listed. P966 wants the list at zero and P968 gates on it.
-   - `graph-blank-rows` "relayout that races a scroll and a click": not a GPUI bug. The case drives the browser's
-     layout `Worker` (`support/layoutWorkerProbe.ts`, spec-locked) and reads the DOM. GPUI lays out off thread from
-     5,000 rows, draws rows and their sizes from the current plan each frame, and names a pressed row by commit, not
-     index. `kira-git/tests/painted_row.rs` covers a click across a publish.
-   - `ui-leftovers` "notes toolbar toggles expose aria-pressed": GPUI notes have no toolbar by owner decision.
-     `P968.md` 5.3 drops it at removal.
+2. **Pending list** (specs, `gpui-pending.json`): 1 case listed. P966 wants the list at zero and P968 gates on it.
+   - `ui-leftovers` "notes toolbar toggles expose aria-pressed": not ported, not dropped. GPUI notes have no toolbar
+     (plain Markdown, `gpui-migration-plan.md` Q4 default), so this is a dropped feature and stays with the owner.
+     `P968.md` 5.3 drops the case and its row at removal.
+   - Decided 2026-12-26, taken off the list: `graph-blank-rows` "relayout that races a scroll and a click". The case
+     drove the browser's layout worker, which GPUI has none of, so the spec case and its probe are deleted.
+     `kira-git/tests/painted_row.rs` holds rows painted and the click on its row across a publish, scroll included.
 3. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
    - Truncated result, Mongo and Redis consoles, set Redis key, file and diff editor.
    - Git search and rebase dialogs.

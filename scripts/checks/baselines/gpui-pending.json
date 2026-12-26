@@ -1,7 +1,6 @@
 {
   "base": "c695ed9ef2945292982873f5e19bfe8cb7497e86",
   "metrics": {
-    "graph-blank-rows.spec.ts › a relayout that races a scroll and a click leaves the rows painted and the click on its row": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1
   }
 }
