@@ -332,9 +332,8 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-query-open',
     rs: {
       body: /\.map\(\s*\|\w+(?::[^|]*)?\|\s*\{?\s*Query::(?:new|watched)\(/,
-      // The owner, then sites other work in progress holds.
-      notIn:
-        /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/(?:file_dialog|panel)\.rs$|kira-api\/src\/environments\/status\.rs$|kira-shell\/src\/(?:config_sync\/review|settings\/hosts)\.rs$)/,
+      // The owner, then a file other work in progress holds.
+      notIn: /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/file_dialog\.rs$)/,
     },
     lib: { rs: /\bQuery::(?:open|watched)\(/ },
   },

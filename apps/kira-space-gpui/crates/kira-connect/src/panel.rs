@@ -26,8 +26,8 @@ use kira_core::view::tree_panel::{SearchField, TreePanel, header_button, tree_sc
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
+use kira_query::query::{Answer as _, Query};
 use kira_studio::Connections;
 use kira_studio::objects::Uploads;
 use kira_studio::tree::{Tree, TreeRow};
@@ -90,9 +90,7 @@ impl ProjectPanel {
             |this: &mut Self| &mut this.search,
             |this, query, cx| this.ctx.tree.update(cx, |t, cx| t.set_query(query, cx)),
         );
-        let files = Key::new(CONNECTION_CONFIG_SERVICE_VIEW, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let files = Query::open(CONNECTION_CONFIG_SERVICE_VIEW, &[(); 0], Keep::Idle, cx);
         let mut subscriptions = vec![
             cx.observe(&tree, |_, _, cx| cx.notify()),
             cx.observe(&connections, |_, _, cx| cx.notify()),
@@ -217,7 +215,7 @@ impl ProjectPanel {
     }
 
     fn broken_files(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let view = self.files.as_ref()?.state(cx).data?;
+        let view = self.files.data(cx)?;
         let broken: Vec<String> = view
             .files
             .iter()
@@ -330,8 +328,7 @@ impl ProjectPanel {
 
         let unreadable: HashSet<String> = self
             .files
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
+            .data(cx)
             .map(|view| {
                 view.files
                     .iter()
