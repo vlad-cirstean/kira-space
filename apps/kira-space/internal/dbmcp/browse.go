@@ -91,7 +91,8 @@ type browseShape struct {
 	count         bool
 	relation      string
 	// name is the bare table or collection name.
-	name string
+	name     string
+	database string
 }
 
 // checkBrowseShape validates the spec; a non-empty msg refuses, never quoting a filter value.
@@ -130,7 +131,7 @@ func checkBrowseShape(summary model.ConnectionSummary, args browseTableArgs) (br
 	if err != nil || !ok || len(p.Segments) != browseDepth(summary.Kind) {
 		return sh, "browse_table needs a table path from describe"
 	}
-	sh.relation, sh.name = relationOf(summary.Kind, ref), ref.Name
+	sh.relation, sh.database, sh.name = relationOf(summary.Kind, ref), ref.Database, ref.Name
 	return sh, ""
 }
 
@@ -241,8 +242,9 @@ func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.Obje
 		return p, "browse_table reads " + what + ". Use run_query where read is allowed."
 	}
 	// system.profile and its like hold other queries' values under paths no mask rule names.
-	if mongo && !mk.Empty() && strings.HasPrefix(sh.name, "system.") {
-		return p, "browse_table does not read system.* collections on a connection with masking: they can hold masked values. Use run_query where read is allowed."
+	// So do mongod's own databases, the oplog and transaction tables first.
+	if mongo && !mk.Empty() && (strings.HasPrefix(sh.name, "system.") || adapters.MongoSystemDatabase(sh.database)) {
+		return p, "browse_table does not read system.* collections or the admin, local and config databases on a connection with masking: they can hold masked values. Use run_query where read is allowed."
 	}
 	var r browseRules = newSQLRules(sh.relation, meta, mk)
 	if mongo {
@@ -663,7 +665,8 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 }
 
 // describeRelation is the table's columns with its real kind. A browse under masking or column
-// review passes refresh: a cached entry may lack new columns and the nested flags.
+// review passes refresh: a cached entry may lack new columns and the nested flags, or call a table
+// what is now a view.
 func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string, refresh bool) (model.ObjectMeta, error) {
 	mongo := summary.Kind == "mongodb"
 	var meta model.ObjectMeta
@@ -682,7 +685,7 @@ func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionS
 	}
 	parent := model.EncodePath(p.Segments[:len(p.Segments)-1])
 	name := p.Segments[len(p.Segments)-1].Name
-	children, err := s.cfg.Tree.Children(ctx, summary.ID, parent, mongo && refresh)
+	children, err := s.cfg.Tree.Children(ctx, summary.ID, parent, refresh)
 	if err != nil {
 		return meta, err
 	}
@@ -758,9 +761,9 @@ func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args brow
 			res, out, err, executed = s.browseFailure(call, rv, ex, rerr, started, mk != nil)
 			return res, out, err, set, executed
 		}
-		// No cell reaches the agent, so no mask applies to what is returned.
+		// No cell reaches the agent; set is still what a held result is checked against.
 		res, out, err = jsonResult(browseCountResult{Count: cr.Value, Exact: cr.Exact, Plan: summaryOf(rv.plan, rv.threshold)})
-		return res, out, err, maskset{}, true
+		return res, out, err, set, true
 	}
 	pg, rerr := s.cfg.Query.Browse(ctx, adapterhost.BrowseRequest{
 		OpID: ids.NewID(), ConnectionID: args.ConnectionID, Path: args.Path,
