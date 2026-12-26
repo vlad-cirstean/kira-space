@@ -221,29 +221,33 @@ impl PlanView {
                     .child(subtle(facts).text_scale(TextSize::Sm)),
             )
         });
-        let body = kira_ui::row(Space::S4)
-            .pad_y(Space::S2)
-            .child(mark(
-                "ade-shelf-title",
-                div()
-                    .flex()
-                    .flex_1()
-                    .min_w_0()
-                    .child(self.card_title(card, cx)),
-            ))
-            .when(!card.key.is_empty(), |row| {
-                row.child(mark(
-                    "ade-task-key",
-                    kira_ui::controls::muted(card.key.clone()),
-                ))
-            })
-            .child(self.estimate_chip(card, cx))
-            .child(self.status_cell(card, CellPlace::Shelf, cx))
-            .children(facts)
-            .child(mark(
+        // Direct children of the row: the facts' share is of its width.
+        let title = mark(
+            "ade-shelf-title",
+            div()
+                .flex()
+                .flex_1()
+                .min_w_0()
+                .pad_y(Space::S2)
+                .child(self.card_title(card, cx)),
+        );
+        let key = (!card.key.is_empty())
+            .then(|| mark("ade-task-key", kira_ui::controls::muted(card.key.clone())));
+        let mut pieces = vec![title.into_any_element()];
+        pieces.extend(key.map(IntoElement::into_any_element));
+        pieces.push(self.estimate_chip(card, cx).into_any_element());
+        pieces.push(
+            self.status_cell(card, CellPlace::Shelf, cx)
+                .into_any_element(),
+        );
+        pieces.extend(facts.map(IntoElement::into_any_element));
+        pieces.push(
+            mark(
                 "ade-shelf-ago",
                 div().flex_none().w(px(SHELF_AGO_W)).child(ago),
-            ));
+            )
+            .into_any_element(),
+        );
         let menu = card_menu(&menu_task, cx);
         let row = list_row("ade-shelf-row", card.title.clone())
             .button()
@@ -259,7 +263,7 @@ impl PlanView {
                     .w(px(SHELF_MARK_W))
                     .child(self.sessions_indicator(card, cx)),
             ))
-            .body(body)
+            .pieces(Space::S4, pieces)
             .action(more)
             .row_menu(move |at, window, cx| menu(at, window, cx))
             .on_press(move |window, cx| select(window, cx))
@@ -267,6 +271,8 @@ impl PlanView {
             .data("hue", card.hue.name());
         div()
             .id(SharedString::from(format!("ade-shelf-drag-{moved_task}")))
+            .flex()
+            .flex_col()
             .cursor_grab()
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
                 let Some(step) = reorder_step(&event.keystroke) else {

@@ -99,6 +99,7 @@ pub struct ItemRow {
     group: Option<SharedString>,
     expanded: Option<bool>,
     body: Option<AnyElement>,
+    pieces: Option<(Space, Vec<AnyElement>)>,
     overlay: Option<AnyElement>,
     check: Option<(Toggled, OnCheck)>,
     menu: Option<MenuAt>,
@@ -130,6 +131,7 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
         group: None,
         expanded: None,
         body: None,
+        pieces: None,
         overlay: None,
         check: None,
         menu: None,
@@ -222,6 +224,15 @@ impl ItemRow {
         self
     }
 
+    /// Drawn in place of the title and note as the row's own children, `gap` apart, so a share
+    /// one of them takes is of the whole row. The row is as tall as they are, one row height at
+    /// least.
+    #[must_use]
+    pub fn pieces(mut self, gap: Space, pieces: Vec<AnyElement>) -> Self {
+        self.pieces = Some((gap, pieces));
+        self
+    }
+
     /// Drawn last, over the row: an element the caller places absolutely, such as buttons that
     /// show on hover. It keeps its own presses.
     #[must_use]
@@ -296,10 +307,12 @@ impl RenderOnce for ItemRow {
         };
         let selected = self.selected;
         let ink = self.ink;
-        let has_body = self.body.is_some();
+        let has_body = self.body.is_some() || self.pieces.is_some();
+        let pieces_gap = self.pieces.as_ref().map(|(gap, _)| *gap);
         let title = match self.body {
-            Some(body) => div().flex_1().min_w_0().child(body).into_any_element(),
-            None => {
+            _ if self.pieces.is_some() => None,
+            Some(body) => Some(div().flex_1().min_w_0().child(body).into_any_element()),
+            None => Some({
                 let title = div()
                     .truncated(Truncate::End)
                     .when_some(ink, |el, ink| el.text_color(ink.hsla()))
@@ -314,7 +327,7 @@ impl RenderOnce for ItemRow {
                         .child(muted_sm(note))
                         .into_any_element(),
                 }
-            }
+            }),
         };
         let state = self.check.as_ref().map(|(state, _)| *state);
         let press = match self.check {
@@ -355,7 +368,11 @@ impl RenderOnce for ItemRow {
             .when_some(self.group, |el, name| el.group(name))
             .flex()
             .items_center()
-            .gap_by(look.and_then(|look| look.gap).unwrap_or(Space::S3))
+            .gap_by(
+                pieces_gap
+                    .or(look.and_then(|look| look.gap))
+                    .unwrap_or(Space::S3),
+            )
             .when(!look.is_some_and(|look| look.hug), |el| el.w_full())
             .pad_x(self.inset)
             .map(|el| match height {
@@ -413,7 +430,8 @@ impl RenderOnce for ItemRow {
                     })
             }))
             .children(self.leading)
-            .child(title)
+            .children(title)
+            .children(self.pieces.into_iter().flat_map(|(_, pieces)| pieces))
             .when(!self.meta.is_empty(), |el| {
                 el.child(
                     row(Space::S3)
