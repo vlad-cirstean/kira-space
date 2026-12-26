@@ -19,7 +19,7 @@ use kira_studio::page::RedisType;
 use kira_studio::{Connections, path};
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, alert};
-use kira_ui::forms::{field_error, form_input, form_textarea};
+use kira_ui::forms::{InputSize, field_error, form_input, form_textarea};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, Width, row};
@@ -35,27 +35,14 @@ use crate::{committed, objects};
 /// A larger object body is read-only in the editor.
 const OBJECT_BODY_EDIT_BYTES: f64 = 1024.0 * 1024.0;
 
-/// One line, as the web's field, unless the value holds what one line would drop: tabs and line
-/// breaks.
-pub(super) enum ValueInput {
-    Line(Entity<InputState>),
-    Lines(Entity<TextareaState>),
-}
-
-impl ValueInput {
-    fn value(&self, cx: &App) -> SharedString {
-        match self {
-            Self::Line(input) => input.read(cx).value(),
-            Self::Lines(input) => input.read(cx).value(),
-        }
-    }
-}
+/// A longer string value scrolls in its field.
+const VALUE_MAX_ROWS: usize = 6;
 
 /// The popover open over the pane.
 pub(super) enum Draft {
     Value {
         at: Point<Pixels>,
-        input: ValueInput,
+        input: Entity<TextareaState>,
     },
     Add {
         at: Point<Pixels>,
@@ -187,22 +174,19 @@ impl KeyValuePane {
         let Some(page) = &self.shown else { return };
         let value = (page.row_count > 0).then(|| page.values.text(0).into_owned());
         let value = value.unwrap_or_default();
-        let input = if value.contains(['\t', '\n', '\r']) {
-            let input = cx.new(|cx| {
-                TextareaState::new(window, cx)
-                    .submit_on_enter(true)
-                    .default_value(value)
-            });
-            let entered = cx.subscribe_in(&input, window, |view, _, event, window, cx| {
-                if matches!(event, InputEvent::PressEnter { shift: false, .. }) {
-                    view.save_value(window, cx);
-                }
-            });
-            self.draft_subscriptions.push(entered);
-            ValueInput::Lines(input)
-        } else {
-            ValueInput::Line(self.input(value, Self::save_value, window, cx))
-        };
+        // One line that grows, as the web's field: a one-line input would drop tabs and breaks.
+        let input = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(1, VALUE_MAX_ROWS)
+                .submit_on_enter(true)
+                .default_value(value)
+        });
+        let entered = cx.subscribe_in(&input, window, |view, _, event, window, cx| {
+            if matches!(event, InputEvent::PressEnter { shift: false, .. }) {
+                view.save_value(window, cx);
+            }
+        });
+        self.draft_subscriptions.push(entered);
         let at = self.edit_at.get().bottom_left();
         self.open_draft(Draft::Value { at, input }, window, cx);
     }
@@ -267,14 +251,12 @@ impl KeyValuePane {
     fn open_draft(&mut self, draft: Draft, window: &mut Window, cx: &mut Context<Self>) {
         match &draft {
             Draft::Value { input, .. } => {
-                match input {
-                    ValueInput::Line(input) => input.update(cx, |i, cx| i.focus(window, cx)),
-                    ValueInput::Lines(input) => input.update(cx, |i, cx| i.focus(window, cx)),
-                }
-                // Selected, as the web's focused field. The action reaches the input only once
-                // the popover is drawn.
-                window.on_next_frame(|window, _| {
-                    window.on_next_frame(|window, cx| {
+                // Focused and selected, as the web's field. Only once the popover is drawn: the row
+                // menu that opened it hands focus back to its row first.
+                let input = input.clone();
+                window.on_next_frame(move |window, _| {
+                    window.on_next_frame(move |window, cx| {
+                        input.update(cx, |input, cx| input.focus(window, cx));
                         window.dispatch_action(Box::new(SelectAll), cx);
                     });
                 });
@@ -353,7 +335,7 @@ impl KeyValuePane {
         if self.stale(cx) {
             return;
         }
-        let (name, value) = (self.key_name(), input.value(cx).to_string());
+        let (name, value) = (self.key_name(), input.read(cx).value().to_string());
         let update = op("update", &[("_key", &name)], &[("$value", &value)]);
         self.commit(update, window, cx, |view, saved, _, cx| match saved {
             Ok(()) => view.close_draft(cx),
@@ -535,14 +517,11 @@ impl KeyValuePane {
         ) = match self.draft.as_ref()? {
             Draft::Value { input, .. } => {
                 let label = say(studio::KEY_VALUE_EDIT_VALUE_LABEL, cx);
-                popover = popover.child(match input {
-                    ValueInput::Line(input) => form_input("keyvalue-edit-input", input)
+                popover = popover.child(
+                    form_textarea("keyvalue-edit-input", input)
                         .label(label)
-                        .into_any_element(),
-                    ValueInput::Lines(input) => form_textarea("keyvalue-edit-input", input)
-                        .label(label)
-                        .into_any_element(),
-                });
+                        .size(InputSize::Fluid),
+                );
                 (
                     "keyvalue-edit-cancel",
                     "keyvalue-edit-save",
