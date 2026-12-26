@@ -40,7 +40,6 @@ Builds the example, runs it under `xvfb-run` on lavapipe (software Vulkan), wait
 | `VK_ICD_FILENAMES` | `/usr/share/vulkan/icd.d/lvp_icd.json` | Vulkan driver |
 | `WM` | unset | window manager to start first, e.g. `openbox`; needed to show selections and carets |
 | `KIRA_POC_WINDOW` | `1024x640` | window size in CSS px, `WxH` |
-| `KIRA_POC_NO_HOVER` | unset | removes the table hover row; under Xvfb the pointer sits at the window centre and paints one |
 
 The script exits 1, printing the example's log, if the example exits or never paints, or if the driver is not
 `llvmpipe`.
@@ -60,8 +59,8 @@ Without the variable nothing starts and the examples paint as before.
 
 | Request | Answer |
 |---|---|
-| `{"id":1,"cmd":"find","node":"grid-cell:0:id"}` | `result`: `{id,x,y,w,h,text,color,background,fontSize,selected}` in CSS px, or `null` |
-| `{"cmd":"nodes","prefix":"grid-"}` | the marked nodes whose id starts with the prefix |
+| `{"id":1,"cmd":"find","node":"context-area"}` | `result`: `{id,x,y,w,h,text,color,background,fontSize,selected}` in CSS px, or `null` |
+| `{"cmd":"nodes","prefix":"menu-"}` | the marked nodes whose id starts with the prefix |
 | `{"cmd":"mouse","type":"move\|down\|up","x":1,"y":2,"modifiers":["shift"],"clicks":2}` | real mouse events through `Window::dispatch_event` |
 | `{"cmd":"wheel","x":1,"y":2,"dx":0,"dy":28}` | a scroll event; positive is right and down, as in the DOM |
 | `{"cmd":"resize","width":600,"height":300}` | resize the window, answer once it has the size |
@@ -77,36 +76,16 @@ example's binary on the current display). The in-process test host has its own p
 `docs/architecture/gpui-testing.md`.
 
 Errors come back as `{"id":1,"error":"..."}`. Nodes are marked in the examples with `hook::mark` (an absolute
-full-size `canvas` that records its box when the frame prepaints, no hitbox). Grid ids: `grid-cell:<row>:<column>`,
-`grid-gutter:<row>`, `grid-header:<column>`, `cell-editor`, `grid-status`, each text also as `<id>/text` and the
-header badge as `<id>/badge`; editor: `editor`. `specs/driver.ts` wraps this for `bun test`.
+full-size `canvas` that records its box when the frame prepaints, no hitbox). `specs/driver.ts` wraps this for
+`bun test`.
 
 ```sh
 bun test apps/kira-space-gpui/specs/windows.spec.ts # headless
 ```
 
 What it does not cover: the hook enters below the X server, so X event decoding, pointer grabs, IME and window
-focus are not exercised. Enter reaches the input as a `"\n"` text after the action (the library propagates it
-when `submit_on_enter` is set); the grid strips that newline before it commits. `accesskit` was looked at first:
-its tree can be read with a bus, but it cannot click, press keys or read a clipboard, so it cannot drive this scenario.
-
-The scenario is the keyboard half of `apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts:180`. Side by side:
-
-```ts
-// Playwright (web app)                                    // bun test (GPUI)
-await gutterCell(page, 0).click();                          await gutter(0).click();
-await gutterCell(page, 1).click({ modifiers: ['Shift'] }); await gutter(1).click({ modifiers: ['shift'] });
-const kbRows = await keyboardCopy();                        const kbRows = await keyboardCopy();
-expect(kbRows.split('\n')).toHaveLength(2);                 expect(kbRows.split('\n')).toHaveLength(2);
-await gridCell(page, 0, 'id').click();                      await cell(0, 'id').click();
-await gridCell(page, 2, 'id').click({ modifiers: ['Shift'] }); await cell(2, 'id').click({ modifiers: ['shift'] });
-expect(await keyboardCopy()).toBe('1\n2\n3');               expect(await keyboardCopy()).toBe('1\n2\n3');
-await gridCell(page, 1, 'id').click();                      await cell(1, 'id').click();
-expect(await keyboardCopy()).toBe('2');                     expect(await keyboardCopy()).toBe('2');
-```
-
-The `menuCopy` lines are not translated: the example has no context menu. A second test double-clicks a cell, types
-`abc`, presses Enter and copies it back.
+focus are not exercised. `accesskit` was looked at first: its tree can be read with a bus, but it cannot click,
+press keys or read a clipboard.
 
 ## Compare with the web app
 
@@ -168,7 +147,7 @@ bun apps/kira-space-gpui/specs/look/compare.ts --before /tmp/look-before   # lis
 scripts/cargo.sh run --release -p hello     # from the repo root
 ```
 
-On macOS only `hello`, `grid` and `editor` were built and started, on a CI runner. The Metal shader compiler comes with Xcode; the `gpui_platform` feature `runtime_shaders`
+On macOS `hello` was built and started, on a CI runner. The Metal shader compiler comes with Xcode; the `gpui_platform` feature `runtime_shaders`
 exists for machines without it.
 
 ## Add an example

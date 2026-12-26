@@ -947,8 +947,7 @@ shipping app would be permanent code for a one-off developer chore.
 
 ## Database MCP server — reaching it in this environment (M1-M5)
 
-This server exists only inside the app process: `apps/kira-space/cmd/` holds the sidecar `kira-backend` (the same backend) and the one-off mains `g1measure`, `gridsidecar` and
-`kira-runner`, and
+This server exists only inside the app process: `apps/kira-space/cmd/` holds the sidecar `kira-backend` (the same backend) and the one-off main `kira-runner`, and
 `package.json` has no `mcp:*` script for it.
 
 - **No headless binary and no `bun run mcp:*` script exists for it.** The only ways to reach it here
@@ -1169,7 +1168,7 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve` |
 | `KIRA_POC_HOST` | `window` (default) or `direct`: what runs an example for `specs/driver.ts` | you |
 | `KIRA_POC_CARGO_FEATURES` | Cargo features `specs/driver.ts` builds an example with | you |
-| `KIRA_POC_WINDOW`, `KIRA_POC_NO_HOVER` | Example window size (`WxH`); drops the table hover row | you |
+| `KIRA_POC_WINDOW` | Example window size (`WxH`) | you |
 | `KIRA_SMOKE_X` | Marks the re-exec of `scripts/package-smoke.sh` under `xvfb-run` | the script |
 | `KIRA_ASKPASS_HELPER_PROCESS`, `KIRA_TEST_MARKER`, `KIRA_PROBE_HOST`, `KIRA_PROBE_UNSET` | Re-exec markers inside the owning package's tests; never set by hand | the tests themselves |
 

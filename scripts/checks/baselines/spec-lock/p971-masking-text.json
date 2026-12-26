@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-privacy.spec.ts",
+      "old": "1490380d50f027b783f512b66eb1959e644153b3",
+      "new": "7a6cc64f0248847bd1428b39a2f6596d8177f964",
+      "reason": "the masking notes no longer say best effort; the text now states that masking covers table browsing only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-access.spec.ts",
+      "old": "6325b3ff261eb725583e3915a2c156b306a35b28",
+      "new": "add0476443db6c7493ebd88bc6ee529fbac9b2b5",
+      "reason": "the masking notes no longer say best effort; the text now states that masking covers table browsing only"
+    }
+  ]
+}

@@ -23,7 +23,7 @@ use kira_wire::model::CacheSettings;
 use serde_json::Value;
 
 use super::draft::merged;
-use super::rows::{NumberField, edit, headed, range_error, resetter};
+use super::rows::NumberField;
 
 const BUDGET_MB: (i64, i64) = (8, 1024);
 
@@ -63,19 +63,10 @@ impl CachePane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let budget = NumberField::new(
+        let budget = NumberField::ranged(
             &draft,
             "settings-cache-budget",
-            |value, cx| {
-                range_error(
-                    value,
-                    BUDGET_MB.0,
-                    BUDGET_MB.1,
-                    studio::SETTINGS_RANGE_MB_STATUS,
-                    [("min", BUDGET_MB.0.into()), ("max", BUDGET_MB.1.into())],
-                    cx,
-                )
-            },
+            (BUDGET_MB, studio::SETTINGS_RANGE_MB_STATUS),
             |p, value| p.cache.get_or_insert_default().l2_budget_mb = Some(value),
             |this: &mut Self| &mut this.budget,
             window,
@@ -174,20 +165,12 @@ impl Render for CachePane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let current = merged(&SettingsStore::get(cx), &self.draft.read(cx).patch).cache;
         self.budget.show(current.l2_budget_mb, window, cx);
-        let reset = resetter(cx, defaults, |this: &mut Self, d, cx| {
-            this.budget.reshow();
-            edit(&this.draft, cx, |p| {
-                p.cache.get_or_insert_default().l2_budget_mb = Some(d.l2_budget_mb);
-            });
-        });
-        let budget = headed(
+        let budget = self.budget.headed(
             t(cx, studio::SETTINGS_CACHE_BUDGET_LABEL, &[]),
             "settings-reset-cache-l2BudgetMb",
-            current.l2_budget_mb == defaults().l2_budget_mb,
+            (current.l2_budget_mb, defaults().l2_budget_mb),
+            None,
             cx,
-            reset,
-            self.budget
-                .render(t(cx, studio::SETTINGS_CACHE_BUDGET_LABEL, &[]), None, cx),
         );
         let (size, rate) = self.labels(cx);
         let usage = t(cx, studio::SETTINGS_CACHE_USAGE_LABEL, &[]);

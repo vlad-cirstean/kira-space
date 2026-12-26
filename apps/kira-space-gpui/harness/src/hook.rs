@@ -6,7 +6,7 @@
 //! first seen open.
 //!
 //! Requests are one JSON object per stdin line, answers one per stdout line, in order:
-//! `{"id":1,"cmd":"find","node":"grid-cell:0:id"}` answers `{"id":1,"result":{..}|null}`, a failure
+//! `{"id":1,"cmd":"find","node":"context-area"}` answers `{"id":1,"result":{..}|null}`, a failure
 //! `{"id":1,"error":".."}`. End of stdin quits, so a killed test leaves no window behind.
 
 use std::cell::{Cell, RefCell};
@@ -14,10 +14,9 @@ use std::collections::HashMap;
 use std::io::{BufRead as _, Write as _};
 
 use gpui::{
-    AnyElement, AnyWindowHandle, AsyncApp, Bounds, ClipboardItem, IntoElement as _, Modifiers,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels,
-    PlatformInput, Rgba, ScrollDelta, ScrollEvent, SharedString, Styled, TouchPhase, Window,
-    WindowId, canvas, div, point, px, size,
+    AnyWindowHandle, AsyncApp, Bounds, ClipboardItem, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, PlatformInput, Rgba, ScrollDelta,
+    ScrollEvent, SharedString, Styled, TouchPhase, Window, WindowId, canvas, point, px, size,
 };
 use serde_json::{Value, json};
 
@@ -117,17 +116,6 @@ pub fn mark<E: ParentElement>(el: E, id: impl Into<SharedString>, node: Node) ->
         .left_0()
         .size_full(),
     )
-}
-
-/// A text child. With the hook on it is a relative div marked under `id`, so the box is the
-/// text's own; off, the bare text.
-pub fn text_child(text: SharedString, id: impl Into<SharedString>, node: Node) -> AnyElement {
-    if !enabled() {
-        return text.into_any_element();
-    }
-    mark(div().relative(), id, node)
-        .child(text)
-        .into_any_element()
 }
 
 /// `#rrggbb`, or `#rrggbbaa` when not opaque.

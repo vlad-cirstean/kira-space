@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "79c1d9cb86399bded10610c97ae6b9068451c926",
+      "new": "acfff2c75597cd193845fd00d8c8afe3d703c493",
+      "reason": "terminal gap leaves out the harness's own reply draw, reports main thread CPU and software GPU"
+    }
+  ]
+}

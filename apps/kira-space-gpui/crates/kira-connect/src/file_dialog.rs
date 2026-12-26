@@ -30,7 +30,7 @@ use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_studio::Connections;
 use kira_studio::connections::mcp::{TIMEOUT_DEFAULT, TIMEOUT_MAX};
-use kira_ui::forms::sync_placeholder;
+use kira_ui::forms::{sync_placeholder, sync_value};
 use kira_ui::timer::Debounce;
 use kira_wire::Json;
 use kira_wire::bridge::{
@@ -857,18 +857,14 @@ impl FileDialog {
             (inputs.timeout.clone(), self.timeout_value().to_string()),
         ];
         for (input, value) in values {
-            if input.read(cx).value() != value.as_str() {
-                input.update(cx, |input, cx| input.set_value(value, window, cx));
-            }
+            sync_value(&input, &value, window, cx);
         }
         for (area, path) in [
             (&self.inputs.command, ["preconnect", "command"]),
             (&self.inputs.description, ["mcp", "description"]),
         ] {
             let value = self.text_of(&path).to_owned();
-            if area.read(cx).value() != value.as_str() {
-                area.update(cx, |area, cx| area.set_value(value, window, cx));
-            }
+            sync_value(area, &value, window, cx);
         }
     }
 

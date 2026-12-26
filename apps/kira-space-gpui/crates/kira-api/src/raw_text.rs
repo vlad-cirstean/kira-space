@@ -118,18 +118,6 @@ pub(crate) struct Parsed {
     pub warnings: Vec<CurlWarning>,
 }
 
-/// Narrower than the curl import's table: form bodies land in `raw`.
-fn code_language(content_type: &str) -> Option<&'static str> {
-    let kind = content_type.split(';').next().unwrap_or_default();
-    match kind.trim().to_ascii_lowercase().as_str() {
-        "application/json" => Some("json"),
-        "application/xml" | "text/xml" => Some("xml"),
-        "text/html" => Some("html"),
-        "application/javascript" => Some("javascript"),
-        _ => None,
-    }
-}
-
 /// A path joins the tab's origin; anything else replaces the URL, `{{base}}/...` included.
 fn target_url(current: &str, target: &str) -> String {
     if target.starts_with('/')
@@ -254,7 +242,9 @@ pub(crate) fn parse(text: &str, current_url: &str) -> Result<Parsed, ParseError>
         warnings,
     };
     if !text.is_empty() {
-        match explicit_content_type(&parsed.headers).and_then(code_language) {
+        // Narrower than the curl import: a structured suffix stays a raw body.
+        let kind = explicit_content_type(&parsed.headers);
+        match kind.and_then(|kind| crate::code_language(kind, false)) {
             Some(language) => {
                 parsed.body_mode = BodyMode::Code;
                 parsed.code_language = language;

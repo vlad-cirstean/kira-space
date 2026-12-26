@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// HelperNeedles is AppProcessSet's second needle set: the native-webview helper processes macOS
+// HelperNeedles is ProcessSets' second needle set: the native-webview helper processes macOS
 // attributes to the app's executables.
 var HelperNeedles = []string{"com.apple.WebKit", "webkitgtk", "bwrap"}
 

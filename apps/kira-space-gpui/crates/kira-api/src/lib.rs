@@ -208,3 +208,19 @@ impl Slice for ApiSlice {
         ]
     }
 }
+
+/// The code body a content type asks for. `wide` also takes `+json`, `+xml` and
+/// `text/javascript`.
+pub(crate) fn code_language(content_type: &str, wide: bool) -> Option<&'static str> {
+    let kind = content_type.split(';').next().unwrap_or_default();
+    Some(match kind.trim().to_ascii_lowercase().as_str() {
+        "application/json" => "json",
+        "application/xml" | "text/xml" => "xml",
+        "text/html" => "html",
+        "application/javascript" => "javascript",
+        "text/javascript" if wide => "javascript",
+        other if wide && other.ends_with("+json") => "json",
+        other if wide && other.ends_with("+xml") => "xml",
+        _ => return None,
+    })
+}

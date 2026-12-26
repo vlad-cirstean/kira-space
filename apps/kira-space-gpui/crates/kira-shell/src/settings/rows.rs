@@ -7,9 +7,10 @@ use kira_ui::column;
 use kira_ui::controls::field_help;
 use kira_ui::controls::muted_label;
 use kira_ui::row;
-use kira_ui::scale::Space;
+use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::collections::{BTreeSet, HashMap};
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, BorrowAppContext as _, Context, Entity, EntityId, Global,
@@ -96,17 +97,6 @@ pub(crate) fn edit(
     });
 }
 
-/// The change handler of a control that writes through its pane.
-pub(crate) fn writer<V: 'static, A: 'static>(
-    cx: &mut Context<V>,
-    write: impl Fn(&mut V, A, &mut Context<V>) + 'static,
-) -> impl Fn(A, &mut Window, &mut App) + 'static {
-    let pane = cx.weak_entity();
-    move |value, _, cx| {
-        pane.update(cx, |pane, cx| write(pane, value, cx)).ok();
-    }
-}
-
 /// The press of a reset button: `reset` gets the default of the settings section it writes.
 pub(crate) fn resetter<V: 'static, D: 'static>(
     cx: &mut Context<V>,
@@ -119,44 +109,52 @@ pub(crate) fn resetter<V: 'static, D: 'static>(
     }
 }
 
-/// A switch with its label and description, then the button that resets it.
-pub(crate) struct SwitchRow {
+/// One on/off setting: its words, its leaf and how it writes. `S` is the section `get` reads.
+#[derive(Clone, Copy)]
+pub(crate) struct Switch<S> {
     pub(crate) testid: &'static str,
-    pub(crate) reset_testid: String,
-    pub(crate) label: String,
-    pub(crate) description: Option<String>,
-    pub(crate) on: bool,
-    pub(crate) disabled: bool,
-    pub(crate) at_default: bool,
+    pub(crate) reset_testid: &'static str,
+    pub(crate) label: Message,
+    pub(crate) description: Option<Message>,
+    pub(crate) get: fn(&S) -> bool,
+    pub(crate) set: fn(&mut SettingsPatch, bool),
 }
 
-impl SwitchRow {
-    pub(crate) fn render(
-        self,
-        cx: &App,
-        change: impl Fn(bool, &mut Window, &mut App) + 'static,
-        reset: impl Fn(&mut Window, &mut App) + 'static,
-    ) -> AnyElement {
-        self.render_over(None, cx, change, reset)
-    }
+/// What one drawing of a [`Switch`] adds to its words.
+#[derive(Default)]
+pub(crate) struct SwitchLook<'a> {
+    /// The placeholders of the label and the description.
+    pub(crate) params: &'a [(&'a str, Arg)],
+    pub(crate) disabled: bool,
+    /// Under the label's column, indented with it.
+    pub(crate) below: Option<AnyElement>,
+}
 
-    /// [`SwitchRow::render`] with `below` under the label's column, indented with it.
-    pub(crate) fn render_over(
-        self,
-        below: Option<AnyElement>,
+impl<S> Switch<S> {
+    /// The switch with its label and description, then the button that resets it.
+    pub(crate) fn render(
+        &self,
+        draft: &Entity<SettingsDraft>,
+        current: &S,
+        default: &S,
+        look: SwitchLook<'_>,
         cx: &App,
-        change: impl Fn(bool, &mut Window, &mut App) + 'static,
-        reset: impl Fn(&mut Window, &mut App) + 'static,
     ) -> AnyElement {
-        let label = muted_label(self.label.clone());
+        let (on, initial, set) = ((self.get)(current), (self.get)(default), self.set);
+        let writes = |draft: Entity<SettingsDraft>| {
+            move |on: bool, cx: &mut App| edit(&draft, cx, |p| set(p, on))
+        };
+        let change = writes(draft.clone());
+        let back = writes(draft.clone());
+        let label = t(cx, self.label, look.params);
         let mut body = column(Space::S1)
             .flex_1()
             .min_w_0()
-            .child(mark("field-label", label).data("slot", "field-label"));
+            .child(mark("field-label", muted_label(label.clone())).data("slot", "field-label"));
         if let Some(description) = self.description {
-            body = body.child(field_help(description));
+            body = body.child(field_help(t(cx, description, look.params)));
         }
-        if let Some(below) = below {
+        if let Some(below) = look.below {
             body = body.child(div().flex().pad_y(Space::S2).child(below));
         }
         let pair = row(Space::S3)
@@ -164,10 +162,10 @@ impl SwitchRow {
             .min_w_0()
             .items_start()
             .child(
-                form_switch(self.testid, self.label)
-                    .checked(self.on)
-                    .disabled(self.disabled)
-                    .on_change(change),
+                form_switch(self.testid, label)
+                    .checked(on)
+                    .disabled(look.disabled)
+                    .on_change(move |on, _, cx| change(on, cx)),
             )
             .child(body);
         row(Space::S3)
@@ -177,7 +175,12 @@ impl SwitchRow {
                     .data("slot", "field")
                     .data("orientation", "horizontal"),
             )
-            .child(reset_button(self.reset_testid, self.at_default, cx, reset))
+            .child(reset_button(
+                self.reset_testid.to_owned(),
+                on == initial,
+                cx,
+                move |_, cx| back(initial, cx),
+            ))
             .into_any_element()
     }
 }
@@ -224,15 +227,17 @@ pub(crate) fn choice(
     ))
 }
 
-/// Why a whole-number field's text cannot be saved, `None` when it can.
-pub(crate) type Check = fn(Option<i64>, &App) -> Option<String>;
-
 /// A stepper over one whole number of the draft. Text that is no number never reaches the patch.
 pub(crate) struct NumberField {
     draft: Entity<SettingsDraft>,
     input: Entity<InputState>,
     testid: &'static str,
-    check: Check,
+    range: (i64, i64),
+    /// The message of a number outside `range`, which takes `min` and `max`.
+    outside: Message,
+    /// Draws the input again, when a reset wrote the draft.
+    reshow: Rc<dyn Fn(&mut App)>,
+    width: Option<Width>,
     write: fn(&mut SettingsPatch, i64),
     /// The draft value the input shows.
     shown: Option<i64>,
@@ -243,10 +248,11 @@ pub(crate) struct NumberField {
 }
 
 impl NumberField {
-    pub(crate) fn new<V: 'static>(
+    pub(crate) fn ranged<V: 'static>(
         draft: &Entity<SettingsDraft>,
         testid: &'static str,
-        check: Check,
+        // The bounds, and the message of a number outside them, which takes `min` and `max`.
+        (range, outside): ((i64, i64), Message),
         write: fn(&mut SettingsPatch, i64),
         pick: fn(&mut V) -> &mut NumberField,
         window: &mut Window,
@@ -259,11 +265,22 @@ impl NumberField {
                 pick(this).typed(&typed, cx);
             }
         });
+        let pane = cx.weak_entity();
+        let reshow = Rc::new(move |cx: &mut App| {
+            pane.update(cx, |pane, cx| {
+                pick(pane).shown = None;
+                cx.notify();
+            })
+            .ok();
+        });
         Self {
             draft: draft.clone(),
             input,
             testid,
-            check,
+            range,
+            outside,
+            reshow,
+            width: None,
             write,
             shown: None,
             disabled: false,
@@ -275,6 +292,23 @@ impl NumberField {
     pub(crate) fn empty_means(mut self, value: i64) -> Self {
         self.empty = Some(value);
         self
+    }
+
+    /// The stepper takes `width` instead of the row.
+    pub(crate) fn width(mut self, width: Width) -> Self {
+        self.width = Some(width);
+        self
+    }
+
+    /// Why `value` cannot be saved; `None` is text that is no whole number. What an emptied
+    /// field means is always allowed.
+    fn check(&self, value: Option<i64>, cx: &App) -> Option<String> {
+        if value.is_some() && value == self.empty {
+            return None;
+        }
+        let (min, max) = self.range;
+        let params = [("min", min.into()), ("max", max.into())];
+        range_error(value, (min, max), self.outside, &params, cx)
     }
 
     fn parse(&self, typed: &str) -> Option<i64> {
@@ -289,7 +323,7 @@ impl NumberField {
         FieldErrors::set(
             &self.draft,
             self.testid,
-            (self.check)(number, cx).is_some(),
+            self.check(number, cx).is_some(),
             cx,
         );
         if let Some(number) = number {
@@ -315,7 +349,7 @@ impl NumberField {
         FieldErrors::set(
             &self.draft,
             self.testid,
-            (self.check)(Some(value), cx).is_some(),
+            self.check(Some(value), cx).is_some(),
             cx,
         );
     }
@@ -324,24 +358,36 @@ impl NumberField {
         self.disabled = disabled;
     }
 
-    /// The draft's value again, when a reset wrote it.
-    pub(crate) fn reshow(&mut self) {
-        self.shown = None;
-    }
-
     pub(crate) fn error(&self, cx: &App) -> Option<String> {
         let typed = self.input.read(cx).value();
-        (self.check)(self.parse(&typed), cx)
+        self.check(self.parse(&typed), cx)
+    }
+
+    /// The stepper under its `label`, with the button that writes `default` back.
+    pub(crate) fn headed(
+        &self,
+        label: String,
+        reset_testid: &str,
+        (current, default): (i64, i64),
+        help: Option<String>,
+        cx: &App,
+    ) -> AnyElement {
+        let (draft, write, reshow) = (self.draft.clone(), self.write, self.reshow.clone());
+        let reset = move |_: &mut Window, cx: &mut App| {
+            reshow(cx);
+            edit(&draft, cx, |p| write(p, default));
+        };
+        let stepper = self.render(label.clone(), help, cx);
+        let body = match self.width {
+            Some(width) => div().wide(width).child(stepper).into_any_element(),
+            None => stepper,
+        };
+        headed(label, reset_testid, current == default, cx, reset, body)
     }
 
     /// The stepper, then the error or `help`. `label` names the input to a screen reader, as the
     /// web's `FieldLabel` does.
-    pub(crate) fn render(
-        &self,
-        label: impl Into<SharedString>,
-        help: Option<String>,
-        cx: &App,
-    ) -> AnyElement {
+    fn render(&self, label: impl Into<SharedString>, help: Option<String>, cx: &App) -> AnyElement {
         let error = self.error(cx);
         let mut body = column(Space::S2).child(
             number_stepper(self.testid, &self.input)
@@ -367,15 +413,14 @@ impl NumberField {
 /// The message of a value outside `min..=max`, or of text that is no whole number.
 pub(crate) fn range_error(
     value: Option<i64>,
-    min: i64,
-    max: i64,
+    (min, max): (i64, i64),
     outside: Message,
-    params: [(&'static str, Arg); 2],
+    params: &[(&str, Arg)],
     cx: &App,
 ) -> Option<String> {
     match value {
         None => Some(t(cx, common::ENTER_WHOLE_NUMBER_ERROR, &[])),
-        Some(value) if value < min || value > max => Some(t(cx, outside, &params)),
+        Some(value) if value < min || value > max => Some(t(cx, outside, params)),
         Some(_) => None,
     }
 }

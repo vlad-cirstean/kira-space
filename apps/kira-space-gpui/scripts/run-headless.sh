@@ -5,7 +5,7 @@
 # --serve builds, starts Xvfb and runs the example with the automation hook on (KIRA_POC_HOOK=1),
 # stdin and stdout attached to the caller; the hook protocol is in harness/src/hook.rs.
 # Env: SCALE (2), SETTLE seconds after first paint (0.5), KIRA_CARGO_TARGET (see scripts/cargo.sh),
-# WM (window manager command, off by default), KIRA_POC_WINDOW (WxH in CSS px), KIRA_POC_NO_HOVER.
+# WM (window manager command, off by default), KIRA_POC_WINDOW (WxH in CSS px).
 set -eu
 
 capture() {

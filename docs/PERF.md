@@ -759,7 +759,7 @@ Getting this number surfaced three bugs, all fixed: `CFBundleExecutable` undersc
 hyphenated binary (broke `codesign --verify`); dangling `bin/npm`/`npx`/`corepack` symlinks left by
 `scripts/vendor-node.sh` (failed `codesign --deep --strict`); and `internal/metrics.MatchingPIDs`'
 substring match counting other apps' WebKit helpers (+~87 MB, ≈300 MB reported for a real 261.7 MB).
-The last is fixed by `internal/metrics.AppProcessSet`, which on darwin counts a helper only when
+The last is fixed by `internal/metrics.ProcessSets`, which on darwin counts a helper only when
 `responsibility_get_pid_responsible_for_pid` resolves it to one of this app's anchor pids.
 
 **Methodology note.** Launch via Finder/`open`: a directly `exec`'d binary does not establish the
@@ -1342,6 +1342,43 @@ numbers are in §2.15 and §2.17), `studio/parse-callers` (fails at its first ca
 | `heap-tabs` grpc-request, http-request | heap MB on open: +0.1, +0.8 |
 | `heap-tabs` local-file | heap MB on open: +0.0; after close +0.6 over baseline |
 
+### 2.23 GPUI proof-of-concept grid and editor spikes (removed by P968)
+
+`gpui-component` `DataTable` and `Editor`, 2026-12-22: 4 cores, llvmpipe, debug build (dependencies
+at `opt-level = 1`), window 1024x640 at scale 2. Times are CPU only and say nothing about a GPU.
+`kira-bench` and `scripts/bench-gpui.sh` measure the shipped views; do not compare them with these.
+
+Grid, `Window::draw` over 600 frames, 178 cells built per frame, 20 synthetic columns:
+
+| Rows | Case | p50 ms | p95 ms | max ms | RSS MiB |
+|---|---|---|---|---|---|
+| 100k | 28 px per frame | 9.13 | 11.75 | 34.73 | 218 |
+| 100k | 456 px per frame | 13.99 | 17.27 | 25.61 | 219 |
+| 100k | jump 1/600 of the grid per frame | 16.11 | 19.09 | 21.09 | 219 |
+| 100k | idle repaint | 9.72 | 11.66 | 17.14 | 219 |
+| 1M | 28 px per frame | 10.44 | 12.19 | 15.28 | 218 |
+| 1M | 456 px per frame | 14.94 | 17.35 | 28.16 | 220 |
+| 1M | jump 1/600 of the grid per frame | 15.94 | 19.64 | 27.82 | 220 |
+| 1M | idle repaint | 9.94 | 11.67 | 19.40 | 220 |
+
+The library's scroll offset is `f32`: past about row 599,000 (16.7M px) it moves in 2 px steps
+(read from source, not seen).
+
+Editor:
+
+| Text | Wrap | state | highlighted | pure parse | RSS |
+|---|---|---|---|---|---|
+| SQL, 13 KB, 332 lines | on | 213 ms | 467 ms | 3 ms | 221 MB |
+| same | off | 239 ms | 405 ms | | 200 MB |
+| 5 MB, 130,476 lines | on | 200 ms | 1,752 ms | 751 ms | 380 MB |
+| same | off | 255 ms | 1,746 ms | | 364 MB |
+| 5 MB, 177,422 lines (other text) | on | 234 ms | 2,490 ms | 1,675 ms | 471 MB |
+
+- 5 MB, 130,476 lines: `ctrl-end` 6.9 ms, typed character 0.6 ms, undo 0.4 ms. Find `table` 46 ms
+  for the first key (275,100 matches), 30 to 48 ms per later key, RSS 402 MB after.
+- 5 MB diff, changes throughout, patch built and parsed on a background thread: 6.4 s split, 7.6 s
+  unified, RSS 369 MB. Excludes `DiffState` set-up and first render.
+
 ## 3. Manual procedures (macOS, packaged build)
 
 Not yet run — no macOS hardware here. Run these once on macOS 26+ arm64 and record the results
@@ -1392,11 +1429,8 @@ packaged check is what's left):
    There's no separate manual command to run for the headline number, and no per-process breakdown
    — it's one app-wide figure by construction (§2.2's per-process table has no equivalent here).
 3. **Optional second opinion — not the same instrument as step 2, and the two numbers aren't
-   directly comparable.** `cd apps/kira-space && go run ./cmd/g1measure` (its `-anchor`/`-helper`
-   defaults are `metrics.AnchorNeedles`/`HelperNeedles`; min of 10 samples 1 s apart) and a plain
-   `ps -o rss=` sum both report **RSS**, never phys_footprint — `cmd/g1measure/main.go` sums
-   gopsutil's `mi.RSS` and was never updated when P7 switched the status-bar readout to
-   phys_footprint. RSS counts shared dyld/WebKit pages once per process; phys_footprint counts them
+   directly comparable.** A plain `ps -o rss=` sum reports **RSS**, never phys_footprint. RSS counts
+   shared dyld/WebKit pages once per process; phys_footprint counts them
    once total — so an RSS sum and a phys_footprint reading over the same process set are two
    different numbers, not two ways of measuring the same one (`docs/architecture/process-model.md`'s explanation
    of the difference). The **350 MB budget below was set against an RSS sum** (§2.2), so a step-2
@@ -1406,9 +1440,9 @@ packaged check is what's left):
    binary and the `com.apple.WebKit.*` helpers (there's no vendored Node process left to include).
    Don't grep `com.apple.WebKit` by hand unfiltered: it also matches every *other* running app's
    idle WebKit helpers, the over-count §2.4's third bug records (≈ 87 MB of other apps on that
-   machine) and the reason `metrics.AppProcessSet` exists.
+   machine) and the reason `metrics.ProcessSets` asks which app is responsible for a helper.
 4. Record both figures if in doubt, and label each with which instrument it came from: `<RSS total>
-   MB (g1measure/ps) / <phys_footprint total> MB (status bar) — <date>, <machine>`.
+   MB (ps) / <phys_footprint total> MB (status bar) — <date>, <machine>`.
 
 **Window-bounds debounce timer on close (F8, D8)** — now `apps/kira-space/internal/shell/window.go`: the
 resize/move debouncer (300 ms, `boundsDebounce`) is cancelled on `events.Common.WindowClosing`, and

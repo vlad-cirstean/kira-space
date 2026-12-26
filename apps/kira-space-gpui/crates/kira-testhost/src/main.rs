@@ -124,9 +124,6 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
-    // The `grid` example marks through the harness hook, which this turns on.
-    // SAFETY: no other thread runs yet.
-    unsafe { std::env::set_var("KIRA_POC_HOOK", "1") };
     faults::install();
     let mut host = Host {
         blank,

@@ -16,7 +16,7 @@ use kira_wire::model::{GitPatch, GitSettings};
 use super::appearance::FONT_SIZE;
 use super::draft::merged;
 use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
-use super::rows::{NumberField, edit, field_set, headed, range_error, resetter};
+use super::rows::{NumberField, edit, field_set, headed, resetter};
 
 const FETCH_MINUTES: (i64, i64) = (0, 1440);
 
@@ -64,42 +64,19 @@ impl GitPane {
                 .default_value(text)
         });
         let path = cx.new(|cx| InputState::new(window, cx).default_value(current.git_path.clone()));
-        let interval = NumberField::new(
+        let interval = NumberField::ranged(
             &draft,
             "settings-git-fetch-auto-interval",
-            |value, cx| {
-                range_error(
-                    value,
-                    FETCH_MINUTES.0,
-                    FETCH_MINUTES.1,
-                    space::SETTINGS_GIT_FETCH_RANGE_ERROR,
-                    [
-                        ("min", FETCH_MINUTES.0.into()),
-                        ("max", FETCH_MINUTES.1.into()),
-                    ],
-                    cx,
-                )
-            },
+            (FETCH_MINUTES, space::SETTINGS_GIT_FETCH_RANGE_ERROR),
             |p, value| p.git.get_or_insert_default().fetch_auto_interval_minutes = Some(value),
             |this: &mut Self| &mut this.interval,
             window,
             cx,
         );
-        let font = NumberField::new(
+        let font = NumberField::ranged(
             &draft,
             "settings-git-graphFontSize",
-            |value, cx| match value {
-                // Follows the appearance font size.
-                Some(0) => None,
-                value => range_error(
-                    value,
-                    FONT_SIZE.0,
-                    FONT_SIZE.1,
-                    space::SETTINGS_GIT_GRAPH_FONT_RANGE_ERROR,
-                    [("min", FONT_SIZE.0.into()), ("max", FONT_SIZE.1.into())],
-                    cx,
-                ),
-            },
+            (FONT_SIZE, space::SETTINGS_GIT_GRAPH_FONT_RANGE_ERROR),
             |p, value| p.git.get_or_insert_default().graph_font_size = Some(value),
             |this: &mut Self| &mut this.font,
             window,
@@ -175,23 +152,15 @@ impl Render for GitPane {
                 )
                 .child(hint(t(cx, space::SETTINGS_GIT_PROTECTED_DESCRIPTION, &[]))),
         );
-        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
-            this.interval.reshow();
-            write(&this.draft, cx, |p| {
-                p.fetch_auto_interval_minutes = Some(d.fetch_auto_interval_minutes);
-            });
-        });
-        let interval = headed(
+        let interval = self.interval.headed(
             t(cx, space::SETTINGS_GIT_FETCH_INTERVAL_LABEL, &[]),
             "settings-reset-git-fetchAutoIntervalMinutes",
-            current.fetch_auto_interval_minutes == defaults.fetch_auto_interval_minutes,
-            cx,
-            reset,
-            self.interval.render(
-                t(cx, space::SETTINGS_GIT_FETCH_INTERVAL_LABEL, &[]),
-                help(space::SETTINGS_GIT_FETCH_INTERVAL_DESCRIPTION, cx),
-                cx,
+            (
+                current.fetch_auto_interval_minutes,
+                defaults.fetch_auto_interval_minutes,
             ),
+            help(space::SETTINGS_GIT_FETCH_INTERVAL_DESCRIPTION, cx),
+            cx,
         );
         let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
             this.path_reset = Some(d.git_path);
@@ -207,23 +176,12 @@ impl Render for GitPane {
                 .child(form_input("settings-git-path", &self.path).font_data())
                 .child(hint(t(cx, space::SETTINGS_GIT_GIT_PATH_DESCRIPTION, &[]))),
         );
-        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
-            this.font.reshow();
-            write(&this.draft, cx, |p| {
-                p.graph_font_size = Some(d.graph_font_size)
-            });
-        });
-        let font = headed(
+        let font = self.font.headed(
             t(cx, space::SETTINGS_GIT_GRAPH_FONT_LABEL, &[]),
             "settings-reset-git-graphFontSize",
-            current.graph_font_size == defaults.graph_font_size,
+            (current.graph_font_size, defaults.graph_font_size),
+            help(space::SETTINGS_GIT_GRAPH_FONT_DESCRIPTION, cx),
             cx,
-            reset,
-            self.font.render(
-                t(cx, space::SETTINGS_GIT_GRAPH_FONT_LABEL, &[]),
-                help(space::SETTINGS_GIT_GRAPH_FONT_DESCRIPTION, cx),
-                cx,
-            ),
         );
         let remote = column(Space::S6)
             .child(hint(t(cx, space::SETTINGS_GIT_REMOTE_DESCRIPTION, &[])))

@@ -17,12 +17,10 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::scale::Space;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{AGENT_SERVICE_INFO, PROMPTS_SERVICE_SEND_TEST};
-use kira_wire::model::{AdvancedPatch, AdvancedSettings};
+use kira_wire::model::{AdeSettings, AdvancedPatch, AdvancedSettings};
 
 use super::draft::merged;
-use super::rows::{
-    NumberField, SwitchRow, agent_names, choice, edit, headed, range_error, resetter,
-};
+use super::rows::{NumberField, Switch, SwitchLook, agent_names, choice, edit, headed, resetter};
 
 const RETENTION: (i64, i64) = (1, 365);
 const EXPENSIVE: (i64, i64) = (1_000, 1_000_000_000);
@@ -39,9 +37,26 @@ fn defaults() -> AdvancedSettings {
     default_settings().advanced
 }
 
-fn count(value: i64) -> kira_i18n::Arg {
-    kira_i18n::format::count(&kira_i18n::format::system_locale(), value).into()
-}
+const IGNORE_REPO_SETTINGS: Switch<AdeSettings> = Switch {
+    testid: "settings-ade-headless-sources",
+    reset_testid: "settings-reset-ade-headlessSettingSources",
+    label: space::SETTINGS_ADVANCED_IGNORE_REPO_SETTINGS_LABEL,
+    description: Some(space::SETTINGS_ADVANCED_IGNORE_REPO_SETTINGS_DESCRIPTION),
+    get: |a| a.headless_setting_sources == "user",
+    set: |p, ignore| {
+        let value = if ignore { "user" } else { "all" };
+        p.ade.get_or_insert_default().headless_setting_sources = Some(value.to_owned());
+    },
+};
+
+const NOTIFY_PROMPTS: Switch<AdvancedSettings> = Switch {
+    testid: "settings-notify-prompts",
+    reset_testid: "settings-reset-advanced-notifyPrompts",
+    label: workbench::SETTINGS_NOTIFY_PROMPTS_LABEL,
+    description: Some(workbench::SETTINGS_NOTIFY_PROMPTS_DESCRIPTION),
+    get: |a| a.notify_prompts,
+    set: |p, on| p.advanced.get_or_insert_default().notify_prompts = Some(on),
+};
 
 impl AdvancedPane {
     pub(crate) fn new(
@@ -49,37 +64,19 @@ impl AdvancedPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let retention = NumberField::new(
+        let retention = NumberField::ranged(
             &draft,
             "settings-oplog-retention",
-            |value, cx| {
-                range_error(
-                    value,
-                    RETENTION.0,
-                    RETENTION.1,
-                    studio::SETTINGS_RANGE_DAYS_STATUS,
-                    [("min", RETENTION.0.into()), ("max", RETENTION.1.into())],
-                    cx,
-                )
-            },
+            (RETENTION, studio::SETTINGS_RANGE_DAYS_STATUS),
             |p, value| p.advanced.get_or_insert_default().op_log_retention_days = Some(value),
             |this: &mut Self| &mut this.retention,
             window,
             cx,
         );
-        let expensive = NumberField::new(
+        let expensive = NumberField::ranged(
             &draft,
             "settings-expensive-query-rows",
-            |value, cx| {
-                range_error(
-                    value,
-                    EXPENSIVE.0,
-                    EXPENSIVE.1,
-                    studio::SETTINGS_RANGE_PLAIN_STATUS,
-                    [("min", count(EXPENSIVE.0)), ("max", count(EXPENSIVE.1))],
-                    cx,
-                )
-            },
+            (EXPENSIVE, studio::SETTINGS_RANGE_PLAIN_STATUS),
             |p, value| p.advanced.get_or_insert_default().expensive_query_rows = Some(value),
             |this: &mut Self| &mut this.expensive,
             window,
@@ -140,59 +137,16 @@ impl AdvancedPane {
         )
     }
 
-    fn headless(&self, sources: &str, cx: &mut Context<Self>) -> AnyElement {
-        let default = default_settings().ade.headless_setting_sources;
-        let weak = cx.weak_entity();
-        let change = {
-            let weak = weak.clone();
-            move |ignore: bool, _: &mut Window, cx: &mut App| {
-                let value = if ignore { "user" } else { "all" };
-                weak.update(cx, |this, cx| {
-                    edit(&this.draft, cx, |p| {
-                        p.ade.get_or_insert_default().headless_setting_sources =
-                            Some(value.to_owned());
-                    });
-                })
-                .ok();
-            }
+    fn headless(&self, current: &AdeSettings, cx: &mut Context<Self>) -> AnyElement {
+        let params = agent_names(self.info.data(cx), cx);
+        let look = SwitchLook {
+            params: &params,
+            ..SwitchLook::default()
         };
-        let back = default.clone();
-        let reset = move |_: &mut Window, cx: &mut App| {
-            let value = back.clone();
-            weak.update(cx, |this, cx| {
-                edit(&this.draft, cx, |p| {
-                    p.ade.get_or_insert_default().headless_setting_sources = Some(value);
-                });
-            })
-            .ok();
-        };
-        SwitchRow {
-            testid: "settings-ade-headless-sources",
-            reset_testid: "settings-reset-ade-headlessSettingSources".to_owned(),
-            label: t(cx, space::SETTINGS_ADVANCED_IGNORE_REPO_SETTINGS_LABEL, &[]),
-            description: Some(t(
-                cx,
-                space::SETTINGS_ADVANCED_IGNORE_REPO_SETTINGS_DESCRIPTION,
-                &agent_names(self.info.data(cx), cx),
-            )),
-            on: sources == "user",
-            disabled: false,
-            at_default: sources == default,
-        }
-        .render(cx, change, reset)
+        IGNORE_REPO_SETTINGS.render(&self.draft, current, &default_settings().ade, look, cx)
     }
 
-    fn notify_prompts(&self, on: bool, cx: &mut Context<Self>) -> AnyElement {
-        let weak = cx.weak_entity();
-        let change = move |on: bool, _: &mut Window, cx: &mut App| {
-            weak.update(cx, |this, cx| {
-                this.write(cx, |p| p.notify_prompts = Some(on));
-            })
-            .ok();
-        };
-        let reset = resetter(cx, defaults, |this: &mut Self, d, cx| {
-            this.write(cx, |p| p.notify_prompts = Some(d.notify_prompts));
-        });
+    fn notify_prompts(&self, current: &AdvancedSettings, cx: &mut Context<Self>) -> AnyElement {
         let send = action_button("settings-notify-prompts-test")
             .label(t(cx, common::SEND_TEST_LABEL, &[]))
             .variant(ButtonVariant::Dialog)
@@ -201,16 +155,12 @@ impl AdvancedPane {
                 let call = client::call(PROMPTS_SERVICE_SEND_TEST, [], cx);
                 log::fire(call, "settings", "cannot send the test notification", cx);
             });
-        SwitchRow {
-            testid: "settings-notify-prompts",
-            reset_testid: "settings-reset-advanced-notifyPrompts".to_owned(),
-            label: t(cx, workbench::SETTINGS_NOTIFY_PROMPTS_LABEL, &[]),
-            description: Some(t(cx, workbench::SETTINGS_NOTIFY_PROMPTS_DESCRIPTION, &[])),
-            on,
-            disabled: false,
-            at_default: on == default_settings().advanced.notify_prompts,
-        }
-        .render_over(Some(send.into_any_element()), cx, change, reset)
+        let look = SwitchLook {
+            below: Some(send.into_any_element()),
+            ..SwitchLook::default()
+        };
+        let defaults = default_settings().advanced;
+        NOTIFY_PROMPTS.render(&self.draft, current, &defaults, look, cx)
     }
 }
 
@@ -224,49 +174,30 @@ impl Render for AdvancedPane {
         self.expensive
             .show(current.expensive_query_rows, window, cx);
         let level = self.log_level(&current, cx);
-        let headless = self.headless(&settings.ade.headless_setting_sources, cx);
-        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
-            this.retention.reshow();
-            this.write(cx, |p| {
-                p.op_log_retention_days = Some(d.op_log_retention_days)
-            });
-        });
-        let retention = headed(
+        let headless = self.headless(&settings.ade, cx);
+        let retention = self.retention.headed(
             t(cx, studio::SETTINGS_ADVANCED_OP_LOG_RETENTION_LABEL, &[]),
             "settings-reset-advanced-opLogRetentionDays",
-            current.op_log_retention_days == defaults.op_log_retention_days,
-            cx,
-            reset,
-            self.retention.render(
-                t(cx, studio::SETTINGS_ADVANCED_OP_LOG_RETENTION_LABEL, &[]),
-                None,
-                cx,
+            (
+                current.op_log_retention_days,
+                defaults.op_log_retention_days,
             ),
+            None,
+            cx,
         );
-        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
-            this.expensive.reshow();
-            this.write(cx, |p| {
-                p.expensive_query_rows = Some(d.expensive_query_rows)
-            });
-        });
         let rows_help = t(
             cx,
             studio::SETTINGS_ADVANCED_EXPENSIVE_ROWS_DESCRIPTION,
             &[],
         );
-        let expensive = headed(
+        let expensive = self.expensive.headed(
             t(cx, studio::SETTINGS_ADVANCED_EXPENSIVE_ROWS_LABEL, &[]),
             "settings-reset-advanced-expensiveQueryRows",
-            current.expensive_query_rows == defaults.expensive_query_rows,
+            (current.expensive_query_rows, defaults.expensive_query_rows),
+            Some(rows_help),
             cx,
-            reset,
-            self.expensive.render(
-                t(cx, studio::SETTINGS_ADVANCED_EXPENSIVE_ROWS_LABEL, &[]),
-                Some(rows_help),
-                cx,
-            ),
         );
-        let prompts = self.notify_prompts(current.notify_prompts, cx);
+        let prompts = self.notify_prompts(&current, cx);
         column(Space::S5)
             .child(level)
             .child(headless)

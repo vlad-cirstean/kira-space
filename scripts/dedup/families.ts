@@ -341,8 +341,7 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-value-sync',
     rs: {
       body: /\.value\(\)\s*!=[^;{]*\{[^}]{0,200}\.set_value\(/,
-      // The owner, then a file other work in progress holds.
-      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-connect\/src\/file_dialog\.rs$)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
     },
     lib: { rs: /\bsync_value\(/ },
   },
@@ -432,6 +431,15 @@ export const FAMILIES: readonly Family[] = [
     // A dragged column width is `ColumnSizes`'; the data grid resizes its own.
     rs: { body: /\bstruct ColumnDrag\b/, notIn: /(?:^|\/)crates\/kira-(?:ui|grid)\// },
     lib: { rs: /\bColumnSizes::new\(/ },
+  },
+  {
+    id: 'gpui-whole-number-check',
+    // A settings number is checked by `NumberField::ranged` or `range_error`.
+    rs: {
+      body: /\bENTER_WHOLE_NUMBER_ERROR\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-i18n\/|kira-shell\/src\/settings\/rows\.rs$)/,
+    },
+    lib: { rs: /\b(?:NumberField::ranged|range_error)\(/ },
   },
   {
     id: 'gpui-submit-chord',

@@ -13,6 +13,7 @@ use kira_ui::scale::Space;
 use std::collections::HashSet;
 use std::time::Duration;
 
+use super::rows::range_error;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, WeakEntity, Window, div,
@@ -185,18 +186,18 @@ impl MobilePane {
     }
 
     fn port_error(&self, cx: &App) -> Option<String> {
-        match self.typed_port(cx) {
-            None => Some(t(cx, common::ENTER_WHOLE_NUMBER_ERROR, &[])),
-            Some(p) if p < PORTS.0 || p > PORTS.1 => Some(t(
-                cx,
-                space::SETTINGS_MOBILE_ACCESS_PORT_RANGE_ERROR,
-                &[
-                    ("min", PORTS.0.to_string().into()),
-                    ("max", PORTS.1.to_string().into()),
-                ],
-            )),
-            Some(_) => None,
-        }
+        // Ports print ungrouped.
+        let params = [
+            ("min", PORTS.0.to_string().into()),
+            ("max", PORTS.1.to_string().into()),
+        ];
+        range_error(
+            self.typed_port(cx),
+            PORTS,
+            space::SETTINGS_MOBILE_ACCESS_PORT_RANGE_ERROR,
+            &params,
+            cx,
+        )
     }
 
     fn enabled_row(&self, status: &MobileStatus, cx: &mut Context<Self>) -> AnyElement {

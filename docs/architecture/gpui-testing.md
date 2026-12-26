@@ -103,7 +103,7 @@ through XTEST (`harness::xtest`). There is no virtual clock and no mock, so a co
 | `call` | `method`, `args` | `{ "ok": result }` or `{ "failed": message }` |
 | `closewindow` | | none: asks the window to close, as the window manager does |
 | `reopen` | | `{ "raised": bool }`: what a Dock click does on macOS |
-| `stats` | | `{ "rssKb", "maxGapMs" }`; the longest the window went without a turn since the last one |
+| `stats` | | `{ "rssKb", "maxGapMs", "maxBusyMs", "softwareGpu" }`; since the last one: the longest the main thread went without a turn and the most CPU it used in one, the reply's own draw apart |
 
 `mouse`, `key`, `text`, `resize` and `clipboard` work as above.
 

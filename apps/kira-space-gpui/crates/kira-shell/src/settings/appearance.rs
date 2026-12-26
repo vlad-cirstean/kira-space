@@ -22,18 +22,43 @@ use kira_ui::table::{Cell, ColumnWidth, table, table_column, table_row};
 use kira_wire::model::{Appearance, AppearancePatch};
 
 use super::draft::merged;
-use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
-use super::rows::{NumberField, SwitchRow, choice, edit, field_set, headed, range_error};
+use super::prelude::{SettingsDraft, SettingsStore, default_settings, t};
+use super::rows::{NumberField, Switch, SwitchLook, choice, edit, field_set, headed};
 
-/// One on/off appearance setting.
-struct Flag {
-    testid: &'static str,
-    name: &'static str,
-    label: Message,
-    description: Message,
-    get: fn(&Appearance) -> bool,
-    set: fn(&mut AppearancePatch, bool),
+macro_rules! flag {
+    ($field:ident, $testid:literal, $name:literal, $label:expr, $description:expr) => {
+        Switch {
+            testid: $testid,
+            reset_testid: concat!("settings-reset-appearance-", $name),
+            label: $label,
+            description: Some($description),
+            get: |a: &Appearance| a.$field,
+            set: |p, on| p.appearance.get_or_insert_default().$field = Some(on),
+        }
+    };
 }
+
+const WORD_WRAP: Switch<Appearance> = flag!(
+    word_wrap,
+    "settings-word-wrap",
+    "wordWrap",
+    workbench::SETTINGS_WORD_WRAP_LABEL,
+    space::SETTINGS_APPEARANCE_WORD_WRAP_DESCRIPTION
+);
+const ROW_COLORING: Switch<Appearance> = flag!(
+    row_coloring,
+    "settings-row-coloring",
+    "rowColoring",
+    studio::SETTINGS_APPEARANCE_ROW_COLORING_LABEL,
+    studio::SETTINGS_APPEARANCE_ROW_COLORING_DESCRIPTION
+);
+const INLINE_BLAME: Switch<Appearance> = flag!(
+    inline_blame,
+    "settings-inline-blame",
+    "inlineBlame",
+    space::SETTINGS_APPEARANCE_INLINE_BLAME_LABEL,
+    space::SETTINGS_APPEARANCE_INLINE_BLAME_DESCRIPTION
+);
 
 pub(super) const FONT_SIZE: (i64, i64) = (9, 24);
 
@@ -98,24 +123,16 @@ impl AppearancePane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let size = NumberField::new(
+        let size = NumberField::ranged(
             &draft,
             "settings-font-size",
-            |value, cx| {
-                range_error(
-                    value,
-                    FONT_SIZE.0,
-                    FONT_SIZE.1,
-                    workbench::SETTINGS_FONT_SIZE_RANGE_LABEL,
-                    [("min", FONT_SIZE.0.into()), ("max", FONT_SIZE.1.into())],
-                    cx,
-                )
-            },
+            (FONT_SIZE, workbench::SETTINGS_FONT_SIZE_RANGE_LABEL),
             |p, value| p.appearance.get_or_insert_default().font_size = Some(value),
             |this: &mut Self| &mut this.size,
             window,
             cx,
-        );
+        )
+        .width(Width::W24);
         let fonts = cx.new(|cx| SelectState::new(SearchableVec::new(Vec::new()), None, window, cx));
         let subscriptions = vec![
             cx.observe(&draft, |_, _, cx| cx.notify()),
@@ -195,37 +212,6 @@ impl AppearancePane {
                 state.set_selected_value(&selected, window, cx);
             }
         });
-    }
-
-    fn switch(&self, field: Flag, current: &Appearance, cx: &mut Context<Self>) -> AnyElement {
-        let Flag {
-            testid,
-            name,
-            label,
-            description,
-            get,
-            set,
-        } = field;
-        let on = get(current);
-        let change = super::rows::writer(cx, move |this: &mut Self, on, cx| {
-            this.write(cx, |p| set(p, on))
-        });
-        let weak = cx.weak_entity();
-        let reset = move |_: &mut Window, cx: &mut App| {
-            let value = get(&default_settings().appearance);
-            weak.update(cx, |this, cx| this.write(cx, |p| set(p, value)))
-                .ok();
-        };
-        SwitchRow {
-            testid,
-            reset_testid: format!("settings-reset-appearance-{name}"),
-            label: t(cx, label, &[]),
-            description: Some(t(cx, description, &[])),
-            on,
-            disabled: false,
-            at_default: on == get(&default_settings().appearance),
-        }
-        .render(cx, change, reset)
     }
 
     fn font_family(
@@ -329,32 +315,17 @@ impl Render for AppearancePane {
         self.size.show(current.font_size, window, cx);
         let family = self.font_family(&current.font_family, window, cx);
 
-        let weak = cx.weak_entity();
-        let reset_size = move |_: &mut Window, cx: &mut App| {
-            weak.update(cx, |this, cx| {
-                this.size.reshow();
-                this.write(cx, |p| {
-                    p.font_size = Some(default_settings().appearance.font_size)
-                });
-            })
-            .ok();
-        };
         let size_help = t(
             cx,
             workbench::SETTINGS_FONT_SIZE_RANGE_LABEL,
             &[("min", FONT_SIZE.0.into()), ("max", FONT_SIZE.1.into())],
         );
-        let size = headed(
+        let size = self.size.headed(
             t(cx, workbench::SETTINGS_FONT_SIZE_LABEL, &[]),
             "settings-reset-appearance-fontSize",
-            current.font_size == defaults.font_size,
+            (current.font_size, defaults.font_size),
+            Some(size_help),
             cx,
-            reset_size,
-            div().wide(Width::W24).child(self.size.render(
-                t(cx, workbench::SETTINGS_FONT_SIZE_LABEL, &[]),
-                Some(size_help),
-                cx,
-            )),
         );
 
         let weak = cx.weak_entity();
@@ -448,42 +419,10 @@ impl Render for AppearancePane {
             ))),
         );
 
-        let wrap = self.switch(
-            Flag {
-                testid: "settings-word-wrap",
-                name: "wordWrap",
-                label: workbench::SETTINGS_WORD_WRAP_LABEL,
-                description: space::SETTINGS_APPEARANCE_WORD_WRAP_DESCRIPTION,
-                get: |a| a.word_wrap,
-                set: |p, on| p.word_wrap = Some(on),
-            },
-            &current,
-            cx,
-        );
-        let coloring = self.switch(
-            Flag {
-                testid: "settings-row-coloring",
-                name: "rowColoring",
-                label: studio::SETTINGS_APPEARANCE_ROW_COLORING_LABEL,
-                description: studio::SETTINGS_APPEARANCE_ROW_COLORING_DESCRIPTION,
-                get: |a| a.row_coloring,
-                set: |p, on| p.row_coloring = Some(on),
-            },
-            &current,
-            cx,
-        );
-        let blame = self.switch(
-            Flag {
-                testid: "settings-inline-blame",
-                name: "inlineBlame",
-                label: space::SETTINGS_APPEARANCE_INLINE_BLAME_LABEL,
-                description: space::SETTINGS_APPEARANCE_INLINE_BLAME_DESCRIPTION,
-                get: |a| a.inline_blame,
-                set: |p, on| p.inline_blame = Some(on),
-            },
-            &current,
-            cx,
-        );
+        let [wrap, coloring, blame] = [WORD_WRAP, ROW_COLORING, INLINE_BLAME].map(|switch| {
+            let look = SwitchLook::default();
+            switch.render(&self.draft, &current, &defaults, look, cx)
+        });
         let fields = column(Space::S6)
             .child(family)
             .child(size)
