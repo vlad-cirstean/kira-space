@@ -30,7 +30,7 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
 use kira_ui::timer::Debounce;
 use kira_wire::bridge as b;
-use kira_wire::scriptruns::{ConfirmArgs, IdArgs, Preview, ScheduleArgs, ScheduleStartArgs};
+use kira_wire::scriptruns::{ConfirmArgs, IdArgs, ScheduleArgs, ScheduleStartArgs};
 use kira_wire::scripts::CustomScript;
 use serde::de::DeserializeOwned;
 
@@ -40,7 +40,7 @@ use super::dialogs::Dialogs;
 use super::flow::{TabKey, Win, open_run};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
-use super::preview::{failure_alert, keep_preview, run_preview, script_gone, script_title};
+use super::preview::{PreviewGate, failure_alert, run_preview, script_gone, script_title};
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
@@ -65,10 +65,7 @@ pub(crate) struct ScheduleConfirm {
     top: Rc<Cell<bool>>,
     /// Made once the script is known.
     params: Option<(Entity<ParamsForm>, Subscription)>,
-    preview: Option<Preview>,
-    /// The secrets `preview` was asked with.
-    previewed: Option<Secrets>,
-    preview_error: Option<String>,
+    gate: PreviewGate<Secrets>,
     error: Option<String>,
     accepting: bool,
     declining: bool,
@@ -140,7 +137,7 @@ impl ScheduleConfirm {
     ) -> Self {
         let store = Automations::of(cx);
         let watch = cx.observe(&store, |this, _, cx| {
-            this.previewed = None;
+            this.gate.forget();
             this.resolve(cx);
             cx.notify();
         });
@@ -153,9 +150,7 @@ impl ScheduleConfirm {
             more,
             top,
             params: None,
-            preview: None,
-            previewed: None,
-            preview_error: None,
+            gate: PreviewGate::default(),
             error: None,
             accepting: false,
             declining: false,
@@ -210,38 +205,23 @@ impl ScheduleConfirm {
         let Some(script_id) = self.script_id(cx) else {
             return;
         };
-        let secrets = self.secrets(cx);
-        if self.previewed.as_ref() == Some(&secrets) {
-            return;
-        }
-        let args = ScheduleArgs {
-            script_id,
-            secrets: secrets.clone(),
-        };
-        let call = client::call(b::SCRIPT_RUNS_SERVICE_SCHEDULE_PREVIEW, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                if this.secrets(cx) != secrets {
-                    return;
-                }
-                keep_preview(result, &mut this.preview, &mut this.preview_error);
-                this.previewed = Some(secrets);
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.gate.ask(
+            self.secrets(cx),
+            |secrets, cx| {
+                let args = ScheduleArgs {
+                    script_id,
+                    secrets: secrets.clone(),
+                };
+                client::call(b::SCRIPT_RUNS_SERVICE_SCHEDULE_PREVIEW, (args,), cx)
+            },
+            |this: &mut Self| &mut this.gate,
+            Self::secrets,
+            cx,
+        );
     }
 
     fn can_run(&self, cx: &App) -> bool {
-        !self.accepting
-            && self.preview_error.is_none()
-            && self.previewed.as_ref() == Some(&self.secrets(cx))
-            && self
-                .preview
-                .as_ref()
-                .is_some_and(|p| p.missing.is_empty() && p.blocker.is_empty())
+        !self.accepting && self.gate.ready(&self.secrets(cx))
     }
 
     fn run(&mut self, cx: &mut Context<Self>) {
@@ -252,8 +232,8 @@ impl ScheduleConfirm {
             return;
         };
         let hash = self
-            .preview
-            .as_ref()
+            .gate
+            .preview()
             .map(|p| p.hash.clone())
             .unwrap_or_default();
         let secrets = self.secrets(cx);
@@ -301,7 +281,7 @@ impl ScheduleConfirm {
                     {
                         lost(error_text(&error), cx);
                     }
-                    this.previewed = None;
+                    this.gate.forget();
                     this.ask_preview(cx);
                 }
             }
@@ -359,7 +339,7 @@ impl ScheduleConfirm {
             return script_gone(cx);
         };
         let mut out = Vec::new();
-        let preview = self.preview.as_ref();
+        let preview = self.gate.preview();
         if let Some(ade) = preview.and_then(|p| p.ade.as_ref())
             && !ade.task_id.is_empty()
         {
@@ -396,7 +376,7 @@ impl ScheduleConfirm {
         {
             out.push(params.clone().into_any_element());
         }
-        if let Some(error) = &self.preview_error {
+        if let Some(error) = self.gate.error() {
             out.push(error_line("schedule-confirm-preview-error", error.clone()));
         } else if let Some(preview) = preview {
             let agent = self.store.read(cx).agent_label(cx);

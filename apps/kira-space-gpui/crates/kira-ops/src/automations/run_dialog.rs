@@ -38,7 +38,7 @@ use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
 use super::host::{Slot, close, lost};
 use super::params::{Changed, ParamsForm};
 use super::preview::{
-    failure_alert, keep_preview, run_preview, script_gone, script_title, var_chip,
+    PreviewGate, failure_alert, run_preview, script_gone, script_title, var_chip,
 };
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
@@ -56,10 +56,7 @@ pub(crate) struct RunDialog {
     branch_id: String,
     /// This run's own prompt; the saved one while absent. Never saved.
     one_off: Option<OneOff>,
-    preview: Option<Preview>,
-    /// What `preview` was asked for; Start waits until it is what the form holds.
-    previewed: Option<RunArgs>,
-    preview_error: Option<String>,
+    gate: PreviewGate<RunArgs>,
     error: Option<String>,
     starting: bool,
     delay: Debounce<Self>,
@@ -102,7 +99,7 @@ impl Slot for RunDialog {
         let params = cx.new(|_| ParamsForm::new(script.params, script.saved_secrets, values));
         let subscriptions = vec![
             cx.observe(&store, |this, _, cx| {
-                this.previewed = None;
+                this.gate.forget();
                 this.ask_preview(cx);
             }),
             cx.subscribe(&params, |this, _, _: &Changed, cx| this.changed(cx)),
@@ -115,9 +112,7 @@ impl Slot for RunDialog {
             request,
             params,
             one_off: None,
-            preview: None,
-            previewed: None,
-            preview_error: None,
+            gate: PreviewGate::default(),
             error: None,
             starting: false,
             delay: Debounce::new(PREVIEW_DELAY),
@@ -156,35 +151,17 @@ impl RunDialog {
     }
 
     fn ask_preview(&mut self, cx: &mut Context<Self>) {
-        let args = self.args(cx);
-        if self.previewed.as_ref() == Some(&args) {
-            return;
-        }
-        let call = client::call(b::SCRIPT_RUNS_SERVICE_PREVIEW, (args.clone(),), cx);
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                // An answer to an older form is dropped.
-                if this.args(cx) != args {
-                    return;
-                }
-                keep_preview(result, &mut this.preview, &mut this.preview_error);
-                this.previewed = Some(args);
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
+        self.gate.ask(
+            self.args(cx),
+            |args, cx| client::call(b::SCRIPT_RUNS_SERVICE_PREVIEW, (args.clone(),), cx),
+            |this: &mut Self| &mut this.gate,
+            Self::args,
+            cx,
+        );
     }
 
     fn can_start(&self, cx: &gpui::App) -> bool {
-        !self.starting
-            && self.preview_error.is_none()
-            && self.previewed.as_ref() == Some(&self.args(cx))
-            && self
-                .preview
-                .as_ref()
-                .is_some_and(|p| p.missing.is_empty() && p.blocker.is_empty())
+        !self.starting && self.gate.ready(&self.args(cx))
     }
 
     fn key(&self) -> TabKey {
@@ -216,8 +193,8 @@ impl RunDialog {
         }
         let args = self.args(cx);
         let hash = self
-            .preview
-            .as_ref()
+            .gate
+            .preview()
             .map(|p| p.hash.clone())
             .unwrap_or_default();
         let call = client::call(
@@ -247,7 +224,7 @@ impl RunDialog {
                     Err(error) => {
                         this.error = Some(error_text(&error));
                         // What would run may have moved; show it again before another try.
-                        this.previewed = None;
+                        this.gate.forget();
                         this.ask_preview(cx);
                     }
                 }
@@ -292,8 +269,8 @@ impl RunDialog {
 
     fn edit_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let body = self
-            .preview
-            .as_ref()
+            .gate
+            .preview()
             .map(|p| p.body.clone())
             .unwrap_or_default();
         let state = cx.new(|cx| TextareaState::new(window, cx));
@@ -375,7 +352,7 @@ impl RunDialog {
         if !self.params.read(cx).is_empty() {
             out.push(self.params.clone().into_any_element());
         }
-        let preview = self.preview.clone();
+        let preview = self.gate.preview().cloned();
         if let Some(preview) = &preview {
             if script.kind == "smart" {
                 out.extend(self.prompt(preview, cx));
@@ -389,11 +366,8 @@ impl RunDialog {
                 cx,
             ));
         }
-        if self.preview_error.is_some() {
-            out.extend(failure_alert(
-                "run-preview-error",
-                self.preview_error.as_ref(),
-            ));
+        if self.gate.error().is_some() {
+            out.extend(failure_alert("run-preview-error", self.gate.error()));
         } else if let Some(preview) = &preview {
             let agent = Automations::of(cx).read(cx).agent_label(cx);
             out.push(run_preview(preview, agent, cx));
