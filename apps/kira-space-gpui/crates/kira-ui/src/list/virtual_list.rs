@@ -796,7 +796,10 @@ impl RenderOnce for VirtualList {
                 let base = scroll.0.borrow().base_handle.clone();
                 // The list unmounts a row out of view, and the focus and its keys go with it.
                 let kept = held_at
-                    .and_then(|index| Some((index, scrolled_out(&varied, index, &base)?)))
+                    .and_then(|index| {
+                        let (offset, view) = (base.offset().y, base.bounds().size.height);
+                        Some((index, scrolled_out(&varied, index, offset, view)?))
+                    })
                     .map(|(index, top)| {
                         let row = item(index, window, cx);
                         div().absolute().left_0().right_0().top(top).child(row)
@@ -934,11 +937,14 @@ fn span(heights: &[Pixels], index: usize) -> (Pixels, Pixels) {
 }
 
 /// The top of row `index` from the viewport's, once the list no longer draws it. The list draws
-/// the rows crossing the viewport and one past it.
-fn scrolled_out(heights: &[Pixels], index: usize, view: &ScrollHandle) -> Option<Pixels> {
+/// the rows crossing the viewport and one past it, so a row below is gone only when the row before
+/// it starts past the end.
+fn scrolled_out(heights: &[Pixels], index: usize, offset: Pixels, view: Pixels) -> Option<Pixels> {
     let (top, height) = span(heights, index);
-    let top = top + view.offset().y;
-    (top + height <= Pixels::ZERO || top - height >= view.bounds().size.height).then_some(top)
+    let top = top + offset;
+    let above = top + height <= Pixels::ZERO;
+    let below = index > 0 && top - heights[index - 1] >= view;
+    (above || below).then_some(top)
 }
 
 /// Tells the host where the roving stop went.
@@ -1026,5 +1032,28 @@ impl Stops for ListStops {
 
     fn buffer(&self, cx: &App) -> Buffer {
         self.state.read(cx).ahead.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::px;
+
+    use super::scrolled_out;
+
+    #[test]
+    fn a_row_is_out_only_once_the_list_stops_drawing_it() {
+        let view = px(200.0);
+        // A tall row under short ones is past the extra row while still near the end.
+        let tall = [px(28.0), px(28.0), px(300.0)];
+        assert_eq!(scrolled_out(&tall, 2, px(244.0), view), Some(px(300.0)));
+        // The row before it starts inside the view: it is the extra row.
+        assert_eq!(scrolled_out(&tall, 2, px(170.0), view), None);
+        // A short row after a tall, partly visible one is the extra row.
+        let short = [px(300.0), px(28.0)];
+        assert_eq!(scrolled_out(&short, 1, px(0.0), view), None);
+        // Above the view by its own end.
+        assert_eq!(scrolled_out(&short, 0, px(-300.0), view), Some(px(-300.0)));
+        assert_eq!(scrolled_out(&short, 0, px(-299.0), view), None);
     }
 }
