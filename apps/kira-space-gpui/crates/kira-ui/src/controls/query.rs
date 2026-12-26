@@ -46,6 +46,7 @@ pub struct QueryView {
     labels: QueryLabels,
     error_label: Option<SharedString>,
     error_testid: &'static str,
+    retry_testid: &'static str,
     action: Option<AnyElement>,
 }
 
@@ -56,6 +57,7 @@ pub fn query_view(variant: QueryVariant, state: QueryState, labels: QueryLabels)
         labels,
         error_label: None,
         error_testid: "query-error",
+        retry_testid: "query-retry",
         action: None,
     }
 }
@@ -81,6 +83,13 @@ impl QueryView {
         self
     }
 
+    /// The retry button's test id; `query-retry` without one.
+    #[must_use]
+    pub fn retry_testid(mut self, testid: &'static str) -> Self {
+        self.retry_testid = testid;
+        self
+    }
+
     /// What the empty state offers, as a button that adds the first row.
     #[must_use]
     pub fn action(mut self, action: impl gpui::IntoElement) -> Self {
@@ -92,8 +101,9 @@ impl QueryView {
     #[track_caller]
     pub fn element(self) -> AnyElement {
         let labels = self.labels;
+        let retry_testid = self.retry_testid;
         let retry_button = |retry: Press| {
-            action_button("query-retry")
+            action_button(retry_testid)
                 .icon("refresh")
                 .label(labels.retry.clone())
                 .variant(ButtonVariant::Toolbar)
