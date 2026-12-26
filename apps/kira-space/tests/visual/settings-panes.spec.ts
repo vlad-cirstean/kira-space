@@ -1,4 +1,5 @@
 // Settings panes no other look state draws, fed by the UI specs' contracts. No committed picture.
+import type { ContractJson } from '@workbench/testing/ui/contract';
 import { expect, look, test, type UiPage } from '../ui/fixtures';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
@@ -68,3 +69,79 @@ test('settings: About', async ({ relaunch }) => {
   await expect(page.locator(t('settings-about-version'))).toHaveText(about.appVersion);
   await look(page.locator(t('settings-dialog')), 'settings-about.png', { picture: false });
 });
+
+const connectedHosts = contract('hosts', 'HostsService.List#connected');
+// The contract entry holds no text of its own, as in `settings-llm-prompts.spec.ts`.
+const prompt = {
+  ...contract<ContractJson>('llm-prompts', 'LlmPromptsService.List#entry'),
+  defaultText: 'Default send-back text.',
+  text: 'Default send-back text.',
+};
+
+const PANES = [
+  {
+    section: 'Shared config',
+    control: [
+      {
+        channel: IPC.configSyncStatus,
+        response: {
+          ...contract<Record<string, unknown>>('config-sync', 'ConfigSyncService.Status'),
+          url: 'https://example.com/team/kira-config.git',
+          fetched: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
+          fetchedAt: '2026-01-01T10:00:00Z',
+          appliedAt: '',
+          showToast: false,
+        },
+      },
+    ],
+  },
+  { section: 'Capture', control: [] },
+  {
+    section: 'Mobile access',
+    control: [
+      {
+        channel: IPC.mobileStatusGet,
+        response: {
+          enabled: false,
+          running: false,
+          port: 7790,
+          appUrl: '',
+          agentInput: false,
+          error: '',
+          stopReason: '',
+          stopDetail: '',
+          current: {
+            interface: 'en0',
+            address: '192.168.1.20',
+            subnet: '192.168.1.0/24',
+            routerIp: '192.168.1.1',
+            routerMac: 'aa:bb:cc:dd:ee:ff',
+          },
+          trusted: null,
+          trustedAt: 0,
+        },
+      },
+    ],
+  },
+  { section: 'Hosts', control: [{ channel: IPC.hostsList, response: connectedHosts }] },
+  { section: 'Agent', control: [] },
+  { section: 'Data', control: [] },
+  { section: 'Cache', control: [] },
+  { section: 'Api', control: [] },
+  { section: 'Studio MCP', control: [] },
+  {
+    section: 'Prompts',
+    control: [
+      { channel: IPC.llmPromptsList, response: { prompts: [prompt], storeError: '', revision: 0 } },
+    ],
+  },
+];
+
+for (const { section, control } of PANES) {
+  const name = section.toLowerCase().replaceAll(' ', '-');
+  test(`settings: ${section} pane`, async ({ relaunch }) => {
+    const { window: page } = await relaunch({ control });
+    await openPane(page, section);
+    await look(page.locator(t('settings-dialog')), `settings-${name}.png`, { picture: false });
+  });
+}
