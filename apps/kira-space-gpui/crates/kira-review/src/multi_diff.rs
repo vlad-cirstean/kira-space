@@ -13,9 +13,8 @@ use gpui::{
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{empty_state, tool_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::tooltip_card;
 
 use crate::diff_view::DiffPane;
 use crate::model::base_name;
@@ -84,18 +83,16 @@ impl MultiDiff {
         } else {
             common::ACTION_EXPAND_LABEL
         };
-        let toggle = action_button("repo-multi-diff-toggle")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .icon(if section.open {
-                "chevron-down"
-            } else {
-                "chevron-right"
-            })
-            .tooltip(tooltip_card(t(cx, label, &[])))
-            .on_press(move |window, cx| {
+        let chevron = if section.open {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        };
+        let toggle = tool_button("repo-multi-diff-toggle", chevron, t(cx, label, &[])).on_press(
+            move |window, cx| {
                 view.update(cx, |this, cx| this.toggle(at, window, cx));
-            });
+            },
+        );
         let header = toolbar()
             .child(toggle)
             .child(div().flex_none().child(text(SharedString::from(
