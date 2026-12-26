@@ -295,9 +295,10 @@ impl FileDialog {
             },
             |saved, cx| {
                 seed_file_read(&saved, cx);
+                refresh(cx);
                 saved.hash
             },
-            |_, cx| refresh(cx),
+            |_, _| {},
             cx,
         );
     }

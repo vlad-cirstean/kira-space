@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::model;
 use crate::Json;
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
 pub struct Input {
@@ -60,6 +60,42 @@ pub struct Input {
     pub password: Option<String>,
 }
 
+impl std::fmt::Debug for Input {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Input")
+            .field("name", &self.name)
+            .field("kind", &self.kind)
+            .field("color", &self.color)
+            .field("mode", &self.mode)
+            .field("read_only", &self.read_only)
+            .field("host", &self.host)
+            .field("port", &self.port)
+            .field("database", &self.database)
+            .field("username", &self.username)
+            .field("uri", &self.uri.as_ref().map(|_| ".."))
+            .field("options", &self.options)
+            .field("preconnect", &self.preconnect)
+            .field("preconnect_sidecar", &self.preconnect_sidecar)
+            .field("preconnect_delay_sec", &self.preconnect_delay_sec)
+            .field("auto_explain", &self.auto_explain)
+            .field("throttle_per_sec", &self.throttle_per_sec)
+            .field("explain_threshold_rows", &self.explain_threshold_rows)
+            .field("mcp_enabled", &self.mcp_enabled)
+            .field("mcp_description", &self.mcp_description)
+            .field("mcp_read_mode", &self.mcp_read_mode)
+            .field("mcp_write_mode", &self.mcp_write_mode)
+            .field("mcp_ddl_mode", &self.mcp_ddl_mode)
+            .field("mcp_masked_mode", &self.mcp_masked_mode)
+            .field("mcp_auto_explain", &self.mcp_auto_explain)
+            .field("mcp_review", &self.mcp_review)
+            .field("mcp_statement_timeout_sec", &self.mcp_statement_timeout_sec)
+            .field("mcp_tables", &self.mcp_tables)
+            .field("mask_review_on", &self.mask_review_on)
+            .field("password", &self.password.as_ref().map(|_| ".."))
+            .finish()
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct TestResult {
@@ -74,7 +110,7 @@ pub struct TestResult {
     pub error: Option<String>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct RevealResult {
     #[serde(deserialize_with = "crate::required")]
@@ -84,4 +120,15 @@ pub struct RevealResult {
     #[serde(deserialize_with = "crate::required")]
     pub error: Option<String>,
     pub outcome: String,
+}
+
+impl std::fmt::Debug for RevealResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RevealResult")
+            .field("password", &self.password.as_ref().map(|_| ".."))
+            .field("uri", &self.uri.as_ref().map(|_| ".."))
+            .field("error", &self.error)
+            .field("outcome", &self.outcome)
+            .finish()
+    }
 }

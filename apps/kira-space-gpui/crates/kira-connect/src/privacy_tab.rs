@@ -692,11 +692,13 @@ impl FileDialog {
             return;
         };
         let args = (MaskRulesRegenerateKeyArgs { connection_id },);
-        let call = client::call(MASK_RULES_SERVICE_REGENERATE_KEY, args, cx);
         self.privacy.regenerate.run(
             cx,
             |this| &mut this.privacy.regenerate,
-            |cx| held(cx, call.wait(), |_, _| {}),
+            |cx| {
+                let call = client::call(MASK_RULES_SERVICE_REGENERATE_KEY, args, cx);
+                held(cx, call.wait(), |_, _| {})
+            },
             |_, _, _| {},
         );
     }
