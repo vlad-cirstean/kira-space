@@ -11,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mask"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/queryplan"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
@@ -108,7 +109,7 @@ func (s *Server) listedConnectionOf(c model.ConnectionSummary) listedConnection 
 	if t := tablesView(c); !t.All {
 		v.Tables, v.TablesMore = t.Names, t.More
 	}
-	if set, err := allowListOf(c); err == nil {
+	if set, err := allowListOf(c); err == nil && mask.Applies(c.Kind) {
 		if rules, err := s.cfg.MaskRules.List(c.ID); err == nil {
 			v.MaskedColumns = maskedColumnsFor(filterMaskRules(set, rules))
 		}

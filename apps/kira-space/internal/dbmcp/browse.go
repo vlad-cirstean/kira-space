@@ -531,13 +531,13 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 	if state.Status != "connected" {
 		return errResult(connectStateError(state))
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path)
-	if derr != nil {
-		return toolError(derr)
-	}
 	mk, refusal, merr := s.maskStateFor(ctx, rv.summary)
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr
+	}
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !mk.Empty())
+	if derr != nil {
+		return toolError(derr)
 	}
 	plan, msg := planBrowse(rv.summary, sh, meta, args, mk)
 	if msg != "" {
@@ -614,9 +614,10 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 	return rv, sh, nil, nil, nil, false
 }
 
-// describeRelation is the table's columns with its real kind.
-func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string) (model.ObjectMeta, error) {
-	desc, err := s.cfg.Tree.Describe(ctx, summary.ID, path, false, nil)
+// describeRelation is the table's columns with its real kind. A masked browse passes refresh: a
+// cached entry may lack the nested flags that keep unmaskable columns out.
+func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string, refresh bool) (model.ObjectMeta, error) {
+	desc, err := s.cfg.Tree.Describe(ctx, summary.ID, path, refresh, nil)
 	if err != nil {
 		return model.ObjectMeta{}, err
 	}
@@ -661,7 +662,7 @@ func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args brow
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr, set, false
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path)
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !set.Empty())
 	if derr != nil {
 		res, out, err = toolError(derr)
 		return res, out, err, set, false
