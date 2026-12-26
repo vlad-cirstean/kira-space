@@ -98,7 +98,7 @@ fn tabular(columns: Vec<ColumnDescriptor>, cells: Vec<Column>, rows: usize) -> O
 }
 
 /// `{columns: [{name, type}], rows: [[cell]]}`; `None` for another shape.
-pub(super) fn table(data: &Value) -> Option<TabularPage> {
+pub(crate) fn table(data: &Value) -> Option<TabularPage> {
     let columns: Vec<ColumnDescriptor> = data["columns"]
         .as_array()?
         .iter()

@@ -356,39 +356,14 @@ impl RowSource for Empty {
 
 #[cfg(test)]
 mod tests {
-    use kira_studio::page::{ColumnDescriptor, PagePosition, Strategy};
+    use serde_json::json;
 
     use super::*;
+    use crate::proof::table;
 
     fn page(names: &[String]) -> TabularPage {
-        let columns = names
-            .iter()
-            .map(|name| ColumnDescriptor {
-                name: name.clone(),
-                data_type: "text".into(),
-                type_class: TypeClass::Text,
-                nullable: true,
-                is_primary_key: false,
-                generated: false,
-            })
-            .collect();
-        TabularPage {
-            columns,
-            chunks: Vec::new(),
-            row_count: 0,
-            position: PagePosition {
-                offset: Some(0),
-                page_size: 100,
-                has_more: false,
-                next_token: None,
-                prev_token: None,
-                strategy: Strategy::Offset,
-                truncated: false,
-            },
-            truncated_cells: 0,
-            byte_size: 0.0,
-            fetched_at: 0.0,
-        }
+        let columns: Vec<_> = names.iter().map(|name| json!({ "name": name })).collect();
+        table(&json!({ "columns": columns, "rows": [] })).unwrap()
     }
 
     #[test]
