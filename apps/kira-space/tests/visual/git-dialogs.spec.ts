@@ -4,6 +4,7 @@ import { adeFixture, openPlan, revealRow } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import {
   openPortGraph,
+  openWorktreeAddGraph,
   PICKER_RESULTS,
   rootRow,
   SHA_A,
@@ -38,21 +39,7 @@ test('git worktrees popover with a refused removal', async ({ relaunch }) => {
 });
 
 test('git create worktree dialog', async ({ relaunch }) => {
-  const page = await openPortGraph(relaunch, {
-    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
-    results: {
-      ...PICKER_RESULTS,
-      'preflight.worktreeAdd': {
-        path: '/tmp/port-repo-worktree',
-        mode: 'detach',
-        branch: undefined,
-        blockers: [],
-        notes: [],
-        verdict: 'clean',
-        routes: [],
-      },
-    },
-  });
+  const page = await openWorktreeAddGraph(relaunch);
   await page.locator('[data-testid="message-subject"]').first().click({ button: 'right' });
   await page.click('[data-testid="menu-item-createWorktreeHere"]');
   await expect(page.locator('[data-testid="worktree-mode-detach"]')).toBeVisible();

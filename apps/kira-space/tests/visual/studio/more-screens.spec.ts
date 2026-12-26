@@ -1,21 +1,19 @@
 // Studio dialogs, the stream view and the other Redis key types, for the look compare only. No
 // committed picture.
 import type { ConnectionSummary } from '@shared/domain/connection';
-import type { DataGripPreview } from '@shared/domain/datagrip';
 import { CHANNEL } from '@shared/protocol/events';
-import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture';
 import {
   controlSnapshots as sqsControl,
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import { expect, look, studioTest as test } from '../../ui/fixtures';
-import { connectFirst } from '../../ui/studio/support/connect';
-import { connectionSummary, readSnapshot } from '../../ui/studio/support/engineFixture';
-import { openRedisBrowse, REDIS_DB0 } from '../../ui/studio/support/redisFixture';
-import { SQS_QUEUE_PATH } from '../../ui/studio/support/sqsFixture';
-import { connectionRow, expandRow, findRow, openBrowseLeaf } from '../../ui/studio/support/tree';
+import { PREVIEW } from '../../ui/studio/support/datagripFixture';
+import { connectionSummary } from '../../ui/studio/support/engineFixture';
+import { openQueue } from '../../ui/studio/support/sqsFixture';
+import { connectionRow } from '../../ui/studio/support/tree';
 import { IPC } from '../../ui/support/ipcChannels';
 import { emitWailsEvent } from '../../ui/support/mockRuntime';
+import { openRedisKey } from './support/redisKey';
 import { settleFonts } from './support/settle';
 
 const PG: ConnectionSummary = {
@@ -43,44 +41,6 @@ test('update credentials dialog with a pasted block', async ({ relaunch }) => {
   );
 });
 
-const PREVIEW: DataGripPreview = {
-  projectDir: '/home/u/orders-service',
-  rows: [
-    {
-      uuid: 'uuid-pg',
-      name: 'pg-main',
-      importable: true,
-      kind: 'postgres',
-      host: 'pg.example.internal',
-      port: 5432,
-      database: 'appdb',
-      username: 'app',
-      passwordOutlook: 'will-attempt',
-      warnings: [],
-    },
-    {
-      uuid: 'uuid-oracle',
-      name: 'legacy-oracle',
-      importable: false,
-      skipReason: 'unsupported-engine',
-      skipDetail: 'oracle',
-      warnings: [],
-    },
-    {
-      uuid: 'uuid-not-saved',
-      name: 'ci-db',
-      importable: true,
-      kind: 'mysql',
-      host: 'ci.example.internal',
-      port: 3306,
-      database: 'ci',
-      username: 'ci',
-      passwordOutlook: 'not-saved',
-      warnings: [],
-    },
-  ],
-};
-
 test('datagrip import preview', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: [
@@ -98,10 +58,7 @@ test('datagrip import preview', async ({ relaunch }) => {
 
 test('sqs stream view after a poll', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: sqsControl, stream: sqsPorts });
-  await connectFirst(page);
-  await expandRow(page, '');
-  await (await findRow(page, SQS_QUEUE_PATH)).dblclick();
-  const view = page.locator(`[data-testid="stream-view"][data-path="${SQS_QUEUE_PATH}"]`);
+  const view = await openQueue(page);
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible();
   await settleFonts(page);
@@ -119,30 +76,7 @@ const KEYS = {
 
 for (const [type, rows] of Object.entries(KEYS)) {
   test(`redis ${type} key`, async ({ relaunch }) => {
-    const ns = `${REDIS_DB0}/namespace:session`;
-    const path = `${ns}/key:session%3Aabc`;
-    const read = readSnapshot('test-redis', path, {
-      kind: 'keyvalue',
-      redisType: type as keyof typeof KEYS,
-      ttlMs: 9_999_000,
-      memoryBytes: 128,
-      fields: [...rows.fields],
-      values: [...rows.values],
-      position: {
-        offset: 0,
-        pageSize: rows.fields.length,
-        hasMore: false,
-        nextToken: null,
-        prevToken: null,
-        strategy: 'offset',
-      },
-    });
-    const { window: page } = await relaunch({ control: redisControl, stream: [read, read] });
-    await openRedisBrowse(page);
-    await page.locator(`[data-testid="browse-row"][data-path="${ns}"]`).dblclick();
-    await openBrowseLeaf(page, path);
-    await expect(page.locator('[data-testid="keyvalue-row"]').first()).toBeVisible();
-    await settleFonts(page);
+    const page = await openRedisKey(relaunch, type as keyof typeof KEYS, rows, 128);
     await look(page, `redis-${type}-key.png`, { picture: false });
   });
 }
