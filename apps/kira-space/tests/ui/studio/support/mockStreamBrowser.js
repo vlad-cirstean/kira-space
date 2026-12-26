@@ -81,6 +81,7 @@
   var cursors = new Map();
   var seen = [];
   var held = [];
+  var parked = [];
   var socket;
 
   function onSend(raw) {
@@ -119,6 +120,10 @@
       setTimeout(reply, 10000);
       return;
     }
+    if (snap.hold) {
+      parked.push(reply);
+      return;
+    }
     if (snap.delayMs) setTimeout(reply, snap.delayMs);
     else reply();
   }
@@ -136,6 +141,11 @@
   g.__kiraStreamSeen = seen;
   g.__kiraPushFrame = (base64) => {
     socket.dispatchEvent(new MessageEvent('message', { data: fromBase64(base64).buffer }));
+  };
+  g.__kiraReleaseHeld = () => {
+    parked.splice(0).forEach((reply) => {
+      reply();
+    });
   };
   g.__kiraReleaseCancelled = () => {
     held.splice(0).forEach((reply) => {

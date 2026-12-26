@@ -1,0 +1,100 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-orchestrator.spec.ts",
+      "old": "d869f3722ea9a8a63f74b4cfc8f803db495be4d6",
+      "new": "cb62933d82c36d018e585819d74d3c7e45bfbf73",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-files-window.spec.ts",
+      "old": "d4f836c0455d7c22123a4575aee660c16a57a5ee",
+      "new": "eb2beb1c31d7cc156a4b2c129717b1f89b8b6947",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-edit.spec.ts",
+      "old": "21b9cf24fe28186c7bde8957f52702d145a58090",
+      "new": "99d16093b6558600fb031c2329eae2f9715348af",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "234a3b249a75dbf07d89a088e46d28c390865a49",
+      "new": "0968ad67f07ee9977ee962a1d1c4aeca61771315",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "ba2ad9ec1288bcc2269f0c040f9e936d0eaac399",
+      "new": "846a4c2abf6282f9883303aa4e44e5b48b5199d6",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/redis-edit.spec.ts",
+      "old": "76db565b737a723bec25a4b83d0e30b0548da75c",
+      "new": "abbc97cc69662ef60200c2aa81a1b2d67e8e5666",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/s3-object-edit.spec.ts",
+      "old": "d6ecaa31c5670579b278428855dd9d0a7405da3f",
+      "new": "567fd110a741170dcaa8266b84f73b563ef662f3",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts",
+      "old": "ce48505ef75cd247a92ec08f99818939b650dc13",
+      "new": "8758ba6ba93d851e4469d9293747db69c4a093ab",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
+      "old": "39b77997418059edf3234af20944e0b16a96c9b6",
+      "new": "c8c6113c595ab29cca190ac628a774cff79028e2",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mockStream.ts",
+      "old": "685bf1f2caa635f3426ebe89516c38ae7dd75d64",
+      "new": "e1eda23c23322b96f6d47113e8966a5e124847e1",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mockStreamBrowser.js",
+      "old": "2c12adaa743a87e93890a6a20e2ba683694b54f5",
+      "new": "7a49cab0709c35e071412ecef1317cf631cdbfeb",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-write-states.spec.ts",
+      "old": "6073caabe1a3e854d75eab3ce7ae5b737e154d79",
+      "new": "079214e1c97ff77a2fba25eb88a565049dfb1271",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/keyvalue-write-states.spec.ts",
+      "old": "3e2445587f5273a859d6699d404de78fd07279c3",
+      "new": "b22d5b129847adae271e52c9e06017b2b802cfed",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-write-states.spec.ts",
+      "old": "459fcd3f41ce65c59a282ee7d7d76a343f6b06af",
+      "new": "aa5b1123806e48c0eb3634fdf7ab0fcb2bddc73c",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/upload-states.spec.ts",
+      "old": "4f86ff9997ffb7da39f2b823a608e95229860eb9",
+      "new": "46eec173e886eaa87136ed4d59941a098aee549e",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/writes.ts",
+      "old": null,
+      "new": "466deec4ac7ad24ffd96b39de65f6eb4a717d7c2",
+      "reason": "write states hold the reply instead of racing a delay; mouse presses, the control height and the refresh shortcut are checked again; shared write snapshots"
+    }
+  ]
+}

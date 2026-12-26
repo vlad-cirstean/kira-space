@@ -3,6 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, type Relaunch, settle, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
+import { emitWailsEvent } from '../support/mockRuntime';
 import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -163,6 +164,26 @@ test('Refresh while disconnected connects once, then reads once', async ({ relau
   expect(connects()).toBe(connected + 1);
 });
 
+// F5 is the window's own key on GPUI and a native menu accelerator on the web.
+async function refreshShortcut(page: UiPage): Promise<void> {
+  if (process.env.KIRA_UI_DRIVER === 'gpui') await page.keyboard.press('F5');
+  else await emitWailsEvent(page, IPC.viewRefresh, undefined);
+}
+
+test('F5 while disconnected connects once, then reads once', async ({ relaunch }) => {
+  const { page, reads, connects } = await openGrid(relaunch);
+  await disconnect(page);
+  const connected = connects();
+  await gridCell(page, 0, 'name').click();
+
+  await refreshShortcut(page);
+  await expect(page.locator('[data-testid="grid-stale"]')).toHaveCount(0);
+  await expect.poll(reads).toBe(2);
+  await settle(page, 'no second read or connect may follow', 300);
+  expect(await reads()).toBe(2);
+  expect(connects()).toBe(connected + 1);
+});
+
 test('the first read of a restored tab survives its own reconnect', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({
     control: [
@@ -187,13 +208,14 @@ test('the first read of a restored tab survives its own reconnect', async ({ rel
         ],
       },
     ],
-    stream: [{ ...FIXTURE.port[0], delayMs: 3000 }],
+    stream: [{ ...FIXTURE.port[0], hold: true }],
   });
 
   await page.click('[data-testid="reconnect-load"]');
   await expect(page.locator('[data-testid="toolbar-stop"]')).toBeEnabled();
   await settle(page, 'the reconnect must not start a second read', 300);
   await expect(page.locator('[data-testid="toolbar-stop"]')).toBeEnabled();
+  await stream.release();
   await expect(gridCell(page, 0, 'name')).toBeVisible({ timeout: 15_000 });
   expect((await stream.ops()).filter((o) => o.op === DATA_OP.read)).toHaveLength(1);
 });

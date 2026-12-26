@@ -16,6 +16,7 @@ import {
 } from './support/mongoFixture';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
+import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
 
 // J-DOC-010, UI half: the editor loads BSON shell text, sends the ops, refuses an edited _id.
 
@@ -77,17 +78,9 @@ const readOf = (body: string): PortSnapshot => ({
     source: 'server',
   },
 });
-const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: CONNECTION_ID, path: WIDGETS_PATH, ops },
-    ...reply,
-  }) as PortSnapshot;
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: CONNECTION_ID, path: WIDGETS_PATH },
-  response: { kind: 'invalidate' },
-};
+const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>) =>
+  mutateSnapshot(CONNECTION_ID, WIDGETS_PATH, ops, reply);
+const INVALIDATE = invalidateSnapshot(CONNECTION_ID, WIDGETS_PATH);
 
 async function openEditor(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await openWidgets(page, 'Mongo Edit');
@@ -139,7 +132,7 @@ test('editing a rich document sends the contract ops with the loaded body as the
   await expectEditorText(page, edited);
   await page.click('[data-testid="document-edit-save"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toHaveCount(0);
-  const sent = (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
+  const sent = await sentMutates(stream);
   expect(sent).toHaveLength(1);
   expect((sent[0].payload as { ops: unknown[] }).ops).toEqual(SAVE_OPS);
 });
@@ -168,12 +161,12 @@ test('a document changed on the server asks before it is overwritten', async ({ 
   await page.click('[data-testid="confirm-dialog-close"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
   expect(await editorText(page.locator('[data-testid="document-body"]'))).toBe(mine);
-  expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
 
   await page.click('[data-testid="document-edit-save"]');
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toHaveCount(0);
-  const sent = (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
+  const sent = await sentMutates(stream);
   expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([
     GUARDED_OPS,
     GUARDED_OPS,
