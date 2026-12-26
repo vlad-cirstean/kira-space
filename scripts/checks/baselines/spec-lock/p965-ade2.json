@@ -17,6 +17,12 @@
       "old": "277d878265324f476a29f5f376770b5cca747b71",
       "new": "7871b1973ad466c45e177b1fc1803515db053ffb",
       "reason": "keyboard cases for the ADE parent chip, PR glyph and panel head menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts",
+      "old": "5bed3b19d9c13cb5adf6ec26a989941218e0ab3e",
+      "new": "f2b94943ae20b16651d88944cc902c0ed982c439",
+      "reason": "one PR glyph case for click and keyboard, so it repeats nothing"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
 import { expect, test } from './fixtures';
 import {
   adeFixture,
@@ -109,30 +110,21 @@ test('a double-click renames the task in place; Escape writes nothing; the task 
   await expect(page.locator(t('ade-card-title-input'))).toBeVisible();
 });
 
-test('the PR glyph opens the change request', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.linkOpenExternal, response: null },
-  ]);
-  await selectTask(page, 'T_cart');
-  await page
-    .locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`)
-    .click();
-  await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
-  expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({
-    url: 'https://github.com/acme/web-app/pull/1431',
+for (const [how, open] of [
+  ['a click', (glyph: UiLocator) => glyph.click()],
+  ['the keyboard', (glyph: UiLocator) => glyph.press('Enter')],
+] as const) {
+  test(`the PR glyph opens the change request with ${how}`, async ({ relaunch }) => {
+    const { window: page, control } = await openPlan(relaunch, [
+      { channel: IPC.linkOpenExternal, response: null },
+    ]);
+    await selectTask(page, 'T_cart');
+    await open(
+      page.locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`),
+    );
+    await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
+    expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({
+      url: 'https://github.com/acme/web-app/pull/1431',
+    });
   });
-});
-
-test('the PR glyph opens the change request by keyboard', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.linkOpenExternal, response: null },
-  ]);
-  await selectTask(page, 'T_cart');
-  await page
-    .locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`)
-    .press('Enter');
-  await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
-  expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({
-    url: 'https://github.com/acme/web-app/pull/1431',
-  });
-});
+}
