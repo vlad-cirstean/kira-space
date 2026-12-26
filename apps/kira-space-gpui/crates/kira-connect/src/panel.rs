@@ -32,14 +32,13 @@ use kira_studio::Connections;
 use kira_studio::objects::Uploads;
 use kira_studio::tree::{Tree, TreeRow};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
+    AlertVariant, ButtonSize, ButtonVariant, Tone as ButtonTone, action_button, alert, empty_state,
 };
 use kira_ui::list::{ListHandle, ListRow, RowCtx, STICKY_MAX_ROWS};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{point_popover, popover_footer};
 use kira_ui::panel::panel;
 use kira_ui::scale::Extent;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::CONNECTION_CONFIG_SERVICE_VIEW;
 use kira_wire::channels::CONNECTION_CONFIG_CHANGED;
 use kira_wire::connfiles::View;
@@ -240,6 +239,7 @@ impl ProjectPanel {
                 .label(label)
                 .icon("error")
                 .variant(ButtonVariant::Link)
+                .tone(ButtonTone::Error)
                 .on_press(move |_, cx| dialogs.update(cx, |d, cx| d.open_file(&file, cx)))
                 .into_any_element()
         });
@@ -251,7 +251,6 @@ impl ProjectPanel {
                     .flex_col()
                     .items_start()
                     .pad(Space::S1)
-                    .text_color(colours::ERROR.hsla())
                     .children(rows.collect::<Vec<_>>()),
             )
             .into_any_element(),

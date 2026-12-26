@@ -2,14 +2,14 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    SharedString, Styled as _, Subscription, Window, WindowId, div,
+    SharedString, Subscription, Window, WindowId, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, guarded, primary_button, submits};
+use kira_core::view::dialog_host::{framed, guarded, submit_footer_without_chip, submits};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -483,7 +483,6 @@ impl PlanView {
     pub(crate) fn hosts_dialog(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let editor = self.hosts_editor.as_ref()?;
         let remove = cx.entity();
-        let save = cx.entity();
         let input = form_input("ade-sandbox-hosts-field", &editor.input)
             .label(t(cx, space::ADE_SANDBOX_HOSTS_ARIA, &[]))
             .unboxed();
@@ -522,9 +521,6 @@ impl PlanView {
             .children(error)
             .child(kira_ui::controls::muted(hint));
         let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
-        let button = primary_button("ade-sandbox-hosts-save", label, SubmitTone::Primary)
-            .pending(self.hosts_save.pending())
-            .on_press(move |_, cx| save.update(cx, |this, cx| this.save_hosts(cx)));
         let shell = framed(
             "ade-sandbox-hosts-dialog",
             t(cx, space::ADE_SANDBOX_HOSTS_TITLE, &[]),
@@ -533,8 +529,15 @@ impl PlanView {
         .size(DialogSize::Sm)
         .dirty(editor.hosts != editor.saved.hosts)
         .top(self.is_top(&self.hosts_layer, cx))
-        .body(body)
-        .footer(div().flex().w_full().justify_end().child(button));
+        .body(body);
+        let shell = submit_footer_without_chip(
+            shell,
+            ("ade-sandbox-hosts-save", label, SubmitTone::Primary),
+            true,
+            self.hosts_save.pending(),
+            |this: &mut Self, _, cx| this.save_hosts(cx),
+            cx,
+        );
         let shell = guarded(shell, |this, _, cx| this.close_hosts(cx), cx);
         let shell = submits(shell, |this, _, cx| this.save_hosts(cx), cx);
         Some(shell.into_any_element())

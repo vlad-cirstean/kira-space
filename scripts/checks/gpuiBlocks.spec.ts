@@ -161,6 +161,14 @@ describe('gpui block guard', () => {
     ).toEqual([]);
   });
 
+  test('reads a child added later to a field held in a let', () => {
+    expect(
+      one(
+        'fn add(at: Point) { let mut b = field("n"); b = b.child(form_input("n", &s)); point_popover("p", at).child(b); }',
+      ),
+    ).toEqual([]);
+  });
+
   test('takes a named exception out, and reports one that matches nothing', () => {
     const list = [
       { id: 'hand-press', at: 'kira-x/src/view.rs#drag', why: 'a drag' },

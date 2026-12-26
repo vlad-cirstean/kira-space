@@ -339,6 +339,13 @@ function bareControls(index: CrateIndex): Hit[] {
       const at = f.open + m.index;
       if (within(spans, m.index) || within(inner, m.index) || wrappedByHelper(index, f, at))
         return [];
+      // A child added later to a `field` held in a `let`.
+      const receiver = /(?<![\w.])(\w+)\s*\.child\(\s*$/.exec(code.slice(f.open, at))?.[1];
+      if (
+        receiver &&
+        new RegExp(`\\blet\\s+(?:mut\\s+)?${receiver}\\s*=\\s*field\\(`).test(body(f))
+      )
+        return [];
       const start = statementStart(code, f.open, at);
       const bound = /^\s*let\s+(?:mut\s+)?(\w+)/.exec(code.slice(start, at))?.[1];
       if (bound && letReachesField(code, f, bound, statementEnd(code, start), wrappers)) return [];
@@ -541,7 +548,7 @@ function wordHits(file: SourceFile): Hit[] {
   for (const re of ERROR_WORDS)
     for (const m of code.matchAll(re))
       add('error-words', m.index, 'error_alert, field_error or failure_words');
-  for (const m of code.matchAll(/(?<![\w.]|fn )failure_words\(/g))
+  for (const m of code.matchAll(/(?<![\w.]|fn )failure_words(?:_of)?\(/g))
     add('failure-words', m.index, 'error_alert unless the web draws red words');
   const quiet = /(?<![\w.]|fn )(?:text|muted\w*|subtle|hint|note|toned|data_text)\(/g;
   const owned = spansOf(code, /(?<![\w.]|fn )(?:inline_state|query_state|spinner_line)\(/);

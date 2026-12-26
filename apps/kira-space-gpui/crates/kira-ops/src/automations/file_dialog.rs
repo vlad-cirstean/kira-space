@@ -3,8 +3,7 @@
 
 use super::strip::smart_badge;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
-use kira_ui::controls::Tone;
-use kira_ui::controls::{hint, toned};
+use kira_ui::controls::{BadgeVariant, badge, hint};
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
 use std::cell::RefCell;
@@ -384,10 +383,11 @@ impl FileDialog {
         for &id in &sections {
             let count = self.error_count(id, cx);
             if count > 0 {
-                badges = badges.child(mark(
-                    format!("run-file-tab-{id}-errors"),
-                    toned(Tone::Error, count.to_string()),
-                ));
+                badges = badges.child(
+                    badge(format!("run-file-tab-{id}-errors"))
+                        .variant(BadgeVariant::Error)
+                        .label(count.to_string()),
+                );
             }
         }
         row(Space::S2).child(bar).child(badges).into_any_element()

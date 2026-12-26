@@ -20,6 +20,11 @@ export const EXCEPTIONS: readonly Exception[] = [
   },
   {
     id: 'hand-press',
+    at: 'kira-git/src/search_box.rs#option',
+    why: 'an option of the search list, drawn by pick_row, whose keys the box reads',
+  },
+  {
+    id: 'hand-press',
     at: 'kira-git/src/list.rs#commit_row',
     why: 'graph rows align with the canvas',
   },
@@ -95,6 +100,21 @@ export const EXCEPTIONS: readonly Exception[] = [
     why: 'the web dialog has no submit chord',
   },
   {
+    id: 'gpui-list-key-arms',
+    at: 'kira-api/src/panel.rs#key_down',
+    why: 'Shift extends the selection; the plain arrows are the tree scope',
+  },
+  {
+    id: 'gpui-submit-chord',
+    at: 'kira-data/src/celleditor/view.rs#enter',
+    why: 'stages a cell edit from the input own action, with no dialog',
+  },
+  {
+    id: 'hand-submit',
+    at: 'kira-core/src/view/update.rs#render',
+    why: 'Retry of a failed check, a state that has no form to submit',
+  },
+  {
     id: 'hand-submit',
     at: 'kira-connect/src/paste_panel.rs#render',
     why: 'Apply fills the form and submits no dialog',
@@ -103,6 +123,36 @@ export const EXCEPTIONS: readonly Exception[] = [
     id: 'hand-submit',
     at: 'kira-git/src/force_push.rs#body',
     why: 'a second action in the body, beside the footer',
+  },
+  {
+    id: 'error-words',
+    at: 'kira-review-window/src/review/removed.rs#lines',
+    why: 'removed code, red as the web draws it',
+  },
+  {
+    id: 'loading-words',
+    at: 'kira-ops/src/docker/stats.rs#stats_pane',
+    why: 'the web draws plain muted words here, no spinner',
+  },
+  {
+    id: 'loading-words',
+    at: 'kira-review-window/src/review/sync.rs#render',
+    why: 'the web draws plain words beside the pending fetch button',
+  },
+  {
+    id: 'bare-control',
+    at: 'kira-ade/src/launch.rs#hosts_dialog',
+    why: 'a lone box: the dialog title labels it, as on the web',
+  },
+  {
+    id: 'bare-control',
+    at: 'kira-api/src/environments/dialog.rs#agent_row',
+    why: 'the host list under its switch, which labels it, as on the web',
+  },
+  {
+    id: 'bare-control',
+    at: 'kira-data/src/keyvalue/edit.rs#draft_popover',
+    why: 'boxes under the popover title with placeholders only, as on the web',
   },
   {
     id: 'bare-control',

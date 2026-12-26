@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui::{
     App, Bounds, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
-    Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
+    Stateful, StatefulInteractiveElement, Styled as _, Window, canvas, div,
 };
 
 use crate::mark::{mark, text};
@@ -91,6 +91,11 @@ pub fn value_button(
 /// What opens a row's menu at a point, in window coordinates.
 pub type MenuAt = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
 
+/// Alt+Down, which opens what hangs under the focused element.
+pub fn is_popup_key(stroke: &Keystroke) -> bool {
+    stroke.key == "down" && stroke.modifiers.alt
+}
+
 /// The context menu key or Shift+F10.
 pub fn is_menu_key(stroke: &Keystroke) -> bool {
     stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift)
@@ -130,6 +135,53 @@ impl RowMenu for Stateful<Div> {
                 }
             })
     }
+}
+
+/// Runs `press` on a double-click, which then goes no further; a single click passes through.
+pub fn double_press<E: StatefulInteractiveElement>(
+    element: E,
+    press: impl Fn(&mut Window, &mut App) + 'static,
+) -> E {
+    element.on_click(move |event, window, cx| {
+        if event.click_count() == 2 {
+            cx.stop_propagation();
+            press(window, cx);
+        }
+    })
+}
+
+/// Where a [`link_words`] stands.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LinkLook {
+    /// On one line, in the accent.
+    Line,
+    /// The title of its card: two lines at most, in the info colour.
+    Heading,
+}
+
+/// Words that open something outside the app, with the link role.
+pub fn link_words(
+    testid: &'static str,
+    key: impl Into<SharedString>,
+    words: impl Into<SharedString>,
+    look: LinkLook,
+    focus: &FocusHandle,
+    press: Press,
+) -> impl IntoElement {
+    let words = words.into();
+    let link = pressable(key.into(), focus, false, Some(press))
+        .min_w_0()
+        .cursor_pointer()
+        .child(text(words.clone()));
+    let link = match look {
+        LinkLook::Line => link.truncate().text_color(colours::ACCENT.hsla()),
+        LinkLook::Heading => link
+            .flex_1()
+            .line_clamp(2)
+            .focus_ring()
+            .text_color(colours::INFO.hsla()),
+    };
+    mark(testid, link).role(Role::Link, words).focus(focus)
 }
 
 #[cfg(test)]
@@ -201,22 +253,4 @@ mod tests {
         cx.update(|_, cx| assert_eq!(input.read(cx).value().as_ref(), "a b"));
         assert_eq!(count.get(), 0);
     }
-}
-
-/// Words that open something outside the app, in the accent, with the link role.
-pub fn link_words(
-    testid: &'static str,
-    key: impl Into<SharedString>,
-    words: impl Into<SharedString>,
-    focus: &FocusHandle,
-    press: Press,
-) -> impl IntoElement {
-    let words = words.into();
-    let link = pressable(key.into(), focus, false, Some(press))
-        .min_w_0()
-        .truncate()
-        .cursor_pointer()
-        .text_color(colours::ACCENT.hsla())
-        .child(text(words.clone()));
-    mark(testid, link).role(Role::Link, words).focus(focus)
 }

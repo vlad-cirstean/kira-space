@@ -305,7 +305,7 @@ impl SubmitFooter {
 /// [`SubmitFooter`] without the chord drawn, for a dialog whose web counterpart shows none.
 pub fn submit_footer_without_chip<V: 'static>(
     surface: Dialog,
-    (testid, label, tone): (&'static str, String, Tone),
+    (testid, label, tone): (impl Into<SharedString>, String, Tone),
     ready: bool,
     pending: bool,
     submit: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,

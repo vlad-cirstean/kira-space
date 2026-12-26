@@ -15,6 +15,7 @@ use kira_ui::controls::{
     ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as ButtonTone,
     action_button, alert, badge, data_text, error_alert, sized_of, subtle,
 };
+use kira_ui::forms::field;
 use kira_ui::forms::{secret_input, section_heading};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{Dialog, DialogSize};
@@ -25,7 +26,7 @@ use crate::behaviour::action::AsyncAction;
 use crate::dialogs::confirm::{Question, Tone};
 use crate::text::t;
 use crate::view::confirm::ask_view;
-use crate::view::dialog_host::{framed, guarded, primary_button, submits};
+use crate::view::dialog_host::{framed, guarded, submit_footer_without_chip, submits};
 use crate::view::layers::{HostLayers, LayerSlot};
 use crate::work::git_credential::Secret;
 
@@ -340,7 +341,7 @@ impl SecretEntry<'_> {
         cx: &Context<V>,
     ) -> Dialog {
         let view = cx.entity();
-        let (closes, toggles, saves) = (view.clone(), view.clone(), view);
+        let (closes, toggles) = (view.clone(), view);
         let prefix = self.prefix;
         let input = secret_input(
             format!("{prefix}-value"),
@@ -355,12 +356,7 @@ impl SecretEntry<'_> {
                 cx.notify();
             });
         });
-        let field = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_1))
-            .child(text(t(cx, common::FIELD_VALUE_LABEL, &[])))
-            .child(input);
+        let value = field(t(cx, common::FIELD_VALUE_LABEL, &[])).child(input);
         let title = t(
             cx,
             common::CONFIG_SECRETS_DIALOG_TITLE,
@@ -371,20 +367,22 @@ impl SecretEntry<'_> {
             .close_testid(format!("{prefix}-close"))
             .size(DialogSize::Sm)
             .on_close(move |window, cx| closes.update(cx, |this, cx| close(this, window, cx)))
-            .body(field)
+            .body(value)
             .body(hint);
         for words in error_alert("alert", self.error.map(str::to_owned)) {
             surface = surface.body(words);
         }
-        surface.footer(
-            primary_button(
+        submit_footer_without_chip(
+            surface,
+            (
                 format!("{prefix}-save"),
                 t(cx, common::ACTION_SAVE_LABEL, &[]),
                 Tone::Primary,
-            )
-            .disabled(self.blocked || self.input.read(cx).value().is_empty())
-            .pending(self.pending)
-            .on_press(move |window, cx| saves.update(cx, |this, cx| save(this, window, cx))),
+            ),
+            !self.blocked && !self.input.read(cx).value().is_empty(),
+            self.pending,
+            save,
+            cx,
         )
     }
 }

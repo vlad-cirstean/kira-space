@@ -15,7 +15,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, primary_button, submits};
+use kira_core::view::dialog_host::{framed, submit_footer_without_chip, submits};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
@@ -243,7 +243,6 @@ impl Render for NewDialog {
                 this.details = false;
                 cx.notify();
             });
-            let create = cx.listener(|this, _: &(), _, cx| this.create(cx));
             view = view
                 .footer(
                     action_button("new-connection-change-engine")
@@ -257,17 +256,19 @@ impl Render for NewDialog {
                         .size(ButtonSize::KiraLg)
                         .on_press(move |window, cx| back(&(), window, cx)),
                 )
-                .footer(spacer())
-                .footer(
-                    primary_button(
-                        "new-connection-create",
-                        t(cx, common::ACTION_CREATE_LABEL, &[]),
-                        Tone::Primary,
-                    )
-                    .disabled(!self.can_create(cx))
-                    .pending(self.create.pending())
-                    .on_press(move |window, cx| create(&(), window, cx)),
-                );
+                .footer(spacer());
+            view = submit_footer_without_chip(
+                view,
+                (
+                    "new-connection-create",
+                    t(cx, common::ACTION_CREATE_LABEL, &[]),
+                    Tone::Primary,
+                ),
+                self.can_create(cx),
+                self.create.pending(),
+                |this: &mut Self, _, cx| this.create(cx),
+                cx,
+            );
         }
         let view = guarded(view, Self::close, cx);
         submits(view, |this: &mut Self, _, cx| this.create(cx), cx)
