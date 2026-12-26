@@ -7,6 +7,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
 use kira_ui::controls::muted;
+use kira_ui::controls::ui_of;
 use kira_ui::forms::{ToggleSize, ToggleVariant};
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
@@ -468,26 +469,24 @@ fn kind_cell(
         .items_center()
         .gap_by(Space::S2)
         // The cell is data text; the toggle's words are not.
-        .child(
-            div().font_ui().child(
-                toggle_group("http-formdata-kind", items, vec![chosen.into()])
-                    .variant(ToggleVariant::Outline)
-                    .size(ToggleSize::Kira)
-                    .on_change(move |values, window, cx| {
-                        let file = values.iter().any(|v| v.as_ref() == "file");
-                        pick.update(cx, |view, cx| {
-                            view.set_form_row(row, window, cx, |held| {
-                                held.kind = if file {
-                                    FieldKind::File
-                                } else {
-                                    FieldKind::Text
-                                };
-                            });
-                        })
-                        .ok();
-                    }),
-            ),
-        );
+        .child(ui_of(
+            toggle_group("http-formdata-kind", items, vec![chosen.into()])
+                .variant(ToggleVariant::Outline)
+                .size(ToggleSize::Kira)
+                .on_change(move |values, window, cx| {
+                    let file = values.iter().any(|v| v.as_ref() == "file");
+                    pick.update(cx, |view, cx| {
+                        view.set_form_row(row, window, cx, |held| {
+                            held.kind = if file {
+                                FieldKind::File
+                            } else {
+                                FieldKind::Text
+                            };
+                        });
+                    })
+                    .ok();
+                }),
+        ));
     if let Some((input, _)) = types.borrow().get(&row) {
         cell = cell.child(
             form_input("http-formdata-content-type", input)
