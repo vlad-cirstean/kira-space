@@ -266,13 +266,15 @@ Phase check from `bca85ca9` green on Linux (below).
 ### P962: Wave 2 (Open)
 
 All slices landed. Review findings O-1 (critical), O-3, O-4, O-6 and O-7 are fixed in code. O-1 has no UI spec case. The task
-title bar `padding-left` check is answered.
+title bar `padding-left` check is answered. Close pass: the important findings of the `review-P962-*` files are fixed in
+code (checked by reading), and `requests-P962.md` is checked entry by entry (its "Phase close check" section).
+
+H3 was red (`plans/P962-red.md`). The later full GPUI run on `b85b507cbb` passed 2,628 of 2,629; the failure is fixed in
+`67b761cdca`. H3's web driver, look compare and bench parts are not re-run.
 
 Open:
 
-- H3 recorded in `plans/P962-red.md`, red, not re-run since: GPUI 98 failed (96 listed pending, 2 unlisted), web driver
-  15 failed, 1 crate test failed, look compare 16,440 differences, 5 MB split diff over its limit. Two speed subjects not
-  run.
+- `bun run check:phase bca85ca9` not run on the current tree. It is the gate for marking this row Done.
 - Pending list: 2 cases (`scripts/checks/baselines/gpui-pending.json`): `graph-blank-rows` "a relayout that races a scroll
   and a click…", `ui-leftovers` "the notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner
   decision).

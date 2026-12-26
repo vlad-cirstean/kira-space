@@ -4,7 +4,7 @@
 use gpui::{App, Context, Div, Entity, InteractiveElement as _, Subscription, Window, div};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
-use kira_core::shortcuts::{Scope, ShortcutId};
+use kira_core::shortcuts::{Scope, ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::confirm::ask_discard_saying;
 use kira_core::view::save_failure::save_failure;
@@ -131,6 +131,7 @@ impl DraftEditor {
         )
         .dirty(self.draft.dirty())
         .saving(self.draft.saving())
+        .shortcut(chord(ShortcutId::FormSave, cx))
         .on_save(move |_, cx| this.update(cx, |this, cx| this.save(cx)))
         .on_discard(move |_, cx| other.update(cx, |this, cx| this.discard(cx)))
     }

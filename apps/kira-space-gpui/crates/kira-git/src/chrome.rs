@@ -134,19 +134,23 @@ impl RepoGraphView {
     }
 
     pub(crate) fn empty_repository(&self, branch: &str, cx: &Context<Self>) -> AnyElement {
-        let description = t(
+        // A slot marker finds where the sentence puts the branch.
+        const SLOT: &str = "\u{1}";
+        let sentence = t(
             cx,
             git::EMPTY_REPOSITORY_DESCRIPTION,
-            &[("branch", Arg::from(branch))],
+            &[("branch", Arg::from(SLOT))],
         );
-        mark(
-            "empty-repository-panel",
-            empty_state(t(cx, git::EMPTY_REPOSITORY_TITLE, &[]))
-                .icon("git-commit")
-                .description(description)
-                .fill(true),
-        )
-        .into_any_element()
+        let at = sentence.find(SLOT);
+        let description = sentence.replacen(SLOT, branch, 1);
+        let mut panel = empty_state(t(cx, git::EMPTY_REPOSITORY_TITLE, &[]))
+            .icon("git-commit")
+            .description(description)
+            .fill(true);
+        if let Some(at) = at {
+            panel = panel.strong(at..at + branch.len());
+        }
+        mark("empty-repository-panel", panel).into_any_element()
     }
 
     pub(crate) fn head_bar(&self, cx: &Context<Self>) -> Option<AnyElement> {

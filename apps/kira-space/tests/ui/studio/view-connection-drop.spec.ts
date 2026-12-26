@@ -151,6 +151,56 @@ test('a definition keeps its content read-only after a drop', async ({ relaunch 
   await expect(view.locator('[data-testid="definition-stale"]')).toHaveCount(0);
 });
 
+test('a definition read under an earlier session stays stale after a reconnect', async ({
+  relaunch,
+}) => {
+  const control: ControlSnapshot[] = [
+    ...PG_CONTROL_BASE,
+    {
+      channel: IPC.treeDefinition,
+      args: { connectionId: PG_ID, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
+      response: {
+        definition: {
+          path: ORDER_ITEMS_PATH,
+          kind: 'table',
+          qualifiedName: 'app.order_items',
+          statements: ['CREATE TABLE app.order_items (id integer)'],
+          language: 'sql',
+          origin: 'composed',
+          notes: [],
+          constraints: [],
+          documentSchema: null,
+          sections: [],
+          generatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        source: 'server',
+      },
+    },
+  ];
+  const app = await relaunch({ control, stream: PG_FIXTURE.port });
+  const page = app.window;
+  await connectAndExpand(page, 'View Drop DB', 'green');
+  await openRowMenu(page, ORDER_ITEMS_PATH);
+  await page.click('[data-testid="menu-item-open-definition"]');
+  const view = page.locator('[data-testid="definition-view"]');
+  await expect(view).toHaveAttribute('data-origin', 'composed', { timeout: 15_000 });
+
+  await disconnectConnection(page);
+  app.control.respond(IPC.connectionsConnect, {
+    connectionId: PG_ID,
+    status: 'connected',
+    serverVersion: null,
+    error: null,
+    since: 1735689600007,
+    caps: null,
+  });
+  await connectFirst(page);
+
+  await expect(view.locator('[data-testid="definition-stale"]')).toBeVisible();
+  await view.locator('[data-testid="definition-stale-reconnect"]').click();
+  await expect(view.locator('[data-testid="definition-stale"]')).toHaveCount(0);
+});
+
 test('console results stay selectable after a drop and a new run clears the strip', async ({
   relaunch,
 }) => {
