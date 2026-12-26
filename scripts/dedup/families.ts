@@ -844,6 +844,47 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // State kept by window id outlives its window. `PerWindow` drops it on close.
+    id: 'gpui-per-window',
+    rs: {
+      body: /Map<\s*(?:gpui::)?WindowId\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/overlays\.rs$/,
+    },
+  },
+  {
+    // A data view's Refresh, Stop or count button built by hand: the tooltip shortcut and the red
+    // tone drift.
+    id: 'gpui-data-read-buttons',
+    rs: {
+      body: /tool_button\(\s*"[\w-]+",\s*(?:"debug-stop"|"symbol-number"|"refresh",[\s\S]{0,200}?ShortcutId::ViewRefresh)/,
+      notIn: /^(?!.*crates\/kira-data\/)|crates\/kira-data\/src\/paged\.rs$/,
+    },
+  },
+  {
+    // A second filter history button, clear button or saved-list write.
+    id: 'gpui-saved-queries',
+    rs: {
+      body: /\bQUERIES_SERVICE_(?:DELETE|TOUCH)\b|"filter-history-button"[\s\S]{0,80}?tool_button/,
+      notIn: /^(?!.*crates\/kira-data\/)|crates\/kira-data\/src\/(?:saved_row|filter_history)\.rs$/,
+    },
+  },
+  {
+    // A menu item edited in place, or a menu opened past `open_menu`.
+    id: 'gpui-menu-item',
+    rs: {
+      body: /if let MenuItem::Item \{[^}]*\}\s*=\s*&mut|\bmenu\.open_at\(/,
+      notIn: /(?:^|\/)crates\/kira-core\//,
+    },
+  },
+  {
+    // A walk of the commit graph read by hand: the shared store copy and the credit loop.
+    id: 'gpui-commit-walk',
+    rs: {
+      body: /\bcredit_message\(/,
+      notIn: /(?:^|\/)crates\/kira-git-state\/src\/(?:walk_reader|graph_stream)\.rs$/,
+    },
+  },
+  {
     // A mutation sent past the seam reaches no other tab on what it wrote.
     id: 'gpui-committed-write',
     rs: {

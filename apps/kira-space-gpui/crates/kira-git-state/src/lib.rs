@@ -42,6 +42,7 @@ pub mod store;
 #[cfg(test)]
 mod testing;
 pub mod view_state;
+mod walk_reader;
 pub mod working;
 pub mod worktrees;
 pub use scope::Done;

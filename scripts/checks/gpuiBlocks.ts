@@ -6,8 +6,8 @@
  *
  * - `library`: a `gpui_component` path outside the few types a screen holds.
  * - `form-submit`: a dialog with a form control in reach and neither `submits` nor `chorded`.
- * - `hand-submit`: a dialog primary button built by hand in a form, or `primary_button` in a dialog
- *   that submits.
+ * - `hand-submit`: a dialog primary button built by hand in a form, `primary_button` in a dialog
+ *   that submits, or a popover form's Cancel outside `popover_footer`.
  * - `hand-label`: a text set beside a control without `field`.
  * - `bare-control`: a control of a dialog or popover that never goes into `field`.
  * - `hand-overlay`: a surface, scrim or anchored layer built by hand.
@@ -229,19 +229,21 @@ const matches = (f: Fn, re: RegExp): { file: SourceFile; at: number }[] =>
 
 const HINT_SUBMIT = 'submits(..) from kira-core, on the dialog';
 const HINT_FOOTER = 'SubmitFooter, submit_footer_without_chip or SaveFooter';
+const HINT_POPOVER = 'popover_footer from kira-core';
 const DIALOG_VARIANT = /\bButtonVariant::Dialog(?:Primary|Danger)\b/;
+// A Cancel drawn in a popover form means its footer is hand-built.
+const POPOVER_CANCEL = /\bACTION_CANCEL_LABEL\b/;
 const PRIMARY_BUTTON = /(?<![\w.]|fn )primary_button\(/;
 const FOOTER_OWNER = /\/kira-core\/src\/view\/dialog_host\.rs$/;
 
 /** `form-submit` and `hand-submit`. */
 function formHits(index: CrateIndex): Hit[] {
   const out: Hit[] = [];
-  const byHand = (roots: readonly Fn[][], re: RegExp) => {
+  const byHand = (roots: readonly Fn[][], re: RegExp, hint = HINT_FOOTER) => {
     for (const reached of roots)
       for (const f of reached)
         if (!FOOTER_OWNER.test(f.file.path))
-          for (const m of matches(f, re))
-            out.push({ kind: 'hand-submit', ...m, hint: HINT_FOOTER });
+          for (const m of matches(f, re)) out.push({ kind: 'hand-submit', ...m, hint });
   };
   const dialogs = overlayRoots(index, 'framed').map((root) => ({ root, in: reach(index, root) }));
   const has = (reached: readonly Fn[], re: RegExp) => reached.some((f) => re.test(body(f)));
@@ -255,6 +257,11 @@ function formHits(index: CrateIndex): Hit[] {
       (r) => index.crate.name === 'kira-core' || has(r, CONTROL),
     ),
     DIALOG_VARIANT,
+  );
+  byHand(
+    popovers.filter((r) => has(r, CONTROL)),
+    POPOVER_CANCEL,
+    HINT_POPOVER,
   );
   byHand(
     dialogs.map((d) => d.in).filter((r) => has(r, /(?<![\w.]|fn )submits\(/)),

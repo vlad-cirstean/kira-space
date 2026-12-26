@@ -1,13 +1,12 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, div};
-use kira_core::shortcuts::{ShortcutId, chord};
 use kira_i18n::Arg;
 use kira_i18n::format::count_float;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_ui::Fit;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button, hint};
+use kira_ui::controls::{ActionButton, ButtonVariant, action_button, hint};
 use kira_ui::forms::{field_error, form_input};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
@@ -15,7 +14,9 @@ use kira_ui::{Separator, Width, separator};
 use kira_ui::{mark, text};
 
 use super::{StreamView, VISIBILITY};
-use crate::paged::{PageHost as _, next_button, press, search_toggle, stop_button};
+use crate::paged::{
+    PageHost as _, count_button, next_button, press, refresh_button, search_toggle, stop_button,
+};
 use crate::pager;
 use crate::view::{counted, say, say_with};
 use kira_core::view::run_state::run_state;
@@ -113,17 +114,8 @@ impl StreamView {
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let loading = self.state.status == Status::Loading;
         let batch = self.batch();
-        let refresh = tool_button(
-            "stream-refresh",
-            "refresh",
-            say(common::ACTION_REFRESH_LABEL, cx),
-        )
-        .tooltip(
-            tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-        )
-        .disabled(batch)
-        .on_press(press(cx, |view, _, cx| view.refresh(cx)));
+        let refresh = refresh_button("stream-refresh", batch, cx)
+            .on_press(press(cx, |view, _, cx| view.refresh(cx)));
         let stop = stop_button("stream-stop", loading, cx);
         let failed = self.state.count_error.as_ref().map(ToString::to_string);
         let count_label = match &failed {
@@ -135,11 +127,8 @@ impl StreamView {
             .into(),
             None => say(studio::STREAM_COUNT_LABEL, cx),
         };
-        let mut count = tool_button("stream-count", "symbol-number", count_label)
+        let count = count_button("stream-count", count_label, failed.is_some(), false)
             .on_press(press(cx, |view, _, cx| view.count(cx)));
-        if failed.is_some() {
-            count = count.tone(Tone::Error);
-        }
         let status = self.status_line(cx);
         let mut bar = toolbar()
             .child(refresh)
