@@ -311,7 +311,7 @@ fn preview(height: f32) -> impl IntoElement {
     ]
     .map(|cells| table_row(cells.map(Cell::data)));
     let table = table("row-density-table", columns)
-        .dividers()
+        .end_edge()
         .ruled()
         .row_height(px(height))
         .rows(rows);

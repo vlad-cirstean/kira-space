@@ -31,7 +31,6 @@ use kira_studio::environments::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, kbd};
 use kira_ui::forms::{FormInput, SuggestField, form_input, form_textarea, sync_placeholder};
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
 use kira_wire::Json;
 use kira_wire::bridge as b;
 use kira_wire::scriptruns::ResolveDirArgs;
@@ -48,11 +47,9 @@ use super::vars::{Param, ScriptSource, ScriptVars};
 /// The rows of the command box.
 const COMMAND_ROWS: usize = 8;
 
-/// A muted sentence with chips inside it.
-fn muted_line() -> gpui::Div {
-    row(Space::S1)
-        .flex_wrap()
-        .text_color(colours::FG_MUTED.hsla())
+/// A sentence with chips inside it.
+fn chip_line() -> gpui::Div {
+    row(Space::S1).flex_wrap()
 }
 
 impl FileDialog {
@@ -236,10 +233,10 @@ impl FileDialog {
     ) -> Entity<SuggestField<TextareaMode>> {
         *self.vars.borrow_mut() = self.script_vars(cx);
         let field = self.body.get_or_insert_with(|| {
-            state.update(cx, |state, cx| state.set_rows(COMMAND_ROWS, cx));
             let source = Rc::new(ScriptSource(self.vars.clone()));
             cx.new(|cx| {
                 SuggestField::new("script-dialog-command", state, source, window, cx)
+                    .rows(COMMAND_ROWS, cx)
                     .auto_close(false)
                     .label(label)
             })
@@ -251,7 +248,7 @@ impl FileDialog {
     fn body_note(&self, body: &str, cx: &Context<Self>) -> AnyElement {
         let uses = self.vars.borrow().uses(body, cx);
         if !uses.is_empty() {
-            let mut line = muted_line().child(text(t(cx, msg::SCRIPT_USES_LABEL, &[])));
+            let mut line = chip_line().child(text(t(cx, msg::SCRIPT_USES_LABEL, &[])));
             let last = uses.len() - 1;
             for (at, (name, value)) in uses.into_iter().enumerate() {
                 let chip = h_flex()
@@ -275,7 +272,7 @@ impl FileDialog {
             t(cx, msg::SCRIPT_SHELL_HINT_HINT, &[marker])
         };
         let (head, tail) = words.split_once('\u{1}').unwrap_or((words.as_str(), ""));
-        let line = muted_line()
+        let line = chip_line()
             .child(text(head.trim_end().to_owned()))
             .child(kbd(chord(ShortcutId::FormSubmit, cx)))
             .child(text(tail.trim_start().to_owned()));
@@ -394,7 +391,7 @@ impl FileDialog {
         if let Some(error) = self.error_for(if smart { "/prompt" } else { "/command" }) {
             command = command.error_at("script-dialog-command-error", error);
         }
-        command = command.child(self.body_note(&body, cx));
+        command = command.description_of(self.body_note(&body, cx));
         out = out.child(command);
         mark("run-tab-script", out).into_any_element()
     }

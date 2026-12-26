@@ -1,8 +1,8 @@
 //! The context menus of the tree. A failure shows on the row it was asked from.
 
-use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, Task, WindowId};
+use gpui::{AnyWindowHandle, App, Entity, Task, WindowId};
 use kira_core::actions::Actions;
-use kira_core::announce::announce;
+use kira_core::announce;
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
@@ -74,8 +74,8 @@ impl At {
 }
 
 fn copy(text: String, said: Message, cx: &mut App) {
-    cx.write_to_clipboard(ClipboardItem::new_string(text));
-    announce(t(cx, said, &[]), cx);
+    let said = t(cx, said, &[]);
+    announce::copy(text, said, cx);
 }
 
 pub(crate) fn open(

@@ -2,17 +2,18 @@
 //! `base.css` shows the web's. `gpui_component`'s `Scrollbar` reveals only under the bar itself.
 //!
 //! A `div` that scrolls ends with `.thumbs()`, or `.thumbs_of(&handle)` when it tracks a handle
-//! already; a virtual list takes `.thumbs_of` with the handle it draws from.
+//! already; a virtual list takes `.thumbs_of` with the handle it draws from. Thumbs overlay the
+//! content; `.gutter()` keeps the web scrollbar's room free while a column overflows.
 
 use std::cell::Cell;
 use std::panic::Location;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AvailableSpace, Bounds, Div, Element, ElementId, GlobalElementId, Hitbox,
-    HitboxBehavior, InteractiveElement as _, IntoElement as _, MouseButton, MouseDownEvent,
-    MouseExitEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollHandle, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Window, div, point, px, size,
+    AbsoluteLength, AnyElement, App, AvailableSpace, Bounds, DefiniteLength, Div, Element,
+    ElementId, GlobalElementId, Hitbox, HitboxBehavior, InteractiveElement as _, IntoElement as _,
+    MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point,
+    ScrollHandle, Stateful, StatefulInteractiveElement as _, Styled, Window, div, point, px, size,
 };
 use gpui_component::scroll::ScrollbarHandle;
 
@@ -60,6 +61,8 @@ pub struct Kept {
     /// The handle of a scroller that had none.
     handle: ScrollHandle,
     grab: Rc<Cell<Option<Grab>>>,
+    /// This frame's layout has the gutter.
+    padded: bool,
 }
 
 type Handle = Rc<dyn ScrollbarHandle>;
@@ -74,6 +77,33 @@ pub struct Bars<E> {
     track: Option<fn(&mut E, &ScrollHandle)>,
     /// Names the thumbs' state for a scroller with no id of its own.
     at: &'static Location<'static>,
+    /// Widens the scroller's right padding by [`GUTTER`].
+    pad: Option<fn(&mut E, &Window)>,
+}
+
+impl<E: Element + Styled> Thumbs<E> {
+    /// Keeps [`GUTTER`] free right of the padding while the content overflows downward, as a web
+    /// scroller's scrollbar does.
+    #[must_use]
+    pub fn gutter(mut self) -> Self {
+        self.around.pad = Some(|element, window| {
+            let right = &mut element.style().padding.right;
+            let own = match *right {
+                Some(DefiniteLength::Absolute(length)) => length.to_pixels(window.rem_size()),
+                _ => px(0.0),
+            };
+            let padded = AbsoluteLength::Pixels(own + px(GUTTER));
+            *right = Some(DefiniteLength::Absolute(padded));
+        });
+        self
+    }
+}
+
+/// Whether the scroller's last layout ran past its height.
+fn overflows(handle: &dyn ScrollbarHandle) -> bool {
+    let track = f64::from(handle.viewport_bounds().size.height.as_f32());
+    let content = f64::from(handle.content_size().height.as_f32());
+    thumb(track, content, 0.0).is_some()
 }
 
 /// A scroller that tracks a handle already.
@@ -87,6 +117,7 @@ pub trait ThumbsOf: Element + Sized {
                 handle: Some(Rc::new(handle.clone())),
                 track: None,
                 at: Location::caller(),
+                pad: None,
             },
         }
     }
@@ -112,6 +143,7 @@ impl ScrollThumbs for Stateful<Div> {
                     *element = taken.track_scroll(handle);
                 }),
                 at: Location::caller(),
+                pad: None,
             },
         }
     }
@@ -146,12 +178,21 @@ impl<E: Element> Around<E> for Bars<E> {
         id: Option<&GlobalElementId>,
         window: &mut Window,
     ) -> Kept {
-        let kept = window.with_optional_element_state(id, |kept: Option<Option<Kept>>, _| {
+        let mut kept = window.with_optional_element_state(id, |kept: Option<Option<Kept>>, _| {
             let kept = kept.flatten().unwrap_or_default();
             (kept.clone(), Some(kept))
         });
         if let Some(track) = self.track.take() {
             track(inner, &kept.handle);
+        }
+        if let Some(pad) = self.pad {
+            kept.padded = match &self.handle {
+                Some(handle) => overflows(handle.as_ref()),
+                None => overflows(&kept.handle),
+            };
+            if kept.padded {
+                pad(inner, window);
+            }
         }
         kept
     }
@@ -170,6 +211,11 @@ impl<E: Element> Around<E> for Bars<E> {
             .handle
             .clone()
             .unwrap_or_else(|| Rc::new(kept.handle.clone()));
+        // Overflow is known only now, so a change of it takes one more frame.
+        if self.pad.is_some() && overflows(handle.as_ref()) != kept.padded {
+            let view = window.current_view();
+            cx.defer(move |cx| cx.notify(view));
+        }
         let owner = inner.id().map(|id| id.to_string()).unwrap_or_default();
         let grab = kept.grab.clone();
         let bars = bars(&handle, &grab, &owner, bounds, window, cx);

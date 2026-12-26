@@ -868,10 +868,41 @@ File types and About still have no mocks for their reads, so only their error st
 
 Left:
 
-- Scrolling panes are 12 px wider than web: web keeps a scrollbar gutter once a pane overflows.
-  `kira-ui` has a gutter seam for `virtual_list` only, none for a plain scroll column.
-- Row density preview lacks the web's 1 px right edge: `kira-ui` `table` draws no edge after the last cell.
+- Fixed: scrolling panes were 12 px wider than web, which keeps a scrollbar gutter once a pane overflows.
+  A plain scroll column now asks for it with `Thumbs::gutter`.
+- Fixed: row density preview lacked the web's 1 px right edge. Its table now asks `Table::end_edge`;
+  `Table::dividers` still leaves the last cell open, as the web's `Table columns` does.
 - About error: web prints a plain field description, GPUI the shared red query error with Retry. Kept
   the shared part.
-- Connection rows, script rows, temporary variable rows and exec rule rows: not pictured, no fixtures.
+- Connection rows, script rows, temporary variable rows and exec rule rows: pictured from the fixtures of
+  `tests/visual/settings-rows.spec.ts` (`picture: false`, look compare only). Fixed:
+  - list rows were 6 px lower than web: they stand on the web's `double` row (`dialog_row`);
+  - temporary variables: no list card, rows 8 px low, cross for the web's trash, `screen-full` for
+    `unfold`, intro 8 px high. The row is shared with the approval cards;
+  - exec rules: verbs and effects wrapped under the targets; targets in the UI font; buttons 6 px larger.
+  Kept: a long URL target breaks at `/` first, where the web's `break-all` breaks at any character.
+- Scrollbar gutter (`Thumbs::gutter`) and the preview's right edge (`Table::end_edge`): pictured, both
+  as web.
+- Open: a cut connection name in the project tree has no ellipsis in GPUI (seen beside the dialog).
 - Other compare rows are mark placement: web marks the inner input of a number field, GPUI the framed box.
+
+## Data-font key/value lists and the run file command box
+
+Web and GPUI pictured and measured side by side at 1400x900, with temporary look states.
+
+- Container Details, gRPC response metadata, operations detail: keys and values sit as the web's. No
+  difference in the list.
+- Stats input/output list: matched. Around it, fixed: CPU and Memory now share a row from the web's
+  768 px, cards are 12 px apart, figures are medium, header CPU and RAM use the data font at the web's
+  `w-28` and `w-32`.
+- Image, volume and network details: list matched. Around it, fixed: Details and Used by share a row,
+  Used by rows start at the left, Raw is 320 px in the data font with the copy button over it.
+- `paste_panel` and the sandbox popover have no data-font values.
+- Run file command box: 160 px, web 156. GPUI draws whole-pixel lines (20, web 19.5). The editor now
+  gives the added height back (`SuggestField::rows`), and its last line runs into the padding.
+
+Left:
+
+- The narrow no-break space of a time (`10:13 PM`) is narrower in GPUI's data font, 3 px on a date.
+- Web bug, not copied: image Created shows 1970, as `ResourceDetail.vue` passes seconds to
+  `formatDateTime`.

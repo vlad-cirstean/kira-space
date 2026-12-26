@@ -4,25 +4,25 @@ use gpui::{
     AnyElement, App, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     SharedString, Styled as _, Window, div,
 };
-use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_core::text::t;
 use kira_i18n::format::{bytes, display_value};
 use kira_i18n::messages::catalog::{common, docker};
+use kira_ui::controls::flush_detail_section;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::sized;
 use kira_ui::controls::{
-    BadgeVariant, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button, badge,
-    key_value_list, status_dot,
+    BadgeVariant, ButtonSize, ButtonVariant, KeyValueColumns, KeyValueDensity, Tone, action_button,
+    badge, key_value_list, status_dot,
 };
 use kira_ui::layout::{column, row};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::detail_header;
-use kira_ui::scale::Space;
-use kira_ui::style::TextSize;
+use kira_ui::scale::{Space, Width};
+use kira_ui::style::{KiraStyle as _, TextSize};
 
-use super::common::{date_time, section};
-use super::detail::scroller;
+use super::common::{date_time, section, two_columns};
+use super::detail::flush_scroller;
 use super::store::{DetailTab, Docker, Kind, Selection};
 use super::{short_id, state_tone};
 use crate::copy::copy_value_button;
@@ -34,14 +34,23 @@ pub(super) fn inspect_block(raw: &str, _: &mut Window, cx: &mut App) -> AnyEleme
         t(cx, common::ACTION_COPY_AS_JSON_LABEL, &[]),
         raw.to_owned(),
     );
+    let copy = div()
+        .absolute()
+        .top(Space::S2.px())
+        .right(Space::S4.px())
+        .child(copy);
     mark(
         "docker-inspect",
-        column(Space::S2)
-            .child(h_flex().items_stretch().justify_end().child(copy))
+        div()
+            .relative()
+            .size_full()
             .child(mark(
                 "docker-inspect-json",
-                sized(TextSize::Sm, raw.to_owned()),
-            )),
+                sized(TextSize::Sm, raw.to_owned())
+                    .font_data()
+                    .pad(Space::S5),
+            ))
+            .child(copy),
     )
     .into_any_element()
 }
@@ -184,8 +193,7 @@ pub(super) fn resource_detail(
             badge("docker-resource-kind")
                 .variant(BadgeVariant::Default)
                 .label(found.kind),
-        )
-        .flush();
+        );
     let used: AnyElement = if users.is_empty() {
         mark(
             "docker-used-by-empty",
@@ -199,6 +207,9 @@ pub(super) fn resource_detail(
                 .focus_key(format!("docker-used-by-{id}"))
                 .name(name.clone())
                 .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::KiraLg)
+                .align_start()
+                .bare()
                 .content(
                     row(Space::S3)
                         .child(status_dot(tone, false, None))
@@ -216,24 +227,33 @@ pub(super) fn resource_detail(
         });
         v_flex().children(rows).into_any_element()
     };
-    let mut body = column(Space::S4)
-        .child(header)
-        .child(section(
-            t(cx, common::DETAILS_TITLE, &[]),
-            key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, found.rows)
-                .data_values(),
-        ))
-        .child(section(t(cx, docker::RESOURCE_USED_BY_TITLE, &[]), used));
+    let details = section(
+        t(cx, common::DETAILS_TITLE, &[]),
+        key_value_list(KeyValueDensity::Default, KeyValueColumns::Auto, found.rows).data_values(),
+    );
+    let used = flush_detail_section(
+        Some("card"),
+        t(cx, docker::RESOURCE_USED_BY_TITLE, &[]),
+        None,
+        used,
+    );
+    let mut sections = column(Space::S5)
+        .pad(Space::S5)
+        .child(two_columns(details, used));
     if let Some(raw) = raw {
-        body = body.child(section(
+        sections = sections.child(section(
             t(cx, common::RAW_LABEL, &[]),
-            inspect_block(&raw, window, cx),
+            div()
+                .h(Width::W80.px())
+                .overflow_hidden()
+                .child(inspect_block(&raw, window, cx)),
         ));
     }
+    let body = column(Space::S0).child(header).child(sections);
     let pane = div()
         .id("docker-resource-detail-pane")
         .size_full()
-        .child(scroller("docker-resource-pane", body));
+        .child(flush_scroller("docker-resource-pane", body));
     mark("docker-resource-detail", pane)
         .data("kind", selection.kind.key())
         .into_any_element()

@@ -1196,6 +1196,22 @@ impl KeyValueList {
     }
 }
 
+/// How far a data-font value sits below a UI-font key on one baseline, as the web's grid aligns
+/// them; negative where the key is the one that moves. The browser rounds both font metrics.
+fn data_baseline_drop(size: TextSize, window: &mut Window) -> f32 {
+    let ui = window.text_style().font();
+    let mut data = ui.clone();
+    data.family = super::tone::DATA_FONT.into();
+    let text = window.text_system();
+    // Twice the baseline's distance from the middle of its line box.
+    let below_middle = |font: &gpui::Font| {
+        let id = text.resolve_font(font);
+        f32::from(text.ascent(id, size.size())).round()
+            - f32::from(text.descent(id, size.size())).abs().round()
+    };
+    (below_middle(&ui) - below_middle(&data)) / 2.0
+}
+
 /// The widest key as the `Auto` column sizes itself.
 fn widest_key(
     rows: &[(SharedString, KeyValue)],
@@ -1239,6 +1255,11 @@ impl RenderOnce for KeyValueList {
             .width()
             .unwrap_or_else(|| widest_key(&self.rows, size, self.data_keys, window).ceil());
         let (data, data_keys, wrap) = (self.data, self.data_keys, self.wrap);
+        let drop = if !data_keys && data.contains(&true) {
+            data_baseline_drop(size, window)
+        } else {
+            0.0
+        };
         let list = div()
             .flex()
             .flex_col()
@@ -1251,12 +1272,14 @@ impl RenderOnce for KeyValueList {
                     .w(px(key_width))
                     .text_color(colours::FG_MUTED.hsla())
                     .when(data_keys, |el| el.font_family(super::tone::DATA_FONT))
+                    .when(data && drop < 0.0, |el| el.pt(px(-drop)))
                     .child(text(key));
                 let value_cell = div()
                     .min_w_0()
                     .flex_1()
                     .text_color(colours::FG.hsla())
-                    .when(data, |el| el.font_family(super::tone::DATA_FONT));
+                    .when(data, |el| el.font_family(super::tone::DATA_FONT))
+                    .when(data && drop > 0.0, |el| el.pt(px(drop)));
                 let value_cell = match value {
                     KeyValue::Text(value) => value_cell
                         .when(!wrap, |el| el.truncated(Truncate::End))

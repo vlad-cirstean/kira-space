@@ -14,17 +14,17 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
-    div,
+    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::query::matches_query;
 use kira_core::clock::Clock;
 use kira_core::ids::new_op_uuid;
 use kira_core::text::t;
 use kira_core::timer::Debounce;
 use kira_i18n::messages::catalog::{common, shared, studio};
-use kira_query::client::{self, CallError};
+use kira_query::client;
 use kira_studio::api::dynamic::generate;
 use kira_studio::api::grpc::{DescriptorMode, GrpcState, RequestPane, TlsMode};
 use kira_ui::controls::{
@@ -62,13 +62,19 @@ struct SourceKey {
 #[derive(Default)]
 pub(super) struct Schema {
     pub(super) held: Option<Described>,
-    pub(super) loading: bool,
-    error: Option<CallError>,
     key: Option<SourceKey>,
     debounce: Option<Debounce<GrpcView>>,
     /// The fetch under way, cancelled when another replaces it.
     pub(super) op: Option<String>,
-    task: Option<Task<()>>,
+    fetch: AsyncAction,
+}
+
+impl Schema {
+    /// From the source's change until the answer: the wait for it to settle counts.
+    pub(super) fn loading(&self) -> bool {
+        let unanswered = self.held.is_none() && self.fetch.cause().is_none();
+        self.fetch.pending() || (self.key.is_some() && unanswered)
+    }
 }
 
 pub(super) struct SchemaInputs {
@@ -183,10 +189,9 @@ impl GrpcView {
         }
         self.schema.key = key;
         self.schema.held = None;
-        self.schema.error = None;
+        self.schema.fetch.reset();
         self.drop_fetch(cx);
         if self.schema.key.is_some() {
-            self.schema.loading = true;
             self.schema
                 .debounce
                 .get_or_insert_with(|| Debounce::new(SETTLE))
@@ -199,8 +204,7 @@ impl GrpcView {
         if let Some(op) = self.schema.op.take() {
             kira_studio::data::cancel(&op, cx);
         }
-        self.schema.task = None;
-        self.schema.loading = false;
+        self.schema.fetch.abort();
     }
 
     fn fetch_schema(&mut self, reload: bool, cx: &mut Context<Self>) {
@@ -208,7 +212,6 @@ impl GrpcView {
             return;
         };
         self.drop_fetch(cx);
-        self.schema.loading = true;
         let collection_id = self.collection_id(cx);
         let environment_id = self.send_environment(&collection_id, cx);
         let rows = (key.mode == DescriptorMode::Reflection).then(|| {
@@ -236,54 +239,41 @@ impl GrpcView {
             reload,
             op_id,
         };
-        self.schema.task = Some(cx.spawn(async move |this, cx| {
-            let rows = match rows {
-                Some(call) => Some(call.wait().await),
-                None => None,
-            };
-            let Ok(Some(call)) = this.update(cx, |view, cx| {
-                if let Some(rows) = rows {
-                    // Without the variables the call would carry literal placeholders.
+        let work = move |cx: &mut Context<Self>| {
+            cx.spawn(async move |this, cx| {
+                let answer = async {
                     let rows = match rows {
-                        Ok(rows) => rows,
-                        Err(error) => {
-                            view.schema.loading = false;
-                            view.schema.op = None;
-                            view.schema.error = Some(error);
-                            cx.notify();
-                            return None;
-                        }
+                        // Without the variables the call would carry literal placeholders.
+                        Some(call) => Some(call.wait().await?),
+                        None => None,
                     };
-                    let mut scope = VarScope::default();
-                    scope.set(&rows);
-                    let now = Clock::now(cx).as_second();
-                    let mut dynamic = |name: &str| generate(name, now);
-                    args.target = fill(&args.target, &scope.values, &mut dynamic);
-                    for pair in &mut args.metadata {
-                        pair.name = fill(&pair.name, &scope.values, &mut dynamic);
-                        pair.value = fill(&pair.value, &scope.values, &mut dynamic);
-                    }
+                    let call = cx.update(|cx| {
+                        if let Some(rows) = rows {
+                            let mut scope = VarScope::default();
+                            scope.set(&rows);
+                            let now = Clock::now(cx).as_second();
+                            let mut dynamic = |name: &str| generate(name, now);
+                            args.target = fill(&args.target, &scope.values, &mut dynamic);
+                            for pair in &mut args.metadata {
+                                pair.name = fill(&pair.name, &scope.values, &mut dynamic);
+                                pair.value = fill(&pair.value, &scope.values, &mut dynamic);
+                            }
+                        }
+                        client::call(GRPC_SERVICE_DESCRIBE, (args,), cx)
+                    });
+                    call.wait().await
                 }
-                Some(client::call(GRPC_SERVICE_DESCRIBE, (args,), cx))
-            }) else {
-                return;
-            };
-            let answer = call.wait().await;
-            this.update(cx, |view, cx| {
-                view.schema.loading = false;
-                view.schema.op = None;
-                match answer {
-                    Ok(described) => {
-                        view.schema.held = Some(described);
-                        view.schema.error = None;
-                    }
-                    Err(error) => view.schema.error = Some(error),
-                }
-                cx.notify();
+                .await;
+                this.update(cx, |view, _| view.schema.op = None).ok();
+                answer
             })
-            .ok();
-        }));
-        cx.notify();
+        };
+        self.schema.fetch.run_latest(
+            cx,
+            |view: &mut Self| &mut view.schema.fetch,
+            work,
+            |described, view, _| view.schema.held = Some(described),
+        );
     }
 
     pub(super) fn reload_schema(&mut self, cx: &mut Context<Self>) {
@@ -404,7 +394,7 @@ impl GrpcView {
                 .label(t(cx, common::ACTION_REFRESH_LABEL, &[]))
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
-                .pending(self.schema.loading)
+                .pending(self.schema.loading())
                 .on_press(move |_, cx| {
                     view.update(cx, |view, cx| view.reload_schema(cx)).ok();
                 }),
@@ -561,7 +551,7 @@ impl GrpcView {
             if !services.is_empty() && !query.is_empty() {
                 let empty = empty_state(t(cx, common::STATE_NO_MATCHES_EMPTY, &[])).icon("search");
                 rows.push(mark("grpc-schema-filter-empty", div().child(empty)).into_any_element());
-            } else if !self.schema.loading {
+            } else if !self.schema.loading() {
                 rows.push(
                     empty_state(t(cx, studio::GRPC_SCHEMA_CHOOSE_SOURCE_EMPTY, &[]))
                         .icon("symbol-interface")
@@ -593,7 +583,7 @@ impl GrpcView {
         if self.core.state.descriptor_mode == DescriptorMode::Proto {
             column = column.child(self.import_paths(cx));
         }
-        if let Some(error) = &self.schema.error {
+        if let Some(error) = self.schema.fetch.cause() {
             let reload = pressed(cx.weak_entity(), |view: &mut Self, _, cx| {
                 view.reload_schema(cx);
             });

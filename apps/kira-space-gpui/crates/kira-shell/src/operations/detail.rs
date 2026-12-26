@@ -5,12 +5,14 @@ use gpui::{
     Role, SharedString, Styled as _, Window, div, list, px, relative,
 };
 use kira_core::actions::{Actions, RunAction, RunVerb};
+use kira_core::announce::announce;
 use kira_core::clock::Clock;
 use kira_core::runs::state_label;
 use kira_core::text::t;
 use kira_core::view::hue;
 use kira_i18n::Arg;
 use kira_i18n::format;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::ThumbsOf as _;
 use kira_ui::column;
@@ -20,8 +22,8 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::failure_words;
 use kira_ui::controls::muted;
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
-    action_button, key_value_list, named_colour_chip, tint,
+    ButtonSize, ButtonVariant, CopyButton, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
+    action_button, copy_button, key_value_list, named_colour_chip, tint,
 };
 use kira_ui::controls::{data_of, inked};
 use kira_ui::forms::section_heading;
@@ -87,12 +89,22 @@ fn cell(column: Column) -> gpui::Div {
     }
 }
 
-/// How a copy button reports.
-enum Copied<'a> {
-    /// On the row of this id, which shows the check.
-    OnRow(&'a str),
-    /// Elsewhere, by this announcement.
-    Said(kira_i18n::message::Message),
+/// A copy button that says what it copied. `key` tells apart the buttons of rows.
+fn op_copy(
+    testid: &'static str,
+    key: &str,
+    value: String,
+    label: Message,
+    done: Message,
+    cx: &App,
+) -> CopyButton {
+    copy_button(testid, t(cx, label, &[]), move |_| value.clone())
+        .size(ButtonSize::Inline)
+        .focus_key(format!("{testid}-{key}"))
+        .on_copied(move |_, cx| {
+            let words = t(cx, done, &[]);
+            announce(words, cx);
+        })
 }
 
 impl OpsPanel {
@@ -315,11 +327,12 @@ impl OpsPanel {
             );
         }
         if let Some(command) = record.command.clone().filter(|c| !c.is_empty()) {
-            let button = self.copy_button(
+            let button = op_copy(
                 "op-copy",
-                Copied::OnRow(&id),
+                &id,
                 command,
                 common::COPY_COMMAND_LABEL,
+                workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
                 cx,
             );
             hover = hover.child(revealed(div(), "op-row").child(button));
@@ -354,39 +367,6 @@ impl OpsPanel {
         } else {
             line.into_any_element()
         }
-    }
-
-    /// A copy button that says what it copied.
-    fn copy_button(
-        &self,
-        testid: &'static str,
-        copied: Copied<'_>,
-        value: String,
-        label: kira_i18n::message::Message,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let (row, done) = match copied {
-            Copied::OnRow(id) => (Some(id.to_owned()), None),
-            Copied::Said(done) => (None, Some(done)),
-        };
-        let copied = row.is_some() && self.copied == row;
-        let copy = cx.listener(move |this: &mut Self, (), _, cx| {
-            if let Some(id) = &row {
-                this.copy_command(id.clone(), value.clone(), cx);
-            } else if let Some(done) = done {
-                this.copy(value.clone(), done, cx);
-            }
-        });
-        action_button(testid)
-            .icon(if copied { "check" } else { "copy" })
-            .name(t(cx, label, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Inline)
-            .on_press(move |w, cx| {
-                cx.stop_propagation();
-                copy(&(), w, cx);
-            })
-            .into_any_element()
     }
 
     fn detail(&self, id: &str, cx: &mut Context<Self>) -> AnyElement {
@@ -452,13 +432,15 @@ impl OpsPanel {
             let highlights = language
                 .map(|language| language.highlights(&command, cx))
                 .unwrap_or_default();
-            let copy = self.copy_button(
+            let copy = op_copy(
                 "op-detail-copy-command",
-                Copied::Said(workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE),
+                id,
                 command.clone(),
                 common::COPY_COMMAND_LABEL,
+                workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE,
                 cx,
-            );
+            )
+            .into_any_element();
             let code = op_log_code_block("op-detail-command", command).highlights(highlights);
             body = body.child(
                 column(Space::S1)
@@ -467,13 +449,15 @@ impl OpsPanel {
             );
         }
         if let Some(error) = record.error.clone().filter(|e| !e.is_empty()) {
-            let copy = self.copy_button(
+            let copy = op_copy(
                 "op-detail-copy-error",
-                Copied::Said(workbench::OP_LOG_COPIED_ERROR_ANNOUNCE),
+                id,
                 error.clone(),
                 workbench::OP_LOG_COPY_ERROR_LABEL,
+                workbench::OP_LOG_COPIED_ERROR_ANNOUNCE,
                 cx,
-            );
+            )
+            .into_any_element();
             let code = op_log_code_block("op-detail-error", error).error(true);
             body = body.child(
                 column(Space::S1)

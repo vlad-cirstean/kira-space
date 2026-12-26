@@ -2,9 +2,9 @@
 //! The CLIs own their credentials.
 
 use gpui::{
-    AnyElement, ClipboardItem, Context, IntoElement, ParentElement as _, Render, Styled as _,
-    Window, div,
+    AnyElement, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
 };
+use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_i18n::message::Message;
@@ -15,7 +15,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, action_button, alert,
-    badge, detail_section, error_alert,
+    badge, copy_button, detail_section, error_alert,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::row;
@@ -108,22 +108,17 @@ impl CliToolsPane {
             let label =
                 step_label(&step.purpose).map_or_else(|| step.purpose.clone(), |m| t(cx, m, &[]));
             let command = step.command.clone();
+            let copied = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+            let id = format!("cli-tool-copy-{provider}-{}", step.purpose);
+            let copy = copy_button(id, t(cx, common::COPY_COMMAND_LABEL, &[]), move |_| {
+                command.clone()
+            })
+            .on_copied(move |_, cx| announce(copied.clone(), cx));
             steps = steps.child(
                 column(Space::S0).child(hint(label)).child(
                     row(Space::S2)
                         .child(data_text(step.command.clone()).flex_1().min_w_0())
-                        .child(
-                            action_button(format!("cli-tool-copy-{provider}-{}", step.purpose))
-                                .label(t(cx, common::COPY_COMMAND_LABEL, &[]))
-                                .icon("copy")
-                                .variant(ButtonVariant::Ghost)
-                                .size(ButtonSize::KiraIcon)
-                                .on_press(move |_, cx| {
-                                    cx.write_to_clipboard(ClipboardItem::new_string(
-                                        command.clone(),
-                                    ));
-                                }),
-                        ),
+                        .child(copy),
                 ),
             );
         }

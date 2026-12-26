@@ -55,10 +55,7 @@ use kira_ui::overlay::DialogSize;
 use kira_ui::panel::{SettingsEntry, settings_frame};
 use kira_ui::style::KiraStyle as _;
 use kira_wire::agentsvc::Info;
-use kira_wire::bridge::{
-    AGENT_SERVICE_INFO, LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs, SETTINGS_SERVICE_SET,
-    SettingsSetArgs,
-};
+use kira_wire::bridge::{AGENT_SERVICE_INFO, LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs};
 use kira_wire::channels::MENU_OPEN_SETTINGS;
 use kira_wire::model::Settings;
 use kira_wire::{Method, NoArgs};
@@ -363,11 +360,7 @@ impl SettingsView {
                         prompts.await?;
                     }
                     if let Some(patch) = patch {
-                        let call = cx.update(|cx| {
-                            client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx)
-                        });
-                        let settings = call.wait().await?;
-                        cx.update(|cx| SettingsStore::apply(settings, cx));
+                        cx.update(|cx| SettingsStore::send(patch, cx)).await?;
                     }
                     Ok(())
                 });
@@ -400,7 +393,8 @@ impl SettingsView {
                     .filter(|(pane, _)| pane.section == self.section)
                     .filter_map(|(_, view)| view.clone()),
             )
-            .thumbs_of(&self.scroll);
+            .thumbs_of(&self.scroll)
+            .gutter();
         let content = mark("settings-pane-scroll", content).scroll(&self.scroll);
         // The prompts pane scrolls its two columns itself.
         let content = match &self.prompts {

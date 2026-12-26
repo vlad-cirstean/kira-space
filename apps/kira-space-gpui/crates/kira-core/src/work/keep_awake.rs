@@ -9,7 +9,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::channels::KEEP_AWAKE_CHANGED;
 
-use crate::log;
+use crate::behaviour::answer::listed;
 
 #[derive(Default)]
 pub struct KeepAwake {
@@ -37,16 +37,11 @@ impl KeepAwake {
     pub fn set_manual(&self, enabled: bool, cx: &mut Context<Self>) {
         let args = (KeepAwakeSetManualArgs { enabled },);
         let call = client::call(KEEP_AWAKE_SERVICE_SET_MANUAL, args, cx);
-        cx.spawn(async move |this, cx| match call.await {
-            Ok(status) => {
-                this.update(cx, |this, cx| {
-                    if let Some(held) = &this.status {
-                        held.set(status, cx);
-                    }
-                })
-                .ok();
+        let (scope, failed) = ("keep awake", "cannot set keep awake");
+        listed(call.wait(), cx, scope, failed, |this, status, cx| {
+            if let Some(held) = &this.status {
+                held.set(status, cx);
             }
-            Err(error) => log::warn("keep awake", "cannot set keep awake", Some(&error)),
         })
         .detach();
     }

@@ -16,12 +16,20 @@ use crate::scale::{
     BODY_LINE, ELBOW_H, ELBOW_LINE, ELBOW_OUT, HAIRLINE, HATCH_GAP, HATCH_LINE, Height, Radius,
     Space, TITLEBAR_INSET_LEFT,
 };
-use crate::style::KiraStyle as _;
+use crate::style::{Density, KiraStyle as _};
 use crate::tokens::{Colour, colours};
 
 /// A row of centred children.
 pub fn row(gap: Space) -> Div {
     h_flex().gap_by(gap)
+}
+
+/// A two-line row of a list in a dialog, the web's `double` row: at least one row high.
+pub fn dialog_row(gap: Space, density: Density) -> Div {
+    row(gap)
+        .min_h(density.row_height())
+        .pad_y(Space::S2)
+        .pr(Space::S3.px())
 }
 
 /// A column.

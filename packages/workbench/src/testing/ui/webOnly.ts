@@ -150,9 +150,6 @@ export async function windowEvent(page: UiPage, type: string): Promise<void> {
   }, type);
 }
 
-export const selectedText = (page: UiPage): Promise<string> =>
-  webPage(page).evaluate(() => String(window.getSelection() ?? ''));
-
 export const tagName = (locator: UiLocator): Promise<string> =>
   webLocator(locator).evaluate((el) => el.tagName);
 

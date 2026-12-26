@@ -742,6 +742,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A settings write outside the store skips its queue and can overtake a patch.
+    id: 'gpui-settings-write',
+    rs: {
+      body: /\bSETTINGS_SERVICE_SET\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/settings\.rs$/,
+    },
+    lib: { rs: /\bSettingsStore::(?:send|patch)\(/ },
+  },
+  {
     id: 'gpui-row-menu',
     rs: {
       body: /"f10"|on_mouse_down\(\s*(?:\w+::)*MouseButton::Right\b/,

@@ -334,6 +334,7 @@ pub struct Table {
     columns: Vec<TableColumn>,
     rows: Vec<TableRow>,
     dividers: bool,
+    end_edge: bool,
     fill: bool,
     headless: bool,
     density: Density,
@@ -352,6 +353,7 @@ pub fn table(
         columns: columns.into_iter().collect(),
         rows: Vec::new(),
         dividers: false,
+        end_edge: false,
         fill: false,
         headless: false,
         density: Density::Comfortable,
@@ -373,6 +375,14 @@ impl Table {
     #[must_use]
     pub fn dividers(mut self) -> Self {
         self.dividers = true;
+        self
+    }
+
+    /// [`Self::dividers`] with a line right of the last cell too.
+    #[must_use]
+    pub fn end_edge(mut self) -> Self {
+        self.dividers = true;
+        self.end_edge = true;
         self
     }
 
@@ -957,6 +967,7 @@ impl RenderOnce for Table {
         let mut slots = slots(&self.columns, widths, self.dividers);
         for slot in &mut slots {
             slot.compact = compact;
+            slot.divider |= self.end_edge;
         }
         let testid = self.testid;
         let density = self.density;

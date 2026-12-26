@@ -2,8 +2,8 @@
 //! Each write sends the whole list or map.
 
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, Role, SharedString, Styled as _, Subscription, Window, div,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    Role, SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
@@ -11,7 +11,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::DialogHost;
 use kira_i18n::message::Message;
-use kira_i18n::messages::catalog::{common, studio, workbench};
+use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::{Key, Prefix};
@@ -21,10 +21,11 @@ use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ErrorAlert, InlineKind,
-    action_button, alert, badge, card, detail_section, error_alert, field_help, hint, inline_state,
-    muted_label,
+    action_button, alert, badge, card, copy_button, detail_section, error_alert, field_help, hint,
+    inline_state, muted_label,
 };
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field, form_switch, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -218,19 +219,11 @@ impl ExecPane {
                 };
                 let purpose = purpose.map_or_else(|| step.purpose.clone(), |m| t(cx, m, &[]));
                 let command = step.command.clone();
-                let copied = t(cx, workbench::OP_LOG_COPIED_COMMAND_ANNOUNCE, &[]);
-                let copy = action_button(format!(
-                    "settings-exec-tool-copy-{}-{}",
-                    tool.binary, step.purpose
-                ))
-                .icon("copy")
-                .name(t(cx, common::COPY_COMMAND_LABEL, &[]))
-                .variant(ButtonVariant::Ghost)
-                .size(ButtonSize::IconSm)
-                .on_press(move |_, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(command.clone()));
-                    announce(copied.clone(), cx);
-                });
+                let copied = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+                let id = format!("settings-exec-tool-copy-{}-{}", tool.binary, step.purpose);
+                let label = t(cx, common::COPY_COMMAND_LABEL, &[]);
+                let copy = copy_button(id, label, move |_| command.clone())
+                    .on_copied(move |_, cx| announce(copied.clone(), cx));
                 let line = kira_ui::row(Space::S1)
                     .child(data_text(step.command.clone()).flex_1().min_w_0())
                     .child(copy);
@@ -391,35 +384,29 @@ impl ExecPane {
                 values.join(", ")
             }
         };
-        let words = kira_ui::row(Space::S2)
-            .flex_wrap()
+        let words = kira_ui::row(Space::S3)
             .child(
                 badge(format!("settings-exec-rule-action-{index}"))
                     .variant(variant)
                     .label(t(cx, action_label(&rule.action.0), &[])),
             )
-            .child(text(rule.targets.join(", ")))
+            .child(data_text(rule.targets.join(", ")).min_w_0())
             .child(
                 muted(listed(
                     &rule.verbs,
                     studio::SETTINGS_EXEC_RULE_ANY_VERB_LABEL,
                 ))
-                .min_w_0(),
+                .flex_none(),
             )
             .child(
                 muted(listed(
                     &rule.effects,
                     studio::SETTINGS_EXEC_RULE_ANY_EFFECT_LABEL,
                 ))
-                .min_w_0(),
+                .flex_none(),
             );
         let button = |testid: &'static str, icon: &'static str, label: Message| {
-            let label = t(cx, label, &[]);
-            action_button(testid)
-                .icon(icon)
-                .name(label)
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::IconSm)
+            tool_button(testid, icon, t(cx, label, &[]))
         };
         let pane = cx.weak_entity();
         let held = tool.clone();
@@ -454,7 +441,7 @@ impl ExecPane {
         });
         mark(
             format!("settings-exec-rule-{}", tool.binary),
-            row(words, div().child(edit).child(remove)),
+            row(words, kira_ui::row(Space::S1).child(edit).child(remove), cx),
         )
         .into_any_element()
     }
