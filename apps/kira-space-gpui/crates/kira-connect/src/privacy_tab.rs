@@ -1,5 +1,6 @@
 //! The Privacy tab: the file's masking rules and what they change for the agent.
 
+use kira_core::view::choice::view_checkbox;
 use kira_ui::Fit;
 use kira_ui::IconSize;
 use kira_ui::Side;
@@ -39,7 +40,7 @@ use kira_ui::controls::{
     AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, badge,
     detail_section, disclosure, empty_state, error_alert,
 };
-use kira_ui::forms::{form_checkbox, form_input};
+use kira_ui::forms::form_input;
 use kira_ui::icon;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_wire::Json;
@@ -544,34 +545,31 @@ impl FileDialog {
             .gap_y(Space::S2.px())
             .text_scale(TextSize::Sm);
         if let Some(label) = keep_label(kind) {
-            let this = cx.entity().downgrade();
             options = options.child(
-                form_checkbox("mask-rule-keep-hint", t(cx, label, &[]))
-                    .field_label()
-                    .checked(keep_hint)
-                    .disabled(disabled)
-                    .on_change(move |on, _, cx| {
-                        this.update(cx, |this, cx| this.set_option(index, "keep_hint", on, cx))
-                            .ok();
-                    }),
+                view_checkbox(
+                    "mask-rule-keep-hint",
+                    t(cx, label, &[]),
+                    keep_hint,
+                    cx,
+                    move |this: &mut Self, on, _, cx| this.set_option(index, "keep_hint", on, cx),
+                )
+                .field_label()
+                .disabled(disabled),
             );
         }
         let number = kind == MaskKind::Number;
-        let this = cx.entity().downgrade();
         let (input, output) = example(kind, keep_hint, correlate, cx);
         options = options
             .child(
-                form_checkbox(
+                view_checkbox(
                     "mask-rule-correlate",
                     t(cx, studio::PROJECT_CONNECTION_DIALOG_PRIVACY_TAG_LABEL, &[]),
+                    !number && correlate,
+                    cx,
+                    move |this: &mut Self, on, _, cx| this.set_option(index, "correlate", on, cx),
                 )
                 .field_label()
-                .checked(!number && correlate)
-                .disabled(number || disabled)
-                .on_change(move |on, _, cx| {
-                    this.update(cx, |this, cx| this.set_option(index, "correlate", on, cx))
-                        .ok();
-                }),
+                .disabled(number || disabled),
             )
             .child(
                 div()
