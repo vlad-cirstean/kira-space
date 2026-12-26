@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, Bounds, Context, IntoElement, ParentElement as _, Pixels, Render, SharedString,
-    Styled as _, TextRun, Window, canvas, div, point, px,
+    Styled as _, TextRun, Window, canvas, div, point, prelude::FluentBuilder as _, px,
 };
 use kira_core::approvals::Tone;
 use kira_core::text::t;
@@ -126,10 +126,10 @@ fn row(
         .w(px(scale::EXEC_ICON))
         .tall(Height::ControlSm)
         .children(glyph);
-    kira_ui::row(Space::S2)
+    kira_ui::row(Space::S3)
         .items_start()
         .child(caption)
-        .child(glyph)
+        .child(glyph.mr(Space::S3.px()))
         .child(grow().child(cell))
 }
 
@@ -295,7 +295,9 @@ impl ExecCard {
             return None;
         }
         let words = action.map(words_of).unwrap_or_default();
-        let mut line = kira_ui::data_line(Space::S4)
+        let subjects_follow = first.is_some();
+        let mut line = kira_ui::data_line(Space::S5)
+            .items_start()
             .flex_wrap()
             .gap_y(Space::S1.px());
         if let Some(action) = action {
@@ -308,7 +310,9 @@ impl ExecCard {
                 .size(scale::EXEC_ICON)
                 .ink(tone_colour(tone).hsla());
             let said = medium_of(text(words.join(" ")));
-            let said = kira_ui::row(Space::S2)
+            // The web aligns baselines, and a subject's is its icon's foot: the action sits lower.
+            let said = kira_ui::row(Space::S5)
+                .when(subjects_follow, |said| said.pt(Space::S1.px()))
                 .child(picture)
                 .child(mark("exec-action-words", said).font_data());
             line = line.child(
@@ -336,7 +340,7 @@ impl ExecCard {
         let caption = div().flex_none().w(px(self.caption_w));
         let line = div()
             .flex()
-            .gap_by(Space::S2)
+            .gap_by(Space::S3)
             .child(caption)
             .child(grow().child(cell));
         Some(line.into_any_element())

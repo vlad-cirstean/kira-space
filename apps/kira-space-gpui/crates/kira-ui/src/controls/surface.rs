@@ -1120,6 +1120,7 @@ pub struct KeyValueList {
     data: Vec<bool>,
     data_keys: bool,
     wrap: bool,
+    row_marks: Vec<SharedString>,
 }
 
 enum KeyValue {
@@ -1143,6 +1144,7 @@ pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
         rows,
         data_keys: false,
         wrap: false,
+        row_marks: Vec::new(),
     }
 }
 
@@ -1153,6 +1155,13 @@ impl KeyValueList {
         self.rows
             .push((key.into(), KeyValue::Element(value.into_any_element())));
         self.data.push(false);
+        self
+    }
+
+    /// Marks each row by its own name, in row order, instead of the shared one.
+    #[must_use]
+    pub fn row_marks<M: Into<SharedString>>(mut self, marks: impl IntoIterator<Item = M>) -> Self {
+        self.row_marks = marks.into_iter().map(Into::into).collect();
         self
     }
 
@@ -1243,10 +1252,14 @@ impl RenderOnce for KeyValueList {
             KeyValueDensity::Compact => (lengths::S_1, TextSize::Sm),
             KeyValueDensity::Approval => (lengths::S_3, TextSize::Md),
         };
+        // Approval keys are a step smaller than their values, as `KeyValueRow`'s.
+        let approval = self.density == KeyValueDensity::Approval;
+        let key_size = if approval { TextSize::Sm } else { size };
         let key_width = self
             .columns
             .width()
-            .unwrap_or_else(|| widest_key(&self.rows, size, self.data_keys, window).ceil());
+            .unwrap_or_else(|| widest_key(&self.rows, key_size, self.data_keys, window).ceil());
+        let mut marks = self.row_marks.into_iter();
         let (data, data_keys, wrap) = (self.data, self.data_keys, self.wrap);
         let drop = if !data_keys && data.contains(&true) {
             data_baseline_drop(size, window)
@@ -1258,13 +1271,14 @@ impl RenderOnce for KeyValueList {
             .flex_col()
             .gap(px(gap))
             .text_scale(size)
-            .line_height(gpui::relative(1.5))
+            .when(!approval, |el| el.line_height(gpui::relative(1.5)))
             .children(self.rows.into_iter().zip(data).map(|((key, value), data)| {
                 let key_cell = div()
                     .flex_none()
                     .w(px(key_width))
                     .text_color(colours::FG_MUTED.hsla())
                     .when(data_keys, |el| el.font_family(super::tone::DATA_FONT))
+                    .when(approval, |el| el.text_scale(key_size))
                     .when(data && drop < 0.0, |el| el.pt(px(-drop)))
                     .child(text(key));
                 let value_cell = div()
@@ -1280,7 +1294,7 @@ impl RenderOnce for KeyValueList {
                     KeyValue::Element(value) => value_cell.child(value),
                 };
                 mark(
-                    "key-value-row",
+                    marks.next().unwrap_or_else(|| "key-value-row".into()),
                     div()
                         .flex()
                         .items_baseline()

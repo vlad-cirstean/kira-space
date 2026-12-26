@@ -51,7 +51,7 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - Staged edits, truncated result, explain plan, Mongo and Redis consoles, non-hash Redis keys, SQS, document
      editor, file and diff editor.
    - Git search, worktree, force push and rebase dialogs, S3 upload.
-   - ADE workflows, approvals, review commits tab, board narrow, session header, launch dialog.
+   - ADE workflows, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
 9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
    `specs/look/compare.ts` still fails with 11461 unaccepted differences over 138 states. The GPUI run of

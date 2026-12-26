@@ -124,7 +124,7 @@ impl Render for ChildDetails {
             )
             .data("code-repo-id", r.id.clone())
         }));
-        kira_ui::column(Space::S0)
+        kira_ui::column(Space::S3)
             .children(workflow)
             .child(detail_row(
                 t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
@@ -163,6 +163,7 @@ impl ApprovalKind for TaskCreate {
                 Flavour::Note,
                 Fit::Content,
             )
+            .flush()
         });
         body.update(cx, |body, cx| {
             body.set_text(kira_markdown::hard_breaks(brief), window, cx);

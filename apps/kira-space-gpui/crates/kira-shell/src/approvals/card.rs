@@ -24,6 +24,7 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
     Badge, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, TINT, action_button, badge, tint,
 };
+use kira_ui::controls::{inked, sized_of};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, selectable, text};
 use kira_ui::overlay::tooltip::tooltip;
@@ -208,6 +209,7 @@ impl Approvals {
                 .label(t(cx, common::DETAILS_TITLE, &[]))
                 .variant(ButtonVariant::LinkMeta)
                 .size(ButtonSize::Inline)
+                .icon_size(f32::from(IconSize::Xs.px()))
                 .on_press(move |_, cx| {
                     let id = id.clone();
                     me.update(cx, |this, cx| {
@@ -309,11 +311,13 @@ impl Approvals {
                 ..Verdict::default()
             });
         let hue = verdict.hue.and_then(hue_colour);
-        let mut row = row(Space::S2)
+        let mut row = row(Space::S4)
             .flex_wrap()
+            .gap_y(Space::S2.px())
             .child({
                 let id: SharedString = "approval-operation".into();
                 let mut shown = toned(id.clone(), verdict.icon, verdict.label, verdict.tone)
+                    .icon_size(IconSize::Md)
                     .medium()
                     .attr("hue", verdict.hue.unwrap_or_default());
                 if verdict.lock {
@@ -328,6 +332,7 @@ impl Approvals {
             .children(verdict.facts.into_iter().map(|fact| {
                 let testid = fact.testid.unwrap_or_else(|| "approval-fact".into());
                 let shown = toned(testid.clone(), fact.icon, fact.text, fact.tone)
+                    .icon_size(IconSize::Sm)
                     .attr("tone", fact.tone.name());
                 let caution = (fact.tone == Tone::Caution).then_some(colours::STATUS_ORANGE);
                 pill(testid, shown, caution, fact.tooltip)
@@ -341,7 +346,7 @@ impl Approvals {
             };
             row = row.child(spacer()).child(mark(
                 "approval-countdown",
-                kira_ui::controls::toned(kira_ui::controls::Tone::Muted, words).flex_none(),
+                sized_of(TextSize::Sm, inked(colours::FG_SUBTLE, words)).flex_none(),
             ));
         }
         mark("approval-line", row).into_any_element()
