@@ -251,13 +251,12 @@ pub(crate) fn render(
         );
     }
     let query = if row.matched { query } else { "" };
-    // The name keeps its width: what follows it gives way first.
+    // Shrinks with the detail after it, as the web's: a name the row cuts ends in an ellipsis.
     el = el.child(
         mark(
             "tree-label",
             div()
-                .flex_none()
-                .max_w_full()
+                .min_w_0()
                 .truncate()
                 .child(matched_text(&name, query).mark_highlights("text-mark")),
         )
