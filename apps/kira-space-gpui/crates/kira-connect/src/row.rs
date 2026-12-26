@@ -14,7 +14,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::{Tone, status_dot};
-use kira_ui::controls::{error_chip, row_error};
+use kira_ui::controls::{clipped_tip, error_chip, muted_sm_of, row_error};
 use kira_ui::icon::{engine_icon, icon};
 use kira_ui::list::drop_line;
 use kira_ui::mark::mark;
@@ -252,13 +252,13 @@ pub(crate) fn render(
     }
     let query = if row.matched { query } else { "" };
     // Shrinks with the detail after it, as the web's: a name the row cuts ends in an ellipsis.
+    let drawn = matched_text(&name, query).mark_highlights("text-mark");
     el = el.child(
         mark(
             "tree-label",
             div()
                 .min_w_0()
-                .truncate()
-                .child(matched_text(&name, query).mark_highlights("text-mark")),
+                .child(clipped_tip(format!("{}-name", row.key), name.clone()).drawn(drawn)),
         )
         .data("slot", "highlighted-text"),
     );
@@ -285,7 +285,8 @@ pub(crate) fn render(
             row_error(format!("{}-error", row.key), message.to_owned()),
         ));
     } else if let Some(detail) = &row.detail {
-        el = el.child(meta(detail).ml_auto().min_w_0().truncate());
+        let whole = clipped_tip(format!("{}-detail", row.key), detail.clone());
+        el = el.child(muted_sm_of(whole).ml_auto().min_w_0());
     }
     // The pinned copy of a row has no focus of its own: the row itself holds it.
     let pinned = focus.is_none();
