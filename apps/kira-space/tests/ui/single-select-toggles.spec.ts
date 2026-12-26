@@ -7,13 +7,7 @@ import { expect, part, settle, test, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
-import {
-  openPortGraph,
-  PICKER_RESULTS,
-  rootRow,
-  SHA_A,
-  singleRowChunks,
-} from './support/gitUiPortFixtures';
+import { openWorktreeAddGraph } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
@@ -88,21 +82,7 @@ test('RunFolderTab: Kira folder is on, picking a fixed folder sends dir once, a 
 test('WorktreeDialog: the start-from mode stays selected and drives the preflight', async ({
   relaunch,
 }) => {
-  const page = await openPortGraph(relaunch, {
-    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
-    results: {
-      ...PICKER_RESULTS,
-      'preflight.worktreeAdd': {
-        path: '/tmp/port-repo-worktree',
-        mode: 'detach',
-        branch: undefined,
-        blockers: [],
-        notes: [],
-        verdict: 'clean',
-        routes: [],
-      },
-    },
-  });
+  const page = await openWorktreeAddGraph(relaunch);
   await page.locator(`${part('grid-row')}[data-row="0"] [data-testid="message-subject"]`).click({
     button: 'right',
   });

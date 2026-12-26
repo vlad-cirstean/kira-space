@@ -187,9 +187,16 @@ impl RenderOnce for PickerPopover {
             })
             .framed()
             .px(Space::S4.px())
-            .gap(Space::S3.px())
             .border_color(colours::BORDER.hsla())
             .bg(colours::BG_INPUT.hsla())
+            .when(self.spread, |el| el.w_full());
+        // One row from the start: a stretched trigger keeps its words at the left, as the web's.
+        let face = div()
+            .flex()
+            .items_center()
+            .w_full()
+            .min_w_0()
+            .gap(Space::S3.px())
             .children(self.icon.map(|name| icon(name).size(13.0)))
             .child(
                 div()
@@ -197,20 +204,18 @@ impl RenderOnce for PickerPopover {
                     .text_scale(TextSize::Md)
                     .child(text(self.label)),
             )
-            .when(self.spread, |el| el.w_full());
-        if let Some(detail) = self.detail {
-            trigger = trigger.child(
+            .children(self.detail.map(|detail| {
                 div()
                     .text_scale(TextSize::Sm)
                     .text_color(colours::FG_MUTED.hsla())
-                    .child(text(detail)),
+                    .child(text(detail))
+            }))
+            .child(
+                div()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(icon("chevron-down").size(12.0)),
             );
-        }
-        trigger = trigger.child(
-            div()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(icon("chevron-down").size(12.0)),
-        );
+        trigger = trigger.child(face);
         let content = SharedString::from(format!("{}-content", self.testid));
         let popover = Popover::new(SharedString::from(format!("{}-popover", self.testid)))
             .anchor(if self.align_end {

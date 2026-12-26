@@ -44,14 +44,17 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
      index. `kira-git/tests/painted_row.rs` covers a click across a publish.
    - `ui-leftovers` "notes toolbar toggles expose aria-pressed": GPUI notes have no toolbar by owner decision.
 8. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
-   - Settings File types error state; paste credentials and DataGrip dialogs.
-   - Truncated result, Mongo and Redis consoles, list, set, sorted set and stream Redis keys, SQS, file and diff
-     editor.
-   - Git search, create worktree and rebase dialogs.
-   - ADE workflows, review commits tab, board narrow, session header, launch dialog.
+   - Truncated result, Mongo and Redis consoles, set Redis key (list, sorted set and stream are pictured), file and
+     diff editor.
+   - Git search and rebase dialogs.
+   - ADE approvals, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
+   - DataGrip import report (only the preview is pictured).
    - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
-     buttons show their Mod+Enter keys. The 11 new states add unaccepted differences to item 9.
+     buttons show their Mod+Enter keys. The new states add unaccepted differences to item 9.
+   - Seen by picture, not fixed: in the create worktree state the web shows the commit detail loading beside the
+     dialog, GPUI leaves it empty (selection logic, not look); ADE workflow rows are 2 px lower; key/value rows are
+     12 px narrower than the web's.
 9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
    `specs/look/compare.ts` still fails with 10594 unaccepted differences over 157 states. Causes, and what needs a
    spec-locked change: `look-compare-triage.md`. CI runs only its `--self-check`.

@@ -8,7 +8,12 @@ import { expect, studioTest as test, webEval } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectFirst } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
-import { readOnlySqsSnapshots, SQS_QUEUE_PATH, SQS_REDRIVE_LIMIT } from './support/sqsFixture';
+import {
+  openQueue,
+  readOnlySqsSnapshots,
+  SQS_QUEUE_PATH,
+  SQS_REDRIVE_LIMIT,
+} from './support/sqsFixture';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
@@ -73,13 +78,6 @@ const POLL = sqsPorts.find((p) => p.op === DATA_OP.read) as PortSnapshot;
 const INVALIDATE = invalidateSnapshot(SQS_ID, SQS_QUEUE_PATH);
 const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>) =>
   mutateSnapshot(SQS_ID, SQS_QUEUE_PATH, ops, reply);
-
-async function openQueue(page: import('@workbench/testing/ui/driver/api').UiPage) {
-  await connectFirst(page);
-  await expandRow(page, '');
-  await (await findRow(page, SQS_QUEUE_PATH)).dblclick();
-  return page.locator(`[data-testid="stream-view"][data-path="${SQS_QUEUE_PATH}"]`);
-}
 
 test('opening the tab never polls; only Poll reads', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({

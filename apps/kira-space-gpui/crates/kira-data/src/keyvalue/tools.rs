@@ -12,11 +12,12 @@ use kira_studio::Connections;
 use kira_studio::page::{RedisType, Strategy};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, badge};
-use kira_ui::controls::{hint, tool_button};
+use kira_ui::controls::{data_text, muted_of, sized_of, tool_button};
 use kira_ui::mark;
+
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::TextSize;
 use kira_ui::{Separator, separator};
 
 use super::KeyValuePane;
@@ -198,7 +199,9 @@ impl KeyValuePane {
             .as_ref()
             .is_some_and(|p| p.position.strategy == Strategy::Offset);
         let status = self.status_line(cx);
-        let status = mark("keyvalue-status", hint(status).font_data());
+        let status = data_text(status);
+        let status = muted_of(sized_of(TextSize::Sm, status));
+        let status = mark("keyvalue-status", status);
         let mut bar = toolbar();
         if paged {
             bar = bar.child(
@@ -241,7 +244,7 @@ impl KeyValuePane {
         for write in self.writes(cx) {
             bar = bar.child(write);
         }
-        bar = bar.child(separator(Separator::Gap)).child(search);
+        bar = bar.child(search);
         mark("keyvalue-toolbar", bar).into_any_element()
     }
 }

@@ -3,7 +3,7 @@
 
 use kira_ui::Space;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{data_text, hint as hint_line, muted, muted_label, muted_sm};
+use kira_ui::controls::{data_text, hint as hint_line, muted, muted_label, muted_of, muted_sm};
 use kira_ui::scale::PASTE_BOX_H;
 use std::rc::Rc;
 use std::time::Duration;
@@ -186,7 +186,7 @@ impl PastePanel {
             this.show_password = !this.show_password;
             cx.notify();
         });
-        tool_button(
+        let eye = tool_button(
             "paste-credentials-toggle-password",
             if self.show_password {
                 "eye-closed"
@@ -204,7 +204,8 @@ impl PastePanel {
             ),
         )
         .variant(ButtonVariant::Ghost)
-        .on_press(move |window, cx| toggle(&(), window, cx))
+        .on_press(move |window, cx| toggle(&(), window, cx));
+        muted_of(eye)
     }
 
     fn input_box(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -367,7 +368,7 @@ impl Render for PastePanel {
                     .items_center()
                     .justify_between()
                     .child(muted_label(heading))
-                    .child(eye),
+                    .child(muted_of(eye)),
             )
             .child(self.input_box(cx));
         let no_rows = self.rows().is_empty();
