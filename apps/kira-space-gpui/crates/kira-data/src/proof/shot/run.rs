@@ -68,7 +68,12 @@ pub(in super::super) struct Source {
     pub layout: Entity<LayoutStore>,
 }
 
+/// Draws a picture's SVG into its PNG.
+type Encode = fn(&str, (f32, f32), f32) -> anyhow::Result<Vec<u8>>;
+
 pub(in super::super) struct ShotRun {
+    /// [`encode::png`]; a test sets one that fails.
+    encode: Encode,
     /// `None` until the backend answers; a failed answer means one image.
     pub(super) multi_image: Option<bool>,
     pub(super) location: Option<ProofShotLocation>,
@@ -88,6 +93,7 @@ struct Job {
     cell: Option<(Selected, SharedString)>,
     /// What the tab on screen has closed.
     docs: Option<DocsOpen>,
+    encode: Encode,
 }
 
 impl ShotRun {
@@ -103,6 +109,7 @@ impl ShotRun {
         })
         .detach();
         let mut this = Self {
+            encode: encode::png,
             multi_image: None,
             location: None,
             running: false,
@@ -216,6 +223,7 @@ impl ShotRun {
             svg: cx.svg_renderer(),
             cell,
             docs,
+            encode: self.encode,
         };
         self.running = true;
         self.hide.cancel();
@@ -437,9 +445,10 @@ async fn shoot(job: &Job, index: usize, cx: &mut AsyncApp) -> Result<Vec<u8>, St
         }
     });
     let (system, svg_renderer, scale) = (job.system.clone(), job.svg.clone(), job.scale);
+    let encode = job.encode;
     cx.background_spawn(async move {
         let svg = frame::draw(&shot, system, svg_renderer);
-        encode::png(&svg, shot.size, scale)
+        encode(&svg, shot.size, scale)
     })
     .await
     // Raw: each run words the failure once.
@@ -586,3 +595,6 @@ async fn save_all(
         say_with(studio::PROOF_SHOT_SAVED_PARTIAL_ERROR, &args, cx)
     }))
 }
+
+#[cfg(test)]
+mod tests;
