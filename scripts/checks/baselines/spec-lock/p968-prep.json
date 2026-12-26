@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "916c969a933ea14434e3bf14f96cb8fc0b405da0",
+      "new": "0179e0b47e993d34bf396cff38853aa3c31e43c9",
+      "reason": "mock method table maps ConnectionsService.DismissMcpNotice, which the hold at upgrade added"
+    }
+  ]
+}
