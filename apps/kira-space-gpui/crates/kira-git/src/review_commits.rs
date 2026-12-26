@@ -23,6 +23,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::overlays;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_core::view::refresh::refresh_button;
 use kira_git_state::commit_detail::Detail;
 use kira_git_state::host::CommitFile;
 use kira_git_state::review::Review;
@@ -399,12 +400,8 @@ impl ReviewView {
                 .pad_x(Space::S2)
                 .child(text(t(cx, git::REVIEW_STALE_STATUS, &[])))
                 .child(
-                    tool_button(
-                        "review-stale-refresh",
-                        "refresh",
-                        t(cx, common::ACTION_REFRESH_LABEL, &[]),
-                    )
-                    .on_press(move |window, cx| refresh(&(), window, cx)),
+                    refresh_button("review-stale-refresh", cx)
+                        .on_press(move |window, cx| refresh(&(), window, cx)),
                 );
             mark("review-stale-banner", line)
         });
