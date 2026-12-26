@@ -14,8 +14,7 @@ use kira_query::client;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, close_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::surface::Surface as _;
-use kira_ui::row;
+use kira_ui::overlay::surface::floating_card;
 use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -102,9 +101,7 @@ impl ToastHost {
                     .text_scale(TextSize::Sm)
                     .line_height(gpui::relative(scale::BODY_LINE)),
             ));
-        let card = row(Space::S5)
-            .pad(Space::S5)
-            .floating_surface()
+        let card = floating_card()
             .occlude()
             .child(words)
             .child(review)
