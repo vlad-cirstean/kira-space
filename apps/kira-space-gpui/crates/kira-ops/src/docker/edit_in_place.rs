@@ -3,12 +3,13 @@
 use gpui::InteractiveElement as _;
 use gpui::SharedString;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::view::choice::view_checkbox;
 use kira_core::view::overlays::open_menu;
 use kira_ui::Fit;
 use kira_ui::controls::clipped;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{ToggleItem, form_checkbox, single_pick};
+use kira_ui::forms::{ToggleItem, single_pick};
 use kira_ui::layout::{column, row};
 use kira_ui::mark::text;
 use kira_ui::overlay::tooltip::tipped;
@@ -288,22 +289,19 @@ impl EditView {
             .read_only(ctx.disabled || unlimited);
         let mut row = row(Space::S3).child(amount).child(unit);
         if res == Res::MemorySwap {
-            let weak = cx.weak_entity();
-            let check = form_checkbox(
+            let check = view_checkbox(
                 format!("{testid}-unlimited"),
                 t(cx, docker::EDIT_UNLIMITED_LABEL, &[]),
-            )
-            .checked(unlimited)
-            .disabled(ctx.disabled)
-            .on_change(move |on, _, cx| {
-                weak.update(cx, |this, cx| {
+                unlimited,
+                cx,
+                |this: &mut Self, on, _, cx| {
                     this.change_draft(
                         |d| d.in_place.resources.memory_swap = if on { -1 } else { 0 },
                         cx,
                     );
-                })
-                .ok();
-            });
+                },
+            )
+            .disabled(ctx.disabled);
             row = row.child(check);
         }
         row.into_any_element()

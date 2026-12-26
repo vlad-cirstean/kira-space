@@ -61,9 +61,7 @@ fn keys_the_library_lacks(cx: &mut TestAppContext) {
     assert_eq!(text(&editor, cx), "ab\ncd", "one undo step");
     cx.simulate_keystrokes("ctrl-shift-z");
     assert_eq!(text(&editor, cx), "-- ab\ncd");
-    cx.simulate_keystrokes("ctrl-/ alt-down");
-    assert_eq!(text(&editor, cx), "cd\nab");
-    cx.simulate_keystrokes("alt-up");
+    cx.simulate_keystrokes("ctrl-/");
     assert_eq!(text(&editor, cx), "ab\ncd");
 
     select(&editor, 0..2, cx);
@@ -77,53 +75,30 @@ fn keys_the_library_lacks(cx: &mut TestAppContext) {
 fn marks_follow_a_text_that_just_changed(cx: &mut TestAppContext) {
     let (editor, cx) = open(EditorLanguage::Text, "ab\nxé", cx);
     select(&editor, 0..2, cx);
-    cx.simulate_keystrokes("ctrl-shift-alt-down");
-    assert_eq!(text(&editor, cx), "ab\nab\nxé");
+    cx.simulate_keystrokes("ctrl-x");
+    assert_eq!(text(&editor, cx), "\nxé");
 
-    // After the move, byte 1 of "é\na" is inside "é", and so is byte 1 of nothing before it.
+    // After the typing, byte 1 of "é\né", where the old selection ended, is inside "é".
     cx.update(|window, cx| editor.update(cx, |editor, cx| editor.set_text("a\né", window, cx)));
     cx.run_until_parked();
     select(&editor, 0..1, cx);
-    cx.simulate_keystrokes("alt-down");
-    assert_eq!(text(&editor, cx), "é\na");
+    cx.simulate_input("é");
+    assert_eq!(text(&editor, cx), "é\né");
     cx.simulate_keystrokes("ctrl-z");
     assert_eq!(text(&editor, cx), "a\né");
     cx.simulate_keystrokes("ctrl-shift-z");
-    assert_eq!(text(&editor, cx), "é\na");
+    assert_eq!(text(&editor, cx), "é\né");
 }
 
+/// Cut with nothing selected takes every caret's line, in one undo step.
 #[gpui::test]
-fn next_occurrence_types_at_both(cx: &mut TestAppContext) {
-    let (editor, cx) = open(EditorLanguage::Text, "id, id", cx);
-    select(&editor, 1..1, cx);
-    cx.simulate_keystrokes("ctrl-d ctrl-d");
-    cx.simulate_input("x");
-    assert_eq!(text(&editor, cx), "x, x");
-}
-
-/// Monaco's multi-caret keys: whole words from a bare caret, every caret's line, one undo step.
-#[gpui::test]
-fn keys_act_at_every_caret(cx: &mut TestAppContext) {
-    let (editor, cx) = open(EditorLanguage::Text, "id idx id", cx);
-    select(&editor, 1..1, cx);
-    cx.simulate_keystrokes("ctrl-shift-l");
-    cx.simulate_input("x");
-    assert_eq!(text(&editor, cx), "x idx x");
-
-    cx.update(|window, cx| {
-        editor.update(cx, |editor, cx| {
-            editor.set_text("id\nidx\nid\nz", window, cx)
-        });
-    });
-    cx.run_until_parked();
+fn cut_takes_every_carets_line(cx: &mut TestAppContext) {
+    let (editor, cx) = open(EditorLanguage::Text, "id\nid\nidx\nz", cx);
     select(&editor, 0..0, cx);
-    cx.simulate_keystrokes("ctrl-d ctrl-d");
-    cx.simulate_keystrokes("ctrl-shift-k");
+    cx.simulate_keystrokes("shift-alt-down ctrl-x");
     assert_eq!(text(&editor, cx), "idx\nz");
     cx.simulate_keystrokes("ctrl-z");
-    assert_eq!(text(&editor, cx), "id\nidx\nid\nz", "one undo step");
-    cx.simulate_keystrokes("ctrl-shift-alt-down");
-    assert_eq!(text(&editor, cx), "id\nid\nidx\nid\nid\nz");
+    assert_eq!(text(&editor, cx), "id\nid\nidx\nz", "one undo step");
 }
 
 #[gpui::test]

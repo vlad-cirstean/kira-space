@@ -1,7 +1,7 @@
 //! The half of the edit form that needs a new container.
 
+use kira_core::view::choice::view_checkbox;
 use kira_ui::Fit;
-use kira_ui::forms::form_checkbox;
 use kira_ui::layout::column;
 use kira_ui::layout::row;
 use kira_ui::scale::Space;
@@ -359,15 +359,12 @@ impl EditView {
             .placeholder(t(cx, docker::EDIT_MOUNT_TARGET_EXAMPLE, &[]))
             .fit(Fit::Grow);
             let target = self.input(target, window, cx);
-            let weak = cx.weak_entity();
-            let read_only = form_checkbox(
+            let read_only = view_checkbox(
                 suffixed("docker-edit-mount-ro", i),
                 t(cx, docker::EDIT_READ_ONLY_SHORT_EXAMPLE, &[]),
-            )
-            .checked(mount.read_only)
-            .disabled(ctx.disabled)
-            .on_change(move |on, _, cx| {
-                weak.update(cx, |this, cx| {
+                mount.read_only,
+                cx,
+                move |this: &mut Self, on, _, cx| {
                     this.change_draft(
                         |d| {
                             if let Some(mount) = d.recreate.mounts.get_mut(i) {
@@ -376,9 +373,9 @@ impl EditView {
                         },
                         cx,
                     );
-                })
-                .ok();
-            });
+                },
+            )
+            .disabled(ctx.disabled);
             let content = row(Space::S2)
                 .child(kind)
                 .child(source)

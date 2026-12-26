@@ -77,7 +77,9 @@ test('the enforcement lines state who enforces, what a violation does and the li
   await expect(enforce).toContainText('builds every browse statement itself');
   await expect(enforce).toContainText('runs it read-only');
   await expect(enforce).toContainText('is refused with the reason');
-  await expect(enforce).toContainText('Masked columns only take is-empty filters');
+  await expect(enforce).toContainText(
+    'Masked columns only take “is null” and “is not null” filters',
+  );
   await expect(enforce).toContainText('row check, timeout and throttle apply');
   await expect(enforce).toContainText('Masking still matches by column name');
   await expect(enforce).toContainText('engines with no estimate (SQLite) skip the row check');
