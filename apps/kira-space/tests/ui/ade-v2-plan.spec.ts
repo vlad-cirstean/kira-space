@@ -495,7 +495,7 @@ test('the day-off confirm says what moves, offers Cancel and Escape leaves the p
   expect(control.log().filter((e) => e.channel === IPC.adeTaskSetPlan)).toHaveLength(0);
 });
 
-test('the menu key on a day label opens its menu', async ({ relaunch }) => {
+test('the menu key on a day label opens its menu', { tag: '@desktop' }, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await bandOf(page, 0).locator('[data-testid="ade-band-label"]').press('Shift+F10');
   await expect(page.locator('[data-testid="menu-item-ade-day-toggle"]')).toBeVisible();
