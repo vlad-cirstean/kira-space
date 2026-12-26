@@ -4,6 +4,7 @@
 use kira_core::clock::Clock;
 use kira_core::shortcuts::{ShortcutId, hint};
 use kira_i18n::format::count;
+use kira_ui::controls::sized_of;
 use kira_ui::controls::{code_block, data_of, error_alert, subtle};
 use kira_ui::forms::section_heading;
 use kira_ui::row;
@@ -660,11 +661,12 @@ impl Render for FilePane {
             .overflow_y_scroll()
             .pad(Space::S5)
             .items_start()
-            .text_scale(TextSize::Sm)
             .child(left)
             .children(aside)
             .thumbs();
-        form_scope().flex_1().min_h_0().child(mark(prefix, body))
+        // The web pane's words are small; its controls set their own size.
+        let body = sized_of(TextSize::Sm, mark(prefix, body)).size_full();
+        form_scope().flex_1().min_h_0().child(body)
     }
 }
 
