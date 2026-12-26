@@ -5,11 +5,14 @@ use kira_i18n::format::count_float;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_ui::Fit;
+use kira_ui::Space;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ActionButton, ButtonVariant, action_button, hint};
 use kira_ui::forms::{field_error, form_input};
+use kira_ui::overlay::tooltip::tipped;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
+use kira_ui::row;
 use kira_ui::{Separator, Width, separator};
 use kira_ui::{mark, text};
 
@@ -52,10 +55,16 @@ impl StreamView {
         let valid = self.typed_visibility(cx).is_some();
         let hide = text(say(common::ACTION_HIDE_LABEL, cx));
         let field = form_input("stream-poll-visibility", &self.visibility_input).invalid(!valid);
-        let mut items = vec![
-            div().child(hide).into_any_element(),
-            field.fit(Fit::Wide(Width::W18)).into_any_element(),
-        ];
+        let held = row(Space::S3)
+            .child(div().child(hide))
+            .child(field.fit(Fit::Wide(Width::W18)));
+        let mut items = vec![tipped(
+            "stream-poll-visibility-tip",
+            "stream-poll-visibility-tip",
+            say(studio::STREAM_HIDE_DURATION_DESCRIPTION, cx),
+            div(),
+            held,
+        )];
         if !valid {
             let error = field_error("stream-poll-visibility-error", self.visibility_hint(cx));
             items.push(error.into_any_element());
@@ -90,9 +99,14 @@ impl StreamView {
                 studio::STREAM_PRODUCE_LABEL
             };
             let tip = lost.clone().unwrap_or_else(|| say(label, cx));
+            let view = cx.entity();
             let add = tool_button("stream-add-message", "add", tip)
                 .disabled(stale)
-                .on_press(press(cx, Self::toggle_compose));
+                .on_press_at(move |drawn, window, cx| {
+                    view.update(cx, |view, cx| {
+                        view.toggle_compose(drawn.bottom_left(), window, cx);
+                    });
+                });
             items.push(add.into_any_element());
         }
         if self.can("canDelete", cx) {

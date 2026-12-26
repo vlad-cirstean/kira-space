@@ -41,7 +41,12 @@ impl StreamView {
         self.caps[capability] == true && !self.read_only(cx)
     }
 
-    pub(super) fn toggle_compose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn toggle_compose(
+        &mut self,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.compose.take().is_some() {
             cx.notify();
             return;
@@ -59,7 +64,7 @@ impl StreamView {
             body.update(cx, |body, cx| body.focus(window, cx));
         }
         self.compose = Some(Compose {
-            at: window.mouse_position(),
+            at,
             key,
             body,
             headers,
