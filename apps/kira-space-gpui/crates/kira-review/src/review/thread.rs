@@ -123,10 +123,8 @@ impl Thread {
             .map(|requests| cx.observe(&requests, |_, _, cx| cx.notify()));
         let focus = cx.focus_handle();
         let mode = match comment {
-            Some(_) => {
-                window.focus(&focus, cx);
-                Mode::View
-            }
+            // Reading a comment leaves the focus where it was, as on the web.
+            Some(_) => Mode::View,
             None => {
                 window.focus(&input.focus_handle(cx), cx);
                 Mode::Compose
@@ -553,6 +551,7 @@ impl Render for Thread {
             .track_scroll(&self.scroll)
             .max_h((self.cap)())
             .w_full()
+            .font_ui()
             .text_scale(TextSize::Md)
             .bg(colours::BG_ELEVATED.hsla())
             // The content keeps its height, so that the thread scrolls instead of squeezing it.
