@@ -14,8 +14,8 @@ use kira_ui::scale::Space;
 use kira_wire::model::{ApiPatch, ApiSettings};
 
 use super::draft::merged;
-use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
-use super::rows::{NumberField, SwitchRow, edit, headed, range_error, resetter};
+use super::prelude::{SettingsDraft, SettingsStore, default_settings, t};
+use super::rows::{NumberField, Switch, SwitchLook, edit, headed, resetter};
 
 const HTTP_VERSIONS: [&str; 2] = ["1.1", "2"];
 const TIMEOUT_MS: (i64, i64) = (0, 3_600_000);
@@ -30,41 +30,31 @@ fn write(draft: &Entity<SettingsDraft>, cx: &mut App, change: impl FnOnce(&mut A
     edit(draft, cx, |p| change(p.api.get_or_insert_default()));
 }
 
-/// One switch of the pane: its leaf, its words and how it writes.
-struct Switch {
-    testid: &'static str,
-    reset_testid: &'static str,
-    label: Message,
-    description: Option<Message>,
-    read: fn(&ApiSettings) -> bool,
-    write: fn(&mut ApiPatch, bool),
-}
-
-const SSL_VERIFY: Switch = Switch {
+const SSL_VERIFY: Switch<ApiSettings> = Switch {
     testid: "settings-api-sslVerify",
     reset_testid: "settings-reset-api-sslVerify",
     label: studio::HTTP_SETTINGS_VERIFY_SSL_LABEL,
     description: None,
-    read: |s| s.ssl_verify,
-    write: |p, on| p.ssl_verify = Some(on),
+    get: |s| s.ssl_verify,
+    set: |p, on| p.api.get_or_insert_default().ssl_verify = Some(on),
 };
 
-const FOLLOW_REDIRECTS: Switch = Switch {
+const FOLLOW_REDIRECTS: Switch<ApiSettings> = Switch {
     testid: "settings-api-followRedirects",
     reset_testid: "settings-reset-api-followRedirects",
     label: studio::HTTP_SETTINGS_FOLLOW_REDIRECTS_LABEL,
     description: None,
-    read: |s| s.follow_redirects,
-    write: |p, on| p.follow_redirects = Some(on),
+    get: |s| s.follow_redirects,
+    set: |p, on| p.api.get_or_insert_default().follow_redirects = Some(on),
 };
 
-const COOKIE_JAR: Switch = Switch {
+const COOKIE_JAR: Switch<ApiSettings> = Switch {
     testid: "settings-api-disableCookieJar",
     reset_testid: "settings-reset-api-disableCookieJar",
     label: studio::HTTP_SETTINGS_DISABLE_JAR_LABEL,
     description: Some(studio::SETTINGS_API_COOKIE_JAR_DESCRIPTION),
-    read: |s| s.disable_cookie_jar,
-    write: |p, on| p.disable_cookie_jar = Some(on),
+    get: |s| s.disable_cookie_jar,
+    set: |p, on| p.api.get_or_insert_default().disable_cookie_jar = Some(on),
 };
 
 pub(crate) struct ApiPane {
@@ -81,57 +71,28 @@ impl ApiPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let timeout = NumberField::new(
+        let timeout = NumberField::ranged(
             &draft,
             "settings-api-requestTimeoutMs",
-            |value, cx| {
-                let count =
-                    kira_i18n::format::count(&kira_i18n::format::system_locale(), TIMEOUT_MS.1);
-                range_error(
-                    value,
-                    TIMEOUT_MS.0,
-                    TIMEOUT_MS.1,
-                    studio::SETTINGS_RANGE_MS_STATUS,
-                    [("min", TIMEOUT_MS.0.into()), ("max", count.into())],
-                    cx,
-                )
-            },
+            (TIMEOUT_MS, studio::SETTINGS_RANGE_MS_STATUS),
             |p, value| p.api.get_or_insert_default().request_timeout_ms = Some(value),
             |this: &mut Self| &mut this.timeout,
             window,
             cx,
         );
-        let response = NumberField::new(
+        let response = NumberField::ranged(
             &draft,
             "settings-api-maxResponseMb",
-            |value, cx| {
-                range_error(
-                    value,
-                    RESPONSE_MB.0,
-                    RESPONSE_MB.1,
-                    studio::SETTINGS_RANGE_MB_STATUS,
-                    [("min", RESPONSE_MB.0.into()), ("max", RESPONSE_MB.1.into())],
-                    cx,
-                )
-            },
+            (RESPONSE_MB, studio::SETTINGS_RANGE_MB_STATUS),
             |p, value| p.api.get_or_insert_default().max_response_mb = Some(value),
             |this: &mut Self| &mut this.response,
             window,
             cx,
         );
-        let redirects = NumberField::new(
+        let redirects = NumberField::ranged(
             &draft,
             "settings-api-maxRedirects",
-            |value, cx| {
-                range_error(
-                    value,
-                    REDIRECTS.0,
-                    REDIRECTS.1,
-                    studio::SETTINGS_RANGE_PLAIN_STATUS,
-                    [("min", REDIRECTS.0.into()), ("max", REDIRECTS.1.into())],
-                    cx,
-                )
-            },
+            (REDIRECTS, studio::SETTINGS_RANGE_PLAIN_STATUS),
             |p, value| p.api.get_or_insert_default().max_redirects = Some(value),
             |this: &mut Self| &mut this.redirects,
             window,
@@ -182,34 +143,6 @@ impl ApiPane {
             row(Space::S0).child(toggles),
         )
     }
-
-    fn switch(&self, switch: Switch, current: &ApiSettings, cx: &mut Context<Self>) -> AnyElement {
-        let Switch {
-            testid,
-            reset_testid,
-            label,
-            description,
-            read,
-            write: set,
-        } = switch;
-        let draft = self.draft.clone();
-        let change = move |on: bool, _: &mut Window, cx: &mut App| {
-            write(&draft, cx, |p| set(p, on));
-        };
-        let reset = resetter(cx, defaults, move |this: &mut Self, d, cx| {
-            write(&this.draft, cx, |p| set(p, read(&d)));
-        });
-        SwitchRow {
-            testid,
-            reset_testid: reset_testid.to_owned(),
-            label: t(cx, label, &[]),
-            description: description.map(|d| t(cx, d, &[])),
-            on: read(current),
-            disabled: false,
-            at_default: read(current) == read(&defaults()),
-        }
-        .render(cx, change, reset)
-    }
 }
 
 impl Render for ApiPane {
@@ -222,62 +155,32 @@ impl Render for ApiPane {
         self.redirects.set_disabled(!current.follow_redirects);
         let version = self.version(&current, cx);
         let help = |message, cx: &App| Some(t(cx, message, &[]));
-        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
-            this.timeout.reshow();
-            write(&this.draft, cx, |p| {
-                p.request_timeout_ms = Some(d.request_timeout_ms);
-            });
-        });
-        let timeout = headed(
+        let timeout = self.timeout.headed(
             t(cx, studio::HTTP_SETTINGS_TIMEOUT_LABEL, &[]),
             "settings-reset-api-requestTimeoutMs",
-            current.request_timeout_ms == defaults.request_timeout_ms,
+            (current.request_timeout_ms, defaults.request_timeout_ms),
+            help(studio::SETTINGS_API_REQUEST_TIMEOUT_DESCRIPTION, cx),
             cx,
-            reset,
-            self.timeout.render(
-                t(cx, studio::HTTP_SETTINGS_TIMEOUT_LABEL, &[]),
-                help(studio::SETTINGS_API_REQUEST_TIMEOUT_DESCRIPTION, cx),
-                cx,
-            ),
         );
-        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
-            this.response.reshow();
-            write(&this.draft, cx, |p| {
-                p.max_response_mb = Some(d.max_response_mb)
-            });
-        });
-        let response = headed(
+        let response = self.response.headed(
             t(cx, studio::HTTP_SETTINGS_MAX_RESPONSE_LABEL, &[]),
             "settings-reset-api-maxResponseMb",
-            current.max_response_mb == defaults.max_response_mb,
+            (current.max_response_mb, defaults.max_response_mb),
+            help(studio::SETTINGS_API_MAX_RESPONSE_DESCRIPTION, cx),
             cx,
-            reset,
-            self.response.render(
-                t(cx, studio::HTTP_SETTINGS_MAX_RESPONSE_LABEL, &[]),
-                help(studio::SETTINGS_API_MAX_RESPONSE_DESCRIPTION, cx),
-                cx,
-            ),
         );
-        let ssl = self.switch(SSL_VERIFY, &current, cx);
-        let follow = self.switch(FOLLOW_REDIRECTS, &current, cx);
-        let jar = self.switch(COOKIE_JAR, &current, cx);
+        let ssl = SSL_VERIFY.render(&self.draft, &current, &defaults, SwitchLook::default(), cx);
+        let follow =
+            FOLLOW_REDIRECTS.render(&self.draft, &current, &defaults, SwitchLook::default(), cx);
+        let jar = COOKIE_JAR.render(&self.draft, &current, &defaults, SwitchLook::default(), cx);
         let off = (!current.follow_redirects)
             .then(|| t(cx, studio::HTTP_SETTINGS_REDIRECTS_OFF_DESCRIPTION, &[]));
-        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
-            this.redirects.reshow();
-            write(&this.draft, cx, |p| p.max_redirects = Some(d.max_redirects));
-        });
-        let redirects = headed(
+        let redirects = self.redirects.headed(
             t(cx, studio::HTTP_SETTINGS_MAX_REDIRECTS_LABEL, &[]),
             "settings-reset-api-maxRedirects",
-            current.max_redirects == defaults.max_redirects,
+            (current.max_redirects, defaults.max_redirects),
+            off,
             cx,
-            reset,
-            self.redirects.render(
-                t(cx, studio::HTTP_SETTINGS_MAX_REDIRECTS_LABEL, &[]),
-                off,
-                cx,
-            ),
         );
         let mut view = column(Space::S5)
             .child(version)

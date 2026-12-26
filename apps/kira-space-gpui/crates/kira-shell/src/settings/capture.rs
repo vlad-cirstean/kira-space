@@ -21,7 +21,7 @@ use kira_wire::shell::HotkeyState;
 
 use super::draft::merged;
 use super::prelude::{SettingsDraft, SettingsStore, default_settings, t};
-use super::rows::{FieldErrors, SwitchRow, edit, headed, resetter};
+use super::rows::{FieldErrors, Switch, SwitchLook, edit, headed, resetter};
 
 const HOTKEY: &str = "settings-capture-hotkey";
 
@@ -73,6 +73,15 @@ fn chord_of(key: &Keystroke, mac: bool) -> Option<String> {
     parts.push(&name);
     Some(parts.join("+"))
 }
+
+const ENABLED: Switch<CaptureSettings> = Switch {
+    testid: "settings-capture-enabled",
+    reset_testid: "settings-reset-capture-enabled",
+    label: space::SETTINGS_CAPTURE_ENABLED_LABEL,
+    description: Some(space::SETTINGS_CAPTURE_ENABLED_DESCRIPTION),
+    get: |c| c.enabled,
+    set: |p, on| p.capture.get_or_insert_default().enabled = Some(on),
+};
 
 pub(crate) struct CapturePane {
     draft: Entity<SettingsDraft>,
@@ -163,23 +172,8 @@ impl Render for CapturePane {
         let missing = current.enabled && current.hotkey.is_empty();
         FieldErrors::set(&self.draft, HOTKEY, missing, cx);
 
-        let draft = self.draft.clone();
-        let change = move |on: bool, _: &mut Window, cx: &mut App| {
-            write(&draft, cx, |p| p.enabled = Some(on));
-        };
-        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
-            write(&this.draft, cx, |p| p.enabled = Some(d.enabled));
-        });
-        let enabled = SwitchRow {
-            testid: "settings-capture-enabled",
-            reset_testid: "settings-reset-capture-enabled".to_owned(),
-            label: t(cx, space::SETTINGS_CAPTURE_ENABLED_LABEL, &[]),
-            description: Some(t(cx, space::SETTINGS_CAPTURE_ENABLED_DESCRIPTION, &[])),
-            on: current.enabled,
-            disabled: false,
-            at_default: current.enabled == defaults.enabled,
-        }
-        .render(cx, change, reset);
+        let look = SwitchLook::default();
+        let enabled = ENABLED.render(&self.draft, &current, &defaults, look, cx);
 
         let mut body = column(Space::S1).child(
             form_input(HOTKEY, &self.hotkey)
