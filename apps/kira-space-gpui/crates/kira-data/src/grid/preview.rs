@@ -231,8 +231,11 @@ impl DataView {
                 .map(|d| d.view.clone());
             let view = kept.unwrap_or_else(|| {
                 let (before, after, language) = sides(&cell);
-                let view =
-                    cx.new(|cx| DiffView::new(before, after, language, cx).with_fixed_font());
+                let view = cx.new(|cx| {
+                    DiffView::new(before, after, language, cx)
+                        .with_fixed_font()
+                        .wrapped()
+                });
                 if let Some(preview) = &mut self.edit.preview {
                     let view = view.clone();
                     preview.diff = Some(Diff {
