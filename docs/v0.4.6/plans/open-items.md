@@ -23,13 +23,7 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 Owner, 2026-12-26, packaging: "Yes switch to cargo packager and the downsides are accepted. I don t really need the
 singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml`).
 
-1. **P966 review findings** (`review-p966-sample.md`), still in the tree:
-   - M7: `kira-shell/src/config_sync/review.rs` `diff` keys the held `DiffView` by module and file only; preview
-     texts changed by Deactivate are never set (`DiffView::set_texts` exists).
-   - L3: `kira-data/src/proof/shot/run.rs` wraps one save failure in `failed()` twice.
-   - L6: `config_sync/review.rs` Deactivate and Pull share one action slot.
-   - L7: `sqs-poll-visibility.spec.ts` "moving window focus never polls" is still `@web`.
-2. **Duplication review** (`review-duplication.md`, numbers are its findings), still open:
+1. **Duplication review** (`review-duplication.md`, numbers are its findings), still open:
    - 2: connect's `file_dialog.rs` does not use `ConfigPane` (`kira-editor/src/config_pane.rs`).
    - 6: commit walk read twice; `kira-git-state/src/review.rs` `read_walk` still applies pages on the UI thread.
    - 7: `HashMap<WindowId, _>` globals in `kira-data/src/lib.rs` (two) and `kira-ops/src/automations/flow.rs`
@@ -39,14 +33,14 @@ singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml
    - 17: two `filter_bar` (grid, documents).
    - 18: console saved queries and filter history keep own saved-list actions.
    - 19: `kira-data/src/grid/menu.rs` keeps local menu item helpers.
-3. **Pending list** (specs, `gpui-pending.json`): 2 cases listed. P966 wants the list at zero and P968 gates on it.
+2. **Pending list** (specs, `gpui-pending.json`): 2 cases listed. P966 wants the list at zero and P968 gates on it.
    - `graph-blank-rows` "relayout that races a scroll and a click": not a GPUI bug. The case drives the browser's
      layout `Worker` (`support/layoutWorkerProbe.ts`, spec-locked) and reads the DOM. GPUI lays out off thread from
      5,000 rows, draws rows and their sizes from the current plan each frame, and names a pressed row by commit, not
      index. `kira-git/tests/painted_row.rs` covers a click across a publish.
    - `ui-leftovers` "notes toolbar toggles expose aria-pressed": GPUI notes have no toolbar by owner decision.
      `P968.md` 5.3 drops it at removal.
-4. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
+3. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
    - Truncated result, Mongo and Redis consoles, set Redis key, file and diff editor.
    - Git search and rebase dialogs.
    - ADE review commits tab, board narrow, session header, launch dialog.
