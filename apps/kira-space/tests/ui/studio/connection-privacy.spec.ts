@@ -112,5 +112,5 @@ test('the enforcement notes are collapsed until opened', async ({ relaunch }) =>
   await expect(notes).toHaveCount(0);
   await page.locator('[data-testid="connection-privacy-limits"]').getByRole('button').click();
   await expect(notes).toContainText('table is ignored');
-  await expect(notes).toContainText('Best effort');
+  await expect(notes).toContainText('Queries and scripts are not masked');
 });
