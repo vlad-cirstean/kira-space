@@ -11,6 +11,7 @@ use gpui::{
     Subscription, Window, div,
 };
 use kira_core::behaviour::action::is_conflict;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::answer::answered_in;
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
@@ -106,8 +107,9 @@ pub struct FileView {
     reading: bool,
     read_only: bool,
     not_utf8: bool,
-    saving: bool,
-    busy: bool,
+    saving: AsyncAction,
+    /// The read for editing, and the look at the disk after a write conflicts.
+    fetching: AsyncAction,
     error: Option<SharedString>,
     pending: Option<Caret>,
     line: u32,
@@ -207,8 +209,8 @@ impl FileView {
             edit,
             read_only: false,
             not_utf8: false,
-            saving: false,
-            busy: false,
+            saving: AsyncAction::default(),
+            fetching: AsyncAction::default(),
             error: None,
             line: 1,
             blame_source: None,
@@ -384,7 +386,7 @@ impl FileView {
 
     /// The file is on screen again: what was read may be stale. A draft is left alone.
     pub fn reread(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.busy || self.editing(cx) || matches!(self.phase, Phase::Loading) {
+        if self.fetching.pending() || self.editing(cx) || matches!(self.phase, Phase::Loading) {
             return;
         }
         let read = self.io.read_since(self.stat.clone(), cx);
@@ -530,27 +532,22 @@ impl FileView {
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, EditContent, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        self.busy = true;
         let read = self.io.read_for_edit(cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let answer = read.await;
-            this.update_in(cx, |this, window, cx| {
-                this.busy = false;
-                match answer {
-                    Ok(content) => then(this, content, window, cx),
-                    Err(error) => this.fail(error_text(&error), cx),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        self.fetching.run_in(
+            window,
+            cx,
+            |this: &mut Self| &mut this.fetching,
+            |_| async move { Ok(read.await) },
+            |answer, this, window, cx| match answer {
+                Ok(content) => then(this, content, window, cx),
+                Err(error) => this.fail(error_text(&error), cx),
+            },
+        );
     }
 
     fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.error = None;
-        if self.busy || self.editing(cx) {
+        if self.fetching.pending() || self.editing(cx) {
             return;
         }
         self.read_fresh(window, cx, |this, fresh, window, cx| {
@@ -638,37 +635,32 @@ impl FileView {
         let Some((base, dirty)) = session.map(|s| (s.base_hash.clone(), s.dirty)) else {
             return;
         };
-        if self.saving || (!force && !dirty) {
+        if self.saving.pending() || (!force && !dirty) {
             return;
         }
         let written = editor.read(cx).text(cx);
         self.error = None;
-        self.saving = true;
         let write = self.io.write(written.to_string(), base, cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let answer = write.await;
-            this.update_in(cx, |this, window, cx| {
-                this.saving = false;
-                match answer {
-                    Ok(hash) => this.wrote(written, hash, window, cx),
-                    Err(error) if is_conflict(&error) => {
-                        this.read_fresh(window, cx, |this, fresh, _, cx| {
-                            let conflict = if fresh.kind == "missing" {
-                                EditConflict::Gone
-                            } else {
-                                EditConflict::Changed
-                            };
-                            this.set_conflict(Some(conflict), cx);
-                        })
-                    }
-                    Err(error) => this.fail(error_text(&error), cx),
+        self.saving.run_in(
+            window,
+            cx,
+            |this: &mut Self| &mut this.saving,
+            |cx| held(cx, async move { Ok(write.await) }, |_, _| {}),
+            |answer, this, window, cx| match answer {
+                Ok(hash) => this.wrote(written, hash, window, cx),
+                Err(error) if is_conflict(&error) => {
+                    this.read_fresh(window, cx, |this, fresh, _, cx| {
+                        let conflict = if fresh.kind == "missing" {
+                            EditConflict::Gone
+                        } else {
+                            EditConflict::Changed
+                        };
+                        this.set_conflict(Some(conflict), cx);
+                    })
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+                Err(error) => this.fail(error_text(&error), cx),
+            },
+        );
     }
 
     fn wrote(
@@ -740,7 +732,7 @@ impl FileView {
     /// The file may have changed under the editor: a clean buffer follows the disk, a dirty one
     /// raises the conflict now, not at Save.
     fn check_disk(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.busy {
+        if self.fetching.pending() {
             return;
         }
         self.read_fresh(window, cx, |this, fresh, window, cx| {
@@ -873,7 +865,7 @@ impl FileView {
             let edit = button("edit")
                 .icon("edit")
                 .label(t(cx, common::ACTION_EDIT_LABEL, &[]))
-                .disabled(self.busy)
+                .disabled(self.fetching.pending())
                 .on_press(press(cx, Self::enter));
             return vec![edit.into_any_element()];
         }
@@ -892,13 +884,13 @@ impl FileView {
             .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
             .shortcut(chord(ShortcutId::FormSave, cx))
             .disabled(!dirty)
-            .pending(self.saving)
+            .pending(self.saving.pending())
             .on_press(press(cx, Self::save));
         buttons.push(save.into_any_element());
         let done = button("done")
             .icon("check")
             .label(t(cx, common::DONE_STATUS, &[]))
-            .disabled(self.saving || self.busy)
+            .disabled(self.saving.pending() || self.fetching.pending())
             .on_press(press(cx, Self::done));
         buttons.push(done.into_any_element());
         buttons
@@ -937,7 +929,7 @@ impl FileView {
                 .size(ButtonSize::Kira)
                 .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
                 .shortcut(chord(ShortcutId::FormSave, cx))
-                .pending(self.saving)
+                .pending(self.saving.pending())
                 .on_press(move |window, cx| view.update(cx, |this, cx| this.save(window, cx)));
             let banner = h_flex()
                 .justify_between()

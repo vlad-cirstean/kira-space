@@ -8,6 +8,7 @@ use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Subscription, Window,
 };
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
 use kira_core::timer::Debounce;
@@ -32,8 +33,7 @@ const POSTED: Duration = Duration::from_millis(5000);
 
 pub(crate) struct Actions {
     branch_id: String,
-    opening: bool,
-    error: SharedString,
+    opening: AsyncAction,
     requests: Entity<ReviewRequest>,
     dialog: Entity<DialogHost<Submit>>,
     posted: Option<Mode>,
@@ -51,8 +51,7 @@ impl Actions {
         let observed = cx.observe(&requests, |_, _, cx| cx.notify());
         Self {
             branch_id,
-            opening: false,
-            error: SharedString::default(),
+            opening: AsyncAction::default(),
             requests,
             dialog: cx.new(|cx| DialogHost::new(window, cx)),
             posted: None,
@@ -224,26 +223,17 @@ impl Actions {
     }
 
     fn open_files(&mut self, cx: &mut Context<Self>) {
-        self.opening = true;
-        self.error = SharedString::default();
         let args = FilesWindowArgs {
             branch_id: self.branch_id.clone(),
             ..FilesWindowArgs::default()
         };
         let call = client::call(ADE_TASK_SERVICE_OPEN_FILES_WINDOW, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.opening = false;
-                if let Err(error) = answer {
-                    this.error = error.to_string().into();
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        self.opening.run(
+            cx,
+            |this: &mut Self| &mut this.opening,
+            |cx| held(cx, call.wait(), |_, _| {}),
+            |_, _, _| {},
+        );
     }
 }
 
@@ -259,12 +249,13 @@ impl Render for Actions {
                 space::ADE_REVIEW_ACTIONS_FILES_TOOLTIP,
                 &[],
             )))
-            .pending(self.opening)
+            .pending(self.opening.pending())
             .on_press(move |window, cx| press(&(), window, cx));
         let review = self.review(cx);
         let mut row = kira_ui::row(Space::S2).flex_none();
-        if !self.error.is_empty() {
-            row = row.child(mark("ade-review-open-files-error", error_line(&self.error)));
+        if let Some(error) = self.opening.error() {
+            let error = SharedString::from(error.to_owned());
+            row = row.child(mark("ade-review-open-files-error", error_line(&error)));
         }
         mark("ade-review-actions", row.child(files).children(review))
     }

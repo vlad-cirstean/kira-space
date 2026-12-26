@@ -11,6 +11,7 @@ use gpui::{
     Subscription, Window, div,
 };
 use kira_core::announce;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::text::t;
 use kira_core::work::review_pane::ReviewPane;
 use kira_git_state::review_repaint::{Repaint, ReviewRepaint};
@@ -31,9 +32,8 @@ pub(crate) struct SendBar {
     target: ReviewWindowTarget,
     /// Owns the comment list, shared with the files pane.
     pane: Rc<dyn ReviewPane>,
-    sending: bool,
-    copying: bool,
-    error: SharedString,
+    sending: AsyncAction,
+    copying: AsyncAction,
     _subscriptions: [Subscription; 3],
 }
 
@@ -77,9 +77,8 @@ impl SendBar {
         Self {
             target,
             pane,
-            sending: false,
-            copying: false,
-            error: SharedString::default(),
+            sending: AsyncAction::default(),
+            copying: AsyncAction::default(),
             _subscriptions: [pushed, repainted, listed],
         }
     }
@@ -93,63 +92,48 @@ impl SendBar {
     }
 
     fn send(&mut self, approve: bool, cx: &mut Context<Self>) {
-        if self.sending {
-            return;
-        }
-        self.sending = true;
-        self.error = SharedString::default();
+        self.copying.reset();
         let args = ForwardReviewArgs {
             branch_id: self.target.branch_id.clone(),
             approve,
         };
         let call = client::call(ADE_TASK_SERVICE_FORWARD_REVIEW_COMMENTS, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.sending = false;
-                match answer {
-                    Ok(_) => this.repaint(cx),
-                    Err(error) => {
-                        this.error = error.to_string().into();
-                        this.pane.reload_comments(cx);
-                    }
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        // Held until the answer: the comments change whether or not the bar is still shown.
+        let keep = cx.entity();
+        self.sending.run(
+            cx,
+            |this: &mut Self| &mut this.sending,
+            |cx| {
+                held(cx, call.wait(), move |answer, cx| {
+                    keep.update(cx, |this, cx| match answer {
+                        Ok(_) => this.repaint(cx),
+                        Err(_) => this.pane.reload_comments(cx),
+                    });
+                })
+            },
+            |_, _, _| {},
+        );
     }
 
     fn copy(&mut self, copied: Entity<Copied>, cx: &mut Context<Self>) {
-        if self.copying {
+        if self.copying.pending() {
             return;
         }
-        self.copying = true;
-        self.error = SharedString::default();
+        self.sending.reset();
         let args = BranchArgs {
             branch_id: self.target.branch_id.clone(),
         };
         let call = client::call(ADE_TASK_SERVICE_REVIEW_FORWARD_TEXT, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.copying = false;
-                match answer {
-                    Ok(message) => {
-                        let said = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
-                        announce::copy(message.text, said, cx);
-                        copied.update(cx, Copied::show);
-                    }
-                    Err(error) => this.error = error.to_string().into(),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        self.copying.run(
+            cx,
+            |this: &mut Self| &mut this.copying,
+            |_| call.wait(),
+            move |message, _, cx| {
+                let said = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+                announce::copy(message.text, said, cx);
+                copied.update(cx, Copied::show);
+            },
+        );
     }
 }
 
@@ -173,7 +157,7 @@ impl Render for SendBar {
                     Arg::Count(i64::try_from(count).unwrap_or(i64::MAX)),
                 )],
             ))
-            .pending(self.sending)
+            .pending(self.sending.pending())
             .disabled(none)
             .on_press(move |window, cx| send(&false, window, cx));
         if none {
@@ -203,7 +187,7 @@ impl Render for SendBar {
                     .icon("pass")
                     .label(t(cx, common::ACTION_APPROVE_LABEL, &[]))
                     .tooltip(tooltip_card(t(cx, space::ADE_REVIEW_APPROVE_TOOLTIP, &[])))
-                    .pending(self.sending)
+                    .pending(self.sending.pending())
                     .on_press(move |window, cx| approve(&true, window, cx)),
             )
             .child(
@@ -212,18 +196,17 @@ impl Render for SendBar {
                     .icon(if just_copied { "check" } else { "copy" })
                     .label(t(cx, copy_label, &[]))
                     .tooltip(tooltip_card(t(cx, copy_tooltip, &[])))
-                    .pending(self.copying)
+                    .pending(self.copying.pending())
                     .disabled(none)
                     .on_press(move |window, cx| copy(&(), window, cx)),
             );
-        let failure = (!self.error.is_empty()).then(|| {
+        let error = self.sending.error().or(self.copying.error());
+        let error = error.map(|error| SharedString::from(error.to_owned()));
+        let failure = error.map(|error| {
             div()
                 .pad_x(Space::S4)
                 .pb(Space::S3.px())
-                .children(error_alert(
-                    "ade-review-send-error",
-                    Some(self.error.clone()),
-                ))
+                .children(error_alert("ade-review-send-error", Some(error)))
         });
         mark(
             "ade-review-forward-bar",
