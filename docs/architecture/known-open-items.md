@@ -16,6 +16,9 @@ Known open items: real, currently-true limitations, one list.
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
+- **The GPUI app package is not checked on a Mac (P967).** Linux ran the stage bundle only. Release build, signing under
+  the hardened runtime, DMG, `install-smoke`, update and reopen, keychain prompt and file handlers
+  have not run. Delete once checked on a signed Mac build.
 - **Cross-window tab drop is unverified on real macOS, Windows and Linux X11 (P722).** Manual checklist in the P722 plan.
 - **A truncated hold loses output (P722).** Over 1 MiB produced while a terminal moves drops the middle; the target shows a notice.
 - **Overlapping windows resolve to the most recently focused (P722).** No z-order API exists.

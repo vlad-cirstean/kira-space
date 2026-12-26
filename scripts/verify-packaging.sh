@@ -108,6 +108,43 @@ else
   fail "main.go missing" "$MAIN_GO not found — this check needs updating along with it"
 fi
 
+# The shipped entry points read no environment switch: a dev or debug branch there ships to users.
+ENTRY_GO="apps/kira-space/cmd/kira-backend/main.go"
+ENTRY_RS="apps/kira-space-gpui/crates/kira-app/src/main.rs"
+
+# entry_env_hits: prints each environment read in the two entry points, or the file that is gone.
+entry_env_hits() {
+  for _f in "$ENTRY_GO" "$ENTRY_RS"; do
+    [ -f "$_f" ] || { echo "$_f not found"; continue; }
+    grep -HnE 'os\.(Getenv|LookupEnv|Environ)|env::var' "$_f" || true
+  done
+}
+
+ENTRY_HITS="$(entry_env_hits)"
+if [ -n "$ENTRY_HITS" ]; then
+  fail "environment read in an entry point" "$ENTRY_HITS"
+fi
+
+ENTRY_DIR="$(mktemp -d)"
+ENTRY_RESULT="$(
+  cd "$ENTRY_DIR" || exit 1
+  mkdir -p "$(dirname "$ENTRY_GO")" "$(dirname "$ENTRY_RS")"
+  echo 'func main() {}' >"$ENTRY_GO"
+  echo 'fn main() {}' >"$ENTRY_RS"
+  [ -z "$(entry_env_hits)" ] || { echo "a clean entry point was reported"; exit 0; }
+  echo 'x := os.Getenv("A")' >"$ENTRY_GO"
+  [ -n "$(entry_env_hits)" ] || { echo "os.Getenv in main.go went unreported"; exit 0; }
+  echo 'func main() {}' >"$ENTRY_GO"
+  echo 'let x = std::env::var_os("A");' >"$ENTRY_RS"
+  [ -n "$(entry_env_hits)" ] || { echo "env::var_os in main.rs went unreported"; exit 0; }
+  rm "$ENTRY_RS"
+  [ -n "$(entry_env_hits)" ] || echo "a missing entry point went unreported"
+)"
+rm -rf "$ENTRY_DIR"
+if [ -n "$ENTRY_RESULT" ]; then
+  fail "entry point scan self-test" "$ENTRY_RESULT"
+fi
+
 # For all app code only scripts/install.sh, run by the explicit Update click, may download; scripts/
 # is excluded from this scan.
 DOWNLOAD_HITS="$(s10_hits)"

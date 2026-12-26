@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // GitService rides the git stream wire, so it has no entries.
 const STREAM_WIRE_SERVICES = new Set(['GitService']);
-const BINDINGS_DIR = join(
+// genwire writes one `Method::new` per bound method and `genwire -check` holds the file current.
+const METHOD_TABLE = join(
   import.meta.dir,
-  '../../frontend/bindings/github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge',
+  '../../../kira-space-gpui/crates/kira-wire/src/generated/bridge.rs',
 );
 
 // Read as text: the module pulls in the Playwright-only `@workbench/testing` alias, which bun does
@@ -21,17 +22,19 @@ function mappedMethods(file: string): Set<string> {
 }
 
 function boundMethods(): Set<string> {
-  const out = new Set<string>();
-  for (const file of readdirSync(BINDINGS_DIR).filter((f) => f.endsWith('.ts'))) {
-    const text = readFileSync(join(BINDINGS_DIR, file), 'utf8');
-    for (const m of text.matchAll(/\$Call\.ByName\("([^"]+)"/g)) out.add(m[1]);
-  }
-  return out;
+  const source = readFileSync(METHOD_TABLE, 'utf8');
+  return new Set(
+    [...source.matchAll(/Method::new\(\s*"([A-Za-z0-9]+Service\.[A-Za-z0-9]+)"/g)].map((m) => m[1]),
+  );
 }
 
-describe('mockRuntime FQN table matches the generated bindings', () => {
-  const bound = new Set([...boundMethods()].map((fqn) => fqn.split('/bridge.')[1]));
+describe('mockRuntime FQN table matches the bound methods', () => {
+  const bound = boundMethods();
   const mapped = mappedMethods('../ui/support/mockRuntime.ts');
+
+  test('the method table is read', () => {
+    expect(bound.size).toBeGreaterThan(0);
+  });
 
   test.each([
     [

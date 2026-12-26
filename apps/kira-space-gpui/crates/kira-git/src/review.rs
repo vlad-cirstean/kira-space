@@ -128,7 +128,7 @@ pub(crate) struct ReviewView {
     waiting: Option<String>,
     resumed: bool,
     saved: Option<Json>,
-    locked: bool,
+    pub(crate) locked: bool,
     /// The locked target until the repository is open.
     lock: Option<Lock>,
     pub(crate) working: Working,

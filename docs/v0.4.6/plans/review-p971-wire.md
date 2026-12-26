@@ -52,6 +52,7 @@
 - Scenario: user updates with a restricted Postgres connection or a masked Redis one. Upgrade sets query modes to deny
   or turns MCP off. Agent calls start to fail. App shows no reason and no buttons to keep closed or reopen.
 - Fix: land `held_prompt.rs` and both banners. Do not ship upgrade hold without them.
+- Status: fixed in b08e216f5c. GPUI shows the `mcp-held` prompt. Spec: `connection-mcp-held.spec.ts`.
 
 ## Low
 
