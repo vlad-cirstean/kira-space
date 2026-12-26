@@ -221,7 +221,11 @@ impl Scope {
             .collect();
         let word = &text[from..caret];
         let offers = narrow(offers, word, word.is_empty());
-        Some(Offers { from, offers })
+        Some(Offers {
+            from,
+            to: caret,
+            offers,
+        })
     }
 }
 
@@ -259,7 +263,8 @@ impl SuggestSource for FieldSource {
         if let Some(found) = self.scope.borrow().inside(text, caret, cx) {
             return Some(found);
         }
-        let word = text.get(..caret)?;
+        // Outside a reference the field is one name or value, wherever the caret stands.
+        let word = text.trim();
         let offers: Vec<Offer> = match &self.extra {
             Extra::None => return None,
             Extra::HeaderName => grouped(&REQUEST_HEADERS),
@@ -280,7 +285,11 @@ impl SuggestSource for FieldSource {
             }
         };
         let offers = narrow(offers, word, all && word.is_empty());
-        Some(Offers { from: 0, offers })
+        Some(Offers {
+            from: 0,
+            to: text.len(),
+            offers,
+        })
     }
 
     fn tints(&self, text: &str, _: &App) -> Vec<Tint> {
@@ -390,5 +399,12 @@ mod tests {
         assert_eq!(offers.from, 0);
         let labels: Vec<_> = offers.offers.iter().map(|o| o.label.as_ref()).collect();
         assert_eq!(labels.first(), Some(&"Content-Type"));
+
+        // The caret mid-name and spaces around it: the whole field is still the word.
+        let offers = cx
+            .update(|cx| source.offers(" Content-T ", 4, false, cx))
+            .unwrap();
+        assert_eq!((offers.from, offers.to), (0, 11));
+        assert_eq!(offers.offers[0].label.as_ref(), "Content-Type");
     }
 }

@@ -31,6 +31,7 @@ impl SuggestSource for Variables {
         let fits = !word.is_empty() && "host".starts_with(word) && word != "host";
         fits.then(|| Offers {
             from,
+            to: caret,
             offers: vec![Offer::new("host")],
         })
     }
