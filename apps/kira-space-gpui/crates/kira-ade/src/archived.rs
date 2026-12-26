@@ -24,7 +24,6 @@ use kira_wire::adewire::{ArchivedBranch, ArchivedTask, TaskArgs};
 use kira_wire::bridge;
 
 use crate::panel::PanelTab;
-use crate::plan::family::parent_chip;
 use crate::plan::model::{ParentLine, task_hue};
 use crate::plan::{PlanView, Tab, watched};
 
@@ -197,7 +196,7 @@ impl PlanView {
         let chips = chips.children(
             parent
                 .as_ref()
-                .map(|parent| parent_chip("archived", parent, false, cx)),
+                .map(|parent| self.parent_chip("archived", parent, false, cx)),
         );
         let error = error_alert(
             "ade-archived-restore-error",

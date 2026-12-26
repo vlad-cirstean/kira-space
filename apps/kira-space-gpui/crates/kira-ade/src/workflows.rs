@@ -1,6 +1,6 @@
 //! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
 
-use kira_ui::controls::{Tone, error_alert, hint, muted, muted_sm, toned};
+use kira_ui::controls::{data_of, error_alert, hint, muted, muted_sm};
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{Extent, Space, Width};
@@ -13,18 +13,17 @@ use gpui::{
     Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::draft::Source;
 use kira_core::text::t;
-use kira_editor::{Diagnostic, Diagnostics, EditorLanguage, EditorOptions, Severity};
+use kira_editor::{EditorLanguage, EditorOptions, ProblemMark, ProblemMarks};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::overlay::tooltip;
 use kira_ui::panel::{detail_header, pane_frame, panel};
@@ -58,29 +57,6 @@ fn problem_text(error: &WorkflowError, cx: &App) -> String {
     } else {
         let args = [("text", Arg::Text(body))];
         t(cx, space::ADE_WORKFLOWS_YAML_FILE_ERROR_ERROR, &args)
-    }
-}
-
-/// Underlines the whole line the backend named.
-struct LineProblem {
-    line: usize,
-    message: String,
-}
-
-impl Diagnostics for LineProblem {
-    fn diagnose(&self, text: &str) -> Vec<Diagnostic> {
-        let mut start = 0;
-        for (at, line) in text.split_inclusive('\n').enumerate() {
-            if at + 1 == self.line {
-                return vec![Diagnostic {
-                    range: start..start + line.trim_end_matches('\n').len(),
-                    message: self.message.clone(),
-                    severity: Severity::Error,
-                }];
-            }
-            start += line.len();
-        }
-        Vec::new()
     }
 }
 
@@ -125,32 +101,42 @@ impl PlaybookPane {
         if self.error == error {
             return;
         }
-        let problem = error.as_ref().filter(|e| e.line > 0).map(|e| LineProblem {
-            line: usize::try_from(e.line).unwrap_or(0),
+        // Underlines the whole line the backend named.
+        let problem = error.as_ref().filter(|e| e.line > 0).map(|e| ProblemMark {
+            line: e.line,
+            col: 1,
             message: problem_text(e, cx),
         });
         self.error = error;
-        let source = Rc::new(problem.unwrap_or(LineProblem {
-            line: 0,
-            message: String::new(),
-        }));
+        let source = Rc::new(ProblemMarks(problem.into_iter().collect()));
         self.doc
             .editor
             .update(cx, |editor, cx| editor.set_diagnostics(source, cx));
     }
 
-    fn copy_button(&self, source: Option<Source<String>>, cx: &App) -> AnyElement {
-        let label = t(cx, common::ACTION_COPY_LABEL, &[]);
+    fn copy_button(
+        &self,
+        source: Option<Source<String>>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let copied = Copied::keyed("ade-wf-copy", window, cx);
+        let words = if copied.read(cx).on() {
+            common::COPY_COPIED_ANNOUNCE
+        } else {
+            common::ACTION_COPY_LABEL
+        };
         action_button("ade-wf-copy")
-            .label(label)
+            .label(t(cx, words, &[]))
             .icon("copy")
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
             .disabled(source.is_none())
             .on_press(move |_, cx| {
                 if let Some(source) = &source {
-                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(source.value.clone()));
-                    announce(t(cx, common::COPY_COPIED_ANNOUNCE, &[]), cx);
+                    let said = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+                    kira_core::announce::copy(source.value.clone(), said, cx);
+                    copied.update(cx, Copied::show);
                 }
             })
             .into_any_element()
@@ -245,7 +231,7 @@ impl Render for PlaybookPane {
             div().h(Extent::H45.px()).child(self.doc.editor.clone()),
         );
         let problem = self.error.as_ref().map(|e| {
-            let body = toned(Tone::Error, problem_text(e, cx)).font_data();
+            let body = data_of(div().children(kira_ui::forms::error_text([problem_text(e, cx)])));
             mark("ade-wf-md-msg", body)
         });
         let failed = self.doc.failure("ade-wf", cx);
@@ -260,7 +246,7 @@ impl Render for PlaybookPane {
                 div()
                     .flex()
                     .justify_end()
-                    .child(self.copy_button(source, cx)),
+                    .child(self.copy_button(source, window, cx)),
             )
             .child(mark("ade-wf-md-pane", pane));
         form_scope().child(mark("ade-wf-editor", column))

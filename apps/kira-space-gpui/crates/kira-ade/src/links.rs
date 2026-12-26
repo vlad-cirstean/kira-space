@@ -1,6 +1,6 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::{Tone, clipped, inked_of, note, subtle, toned, toned_of};
+use kira_ui::controls::{Tone, clipped, inked_of, note, subtle, toned_of};
 use kira_ui::forms::section_heading;
 use kira_ui::mark::caps;
 use kira_ui::scale::{
@@ -1050,7 +1050,7 @@ impl PlanView {
         let error = writes.and_then(|w| w.adding.error()).map(|error| {
             mark(
                 "ade-links-paste-error",
-                toned(Tone::Error, error.to_string()),
+                div().children(kira_ui::forms::error_text([error.to_string()])),
             )
         });
         let input = add.input.clone();

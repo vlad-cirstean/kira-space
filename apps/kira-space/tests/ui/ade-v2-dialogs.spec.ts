@@ -1,4 +1,5 @@
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, test, type UiPage } from './fixtures';
 import {
   adeBoard,
@@ -42,7 +43,9 @@ test('Rebase on ↓N main shows the server prompt and starts a background run', 
   );
   await expect(page.locator(t('ade-dialog-target'))).toHaveCount(0);
   await expect(page.locator(t('ade-dialog-send'))).toHaveText('Ask the orchestrator');
-  await page.locator(t('ade-dialog-send')).click();
+  // Mod+Enter is the GPUI dialog's own; the web one has no chord.
+  if (otherDriver(page)) await page.keyboard.press('Control+Enter');
+  else await page.locator(t('ade-dialog-send')).click();
   await expect(dialog).toBeHidden();
   const sent = calls(control, IPC.adeTaskAskOrchestrator);
   expect(sent).toHaveLength(1);

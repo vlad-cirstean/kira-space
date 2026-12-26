@@ -5,8 +5,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, ClickEvent, Context, InteractiveElement as _, IntoElement,
-    MouseDownEvent, ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
-    div, px,
+    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_core::hosts::host_badge;
 use kira_core::text::t;
@@ -22,7 +21,7 @@ use kira_ui::{mark, text};
 
 use super::PlanView;
 use super::drag::Dragged;
-use super::family::{orchestrator_badge, parent_chip};
+use super::family::orchestrator_badge;
 use super::fold::FoldToggle;
 use super::model::{Card, more_label};
 use super::row;
@@ -42,7 +41,8 @@ impl PlanView {
             .filter(|row| open || !row.folded)
             .map(|row| {
                 let focus = self.stop(format!("row:{}", row.id), cx);
-                row::draw(row, focus, &cx.entity(), cx)
+                let pr_focus = self.stop(format!("pr:{}", row.id), cx);
+                row::draw(row, focus, &pr_focus, &cx.entity(), cx)
             });
         let fold = (card.hidden_rows > 0).then(|| {
             let view = cx.entity();
@@ -160,7 +160,7 @@ impl PlanView {
                     .children(
                         card.parent
                             .as_ref()
-                            .map(|parent| parent_chip(&task_id, parent, false, cx)),
+                            .map(|parent| self.parent_chip(&task_id, parent, false, cx)),
                     ),
             ))
             .child(mark(
@@ -249,22 +249,9 @@ impl PlanView {
 pub(super) const HEAD_GROUP: &str = "ade-card-head";
 
 /// Opens the task's menu where the row asks for it.
-pub(super) fn card_menu(task_id: &str, cx: &mut Context<PlanView>) -> MenuAt {
+pub(crate) fn card_menu(task_id: &str, cx: &mut Context<PlanView>) -> MenuAt {
     let (view, task_id) = (cx.entity(), task_id.to_string());
     Rc::new(move |at, window, cx| {
         view.update(cx, |this, cx| this.open_card_menu(&task_id, at, window, cx));
     })
-}
-
-type RightClick = dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App);
-
-/// Opens the task's menu at the pointer.
-pub(crate) fn menu_on_right_click(task_id: &str, cx: &mut Context<PlanView>) -> Box<RightClick> {
-    let task_id = task_id.to_string();
-    Box::new(
-        cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-            cx.stop_propagation();
-            this.open_card_menu(&task_id, event.position, window, cx);
-        }),
-    )
 }

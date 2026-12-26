@@ -9,7 +9,7 @@ use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, primary_button};
+use kira_core::view::dialog_host::{framed, guarded, primary_button, submits};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -18,7 +18,6 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::controls::{Tone, toned};
 use kira_ui::forms::{form_input, tags_input};
 use kira_ui::mark;
 use kira_ui::overlay::{DialogSize, tooltip_card};
@@ -457,9 +456,18 @@ impl PlanView {
         let Some(editor) = &self.hosts_editor else {
             return;
         };
+        if self.hosts_save.pending() {
+            return;
+        }
+        // Mod+Enter leaves the box without the blur a click gives it.
+        let mut hosts = editor.hosts.clone();
+        let typed = editor.input.read(cx).value().trim().to_string();
+        if !typed.is_empty() && !hosts.contains(&typed) {
+            hosts.push(typed);
+        }
         let sandbox = LaunchSandbox {
             network: "allowlist".into(),
-            hosts: editor.hosts.clone(),
+            hosts,
             ..editor.saved.clone()
         };
         let call = update_sandbox(editor.task_id.clone(), sandbox, cx);
@@ -474,14 +482,11 @@ impl PlanView {
 
     pub(crate) fn hosts_dialog(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let editor = self.hosts_editor.as_ref()?;
-        let close = cx.entity();
         let remove = cx.entity();
         let save = cx.entity();
-        let input = form_input("ade-sandbox-hosts-field", &editor.input).label(t(
-            cx,
-            space::ADE_SANDBOX_HOSTS_ARIA,
-            &[],
-        ));
+        let input = form_input("ade-sandbox-hosts-field", &editor.input)
+            .label(t(cx, space::ADE_SANDBOX_HOSTS_ARIA, &[]))
+            .unboxed();
         let tags = tags_input(
             "ade-sandbox-hosts-input",
             editor.hosts.iter().cloned(),
@@ -501,7 +506,7 @@ impl PlanView {
         let error = self.hosts_save.error().map(|error| {
             mark(
                 "ade-sandbox-hosts-error",
-                toned(Tone::Error, error.to_string()),
+                div().children(kira_ui::forms::error_text([error.to_string()])),
             )
         });
         let hint = t(
@@ -528,9 +533,10 @@ impl PlanView {
         .size(DialogSize::Sm)
         .dirty(editor.hosts != editor.saved.hosts)
         .top(self.is_top(&self.hosts_layer, cx))
-        .on_close(move |_, cx| close.update(cx, |this, cx| this.close_hosts(cx)))
         .body(body)
         .footer(div().flex().w_full().justify_end().child(button));
+        let shell = guarded(shell, |this, _, cx| this.close_hosts(cx), cx);
+        let shell = submits(shell, |this, _, cx| this.save_hosts(cx), cx);
         Some(shell.into_any_element())
     }
 }
