@@ -6,9 +6,11 @@ use kira_i18n::messages::catalog::{common, docker};
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
 use kira_ui::layout::row;
-use kira_ui::mark::mark;
+use kira_ui::mark::{mark, text};
 use kira_ui::scale::NOTE_MAX_W;
 use kira_ui::scale::Space;
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::colours;
 use kira_wire::docker::Status;
 
 use super::common::endpoint_chip;
@@ -91,7 +93,12 @@ pub(super) fn unavailable_state(store: &Entity<Docker>, status: &Status, cx: &Ap
         .fill(true)
         .child(mark(
             "docker-unavailable-endpoint",
-            line(status.endpoint.host.clone()),
+            // The web's `Identifier`: data font, the empty state's own size and ink.
+            div()
+                .font_data()
+                .text_scale(TextSize::Md)
+                .text_color(colours::FG.hsla())
+                .child(text(status.endpoint.host.clone())),
         ));
     if !status.message.is_empty() {
         state = state.child(line(status.message.clone()));
