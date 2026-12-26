@@ -653,6 +653,23 @@ fn a_transaction_belongs_to_the_connection() {
 }
 
 #[test]
+fn format_keeps_a_closing_block_comment_on_its_line() {
+    for (source, line) in [
+        ("select * from notes /* big */", "  notes /* big */"),
+        ("select *\n/* own line */\nfrom notes", "/* own line */"),
+        ("select a -- x\n/* b */\nfrom t", "/* b */"),
+    ] {
+        let formatted = format_sql(source, SqlDialect::Sqlite).text;
+        assert!(
+            formatted
+                .lines()
+                .any(|l| l.trim_start() == line.trim_start()),
+            "{formatted}"
+        );
+    }
+}
+
+#[test]
 fn format_never_changes_a_literal() {
     for (dialect, source, literals) in [
         (

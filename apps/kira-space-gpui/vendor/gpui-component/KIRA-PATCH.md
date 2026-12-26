@@ -3,7 +3,8 @@ gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for twenty-on
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
 `set_completion_look` gives the completion menu a set width, its row height and a glyph per row, as
-Monaco's suggest widget has.
+Monaco's suggest widget has, styles the matched characters, and sets the caret's popups against
+their line.
 
 `src/table/state.rs`:
 the row context menu builder holds a `WeakEntity` of the table, not an `Entity`. Upstream's `row_menu`

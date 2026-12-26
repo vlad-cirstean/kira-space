@@ -105,7 +105,7 @@ impl DocumentView {
             language: EditorLanguage::Json,
             label: say(studio::COMMON_DOCUMENTS_ARIA, cx),
             readonly: false,
-            flush: false,
+            flush: true,
             auto_close: true,
             ..EditorOptions::default()
         };

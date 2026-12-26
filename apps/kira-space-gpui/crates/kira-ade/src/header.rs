@@ -6,6 +6,7 @@ use gpui::{
     Window,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, space};
@@ -119,7 +120,8 @@ impl PlanView {
             .filter_map(|r| r.review.as_ref())
             .collect::<Vec<_>>()
         {
-            one if one.len() == 1 => tip::review_card(label.clone(), one[0].1.clone()),
+            one if one.len() == 1 => tip::review_card(label.clone(), one[0].1.clone())
+                .shortcut(chord(ShortcutId::AdeReviewCode, cx)),
             _ => tooltip_card(t(cx, space::ADE_BOARD_REVIEW_CHOICE_PICK_TOOLTIP, &[])),
         };
         let disabled = choices.iter().all(|c| c.disabled);

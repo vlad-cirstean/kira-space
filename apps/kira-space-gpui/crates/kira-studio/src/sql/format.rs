@@ -206,6 +206,19 @@ fn held(source: &str, spans: &[Span]) -> Vec<(SpanKind, String)> {
         .collect()
 }
 
+/// Whether the comment at `span` is a one-line block comment that ends the line of some code.
+fn closes_line(statement: &str, span: &Span) -> bool {
+    let before = statement[..span.start]
+        .rsplit('\n')
+        .next()
+        .unwrap_or_default();
+    let after = statement[span.end..].split('\n').next().unwrap_or_default();
+    span.kind == SpanKind::BlockComment
+        && !statement[span.start..span.end].contains('\n')
+        && !before.trim().is_empty()
+        && matches!(after.trim(), "" | ";" | ",")
+}
+
 /// Lays `statement` out with `layout`, and `None` unless every quoted run and comment came through.
 fn keeping_literals(
     statement: &str,
@@ -220,15 +233,24 @@ fn keeping_literals(
         return None;
     }
     let (mut out, mut from) = (String::new(), 0);
-    let quoted = |span: &&Span| !is_comment(span.kind);
-    for (span, original) in found
-        .iter()
-        .filter(quoted)
-        .zip(originals.iter().filter(quoted))
-    {
+    let mut line_comment_end = None;
+    for (span, original) in found.iter().zip(&originals) {
         out.push_str(&laid[from..span.start]);
-        out.push_str(&statement[original.start..original.end]);
         from = span.end;
+        if !is_comment(span.kind) {
+            out.push_str(&statement[original.start..original.end]);
+            continue;
+        }
+        let kept = out.trim_end().len();
+        // `sqlformat` drops a block comment to its own line; one that closed a line stays there.
+        if closes_line(statement, original) && kept > 0 && line_comment_end != Some(kept) {
+            out.truncate(kept);
+            out.push(' ');
+        }
+        out.push_str(&laid[span.start..span.end]);
+        if span.kind == SpanKind::LineComment {
+            line_comment_end = Some(out.trim_end().len());
+        }
     }
     out.push_str(&laid[from..]);
     Some(out)
