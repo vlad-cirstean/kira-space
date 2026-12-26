@@ -2,6 +2,7 @@
 
 use gpui_component::v_flex;
 use kira_core::text::short_sha;
+use kira_query::error::error_text;
 use kira_ui::scale::Space;
 use kira_ui::scale::{GRAPH_DETAIL_MAX_W, GRAPH_DETAIL_MIN_W, GRAPH_WIDE_W};
 use kira_ui::style::KiraStyle as _;
@@ -499,7 +500,7 @@ impl RepoGraphView {
                 match init {
                     Ok(init) if init.git.kind != "ok" => this.unusable = Some(init.git),
                     Ok(_) => return,
-                    Err(error) => this.boot_failure = Some(error.to_string()),
+                    Err(error) => this.boot_failure = Some(error_text(&error)),
                 }
                 cx.notify();
             })
@@ -1747,7 +1748,7 @@ impl Render for RepoGraphView {
                 (opened.kind != "ok").then(|| opened.clone()),
                 None,
             ),
-            Opening::Failed(error) => ("connected", None, Some(error.to_string())),
+            Opening::Failed(error) => ("connected", None, Some(error_text(error))),
         };
         let unborn = session
             .refs

@@ -26,7 +26,7 @@ fn hex(colour: Colour) -> Option<SharedString> {
 /// in the view and in every layer over it.
 pub fn window_root(view: impl Into<AnyView>, window: &mut Window, cx: &mut Context<Root>) -> Root {
     let view = view.into();
-    let watched = cx.new(|_| ReleaseWatch(view));
+    let watched = cx.new(|cx| ReleaseWatch::new(view, window, cx));
     Root::new(watched, window, cx).line_height(relative(BODY_LINE))
 }
 

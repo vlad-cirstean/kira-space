@@ -13,6 +13,7 @@ import { contract } from './support/contract';
 import { copyFirstLine } from './support/copyLine';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { paddingTop } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 // Unified notes: user notes and agent handovers in one chain. Contract ade-notes; backend half
@@ -319,11 +320,12 @@ test('contract: a long note shows its first lines; Show more expands it and the 
   await expect(more).toHaveText('Show more');
 });
 
-test('a note entry is padded 6px', { tag: '@web' }, async ({ relaunch }) => {
+test('a note entry is padded 6px', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
   await openActivity(page);
   const first = page.locator(`${t('ade-task-chain')} [data-kind="handover"]`).first();
-  await expect(first).toHaveCSS('padding-top', '6px');
+  const copy = first.locator('[data-testid="ade-handover-copy"]');
+  expect(await paddingTop(first, copy)).toBeCloseTo(6, 0);
 });
 
 test('contract: short notes show in full with no Show more; entries sit close', async ({

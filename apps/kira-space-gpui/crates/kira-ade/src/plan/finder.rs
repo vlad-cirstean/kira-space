@@ -4,16 +4,19 @@ use std::rc::Rc;
 
 use gpui::{Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, div};
 use kira_ade_state::board::calendar::iso_to_offset;
+use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_i18n::format::date_time;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{PickerOption, combobox};
+use kira_ui::scale::Width;
 use kira_wire::adewire::HistoryEntry;
 
 use super::PlanView;
 use super::add::combobox_labels;
-use super::model::{local_day, repo_label};
+use super::model::repo_label;
 
 /// The open finder. Its options are fixed when it opens, so the list is ranked once.
 pub(super) struct Finder {
@@ -46,7 +49,8 @@ impl PlanView {
                     facts.push(entry.jira_key.clone());
                 }
                 facts.push(labels.join(" · "));
-                facts.push(local_day(entry.archived_at, cx));
+                let at = date_time(Clock::locale(cx), entry.archived_at, &Clock::zone(cx));
+                facts.push(at.unwrap_or_default());
                 if entry.merged_at.is_some() {
                     facts.push(t(cx, common::MERGED_STATUS, &[]));
                 }
@@ -75,7 +79,7 @@ impl PlanView {
             .find(|entry| entry.task_id == task_id)
             .map(|entry| entry.archived_at)
             .zip(self.model(cx))
-            .map(|(at, model)| iso_to_offset(&model.today, &local_day(at, cx)));
+            .map(|(at, model)| iso_to_offset(&model.today, &Clock::iso_date(at, cx)));
         if let Some(day) = day {
             self.reveal_day(day, cx);
         }
@@ -124,6 +128,7 @@ impl PlanView {
             })
             .on_close(move |_, cx| close.update(cx, |this, cx| this.close_finder(cx)));
             point_popover("ade-archived-finder", finder.at)
+                .width(f32::from(Width::W96.px()))
                 .flush(true)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_finder(cx)))
                 .child(picker)

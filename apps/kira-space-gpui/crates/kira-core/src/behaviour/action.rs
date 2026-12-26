@@ -5,7 +5,7 @@ use std::future::Future;
 
 use gpui::{App, Context, Task, Window};
 use kira_backend::{BackendGone, CallError};
-use kira_query::error::error_text;
+use kira_query::error::{error_text, has_code};
 
 use crate::log;
 
@@ -186,7 +186,7 @@ where
 
 /// The backend's refusal of a write whose base moved on.
 pub fn is_conflict(error: &CallError) -> bool {
-    matches!(error, CallError::Remote(wire) if wire.code == "E_CONFLICT")
+    has_code(error, "E_CONFLICT")
 }
 
 #[cfg(test)]

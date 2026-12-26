@@ -128,19 +128,18 @@ impl EventEmitter<FileViewEvent> for FileView {}
 
 /// The edit sessions of the window's files.
 pub fn file_edit(cx: &mut gpui::App) -> Entity<FileEdit> {
-    if let Some(held) = Shared::<FileEdit>::try_get(cx) {
-        return held;
-    }
-    let store = cx.new(|_| FileEdit::default());
-    Shared::install(store.clone(), cx);
-    // A closed tab takes its session with it.
-    let sessions = store.clone();
-    let buffers = FileBuffers::shared(cx);
-    cx.subscribe(&buffers, move |_, dropped: &FileDropped, cx| {
-        sessions.update(cx, |edit, _| edit.end(&dropped.0));
+    Shared::get_or_new(cx, |cx| {
+        // A closed tab takes its session with it.
+        let buffers = FileBuffers::shared(cx);
+        cx.subscribe(
+            &buffers,
+            |edit: &mut FileEdit, _, dropped: &FileDropped, _| {
+                edit.end(&dropped.0);
+            },
+        )
+        .detach();
+        FileEdit::default()
     })
-    .detach();
-    store
 }
 
 /// The byte offset `units` UTF-16 code units into `s`, where the backend counts.

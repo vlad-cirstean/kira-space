@@ -1,5 +1,6 @@
 //! One branch's change request as its host sees it: the state read for review, and the posts.
 
+use kira_query::error::error_text;
 use std::time::Duration;
 
 use gpui::{App, Context, Entity, Subscription, Task};
@@ -237,6 +238,6 @@ impl ReviewRequest {
             }
         };
         cx.background_executor()
-            .spawn(async move { call.await.map_err(|error| error.to_string()) })
+            .spawn(async move { call.await.map_err(|error| error_text(&error)) })
     }
 }

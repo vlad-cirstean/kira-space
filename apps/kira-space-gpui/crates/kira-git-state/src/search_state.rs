@@ -1,5 +1,6 @@
 //! The search box: hits among the loaded rows at once, then the rest of history from git.
 
+use kira_query::error::error_text;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -469,7 +470,7 @@ impl Search {
                             this.tail = Some(result);
                             this.tail_stale = false;
                         }
-                        Err(error) => this.tail_error = Some(error.to_string()),
+                        Err(error) => this.tail_error = Some(error_text(&error)),
                     }
                 }
                 this.rebuild(cx);

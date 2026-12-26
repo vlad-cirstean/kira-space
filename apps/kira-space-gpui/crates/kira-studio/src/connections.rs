@@ -5,7 +5,7 @@ pub mod paste;
 
 use std::collections::{HashMap, HashSet};
 
-use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
+use gpui::{App, Context, Entity, Subscription, Task};
 use kira_backend::CallError;
 use kira_core::stores::Shared;
 use kira_query::{client, hub};
@@ -33,12 +33,7 @@ pub struct Connections {
 impl Connections {
     /// The app's store, made on first use.
     pub fn shared(cx: &mut App) -> Entity<Self> {
-        if let Some(held) = Shared::<Self>::try_get(cx) {
-            return held;
-        }
-        let entity = cx.new(|_| Self::default());
-        Shared::install(entity.clone(), cx);
-        entity
+        Shared::get_or_new(cx, |_| Self::default())
     }
 
     pub fn state(&self, connection_id: &str) -> Option<&ConnectionState> {

@@ -798,10 +798,73 @@ impl RenderOnce for Diff {
     }
 }
 
+/// Bars as top and bottom from the canvas top, by lane.
+type OverviewBars = [Vec<(Pixels, Pixels)>; 2];
+
+/// The change map's row walk, kept while the row height, fold height and canvas height stay. New
+/// rows drop it.
+pub(crate) struct OverviewCache {
+    key: (Pixels, Pixels, Pixels),
+    total: Pixels,
+    shrunk: OverviewBars,
+}
+
+/// Each row's top by its usual height, and the height of them all.
+fn row_tops(rows: &[DisplayRow], row_height: Pixels, fold: Pixels) -> (Vec<Pixels>, Pixels) {
+    let mut total = px(0.);
+    let tops = rows
+        .iter()
+        .map(|row| {
+            let top = total;
+            total += match row {
+                DisplayRow::Code { .. } | DisplayRow::Conflict { .. } => row_height,
+                DisplayRow::Fold { .. } => fold,
+                DisplayRow::File(_) | DisplayRow::Notice(_) | DisplayRow::Hunk { .. } => px(0.),
+            };
+            top
+        })
+        .collect();
+    (tops, total)
+}
+
+/// One bar for each run of changed rows of `lane`, joined where two share a pixel.
+fn changed_bars(
+    rows: &[DisplayRow],
+    lane: usize,
+    row_height: Pixels,
+    top_of: impl Fn(usize) -> Pixels,
+) -> Vec<(Pixels, Pixels)> {
+    let changed = |row: &DisplayRow| match row {
+        DisplayRow::Code {
+            original,
+            modified,
+            changed: true,
+            ..
+        } => [original, modified][lane].is_some(),
+        _ => false,
+    };
+    let mut bars: Vec<(Pixels, Pixels)> = Vec::new();
+    let mut start = None;
+    for ix in 0..=rows.len() {
+        if rows.get(ix).is_some_and(changed) {
+            start.get_or_insert(ix);
+        } else if let Some(from) = start.take() {
+            let top = top_of(from);
+            let bottom = top + (top_of(ix - 1) + row_height - top).max(px(1.));
+            match bars.last_mut() {
+                Some(last) if top < last.1.ceil() => last.1 = last.1.max(bottom),
+                _ => bars.push((top, bottom)),
+            }
+        }
+    }
+    bars
+}
+
 /// Paints a bar for each run of changed rows. Content that fits the view takes the painted lines'
 /// places; taller content is shrunk to it by each row's usual height.
 fn render_overview(
     rows: Rc<Vec<DisplayRow>>,
+    cache: Rc<RefCell<Option<OverviewCache>>>,
     geometry: Rc<RefCell<SelectionGeometry>>,
     row_height: Pixels,
     look: DiffOverview,
@@ -812,66 +875,54 @@ fn render_overview(
         move |bounds, _, window, _| {
             // A fold is `h_6`; hidden headers and empty hunk separators take no room.
             let fold = window.rem_size() * 1.5;
-            let mut total = px(0.);
-            let tops: Vec<Pixels> = rows
-                .iter()
-                .map(|row| {
-                    let top = total;
-                    total += match row {
-                        DisplayRow::Code { .. } | DisplayRow::Conflict { .. } => row_height,
-                        DisplayRow::Fold { .. } => fold,
-                        DisplayRow::File(_) | DisplayRow::Notice(_) | DisplayRow::Hunk { .. } => {
-                            px(0.)
-                        }
-                    };
-                    top
-                })
-                .collect();
+            let height = bounds.size.height;
+            let key = (row_height, fold, height);
+            let mut cache = cache.borrow_mut();
+            if cache.as_ref().is_some_and(|cache| cache.key != key) {
+                *cache = None;
+            }
+            let cache = cache.get_or_insert_with(|| {
+                let (tops, total) = row_tops(&rows, row_height, fold);
+                let scale = height / total;
+                let shrunk = [0, 1].map(|lane| {
+                    changed_bars(&rows, lane, row_height * scale, |ix| tops[ix] * scale)
+                });
+                OverviewCache { key, total, shrunk }
+            });
             // Wrapped rows are taller than counted, so the list says whether it scrolls.
-            let fits =
-                total <= bounds.size.height && list.max_offset_for_scrollbar().y <= px(0.);
-            let scale = if fits { 1. } else { bounds.size.height / total };
-            let geometry = geometry.borrow();
+            let fits = cache.total <= height && list.max_offset_for_scrollbar().y <= px(0.);
+            let placed: OverviewBars;
+            let bars = if fits {
+                let (tops, _) = row_tops(&rows, row_height, fold);
+                let geometry = geometry.borrow();
+                placed = [0, 1].map(|lane| {
+                    let side = [DiffSide::Original, DiffSide::Modified][lane];
+                    // Rows above a line and comment cards under it share its list item, so
+                    // the line's own text places it.
+                    changed_bars(&rows, lane, row_height, |ix| {
+                        let line = match &rows[ix] {
+                            DisplayRow::Code {
+                                file,
+                                original,
+                                modified,
+                                ..
+                            } => [original, modified][lane].map(|line| (*file, line)),
+                            _ => None,
+                        };
+                        line.and_then(|(file, line)| geometry.line_top(file, side, line))
+                            .map_or(tops[ix], |top| top - bounds.origin.y)
+                    })
+                });
+                &placed
+            } else {
+                &cache.shrunk
+            };
             for (lane, color) in [look.removed, look.added].into_iter().enumerate() {
-                let side = [DiffSide::Original, DiffSide::Modified][lane];
-                // Rows above a line and comment cards under it share its list item, so the
-                // line's own text places it.
-                let top_of = |ix: usize| {
-                    let line = match &rows[ix] {
-                        DisplayRow::Code {
-                            file,
-                            original,
-                            modified,
-                            ..
-                        } => [original, modified][lane].map(|line| (*file, line)),
-                        _ => None,
-                    };
-                    let painted = line
-                        .filter(|_| fits)
-                        .and_then(|(file, line)| geometry.line_top(file, side, line));
-                    painted.map_or(tops[ix] * scale, |top| top - bounds.origin.y)
-                };
-                let changed = |row: &DisplayRow| match row {
-                    DisplayRow::Code {
-                        original,
-                        modified,
-                        changed: true,
-                        ..
-                    } => [original, modified][lane].is_some(),
-                    _ => false,
-                };
                 let x = bounds.origin.x + look.lane * lane as f32;
-                let mut start = None;
-                for ix in 0..=rows.len() {
-                    if rows.get(ix).is_some_and(changed) {
-                        start.get_or_insert(ix);
-                    } else if let Some(from) = start.take() {
-                        let top = top_of(from);
-                        let height = (top_of(ix - 1) + row_height * scale - top).max(px(1.));
-                        let origin = gpui::point(x, bounds.origin.y + top);
-                        let size = gpui::size(look.lane, height);
-                        window.paint_quad(gpui::fill(gpui::Bounds::new(origin, size), color));
-                    }
+                for &(top, bottom) in &bars[lane] {
+                    let origin = gpui::point(x, bounds.origin.y + top);
+                    let size = gpui::size(look.lane, bottom - top);
+                    window.paint_quad(gpui::fill(gpui::Bounds::new(origin, size), color));
                 }
             }
         },
@@ -1028,10 +1079,12 @@ fn render_diff(
     let rows = state.rows().clone();
     let overview = props.look.and_then(|look| look.overview);
     let overview = overview.map(|look| {
+        let cache = state.overview().clone();
         let geometry = state.geometry().clone();
+        let list = state.list().clone();
         (
             look,
-            render_overview(rows.clone(), geometry, row_height, look, state.list().clone()),
+            render_overview(rows.clone(), cache, geometry, row_height, look, list),
         )
     });
     let scrollbar = state.list().clone();

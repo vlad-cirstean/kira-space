@@ -147,8 +147,8 @@ parent!(Card);
 /// The fill and spacing of [`CardVariant::Inset`], less the radius.
 pub(super) fn inset<E: Styled>(el: E) -> E {
     el.gap(px(lengths::S_3))
-        .px(px(CARD_PAD_X))
-        .py(px(lengths::S_4))
+        .px(px(lengths::S_4))
+        .py(px(lengths::S_3))
         .bg(colours::BG_INPUT.hsla())
 }
 

@@ -4,6 +4,7 @@
 use gpui::{App, Task};
 use kira_backend::CallError;
 use kira_query::client;
+use kira_query::error::error_text;
 use kira_wire::bridge::{
     OPENED_FILES_SERVICE_TERMINAL_OPEN, OPENED_FILES_SERVICE_TERMINAL_RESOLVE,
     OpenedFilesTerminalOpenArgs, OpenedFilesTerminalResolveArgs,
@@ -60,7 +61,7 @@ pub fn open(
     cx.spawn(async move |_| {
         if let Err(error) = call.wait().await {
             log::warn("terminalFileLinks", "open failed", Some(&error));
-            on_error(error.to_string());
+            on_error(error_text(&error));
         }
     })
     .detach();

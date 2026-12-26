@@ -1,5 +1,6 @@
 //! The life of a request tab: its draft, the reads it follows, its environment and its save.
 
+use kira_core::folder;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -28,7 +29,7 @@ use kira_wire::bridge::{
     COLLECTIONS_SERVICE_SET_ENVIRONMENT, CollectionSummary, CollectionsItemArgs,
     CollectionsSetEnvironmentArgs, ENVIRONMENTS_SERVICE_EFFECTIVE, EnvironmentsEffectiveArgs,
 };
-use kira_wire::bridge::{ChosenFile, FILES_SERVICE_CHOOSE_OPEN, FileFilter, FilesChooseOpenArgs};
+use kira_wire::bridge::{ChosenFile, FileFilter, FilesChooseOpenArgs};
 use kira_wire::environments::EffectiveVariable;
 use kira_wire::model::{CollectionItem, Environment};
 use serde::de::DeserializeOwned;
@@ -584,12 +585,12 @@ pub(crate) trait RequestView: Render + ShowsError + Sized {
         chosen: impl FnOnce(&mut Self, ChosenFile, &mut Window, &mut Context<Self>) + 'static,
     ) {
         let args = FilesChooseOpenArgs { title, filters };
-        let call = client::call(FILES_SERVICE_CHOOSE_OPEN, (args,), cx);
+        let asked = folder::choose_file(args, cx);
         cx.spawn_in(window, async move |this, cx| {
-            let answer = call.wait().await;
+            let answer = asked.await;
             this.update_in(cx, |this, window, cx| match answer {
                 Ok(picked) => {
-                    if let Some(file) = picked.file.filter(|_| !picked.canceled) {
+                    if let Some(file) = picked {
                         chosen(this, file, window, cx);
                     }
                 }

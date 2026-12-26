@@ -15,7 +15,7 @@ use kira_wire::{Json, Method};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::draft::{ApplyQueue, GuardedDraft};
+use super::draft::{ApplyQueue, GuardedDraft, Source};
 
 #[derive(Default)]
 pub struct ConfigForm {
@@ -264,6 +264,27 @@ pub fn write<H, A, R>(
         done,
     );
     cx.notify();
+}
+
+/// The draft goes back to `source`; an edit or an answer still out belongs to text that is gone.
+pub fn discard<H: ConfigFormHost>(
+    host: &mut H,
+    source: Option<&Source<String>>,
+    cx: &mut Context<H>,
+) {
+    let (form, draft) = host.form_parts();
+    form.supersede();
+    draft.reset_to(source);
+    decode(host, cx);
+    cx.notify();
+}
+
+/// The typed draft goes over `source`, which the next write saves again.
+pub fn keep<H: ConfigFormHost>(host: &mut H, source: &Source<String>) {
+    let (form, draft) = host.form_parts();
+    form.supersede();
+    draft.overwrite(source);
+    draft.clear_error();
 }
 
 /// Hands `read` the answer of `call`, a fresh read of the host's file.
