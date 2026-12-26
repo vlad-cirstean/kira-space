@@ -842,8 +842,12 @@ impl Editor {
         self.state.update(cx, |state, cx| state.focus(window, cx));
     }
 
-    /// Opens the find bar, or focuses it.
     fn open_find(&mut self, _: &Find, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_search(window, cx);
+    }
+
+    /// Opens the find bar, or focuses it; also for a host that answers the app's Find.
+    pub fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let selection = self.selection(cx);
         let selected = self.text(cx)[selection].to_owned();
         open_panel(self, &selected, window, cx);
