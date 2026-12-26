@@ -4,9 +4,9 @@
 use kira_ui::column;
 use kira_ui::controls::icon_button;
 use kira_ui::controls::subtle;
-use kira_ui::controls::{RowMenu as _, error_alert};
-use kira_ui::controls::{focus_for, pressable};
+use kira_ui::controls::{error_alert, focus_for, reorder_step};
 use kira_ui::forms::section_heading;
+use kira_ui::list::list_row;
 use kira_ui::panel::{pane_frame, panel};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_FACTS_SHARE, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -16,7 +16,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, DragMoveEvent, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Role, SharedString,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
 };
 use kira_ade_state::board::shelf::Shelf;
@@ -211,46 +211,18 @@ impl PlanView {
             this.selected = Some(select_task.clone());
             cx.notify();
         });
-        let body = pressable(id, &focus, false, Some(select))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S4)
-            .role(Role::Button)
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                let key = &event.keystroke;
-                let mods = &key.modifiers;
-                if !mods.alt || mods.shift || mods.control || mods.platform {
-                    return;
-                }
-                let before = match key.key.as_str() {
-                    "up" => &steps.up,
-                    "down" => &steps.down,
-                    _ => return,
-                };
-                cx.stop_propagation();
-                if let Some(before) = before {
-                    this.shelve(moved_task.clone(), shelf, before.clone(), cx);
-                }
-            }))
-            .group(super::card::HEAD_GROUP)
-            .pad_x(Space::S4)
-            .pad_y(Space::S2)
-            .cursor_grab()
-            .bg(if selected {
-                card.hue.bands().1.hsla()
-            } else {
-                card.hue.bands().0.hsla()
-            })
-            .row_menu(&focus, card_menu(&menu_task, cx))
-            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
-            .child(mark(
-                "ade-row-lead",
-                div()
+        let facts = (!facts.is_empty()).then(|| {
+            mark(
+                "ade-shelf-facts",
+                column(Space::S0)
                     .flex_none()
-                    .w(px(SHELF_MARK_W))
-                    .child(self.sessions_indicator(card, cx)),
-            ))
+                    .max_w(relative(SHELF_FACTS_SHARE))
+                    .truncate()
+                    .child(subtle(facts).text_scale(TextSize::Sm)),
+            )
+        });
+        let body = kira_ui::row(Space::S4)
+            .pad_y(Space::S2)
             .child(mark(
                 "ade-shelf-title",
                 div()
@@ -267,29 +239,47 @@ impl PlanView {
             })
             .child(self.estimate_chip(card, cx))
             .child(self.status_cell(card, CellPlace::Shelf, cx))
-            .when(!facts.is_empty(), |row| {
-                row.child(mark(
-                    "ade-shelf-facts",
-                    kira_ui::column(Space::S0)
-                        .flex_none()
-                        .max_w(relative(SHELF_FACTS_SHARE))
-                        .truncate()
-                        .child(subtle(facts).text_scale(TextSize::Sm)),
-                ))
-            })
+            .children(facts)
             .child(mark(
                 "ade-shelf-ago",
                 div().flex_none().w(px(SHELF_AGO_W)).child(ago),
+            ));
+        let menu = card_menu(&menu_task, cx);
+        let row = list_row("ade-shelf-row", card.title.clone())
+            .button()
+            .band(Some(card.hue.bands()))
+            .selected(selected)
+            .focus_handle(&focus)
+            .focus_key(id)
+            .group(super::card::HEAD_GROUP)
+            .leading(mark(
+                "ade-row-lead",
+                div()
+                    .flex_none()
+                    .w(px(SHELF_MARK_W))
+                    .child(self.sessions_indicator(card, cx)),
             ))
-            .child(more);
-        let mut row = mark("ade-shelf-row", body)
-            .focus(&focus)
+            .body(body)
+            .action(more)
+            .row_menu(move |at, window, cx| menu(at, window, cx))
+            .on_press(move |window, cx| select(window, cx))
             .data("task-id", task_id)
             .data("hue", card.hue.name());
-        if selected {
-            row = row.data("selected", "true");
-        }
-        row
+        div()
+            .id(SharedString::from(format!("ade-shelf-drag-{moved_task}")))
+            .cursor_grab()
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                let Some(step) = reorder_step(&event.keystroke) else {
+                    return;
+                };
+                let before = if step < 0 { &steps.up } else { &steps.down };
+                cx.stop_propagation();
+                if let Some(before) = before {
+                    this.shelve(moved_task.clone(), shelf, before.clone(), cx);
+                }
+            }))
+            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
+            .child(row)
     }
 
     fn shelf(

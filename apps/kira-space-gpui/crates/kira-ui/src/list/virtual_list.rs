@@ -14,7 +14,7 @@ use gpui::{
     AnyElement, App, AppContext as _, Context, ElementId, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, MouseButton, Overflow, ParentElement as _, Pixels, Point,
     RenderOnce, Role, ScrollHandle, ScrollStrategy, SharedString, StatefulInteractiveElement as _,
-    Styled as _, UniformListScrollHandle, Window, div, point, px, size, uniform_list,
+    Styled as _, UniformListScrollHandle, Window, div, list, point, px, size, uniform_list,
 };
 use gpui_component::{VirtualListScrollHandle, v_virtual_list};
 
@@ -288,6 +288,16 @@ pub struct VirtualList {
     gutter: bool,
 }
 
+/// Rows whose heights only layout knows, as where they wrap: the caller keeps `state`, and each
+/// row is measured as it is first drawn. It reads no keys and marks nothing; rows of a known
+/// height use [`virtual_list`].
+pub fn measured_list<R>(state: &gpui::ListState, render_row: R) -> impl IntoElement + use<R>
+where
+    R: FnMut(usize, &mut Window, &mut App) -> AnyElement + 'static,
+{
+    list(state.clone(), render_row).size_full().thumbs_of(state)
+}
+
 /// A list of `rows`, each `row_height` tall, drawn by `render_row`.
 pub fn virtual_list(
     testid: impl Into<SharedString>,
@@ -369,7 +379,8 @@ impl VirtualList {
         self
     }
 
-    /// One height per row, where rows differ. Not with `sticky`.
+    /// One height per row, where rows differ. Not with `sticky`. A row that holds the focus
+    /// itself ([`ListHandle::row_focus`]) stays drawn once it scrolls out of view.
     #[must_use]
     pub fn row_heights(mut self, heights: Vec<Pixels>) -> Self {
         self.heights = Some(Rc::new(heights));
@@ -581,6 +592,10 @@ impl RenderOnce for VirtualList {
             handle.0.borrow_mut().active.clone_from(&active_key);
         }
 
+        let held_at = held
+            .as_ref()
+            .and_then(|key| rows.iter().position(|r| &r.key == key));
+
         let list = {
             let render_row = self.render_row.clone();
             let rows = rows.clone();
@@ -778,7 +793,15 @@ impl RenderOnce for VirtualList {
             } else if let Some(varied) = varied {
                 let host = window.use_keyed_state((id.clone(), "host"), cx, |_, _| RowsHost);
                 let sizes = varied.iter().map(|h| size(px(0.0), *h)).collect();
-                let handle = VirtualListScrollHandle::from(scroll.0.borrow().base_handle.clone());
+                let base = scroll.0.borrow().base_handle.clone();
+                // The list unmounts a row out of view, and the focus and its keys go with it.
+                let kept = held_at
+                    .and_then(|index| Some((index, scrolled_out(&varied, index, &base)?)))
+                    .map(|(index, top)| {
+                        let row = item(index, window, cx);
+                        div().absolute().left_0().right_0().top(top).child(row)
+                    });
+                let handle = VirtualListScrollHandle::from(base);
                 let mut list = v_virtual_list(
                     host,
                     ElementId::from((id.clone(), "rows")),
@@ -791,7 +814,13 @@ impl RenderOnce for VirtualList {
                 .with_scroll_handle(&handle)
                 .track_scroll(&handle);
                 list.style().overflow.y = Some(Overflow::Scroll);
-                list.thumbs_of(&*handle).into_any_element()
+                div()
+                    .relative()
+                    .size_full()
+                    .overflow_hidden()
+                    .child(list.thumbs_of(&*handle))
+                    .children(kept)
+                    .into_any_element()
             } else {
                 let list = uniform_list(
                     ElementId::from((id.clone(), "rows")),
@@ -844,7 +873,7 @@ impl RenderOnce for VirtualList {
             self.testid.clone(),
             div()
                 .id(id)
-                .role(Role::ListBox)
+                .role(role)
                 .when_some(named, |el, label| el.aria_label(label))
                 .track_focus(&focus)
                 .size_full()
@@ -902,6 +931,14 @@ fn span(heights: &[Pixels], index: usize) -> (Pixels, Pixels) {
         .take(index)
         .fold(Pixels::ZERO, |sum, h| sum + *h);
     (top, heights.get(index).copied().unwrap_or(Pixels::ZERO))
+}
+
+/// The top of row `index` from the viewport's, once the list no longer draws it. The list draws
+/// the rows crossing the viewport and one past it.
+fn scrolled_out(heights: &[Pixels], index: usize, view: &ScrollHandle) -> Option<Pixels> {
+    let (top, height) = span(heights, index);
+    let top = top + view.offset().y;
+    (top + height <= Pixels::ZERO || top - height >= view.bounds().size.height).then_some(top)
 }
 
 /// Tells the host where the roving stop went.

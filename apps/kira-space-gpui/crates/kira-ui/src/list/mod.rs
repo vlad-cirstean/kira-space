@@ -17,7 +17,7 @@ pub use keys::{NavAction, NavRow, Roving, Typeahead, navigate, roving};
 pub use list_box::{ListBox, list_box};
 pub use row::{ItemRow, RowLook, list_row, row_action, row_editor, row_press};
 pub use sticky::STICKY_MAX_ROWS;
-pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, virtual_list};
+pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, measured_list, virtual_list};
 
 /// Whether a text input holds the focus, so keys and chords are its own.
 pub fn text_input_focused(window: &gpui::Window) -> bool {

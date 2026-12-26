@@ -1,5 +1,6 @@
 //! The response area: status line, messages, metadata and history of a call.
 
+use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::muted_sm_of;
 use kira_ui::controls::{
@@ -8,20 +9,18 @@ use kira_ui::controls::{
 use kira_ui::forms::ToggleVariant;
 use kira_ui::forms::section_heading;
 use kira_ui::layout::row;
-use kira_ui::list::list_row;
+use kira_ui::list::{list_row, measured_list};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::toolbar;
 use kira_ui::scale::GRPC_DETAIL_H;
 use kira_ui::scale::LIST_OVERDRAW;
 use kira_ui::spacer;
-use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::{HashMap, HashSet};
 
 use crate::request::strip;
 use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement as _, ListAlignment,
-    ListState, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, list,
-    px,
+    ListState, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -318,12 +317,10 @@ impl GrpcView {
             self.empty_answer(cx)
         } else {
             let view = cx.weak_entity();
-            list(self.messages.list.clone(), move |ix, window, cx| {
+            measured_list(&self.messages.list, move |ix, window, cx| {
                 view.update(cx, |view, cx| view.message_row(ix, window, cx))
                     .unwrap_or_else(|_| div().into_any_element())
             })
-            .size_full()
-            .thumbs_of(&self.messages.list)
             .into_any_element()
         };
         mark("grpc-message-list", div().size_full().min_h_0().child(body)).into_any_element()

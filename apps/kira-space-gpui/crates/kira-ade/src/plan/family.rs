@@ -1,7 +1,5 @@
 //! A task's parent and children: the parent chip, the orchestrator badge and the child rows.
 
-use std::rc::Rc;
-
 use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Role,
     SharedString, Stateful, Styled as _, div,
@@ -10,15 +8,13 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_ui::controls::{BadgeVariant, badge};
-use kira_ui::controls::{
-    ButtonSize, ButtonVariant, Press, action_button, inked, pressable, subtle,
-};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, inked, press_face, subtle};
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::row;
 use kira_ui::scale::{IconSize, Space, Width};
-use kira_ui::style::{FocusRing as _, KiraStyle as _};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{Side, ruled};
 use kira_ui::{icon, mark};
@@ -97,13 +93,14 @@ impl PlanView {
         let focus = self.stop(format!("parent:{owner}:{}", parent.id), cx);
         let view = cx.entity();
         // The chip lies in a row that presses too.
-        let press: Press = Rc::new(move |_, cx| {
-            cx.stop_propagation();
-            view.update(cx, |this, cx| this.select_task(&id, cx));
-        });
-        let body = boxed(pressable(element_id, &focus, false, Some(press)))
-            .focus_ring()
-            .cursor_pointer();
+        let body = boxed(press_face(
+            element_id,
+            &focus,
+            label.clone(),
+            move |_, cx| {
+                view.update(cx, |this, cx| this.select_task(&id, cx));
+            },
+        ));
         mark("ade-parent-chip", body)
             .role(Role::Button, label)
             .focus(&focus)
