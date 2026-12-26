@@ -95,7 +95,10 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 3. P965 Part 2 close (goal 3): after C2.
 4. P965 Part 1 close: full look compare and benches again, after B and C1. Last numbers predate many fixes;
    done-when (equal within 1 px or accepted) was far from met.
-5. P966: heavy batch H4, sampled packet review, full GPUI run (last recorded 139 failed, stale): after B and C1.
+5. P966: sampled packet review. Full GPUI run done on `b85b507cbb` (2026-12-26): 2,629 run, 2,628 passed, 1 failed
+   (20.1 min, 4 workers, nothing else building). The 2 pending cases are left out, so not run. Failure:
+   `console-large-result` "documents tab ... 10,000-document page", frame gap 536 ms of 500 ms; alone with 1 worker it
+   fails 3 of 8 (seen 516 ms). Under triage.
 6. `check:phase` and GPUI suite for commits after `ff56fc2fad` and `27eba6f40e`: after C5's writers land.
 7. P962 row Done, with `console-large-result` load sensitivity and the `ConfirmDialog` leak report either
    reproduced or dropped: after C6.
