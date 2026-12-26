@@ -406,7 +406,7 @@ impl Render for RepoFile {
             if self.tab == Tab::Form {
                 out.extend(self.form_tab(window, cx));
             } else {
-                out.push(config_pane::text_editor("repo-file-text", &self.editor));
+                out.push(config_pane::text_editor("repo-file-text", self, cx));
             }
             out.push(self.footer(!exists, cx));
         }
