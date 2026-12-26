@@ -6,7 +6,7 @@
 - Redis, S3, Kafka, SQS: no masking. A connection that had mask rules gets MCP turned off with a notice.
 - Upgrade never opens hidden data silently.
 
-Redis field-name leak (`HGET`, `HMGET`) is fixed separately and does not wait for this phase.
+Redis masking has a field-name leak (`HGET`, `HMGET` take the key for a field name). Owner, 2026-12-26: "Don t fix redis masking. It will be dropped". This phase drops it.
 
 ---
 
