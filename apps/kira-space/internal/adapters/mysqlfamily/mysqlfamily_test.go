@@ -536,6 +536,10 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 	// Shared scenario constructor, so RunMatrix's Then slices also back Tier 2.
 	testsupport.RunScenarios(t, connectedAdapter(t, kind, cfg), cfg,
 		testsupport.PingAnswers(),
+		testsupport.ReadNoImplicitOrder(nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "customers"))),
+		testsupport.DescribeNested(nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "p972_nested")),
+			[]string{"CREATE TABLE p972_nested (id INT PRIMARY KEY, name TEXT, j JSON, l LONGTEXT)"},
+			[]string{"DROP TABLE p972_nested"}, nodePath(cfg.ID, seg("database", "kira_test")), []string{"j"}),
 		testsupport.ProjectionLimitsColumns(
 			nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "customers")),
 			[]string{"name"},

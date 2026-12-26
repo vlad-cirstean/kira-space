@@ -235,9 +235,6 @@
       }
     },
     "go": {
-      "github.com/AfterShip/clickhouse-sql-parser": {
-        "reviewed": "baseline"
-      },
       "github.com/adhocore/gronx": {
         "reviewed": "baseline"
       },
@@ -349,16 +346,10 @@
       "github.com/modelcontextprotocol/go-sdk": {
         "reviewed": "baseline"
       },
-      "github.com/pingcap/tidb/pkg/parser": {
-        "reviewed": "baseline"
-      },
       "github.com/redis/go-redis/v9": {
         "reviewed": "baseline"
       },
       "github.com/rivo/uniseg": {
-        "reviewed": "baseline"
-      },
-      "github.com/rqlite/sql": {
         "reviewed": "baseline"
       },
       "github.com/santhosh-tekuri/jsonschema/v6": {
@@ -401,9 +392,6 @@
         "reviewed": "baseline"
       },
       "github.com/wailsapp/wails/v3": {
-        "reviewed": "baseline"
-      },
-      "github.com/wasilibs/go-pgquery": {
         "reviewed": "baseline"
       },
       "github.com/xtaci/smux": {

@@ -27,6 +27,11 @@ func TestPlanBrowseMaskingRules(t *testing.T) {
 	masked := maskset{Set: mask.Set{Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}}
 	withheld := maskset{withheld: map[string]bool{"ssn": true}}
 	both := maskset{Set: masked.Set, withheld: withheld.withheld}
+	nested := browseMeta("table", "id", "doc")
+	nested.Columns[1].Nested = true
+	nestedKey := browseMeta("table", "doc", "note")
+	nestedKey.Columns[0].Nested = true
+	nestedKey.PrimaryKey = []string{"doc"}
 
 	cases := []struct {
 		name    string
@@ -66,6 +71,24 @@ func TestPlanBrowseMaskingRules(t *testing.T) {
 			Order:   []browseOrder{{Column: "id", Direction: "desc"}},
 		}, mk: both, check: func(t *testing.T, p browsePlan) {
 			if p.sort == nil || len(p.conditions) != 1 {
+				t.Fatalf("plan %+v", p)
+			}
+		}},
+		{name: "nested column left out under masking", meta: nested, mk: masked, check: func(t *testing.T, p browsePlan) {
+			if len(p.projection) != 1 || len(p.nested) != 1 || !p.noImplicitOrder {
+				t.Fatalf("plan %+v", p)
+			}
+		}},
+		{name: "nested column kept without masking", meta: nested, mk: maskset{}, check: func(t *testing.T, p browsePlan) {
+			if len(p.projection) != 2 || p.noImplicitOrder {
+				t.Fatalf("plan %+v", p)
+			}
+		}},
+		{name: "nested column refused by name", meta: nested, args: browseTableArgs{Columns: []string{"doc"}}, mk: masked, refusal: "nested values"},
+		{name: "nested comparison refused", meta: nested, args: browseTableArgs{Filters: []browseFilter{{Column: "doc", Op: "eq", Value: scalar("a")}}}, mk: masked, refusal: "nested values"},
+		{name: "nested order refused", meta: nested, args: browseTableArgs{Order: []browseOrder{{Column: "doc", Direction: "asc"}}}, mk: masked, refusal: "nested values"},
+		{name: "nested key is not ordered by", meta: nestedKey, mk: masked, check: func(t *testing.T, p browsePlan) {
+			if p.sort != nil || p.stable || !p.noImplicitOrder {
 				t.Fatalf("plan %+v", p)
 			}
 		}},

@@ -14,6 +14,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { openCard, section } from './support/links';
+import { expectAtRowHeight } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 // Contract ade-task-panel; backend half: flows/adeflow TestTaskPanelOrigins.
@@ -262,14 +263,13 @@ test('Main tab rows share one grid', async ({ relaunch }) => {
   }
 });
 
-test('a Main tab row is as tall as its minimum height', { tag: '@web' }, async ({ relaunch }) => {
+test('a Main tab row is as tall as its minimum height', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, panel());
   await page.setViewportSize({ width: 2200, height: 960 });
   await openTask(page, 'T_bill');
-  const rows = page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`);
+  const rows = page.locator(`${t('ade-main-tab')} ${t('ade-task-branch')}`);
   await expect(rows.first()).toBeVisible();
   for (const row of await rows.all()) {
-    const height = (await row.boundingBox())?.height ?? Number.NaN;
-    expect(Math.round(height)).toBe(Math.round(Number.parseFloat(await style(row, 'min-height'))));
+    await expectAtRowHeight(row);
   }
 });

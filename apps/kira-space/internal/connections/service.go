@@ -511,6 +511,7 @@ func zeroExemptFields(f *model.ConnectionFields) {
 	f.ExplainThresholdRows = 0
 	f.PreconnectDelaySec = 0
 	f.McpEnabled = false
+	f.McpHeld = false
 	f.McpDescription = ""
 	f.McpReadMode = ""
 	f.McpMaskedMode = ""

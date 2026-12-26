@@ -2,7 +2,7 @@
 //! output that comes before a sink, held output while a moved terminal is adopted, and the screen
 //! snapshot a move carries.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use unicode_normalization::UnicodeNormalization as _;
 
@@ -126,6 +126,8 @@ pub struct Terminals {
     /// The claim that made each claimed entry. A status event changes the entry, not this.
     claims: HashMap<String, u64>,
     next_claim: u64,
+    /// Ids a move is taking away; an adopt in this process takes one back out.
+    leaving: HashSet<String>,
 }
 
 impl Terminals {
@@ -211,6 +213,22 @@ impl Terminals {
         self.snapshots.remove(tab_id);
         self.serializers.remove(tab_id);
         self.claims.remove(tab_id);
+        self.leaving.remove(tab_id);
+    }
+
+    /// A move starts taking the session to another window.
+    pub fn leave(&mut self, tab_id: &str) {
+        self.leaving.insert(tab_id.to_owned());
+    }
+
+    /// The move ended: forgets the session, unless the other window, in this process, adopted it
+    /// first. `false` then.
+    pub fn forget_left(&mut self, tab_id: &str) -> bool {
+        let left = self.leaving.contains(tab_id);
+        if left {
+            self.forget(tab_id);
+        }
+        left
     }
 
     /// One terminal event: bytes to a sink or the drain, the end noted, the status applied.
@@ -380,6 +398,13 @@ impl Terminals {
             return None;
         }
         let tab_id = entry.tab_id.clone();
+        // Arrived before the source let go: the source's screen is replaced by the moved one.
+        if self.leaving.remove(&tab_id) {
+            self.sinks.remove(&tab_id);
+            self.drains.remove(&tab_id);
+            self.serializers.remove(&tab_id);
+            self.snapshots.remove(&tab_id);
+        }
         let running = entry.status == Status::Running;
         self.last_size.insert(tab_id.clone(), size);
         self.sessions.insert(tab_id.clone(), entry);
@@ -609,6 +634,33 @@ mod tests {
         let (got, sink) = collector();
         t.attach_sink("moving", sink);
         assert!(got.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_move_that_ends_after_the_adopt_keeps_the_session() {
+        let mut t = Terminals::default();
+        t.register("a", "r", "/x", "");
+        t.receive(out("a", b"", None));
+        let (old, sink) = collector();
+        t.attach_sink("a", sink);
+        let entry = t.session("a").unwrap().clone();
+
+        // Both windows share the store: the target adopts, then the source hears of the move.
+        t.leave("a");
+        t.begin_adopt(entry.clone(), (80, 24), "screen", false);
+        assert!(!t.has_sink("a"));
+        let (new, sink) = collector();
+        t.attach_sink("a", sink);
+        assert!(!t.forget_left("a"));
+        t.replay_adopted("a", AdoptedOutput::default(), "");
+        t.receive(out("a", b"next", Some(4)));
+        assert_eq!(*new.borrow(), b"screennext");
+        assert!(old.borrow().is_empty());
+
+        // The other order: the source lets go first.
+        t.leave("a");
+        assert!(t.forget_left("a"));
+        assert!(t.session("a").is_none());
     }
 
     #[test]

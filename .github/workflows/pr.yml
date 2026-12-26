@@ -221,13 +221,39 @@ jobs:
         timeout-minutes: 7
       - run: bun run build:test
       - run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=visual
-      - run: bun run build:mobile
-      - name: Site shots (the Pages capture; a console error or fixture miss fails here, not after merge)
-        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=screenshots --retries=1
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report-visual
+          path: |
+            test-results/
+            apps/kira-space/test-results/
+          retention-days: 7
+
+  # The Pages capture, so a failing shot blocks the PR before the merge: the phone app in WebKit,
+  # the app from kira-testhost's pixels.
+  site-shots:
+    name: site shots (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        timeout-minutes: 10
+      - uses: ./.github/actions/rust
+      - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
+      - name: Install WebKit with its system libraries
+        run: sh scripts/retry.sh 2 180 sh scripts/playwright-install.sh webkit
+        timeout-minutes: 7
+      - run: bun run screenshots --retries=1
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-site-shots
           path: |
             test-results/
             apps/kira-space/test-results/
@@ -317,7 +343,7 @@ jobs:
       # A cold build outlasts the specs' own timeouts.
       - name: Build the binaries the specs launch
         run: |
-          for crate in grid windows kira-testhost; do
+          for crate in windows kira-testhost; do
             sh scripts/cargo.sh build --locked -p "$crate@0.0.0"
           done
           # The backend embeds the built phone page.

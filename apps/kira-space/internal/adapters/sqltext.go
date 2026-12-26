@@ -47,6 +47,8 @@ type ReadReq struct {
 	Cursor     model.PageCursor
 	// Conditions are ANDed after Filter; values bind as parameters.
 	Conditions []model.Condition
+	// NoImplicitOrder is ReadRequest's.
+	NoImplicitOrder bool
 }
 
 // BuildKeysetWhereSQL extends whereSQL with the cursor's keyset predicate; isBinary columns decode

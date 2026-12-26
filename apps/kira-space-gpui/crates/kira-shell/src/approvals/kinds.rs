@@ -1146,7 +1146,9 @@ fn view_switch<V: 'static>(
             cx,
         ));
     }
-    row.into_any_element()
+    mark("secondary-tabs", row)
+        .data("slot", "secondary-tabs")
+        .into_any_element()
 }
 
 impl Render for Statement {
@@ -2939,7 +2941,8 @@ impl Preview {
                     cx.notify();
                 }
             }));
-            div()
+            // The padded header cell, apart from the label inside it.
+            let cell = div()
                 .relative()
                 .flex_none()
                 .w(px(self.widths[at]))
@@ -2956,7 +2959,8 @@ impl Preview {
                             "valuemax",
                             scale::RESULT_COLUMN_DRAGGED_W.round().to_string(),
                         ),
-                )
+                );
+            mark("db-mcp-preview-column-cell", cell)
         });
         div()
             .flex()
@@ -3346,9 +3350,9 @@ impl Render for Preview {
         }
         let muted = |testid: &'static str, words: String| mark(testid, muted(words));
         let tab_line = if self.grid.is_some() && !self.show_raw {
-            scale::ARGV_ROW
+            row_height()
         } else {
-            scale::TAB_LINE
+            px(scale::TAB_LINE)
         };
         let body = match self.grid.take() {
             Some(grid) if !self.show_raw => {
@@ -3369,7 +3373,7 @@ impl Render for Preview {
         };
         // The tabs centre on the grid's header, or on the first code line.
         let tabs = tabs.map(|tabs| {
-            let line = div().flex().items_center().h(px(tab_line)).child(tabs);
+            let line = div().flex().items_center().h(tab_line).child(tabs);
             line.into_any_element()
         });
         column = column.child(with_tabs(body, tabs));

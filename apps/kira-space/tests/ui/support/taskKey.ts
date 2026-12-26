@@ -1,4 +1,5 @@
 import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { otherDriver, style } from '@workbench/testing/ui/driver/web';
 import { webLocator } from '@workbench/testing/ui/webOnly';
 
 type KeyBox = { x: number; y: number; w: number; h: number; right: number };
@@ -18,6 +19,7 @@ export async function keyGeometry(
   titleSel: string,
   keySel: string,
 ): Promise<KeyGeometry> {
+  if (otherDriver(root.page())) return markGeometry(root, titleSel, keySel);
   return webLocator(root).evaluate(
     (el, [ts, ks]) => {
       const box = (e: Element | null): KeyBox | null => {
@@ -41,4 +43,30 @@ export async function keyGeometry(
     },
     [titleSel, keySel],
   );
+}
+
+/** The same from GPUI's marks: a text that does not fit is drawn cut with an ellipsis, and the
+ * key follows the title where it starts past the title's left edge. */
+async function markGeometry(
+  root: UiLocator,
+  titleSel: string,
+  keySel: string,
+): Promise<KeyGeometry> {
+  const box = async (of: UiLocator): Promise<KeyBox | null> => {
+    const b = (await of.count()) > 0 ? await of.boundingBox() : null;
+    return b ? { x: b.x, y: b.y, w: b.width, h: b.height, right: b.x + b.width } : null;
+  };
+  const cut = async (of: UiLocator) => (await style(of, 'text-overflow')) === 'ellipsis';
+  const title = root.locator(titleSel);
+  const key = root.locator(keySel);
+  const [rootBox, titleBox, keyBox] = await Promise.all([box(root), box(title), box(key)]);
+  if (!rootBox || !titleBox) throw new Error('head or title missing');
+  return {
+    root: rootBox,
+    title: titleBox,
+    key: keyBox,
+    keyClipped: keyBox ? await cut(key) : false,
+    titleEllipsed: await cut(title),
+    keyAfterTitle: !!keyBox && keyBox.x > titleBox.x,
+  };
 }

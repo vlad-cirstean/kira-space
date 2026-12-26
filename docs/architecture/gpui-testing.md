@@ -54,6 +54,9 @@ Every field but `id` is omitted when empty. `calls`, `cancelled`, `streams` and 
 last reply; each entry is reported once. `tree` is present only when it differs from the last one sent. `method` is
 the `kira-wire` method name; `args` is the argument array (the carrier takes element 0).
 
+`busyMs` is the time the app took over one request (dispatch, tasks, the draws they caused); the host's forced
+draw is left out. The timed specs (`tests/perf/gpui`, `scripts/bench-gpui.sh ui`) read it.
+
 `rawText` lists strings the text system laid out that no mark recorded: text a spec could never see.
 
 A panic is caught, reported and ends the context. A logged error is reported; the driver fails the test.
@@ -64,7 +67,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 
 | `cmd` | Fields | `result` |
 |---|---|---|
-| `open` | `view`, `args?` (view's own argument list), `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?`, `mac?` (the app reports macOS, as a web spec's WebKit does; not with `pixels`) | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
+| `open` | `view`, `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?`, `mac?` (the app reports macOS, as a web spec's WebKit does; not with `pixels`) | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
 | `close` | | `{ "leaks": [string], "open": [call id], "storage": { key: string } }` |
 | `storage` | | `{ key: string }`: what local storage holds now |
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
@@ -79,6 +82,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 | `stream` | `stream`, then `data` (base64) or `close: true` | none |
 | `clock` | `advance` (ms), or `next: true` (jump to the next timer) | `advance`: none. `next`: `{ "advanced": ms }`, `null` with no pending timer |
 | `cursor` | | `{ "cursor": string }`: the pointer asked for where the mouse is, by CSS name. The driver answers `style(x, 'cursor')` with it, after a hover |
+| `retention` | | `{ "live": { type: count } }`: entities made since `open` and still alive (`retention` of `driver/web.ts`) |
 | `holdwork` | | none: work started through `kira_core::background` from now on does not start (`holdWork` of `driver/web.ts`; no-op on web) |
 | `clipboard` | `text?` | without `text`: `{ "text": string or null }`; with it: writes |
 | `screenshot` | `path` | `{ "width", "height" }`; writes a PNG of the window, needs `pixels` at `open` |
@@ -329,8 +333,8 @@ positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour
 the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection. With `pixels` it is a
 `HeadlessAppContext` with a renderer and the app's assets.
 
-Views: `app` (`kira-app`'s window over the fake backend, what most specs open), `grid` (arguments of `examples/grid`)
-and `probe` (no arguments), one case per driver contract item, in `src/views/probe.rs`. `ade-review-window`,
+Views: `app` (`kira-app`'s window over the fake backend, what most specs open) and `probe`, one case per driver contract
+item, in `src/views/probe.rs`. `ade-review-window`,
 `ade-files-window`, `opened-files-window` and `config-sync-window` open the app too: the backend's answers give the
 window its role. A new view is one arm in `src/views/mod.rs`. `open` installs a fixed `kira_core::clock::Clock` at `now` in `timezone` and `locale` (UTC and `en-US` when absent),
 and a `MemoryStorage` of `storage` as `kira_core::persisted::Persisted`. Each storage value is parsed as JSON, or kept
@@ -348,19 +352,14 @@ Choices the wire leaves open:
   the topmost border on the box. `level` is the node's accessibility level (heading, tree depth).
 - `top` of `hit` is the last node in paint order hovered at the point.
 
-`legacy.rs` only reshapes the node list that `harness/src/hook.rs` answers (`nodes`); it holds no copy of the hook's
-store or commands. JSON number and colour formatting is `hook::round2` and `hook::hex`, shared with `tree.rs`.
-
-`grid` marks through `harness/src/hook.rs`, not `kira_ui::mark`. The host rebuilds its node list into the web
-grid's shape (`data-grid`, `grid-header-cell`, `grid-viewport`, `grid-row`, `grid-gutter-cell`, `grid-cell`); the
-active cell carries `data-active`. For this view `rawText` is not reported, and `hit` is geometry, not a hitbox.
 In `gpui-component` 1.1.0 (latest release) a drawn `TableState` stored its context menu trigger in `row_menu`, and
 that trigger holds the menu builder, which captured the table's own `Entity`: the table never dropped and `close`
 reported `TableState` and `SelectionEvents`. `apps/kira-space-gpui/vendor/gpui-component` is a copy of 1.1.0 wired in
 by `[patch.crates-io]`, with one hunk (`table/state.rs`: the builder holds a `WeakEntity`; see its `KIRA-PATCH.md`).
 Drop the copy and the patch entry when a release fixes it.
 
-`apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.
+`apps/kira-space-gpui/specs/real-grid.spec.ts` holds hit testing, selection, copy, scroll and edit of the data grid in
+the real window.
 
 CI's `gpui-window` job runs every spec in `specs/`.
 `terminal` runs a pinned `claude` offline, up to its start screen only.

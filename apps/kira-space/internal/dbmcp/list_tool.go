@@ -11,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mask"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/queryplan"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
@@ -59,7 +60,7 @@ type listedConnection struct {
 	TimeoutSeconds int `json:"timeoutSeconds,omitempty"`
 	// ExpensiveRows is the row estimate above which a statement is planned first; omitted when off.
 	ExpensiveRows int `json:"expensiveRows,omitempty"`
-	// Tables is the only tables MCP may touch; nil means all, empty means none.
+	// Tables is the only tables browse_table and describe serve; nil means all, empty means none.
 	Tables          []string `json:"tables,omitzero"`
 	TablesMore      int      `json:"tablesMore,omitempty"`
 	MaskedColumns   []string `json:"maskedColumns,omitempty"`
@@ -108,7 +109,7 @@ func (s *Server) listedConnectionOf(c model.ConnectionSummary) listedConnection 
 	if t := tablesView(c); !t.All {
 		v.Tables, v.TablesMore = t.Names, t.More
 	}
-	if set, err := allowListOf(c); err == nil {
+	if set, err := allowListOf(c); err == nil && mask.Applies(c.Kind) {
 		if rules, err := s.cfg.MaskRules.List(c.ID); err == nil {
 			v.MaskedColumns = maskedColumnsFor(filterMaskRules(set, rules))
 		}

@@ -106,7 +106,27 @@ mod tests {
 
     use gpui::{Context, IntoElement, Render, TestAppContext, VisualTestContext, Window, div};
 
-    use super::{SPINNER_DELAY, delayed};
+    use super::{SPINNER, SPINNER_DELAY, SpinnerIcon, delayed, spinner};
+
+    struct Turns;
+
+    impl Render for Turns {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            spinner(SPINNER, SpinnerIcon::Loading, None)
+        }
+    }
+
+    #[gpui::test]
+    fn a_spinner_turns_under_reduced_motion(cx: &mut TestAppContext) {
+        cx.update(|app| {
+            app.set_reduce_motion(true);
+            gpui_component::init(app);
+            crate::theme::apply(app);
+        });
+        let (_, cx) = cx.add_window_view(|_, _| Turns);
+        cx.run_until_parked();
+        assert!(cx.update(|window, app| window.simulate_next_frame(app)) > 0);
+    }
 
     struct Probe {
         active: bool,

@@ -39,11 +39,11 @@ test('a double click event opens a pinned diff tab', { tag: '@web' }, async ({ r
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');
 });
 
-test('the status letter is smaller than its row', { tag: '@web' }, async ({ relaunch }) => {
+test('the status letter is smaller than its row', async ({ relaunch }) => {
   const { fileRow } = await fileTreeRows(relaunch);
 
   const fontSize = async (of: UiLocator) => Number.parseFloat(await style(of, 'font-size'));
   const status = await fontSize(fileRow.locator('[data-testid="file-tree-status"]'));
-  const row = await fontSize(fileRow);
+  const row = await fontSize(fileRow.locator('[data-testid="file-tree-name"]'));
   expect(status).toBeLessThan(row);
 });

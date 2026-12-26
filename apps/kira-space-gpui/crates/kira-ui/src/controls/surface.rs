@@ -1121,15 +1121,19 @@ impl RenderOnce for KeyValueRow {
             .items_baseline()
             .gap(px(lengths::S_5))
             .text_scale(size)
-            .child(
+            .child(mark(
+                "key-value-term",
                 div()
                     .flex_none()
                     .when_some(self.columns.width(), |el, width| el.w(px(width)))
                     .text_color(colours::FG_MUTED.hsla())
                     .when(approval, |el| el.text_scale(TextSize::Sm))
                     .child(text(self.key)),
-            )
-            .child(div().min_w_0().flex_1().child(self.value));
+            ))
+            .child(mark(
+                "key-value-definition",
+                div().min_w_0().flex_1().child(self.value),
+            ));
         match self.testid {
             Some(testid) => mark(testid, row).into_any_element(),
             None => row.into_any_element(),

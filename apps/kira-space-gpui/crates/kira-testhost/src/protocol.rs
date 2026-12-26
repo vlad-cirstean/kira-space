@@ -22,6 +22,8 @@ pub(crate) enum Command {
     Close,
     /// Answers what local storage holds now.
     Storage {},
+    /// Counts, by type, the entities made since the context opened and still alive.
+    Retention {},
     Mouse {
         r#type: MouseKind,
         x: f32,
@@ -135,8 +137,6 @@ pub(crate) enum Command {
 #[derive(Debug, Deserialize)]
 pub(crate) struct Open {
     pub(crate) view: String,
-    #[serde(default)]
-    pub(crate) args: Vec<String>,
     pub(crate) width: f32,
     pub(crate) height: f32,
     #[serde(default)]
@@ -241,4 +241,8 @@ pub(crate) struct Reply {
     pub(crate) errors: Vec<Fault>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) raw_text: Vec<String>,
+    /// How long the app took over this request: its dispatch, tasks and the draws they caused,
+    /// without the host's forced draw. The timed specs read it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) busy_ms: Option<f64>,
 }

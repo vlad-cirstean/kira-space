@@ -866,6 +866,7 @@ var Connections = struct {
 	MCPTablesJSON          string
 	ConfigJSON             string
 	ExplainThresholdRows   string
+	MCPHeld                string
 }{
 	Table:                  "connections",
 	ID:                     "id",
@@ -905,6 +906,7 @@ var Connections = struct {
 	MCPTablesJSON:          "mcp_tables_json",
 	ConfigJSON:             "config_json",
 	ExplainThresholdRows:   "explain_threshold_rows",
+	MCPHeld:                "mcp_held",
 }
 
 // DockerRestoreContainers names table docker_restore_containers.

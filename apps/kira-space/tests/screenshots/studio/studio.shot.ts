@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { CAPTURE_LAUNCH } from '@workbench/testing/screenshots/capture';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { blurFocused } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { openHttpModeAndNewRequest } from '../../ui/studio/support/apiMode';
@@ -11,8 +13,12 @@ import {
   setupDocker,
 } from '../../ui/studio/support/dockerFixture';
 import { typeInto } from '../../ui/studio/support/editor';
-import { connectionSummary } from '../../ui/studio/support/engineFixture';
-import { gutterCell } from '../../ui/studio/support/grid';
+import {
+  connectionSummary,
+  orderItemsPage,
+  readPayload,
+} from '../../ui/studio/support/engineFixture';
+import { gridCell, gutterCell, sortIndicators } from '../../ui/studio/support/grid';
 import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import { IPC } from '../../ui/support/ipcChannels';
 import { emitWailsEvent } from '../../ui/support/mockRuntime';
@@ -22,6 +28,8 @@ import {
   CONNECTION_ID,
   col,
   DB_PATH,
+  ORDER_COLUMNS,
+  ORDER_ROWS,
   ORDERS_PATH,
   SCHEMA_PATH,
   SUMMARY,
@@ -43,7 +51,7 @@ async function connectAndExpand(page: Page): Promise<void> {
   await expect(row).toBeVisible();
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(row.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await expandRow(page, '');
@@ -51,11 +59,29 @@ async function connectAndExpand(page: Page): Promise<void> {
   await expandRow(page, SCHEMA_PATH);
 }
 
+// Every fixture order totals over 20, and the rows are written in `created_at` order.
+const WHERE = 'total > 20';
+const ORDER_BY = 'created_at ASC';
+const FILTERED_ORDERS: PortSnapshot = {
+  op: DATA_OP.read,
+  payload: {
+    ...readPayload(CONNECTION_ID, ORDERS_PATH, WHERE),
+    sort: { kind: 'text', text: ORDER_BY },
+  },
+  response: {
+    kind: 'read',
+    page: orderItemsPage(ORDER_COLUMNS, ORDER_ROWS, 100),
+    source: 'server',
+  },
+};
+
 test('studio data grid', async ({ relaunch, consoleErrors }) => {
   const { window: page } = await relaunch({
     ...CAPTURE_LAUNCH,
+    // Off UTC, so the cell editor's local and UTC readings differ.
+    timezoneId: 'Europe/Berlin',
     control: CONTROL,
-    stream: ACME.port,
+    stream: [...ACME.port, FILTERED_ORDERS],
   });
   await connectAndExpand(page);
   await (await findRow(page, ORDERS_PATH)).dblclick();
@@ -65,7 +91,14 @@ test('studio data grid', async ({ relaunch, consoleErrors }) => {
   const rows = page.locator('[data-testid="grid-row"]');
   await expect(rows.first()).toBeVisible({ timeout: 15_000 });
   await expect(grid).toContainText('Alice Morgan');
-  await rows.nth(2).click();
+  // Typed and applied, so the toolbar shows a query the rows agree with.
+  await page.fill('[data-testid="filter-orderby-input"]', ORDER_BY);
+  await page.fill('[data-testid="filter-where-input"]', WHERE);
+  await page.press('[data-testid="filter-where-input"]', 'Enter');
+  await expect(sortIndicators(page)).toHaveCount(1);
+  // A timestamp cell, so the cell editor shows its date readings and picker.
+  await gridCell(page, 2, 'created_at').click();
+  await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
 
   await shoot(page, 'studio-data-grid', consoleErrors);
 
@@ -131,13 +164,13 @@ test('studio sql console', async ({ relaunch, consoleErrors }) => {
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
   await typeInto(view, page, QUERY, { paste: true });
-  await expect(view.locator('.view-lines')).toContainText('order by revenue desc');
+  await expect(view.locator(part('editor-lines'))).toContainText('order by revenue desc');
   await page.click('[data-testid="console-run-all"]');
   await expect(view.locator('[data-testid="console-result-grid"]')).toContainText('Alice Morgan');
 
   // Monaco's caret blink is JS-driven: blur the editor so two runs match.
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await expect(view.locator('.monaco-editor.focused')).toHaveCount(0);
+  await blurFocused(page);
+  await expect(view.locator(part('editor')).first()).not.toBeFocused();
 
   await shoot(page, 'studio-sql-console', consoleErrors);
 });
@@ -148,6 +181,7 @@ const apiCollection = (id: string, name: string, order: number) => ({
   name,
   file: `${name.toLowerCase().replace(/ /g, '-')}.collection.yaml`,
   sortOrder: order,
+  environment: '',
   createdAt: API_STAMP,
   updatedAt: API_STAMP,
 });
@@ -257,15 +291,6 @@ test('studio api request', async ({ relaunch, consoleErrors }) => {
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toHaveText('200 OK');
   await expect(page.locator('[data-testid="http-request-view"]')).toContainText('Alice Morgan');
-  // Monaco tokenizes JSON asynchronously; an uncoloured body would differ between runs.
-  await expect
-    .poll(() =>
-      page
-        .locator('[data-testid="http-request-view"] .view-line span[class^="mtk"]')
-        .evaluateAll((els) => new Set(els.map((el) => el.className)).size),
-    )
-    .toBeGreaterThan(2);
-
   await shoot(page, 'studio-api', consoleErrors);
 });
 
@@ -322,7 +347,7 @@ test('studio connections', async ({ relaunch, consoleErrors }) => {
   await expect(row).toBeVisible();
   await row.click({ button: 'right' });
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(row.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await row.locator('[data-testid="tree-twisty"]').click();

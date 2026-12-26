@@ -78,9 +78,8 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 
 ## C. Waiting on other work
 
-1. P962 row Done: only `bun run check:phase bca85ca9` is left. Run it after B writers land, with nothing else
-   building. It also covers commits after `ff56fc2fad` and `27eba6f40e`. H3's bench parts are not re-run.
-   `console-large-result` huge cells stays load-sensitive.
+1. P962: Done (`SPEC.md` has the gated commit). H3's bench parts are not re-run. `console-large-result` huge cells
+   stays load-sensitive.
 2. P965 Part 2 close: a green `check:phase` on an idle machine with 5 GB free (goals met, counts in the row).
 3. P965 Part 1 close: after C2. Benches again. The by-eye pass ran (`look-compare-fixes.md`); the `compare.ts`
    count is a pointer, not a gate, and CI runs only `--self-check`.
@@ -91,10 +90,8 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
    - `P968-web-tests.md`: 74 `@web` rows not yet ported, 20 of them taken (`port (wire)`);
    - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
    - pending list empty (B2), H4 (C4), P965 and P966 closed;
-   - `parity.spec.ts`, `grid-copy.spec.ts`, `kira-testhost/src/legacy.rs` still read `examples/grid`;
    - rollback commit id written in the P968 Result before the first removal commit.
-   Unit spec rows do not block. Two are marked "add a test": `autocomplete-tokenizers` header name,
-   `slick-data-source` row positions.
+   Unit spec rows do not block.
 7. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
    post-removal tree): after P968. P970 part (a) landed.
 8. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.

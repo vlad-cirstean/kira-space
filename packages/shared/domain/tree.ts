@@ -95,6 +95,8 @@ const columnMetaSchema = /*#__PURE__*/ z.object({
   defaultExpr: z.string().nullable(),
   isPrimaryKey: z.boolean(),
   comment: z.string().nullable(),
+  // A type that holds values inside itself; absent means false.
+  nested: z.boolean().optional(),
 });
 export type ColumnMeta = z.infer<typeof columnMetaSchema>;
 

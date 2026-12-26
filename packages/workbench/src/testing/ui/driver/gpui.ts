@@ -55,7 +55,6 @@ const MAX_JUMPS = 20_000;
 
 export interface OpenOptions {
   view: string;
-  args?: readonly string[];
   viewport: UiSize;
   now: number;
   windowKey: string;
@@ -577,6 +576,10 @@ export class GpuiSession {
       },
       pseudoLocale: async () => void (await this.input('pseudolocale', {})),
       holdWork: async () => void (await this.input('holdwork', {})),
+      retention: async () => {
+        const reply = await this.input('retention', {});
+        return (reply.result as { live: Record<string, number> }).live;
+      },
       markTree: async (target) => {
         if (target) return (await locator(target).one()).mark;
         await this.pump();

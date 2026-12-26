@@ -6,7 +6,6 @@ publish.workspace = true
 
 [dependencies]
 harness.workspace = true
-grid = { path = "../../examples/grid" }
 kira-app.workspace = true
 kira-backend = { workspace = true, features = ["fake"] }
 jiff.workspace = true

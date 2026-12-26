@@ -1,5 +1,5 @@
 import { otherDriver, selectedText } from '@workbench/testing/ui/driver/web';
-import { expect, part, scroll, style, test, type UiPage, webEval } from './fixtures';
+import { expect, part, scroll, style, test, type UiPage } from './fixtures';
 import {
   archivedTaskFx,
   FIXED_NOW,

@@ -1,10 +1,11 @@
 import { defaultSettings } from '../support/appConstants';
-import { expect, part, scroll, test, type UiPage, webEval } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { adeFixture } from './support/adeV2';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
 import {
+  COMMIT_DETAIL,
   manyRowShas,
   manyRows,
   openPortGraphWithFile,
@@ -17,6 +18,7 @@ import { IPC } from './support/ipcChannels';
 import { trackErrors } from './support/pageErrors';
 import { repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
+import { keptNodes } from './support/upperPort';
 
 // The pinned graph tab stays mounted while hidden: returning must not re-walk the graph or lose
 // scroll or selection.
@@ -74,12 +76,6 @@ async function openFileTab(page: UiPage): Promise<void> {
   await expect(page.locator('[data-testid="repo-file-editor"]')).toBeVisible();
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeHidden();
 }
-
-/** Marks the DOM node, so that a later read proves it was not rebuilt. */
-const stamp = (p: UiPage, selector: string) =>
-  webEval(p.locator(selector), (el) => {
-    (el as HTMLElement).dataset.kept = 'kept';
-  });
 
 const ABSOLUTE_DATES: ControlSnapshot = {
   channel: IPC.settingsSet,
@@ -288,44 +284,57 @@ test('opening a file and returning keeps the commit detail pane open', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('the kept graph and detail pane stay the same DOM nodes until the workspace closes', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const page = await boot(relaunch, {}, [...CONTROL, ABSOLUTE_DATES]);
-  const detail = '[data-testid="detail-region"]';
-  const kept = async (...selectors: string[]) => {
-    for (const selector of selectors) {
-      await expect(page.locator(selector)).toHaveAttribute('data-kept', 'kept');
-    }
+test('the kept graph and detail pane stay the same DOM nodes until the workspace closes', async ({
+  relaunch,
+}) => {
+  const page = await boot(relaunch, { 'commit.detail': COMMIT_DETAIL }, [
+    ...CONTROL,
+    ...ADE,
+    ABSOLUTE_DATES,
+  ]);
+  const detail = page.locator('[data-testid="detail-region"]');
+  const toggle = page.locator('[data-testid="meta-body-toggle"]');
+  const selected = page.locator(`${grid} ${part('grid-row')}[aria-selected="true"]`);
+  const top = () =>
+    scroll(viewport(page))
+      .read()
+      .then((s) => s.top);
+  await row(page, 3).click();
+  await expect(detail).toBeVisible();
+  await toggle.click();
+  await scroll(viewport(page)).to({ top: 40 });
+  await expect.poll(top).toBe(40);
+  const sameGrid = await keptNodes(page.locator(grid));
+  const sameDetail = await keptNodes(detail);
+  const kept = async () => {
+    await expect(toggle).toHaveText('Show less');
+    await expect(selected).toHaveAttribute('data-row', '3');
+    await expect.poll(top).toBe(40);
+    await sameGrid();
   };
-  await page
-    .locator(`${grid} ${part('grid-row')}`)
-    .nth(3)
-    .click();
-  await expect(page.locator(detail)).toBeVisible();
-  await stamp(page, grid);
-  await stamp(page, detail);
 
   await openFileTab(page);
   await page.locator('[data-testid="repo-file-editor"]').click();
   await repoTab(page, 'repo-graph').click();
-  await kept(grid, detail);
+  await kept();
+  await sameDetail();
 
   await page.locator('[data-testid="mode-tab"][data-mode="ade"]').click();
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeHidden();
   await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
-  await expect(row(page, 0)).toBeVisible();
-  await kept(grid);
+  await expect(row(page, 3)).toBeVisible();
+  await kept();
 
   await page.locator('[data-testid="open-settings"]').click();
   await page.locator('[data-testid="settings-date-format-absolute"]').click();
   await page.locator('[data-testid="settings-save"]').click();
-  await kept(grid);
+  await kept();
 
   await openFileTab(page);
   await gitStreamEmit(page, 'repo.changed', { repoId: PORT_REPO.repoId, kind: 'refsChanged' });
   await repoTab(page, 'repo-graph').click();
-  await kept(grid);
+  await sameGrid();
+  await expect(detail).toBeVisible();
 
   await openFileTab(page);
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
@@ -336,5 +345,7 @@ test('the kept graph and detail pane stay the same DOM nodes until the workspace
   await expect(page.locator('[data-testid="repo-graph-host"]')).toHaveCount(0);
   await page.locator(`[data-testid="repo-row"][data-repo-id="${PORT_REPO.id}"]`).click();
   await expect(page.locator(grid)).toBeVisible();
-  await expect(page.locator(grid)).not.toHaveAttribute('data-kept', 'kept');
+  await expect(selected).toHaveCount(0);
+  await expect(toggle).toHaveCount(0);
+  await expect.poll(top).toBe(0);
 });

@@ -287,6 +287,37 @@ func listColumns(ctx context.Context, exec queryExec, schema, table string) ([]m
 	return columns, err
 }
 
+// markNestedTypes flags what a type name cannot show: composite, array, hstore, xml and JSON types,
+// each also behind domains.
+func markNestedTypes(ctx context.Context, exec queryExec, relOID string, columns []model.ColumnMeta) error {
+	nested := map[string]bool{}
+	err := exec(ctx, `WITH RECURSIVE base(name, type_oid) AS (
+	         SELECT a.attname, a.atttypid FROM pg_attribute a
+	          WHERE a.attrelid = $1::oid AND a.attnum > 0 AND NOT a.attisdropped
+	         UNION ALL
+	         SELECT b.name, t.typbasetype FROM base b JOIN pg_type t ON t.oid = b.type_oid
+	          WHERE t.typtype = 'd')
+	 SELECT b.name FROM base b JOIN pg_type t ON t.oid = b.type_oid
+	  WHERE t.typtype = 'c' OR t.typcategory = 'A' OR t.typname IN ('json', 'jsonb', 'hstore', 'xml')`,
+		[]any{relOID}, func(rows pgx.Rows) error {
+			var name string
+			if err := rows.Scan(&name); err != nil {
+				return err
+			}
+			nested[name] = true
+			return nil
+		})
+	if err != nil {
+		return err
+	}
+	for i := range columns {
+		if nested[columns[i].Name] {
+			columns[i].Nested = true
+		}
+	}
+	return nil
+}
+
 // listSchemaColumns widens listColumns schema-wide; one LEFT JOIN on pg_index gives IsPrimaryKey
 // cheaply.
 func listSchemaColumns(ctx context.Context, exec queryExec, schema string) ([]model.RelationColumns, error) {

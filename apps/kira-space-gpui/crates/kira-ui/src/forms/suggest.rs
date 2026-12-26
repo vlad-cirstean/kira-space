@@ -64,9 +64,10 @@ impl Offer {
     }
 }
 
-/// The offers for the word that starts at `from` and ends at the caret.
+/// The offers for the bytes `from..to`, which accepting one replaces.
 pub struct Offers {
     pub from: usize,
+    pub to: usize,
     pub offers: Vec<Offer>,
 }
 
@@ -263,6 +264,7 @@ pub fn narrow(offers: Vec<Offer>, word: &str, keep_all: bool) -> Vec<Offer> {
 
 struct Open {
     from: usize,
+    to: usize,
     offers: Vec<Offer>,
     state: AutocompleteState,
     /// Enter accepts only after an arrow key, so it never steals a submit.
@@ -425,19 +427,24 @@ impl<M: SuggestMode> SuggestField<M> {
         let (text, caret) = (input.value(), input.cursor());
         let selection = input.selected_range();
         let found = self.source.offers(&text, caret, all, cx);
-        self.open = found
-            .filter(|f| !f.offers.is_empty())
-            .map(|Offers { from, mut offers }| {
+        self.open = found.filter(|f| !f.offers.is_empty()).map(
+            |Offers {
+                 from,
+                 to,
+                 mut offers,
+             }| {
                 offers.truncate(MAX_VISIBLE);
                 Open {
                     from,
+                    to,
                     offers,
                     state: AutocompleteState { selected: Some(0) },
                     moved: false,
                     selection,
                     all,
                 }
-            });
+            },
+        );
         cx.notify();
     }
 
@@ -452,7 +459,7 @@ impl<M: SuggestMode> SuggestField<M> {
         self.accepting = true;
         self.input.update(cx, |input, cx| {
             let end = open.from + offer.insert.len() - offer.caret_back;
-            input.set_selected_range(open.from..input.cursor(), cx);
+            input.set_selected_range(open.from..open.to, cx);
             input.replace(offer.insert, window, cx);
             input.set_selected_range(end..end, cx);
             input.focus(window, cx);

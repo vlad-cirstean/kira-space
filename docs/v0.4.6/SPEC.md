@@ -68,7 +68,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P959: Specs on both drivers | Plan M3 (5.4): driver-neutral fixtures, web and GPUI adapters, codemod, per-directory conversion. Heavy batch H1. Harness review, conversion compare, blank-app run, spec lock after H1. | Done |
 | P960: Core and shared widgets | Plan M4 (5.5). Full review before the freeze. | Done |
 | P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. Rolling packet review; no important finding open at the heavy batch. | Done |
-| P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. Rolling packet review; no important finding open at the heavy batch. | Open |
+| P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. Rolling packet review; no important finding open at the heavy batch. | Done |
 | P963: Wire correctness | UI and Go backend mismatches fail loudly, backend stays Go: (1) wire fields Go always sends are required in Rust, no silent default; (2) Go rejects unknown request fields, at least in tests and dev builds; (3) a check fails on any method or event without a recorded value in each direction. Fix every mismatch these find. Rolling packet review; no important finding open at phase end. | Done |
 | P964: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Done |
 | P965 Part 1: Look and performance pass | Plan M8 (5.8). Owner, 2026-12-24: check every screen in depth for position, size and styling. Also compare full screenshots, web beside GPUI, of the complex screens (board and task panel, review window, data grid with filters, API request editor, git graph and diff), read by eye for elements no spec or dump covers; fix what differs. Owner, 2026-12-26 (replaces matching within 1 px): "the new app doesn't have to be pixel perfect but to mostly be like the old one". Pass: no clear visual difference, judged from side-by-side screenshots. Fix a missing or extra element, a different layout, cut or overlapping text, a wrong colour, font or icon. Fix spacing or size of about 4 px or more when cheap or repeated. Ignore 1-2 px shifts, engine rendering differences, gallery pages and comparer artefacts. The compare count is a pointer, not a gate. | Open |
@@ -80,7 +80,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Open |
 | P970: Docs, primitives, guards | Plan M12 (5.8). | Open |
 | P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Open |
-| P972: Agent restrictions without SQL parsers | Owner, 2026-12-26: "Perfect then add this as a phase but at the end of the chapter". Table restrictions and data masking stay for Postgres, MySQL, MariaDB, SQLite, ClickHouse and MongoDB; restricted connections there use browse mode only; MongoDB gets browse mode and document field masking; all four SQL parser libraries go, with the macOS unsigned-executable-memory entitlement if nothing else needs it; Redis, S3, Kafka and SQS lose masking, and an affected connection has MCP turned off with a notice. Decision and facts: `plans/P972-findings.md`. Own Opus plan first; own code review and fixes after, since P971 runs before it. | Open |
+| P972: Agent restrictions without SQL parsers | Owner, 2026-12-26: "Perfect then add this as a phase but at the end of the chapter". Table restrictions and data masking stay for Postgres, MySQL, MariaDB, SQLite, ClickHouse and MongoDB; restrictions and masks apply to browse mode only, and query modes follow their allow, ask or deny setting; MongoDB gets browse mode and document field masking; all four SQL parser libraries go, with the macOS unsigned-executable-memory entitlement if nothing else needs it; Redis, S3, Kafka and SQS lose masking, and an affected connection has MCP turned off with a notice. Decision and facts: `plans/P972-findings.md`. Own Opus plan first; own code review and fixes after, since P971 runs before it. | Open |
 
 ## Results
 
@@ -263,7 +263,7 @@ by P965 Part 1 (`plans/P965.md`). Other screens' look compare is P965 Part 1's, 
 
 Phase check from `bca85ca9` green on Linux (below).
 
-### P962: Wave 2 (Open)
+### P962: Wave 2 (Done)
 
 All slices landed. Review findings O-1 (critical), O-3, O-4, O-6 and O-7 are fixed in code. O-1 has no UI spec case. The task
 title bar `padding-left` check is answered. Close pass: the important findings of the `review-P962-*` files are fixed in
@@ -272,11 +272,18 @@ code (checked by reading), and `requests-P962.md` is checked entry by entry (its
 H3 was red (`plans/P962-red.md`). The later full GPUI run on `b85b507cbb` passed 2,628 of 2,629; the failure is fixed in
 `67b761cdca`. H3's web driver, look compare and bench parts are not re-run.
 
-Open:
+Phase check from `bca85ca9` green on Linux on `8e91bcb3f3` plus the three fixes below, both real-window spec files
+included. Commits after `8e91bcb3f3` are not covered. The full GPUI suite is not re-run since `b85b507cbb`.
 
-- `bun run check:phase bca85ca9` not run on the current tree. It is the gate for marking this row Done.
-- Pending list: 0 cases (`scripts/checks/baselines/gpui-pending.json`). The last one, the notes toolbar case, is
-  dropped (`plans/P968.md` 5.3).
+Fixed by the gate:
+
+- A tab dragged back to an open window froze its terminal when the target adopted it before the source let go. The
+  windows share one terminal store, so the source forgot the adopted session.
+- `TestWorktreePrepareConcurrent` answered the ask before the second call had to be planned.
+- `lint:dead`: one unused `fixtures.ts` re-export.
+
+Two timed checks failed only with other builds running, and pass without: the sidecar empty-call latency (p95 2.1 ms of
+2 ms; 0.3 ms alone) and the 50 MB terminal frame gap (103 to 133 ms of 100 ms; 43 and 47 ms in the green run).
 
 ### P963: Wire correctness (Done)
 

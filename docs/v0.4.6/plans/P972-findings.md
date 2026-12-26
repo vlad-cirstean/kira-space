@@ -1,7 +1,7 @@
 # Owner decision (2026-12-26), overrides the options below
 
 - Option A, changed: keep table restrictions and data masking for the five SQL engines and MongoDB only.
-- Restricted connections there get browse mode only (no `run_query`, `explain` included). All four SQL parser libraries and their glue go.
+- Restrictions and masks apply to browsing only. Query modes keep their allow, ask or deny setting; custom queries are not checked or masked. All four SQL parser libraries and their glue go. Owner: "No if i have only brows mode enabled then yes it can t ask custom queries. But if i allow even woth ask other mode then it can write whatever".
 - MongoDB needs browse mode added, and document field masking (nested fields too): today any mask rule on MongoDB blocks reads.
 - Redis, S3, Kafka, SQS: no masking. A connection that had mask rules gets MCP turned off with a notice.
 - Upgrade never opens hidden data silently.

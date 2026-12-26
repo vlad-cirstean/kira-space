@@ -14,6 +14,7 @@ use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::tokens::colours;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, BorrowAppContext as _, Context, Div, Entity, Global,
@@ -27,6 +28,7 @@ use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::{Scope, ShortcutId};
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::timer::Debounce;
 use kira_core::view::panel_search::{PanelSearch, panel_search};
 use kira_core::work::review_pane::FileOrigin;
 use kira_git_state::host::Host;
@@ -55,6 +57,9 @@ use crate::review_comments_pane;
 use crate::review_commits::Commits;
 use crate::review_files_pane::{FilesPane, branch_and_base};
 use crate::review_working::Working;
+
+/// Typing pauses this long before the lists filter.
+const FILTER_PAUSE: Duration = Duration::from_millis(150);
 
 /// Branches asked to be reviewed, by window and code repository, until the panel takes them.
 #[derive(Default)]
@@ -111,6 +116,9 @@ pub(crate) struct ReviewView {
     known_repo_id: String,
     pub(crate) list_mode: FileListMode,
     pub(crate) filter: Entity<InputState>,
+    /// The text the lists are filtered by: the field's, once typing pauses.
+    pub(crate) list_filter: String,
+    filter_pause: Debounce<Self>,
     filter_shown: bool,
     /// A resumed filter still to be put in the field.
     kept_filter: Option<String>,
@@ -169,7 +177,7 @@ impl ReviewView {
             }),
             cx.subscribe(&filter, |this, _, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
-                    this.listed(cx);
+                    this.filter_pause.call(cx, Self::apply_filter);
                     this.save(cx);
                     cx.notify();
                 }
@@ -190,6 +198,8 @@ impl ReviewView {
             known_repo_id: known_repo_id.to_owned(),
             list_mode: FileListMode::Tree,
             filter,
+            list_filter: String::new(),
+            filter_pause: Debounce::new(FILTER_PAUSE),
             filter_shown: false,
             kept_filter: None,
             commits: Commits::new(),
@@ -221,6 +231,12 @@ impl ReviewView {
                 self.set_cursor(FileOrigin::Committed, path, cx);
             }
         }
+        cx.notify();
+    }
+
+    fn apply_filter(&mut self, cx: &mut Context<Self>) {
+        self.list_filter = self.filter.read(cx).value().to_string();
+        self.listed(cx);
         cx.notify();
     }
 
@@ -326,6 +342,7 @@ impl ReviewView {
         self.filter_shown = false;
         self.filter
             .update(cx, |input, cx| input.set_value("", window, cx));
+        self.list_filter.clear();
         self.review.update(cx, Review::clear_target);
     }
 
@@ -895,7 +912,7 @@ impl Render for ReviewView {
         if let Some(kept) = self.kept_filter.take() {
             self.filter
                 .update(cx, |input, cx| input.set_value(kept, window, cx));
-            self.listed(cx);
+            self.apply_filter(cx);
         }
         // The locked window is no side panel: it keeps the view's key scope.
         let base = if self.locked {

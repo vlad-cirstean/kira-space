@@ -496,7 +496,8 @@ impl Driver {
             | Command::Answer { .. }
             | Command::Emit { .. }
             | Command::Stream { .. }
-            | Command::Clock { .. } => Err(Error::bad("not with --window")),
+            | Command::Clock { .. }
+            | Command::Retention {} => Err(Error::bad("not with --window")),
         }
     }
 
@@ -508,7 +509,7 @@ impl Driver {
                 record::reset();
                 window.refresh();
                 window.draw(app).clear(app);
-                tree::build(&record::tree(), window, |_| Vec::new()).root
+                tree::build(&record::tree(), window).root
             })
             .ok()
     }

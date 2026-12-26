@@ -41,10 +41,18 @@ struct Dir {
 
 /// The files whose path holds `filter`, ignoring case; an empty filter keeps all.
 pub fn filtered(files: &[FileChange], filter: &str) -> Vec<usize> {
-    let needle = filter.trim().to_lowercase();
+    let needle = needle(filter);
     (0..files.len())
-        .filter(|&at| needle.is_empty() || files[at].path.to_lowercase().contains(&needle))
+        .filter(|&at| matches(&files[at].path, &needle))
         .collect()
+}
+
+pub(crate) fn needle(filter: &str) -> String {
+    filter.trim().to_lowercase()
+}
+
+pub(crate) fn matches(path: &str, needle: &str) -> bool {
+    needle.is_empty() || path.to_lowercase().contains(needle)
 }
 
 pub use kira_core::text::base_name;

@@ -98,7 +98,7 @@ func (s *Server) describe(ctx context.Context, _ *mcp.CallToolRequest, args desc
 	if err != nil {
 		return toolError(err)
 	}
-	return jsonResult(result.Meta)
+	return jsonResult(listedKeys(summary, set, result.Meta))
 }
 
 // isContainerPath reports whether the path's last segment is a database or schema.
@@ -145,8 +145,8 @@ type exemptionArgs struct {
 
 // runQuery runs Query.Execute like the console's "data:execute" (throttling, op-logging,
 // cancellation, read-only wraps apply). Gate order: resolve connection; declared mode; permission
-// (before connecting); clamp maxRows; connect; tighten-only classifier; table allow list;
-// exemption; one EXPLAIN; pre-limits; one approval; execute; render.
+// (before connecting); clamp maxRows; connect; tighten-only
+// classifier; exemption; one EXPLAIN; pre-limits; one approval; execute; render.
 func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args runQueryArgs) (*mcp.CallToolResult, any, error) {
 	confirm, refusal := confirmText(args.Confirm, queryNothingRan)
 	if refusal != "" {
@@ -199,7 +199,7 @@ func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args ru
 		return res, out, err
 	}
 
-	res, out, err, set, executed := s.executeAndRender(ctx, args, rv, rv.plan, ex)
+	res, out, err, executed := s.executeAndRender(ctx, args, rv, rv.plan, ex)
 	if !executed {
 		return res, out, err
 	}
@@ -208,28 +208,18 @@ func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args ru
 		o = s.selectQuery(ctx, rv, res)
 		res, out, err = o.agentResult(nil, nil)
 	}
-	return s.deliverQuery(ctx, args, rv, set, res, out, err, o)
+	return s.deliverQuery(ctx, args, rv, res, out, err, o)
 }
 
-// executeAndRender masks, executes, renders; executed is false if the call failed before Execute;
-// set is the mask set used.
-func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv queryResolution, plan *queryplan.Plan, ex *claimedExemption) (res *mcp.CallToolResult, out any, err error, set maskset, executed bool) {
-	// Resolved before Execute so a key-store failure fails the call before wasted adapter work.
-	set, res, err = s.maskStateFor(ctx, rv.summary)
-	if res != nil || err != nil {
-		return res, nil, err, set, false
-	}
-	var mk *maskset
-	if !set.Empty() {
-		mk = &set
-	}
-
+// executeAndRender executes and renders; executed is false if the call failed before Execute. The
+// table list and masking apply to browse_table only, never to the agent's own statement.
+func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv queryResolution, plan *queryplan.Plan, ex *claimedExemption) (res *mcp.CallToolResult, out any, err error, executed bool) {
 	// Values are taken here, after every wait: a variable replaced since the check refuses the
 	// call.
 	binds, berr := s.bind(ctx, rv.params)
 	if berr != nil {
 		res, out, err = bindResult(berr)
-		return res, out, err, set, false
+		return res, out, err, false
 	}
 	req := adapterhost.ExecuteRequestWire{
 		OpID:         ids.NewID(),
@@ -261,50 +251,26 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 	if err != nil {
 		if hits := s.execHits(args, rv, ex, err, time.Since(started)); len(hits) > 0 {
 			res, out, err = s.refuseByLimits(rv.summary, ex, hits, args)
-			return res, out, err, set, false
+			return res, out, err, false
 		}
 		if rv.mode == modeRead && isReadOnlyRefusal(err) {
-			res, out, err = s.readOnlyRefusal(rv.summary, err, mk != nil)
-			return res, out, err, set, true
-		}
-		// Driver errors embed the offending value, leaking masked data row by row (`SELECT
-		// email::int FROM customers LIMIT 1 OFFSET n`); masked connections only.
-		if mk != nil {
-			res, out, err = maskedToolError(err)
-			return res, out, err, set, true
+			res, out, err = s.readOnlyRefusal(rv.summary, err)
+			return res, out, err, true
 		}
 		res, out, err = toolError(err)
-		return res, out, err, set, true
+		return res, out, err, true
 	}
 	if rv.mode != modeRead {
-		// The statement may have added a column: check again before the next result.
+		// The statement may have added a column: check again before the next browse.
 		s.cfg.ColumnReview.MarkStale(args.ConnectionID)
 	}
 	if len(resp.Pages) == 0 {
 		res, out, err = jsonResult(map[string]any{"kind": "empty", "rowCount": 0})
-		return res, out, err, set, true
+		return res, out, err, true
 	}
-	if tp, ok := resp.Pages[0].(page.TabularPage); ok && set.known != nil {
-		var refusal *mcp.CallToolResult
-		if set, refusal = s.settleResult(ctx, rv, args, set, tp.Columns); refusal != nil {
-			return refusal, nil, nil, set, true
-		}
-		set.resultColumns = tp.Columns
-		mk = nil
-		if !set.Empty() {
-			mk = &set
-		}
-	}
-	rendered, err := renderPage(resp.Pages[0], rv.maxRows, summaryOf(plan, rv.threshold), mk, args.SQL)
+	rendered, err := renderPage(resp.Pages[0], rv.maxRows, summaryOf(plan, rv.threshold))
 	if err != nil {
-		// A document/stream page under masking rules is caller-correctable: an IsError result, not
-		// a raw Go error.
-		var refused *maskingRefusedError
-		if errors.As(err, &refused) {
-			res, out, err = errResult(ranSuffix(fmt.Sprintf("query against %q ran, but its result was withheld: %s", rv.summary.Name, refused.Error()), rv))
-			return res, out, err, set, true
-		}
-		return nil, nil, fmt.Errorf("%s", ranSuffix(fmt.Sprintf("query against %q ran, but its result could not be rendered: %v", rv.summary.Name, err), rv)), set, true
+		return nil, nil, fmt.Errorf("%s", ranSuffix(fmt.Sprintf("query against %q ran, but its result could not be rendered: %v", rv.summary.Name, err), rv)), true
 	}
 	// A `;`-separated args.SQL can run several statements, each with a page: surface that, not only
 	// Pages[0].
@@ -313,7 +279,7 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 		result = withAdditionalStatementResultsNote(rendered, len(resp.Pages)-1)
 	}
 	res, out, err = jsonResult(result)
-	return res, out, err, set, true
+	return res, out, err, true
 }
 
 // reviewResponse holds an already-run statement's result until the user sends or withholds it. Only
@@ -346,18 +312,17 @@ func (s *Server) holdResponse(ctx context.Context, args runQueryArgs, rv queryRe
 	}, held, dbHeldCall(rv), func() string { return s.recheckHeld(ctx, rv, args, rendered) })
 }
 
-// recheckHeld returns why an approved result stays withheld ("" releases it): exposure or masking
-// may change during review. Texts say the statement ran.
+// recheckHeld returns why an approved result stays withheld ("" releases it): exposure, or a
+// browse's masking, may change during review. Texts say the statement ran.
 func (s *Server) recheckHeld(ctx context.Context, rv queryResolution, args runQueryArgs, rendered maskset) string {
 	name := rv.summary.Name
 	if _, rerr := s.resolveEnabled(args.ConnectionID); rerr != nil {
 		return ranSuffix(fmt.Sprintf("query against %q ran, but its result was withheld: %s", name, rerr.Error()), rv)
 	}
-	now, refusal, merr := s.maskStateFor(ctx, rv.summary)
-	if refusal == nil && merr == nil {
-		now.stmt = rendered.stmt
-		now, refusal = s.settleResult(ctx, rv, args, now, rendered.resultColumns)
+	if rv.mode != modeMasked {
+		return ""
 	}
+	now, refusal, merr := s.maskStateFor(ctx, rv.summary)
 	if refusal != nil || merr != nil {
 		return ranSuffix(fmt.Sprintf("query against %q ran, but its masking rules could not be re-checked and its result was withheld.", name), rv)
 	}
@@ -416,7 +381,7 @@ func (rv queryResolution) keptUses() []agentapi.KeptUse {
 	return rv.params.usesOf()
 }
 
-// resolveVerdict is runQuery's resolve-to-column-review pipeline; done means return now, so a
+// resolveVerdict is runQuery's resolve-to-classify pipeline; done means return now, so a
 // refused statement spends no EXPLAIN or prompt.
 func (s *Server) resolveVerdict(ctx context.Context, args runQueryArgs) (rv queryResolution, res *mcp.CallToolResult, out any, err error, done bool) {
 	rv.summary, err = s.resolveEnabled(args.ConnectionID)
@@ -477,14 +442,6 @@ func (s *Server) resolveVerdict(ctx context.Context, args runQueryArgs) (rv quer
 		res, out, err = errResult(msg)
 		return rv, res, out, err, true
 	}
-	// Table allow list, before any exemption, limit, EXPLAIN or approval.
-	if res, out, err := s.checkStatementTables(ctx, rv.summary, args.Path, args.SQL); res != nil || err != nil {
-		return rv, res, out, err, true
-	}
-	// Column review, before any exemption, limit, EXPLAIN or approval.
-	if res, out, err := s.checkColumnReview(ctx, rv.summary); res != nil || err != nil {
-		return rv, res, out, err, true
-	}
 	return rv, nil, nil, nil, false
 }
 
@@ -526,13 +483,9 @@ func tightenByClass(summary model.ConnectionSummary, mode string, class adapters
 // mysql 1792/1290, sqlite 8, clickhouse 164.
 func isReadOnlyRefusal(err error) bool { return adapters.IsReadOnlyRefusal(err) }
 
-// readOnlyRefusal words a lane refusal for the agent; on a masked connection the engine text is
-// withheld.
-func (s *Server) readOnlyRefusal(summary model.ConnectionSummary, err error, masked bool) (*mcp.CallToolResult, any, error) {
+// readOnlyRefusal words a lane refusal for the agent.
+func (s *Server) readOnlyRefusal(summary model.ConnectionSummary, err error) (*mcp.CallToolResult, any, error) {
 	allowed := accessOf(summary).Summary
-	if masked {
-		return errResult(fmt.Sprintf("the database refused a write on the read-only connection (message withheld, this connection has active PII masking rules). Use mode=write or mode=ddl. Connection %q allows: %s", summary.Name, allowed))
-	}
 	return errResult(fmt.Sprintf("the database refused a write on the read-only connection: %s. Use mode=write or mode=ddl. Connection %q allows: %s", err.Error(), summary.Name, allowed))
 }
 
@@ -594,7 +547,7 @@ func (s *Server) awaitApproval(ctx context.Context, args runQueryArgs, rv *query
 	}
 }
 
-// recheckAfterApproval refuses if exposure, mode or table allow list changed while pending, else
+// recheckAfterApproval refuses if exposure or mode changed while pending, else
 // stores the re-resolved summary in rv.
 func (s *Server) recheckAfterApproval(ctx context.Context, args runQueryArgs, rv *queryResolution) (res *mcp.CallToolResult, out any, err error, done bool) {
 	resummary, rerr := s.resolveEnabled(args.ConnectionID)
@@ -604,9 +557,6 @@ func (s *Server) recheckAfterApproval(ctx context.Context, args runQueryArgs, rv
 	}
 	if v := modeVerdict(resummary, rv.mode); v == "deny" {
 		res, out, err = errResult(fmt.Sprintf("connection %q now denies %s over MCP. Allowed: %s", resummary.Name, rv.mode, accessOf(resummary).Summary))
-		return res, out, err, true
-	}
-	if res, out, err := s.checkStatementTables(ctx, resummary, args.Path, args.SQL); res != nil || err != nil {
 		return res, out, err, true
 	}
 	rv.summary = resummary
@@ -727,9 +677,6 @@ func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args 
 	if state.Status != "connected" {
 		return errResult(connectStateError(state))
 	}
-	if res, out, err := s.checkStatementTables(ctx, summary, args.Path, args.SQL); res != nil || err != nil {
-		return res, out, err
-	}
 
 	statements := queryplan.StatementsFor(summary.Kind, args.SQL)
 	// The composed EXPLAIN is gated as a read via the classifier; a non-read verdict is our
@@ -762,15 +709,6 @@ func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args 
 		return errResult("this connection's MCP permissions are misconfigured for read statements; change them in the connection's MCP tab")
 	}
 
-	set, refusal, err := s.maskStateFor(ctx, summary)
-	if refusal != nil || err != nil {
-		return refusal, nil, err
-	}
-	var mk *maskset
-	if !set.Empty() {
-		mk = &set
-	}
-
 	req := adapterhost.ExecuteRequestWire{
 		OpID:         ids.NewID(),
 		ConnectionID: args.ConnectionID,
@@ -780,9 +718,6 @@ func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args 
 	applyStatementTimeout(&req, summary, modeRead)
 	resp, err := s.cfg.Query.ExecuteRead(ctx, req)
 	if err != nil {
-		if mk != nil {
-			return maskedToolError(err)
-		}
 		return toolError(err)
 	}
 
@@ -792,19 +727,9 @@ func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args 
 		if errors.Is(err, queryplan.ErrTruncated) {
 			return errResult("the query plan was too large to parse — try a narrower statement")
 		}
-		if mk != nil {
-			// A parse failure carries the server's raw EXPLAIN text in err: value-bearing like Raw,
-			// withheld below.
-			return errResult("could not parse the EXPLAIN result")
-		}
 		return errResult(fmt.Sprintf("could not parse the EXPLAIN result: %s", err.Error()))
 	}
-	// On masked connections MySQL/MariaDB attached_condition and ClickHouse index metrics put real
-	// row values in the plan and Raw is verbatim; none is maskable, so all is stripped, IncludeRaw
-	// notwithstanding.
-	if mk != nil {
-		plan = maskPlanForMaskedConnection(plan)
-	} else if !args.IncludeRaw {
+	if !args.IncludeRaw {
 		plan.Raw = ""
 	}
 	return jsonResult(explainQueryResult{Plan: plan, ThresholdRows: threshold})

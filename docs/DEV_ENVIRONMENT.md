@@ -43,18 +43,15 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
 
 ## Presentation screenshots and site check (P280)
 
-- `bun run screenshots` rebuilds `frontend/dist` (test bundle), then captures every shot in
-  WebKit into `screenshots/` (gitignored, nothing committed; CI builds the published set). One
-  spec: `bun run build:test && bunx playwright test --config=apps/kira-space/playwright.config.ts
-  --project=screenshots <file>`. Never run it beside a UI suite in the same checkout. Output is
-  lossless WebP, never PNG (guard N15).
+- `bun run screenshots` (`scripts/screenshots.sh`) captures every shot into `screenshots/`
+  (gitignored, nothing committed; CI builds the published set): the phone app in WebKit, the app
+  from `kira-testhost`'s rendered pixels (Linux, needs the GPUI headless packages). One app spec:
+  `KIRA_SHOTS=1 sh scripts/test-ui-gpui.sh <file>`. Never run it beside a UI suite in the same
+  checkout. Output is lossless WebP, never PNG (guard N15). WebKit frames the window pictures.
 - `bun run site:shots:fill` checks every manifest id has its files: exit 1 on a missing one. In CI
   it runs with `--fallback <dir>`: last-good copy, else placeholder, exit 0. Under `CI=true` it
   exits 1 when a shot still has no image: a placeholder there hid a capture failure before.
-- The `screenshots` project runs 3 workers, files and tests in parallel. Each id writes its own
-  files; output is byte-identical to a serial run. 57 shots: about 2.1 min wall locally. Drop to 2
-  workers if CI flakes, and record it.
-- PR CI's `visual` job also runs the `screenshots` project, so a failing shot blocks the PR before Pages.
+- PR CI's `site shots` job runs the same command, so a failing shot blocks the PR before Pages.
 - Install Keychain dialog image (`site/src/assets/install/keychain-access.webp`) is user-supplied
   WebP, committed. Missing file fails every site build. Folder prompt is prose only, no image.
   `KIRA_SITE_SHOTS=placeholder` does not lift this.
@@ -67,9 +64,10 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   (never delete `screenshots/assets/`, it is tracked).
 - Determinism check: run `bun run screenshots` twice and `cmp` every file in `screenshots/`. A diff
   means a nondeterministic input; fix the cause, never add tolerance. A live clock input
-  (approval expiry countdown) is fixed with `page.clock.setFixedTime`.
-- Shot flows: `apps/*/tests/screenshots/*.shot.ts`. A shot fails on a console error, so a mocked
-  channel without a fixture (`E_FIXTURE_MISS`, HTTP 422) shows up as one; add the snapshot.
+  (approval expiry countdown) is fixed by the launch's `clockTime`; the app's virtual clock moves
+  only when a shot advances it.
+- Shot flows: `apps/*/tests/screenshots/*.shot.ts`. The app decodes mock replies strictly: a
+  missing field shows as an alert or an empty list, so look at the picture of a new shot.
 - `bun run site:check` builds the site, then runs the 375 px and 1280 px WebKit checks.
   `bun run site:dev` serves it locally.
 - Site visual baselines (`site/tests/visual.spec.ts-snapshots/`) are recorded on Linux in this
@@ -1168,10 +1166,10 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_UI_PENDING` | `include` runs the pending UI specs too | you |
 | `KIRA_UI_TRACE` | Directory for each UI spec launch's backend calls | you |
 | `KIRA_LOOK`, `KIRA_LOOK_PICTURES` | Look compare: dump directory; `1` adds PNGs | you |
-| `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve`, `kira-testhost` |
+| `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve` |
 | `KIRA_POC_HOST` | `window` (default) or `direct`: what runs an example for `specs/driver.ts` | you |
 | `KIRA_POC_CARGO_FEATURES` | Cargo features `specs/driver.ts` builds an example with | you |
-| `KIRA_POC_WINDOW`, `KIRA_POC_NO_HOVER` | Example window size (`WxH`); drops the table hover row | you; `specs/parity.spec.ts` |
+| `KIRA_POC_WINDOW`, `KIRA_POC_NO_HOVER` | Example window size (`WxH`); drops the table hover row | you |
 | `KIRA_SMOKE_X` | Marks the re-exec of `scripts/package-smoke.sh` under `xvfb-run` | the script |
 | `KIRA_ASKPASS_HELPER_PROCESS`, `KIRA_TEST_MARKER`, `KIRA_PROBE_HOST`, `KIRA_PROBE_UNSET` | Re-exec markers inside the owning package's tests; never set by hand | the tests themselves |
 
@@ -1195,7 +1193,8 @@ KIRA_SPACE_HOME=/path/to/scratch "$target/kira-app"
   Spec rules: [`gpui-testing.md`](architecture/gpui-testing.md).
 - Real-window specs: below. Spec typecheck: `bun run typecheck:gpui`.
 - Performance: `sh scripts/bench-gpui.sh [subject...]` runs `kira-bench` under Xvfb and judges medians against
-  `apps/kira-space-gpui/bench/limits.json`.
+  `apps/kira-space-gpui/bench/limits.json`. The `ui` subject times `apps/kira-space/tests/perf/gpui/*.spec.ts` on a
+  release `kira-testhost`; those specs hold their own budgets.
 - Packaging: `scripts/package-app.sh` (macOS arm64 app, signature, DMG); `--stage` builds the same tree on any OS
   (unsigned off macOS), then `scripts/package-smoke.sh` starts it. The first run builds the pinned `cargo-packager`
   under `.tools/` (`scripts/install-cargo-packager.sh`).

@@ -93,6 +93,8 @@ type ReadRequest struct {
 	Cursor     model.PageCursor
 	// Conditions are ANDed after Filter. Values bind as parameters, never as SQL text.
 	Conditions []model.Condition
+	// NoImplicitOrder adds no tiebreaker and no default sort: their order could show a masked key.
+	NoImplicitOrder bool
 	// StatementTimeout bounds the read on engines with a session mechanism; zero means none.
 	StatementTimeout time.Duration
 }

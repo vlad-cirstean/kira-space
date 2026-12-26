@@ -21,6 +21,18 @@ pub enum GripKey {
     End,
 }
 
+/// A double click on a grip puts its split or column back.
+pub fn on_reset(
+    grip: Stateful<Div>,
+    reset: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    grip.on_click(move |event, window, cx| {
+        if event.click_count() == 2 {
+            reset(window, cx);
+        }
+    })
+}
+
 /// A grip on a `relative` cell or row, named `label`. A drag carries `drag` to the host's
 /// `on_drag_move`. Arrows, Home and End reach `on_key`; the host owns the step and the bounds.
 /// `focus` needs `tab_stop(true)`.

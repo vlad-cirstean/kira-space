@@ -529,12 +529,13 @@ impl TabsStore {
         let kinds: Vec<_> = self.kinds.values().cloned().collect();
         let id = id.to_owned();
         cx.defer(move |cx| {
+            if held_anywhere(&id, cx) {
+                return;
+            }
             for kind in kinds {
                 kind.drop_resources(&id, cx);
             }
-            if !held_anywhere(&id, cx) {
-                super::runtime::TabRuntime::cleanup(&id, cx);
-            }
+            super::runtime::TabRuntime::cleanup(&id, cx);
         });
     }
 

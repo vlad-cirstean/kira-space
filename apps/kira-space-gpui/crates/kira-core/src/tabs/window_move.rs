@@ -306,7 +306,7 @@ async fn run_move(
     }
     if !terminals.is_empty() {
         cx.update(TerminalStore::shared).update(cx, |t, cx| {
-            terminals.iter().for_each(|id| t.detach(id, cx));
+            terminals.iter().for_each(|id| t.detach_moved(id, cx));
         });
     }
     let moved: Vec<String> = entries.into_iter().map(|e| e.tab.id).collect();

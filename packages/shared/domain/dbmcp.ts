@@ -470,6 +470,7 @@ export const BROWSE_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'mariadb',
   'sqlite',
   'clickhouse',
+  'mongodb',
 ]);
 
 // Kinds the per-connection table allow list applies to (internal/tableref Levels > 0).

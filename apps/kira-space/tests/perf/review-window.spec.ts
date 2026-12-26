@@ -2,23 +2,14 @@ import { expect, type Page } from '@playwright/test';
 import { flick, startFrames, stopFrames } from '@workbench/testing/ui/perfProbe';
 import { reviewTest } from '../ui/fixtures';
 import { IPC } from '../ui/support/ipcChannels';
-import { GIT, reviewControl, t, target } from '../ui/support/reviewHunkDiff';
+import { reviewControl, t, target } from '../ui/support/reviewHunkDiff';
+import { bigReviewStream } from './support/bigReview';
 
 // Prints `REVIEWUI` lines; asserts nothing. `bunx playwright test -c
 // apps/kira-space/playwright.perf.config.ts --project=perf review-window`.
 
 const N = Number(process.env.KIRA_REVIEW_FILES ?? 3000);
 const LINES = Number(process.env.KIRA_REVIEW_LINES ?? 400);
-const files = Array.from({ length: N }, (_, i) => ({
-  change: {
-    kind: 'modified',
-    path: `pkg${String(i % 40).padStart(2, '0')}/sub${i % 7}/file${String(i).padStart(4, '0')}.ts`,
-    similarity: 0,
-  },
-  review: { kind: i % 2 ? 'full' : 'none', changedSinceReview: i % 10 === 0 },
-}));
-const TEXT = Array.from({ length: LINES }, (_, i) => `export const v${i} = ${i};\n`).join('');
-
 const settle = (page: Page) =>
   page.evaluate(
     () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
@@ -72,25 +63,7 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
         ],
       },
     ]),
-    gitStream: {
-      ...GIT,
-      extraResults: {
-        ...GIT.extraResults,
-        'review.files': { ...GIT.extraResults['review.files'], files },
-        'file.read': { kind: 'found', content: TEXT },
-        'review.snapshot': { kind: 'none', text: null, reviewedAtSha: null },
-        'review.fileDiff': {
-          path: 'x',
-          deltaSource: 'noSnapshot',
-          body: { kind: 'text', hunks: [] },
-          reviewedRanges: [],
-          lineCount: LINES,
-          reviewedAtSha: null,
-        },
-        'review.mark': { review: { kind: 'full', changedSinceReview: false } },
-        'review.markMany': { results: [] },
-      },
-    },
+    gitStream: bigReviewStream(N, LINES),
   });
   const rows = page.locator(`${t('review-files-tree')} ${t('file-tree-row')}`);
   await rows.first().waitFor();

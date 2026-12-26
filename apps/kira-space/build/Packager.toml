@@ -15,4 +15,3 @@ resources = [{ src = "resources", target = "." }]
 info-plist-path = "Info.plist"
 # Ad hoc. Apple silicon refuses unsigned code.
 signing-identity = "-"
-entitlements = "entitlements.plist"

@@ -1,0 +1,77 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-commit-meta.spec.ts",
+      "old": "8de5ae46cccdf742255d925a4046bddb617ce74a",
+      "new": "63c7ab90d9829f5dce9170decb85c7cdbe449056",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-tree.spec.ts",
+      "old": "ca0a8244fb1afa8925aae4cf6e8ffe2613190092",
+      "new": "728dd816b4a66fed471c72d6915cb1d681c7046a",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-change-request-index.spec.ts",
+      "old": "1c374ea46fb82c82786b839a84a54f431b7469a5",
+      "new": "01cfb107a9993c13ab9bc6fd8e6072e4fc475748",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-columns.spec.ts",
+      "old": "9a20e19590688dacdefeb9d8376dd293da191490",
+      "new": "5aecfd297cd02f9c8f46c31bdd0d1852123523eb",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts",
+      "old": "ec46004426162a8f78b80f66d4a71daddde9e8ec",
+      "new": "c1a51b1ecf546f98128d6d09fa6b4a12a0f6b81e",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/consistency-docker-automations.spec.ts",
+      "old": "dc392a3c94e67fbf05bb53530b93fcd023529c56",
+      "new": "20dc90c0d75fce997c23c78a63e62624f74db3cd",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "2e7cf074be7d1c8f0cb8a1dd6c37fb66fc9aae51",
+      "new": "cce346b09b828b2bd9d83ff5c97232ecfeafee7e",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-approval.spec.ts",
+      "old": "4ef72fcf4388aa7c61171feb3511e7b83c262619",
+      "new": "e768d1d9b0aaafe148fb3b53b586502f627744b7",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/font-roles.spec.ts",
+      "old": "a10cc74356bac400cede0e29c02fb5cead6f1b8f",
+      "new": "eca1b6c1fa21604cc3423535e61df4fd7ae05680",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "5a98104ea50181b9c98a4c60109e640c60c389a3",
+      "new": "a4831d592c28d866194eea94de906703035e8879",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/approvalItems.ts",
+      "old": "cd2584efd32f4dd59a5bd802ce5ce8ae7636c8ce",
+      "new": "305ef8ae5441fa635f8e14151ea2ab76f3941f96",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/upperPort.ts",
+      "old": null,
+      "new": "53e93e18b8b9bed637665d1ac1a208102950dc55",
+      "reason": "upper-middle P968 port rows now run on both drivers"
+    }
+  ],
+  "webOnlyDropped": 14
+}

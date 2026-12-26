@@ -5,11 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"regexp"
-	"slices"
 	"sort"
 	"strings"
-	"unicode"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mask"
@@ -25,11 +22,6 @@ type maskset struct {
 	mask.Set
 	// withheld holds lowercased result column names to drop.
 	withheld map[string]bool
-	// known holds the last check's live columns; nil when column review is off.
-	known *maskreview.Known
-	// resultColumns and stmt are what this set was settled against, for the held-result recheck.
-	resultColumns []page.ColumnDescriptor
-	stmt          *stmtTables
 }
 
 // Empty reports whether nothing is masked and nothing is withheld.
@@ -38,34 +30,6 @@ func (m maskset) Empty() bool { return m.Set.Empty() && len(m.withheld) == 0 }
 // Equal reports whether o applies the same rules, key and withheld names.
 func (m maskset) Equal(o maskset) bool {
 	return m.Set.Equal(o.Set) && maps.Equal(m.withheld, o.withheld)
-}
-
-// names lists every watched column name, sorted and unique.
-func (m maskset) names() []string {
-	out := make([]string, 0, len(m.Rules)+len(m.withheld))
-	for n := range m.withheld {
-		out = append(out, n)
-	}
-	for n := range m.Rules {
-		if !m.withheld[n] {
-			out = append(out, n)
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
-// maskingRefusedError marks a refusal runQuery returns as a caller-correctable IsError result.
-type maskingRefusedError struct{ msg string }
-
-func (e *maskingRefusedError) Error() string { return e.msg }
-
-// newMaskingRefusedError builds the refusal for pageKind; bodyNoun names what the page carries.
-func newMaskingRefusedError(pageKind, bodyNoun string) error {
-	return &maskingRefusedError{msg: fmt.Sprintf(
-		"this connection has PII masking rules, which cannot be applied to a %s result; masking rules address table columns, and %s has none — narrow the query to a projection, or remove the rules in the connection's Privacy tab",
-		pageKind, bodyNoun,
-	)}
 }
 
 // textResult wraps text as success; any Out keeps the SDK from publishing a schema.
@@ -272,459 +236,34 @@ func cellAt(chunk page.Chunk, row int) *string {
 	return &text
 }
 
-// statementIdentifierWords lowercases statement into word tokens so a masked name matches whole
-// identifiers only.
-func statementIdentifierWords(statement string) map[string]bool {
-	words := map[string]bool{}
-	for _, f := range strings.FieldsFunc(statement, func(r rune) bool {
-		return !(r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r))
-	}) {
-		words[strings.ToLower(f)] = true
-	}
-	return words
-}
-
-// maskedColumnRenamedOrHidden returns the first masked name mentioned but absent from result
-// columns; viaAlias if also re-projected.
-func maskedColumnRenamedOrHidden(statement string, mk *maskset, columns []page.ColumnDescriptor) (name string, hidden, viaAlias bool) {
-	if mk == nil || mk.Empty() || statement == "" {
-		return "", false, false
-	}
-	present := make(map[string]bool, len(columns))
-	for _, c := range columns {
-		lower := strings.ToLower(c.Name)
-		present[lower] = true
-	}
-	words := statementIdentifierWords(statement)
-	// names is sorted so the error message is stable.
-	for _, name := range mk.names() {
-		if !present[name] {
-			if words[name] {
-				return name, true, false
-			}
-			continue
-		}
-		if maskColumnRenamedViaAlias(statement, name) || setOpMovesColumn(tokenizeSQL(statement), name) {
-			return name, true, true
-		}
-	}
-	return "", false, false
-}
-
-// maskColumnRenamedViaAlias reports the masked column projected through a function, expression or
-// alias; WHERE/JOIN/ORDER BY mentions are fine.
-func maskColumnRenamedViaAlias(statement, name string) bool {
-	toks := tokenizeSQL(statement)
-	stack := []projLevel{{}}
-	for i, t := range toks {
-		stack = advanceProjStack(stack, t)
-		if t.text != name || t.kind == 'p' || tokIsPunct(toks, i+1, ".") || tokIsPunct(toks, i+1, "(") {
-			continue
-		}
-		l := stack[len(stack)-1]
-		if !l.proj {
-			continue
-		}
-		if l.wrapped || !isBareProjection(toks, i) {
-			return true
-		}
-	}
-	return false
-}
-
-var setOpWords = map[string]bool{"union": true, "intersect": true, "except": true}
-
-// setOpMovesColumn reports a UNION/INTERSECT/EXCEPT whose branches project name at different
-// ordinals.
-func setOpMovesColumn(toks []sqlToken, name string) bool {
-	branches := splitTopLevel(toks, func(t sqlToken) bool { return t.kind == 'w' && setOpWords[t.text] })
-	var ref []int
-	for i, b := range branches {
-		b = unwrapParens(b)
-		if len(branches) > 1 {
-			ords := bareProjectionOrdinals(b, name)
-			if i == 0 {
-				ref = ords
-			} else if !slices.Equal(ref, ords) {
-				return true
-			}
-		}
-		for _, inner := range parenGroups(b) {
-			if setOpMovesColumn(inner, name) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func splitTopLevel(toks []sqlToken, sep func(sqlToken) bool) [][]sqlToken {
-	var out [][]sqlToken
-	depth, start := 0, 0
-	for i, t := range toks {
-		switch {
-		case t.kind == 'p' && t.text == "(":
-			depth++
-		case t.kind == 'p' && t.text == ")":
-			depth--
-		case depth == 0 && sep(t):
-			out = append(out, toks[start:i])
-			start = i + 1
-		}
-	}
-	return append(out, toks[start:])
-}
-
-func unwrapParens(toks []sqlToken) []sqlToken {
-	for len(toks) >= 2 && tokIsPunct(toks, 0, "(") && tokIsPunct(toks, len(toks)-1, ")") {
-		g := parenGroups(toks)
-		if len(g) != 1 || len(g[0]) != len(toks)-2 {
-			break
-		}
-		toks = g[0]
-	}
-	return toks
-}
-
-func parenGroups(toks []sqlToken) [][]sqlToken {
-	var out [][]sqlToken
-	depth, start := 0, 0
-	for i, t := range toks {
-		switch {
-		case t.kind == 'p' && t.text == "(":
-			if depth == 0 {
-				start = i + 1
-			}
-			depth++
-		case t.kind == 'p' && t.text == ")" && depth > 0:
-			depth--
-			if depth == 0 {
-				out = append(out, toks[start:i])
-			}
-		}
-	}
-	return out
-}
-
-func bareProjectionOrdinals(branch []sqlToken, name string) []int {
-	sel := -1
-	depth := 0
-	for i, t := range branch {
-		switch {
-		case t.kind == 'p' && t.text == "(":
-			depth++
-		case t.kind == 'p' && t.text == ")":
-			depth--
-		case depth == 0 && t.kind == 'w' && t.text == "select":
-			sel = i
-		}
-		if sel >= 0 {
-			break
-		}
-	}
-	if sel < 0 {
-		return nil
-	}
-	list := branch[sel+1:]
-	for len(list) > 0 && tokIsWord(list, 0, "distinct", "all") {
-		list = list[1:]
-	}
-	end, depth := len(list), 0
-	for i, t := range list {
-		switch {
-		case t.kind == 'p' && t.text == "(":
-			depth++
-		case t.kind == 'p' && t.text == ")":
-			depth--
-		case depth == 0 && t.kind == 'w' && endsProjection[t.text]:
-			end = i
-		}
-		if end != len(list) {
-			break
-		}
-	}
-	var ords []int
-	for i, item := range splitTopLevel(list[:end], func(t sqlToken) bool { return t.kind == 'p' && t.text == "," }) {
-		n := len(item)
-		if n > 0 && item[n-1].kind == 'w' && item[n-1].text == name && (n == 1 || (n == 3 && tokIsPunct(item, 1, "."))) {
-			ords = append(ords, i)
-		}
-	}
-	return ords
-}
-
-// projLevel is one paren depth: in a projection list, wrapped by a call or expression, after
-// SELECT.
-type projLevel struct{ proj, wrapped, sel bool }
-
-func advanceProjStack(stack []projLevel, t sqlToken) []projLevel {
-	top := &stack[len(stack)-1]
-	switch {
-	case t.kind == 'p' && t.text == "(":
-		return append(stack, projLevel{proj: top.proj, wrapped: top.proj || top.wrapped})
-	case t.kind == 'p' && t.text == ")":
-		if len(stack) > 1 {
-			return stack[:len(stack)-1]
-		}
-	case t.kind == 'w' && (t.text == "select" || t.text == "returning"):
-		top.proj, top.sel = true, true
-	case t.kind == 'w' && top.sel && endsProjection[t.text]:
-		top.proj = false
-	}
-	return stack
-}
-
-func tokIsPunct(toks []sqlToken, i int, p string) bool {
-	return i >= 0 && i < len(toks) && toks[i].kind == 'p' && toks[i].text == p
-}
-
-func tokIsWord(toks []sqlToken, i int, ws ...string) bool {
-	if i < 0 || i >= len(toks) || toks[i].kind != 'w' {
-		return false
-	}
-	for _, w := range ws {
-		if toks[i].text == w {
-			return true
-		}
-	}
-	return false
-}
-
-// isBareProjection reports whether toks[i] (optionally qualified) is a whole projection item.
-func isBareProjection(toks []sqlToken, i int) bool {
-	j := i
-	for tokIsPunct(toks, j-1, ".") && j-2 >= 0 && toks[j-2].kind != 'p' {
-		j -= 2
-	}
-	prevOK := tokIsPunct(toks, j-1, ",") || tokIsWord(toks, j-1, "select", "distinct", "all", "returning")
-	nextOK := i+1 == len(toks) || tokIsPunct(toks, i+1, ",") || tokIsPunct(toks, i+1, ")") ||
-		tokIsPunct(toks, i+1, ";") || tokIsWord(toks, i+1, "from", "into")
-	return prevOK && nextOK
-}
-
-var endsProjection = map[string]bool{
-	"from": true, "where": true, "group": true, "having": true, "order": true, "limit": true,
-	"offset": true, "union": true, "intersect": true, "except": true, "window": true,
-	"qualify": true, "fetch": true, "into": true,
-}
-
-type sqlToken struct {
-	kind byte // 'w' word or quoted identifier, 'p' punctuation
-	text string
-}
-
-// tokenizeSQL splits statement into lowercased words, quoted identifiers and punctuation, dropping
-// whitespace, comments, literals.
-func tokenizeSQL(statement string) []sqlToken {
-	var toks []sqlToken
-	rs := []rune(statement)
-	for i := 0; i < len(rs); {
-		r := rs[i]
-		switch {
-		case unicode.IsSpace(r):
-			i++
-		case r == '-' && i+1 < len(rs) && rs[i+1] == '-':
-			for i < len(rs) && rs[i] != '\n' {
-				i++
-			}
-		case r == '/' && i+1 < len(rs) && rs[i+1] == '*':
-			i += 2
-			for i < len(rs) && !(rs[i] == '*' && i+1 < len(rs) && rs[i+1] == '/') {
-				i++
-			}
-			i += 2
-		case r == '\'':
-			i = skipQuoted(rs, i, '\'')
-		case r == '"' || r == '`' || r == '[':
-			closer := r
-			if r == '[' {
-				closer = ']'
-			}
-			end := skipQuoted(rs, i, closer)
-			inner := rs[i+1 : max(i+1, end-1)]
-			toks = append(toks, sqlToken{'w', strings.ToLower(string(inner))})
-			i = end
-		case r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r):
-			j := i
-			for j < len(rs) && (rs[j] == '_' || unicode.IsLetter(rs[j]) || unicode.IsDigit(rs[j])) {
-				j++
-			}
-			toks = append(toks, sqlToken{'w', strings.ToLower(string(rs[i:j]))})
-			i = j
-		default:
-			toks = append(toks, sqlToken{'p', string(r)})
-			i++
-		}
-	}
-	return toks
-}
-
-// skipQuoted returns the index after the quoted run; a doubled closer escapes.
-func skipQuoted(rs []rune, start int, closer rune) int {
-	i := start + 1
-	for i < len(rs) {
-		if rs[i] == closer {
-			if i+1 < len(rs) && rs[i+1] == closer {
-				i += 2
-				continue
-			}
-			return i + 1
-		}
-		i++
-	}
-	return i
-}
-
-// newMaskRenameRefusedError refuses a masked column also re-projected, evidence of a rename.
-func newMaskRenameRefusedError(column string) error {
-	return &maskingRefusedError{msg: fmt.Sprintf(
-		"this query renames or transforms a masked column (%q) — select it by its own name to see the masked value; the maskless raw form isn't permitted over this connection",
+// newColumnUnreviewedRefusedError refuses filtering or sorting on an unreviewed column.
+func newColumnUnreviewedRefusedError(column string) string {
+	return fmt.Sprintf(
+		"this connection has a column the user has not reviewed for masking: %s. It cannot be filtered or sorted on until the user reviews it in the connection's Privacy tab",
 		column,
-	)}
+	)
 }
 
-// newMaskMentionedButAbsentRefusedError covers a masked column named but absent, usually a filter;
-// a text scan cannot tell it from a rename.
-func newMaskMentionedButAbsentRefusedError(column string) error {
-	return &maskingRefusedError{msg: fmt.Sprintf(
-		"this query references a masked column (%q) that isn't in the result set — refused because a text scan can't tell whether it was filtered, renamed, or transformed; select it by its own name to see the masked value",
-		column,
-	)}
-}
-
-// newColumnUnreviewedRefusedError refuses renaming, transforming, filtering or sorting on an
-// unreviewed column.
-func newColumnUnreviewedRefusedError(column string, viaAlias bool) error {
-	use := "filtered or sorted on"
-	if viaAlias {
-		use = "renamed, transformed or reordered"
-	}
-	return &maskingRefusedError{msg: fmt.Sprintf(
-		"this connection has a column the user has not reviewed for masking: %s. It cannot be %s until the user reviews it in the connection's Privacy tab",
-		column, use,
-	)}
-}
-
-// riskyResultTypeClasses refuses whole-row types (JSON, array, composite): they bypass name
-// matching.
-func riskyResultTypeClasses(columns []page.ColumnDescriptor) (name string, found bool) {
-	for _, c := range columns {
-		if c.TypeClass == page.TypeClassJSON || c.TypeClass == page.TypeClassOther {
-			return c.Name, true
-		}
-	}
-	return "", false
-}
-
-func newMaskRiskyColumnRefusedError(column string) error {
-	return &maskingRefusedError{msg: fmt.Sprintf(
-		"this connection has PII masking rules, and result column %q has a type (JSON, array, composite/row, or another type this app cannot inspect column-by-column) that can carry a whole row or several columns' worth of data — masking rules match by column name and cannot see inside a value like that, so it could hide a masked value unredacted; select individual columns by their real names instead, or remove the rules in the connection's Privacy tab",
-		column,
-	)}
-}
-
-// castTypeNames keeps `CAST(x AS numeric(10,2))` from matching the positional alias list.
-var castTypeNames = map[string]bool{
-	"char": true, "character": true, "varchar": true, "nchar": true, "nvarchar": true,
-	"decimal": true, "numeric": true, "float": true, "double": true, "real": true,
-	"number": true, "bit": true, "interval": true, "time": true, "timestamp": true,
-	"varbinary": true, "binary": true, "varying": true,
-}
-
-var (
-	riskyUnicodeEscapedIdent       = regexp.MustCompile(`(?i)U&"`)
-	riskyPositionalColumnAliasList = regexp.MustCompile(`(?i)\bas\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
-	riskyClickHouseColumnTransform = regexp.MustCompile(`(?i)\b(apply|columns)\s*\(`)
-)
-
-// hasPositionalColumnAliasList reports a FROM-clause column-alias list (`FROM t AS a(b, c)`); it
-// renames positionally with no textual trace.
-func hasPositionalColumnAliasList(statement string) bool {
-	for _, m := range riskyPositionalColumnAliasList.FindAllStringSubmatch(statement, -1) {
-		if !castTypeNames[strings.ToLower(m[1])] {
-			return true
-		}
-	}
-	return false
-}
-
-// refuseRiskyStatementSyntax refuses shapes that rename with no textual trace: Unicode-escaped
-// identifiers, positional alias lists, ClickHouse APPLY/COLUMNS.
-func refuseRiskyStatementSyntax(statement string) (reason string, found bool) {
-	if reason, found := adapters.SQLQuotingHazard(statement); found {
-		return reason, true
-	}
-	switch {
-	case riskyUnicodeEscapedIdent.MatchString(statement):
-		return `a Postgres Unicode-escaped identifier (U&"...")`, true
-	case hasPositionalColumnAliasList(statement):
-		return "a FROM-clause positional column-alias list (`AS alias(...)`)", true
-	case riskyClickHouseColumnTransform.MatchString(statement):
-		return "ClickHouse's APPLY(...)/COLUMNS(...) column transform", true
-	default:
-		return "", false
-	}
-}
-
-func newMaskRiskySyntaxRefusedError(reason string) error {
-	return &maskingRefusedError{msg: fmt.Sprintf(
-		"this connection has PII masking rules, and this statement uses %s — a construct this app's column-name-based masking cannot safely see through; rewrite the query to select individual columns by their real names, or remove the rules in the connection's Privacy tab",
-		reason,
-	)}
-}
-
-// newMaskColumnlessKeyValueRefusedError: pages with FieldsAreColumns=false never match a mask rule,
-// so values would pass.
-func newMaskColumnlessKeyValueRefusedError() error {
-	return &maskingRefusedError{msg: "this connection has PII masking rules, which cannot be applied to this result — it carries no real per-entry field name a mask rule's column could match (e.g. a list/set display index, a stream entry id, or a command reply with no per-command field shape); re-read it through a command whose reply names real fields (e.g. HGET/HMGET/HGETALL on a hash), or remove the rules in the connection's Privacy tab"}
-}
-
-// renderPage projects one page into a JSON envelope capped at maxRows; statement (tabular only)
-// catches renames past exact-name matching.
-func renderPage(p page.Page, maxRows int, plan *planSummary, mk *maskset, statement string) (any, error) {
+// renderPage projects one run_query page into a JSON envelope capped at maxRows. Masking applies to
+// browse_table only, so nothing is masked here.
+func renderPage(p page.Page, maxRows int, plan *planSummary) (any, error) {
 	switch pg := p.(type) {
 	case page.TabularPage:
-		if mk != nil && !mk.Empty() {
-			if reason, found := refuseRiskyStatementSyntax(statement); found {
-				return nil, newMaskRiskySyntaxRefusedError(reason)
-			}
-			if name, found := riskyResultTypeClasses(pg.Columns); found {
-				return nil, newMaskRiskyColumnRefusedError(name)
-			}
-		}
-		if name, hidden, viaAlias := maskedColumnRenamedOrHidden(statement, mk, pg.Columns); hidden {
-			if mk.withheld[name] {
-				return nil, newColumnUnreviewedRefusedError(name, viaAlias)
-			}
-			if viaAlias {
-				return nil, newMaskRenameRefusedError(name)
-			}
-			return nil, newMaskMentionedButAbsentRefusedError(name)
-		}
-		r := renderTabularPage(pg, maxRows, mk)
+		r := renderTabularPage(pg, maxRows, nil)
 		r.Plan = plan
 		r.Hint = cutHint(r.Returned, maxRows)
 		return r, nil
 	case page.DocumentPage:
-		if mk != nil && !mk.Empty() {
-			return nil, newMaskingRefusedError("document", "a document body")
-		}
 		r := renderDocumentPage(pg, maxRows)
 		r.Plan = plan
 		r.Hint = cutHint(r.Returned, maxRows)
 		return r, nil
 	case page.KeyValuePage:
-		if mk != nil && !mk.Empty() && !pg.FieldsAreColumns {
-			return nil, newMaskColumnlessKeyValueRefusedError()
-		}
-		r := renderKeyValuePage(pg, maxRows, mk)
+		r := renderKeyValuePage(pg, maxRows)
 		r.Plan = plan
 		r.Hint = cutHint(r.Returned, maxRows)
 		return r, nil
 	case page.StreamPage:
-		if mk != nil && !mk.Empty() {
-			return nil, newMaskingRefusedError("stream", "a stream message body")
-		}
 		r := renderStreamPage(pg, maxRows)
 		r.Plan = plan
 		r.Hint = cutHint(r.Returned, maxRows)
@@ -865,9 +404,8 @@ func renderTabularPage(pg page.TabularPage, maxRows int, mk *maskset) tabularRes
 	return res
 }
 
-// browseResult is browse_table's answer: the run_query tabular shape plus where the page sits.
-type browseResult struct {
-	tabularResult
+// browsePaging is where a browse page sits.
+type browsePaging struct {
 	Offset     int  `json:"offset"`
 	HasMore    bool `json:"hasMore"`
 	NextOffset *int `json:"nextOffset,omitempty"`
@@ -877,6 +415,20 @@ type browseResult struct {
 	PagingNote  string        `json:"pagingNote,omitempty"`
 }
 
+// browseResult is browse_table's answer: the run_query tabular shape plus where the page sits.
+type browseResult struct {
+	tabularResult
+	browsePaging
+}
+
+// browseDocumentsResult is browse_table's answer on MongoDB.
+type browseDocumentsResult struct {
+	documentResult
+	// WithheldDocuments counts documents dropped because they could not be masked.
+	WithheldDocuments int `json:"withheldDocuments,omitempty"`
+	browsePaging
+}
+
 // browseCountResult is browse_table's answer to count: true.
 type browseCountResult struct {
 	Count int64        `json:"count"`
@@ -884,8 +436,31 @@ type browseCountResult struct {
 	Plan  *planSummary `json:"plan,omitempty"`
 }
 
-// renderBrowsePage renders one browse page; no statement guard, as the statement uses exact catalog
-// names.
+func pagingOf(p browsePlan, rowCount int, hasMore bool) browsePaging {
+	res := browsePaging{Offset: p.offset, HasMore: hasMore, StableOrder: p.stable, PagingNote: p.pagingNote}
+	if p.sort != nil {
+		for _, term := range p.sort.Terms {
+			res.Order = append(res.Order, browseOrder{Column: term.Column, Direction: term.Direction})
+		}
+	}
+	if !hasMore {
+		return res
+	}
+	next := p.offset + rowCount
+	if next <= browseMaxOffset {
+		res.NextOffset = &next
+		return res
+	}
+	note := fmt.Sprintf("next offset passes %d: narrow the read with a filter on the key column, or use run_query where reads are allowed", browseMaxOffset)
+	if p.stable && len(res.Order) == 1 {
+		// A single key column makes gt or lt an exact keyset step.
+		note = fmt.Sprintf("next offset passes %d: continue with a gt or lt filter on the last row's %s and offset 0", browseMaxOffset, res.Order[0].Column)
+	}
+	res.PagingNote = strings.TrimSpace(res.PagingNote + " " + note)
+	return res
+}
+
+// renderBrowsePage renders one browse page.
 func renderBrowsePage(pg page.TabularPage, p browsePlan, mk *maskset, plan *planSummary) browseResult {
 	t := renderTabularPage(pg, p.limit, mk)
 	t.Plan = plan
@@ -893,26 +468,52 @@ func renderBrowsePage(pg page.TabularPage, p browsePlan, mk *maskset, plan *plan
 		t.WithheldColumns = append(append([]string(nil), p.withheld...), t.WithheldColumns...)
 		t.WithheldNote = withheldNoteFor(len(t.WithheldColumns))
 	}
-	res := browseResult{tabularResult: t, Offset: p.offset, HasMore: pg.Position.HasMore, StableOrder: p.stable, PagingNote: p.pagingNote}
-	if p.sort != nil {
-		for _, term := range p.sort.Terms {
-			res.Order = append(res.Order, browseOrder{Column: term.Column, Direction: term.Direction})
-		}
+	if len(p.nested) > 0 {
+		t.Note = fmt.Sprintf("left out %s: nested values that masking cannot see inside", strings.Join(p.nested, ", "))
 	}
-	if res.HasMore {
-		next := p.offset + pg.RowCount
-		if next > browseMaxOffset {
-			note := fmt.Sprintf("next offset passes %d: narrow the read with a filter on the key column, or use run_query where reads are allowed", browseMaxOffset)
-			if p.stable && len(res.Order) == 1 {
-				// A single key column makes gt or lt an exact keyset step.
-				note = fmt.Sprintf("next offset passes %d: continue with a gt or lt filter on the last row's %s and offset 0", browseMaxOffset, res.Order[0].Column)
+	return browseResult{tabularResult: t, browsePaging: pagingOf(p, pg.RowCount, pg.Position.HasMore)}
+}
+
+// renderBrowseDocuments renders one MongoDB browse page. Under masking a document that is cut or
+// cannot be parsed is dropped whole: its raw text could hold a masked value.
+func renderBrowseDocuments(pg page.DocumentPage, p browsePlan, mk *maskset, plan *planSummary) browseDocumentsResult {
+	docs := make([]documentEntry, 0, pg.RowCount)
+	for r := 0; r < pg.RowCount; r++ {
+		entry := documentEntry{ID: cellAt(pg.IDs, r), Body: cellAt(pg.Bodies, r)}
+		if mk != nil {
+			masked, ok := maskEntry(pg, r, entry, mk)
+			if !ok {
+				continue
 			}
-			res.PagingNote = strings.TrimSpace(res.PagingNote + " " + note)
-		} else {
-			res.NextOffset = &next
+			entry = masked
 		}
+		docs = append(docs, entry)
+	}
+	res := browseDocumentsResult{
+		documentResult:    documentResult{Kind: "document", Documents: docs, RowCount: pg.RowCount, Returned: returnedIfCut(pg.RowCount, len(docs))},
+		WithheldDocuments: pg.RowCount - len(docs),
+		browsePaging:      pagingOf(p, pg.RowCount, pg.Position.HasMore),
+	}
+	res.Plan = plan
+	if res.WithheldDocuments > 0 {
+		res.Note = fmt.Sprintf("%d document(s) withheld: too large or unreadable to mask. Name fewer fields in columns to shrink them.", res.WithheldDocuments)
 	}
 	return res
+}
+
+func maskEntry(pg page.DocumentPage, row int, entry documentEntry, mk *maskset) (documentEntry, bool) {
+	if entry.ID == nil || entry.Body == nil || page.IsTruncated(pg.IDs, row) || page.IsTruncated(pg.Bodies, row) {
+		return documentEntry{}, false
+	}
+	body, err := mk.Document(*entry.Body)
+	if err != nil {
+		return documentEntry{}, false
+	}
+	id, err := mk.DocumentID(*entry.ID)
+	if err != nil {
+		return documentEntry{}, false
+	}
+	return documentEntry{ID: &id, Body: &body}, true
 }
 
 func renderDocumentPage(pg page.DocumentPage, maxRows int) documentResult {
@@ -924,20 +525,11 @@ func renderDocumentPage(pg page.DocumentPage, maxRows int) documentResult {
 	return documentResult{Kind: "document", Documents: docs, RowCount: pg.RowCount, Returned: returnedIfCut(pg.RowCount, returned), Truncated: returned < pg.RowCount || pg.Position.Truncated}
 }
 
-// renderKeyValuePage masks an entry's Value when a rule's column_name matches Field (Redis hash
-// field, S3 metadata key).
-func renderKeyValuePage(pg page.KeyValuePage, maxRows int, mk *maskset) keyValueResult {
+func renderKeyValuePage(pg page.KeyValuePage, maxRows int) keyValueResult {
 	returned := cappedReturned(pg.RowCount, maxRows)
 	entries := make([]keyValueEntry, returned)
 	for r := 0; r < returned; r++ {
-		field := cellAt(pg.Fields, r)
-		value := cellAt(pg.Values, r)
-		if mk != nil && !mk.Empty() && field != nil {
-			if masked, matched := mk.ApplyColumn(*field, value); matched {
-				value = masked
-			}
-		}
-		entries[r] = keyValueEntry{Field: field, Value: value}
+		entries[r] = keyValueEntry{Field: cellAt(pg.Fields, r), Value: cellAt(pg.Values, r)}
 	}
 	return keyValueResult{
 		Kind: "keyvalue", RedisType: pg.RedisType, TTLMs: pg.TTLMs, MemoryBytes: pg.MemoryBytes,

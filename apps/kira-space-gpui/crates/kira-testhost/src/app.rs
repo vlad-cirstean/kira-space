@@ -1,11 +1,10 @@
 //! One app context: a view in a test window, its fake backend and what it has told the driver.
 
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -17,7 +16,7 @@ use gpui::{
     px, size,
 };
 use gpui_base::TextSelection;
-use harness::{hook, keys};
+use harness::keys;
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use kira_backend::fake::{Fake, FakeStream};
@@ -30,7 +29,6 @@ use serde_json::{Value, json};
 
 use crate::cx::Cx;
 use crate::faults;
-use crate::legacy;
 use crate::protocol::{
     Button, Call, Command, Error, ErrorKind, MouseKind, Open, Phase, Reply, StreamEvent,
 };
@@ -75,6 +73,22 @@ fn next_frame(app: &mut App) -> usize {
                 .unwrap_or(0)
         })
         .sum()
+}
+
+/// The handles `check`, a panicking leak assertion, names; none when it passes.
+fn leaked(check: impl FnOnce()) -> Vec<String> {
+    let Err(panic) = catch_unwind(AssertUnwindSafe(check)) else {
+        return Vec::new();
+    };
+    let message = panic
+        .downcast_ref::<String>()
+        .cloned()
+        .unwrap_or_else(|| "leak check failed".into());
+    message
+        .lines()
+        .filter(|line| line.starts_with("Leaked handle"))
+        .map(str::to_owned)
+        .collect()
 }
 
 fn modifiers(names: &[String]) -> Result<Modifiers, Error> {
@@ -147,9 +161,6 @@ pub(crate) struct ViewContext {
     before_view: LeakDetectorSnapshot,
     /// The whole app, whose stores live in globals.
     whole_app: bool,
-    /// Views the harness hook marks instead of `kira_ui::mark`.
-    legacy: bool,
-    legacy_marks: Value,
     streams: Vec<LiveStream>,
     next_stream: u64,
     shaped: shaped::Log,
@@ -157,6 +168,8 @@ pub(crate) struct ViewContext {
     sent: Option<Value>,
     /// The empty window that is active while the app's is not.
     away: Option<AnyWindowHandle>,
+    /// Time [`ViewContext::settle`] spent drawing clean windows again, which no real app does.
+    redrawn: Duration,
 }
 
 impl ViewContext {
@@ -201,11 +214,12 @@ impl ViewContext {
                 log::error!("fonts: {error:#}");
             }
             harness::init(app);
-            // Over the harness theme, which the legacy grid view still reads tokens from.
+            // Over the harness theme.
             kira_ui::theme::apply(app);
             // Widget animations read the wall clock, not the test clock: how many frames one
             // takes would depend on the machine.
             app.set_reduce_motion(true);
+            kira_ui::icon::hold_spinners(app);
             app.set_global(env);
             // The clock and the saved values are the driver's: the app reads neither system time
             // nor a file.
@@ -214,12 +228,9 @@ impl ViewContext {
             app.leak_detector_snapshot()
         });
         let name = open.view.clone();
-        let legacy = !blank && name == "grid";
         let whole_app = !blank && views::is_window(&name);
         let window = cx.open_window(size(px(open.width), px(open.height)), |window, cx| {
-            let view = (!blank)
-                .then(|| views::build(&name, open.args, window, cx))
-                .flatten();
+            let view = (!blank).then(|| views::build(&name, window, cx)).flatten();
             let framed = cx.new(|_| Framed(view));
             kira_ui::theme::window_root(framed, window, cx)
         })?;
@@ -235,14 +246,13 @@ impl ViewContext {
             keys_down: BTreeSet::new(),
             before_view,
             whole_app,
-            legacy,
-            legacy_marks: Value::Null,
             streams: Vec::new(),
             next_stream: 1,
             shaped,
             targets: Vec::new(),
             sent: None,
             away: None,
+            redrawn: Duration::ZERO,
         })
     }
 
@@ -253,6 +263,7 @@ impl ViewContext {
             if self.cx.update(next_frame) > 0 {
                 continue;
             }
+            let began = Instant::now();
             self.cx.update(|app| {
                 for window in app.windows() {
                     window
@@ -263,6 +274,7 @@ impl ViewContext {
                         .ok();
                 }
             });
+            self.redrawn += began.elapsed();
             self.cx.run_until_parked();
             if self.cx.update(next_frame) == 0 {
                 return Ok(());
@@ -272,6 +284,11 @@ impl ViewContext {
             ErrorKind::Animating,
             format!("still animating after {MAX_FRAMES} frames"),
         ))
+    }
+
+    /// The forced draws since the last take.
+    pub(crate) fn take_redrawn(&mut self) -> Duration {
+        std::mem::take(&mut self.redrawn)
     }
 
     fn with_window<R>(&mut self, run: impl FnOnce(&mut Window, &mut App) -> R) -> Result<R, Error> {
@@ -502,6 +519,7 @@ impl ViewContext {
                 });
                 Ok(None)
             }
+            Command::Retention {} => self.retention(),
             Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
             Command::Read {}
             | Command::CloseWindow {}
@@ -572,7 +590,6 @@ impl ViewContext {
         let outcome = self.with_window(|window, _| {
             let under = |target: &Target| match target {
                 Target::Marked(hitbox, _) => hitbox.is_hovered_at(at, window),
-                Target::Legacy(shown) => shown.is_some_and(|b| b.contains(&at)),
                 Target::Root => true,
             };
             let hit = targets.get(node).map(under);
@@ -694,33 +711,8 @@ impl ViewContext {
         Ok(Some(json!({ "advanced": advanced.as_millis() })))
     }
 
-    fn read_legacy(&mut self) -> Result<(), Error> {
-        let slot = Rc::new(RefCell::new(None));
-        let out = slot.clone();
-        let window = self.window;
-        self.cx.update(|app| {
-            app.spawn(async move |cx| {
-                let request = json!({ "cmd": "nodes", "prefix": "" });
-                out.replace(Some(hook::command(window, cx, &request).await));
-            })
-            .detach();
-        });
-        self.settle()?;
-        match slot.take() {
-            Some(Ok(list)) => {
-                self.legacy_marks = list;
-                Ok(())
-            }
-            Some(Err(message)) => Err(Error::new(ErrorKind::Closed, message)),
-            None => Err(Error::new(ErrorKind::Closed, "the hook did not answer")),
-        }
-    }
-
     /// Calls, streams, the tree and unrecorded text since the last reply.
     pub(crate) fn report(&mut self, reply: &mut Reply) -> Result<(), Error> {
-        if self.legacy {
-            self.read_legacy()?;
-        }
         reply.calls = self
             .fake
             .take_calls()
@@ -735,21 +727,10 @@ impl ViewContext {
         reply.streams = self.stream_events();
 
         let children = record::tree();
-        let marks = &self.legacy_marks;
         let window = self.window;
         let built = self
             .cx
-            .update(|app| {
-                window.update(app, |_, window, _| {
-                    tree::build(&children, window, |targets| {
-                        if marks.is_null() {
-                            Vec::new()
-                        } else {
-                            legacy::grid(marks, targets)
-                        }
-                    })
-                })
-            })
+            .update(|app| window.update(app, |_, window, _| tree::build(&children, window)))
             .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))?;
         self.targets = built.targets;
         if self.sent.as_ref() != Some(&built.root) {
@@ -757,11 +738,7 @@ impl ViewContext {
             self.sent = Some(built.root);
         }
 
-        // The hook's view records no text shaping, only its own marks.
-        let raw = Shaped::unrecorded(&self.shaped, record::knows);
-        if !self.legacy {
-            reply.raw_text = raw;
-        }
+        reply.raw_text = Shaped::unrecorded(&self.shaped, record::knows);
         Ok(())
     }
 
@@ -797,6 +774,39 @@ impl ViewContext {
         events
     }
 
+    fn retention(&mut self) -> Result<Option<Value>, Error> {
+        if !matches!(self.cx, Cx::Plain(_)) {
+            return Err(Error::bad("a picture run tracks no entities"));
+        }
+        // What the last frames and the blinking cursor held goes first: the window keeps its
+        // previous frame, and with it what that frame drew.
+        if let Cx::Plain(cx) = &self.cx {
+            cx.executor().advance_clock(CURSOR_BLINK);
+        }
+        self.settle()?;
+        self.settle()?;
+        let Cx::Plain(cx) = &self.cx else {
+            return Ok(None);
+        };
+        let snapshot = &self.before_view;
+        let earlier = faults::take();
+        // `read`, not `update`: the check panics, and an update would be left half done.
+        let alive = leaked(|| cx.read(|app| app.assert_no_new_leaks(snapshot)));
+        faults::restore(earlier);
+        // One line per handle: an entity counts once.
+        let entities: BTreeSet<&str> = alive
+            .iter()
+            .filter_map(|line| line.strip_prefix("Leaked handle for entity "))
+            .filter_map(|line| line.split("):").next())
+            .collect();
+        let mut live: BTreeMap<&str, usize> = BTreeMap::new();
+        for entity in entities {
+            let kind = entity.split(" (EntityId(").next().unwrap_or(entity);
+            *live.entry(kind).or_default() += 1;
+        }
+        Ok(Some(json!({ "live": live })))
+    }
+
     /// Ends the context; the result names leaked entities and calls still open.
     pub(crate) fn close(mut self, reply: &mut Reply) -> Value {
         let open = self.fake.open_calls();
@@ -830,25 +840,9 @@ impl ViewContext {
         let app_faults = faults::take();
         let snapshot = &self.before_view;
         let cx = &mut self.cx;
-        let checked = catch_unwind(AssertUnwindSafe(|| {
-            cx.update(|app| app.assert_no_new_leaks(snapshot));
-        }));
+        let leaks = leaked(|| cx.update(|app| app.assert_no_new_leaks(snapshot)));
         faults::take();
         reply.errors = app_faults;
-        let leaks: Vec<String> = match checked {
-            Ok(()) => Vec::new(),
-            Err(panic) => {
-                let message = panic
-                    .downcast_ref::<String>()
-                    .cloned()
-                    .unwrap_or_else(|| "leak check failed".into());
-                message
-                    .lines()
-                    .filter(|line| line.starts_with("Leaked handle"))
-                    .map(str::to_owned)
-                    .collect()
-            }
-        };
         let storage = written(&*self.storage);
         if leaks.is_empty() {
             drop(self);

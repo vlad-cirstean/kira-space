@@ -1,4 +1,4 @@
-gpui-base 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for two changes. `tests/`, `benches/` and the
+gpui-base 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for three changes. `tests/`, `benches/` and the
 `src/dock/fixtures` read only by its own unit tests are not copied.
 
 `src/input/base/element.rs`: the auto-grow field's measure callback does not wrap at a width of
@@ -8,3 +8,6 @@ and `prepaint` rewraps only when its own wrap width changes. Drop this copy and 
 
 `src/resizable/{mod,panel}.rs`: a handle drag keeps the boundary's distance from the press. Upstream
 moves the boundary to the pointer, so a press off the boundary changes the size by that offset.
+
+`src/resizable/panel.rs`: a move with the left button up ends the drag. Upstream waits for a mouse
+up, so a lost release left the divider following the pointer.

@@ -117,7 +117,11 @@ impl SuggestSource for FieldSource {
         }
         let from = word_start(text, caret);
         let offers = narrow(offers, &text[from..caret], all);
-        Some(Offers { from, offers })
+        Some(Offers {
+            from,
+            to: caret,
+            offers,
+        })
     }
 }
 

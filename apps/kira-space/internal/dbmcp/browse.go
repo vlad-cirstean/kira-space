@@ -90,6 +90,8 @@ type browseShape struct {
 	limit, offset int
 	count         bool
 	relation      string
+	// name is the bare table or collection name.
+	name string
 }
 
 // checkBrowseShape validates the spec; a non-empty msg refuses, never quoting a filter value.
@@ -128,7 +130,7 @@ func checkBrowseShape(summary model.ConnectionSummary, args browseTableArgs) (br
 	if err != nil || !ok || len(p.Segments) != browseDepth(summary.Kind) {
 		return sh, "browse_table needs a table path from describe"
 	}
-	sh.relation = relationOf(summary.Kind, ref)
+	sh.relation, sh.name = relationOf(summary.Kind, ref), ref.Name
 	return sh, ""
 }
 
@@ -167,6 +169,8 @@ func relationOf(kind string, r tableref.Ref) string {
 		return quoteIdent(kind, r.Schema) + "." + quoteIdent(kind, r.Name)
 	case "sqlite":
 		return quoteIdent(kind, r.Name)
+	case "mongodb":
+		return r.Database + "." + r.Name
 	}
 	return quoteIdent(kind, r.Database) + "." + quoteIdent(kind, r.Name)
 }
@@ -181,9 +185,13 @@ func quoteIdent(kind, name string) string {
 
 // browsePlan is a validated spec resolved against the table's columns and the mask state.
 type browsePlan struct {
-	relation   string
+	relation string
+	// collection is the name the MongoDB preview spells.
+	collection string
 	projection []string
 	withheld   []string
+	// nested are the columns left out because masking cannot see inside them.
+	nested     []string
 	conditions []model.Condition
 	sort       *model.SortSpec
 	limit      int
@@ -192,6 +200,9 @@ type browsePlan struct {
 	// stable means the order ends in the table's key, so pages cannot overlap.
 	stable     bool
 	pagingNote string
+	// noImplicitOrder stops the adapter adding an order of its own, which could sort by a masked
+	// column.
+	noImplicitOrder bool
 }
 
 const maxListedColumns = 100
@@ -209,16 +220,29 @@ func unknownColumnMessage(relation, column string, meta model.ObjectMeta) string
 	return fmt.Sprintf("column %q is not on %s. Columns: %s%s", column, relation, strings.Join(names, ", "), more)
 }
 
-// planBrowse applies masking to a shape-checked spec; names match the catalog exactly, masked and
-// withheld names fold to lower case.
+// browseRules resolves a shape-checked spec against one kind's names: SQL against the catalog's
+// columns, MongoDB against field paths.
+type browseRules interface {
+	project(p *browsePlan, requested []string) string
+	filter(p *browsePlan, filters []browseFilter) string
+	order(p *browsePlan, order []browseOrder) string
+	stabilize(p *browsePlan)
+}
+
+// planBrowse applies masking to a shape-checked spec.
 func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.ObjectMeta, args browseTableArgs, mk maskset) (browsePlan, string) {
-	p := browsePlan{relation: sh.relation, limit: sh.limit, offset: sh.offset, count: sh.count}
+	p := browsePlan{relation: sh.relation, collection: sh.name, limit: sh.limit, offset: sh.offset, count: sh.count}
+	mongo := summary.Kind == "mongodb"
 	if (meta.Kind == "view" || meta.Kind == "matview") && !mk.Empty() {
-		return p, "browse_table reads base tables only on a connection with masking: a view can rename a masked column. Use run_query where read is allowed."
+		what := "base tables only on a connection with masking: a view can rename a masked column"
+		if mongo {
+			what = "collections only on a connection with masking: a view can rename a masked field"
+		}
+		return p, "browse_table reads " + what + ". Use run_query where read is allowed."
 	}
-	r := browseRules{relation: sh.relation, meta: meta, mk: mk, known: make(map[string]bool, len(meta.Columns))}
-	for _, c := range meta.Columns {
-		r.known[c.Name] = true
+	var r browseRules = newSQLRules(sh.relation, meta, mk)
+	if mongo {
+		r = docRules{relation: sh.relation, mk: mk}
 	}
 	if sh.count {
 		// A count returns no column: nothing to project, order or page.
@@ -237,19 +261,52 @@ func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.Obje
 	return p, ""
 }
 
-type browseRules struct {
+func conditionOf(f browseFilter) model.Condition {
+	c := model.Condition{Column: f.Column, Op: f.Op}
+	if f.Value != nil {
+		c.Values = []any{f.Value.v}
+	}
+	for _, v := range f.Values {
+		c.Values = append(c.Values, v.v)
+	}
+	return c
+}
+
+func isNullTest(op string) bool { return op == model.CondIsNull || op == model.CondNotNull }
+
+type sqlRules struct {
 	relation string
 	meta     model.ObjectMeta
 	mk       maskset
 	known    map[string]bool
+	// nested holds the nested columns on a connection with masking; empty otherwise.
+	nested map[string]bool
 }
 
-func (r browseRules) masked(name string) bool { _, ok := r.mk.RuleFor(name); return ok }
+// newSQLRules matches names against the catalog exactly; masked and withheld names fold to lower
+// case.
+func newSQLRules(relation string, meta model.ObjectMeta, mk maskset) sqlRules {
+	r := sqlRules{relation: relation, meta: meta, mk: mk, known: make(map[string]bool, len(meta.Columns)), nested: map[string]bool{}}
+	for _, c := range meta.Columns {
+		r.known[c.Name] = true
+		if c.Nested && !mk.Empty() {
+			r.nested[c.Name] = true
+		}
+	}
+	return r
+}
 
-func (r browseRules) withheld(name string) bool { return r.mk.withheld[strings.ToLower(name)] }
+func (r sqlRules) masked(name string) bool { _, ok := r.mk.RuleFor(name); return ok }
 
-func (r browseRules) project(p *browsePlan, requested []string) string {
-	if len(requested) == 0 {
+func (r sqlRules) withheld(name string) bool { return r.mk.withheld[strings.ToLower(name)] }
+
+func nestedRefusal(column, relation, use string) string {
+	return fmt.Sprintf("column %s on %s holds nested values that masking cannot see inside, so browse_table cannot %s it on a connection with masking.", column, relation, use)
+}
+
+func (r sqlRules) project(p *browsePlan, requested []string) string {
+	all := len(requested) == 0
+	if all {
 		for _, c := range r.meta.Columns {
 			requested = append(requested, c.Name)
 		}
@@ -267,9 +324,19 @@ func (r browseRules) project(p *browsePlan, requested []string) string {
 			p.withheld = append(p.withheld, name)
 			continue
 		}
+		if r.nested[name] {
+			if !all {
+				return nestedRefusal(name, r.relation, "return")
+			}
+			p.nested = append(p.nested, name)
+			continue
+		}
 		p.projection = append(p.projection, name)
 	}
 	if len(p.projection) == 0 {
+		if len(p.nested) > 0 {
+			return fmt.Sprintf("no column of %s can be returned on a connection with masking: each is nested or withheld until the user reviews masking", r.relation)
+		}
 		return fmt.Sprintf("every requested column on %s is withheld until the user reviews masking", r.relation)
 	}
 	return ""
@@ -277,31 +344,28 @@ func (r browseRules) project(p *browsePlan, requested []string) string {
 
 // filter turns filters into conditions; a masked column takes only null tests, since equality,
 // range and like let a guess be confirmed.
-func (r browseRules) filter(p *browsePlan, filters []browseFilter) string {
+func (r sqlRules) filter(p *browsePlan, filters []browseFilter) string {
 	for _, f := range filters {
 		if !r.known[f.Column] {
 			return unknownColumnMessage(r.relation, f.Column, r.meta)
 		}
 		if r.withheld(f.Column) {
-			return newColumnUnreviewedRefusedError(f.Column, false).Error()
+			return newColumnUnreviewedRefusedError(f.Column)
 		}
-		if r.masked(f.Column) && f.Op != model.CondIsNull && f.Op != model.CondNotNull {
+		nullTest := isNullTest(f.Op)
+		if r.nested[f.Column] && !nullTest {
+			return nestedRefusal(f.Column, r.relation, "compare")
+		}
+		if r.masked(f.Column) && !nullTest {
 			return fmt.Sprintf("column %s on %s is masked; browse_table filters it only with isNull or notNull. A comparison would let rows chosen by value reveal it.", f.Column, r.relation)
 		}
-		c := model.Condition{Column: f.Column, Op: f.Op}
-		if f.Value != nil {
-			c.Values = []any{f.Value.v}
-		}
-		for _, v := range f.Values {
-			c.Values = append(c.Values, v.v)
-		}
-		p.conditions = append(p.conditions, c)
+		p.conditions = append(p.conditions, conditionOf(f))
 	}
 	return ""
 }
 
 // order fills p.sort; order plus offset is a binary search, so a masked column cannot be sorted.
-func (r browseRules) order(p *browsePlan, order []browseOrder) string {
+func (r sqlRules) order(p *browsePlan, order []browseOrder) string {
 	if len(order) == 0 {
 		return ""
 	}
@@ -311,10 +375,13 @@ func (r browseRules) order(p *browsePlan, order []browseOrder) string {
 			return unknownColumnMessage(r.relation, o.Column, r.meta)
 		}
 		if r.withheld(o.Column) {
-			return newColumnUnreviewedRefusedError(o.Column, false).Error()
+			return newColumnUnreviewedRefusedError(o.Column)
 		}
 		if r.masked(o.Column) {
 			return fmt.Sprintf("column %s on %s is masked and cannot be sorted on; the order would reveal its values' order.", o.Column, r.relation)
+		}
+		if r.nested[o.Column] {
+			return nestedRefusal(o.Column, r.relation, "sort by")
 		}
 		terms = append(terms, model.SortTerm{Column: o.Column, Direction: o.Direction})
 	}
@@ -328,7 +395,7 @@ const (
 )
 
 // keyColumns is the primary key, else the first full unique index over NOT NULL catalog columns.
-func (r browseRules) keyColumns() []string {
+func (r sqlRules) keyColumns() []string {
 	if len(r.meta.PrimaryKey) > 0 {
 		return r.meta.PrimaryKey
 	}
@@ -358,14 +425,15 @@ func (r browseRules) keyColumns() []string {
 
 // stabilize appends the table key to the order so offset pages cannot overlap; a missing, masked or
 // withheld key appends nothing and sets pagingNote.
-func (r browseRules) stabilize(p *browsePlan) {
+func (r sqlRules) stabilize(p *browsePlan) {
+	p.noImplicitOrder = !r.mk.Empty()
 	key := r.keyColumns()
 	if len(key) == 0 {
 		p.pagingNote = noKeyPagingNote
 		return
 	}
 	for _, c := range key {
-		if r.masked(c) || r.withheld(c) {
+		if r.masked(c) || r.withheld(c) || r.nested[c] {
 			p.pagingNote = maskedKeyPagingNote
 			return
 		}
@@ -392,6 +460,9 @@ func (r browseRules) stabilize(p *browsePlan) {
 // preview is the display-only SELECT the approval and EXPLAIN see; literals are spelled so no
 // string can end its quotes early.
 func (p browsePlan) preview(kind string) string {
+	if kind == "mongodb" {
+		return p.mongoPreview()
+	}
 	var b strings.Builder
 	if p.count {
 		b.WriteString("SELECT count(*) FROM " + p.relation)
@@ -499,13 +570,13 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 	if state.Status != "connected" {
 		return errResult(connectStateError(state))
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path)
-	if derr != nil {
-		return toolError(derr)
-	}
 	mk, refusal, merr := s.maskStateFor(ctx, rv.summary)
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr
+	}
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !mk.Empty())
+	if derr != nil {
+		return toolError(derr)
 	}
 	plan, msg := planBrowse(rv.summary, sh, meta, args, mk)
 	if msg != "" {
@@ -582,26 +653,36 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 	return rv, sh, nil, nil, nil, false
 }
 
-// describeRelation is the table's columns with its real kind.
-func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string) (model.ObjectMeta, error) {
-	desc, err := s.cfg.Tree.Describe(ctx, summary.ID, path, false, nil)
-	if err != nil {
-		return model.ObjectMeta{}, err
+// describeRelation is the table's columns with its real kind. A masked browse passes refresh: a
+// cached entry may lack the nested flags that keep unmaskable columns out.
+func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string, refresh bool) (model.ObjectMeta, error) {
+	mongo := summary.Kind == "mongodb"
+	var meta model.ObjectMeta
+	// A MongoDB browse needs no columns, and Describe fails on a view; only the tree node marks
+	// one.
+	if !mongo {
+		desc, err := s.cfg.Tree.Describe(ctx, summary.ID, path, refresh, nil)
+		if err != nil {
+			return model.ObjectMeta{}, err
+		}
+		meta = desc.Meta
 	}
-	meta := desc.Meta
 	p, err := model.DecodePath(summary.ID, path)
 	if err != nil || len(p.Segments) == 0 {
 		return meta, adapters.Contract("browse_table needs a table path from describe", err)
 	}
 	parent := model.EncodePath(p.Segments[:len(p.Segments)-1])
 	name := p.Segments[len(p.Segments)-1].Name
-	children, err := s.cfg.Tree.Children(ctx, summary.ID, parent, false)
+	children, err := s.cfg.Tree.Children(ctx, summary.ID, parent, mongo && refresh)
 	if err != nil {
 		return meta, err
 	}
 	for _, n := range children.Nodes {
 		if n.Name == name && tableref.IsRelationKind(n.Kind) {
 			meta.Kind = n.Kind
+			if n.Detail != nil && *n.Detail == "view" {
+				meta.Kind = "view"
+			}
 			return meta, nil
 		}
 	}
@@ -629,7 +710,7 @@ func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args brow
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr, set, false
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path)
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !set.Empty())
 	if derr != nil {
 		res, out, err = toolError(derr)
 		return res, out, err, set, false
@@ -671,18 +752,21 @@ func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args brow
 	pg, rerr := s.cfg.Query.Browse(ctx, adapterhost.BrowseRequest{
 		OpID: ids.NewID(), ConnectionID: args.ConnectionID, Path: args.Path,
 		Projection: plan.projection, Conditions: plan.conditions, Sort: plan.sort,
-		PageSize: plan.limit, Offset: plan.offset,
+		PageSize: plan.limit, Offset: plan.offset, NoImplicitOrder: plan.noImplicitOrder,
 		StatementTimeout: req.StatementTimeout, TimeoutByEngine: req.TimeoutByEngine,
 	})
 	if rerr != nil {
 		res, out, err, executed = s.browseFailure(call, rv, ex, rerr, started, mk != nil)
 		return res, out, err, set, executed
 	}
-	tp, ok := pg.(page.TabularPage)
-	if !ok {
+	switch pg := pg.(type) {
+	case page.TabularPage:
+		res, out, err = jsonResult(renderBrowsePage(pg, plan, mk, summaryOf(rv.plan, rv.threshold)))
+	case page.DocumentPage:
+		res, out, err = jsonResult(renderBrowseDocuments(pg, plan, mk, summaryOf(rv.plan, rv.threshold)))
+	default:
 		return nil, nil, fmt.Errorf("dbmcp: browse_table: engine returned a %T page", pg), set, true
 	}
-	res, out, err = jsonResult(renderBrowsePage(tp, plan, mk, summaryOf(rv.plan, rv.threshold)))
 	return res, out, err, set, true
 }
 

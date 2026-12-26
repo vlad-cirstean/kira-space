@@ -78,7 +78,7 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 	plan, err := adapters.PlanRelationalPage(adapters.RelationalPageArgs{
 		Columns: target.Columns, Projection: req.Projection,
 		PrimaryKey: target.PrimaryKey, UniqueKeys: target.UniqueKeys,
-		Sort: req.Sort, CursorMode: req.Cursor.Mode,
+		Sort: req.Sort, CursorMode: req.Cursor.Mode, NoImplicitOrder: req.NoImplicitOrder,
 		TypeClassFor: typeClassFor,
 		// Not detected yet (only definition.go's attgenerated reads it): false rather than a guess.
 		GeneratedFor: func(string) bool { return false },
