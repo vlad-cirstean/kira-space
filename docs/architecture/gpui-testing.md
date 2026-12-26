@@ -184,7 +184,7 @@ Specs of `kira-ui` widgets live in `apps/kira-space/tests/ui/widgets/`, one file
 `build:test` builds the twin. The twin ships in no build: it is not under any app's source root.
 
 Web states the truth: a spec is written and run on web first, then on GPUI. A difference between the two is a widget
-bug or a recorded divergence (`docs/v0.4.6/handover/V2.md`), never a looser assertion.
+bug, never a looser assertion.
 
 ## Look compare
 

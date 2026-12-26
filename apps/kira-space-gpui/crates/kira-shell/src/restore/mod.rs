@@ -8,7 +8,7 @@ use kira_core::behaviour::action::{AsyncAction, held};
 use std::collections::HashMap;
 use std::time::Duration;
 
-use gpui::{Context, Entity, Subscription, Task, Window};
+use gpui::{AnyWindowHandle, Context, Entity, Subscription, Task, Window};
 use kira_core::restore::{Picks, Starting, script_launch, script_tab};
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::repo::OpenTerminal;
@@ -43,6 +43,7 @@ pub(crate) struct RestoreHost {
     /// The restore answered with no failure; closes once every terminal is up.
     answered: bool,
     _fetch: Option<Task<()>>,
+    window: AnyWindowHandle,
     _poll: Option<Interval>,
     _subscriptions: Vec<Subscription>,
 }
@@ -70,6 +71,7 @@ impl RestoreHost {
             starting: Starting::default(),
             answered: false,
             _fetch: None,
+            window: window.window_handle(),
             _poll: None,
             _subscriptions: subscriptions,
         };
@@ -96,8 +98,9 @@ impl RestoreHost {
             return;
         }
         let ready = rows::has_ready(&state);
+        let window = self.window;
         self._poll = (state.open && !ready)
-            .then(|| Interval::new(POLL, cx, |this: &mut Self, cx| this.fetch(cx)));
+            .then(|| Interval::while_shown(POLL, window, cx, |this: &mut Self, cx| this.fetch(cx)));
         let claim = state.open && ready && self.claim.is_none();
         self.state = Some(state);
         cx.notify();

@@ -1,7 +1,7 @@
 //! Writes of a key or an object: edit, add, delete, the object body save and its download.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div};
+use gpui::{AnyElement, App, Context, Entity, EntityId, Pixels, Point, SharedString, Window, div};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::{Question, Tone};
@@ -294,7 +294,14 @@ impl KeyValuePane {
             then(view, reply.map(drop), window, cx);
         };
         let saving: fn(&mut Self) -> &mut AsyncAction = |view| &mut view.saving;
-        view::write_in(&mut self.saving, saving, reply, window, cx, done);
+        let (connection_id, path) = (self.host.connection_id.clone(), self.host.path.clone());
+        let gone = move |by: EntityId, cx: &mut App| {
+            if let Some((parent, _)) = path.rsplit_once('/') {
+                let parent = parent.to_owned();
+                committed::announce_dropped(by, connection_id, &path, None, parent, cx);
+            }
+        };
+        view::write_in(&mut self.saving, saving, reply, gone, window, cx, done);
     }
 
     fn written(&mut self, cx: &mut Context<Self>) {

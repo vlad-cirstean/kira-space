@@ -216,6 +216,7 @@ impl SchemaDialog {
             say(common::ACTION_SAVE_LABEL, cx),
             Tone::Primary,
         )
+        .pending(self.saving.pending())
         .disabled(self.saving.pending())
         .on_press(move |window, cx| {
             view.update(cx, |view, cx| view.save(window, cx)).ok();

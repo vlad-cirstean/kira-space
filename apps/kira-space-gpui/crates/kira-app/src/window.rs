@@ -800,7 +800,8 @@ fn shell_commands(
     ]
 }
 
-/// The application menu's items for the chords above, run in the window the event is for.
+/// Menu commands arriving as events, run in the window each is for. The menu bar dispatches
+/// `Shortcut` itself; the shared UI specs drive these channels.
 fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 13] {
     let run = |channel: Channel<()>, id: ShortcutId, cx: &mut App| {
         let key = win.key.clone();

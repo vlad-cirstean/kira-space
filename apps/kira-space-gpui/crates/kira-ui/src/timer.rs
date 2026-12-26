@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use gpui::{Context, Task};
+use gpui::{AnyWindowHandle, Context, Task};
 
 type Run<V> = Box<dyn FnOnce(&mut V, &mut Context<V>)>;
 
@@ -112,13 +112,32 @@ impl Interval {
         });
         Self { _task: task }
     }
+
+    /// An `Interval` that skips its ticks while `window` presents no frames (minimised, covered,
+    /// or closed). For work a window out of sight must not do, such as polling.
+    pub fn while_shown<V: 'static>(
+        period: Duration,
+        window: AnyWindowHandle,
+        cx: &mut Context<V>,
+        mut tick: impl FnMut(&mut V, &mut Context<V>) + 'static,
+    ) -> Self {
+        Self::new(period, cx, move |owner, cx| {
+            let shown = window.update(cx, |_, window, _| window.is_visible());
+            if shown.unwrap_or(false) {
+                tick(owner, cx);
+            }
+        })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
 
-    use gpui::{AppContext as _, Context, Entity, TestAppContext};
+    use gpui::{
+        AppContext as _, Context, Empty, Entity, IntoElement, Render, TestAppContext, Window,
+        WindowVisibility,
+    };
 
     use super::{Debounce, Interval};
 
@@ -207,5 +226,33 @@ mod tests {
         owner.update(cx, |o, _| o.interval = None);
         wait(cx, 200);
         assert_eq!(owner.read_with(cx, |o, _| o.ticks), 3);
+    }
+
+    struct Blank;
+
+    impl Render for Blank {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            Empty
+        }
+    }
+
+    #[gpui::test]
+    fn interval_while_shown_skips_a_hidden_window(cx: &mut TestAppContext) {
+        let owner = owner(cx, Debounce::new(Duration::from_millis(100)));
+        let window = cx.add_window(|_, _| Blank).into();
+        owner.update(cx, |owner, cx| {
+            let period = Duration::from_millis(50);
+            owner.interval = Some(Interval::while_shown(period, window, cx, |o, _| {
+                o.ticks += 1
+            }));
+        });
+        wait(cx, 60);
+        assert_eq!(owner.read_with(cx, |o, _| o.ticks), 1);
+        cx.simulate_window_visibility_change(window, WindowVisibility::Hidden);
+        wait(cx, 200);
+        assert_eq!(owner.read_with(cx, |o, _| o.ticks), 1);
+        cx.simulate_window_visibility_change(window, WindowVisibility::Visible);
+        wait(cx, 60);
+        assert_eq!(owner.read_with(cx, |o, _| o.ticks), 2);
     }
 }

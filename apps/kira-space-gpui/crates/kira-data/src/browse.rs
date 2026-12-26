@@ -56,6 +56,7 @@ use kira_wire::bridge::{
 use kira_wire::model::{MutationRowOp, TabRecord, TreeNode};
 use serde_json::json;
 
+use crate::committed;
 use crate::keyvalue::{Host, KeyValuePane};
 use crate::view::{self, patch_tab, say};
 
@@ -168,6 +169,16 @@ impl BrowseView {
             }),
         ];
         subscriptions.extend(observe_ops(cx));
+        // A key added, deleted or uploaded from another view changes this level.
+        subscriptions.push(committed::observe(
+            cx,
+            |view: &Self| (&view.connection_id, &view.level),
+            |view, cx| {
+                if view::connected(&view.connection_id, cx) {
+                    view.load(true, cx);
+                }
+            },
+        ));
         let mut view = Self {
             tab_id: tab.id.clone(),
             connection_id: tab.connection_id.clone().unwrap_or_default(),

@@ -14,9 +14,9 @@ mod working;
 
 use gpui_component::v_flex;
 use kira_review::review::{WindowReview, clear_window_review, set_window_review};
-use kira_ui::controls::Tone;
-use kira_ui::controls::note;
+use kira_ui::controls::failure_words;
 use kira_ui::scale::HEADER_PICKER_MAX_W;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use std::rc::Rc;
 
 use crate::queries;
@@ -50,7 +50,8 @@ use kira_wire::channels::ADETASK_BOARD;
 
 /// A failed action's message, cut to one short line.
 fn error_line(error: &str) -> Div {
-    note(Tone::Error, error.to_owned())
+    failure_words(error.to_owned())
+        .text_scale(TextSize::Sm)
         .max_w(px(HEADER_PICKER_MAX_W))
         .truncate()
 }
@@ -226,11 +227,13 @@ impl ReviewWindow {
             }),
             cx,
         );
+        let handle = window.window_handle();
         let uncommitted = cx.new(|cx| {
             working::Uncommitted::new(
                 target.clone(),
                 pane.clone(),
                 self.win.stores.tabs.clone(),
+                handle,
                 cx,
             )
         });
