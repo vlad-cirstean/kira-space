@@ -7,7 +7,7 @@ use kira_ui::column;
 use kira_ui::controls::muted;
 use kira_ui::controls::{MenuAt, RowMenu as _};
 use kira_ui::controls::{clipped, inked};
-use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H, HAIRLINE};
+use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H};
 use kira_ui::{IconSize, Space, Width};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -15,8 +15,7 @@ use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Context, Entity, HighlightStyle, Pixels, Point, Role, SharedString, Window,
-    div, px,
+    AnyElement, App, Context, Entity, HighlightStyle, Pixels, Point, SharedString, Window, div, px,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_i18n::format;
@@ -28,7 +27,7 @@ use kira_studio::page::DocumentPage;
 use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, row_press, virtual_list};
+use kira_ui::list::{ListHandle, ListRow, RowLook, list_row, row_press, virtual_list};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
@@ -414,28 +413,15 @@ fn draw_row<V: DocList>(
     };
     let fields = doc.root().map_or(0, |r| r.children.len());
     let fields = counted(studio::DOCUMENTS_ROW_FIELD_COUNT_STATUS, fields as i64, cx);
-    let head = kira_ui::row(Space::S3)
-        .id(("document-head", row))
-        .aria_selected(selected)
-        .aria_label(doc.id_label.clone())
-        .track_focus(&held)
-        .flex_none()
+    let current = matched == Some(true);
+    let ground = match matched {
+        Some(true) => Some(colours::SEARCH_MATCH_CURRENT.hsla()),
+        Some(false) => Some(kira_ui::search_match()),
+        None => open.then(|| colours::SELECT.hsla()),
+    };
+    let line = kira_ui::row(Space::S3)
         .w_full()
-        .h(px(HEAD))
-        .pad_x(Space::S4)
-        // The ring of the chosen head, its padding taken from the sides so words stay put.
-        .when(selected, |el| {
-            el.px(Space::S4.px() - px(HAIRLINE))
-                .border(px(HAIRLINE))
-                .border_color(colours::SELECT_EDGE.hsla())
-        })
-        .when(open, |el| el.bg(colours::SELECT.hsla()))
-        .when(matched.is_some(), |el| el.bg(kira_ui::search_match()))
-        .when(matched == Some(true), |el| {
-            el.bg(colours::SEARCH_MATCH_CURRENT.hsla())
-                .text_color(colours::BG.hsla())
-        })
-        .when(!open, |el| el.hover(|el| el.bg(colours::BG_INPUT.hsla())))
+        .when(current, |el| el.text_color(colours::BG.hsla()))
         .child(twisty(
             "document-toggle-expand",
             format!("document-twisty:{row}"),
@@ -474,13 +460,26 @@ fn draw_row<V: DocList>(
             });
         }
     };
-    let head = row_press(head, choose);
-    let head = mark("document-head", head)
+    let head = list_row("document-head", doc.id_label.clone())
+        .focus_handle(&held)
+        .height_px(px(HEAD))
+        .look(RowLook {
+            ground,
+            hover: (!open).then(|| colours::BG_INPUT.hsla()),
+            edge: selected.then(|| colours::SELECT_EDGE.hsla()),
+            option: true,
+            plain_cursor: true,
+            ..RowLook::default()
+        })
+        .selected(selected)
         .data("nav-key", doc.id.clone())
         .data("tabindex", if stop { "0" } else { "-1" })
-        .selected(selected)
-        .focus(&held)
-        .role(Role::ListBoxOption, doc.id_label.clone());
+        .body(line);
+    // The row's keys are the list's; the press here is the pointer's alone.
+    let head = row_press(div().id(("document-head-press", row)), choose)
+        .flex_none()
+        .w_full()
+        .child(head);
     let body = (open || editing).then(|| body(view, doc, row, cx));
     let preview = view
         .search_preview()

@@ -6,7 +6,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, FocusHandle, Hsla, InteractiveElement as _, IntoElement, KeyDownEvent,
     MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement, Styled as _, Toggled, Window, div,
+    StatefulInteractiveElement, Styled as _, Toggled, Window, div, px,
 };
 
 use crate::controls::{
@@ -15,7 +15,7 @@ use crate::controls::{
 use crate::forms::check_square;
 use crate::layout::row;
 use crate::mark::{Widget, mark, text};
-use crate::scale::{Height, Radius, Space};
+use crate::scale::{HAIRLINE, Height, Radius, Space};
 use crate::style::{FocusRing as _, KiraStyle as _, Truncate};
 use crate::tokens::{Colour, colours};
 
@@ -67,6 +67,9 @@ pub struct RowLook {
     pub ring: bool,
     /// A hairline under it.
     pub rule: bool,
+    /// A hairline all round in this colour, its width taken from the side padding so the words
+    /// stay put.
+    pub edge: Option<Hsla>,
     /// The option role, named by the title, with [`ItemRow::selected`] stated. A card row that
     /// only presses is [`ItemRow::button`].
     pub option: bool,
@@ -357,6 +360,11 @@ impl RenderOnce for ItemRow {
                     .when(!look.plain_cursor, |el| el.cursor_pointer())
                     .when(look.ring, |el| el.focus_ring())
                     .when(look.rule, |el| el.rule_bottom().edge())
+                    .when_some(look.edge, |el, colour| {
+                        el.px(self.inset.px() - px(HAIRLINE))
+                            .border(px(HAIRLINE))
+                            .border_color(colour)
+                    })
                     .when_some(look.pad_y, |el, pad| el.pad_y(pad))
                     .when_some(look.radius, |el, radius| el.round(radius))
                     .when_some(look.ground, |el, fill| el.bg(fill))
