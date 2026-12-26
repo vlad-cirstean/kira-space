@@ -180,13 +180,10 @@ pub fn show_draft<H: ConfigPane>(host: &mut H, window: &mut Window, cx: &mut Con
     }
 }
 
-/// The draft is about to be replaced: neither a waiting edit nor an answer on its way belongs to
-/// the new text.
-pub fn drop_form_calls<H: ConfigPane>(host: &mut H) {
+fn cancel_timers<H: ConfigPane>(host: &mut H) {
     for timer in host.timers() {
         timer.cancel();
     }
-    host.form_parts().0.supersede();
 }
 
 /// Back to the stored file.
@@ -196,11 +193,9 @@ pub fn discard<H: ConfigPane>(
     window: &mut Window,
     cx: &mut Context<H>,
 ) {
-    host.form_parts().1.reset_to(source.as_ref());
-    drop_form_calls(host);
+    cancel_timers(host);
+    config_draft::discard(host, source.as_ref(), cx);
     show_draft(host, window, cx);
-    host.decode_draft(cx);
-    cx.notify();
 }
 
 /// Hands `read` a fresh read of the pane's file.
@@ -225,10 +220,8 @@ pub fn adopt<H: ConfigPane>(
     cx: &mut Context<H>,
 ) {
     if keep {
-        drop_form_calls(host);
-        let draft = host.form_parts().1;
-        draft.overwrite(source);
-        draft.clear_error();
+        cancel_timers(host);
+        config_draft::keep(host, source);
         write(host, cx);
     } else {
         discard(host, Some(source.clone()), window, cx);

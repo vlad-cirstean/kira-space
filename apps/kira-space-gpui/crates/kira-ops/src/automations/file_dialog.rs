@@ -17,13 +17,11 @@ use gpui::{
     WeakEntity, Window,
 };
 use gpui_component::input::TextareaMode;
-use kira_core::behaviour::action::held;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
-use kira_core::view::config_secrets::ConfigSecrets;
+use kira_core::view::config_secrets::{ConfigSecrets, send_typed};
 use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded, submits};
-use kira_core::view::toasts::toast_lost;
 use kira_core::work::git_credential::Secret;
 use kira_editor::Editor;
 use kira_i18n::messages::catalog::{automations as msg, common};
@@ -89,13 +87,7 @@ fn send_secrets(
         call.wait().await?;
         Ok(())
     };
-    held(cx, work, move |result, cx| {
-        if let Err(error) = result
-            && dialog.upgrade().is_none()
-        {
-            toast_lost(format!("{name}: {}", error_text(error)), cx);
-        }
-    })
+    send_typed(work, dialog, name, |_| {}, cx)
 }
 
 pub(crate) struct FileDialog {
