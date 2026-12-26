@@ -20,7 +20,7 @@ use kira_core::actions::{Actions, OpenRun, RerunStatements, RunAction, RunVerb};
 use kira_core::announce;
 use kira_core::clock::Clock;
 use kira_core::mode::ModeStore;
-use kira_core::oplog::{self, OpLog};
+use kira_core::oplog::{self, OpLog, OpView};
 use kira_core::persisted::Persisted;
 use kira_core::runs::{RunList, is_live, run_report};
 use kira_core::slices::SliceWindow;
@@ -36,6 +36,9 @@ use kira_ui::timer::Interval;
 use kira_wire::oplog::Record;
 
 use tree::TreeRow;
+
+/// The facet of the script runs, which are no op log records.
+const AUTOMATION_FACET: &str = "automation";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Item {
@@ -54,6 +57,8 @@ struct Menu {
 
 pub(crate) struct OpsPanel {
     log: Option<Entity<OpLog>>,
+    /// This window's filters and Clear.
+    view: OpView,
     connections: Entity<Connections>,
     runs: Entity<RunList>,
     tabs: Entity<TabsStore>,
@@ -101,7 +106,7 @@ impl OpsPanel {
             cx.subscribe(&filter, |this: &mut Self, input, event, cx| {
                 if matches!(event, InputEvent::Change) {
                     let value = input.read(cx).value().to_string();
-                    this.edit(cx, |log| log.filter_text = value);
+                    this.edit(cx, |view| view.filter_text = value);
                 }
             }),
         ];
@@ -110,6 +115,7 @@ impl OpsPanel {
         }
         let mut this = Self {
             log,
+            view: OpView::default(),
             connections,
             runs,
             tabs: win.stores.tabs.clone(),
@@ -134,20 +140,16 @@ impl OpsPanel {
             _subscriptions: subscriptions,
         };
         if Persisted::read(oplog::SHOW_BACKGROUND_KEY, cx) == Some(true) {
-            this.edit(cx, |log| log.show_background = true);
+            this.edit(cx, |view| view.show_background = true);
         }
         this.logged(cx);
         this
     }
 
-    /// Changes the log's filters and tells every window's panel.
-    fn edit(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut OpLog)) {
-        if let Some(log) = &self.log {
-            log.update(cx, |log, cx| {
-                change(log);
-                cx.notify();
-            });
-        }
+    /// Changes this window's filters.
+    fn edit(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut OpView)) {
+        change(&mut self.view);
+        self.logged(cx);
     }
 
     /// Follows the log: elapsed times tick while something runs, and drawn details are measured
@@ -177,28 +179,28 @@ impl OpsPanel {
         let ops = self
             .log
             .as_ref()
-            .map_or(0, |log| log.read(cx).running_count());
+            .map_or(0, |log| self.view.running_count(&log.read(cx).records));
         let runs = self.runs.read(cx).runs(cx).filter(|r| is_live(r)).count();
         ops + runs
     }
 
-    /// The script runs the toolbar's filters let through, newest first. Facets name modules of
-    /// the op log only.
-    fn run_records(&self, cx: &gpui::App) -> Vec<Record> {
-        let Some(log) = &self.log else {
-            return Vec::new();
-        };
-        let log = log.read(cx);
+    /// The script runs the toolbar's text and status let through, newest first.
+    fn matching_runs(&self, cx: &gpui::App) -> Vec<Record> {
         self.runs
             .read(cx)
             .newest_first(cx)
             .iter()
-            .filter(|run| run.started_at.unwrap_or(run.created_at) >= log.cleared_at)
+            .filter(|run| run.started_at.unwrap_or(run.created_at) >= self.view.cleared_at)
             .filter_map(|run| {
                 let record = runs::record(run, cx);
                 let extra = format!("{} {} {}", run.script_name, run.task_title, run.trigger.0);
-                oplog::matches(&record, &log.filter_text, log.status_filter, &extra)
-                    .then_some(record)
+                oplog::matches(
+                    &record,
+                    &self.view.filter_text,
+                    self.view.status_filter,
+                    &extra,
+                )
+                .then_some(record)
             })
             .collect()
     }
@@ -210,18 +212,22 @@ impl OpsPanel {
         }
         let Some(log) = self.log.clone() else { return };
         let connections = self.connections.read(cx);
-        let mut records: Vec<Record> = {
-            let log = log.read(cx);
-            log.visible(|record| {
-                let id = record.connection_id.as_deref().unwrap_or_default();
-                let name = words::connection_name(id, connections).unwrap_or_default();
-                oplog::search_text(record, &name)
-            })
+        let extra = |record: &Record| {
+            let id = record.connection_id.as_deref().unwrap_or_default();
+            let name = words::connection_name(id, connections).unwrap_or_default();
+            oplog::search_text(record, &name)
+        };
+        let mut records: Vec<Record> = self
+            .view
+            .visible(&log.read(cx).records, extra)
             .into_iter()
             .cloned()
-            .collect()
+            .collect();
+        let autos = if self.view.facet_allows(AUTOMATION_FACET) {
+            self.matching_runs(cx)
+        } else {
+            Vec::new()
         };
-        let autos = self.run_records(cx);
         if !autos.is_empty() {
             records.extend(autos);
             // Oldest first, as the log holds them.

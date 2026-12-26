@@ -24,10 +24,10 @@ use kira_ui::mark::{mark, text};
 use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
 use kira_ui::tokens::lengths;
 
-use super::{OpsPanel, words};
+use super::{AUTOMATION_FACET, OpsPanel, words};
 
 impl OpsPanel {
-    /// Modules that have ops, then connections that have database ops.
+    /// Modules that have ops, connections that have database ops, then script runs.
     fn facets(&self, cx: &Context<Self>) -> Vec<(String, String)> {
         let Some(log) = &self.log else {
             return Vec::new();
@@ -35,6 +35,9 @@ impl OpsPanel {
         let mut modules: Vec<&str> = Vec::new();
         let mut connections: Vec<&str> = Vec::new();
         for record in &log.read(cx).records {
+            if self.view.hides(record) {
+                continue;
+            }
             if record.module == "database" {
                 let id = record.connection_id.as_deref().unwrap_or_default();
                 if !connections.contains(&id) {
@@ -56,19 +59,19 @@ impl OpsPanel {
             };
             (format!("{}{id}", oplog::DB_FACET_PREFIX), name)
         });
-        modules.chain(connections).collect()
+        let automations = (!self.matching_runs(cx).is_empty()).then(|| {
+            let name = t(cx, common::MODULE_AUTOMATIONS_LABEL, &[]);
+            (AUTOMATION_FACET.to_owned(), name)
+        });
+        modules.chain(connections).chain(automations).collect()
     }
 
     pub(super) fn facet_entries(&self, cx: &mut Context<Self>) -> Vec<MenuEntry> {
-        let selected = self
-            .log
-            .as_ref()
-            .map(|log| log.read(cx).facet_values.clone())
-            .unwrap_or_default();
+        let selected = self.view.facet_values.clone();
         let mut row = MenuRow::new("facet-all", t(cx, common::STATE_ALL_OPTION, &[]));
         row.test_id = Some("ops-facet-all".into());
         let all = cx.listener(|this: &mut Self, (), _, cx| {
-            this.edit(cx, |log| log.facet_values.clear());
+            this.edit(cx, |view| view.facet_values.clear());
         });
         let mut entries = vec![
             MenuEntry::item(row, move |w, cx| all(&(), w, cx)),
@@ -80,11 +83,11 @@ impl OpsPanel {
             let checked = selected.contains(&value);
             let toggle = cx.listener(move |this: &mut Self, (), _, cx| {
                 let value = value.clone();
-                this.edit(cx, |log| {
-                    if let Some(at) = log.facet_values.iter().position(|v| *v == value) {
-                        log.facet_values.remove(at);
+                this.edit(cx, |view| {
+                    if let Some(at) = view.facet_values.iter().position(|v| *v == value) {
+                        view.facet_values.remove(at);
                     } else {
-                        log.facet_values.push(value);
+                        view.facet_values.push(value);
                     }
                 });
             });
@@ -135,7 +138,7 @@ impl OpsPanel {
                 return;
             };
             pick.update(cx, |this, cx| {
-                this.edit(cx, |log| log.status_filter = value);
+                this.edit(cx, |view| view.status_filter = value);
             })
             .ok();
         })
@@ -150,15 +153,12 @@ impl OpsPanel {
             return div().into_any_element();
         };
         let running = self.running_count(cx);
-        let (status, selected, background, shown) = {
-            let log = log.read(cx);
-            (
-                log.status_filter,
-                log.facet_values.len(),
-                log.background_count(),
-                log.show_background,
-            )
-        };
+        let (status, selected, background, shown) = (
+            self.view.status_filter,
+            self.view.facet_values.len(),
+            self.view.background_count(&log.read(cx).records),
+            self.view.show_background,
+        );
         let count = i64::try_from(background).unwrap_or(i64::MAX);
         let background = if count > 0 {
             let count = [("count", Arg::Count(count))];
@@ -167,9 +167,8 @@ impl OpsPanel {
             t(cx, space::OPERATIONS_BACKGROUND_LABEL, &[])
         };
         let show = cx.listener(move |this: &mut Self, (), _, cx| {
-            let Some(log) = &this.log else { return };
-            let show = !log.read(cx).show_background;
-            this.edit(cx, |log| log.show_background = show);
+            let show = !this.view.show_background;
+            this.edit(cx, |view| view.show_background = show);
             if let Err(error) = Persisted::write(oplog::SHOW_BACKGROUND_KEY, &show, cx) {
                 kira_core::log::warn("oplog", "cannot save the background toggle", Some(&error));
             }
@@ -209,7 +208,9 @@ impl OpsPanel {
             );
         let clear = cx.listener(|this: &mut Self, (), _, cx| {
             let now = Clock::now(cx).as_millisecond();
-            this.edit(cx, |log| log.clear(now));
+            let Some(log) = this.log.clone() else { return };
+            this.view.clear(&log.read(cx).records, now);
+            this.logged(cx);
         });
         let filter = search_field(
             "ops-filter",

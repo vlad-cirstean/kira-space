@@ -1,8 +1,10 @@
-//! The operations log: recent ops newest first, two lanes (foreground, background), filters, and
-//! the snapshot-then-events join that keeps a finished op from showing as running.
+//! The operations log: recent ops newest first, two lanes (foreground, background), one window's
+//! filters over them, and the snapshot-then-events join that keeps a finished op from showing as
+//! running.
+
+use std::collections::HashMap;
 
 use gpui::{App, Context, Subscription};
-use jiff::Timestamp;
 use kira_query::client;
 use kira_query::hub;
 use kira_wire::bridge::{OPS_SERVICE_CANCEL, OPS_SERVICE_RECENT, OpsCancelArgs, OpsRecentArgs};
@@ -92,18 +94,88 @@ fn apply_update(records: &mut Vec<Record>, record: Record) {
     }
 }
 
+/// One window's view of the log: its filters, and what its Clear hid.
 #[derive(Default)]
-pub struct OpLog {
-    /// Newest first.
-    pub records: Vec<Record>,
+pub struct OpView {
     pub filter_text: String,
     pub status_filter: StatusFilter,
     /// Selected facets; empty means all.
     pub facet_values: Vec<String>,
-    pub hydrated: bool,
+    pub show_background: bool,
     /// Epoch milliseconds of the last Clear; rows of other stores older than it stay hidden.
     pub cleared_at: i64,
-    pub show_background: bool,
+    /// What Clear hid, each with its status then: a later status shows the op again.
+    hidden: HashMap<String, String>,
+}
+
+impl OpView {
+    pub fn clear(&mut self, records: &[Record], now_ms: i64) {
+        self.hidden = records
+            .iter()
+            .map(|r| (r.id.clone(), r.status.clone()))
+            .collect();
+        self.cleared_at = now_ms;
+    }
+
+    pub fn hides(&self, record: &Record) -> bool {
+        self.hidden
+            .get(&record.id)
+            .is_some_and(|status| *status == record.status)
+    }
+
+    pub fn reset_filters(&mut self) {
+        self.filter_text.clear();
+        self.status_filter = StatusFilter::All;
+        self.facet_values.clear();
+    }
+
+    pub fn facet_allows(&self, value: &str) -> bool {
+        self.facet_values.is_empty() || self.facet_values.iter().any(|v| v == value)
+    }
+
+    /// Records the panel lists. `extra` gives the record's additional search text.
+    pub fn visible<'a>(
+        &self,
+        records: &'a [Record],
+        extra: impl Fn(&Record) -> String,
+    ) -> Vec<&'a Record> {
+        records
+            .iter()
+            .filter(|record| {
+                if self.hides(record) || (record.background && !self.show_background) {
+                    return false;
+                }
+                self.facet_allows(&facet_of(record))
+                    && matches(
+                        record,
+                        &self.filter_text,
+                        self.status_filter,
+                        &extra(record),
+                    )
+            })
+            .collect()
+    }
+
+    pub fn running_count(&self, records: &[Record]) -> usize {
+        records
+            .iter()
+            .filter(|r| r.status == "running" && !r.background && !self.hides(r))
+            .count()
+    }
+
+    pub fn background_count(&self, records: &[Record]) -> usize {
+        records
+            .iter()
+            .filter(|r| r.background && !self.hides(r))
+            .count()
+    }
+}
+
+#[derive(Default)]
+pub struct OpLog {
+    /// Newest first.
+    pub records: Vec<Record>,
+    pub hydrated: bool,
     /// Updates that came before the snapshot, in arrival order; `None` once the log is live.
     buffered: Option<Vec<Record>>,
     subscriptions: Vec<Subscription>,
@@ -130,71 +202,12 @@ impl OpLog {
     /// Joins the snapshot with what was buffered. A failed snapshot (`None`) keeps what is shown
     /// and still goes live, or the buffer would grow and no update would apply.
     pub fn finish_hydrate(&mut self, snapshot: Option<Vec<Record>>) {
-        let mut records = match snapshot {
-            Some(mut records) => {
-                records.retain(|record| !self.cleared(record));
-                records
-            }
-            None => std::mem::take(&mut self.records),
-        };
+        let mut records = snapshot.unwrap_or_else(|| std::mem::take(&mut self.records));
         for record in self.buffered.take().unwrap_or_default() {
             apply_update(&mut records, record);
         }
         self.records = records;
         self.hydrated = true;
-    }
-
-    /// Whether `record` started before the last Clear.
-    fn cleared(&self, record: &Record) -> bool {
-        record
-            .started_at
-            .parse::<Timestamp>()
-            .is_ok_and(|at| at.as_millisecond() < self.cleared_at)
-    }
-
-    pub fn clear(&mut self, now_ms: i64) {
-        self.records.clear();
-        self.cleared_at = now_ms;
-    }
-
-    pub fn reset_filters(&mut self) {
-        self.filter_text.clear();
-        self.status_filter = StatusFilter::All;
-        self.facet_values.clear();
-    }
-
-    pub fn facet_allows(&self, value: &str) -> bool {
-        self.facet_values.is_empty() || self.facet_values.iter().any(|v| v == value)
-    }
-
-    /// Records the panel lists. `extra` gives the record's additional search text.
-    pub fn visible<'a>(&'a self, extra: impl Fn(&Record) -> String + 'a) -> Vec<&'a Record> {
-        self.records
-            .iter()
-            .filter(|record| {
-                if record.background && !self.show_background {
-                    return false;
-                }
-                self.facet_allows(&facet_of(record))
-                    && matches(
-                        record,
-                        &self.filter_text,
-                        self.status_filter,
-                        &extra(record),
-                    )
-            })
-            .collect()
-    }
-
-    pub fn running_count(&self) -> usize {
-        self.records
-            .iter()
-            .filter(|r| r.status == "running" && !r.background)
-            .count()
-    }
-
-    pub fn background_count(&self) -> usize {
-        self.records.iter().filter(|r| r.background).count()
     }
 
     /// Follows the op channels and loads the recent ops. The subscriptions come first, so an op
@@ -290,11 +303,7 @@ mod tests {
     }
 
     #[test]
-    fn a_resync_keeps_order_old_rows_and_the_last_clear() {
-        let started = |id: &str, at: &str| Record {
-            started_at: at.into(),
-            ..op(id, "ok", false)
-        };
+    fn a_resync_keeps_order_and_old_rows() {
         let ids = |log: &OpLog| log.records.iter().map(|r| r.id.clone()).collect::<Vec<_>>();
         let mut log = OpLog::default();
         log.begin_hydrate();
@@ -306,14 +315,6 @@ mod tests {
         log.begin_hydrate();
         log.finish_hydrate(None);
         assert_eq!(ids(&log), ["a", "z"], "a failed read wipes nothing");
-
-        log.clear(2_000);
-        log.begin_hydrate();
-        log.finish_hydrate(Some(vec![
-            started("new", "1970-01-01T00:00:03Z"),
-            started("old", "1970-01-01T00:00:01Z"),
-        ]));
-        assert_eq!(ids(&log), ["new"], "cleared rows stay cleared");
     }
 
     #[test]
@@ -355,15 +356,29 @@ mod tests {
 
     #[test]
     fn background_rows_hide_until_shown() {
-        let mut log = OpLog {
-            records: vec![op("a", "running", true), op("b", "error", false)],
-            ..OpLog::default()
-        };
-        assert_eq!(log.visible(|_| String::new()).len(), 1);
-        log.show_background = true;
-        assert_eq!(log.visible(|_| String::new()).len(), 2);
-        log.status_filter = StatusFilter::Error;
-        assert_eq!(log.visible(|_| String::new()).len(), 1);
+        let records = [op("a", "running", true), op("b", "error", false)];
+        let mut view = OpView::default();
+        assert_eq!(view.visible(&records, |_| String::new()).len(), 1);
+        view.show_background = true;
+        assert_eq!(view.visible(&records, |_| String::new()).len(), 2);
+        view.status_filter = StatusFilter::Error;
+        assert_eq!(view.visible(&records, |_| String::new()).len(), 1);
+    }
+
+    #[test]
+    fn clear_hides_in_one_view_until_an_op_moves_on() {
+        let mut records = vec![op("a", "ok", false), op("b", "running", false)];
+        let (mut cleared, other) = (OpView::default(), OpView::default());
+        cleared.clear(&records, 1);
+        assert!(cleared.visible(&records, |_| String::new()).is_empty());
+        assert_eq!(cleared.running_count(&records), 0);
+        assert_eq!(other.visible(&records, |_| String::new()).len(), 2);
+
+        apply_update(&mut records, op("b", "ok", false));
+        apply_update(&mut records, op("c", "ok", false));
+        let shown = cleared.visible(&records, |_| String::new());
+        let ids: Vec<&str> = shown.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["c", "b"]);
     }
 
     #[gpui::test]

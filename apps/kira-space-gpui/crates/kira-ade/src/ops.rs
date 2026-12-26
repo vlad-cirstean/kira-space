@@ -187,7 +187,6 @@ impl PlanView {
                 failed.push((kind, record.error.clone().filter(|e| !e.is_empty())));
             }
         }
-        // A cleared log drops a running op's record: its chip ends without a toast.
         if running != self.ops.agent {
             self.ops.agent = running;
             cx.notify();
