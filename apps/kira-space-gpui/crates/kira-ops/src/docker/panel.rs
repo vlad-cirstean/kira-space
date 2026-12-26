@@ -203,6 +203,7 @@ impl DockerPanel {
         let weak = cx.weak_entity();
         toggle_group("docker-section", items, selected)
             .counts("docker-section-count", counts)
+            .plain_counts()
             .size(ToggleSize::Kira)
             .on_change(move |values, window, cx| {
                 let Some(section) = Section::ALL

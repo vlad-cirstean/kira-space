@@ -447,8 +447,8 @@ pub const SKELETON_TITLE_W: f32 = 220.0;
 pub const SKELETON_TITLE_H: f32 = lengths::H_MD;
 pub const SKELETON_LINE_W: f32 = 420.0;
 pub const SKELETON_LINE_H: f32 = 16.0;
-/// `h-0.75` usage bar, `h-1.5` status bar, `h-8` and `h-24` sparklines.
-pub const USAGE_BAR_H: f32 = 3.0;
+/// `h-1` usage bar, `h-1.5` status bar, `h-8` and `h-24` sparklines.
+pub const USAGE_BAR_H: f32 = 4.0;
 pub const SHARE_BAR_H: f32 = 6.0;
 pub const SPARK_H: f32 = 32.0;
 pub const SPARK_TALL_H: f32 = 96.0;
