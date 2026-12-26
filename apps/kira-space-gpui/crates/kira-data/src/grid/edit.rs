@@ -7,7 +7,7 @@ use gpui::{
     AppContext as _, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
-use gpui_component::input::{IndentInline, InputEvent, OutdentInline, TextareaState};
+use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::dialogs::confirm::Question;
 use kira_grid::{Pos, Selection, parse_delimited};
 use kira_i18n::Arg;
@@ -73,7 +73,8 @@ impl CellEditor {
 
 impl Render for CellEditor {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let field = cell_textarea(self.testid, &self.input);
+        let tab = cx.listener(|_, back: &bool, _, cx| cx.emit(Done::Tab { back: *back }));
+        let field = cell_textarea(self.testid, &self.input).on_tab(tab);
         div()
             .size_full()
             .capture_key_down(cx.listener(|_, event: &KeyDownEvent, _, cx| {
@@ -85,15 +86,6 @@ impl Render for CellEditor {
                     // A submitting Enter propagates, and would then type its newline.
                     cx.stop_propagation();
                 }
-            }))
-            // The input binds Tab to indent, which would type spaces into the value.
-            .capture_action(cx.listener(|_, _: &IndentInline, _, cx| {
-                cx.stop_propagation();
-                cx.emit(Done::Tab { back: false });
-            }))
-            .capture_action(cx.listener(|_, _: &OutdentInline, _, cx| {
-                cx.stop_propagation();
-                cx.emit(Done::Tab { back: true });
             }))
             .child(field)
     }

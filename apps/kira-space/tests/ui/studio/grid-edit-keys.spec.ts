@@ -1,30 +1,9 @@
 import type { UiPage } from '../../fixtures';
 import { expect, studioTest as test } from '../fixtures';
-import { connectAndExpand, connectionCreateArgs } from './support/connect';
-import { newConnectionControl } from './support/connectionArgs';
+import { openCompositePk } from './support/compositePk';
 import { gridCell } from './support/grid';
-import {
-  COMPOSITE_PK_PATH,
-  compositePkConnectAndOpen,
-  postgresConnectionSummary,
-} from './support/postgresFixture';
-import { findRow } from './support/tree';
 
 const ID = 'conn-grid-edit-keys';
-const FIXTURE = compositePkConnectAndOpen(ID);
-const CONTROL = [
-  ...newConnectionControl(
-    connectionCreateArgs('Edit Keys DB'),
-    postgresConnectionSummary(ID, 'Edit Keys DB', 'green'),
-  ),
-  ...FIXTURE.control,
-];
-
-async function openTable(page: UiPage) {
-  await connectAndExpand(page, 'Edit Keys DB', 'green');
-  await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
-  await expect(gridCell(page, 0, 'name')).toHaveText('tenant 1 / entity 1');
-}
 
 async function expectSelected(page: UiPage, row: number, columns: readonly string[]) {
   for (const column of ['tenant_id', 'entity_id', 'name']) {
@@ -35,8 +14,7 @@ async function expectSelected(page: UiPage, row: number, columns: readonly strin
 }
 
 test('Tab and Shift+Tab in the cell editor commit the value and step', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
-  await openTable(page);
+  const page = await openCompositePk(relaunch, ID, 'Edit Keys DB');
   const input = page.locator('[data-testid="grid-cell-input"]');
 
   await gridCell(page, 0, 'entity_id').dblclick();
