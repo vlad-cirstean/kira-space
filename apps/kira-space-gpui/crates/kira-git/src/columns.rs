@@ -84,7 +84,8 @@ impl RepoGraphView {
         let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
         let floor = match column {
             Column::Graph => graph_width(0.0, lanes, true),
-            Column::Author | Column::Date => GRAPH_MIN_COLUMN,
+            Column::Author => GRAPH_MIN_COLUMN,
+            Column::Date => self.date_floor,
         };
         let others = fit.graph + fit.author + fit.date - column.drawn(fit);
         let limit =

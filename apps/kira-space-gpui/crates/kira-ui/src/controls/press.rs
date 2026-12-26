@@ -59,6 +59,21 @@ pub fn pressable(
     })
 }
 
+/// A press on a part of a pressable row, by pointer only: the row sees neither the button nor the
+/// click.
+pub fn inner_press(
+    id: impl Into<ElementId>,
+    on_press: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(move |_, window, cx| {
+            cx.stop_propagation();
+            on_press(window, cx);
+        })
+}
+
 /// `child` in a box of its own, that box written to `held` as drawn: where a menu opened under it
 /// goes.
 pub fn measured(held: Rc<Cell<Bounds<Pixels>>>, child: impl IntoElement) -> Div {
