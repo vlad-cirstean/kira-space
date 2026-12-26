@@ -80,7 +80,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Open |
 | P970: Docs, primitives, guards | Plan M12 (5.8). | Open |
 | P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Open |
-| P972: Agent restrictions without SQL parsers | Owner, 2026-12-26: "Perfect then add this as a phase but at the end of the chapter". Table restrictions and data masking stay for Postgres, MySQL, MariaDB, SQLite, ClickHouse and MongoDB; restrictions and masks apply to browse mode only, and query modes follow their allow, ask or deny setting; MongoDB gets browse mode and document field masking; all four SQL parser libraries go, with the macOS unsigned-executable-memory entitlement if nothing else needs it; Redis, S3, Kafka and SQS lose masking, and an affected connection has MCP turned off with a notice. Decision and facts: `plans/P972-findings.md`. Own Opus plan first; own code review and fixes after, since P971 runs before it. | Open |
+| P972: Agent restrictions without SQL parsers | Owner, 2026-12-26: "Perfect then add this as a phase but at the end of the chapter". Table restrictions and data masking stay for Postgres, MySQL, MariaDB, SQLite, ClickHouse and MongoDB; restrictions and masks apply to browse mode only, and query modes follow their allow, ask or deny setting; MongoDB gets browse mode and document field masking; all four SQL parser libraries go, with the macOS unsigned-executable-memory entitlement if nothing else needs it; Redis, S3, Kafka and SQS lose masking, and an affected connection has MCP turned off with a notice. Decision and facts: `plans/P972-findings.md`. Own Opus plan first; own code review and fixes after, since P971 runs before it. | Done |
 
 ## Results
 
@@ -327,3 +327,20 @@ Unproven until the PR runs: the `gtk` fix, macOS clippy findings, `cargo-package
 docker specs on a runner, disk and time limits; `release.yml` runs only at a release.
 
 Not part of this row's writer work: the required-check list on GitHub, the owner's step before the PR.
+
+### P972: Agent restrictions without SQL parsers (Done)
+
+Result: built to `plans/P972-plan.md`, review in `plans/review-p972.md`, its findings fixed. The four SQL parser
+libraries and the macOS entitlement are gone, restrictions and masks cover browsing only, MongoDB browses with field
+masking, and Redis, S3, Kafka and SQS connections with mask rules have MCP held. Close run, base `595d0bdc64^`:
+`check:phase` green; `dbmcpflow`, `dbflow`, `ipcfixture` and the Postgres, MySQL family, SQLite, ClickHouse, MongoDB
+and Redis adapter suites green with `KIRA_TEST_MATRIX=1 KIRA_FLOW_COMPLETE=1`; connection, MCP, config, automation,
+skill, environment and secret specs green on WebKit and on GPUI. The real-window 50 MB terminal spec read 112 ms of
+100 ms in one `check:phase` run and passed in the next (P965).
+
+Fixed at close: review finding L4 has a UI spec; the web dialog hides masking for kinds without it and words MongoDB
+rules as paths; the web config dialog submits with a checkbox focused. The held notice exists on GPUI only, so its
+spec and `secret-reveal-late`'s password case carry `@desktop`. The whole web `ui` project did not run here.
+
+Not checked: the signed macOS app without the entitlement (P967's Mac check); `test:claude:db`.
+
