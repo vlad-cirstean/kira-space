@@ -220,9 +220,11 @@ impl KeptPane {
                 studio::SETTINGS_KEPT_RETENTION_DESCRIPTION,
                 &[],
             )));
-        let stepper = div()
-            .wide(Width::W24)
-            .child(number_stepper(RETENTION_TESTID, &self.input).invalid(invalid));
+        let stepper = div().wide(Width::W24).child(
+            number_stepper(RETENTION_TESTID, &self.input)
+                .label(t(cx, studio::SETTINGS_KEPT_RETENTION_LABEL, &[]))
+                .invalid(invalid),
+        );
         let row = row(Space::S2)
             .items_start()
             .child(words)
