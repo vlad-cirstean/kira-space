@@ -65,32 +65,23 @@ impl PlanView {
         };
         let call = client::call(bridge::ADE_TASK_SERVICE_ARCHIVE_RISK, (args,), cx);
         let key = task_id.clone();
-        self.reading_risk.entry(key.clone()).or_default().run(
+        self.reading_risk.entry(key.clone()).or_default().run_in(
+            window,
             cx,
             move |this: &mut Self| this.reading_risk.entry(key.clone()).or_default(),
-            |cx| {
-                let read = cx.spawn_in(window, async move |this, cx| {
-                    let risk = call.await.map_err(|error| error_text(&error));
-                    this.update_in(cx, |this, window, cx| {
-                        let id = window.window_handle().window_id();
-                        match risk {
-                            Ok(risk) if this.refuse_blocked(&task_id, &risk, cx) => {}
-                            Ok(risk) if risk.branches.iter().any(at_risk) => {
-                                this.ask_archive(&task_id, &risk.branches, window, cx);
-                            }
-                            Ok(_) if confirm => this.confirm_archive(task_id, &title, id, cx),
-                            Ok(_) => this.archive_now(task_id, id, cx),
-                            Err(message) => this.fail_task(task_id, message, cx),
-                        }
-                    })
-                    .ok();
-                });
-                async move {
-                    read.await;
-                    Ok(())
+            |_| async move { Ok(call.await) },
+            move |risk, this, window, cx| {
+                let id = window.window_handle().window_id();
+                match risk.map_err(|error| error_text(&error)) {
+                    Ok(risk) if this.refuse_blocked(&task_id, &risk, cx) => {}
+                    Ok(risk) if risk.branches.iter().any(at_risk) => {
+                        this.ask_archive(&task_id, &risk.branches, window, cx);
+                    }
+                    Ok(_) if confirm => this.confirm_archive(task_id, &title, id, cx),
+                    Ok(_) => this.archive_now(task_id, id, cx),
+                    Err(message) => this.fail_task(task_id, message, cx),
                 }
             },
-            |(), _, _| {},
         );
     }
 

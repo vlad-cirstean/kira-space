@@ -3,7 +3,7 @@
 use gpui::{App, Context, Task, Window, WindowId};
 use kira_ade_state::board::rebase::{Fix, RowAction};
 use kira_ade_state::sessions::running_orchestrator;
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::terminals::{TerminalStore, hand_over};
 use kira_core::text::t;
@@ -59,7 +59,10 @@ impl PlanView {
         self.reviewing.entry(branch.clone()).or_default().run(
             cx,
             move |this: &mut Self| this.reviewing.entry(branch.clone()).or_default(),
-            move |_| async move { Ok(call.await) },
+            |cx| {
+                let call = held(cx, call, |_, _| {});
+                async move { Ok(call.await) }
+            },
             move |result, this, cx| {
                 if let Err(error) = result {
                     this.refused_for_task(task_id, &error, id, cx);
