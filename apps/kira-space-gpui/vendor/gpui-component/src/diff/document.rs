@@ -1,4 +1,4 @@
-use std::{ops::Range, sync::Arc};
+use std::{cell::OnceCell, ops::Deref, ops::Range, sync::Arc};
 
 use gpui::SharedString;
 
@@ -150,19 +150,28 @@ impl DiffLineRange {
     }
 }
 
-/// One supplied source line and its display form.
+/// One supplied source line, as places in its side's source. A large file holds hundreds of
+/// thousands, so a line's text is cut and its tabs expanded when read.
 #[derive(Debug)]
 pub(crate) struct SourceLine {
+    start: u32,
+    content_end: u32,
+    end: u32,
+    /// [`UNPAIRED`] when the line has none.
+    counterpart: u32,
     line_number: usize,
-    text: SharedString,
+}
+
+const UNPAIRED: u32 = u32::MAX;
+/// The most bytes painted as one text run, bounding shaping cost.
+const MAX_CHUNK_BYTES: usize = 512;
+
+/// What a line too long for one run keeps, rather than cut it again at every draw.
+#[derive(Debug)]
+struct LongLine {
     display: SharedString,
-    chunks: SmallVec<[DisplayChunk; 1]>,
-    counterpart: Option<usize>,
-    // Only expanded tabs need an entry; ordinary UTF-8 bytes map by identity
-    // plus the cumulative expansion of earlier tabs.
-    display_tabs: Vec<DisplayTab>,
-    source: Range<usize>,
-    content_end: usize,
+    tabs: Vec<DisplayTab>,
+    chunks: Vec<DisplayChunk>,
 }
 
 #[derive(Debug)]
@@ -183,56 +192,99 @@ impl SourceLine {
     pub(crate) fn line_number(&self) -> usize {
         self.line_number
     }
-    /// The source content, without its line ending.
-    pub(crate) fn text(&self) -> &SharedString {
-        &self.text
-    }
-    /// The content with tabs expanded, as painted.
-    pub(crate) fn display(&self) -> &SharedString {
-        &self.display
-    }
-    /// Display ranges painted as separate text runs, bounding shaping cost.
-    pub(crate) fn chunk_ranges(&self) -> impl Iterator<Item = Range<usize>> + '_ {
-        self.chunks.iter().map(|chunk| chunk.range.clone())
-    }
     /// The index of the paired line on the other side, if any.
     pub(crate) fn counterpart(&self) -> Option<usize> {
-        self.counterpart
+        (self.counterpart != UNPAIRED).then_some(self.counterpart as usize)
     }
     /// The byte range in the side's source, including the line ending.
     pub(crate) fn source(&self) -> Range<usize> {
-        self.source.clone()
+        self.start as usize..self.end as usize
     }
     /// The source offset where the line ending begins.
     pub(crate) fn content_end(&self) -> usize {
-        self.content_end
+        self.content_end as usize
+    }
+}
+
+/// One line with the text its side's source holds for it.
+pub(crate) struct Line<'a> {
+    record: &'a SourceLine,
+    text: &'a str,
+    long: Option<&'a LongLine>,
+    /// The display form of a short line with tabs, once asked for.
+    expanded: OnceCell<(String, Vec<DisplayTab>)>,
+}
+
+impl Deref for Line<'_> {
+    type Target = SourceLine;
+
+    fn deref(&self) -> &SourceLine {
+        self.record
+    }
+}
+
+impl<'a> Line<'a> {
+    /// The source content, without its line ending.
+    pub(crate) fn text(&self) -> &'a str {
+        self.text
+    }
+    /// The content with tabs expanded, as painted.
+    pub(crate) fn display(&self) -> &str {
+        match self.long {
+            Some(long) => &long.display,
+            None if self.text.contains('\t') => &self.expanded().0,
+            None => self.text,
+        }
+    }
+    /// Display ranges painted as separate text runs.
+    pub(crate) fn chunk_ranges(&self) -> impl Iterator<Item = Range<usize>> + 'a {
+        let chunks: &'a [DisplayChunk] = self.long.map_or(&[], |long| &long.chunks);
+        let whole = self.long.is_none().then(|| 0..self.display().len());
+        whole
+            .into_iter()
+            .chain(chunks.iter().map(|chunk| chunk.range.clone()))
     }
 
-    /// Reuses the retained text for a projected chunk. The fallback supports
-    /// valid partial ranges without making ordinary rendering allocate.
+    /// Reuses the retained text of a long line's chunk.
     pub(crate) fn chunk_text(&self, range: &Range<usize>) -> SharedString {
-        if range.start == 0 && range.end == self.display.len() {
-            return self.display.clone();
+        if let Some(long) = self.long {
+            if range.start == 0 && range.end == long.display.len() {
+                return long.display.clone();
+            }
+            let ix = long
+                .chunks
+                .partition_point(|chunk| chunk.range.start < range.start);
+            if let Some(chunk) = long.chunks.get(ix)
+                && chunk.range == *range
+            {
+                return chunk.text.clone();
+            }
         }
-        let ix = self
-            .chunks
-            .partition_point(|chunk| chunk.range.start < range.start);
-        if let Some(chunk) = self.chunks.get(ix)
-            && chunk.range == *range
-        {
-            return chunk.text.clone();
-        }
-        self.display
+        self.display()
             .get(range.clone())
             .map_or_else(SharedString::default, SharedString::from)
     }
 
+    fn expanded(&self) -> &(String, Vec<DisplayTab>) {
+        self.expanded.get_or_init(|| expand_tabs(self.text))
+    }
+
+    // Only expanded tabs need an entry; ordinary UTF-8 bytes map by identity
+    // plus the cumulative expansion of earlier tabs.
+    fn tabs(&self) -> &[DisplayTab] {
+        match self.long {
+            Some(long) => &long.tabs,
+            None if self.text.contains('\t') => &self.expanded().1,
+            None => &[],
+        }
+    }
+
     pub(crate) fn source_offset(&self, display_offset: usize) -> usize {
-        let display_offset = display_offset.min(self.display.len());
+        let display_offset = display_offset.min(self.display().len());
         let preceding = self
-            .display_tabs
+            .tabs()
             .partition_point(|tab| tab.display_offset <= display_offset);
-        let Some(tab) = preceding.checked_sub(1).map(|ix| &self.display_tabs[ix]) else {
+        let Some(tab) = preceding.checked_sub(1).map(|ix| &self.tabs()[ix]) else {
             return display_offset;
         };
         if display_offset < tab.display_offset + tab.width {
@@ -248,10 +300,10 @@ impl SourceLine {
     fn display_offset(&self, source_offset: usize) -> usize {
         let source_offset = source_offset.min(self.text.len());
         let preceding = self
-            .display_tabs
+            .tabs()
             .partition_point(|tab| tab.source_offset < source_offset);
         let expansion = preceding.checked_sub(1).map_or(0, |ix| {
-            let tab = &self.display_tabs[ix];
+            let tab = &self.tabs()[ix];
             tab.display_offset + tab.width - tab.source_offset - 1
         });
         source_offset + expansion
@@ -347,6 +399,8 @@ pub(crate) struct FileSide {
     path: Option<SharedString>,
     source: SharedString,
     lines: Vec<SourceLine>,
+    /// Lines too long for one run, by ascending line index.
+    long: Vec<(u32, LongLine)>,
 }
 
 impl FileSide {
@@ -357,14 +411,38 @@ impl FileSide {
         source: String,
         lines: impl IntoIterator<Item = (usize, Range<usize>)>,
     ) -> Self {
+        let mut long = Vec::new();
         let lines = lines
             .into_iter()
-            .map(|(line_number, range)| source_line(&source, range, line_number))
+            .enumerate()
+            .map(|(ix, (line_number, range))| {
+                let line = source_line(&source, range, line_number);
+                if let Some(kept) = long_line(&source[line.start as usize..line.content_end()]) {
+                    long.push((ix as u32, kept));
+                }
+                line
+            })
             .collect();
         Self {
             path,
             source: source.into(),
             lines,
+            long,
+        }
+    }
+
+    fn line(&self, ix: usize) -> Line<'_> {
+        let record = &self.lines[ix];
+        let long = self
+            .long
+            .binary_search_by_key(&(ix as u32), |(ix, _)| *ix)
+            .ok()
+            .map(|at| &self.long[at].1);
+        Line {
+            record,
+            text: &self.source[record.start as usize..record.content_end()],
+            long,
+            expanded: OnceCell::new(),
         }
     }
 }
@@ -464,14 +542,14 @@ impl DiffFile {
                 deletions += usize::from(pair.original.is_some());
             }
             if let (Some(old), Some(new)) = (pair.original, pair.modified) {
-                original.lines[old].counterpart = Some(new);
-                modified.lines[new].counterpart = Some(old);
+                original.lines[old].counterpart = new as u32;
+                modified.lines[new].counterpart = old as u32;
             }
         }
         let widest = [&original, &modified]
             .iter()
             .filter_map(|side| side.lines.last())
-            .map(|line| line.line_number)
+            .map(SourceLine::line_number)
             .max()
             .unwrap_or(1);
         let path = modified
@@ -591,14 +669,14 @@ impl DiffFile {
     /// [`DiffState::scroll_to_line`](super::DiffState::scroll_to_line) take,
     /// and its text without the line ending, for finding text in a diff,
     /// copying it or linking to a line.
-    pub fn source_lines(&self) -> impl Iterator<Item = (DiffLinePosition, &SharedString)> + '_ {
+    pub fn source_lines(&self) -> impl Iterator<Item = (DiffLinePosition, &str)> + '_ {
         self.patch_lines().iter().filter_map(|line| {
             let (side, ix) = match (line.line(DiffSide::Modified), line.line(DiffSide::Original)) {
                 (Some(ix), _) => (DiffSide::Modified, ix),
                 (None, Some(ix)) => (DiffSide::Original, ix),
                 (None, None) => return None,
             };
-            let source = &self.lines(side)[ix];
+            let source = self.line(side, ix);
             Some((
                 DiffLinePosition::new(self.path().clone(), side, source.line_number()),
                 source.text(),
@@ -614,22 +692,22 @@ impl DiffFile {
     /// inventing source lines.
     pub(crate) fn text_for_lines(&self, side: DiffSide, start: usize, end: usize) -> String {
         let lines = self.lines(side);
-        let start_ix = lines.partition_point(|line| line.line_number < start);
-        let end_ix = lines.partition_point(|line| line.line_number <= end);
+        let start_ix = lines.partition_point(|line| line.line_number() < start);
+        let end_ix = lines.partition_point(|line| line.line_number() <= end);
         let selected = &lines[start_ix..end_ix];
         let (Some(first), Some(last)) = (selected.first(), selected.last()) else {
             return String::new();
         };
-        self.source(side)[first.source.start..last.source.end].to_owned()
+        self.source(side)[first.source().start..last.source().end].to_owned()
     }
 
     /// The one-based line number of the line at `index` on `side`.
     pub(crate) fn line_number(&self, side: DiffSide, index: usize) -> usize {
-        self.lines(side)[index].line_number
+        self.lines(side)[index].line_number()
     }
     pub(crate) fn line_index(&self, side: DiffSide, line: usize) -> Option<usize> {
         self.lines(side)
-            .binary_search_by_key(&line, |source| source.line_number)
+            .binary_search_by_key(&line, SourceLine::line_number)
             .ok()
     }
 
@@ -664,6 +742,10 @@ impl DiffFile {
     }
     pub(crate) fn lines(&self, side: DiffSide) -> &[SourceLine] {
         &self.side(side).lines
+    }
+    /// The line at `ix` on `side`, with its text.
+    pub(crate) fn line(&self, side: DiffSide, ix: usize) -> Line<'_> {
+        self.side(side).line(ix)
     }
     pub(crate) fn source(&self, side: DiffSide) -> &str {
         &self.side(side).source
@@ -730,94 +812,103 @@ fn patch_order(
     (lines, ixs)
 }
 
-/// Builds the display form of one source line from its range in `source`.
+/// Records where one source line is from its range in `source`.
 fn source_line(source: &str, range: Range<usize>, line_number: usize) -> SourceLine {
     let raw = &source[range.clone()];
     let content = match raw.strip_suffix('\n') {
         Some(content) => content.strip_suffix('\r').unwrap_or(content),
         None => raw,
     };
-    let text = SharedString::from(content.to_owned());
-    let (display, display_tabs): (SharedString, Vec<DisplayTab>) = if content.contains('\t') {
-        let mut display = String::with_capacity(content.len());
-        let mut display_tabs = Vec::new();
-        let mut column = 0;
-        for (ix, ch) in content.char_indices() {
-            if ch == '\t' {
-                let spaces = 4 - column % 4;
-                display_tabs.push(DisplayTab {
-                    source_offset: ix,
-                    display_offset: display.len(),
-                    width: spaces,
-                });
-                for _ in 0..spaces {
-                    display.push(' ');
-                }
-                column += spaces;
-            } else {
-                display.push(ch);
-                column += 1;
-            }
-        }
-        (display.into(), display_tabs)
-    } else {
-        (text.clone(), Vec::new())
-    };
-    let chunks = display_chunks(&display)
-        .into_iter()
-        .map(|range| {
-            let text = if range.start == 0 && range.end == display.len() {
-                display.clone()
-            } else {
-                SharedString::from(display[range.clone()].to_owned())
-            };
-            DisplayChunk { range, text }
-        })
-        .collect();
+    // A side past 4 GiB cannot be drawn: its diff alone would take many times the memory.
+    let at = |offset: usize| u32::try_from(offset).expect("a diff side under 4 GiB");
     SourceLine {
+        start: at(range.start),
+        content_end: at(range.start + content.len()),
+        end: at(range.end),
         line_number,
-        text,
-        display,
-        chunks,
-        counterpart: None,
-        display_tabs,
-        content_end: range.start + content.len(),
-        source: range,
+        counterpart: UNPAIRED,
     }
 }
 
-#[cfg(test)]
-pub(crate) fn source_lines(text: &str) -> Vec<SourceLine> {
-    let mut offset = 0;
-    text.split_inclusive('\n')
-        .enumerate()
-        .map(|(index, line)| {
-            let range = offset..offset + line.len();
-            offset = range.end;
-            source_line(text, range, index + 1)
+fn expand_tabs(content: &str) -> (String, Vec<DisplayTab>) {
+    let mut display = String::with_capacity(content.len());
+    let mut tabs = Vec::new();
+    let mut column = 0;
+    for (ix, ch) in content.char_indices() {
+        if ch == '\t' {
+            let spaces = 4 - column % 4;
+            tabs.push(DisplayTab {
+                source_offset: ix,
+                display_offset: display.len(),
+                width: spaces,
+            });
+            for _ in 0..spaces {
+                display.push(' ');
+            }
+            column += spaces;
+        } else {
+            display.push(ch);
+            column += 1;
+        }
+    }
+    (display, tabs)
+}
+
+fn long_line(content: &str) -> Option<LongLine> {
+    // A tab paints as at most 4 bytes, so most lines are ruled out without expanding them.
+    let tabs = content.bytes().filter(|byte| *byte == b'\t').count();
+    if content.len() + tabs * 3 <= MAX_CHUNK_BYTES {
+        return None;
+    }
+    let (display, tabs) = expand_tabs(content);
+    if display.len() <= MAX_CHUNK_BYTES {
+        return None;
+    }
+    let display = SharedString::from(display);
+    let chunks = display_chunks(&display)
+        .into_iter()
+        .map(|range| {
+            let text = SharedString::from(display[range.clone()].to_owned());
+            DisplayChunk { range, text }
         })
-        .collect()
+        .collect();
+    Some(LongLine {
+        display,
+        tabs,
+        chunks,
+    })
+}
+
+/// A side holding all of `text`, for tests.
+#[cfg(test)]
+pub(crate) fn source_side(text: &str) -> FileSide {
+    let mut offset = 0;
+    let lines = text.split_inclusive('\n').enumerate().map(|(index, line)| {
+        let range = offset..offset + line.len();
+        offset = range.end;
+        (index + 1, range)
+    });
+    FileSide::new(None, text.to_owned(), lines.collect::<Vec<_>>())
 }
 
 /// Bound native selection projection while preserving grapheme boundaries.
 /// Exceptionally large clusters split only at UTF-8 boundaries.
 pub(crate) fn display_chunks(text: &str) -> SmallVec<[Range<usize>; 1]> {
-    const MAX_BYTES: usize = 512;
-    if text.len() <= MAX_BYTES {
+    if text.len() <= MAX_CHUNK_BYTES {
         return smallvec![0..text.len()];
     }
     let mut chunks = SmallVec::new();
     let mut start = 0;
     let mut end = 0;
     for (ix, grapheme) in text.grapheme_indices(true) {
-        if ix + grapheme.len() - start > MAX_BYTES && start < ix {
+        if ix + grapheme.len() - start > MAX_CHUNK_BYTES && start < ix {
             chunks.push(start..ix);
             start = ix;
         }
-        if grapheme.len() > MAX_BYTES {
+        if grapheme.len() > MAX_CHUNK_BYTES {
             for (relative, character) in grapheme.char_indices() {
                 let offset = ix + relative;
-                if offset + character.len_utf8() - start > MAX_BYTES {
+                if offset + character.len_utf8() - start > MAX_CHUNK_BYTES {
                     chunks.push(start..offset);
                     start = offset;
                 }
@@ -1002,7 +1093,7 @@ mod tests {
                 if !pair.changed {
                     let old_line = &doc.lines(DiffSide::Original)[pair.original.unwrap()];
                     let new_line = &doc.lines(DiffSide::Modified)[pair.modified.unwrap()];
-                    assert_eq!(&old[old_line.source.clone()], &new[new_line.source.clone()]);
+                    assert_eq!(&old[old_line.source()], &new[new_line.source()]);
                 }
             }
         }
@@ -1033,36 +1124,41 @@ mod tests {
 
     #[test]
     fn source_display_mapping_preserves_tabs_and_unicode() {
-        let lines = source_lines("é\t中\t\r\nlast\r");
-        let first = &lines[0];
-        assert_eq!(first.text.as_str(), "é\t中\t");
-        assert_eq!(first.display.as_str(), "é   中   ");
-        assert_eq!(first.source, 0..9);
-        assert_eq!(first.content_end, 7);
-        assert_eq!(first.display_tabs.len(), 2);
+        let lines = source_side("é\t中\t\r\nlast\r");
+        let first = lines.line(0);
+        assert_eq!(first.text(), "é\t中\t");
+        assert_eq!(first.display(), "é   中   ");
+        assert_eq!(first.source(), 0..9);
+        assert_eq!(first.content_end(), 7);
+        assert_eq!(first.tabs().len(), 2);
         assert_eq!(first.display_range(2..3), 2..5);
         assert_eq!(first.display_range(6..7), 8..11);
         assert_eq!(
-            first.display_range(0..first.text.len()),
-            0..first.display.len()
+            first.display_range(0..first.text().len()),
+            0..first.display().len()
         );
         for offset in 2..5 {
             assert_eq!(first.source_offset(offset), 2);
         }
         assert_eq!(first.source_offset(5), 3);
-        assert_eq!(first.source_offset(first.display.len()), first.text.len());
-        assert_eq!(first.source_offset(usize::MAX), first.text.len());
-        assert_eq!(lines[1].text.as_str(), "last\r");
-        assert!(lines[1].display_tabs.is_empty());
-        assert_eq!(lines[1].source_offset(2), 2);
-        assert_eq!(lines[1].source_offset(usize::MAX), lines[1].text.len());
-        assert_eq!(lines[1].display_range(1..4), 1..4);
-        let plain_unicode = source_lines("中é");
-        assert!(plain_unicode[0].display_tabs.is_empty());
-        assert_eq!(plain_unicode[0].display_range(3..5), 3..5);
-        assert_eq!(plain_unicode[0].source_offset(3), 3);
-        assert!(source_lines("").is_empty());
-        assert_eq!(source_lines("\n").len(), 1);
+        assert_eq!(
+            first.source_offset(first.display().len()),
+            first.text().len()
+        );
+        assert_eq!(first.source_offset(usize::MAX), first.text().len());
+        let last = lines.line(1);
+        assert_eq!(last.text(), "last\r");
+        assert!(last.tabs().is_empty());
+        assert_eq!(last.source_offset(2), 2);
+        assert_eq!(last.source_offset(usize::MAX), last.text().len());
+        assert_eq!(last.display_range(1..4), 1..4);
+        let plain_unicode = source_side("中é");
+        let plain_unicode = plain_unicode.line(0);
+        assert!(plain_unicode.tabs().is_empty());
+        assert_eq!(plain_unicode.display_range(3..5), 3..5);
+        assert_eq!(plain_unicode.source_offset(3), 3);
+        assert!(source_side("").lines.is_empty());
+        assert_eq!(source_side("\n").lines.len(), 1);
         // Compare every byte against the former dense mapping, including
         // UTF-8 interiors and all spaces belonging to each expanded tab.
         for (display_offset, source_offset) in
@@ -1076,19 +1172,19 @@ mod tests {
                 display_offset..display_offset
             );
         }
-        let adjacent_tabs = source_lines("\t\té\t");
-        assert_eq!(adjacent_tabs[0].display.as_str(), "        é   ");
-        assert_eq!(adjacent_tabs[0].display_tabs.len(), 3);
+        let adjacent_tabs = source_side("\t\té\t");
+        let adjacent_tabs = adjacent_tabs.line(0);
+        assert_eq!(adjacent_tabs.display(), "        é   ");
+        assert_eq!(adjacent_tabs.tabs().len(), 3);
         for (source_offset, display_offset) in [0, 4, 8, 9, 10, 13].into_iter().enumerate() {
             assert_eq!(
-                adjacent_tabs[0].display_range(source_offset..source_offset),
+                adjacent_tabs.display_range(source_offset..source_offset),
                 display_offset..display_offset
             );
         }
-        let long_line = source_lines("a long source line without tabs uses shared heap storage");
-        assert_eq!(long_line[0].text.as_ptr(), long_line[0].display.as_ptr());
-        let long_tab_line = source_lines(&format!("{}\t", "a".repeat(100_000)));
-        assert_eq!(long_tab_line[0].display_tabs.len(), 1);
+        let long_tab_line = source_side(&format!("{}\t", "a".repeat(100_000)));
+        assert_eq!(long_tab_line.line(0).tabs().len(), 1);
+        assert_eq!(long_tab_line.long.len(), 1);
     }
 
     #[test]
@@ -1120,11 +1216,11 @@ mod tests {
             if text.is_empty() {
                 continue;
             }
-            let lines = source_lines(&text);
-            let line = &lines[0];
-            assert_eq!(line.chunks.len(), chunks.len());
-            assert_eq!(line.chunk_text(&(0..line.display.len())), line.display);
-            for chunk in &line.chunks {
+            let side = source_side(&text);
+            let line = side.line(0);
+            assert!(line.chunk_ranges().eq(chunks.iter().cloned()));
+            assert_eq!(line.chunk_text(&(0..line.display().len())).as_str(), text);
+            for chunk in line.long.iter().flat_map(|long| &long.chunks) {
                 let retained = line.chunk_text(&chunk.range);
                 assert_eq!(retained.as_str(), &text[chunk.range.clone()]);
                 if retained.len() > 23 {
@@ -1141,7 +1237,5 @@ mod tests {
         for range in display_chunks(&normal_graphemes) {
             assert!(boundaries.contains(&range.start) && boundaries.contains(&range.end));
         }
-        let line = &source_lines(ordinary)[0];
-        assert_eq!(line.display.as_ptr(), line.chunks[0].text.as_ptr());
     }
 }

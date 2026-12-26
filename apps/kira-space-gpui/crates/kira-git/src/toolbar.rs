@@ -141,6 +141,7 @@ impl RepoGraphView {
         })
         .icon("git-branch")
         .width(f32::from(Width::W96.px()))
+        .flush()
         .max_height(Height::ListXl)
         .open(self.refs_open)
         .on_open_change(move |open, window, cx| {

@@ -7,6 +7,7 @@ use gpui::{AppContext as _, Context, Entity, IntoElement, Render, Subscription, 
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::text::t;
 use kira_core::view::dialog_host::framed;
+use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::Connections;
@@ -60,11 +61,11 @@ impl CredentialsDialog {
         }
     }
 
-    fn send(&mut self, username: Option<String>, password: Option<String>, cx: &mut Context<Self>) {
+    fn send(&mut self, username: Option<String>, password: Option<Secret>, cx: &mut Context<Self>) {
         let args = ConnectionsCredentialsArgs {
             id: self.id.clone(),
             username,
-            password,
+            password: password.map(|mut secret| secret.take()),
         };
         self.update.run(
             cx,

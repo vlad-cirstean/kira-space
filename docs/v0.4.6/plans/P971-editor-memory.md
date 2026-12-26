@@ -254,3 +254,42 @@ releases nothing and is unmeasured.
 - Tree-sitter tree size, list height size, and every row marked estimate.
 - Behaviour on macOS.
 - `editor-large` at 444 MiB for one text is likely the same freed-heap effect plus a live tree. Not examined.
+
+## Step D, E and C results
+
+Measured 2026-12-26, same machine, command (`KIRA_BENCH_RUNS=5`, release) and definitions as step 0, with
+`peak_rss_mib` (`VmHWM`) added. Four runs in a row, each on the step before it. Medians of 5; open figures
+include the `--idle` run (6).
+
+| `diff-split` / `diff-unified` | before | D | E | C |
+|---|---|---|---|---|
+| Heap in use, open, MiB | 295.3 / 292.7 | 266.4 / 263.9 | 266.8 / 264.3 | 207.2 / 204.0 |
+| RSS, open, MiB | 432.6 / 428.2 | 389.0 / 385.8 | 394.6 / 391.8 | 331.3 / 327.5 |
+| Peak RSS, open, MiB | 693.8 / 696.1 | 663.5 / 641.3 | 645.7 / 654.8 | 589.5 / 586.2 |
+| Settled, s | 6.02 / 5.73 | 5.97 / 5.72 | 5.63 / 5.55 | 5.32 / 5.57 |
+| Longest UI block, ms | 117 / 113 | 113 / 113 | 112 / 109 | 112 / 108 |
+
+Draw p50 stays at 3.8 to 7.8 ms and p95 at 4.5 to 10.8 ms over every scroll motion of all four runs; no
+step costs frame time. 1-minute load, sampled every 10 s: median 0.8 to 1.5 per run, peaks 4.1 to 13.
+`editor-small` RSS stays at 203 MiB. Its settle time read 290 ms in the C run and 162 ms when the same
+binary was rerun alone, so that was load.
+
+- D kept. A span is 8 bytes, from 24: 29 MiB less live heap, as computed. Lines over 65,535 bytes get no
+  syntax spans; the app's limit is the library's 1,000.
+- E kept, with a smaller gain than projected. It leaves live heap unchanged, as intended. Peak RSS fell 18
+  MiB split and rose 14 unified, within the runs' spread (630 to 675), against about 30 MB per side
+  projected. It settles 0.2 to 0.3 s sooner, and it removes some 720,000 vector headers and one
+  allocation per highlighted line, for a few dozen lines of code.
+- C kept. 60 MiB less live heap, 64 MiB less RSS, 56 to 69 MiB lower peak. A line is 24 bytes, not the 20
+  projected: hunk headers may number lines past `u32`, which the parser's tests cover. Only a line over one
+  512 byte run keeps its expanded text and chunks.
+- `limits.json`: `rss_mib` of both diff subjects 850 to 430 (median plus about 30%), and a new
+  `draw_p50_ms` limit of 16 on both.
+
+In all, live heap fell by 89 MiB, RSS by 101 MiB and the peak by 104 to 110 MiB. The diff holds about 117
+MiB over `editor-small`, against about 88 MB projected. Not done: F (`u32` pairs, patch lines and row maps,
+about 16 MB, declined above) and the narrower `Inked` that A mentions.
+
+The vendored diff tests do not run from the workspace (the crate is no member, and its test build reads
+files this copy does not carry). They were run once with the crate added as a member for the run and those
+reads stubbed: 84 passed, after one row-height expectation was brought in line with the 1.5 row patch.

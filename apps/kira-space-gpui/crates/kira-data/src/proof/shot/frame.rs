@@ -17,6 +17,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_ui::{IconSize, Space};
 use kira_wire::proof::{StepDetail, ViewState};
 
+use super::super::step::DocsOpen;
 use super::canvas::{Canvas, Font, Rect};
 use super::result;
 use super::words::{Measure, split_runs};
@@ -53,6 +54,8 @@ pub(super) struct Step {
     pub saved: ViewState,
     pub query: Option<Query>,
     pub dock: Option<Dock>,
+    /// `None` draws every document and field open, as a tab does when it mounts.
+    pub docs: Option<DocsOpen>,
 }
 
 pub(super) struct Tab {

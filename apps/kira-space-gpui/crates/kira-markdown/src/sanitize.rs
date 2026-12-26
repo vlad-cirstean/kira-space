@@ -70,28 +70,25 @@ pub(crate) fn strip(svg: &str) -> Result<String> {
 /// Refuses an SVG whose `href`s name anything outside itself: a `#fragment` or an inline
 /// `data:` address is all it may hold.
 pub(crate) fn refuse_references(svg: &str) -> Result<()> {
-    for node in parse(svg)?.descendants().filter(Node::is_element) {
-        for attribute in node.attributes() {
-            let value = attribute.value();
-            let inline = value.starts_with('#') || value.starts_with("data:");
-            if attribute.name() == "href" && !inline {
-                bail!("refused: the picture references {value}");
-            }
-        }
-    }
-    Ok(())
+    refuse(svg, "picture", &["#", "data:"], false)
 }
 
 /// The last gate before usvg: no loader element and no reference out of the document.
 pub(crate) fn refuse_external(svg: &str) -> Result<()> {
+    refuse(svg, "diagram", &["#"], true)
+}
+
+/// Both gates: every `href` starts with one of `inside`; `no_loaders` refuses [`LOADERS`] too.
+fn refuse(svg: &str, what: &str, inside: &[&str], no_loaders: bool) -> Result<()> {
     for node in parse(svg)?.descendants().filter(Node::is_element) {
         let name = node.tag_name().name();
-        if LOADERS.contains(&name) {
-            bail!("refused: the diagram holds an <{name}> element");
+        if no_loaders && LOADERS.contains(&name) {
+            bail!("refused: the {what} holds an <{name}> element");
         }
         for attribute in node.attributes() {
-            if attribute.name() == "href" && !attribute.value().starts_with('#') {
-                bail!("refused: the diagram references {}", attribute.value());
+            let value = attribute.value();
+            if attribute.name() == "href" && !inside.iter().any(|p| value.starts_with(p)) {
+                bail!("refused: the {what} references {value}");
             }
         }
     }

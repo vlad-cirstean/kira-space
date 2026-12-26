@@ -12,45 +12,28 @@ use kira_ui::scale::{PROSE_INDENT_EMS, PROSE_QUOTE_BAR_W};
 use kira_ui::tokens::colours;
 
 use super::canvas::{Font, Rect};
-use super::frame::{Inks, Pen};
+use super::frame::Pen;
 use super::words::expand_tabs;
 
-/// One block's words, its colours and the face they are drawn in.
-struct Text {
-    text: String,
-    inks: Inks,
-}
-
-fn inline(node: &Node, out: &mut Text, ink: Option<gpui::Hsla>) {
-    let from = out.text.len();
+/// A link draws as its own words: the pane marks none.
+fn inline(node: &Node, out: &mut String) {
     match node {
-        Node::Text(t) => out.text.push_str(&t.value.replace('\n', " ")),
-        Node::InlineCode(code) => out.text.push_str(&code.value),
-        Node::Break(_) => out.text.push('\n'),
+        Node::Text(t) => out.push_str(&t.value.replace('\n', " ")),
+        Node::InlineCode(code) => out.push_str(&code.value),
+        Node::Break(_) => out.push('\n'),
         _ => {
-            let ink = match node {
-                Node::Link(_) => Some(colours::INFO.hsla()),
-                _ => ink,
-            };
             for child in node.children().into_iter().flatten() {
-                inline(child, out, ink);
+                inline(child, out);
             }
-            return;
         }
     }
-    if let Some(ink) = ink {
-        out.inks.push((from..out.text.len(), ink));
-    }
 }
 
-fn words(node: &Node) -> Text {
-    let mut out = Text {
-        text: String::new(),
-        inks: Vec::new(),
-    };
-    inline(node, &mut out, None);
-    out.text = expand_tabs(&out.text);
-    out
+/// One block's words.
+fn words(node: &Node) -> String {
+    let mut out = String::new();
+    inline(node, &mut out);
+    expand_tabs(&out)
 }
 
 /// Where the next block goes, inside the pane `clip`.
@@ -65,13 +48,13 @@ fn gap(pen: &Pen) -> f32 {
     pen.size * PARAGRAPH_REMS
 }
 
-fn paragraph(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), text: &Text, font: Font) {
+fn paragraph(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), text: &str, font: Font) {
     let height = font.size * BODY_LINE;
     flow.y += pen.wrapped(
         flow.clip,
         (x, flow.y, width),
-        &text.text,
-        &text.inks,
+        text,
+        &[],
         (font, height, colours::FG.hsla()),
     );
 }
@@ -164,7 +147,7 @@ fn node(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), at: &Node) {
 fn table(pen: &mut Pen, flow: &mut Flow, x: f32, at: &Node) {
     let (pad_x, pad_y) = (f32::from(Space::S4.px()), f32::from(Space::S2.px()));
     let height = pen.size * BODY_LINE + 2.0 * pad_y + HAIRLINE;
-    let rows: Vec<Vec<Text>> = at
+    let rows: Vec<Vec<String>> = at
         .children()
         .into_iter()
         .flatten()
@@ -182,7 +165,7 @@ fn table(pen: &mut Pen, flow: &mut Flow, x: f32, at: &Node) {
     for (index, row) in rows.iter().enumerate() {
         let face = font(pen, index);
         for (column, cell) in row.iter().enumerate() {
-            let wide = pen.measure.width(&cell.text, face) + 2.0 * pad_x + HAIRLINE;
+            let wide = pen.measure.width(cell, face) + 2.0 * pad_x + HAIRLINE;
             match widths.get_mut(column) {
                 Some(width) => *width = width.max(wide),
                 None => widths.push(wide),
@@ -197,7 +180,7 @@ fn table(pen: &mut Pen, flow: &mut Flow, x: f32, at: &Node) {
             for (cell, width) in row.iter().zip(&widths) {
                 pen.line(
                     (left + pad_x, flow.y, height),
-                    &cell.text,
+                    cell,
                     face,
                     colours::FG.hsla(),
                 );
@@ -238,10 +221,7 @@ fn diagram(pen: &mut Pen, flow: &mut Flow, (x, width): (f32, f32), source: &str)
             flow.y += at.h;
         }
         _ => {
-            let text = Text {
-                text: expand_tabs(source),
-                inks: Vec::new(),
-            };
+            let text = expand_tabs(source);
             let font = pen.mono(pen.size);
             paragraph(pen, flow, (x, width), &text, font);
         }
@@ -277,5 +257,32 @@ pub(super) fn draw(pen: &mut Pen, clip: Rect, text: &str, scroll: f32) {
             }
             Block::Mermaid(source) => diagram(pen, &mut flow, at, &source),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+    use kira_i18n::Translator;
+    use kira_i18n::format::system_locale;
+
+    use super::super::canvas::Canvas;
+    use super::super::words::Measure;
+    use super::*;
+
+    // A tab widens into several bytes, so a range measured before it lands inside a later letter.
+    #[gpui::test]
+    fn a_tab_before_an_address_draws(cx: &mut TestAppContext) {
+        let (system, svg) = cx.update(|cx| (cx.text_system().clone(), cx.svg_renderer()));
+        let mut pen = Pen {
+            canvas: Canvas::new(400.0, 200.0),
+            measure: Measure::new(system),
+            words: Translator::new(system_locale()),
+            size: 13.0,
+            svg,
+        };
+        let clip = Rect::new(0.0, 0.0, 400.0, 200.0);
+        draw(&mut pen, clip, "a\tсм. http://host/x", 0.0);
+        assert!(pen.canvas.finish().contains("http://host/x"));
     }
 }

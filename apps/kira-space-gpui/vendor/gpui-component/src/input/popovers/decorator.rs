@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Global, Pixels, SharedString};
+use gpui::{HighlightStyle, AnyElement, App, Global, Pixels, SharedString};
 use lsp_types::CompletionItemKind;
 
 /// A part of an input popover the crate draws itself.
@@ -41,8 +41,9 @@ pub(crate) fn decorate(
     }
 }
 
-/// The geometry of an editor-like completion menu: a set width, rows of one height with no gap
-/// between them, and a glyph before each label.
+/// The look of an editor-like completion menu: a set width, rows of one height with no gap
+/// between them, a glyph before each label, and how the typed characters read in it. The caret's
+/// popups then stand against their line, not a gap below it.
 #[derive(Clone, Copy)]
 pub struct CompletionLook {
     pub width: Pixels,
@@ -50,6 +51,7 @@ pub struct CompletionLook {
     /// Rows shown before the list scrolls.
     pub rows: usize,
     pub icon: fn(Option<CompletionItemKind>) -> AnyElement,
+    pub matched: HighlightStyle,
 }
 
 impl Global for CompletionLook {}

@@ -211,6 +211,9 @@ pub const SURFACE_PAD: f32 = 10.0;
 /// The Add popover: `w-120`.
 pub const ADD_POPOVER_W: f32 = 480.0;
 
+/// The line box the web's module start puts its 24 px icon in.
+pub const START_MEDIA_H: f32 = 28.5;
+
 /// The stripes of a day off: one pixel in six.
 pub const HATCH_LINE: f32 = 1.0;
 pub const HATCH_GAP: f32 = 5.0;

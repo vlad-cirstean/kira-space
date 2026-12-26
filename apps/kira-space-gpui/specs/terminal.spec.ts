@@ -332,6 +332,22 @@ test('paste with and without bracketed mode strips control characters', async ()
   expect(got.slice(got.indexOf('OFF') + 1, got.indexOf('OFF') + 3)).toEqual(['a[201~rm', 'b']);
 }, 90_000);
 
+test('keystrokes typed one by one reach the shell in order while it writes', async () => {
+  await start(
+    [
+      'stty -echo',
+      'echo READY',
+      '(while :; do echo noise; sleep 0.01; done) &',
+      'while IFS= read -r line; do echo "got:$line"; done',
+    ].join('\n'),
+  );
+  await app.openTerminal('READY');
+  // No digit or letter repeats next to itself, so a swap of neighbours shows.
+  const typed = 'echo kira-$((1+1)) abcdefghijklmnopqrstuvwxyz 0123456789';
+  await app.line(typed, 0);
+  await shows(`got:${typed}`);
+}, 90_000);
+
 // Thresholds are the spike's limits. The numbers are printed.
 test('50 MB of output: no long stall, input survives, memory stays bounded', async () => {
   const path = join(stage().dir, 'big.txt');

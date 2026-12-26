@@ -75,7 +75,7 @@ impl CliToolsPane {
         let status = badge(format!("cli-tool-status-{provider}"))
             .variant(variant)
             .label(t(cx, state, &[]));
-        let mut card = column(Space::S3).child(hint(tool.cli.clone()));
+        let mut card = column(Space::S4).child(hint(tool.cli.clone()));
         let s = &tool.status;
         let details: Vec<String> = [&s.version, &s.account, &s.site]
             .into_iter()
@@ -88,7 +88,7 @@ impl CliToolsPane {
                 div()
                     .flex()
                     .flex_wrap()
-                    .gap_by(Space::S4)
+                    .gap_by(Space::S5)
                     .children(details.into_iter().map(|d| hint_of(data_text(d)))),
             ));
         }
@@ -103,7 +103,7 @@ impl CliToolsPane {
                 alert(tone).child(text(s.reason.clone())),
             ));
         }
-        let mut steps = column(Space::S2);
+        let mut steps = column(Space::S3);
         for (at, step) in tool.setup.steps.iter().enumerate() {
             let label =
                 step_label(&step.purpose).map_or_else(|| step.purpose.clone(), |m| t(cx, m, &[]));
@@ -115,7 +115,7 @@ impl CliToolsPane {
             })
             .on_copied(move |_, cx| announce(copied.clone(), cx));
             steps = steps.child(
-                column(Space::S0).child(hint(label)).child(
+                column(Space::S1).child(hint(label)).child(
                     row(Space::S2)
                         .child(div().flex_1().min_w_0().child(code_block(
                             format!("cli-tool-command-{provider}-{at}"),

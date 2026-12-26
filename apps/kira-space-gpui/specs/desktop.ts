@@ -6,8 +6,9 @@ import { afterAll, afterEach, beforeAll } from 'bun:test';
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
+import type { Readable } from 'node:stream';
 import { binary, buildCrate } from './cargo';
 
 const REPO = resolve(__dirname, '../../..');
@@ -88,6 +89,22 @@ export const committedRepo = (root: string, file: string, text: string): string 
   return root;
 };
 
+/** A Go program of the repo that answers one JSON line per event and ends with its stdin. */
+export interface Program {
+  /** The lines printed so far, the first one its "ready". */
+  lines: Record<string, unknown>[];
+  stop(): Promise<void>;
+}
+
+export interface LaunchOptions {
+  /** The bash script each terminal runs; what runs through `-l -i -c` is run as given. */
+  shell?: string;
+  /** Variables on top of the app's own. */
+  env?: Record<string, string>;
+  /** The home of an app that ran before: the same app started again. */
+  home?: string;
+}
+
 /** One X server with a window manager and one built backend, shared by the tests of a file. */
 export class Stage {
   private constructor(
@@ -132,14 +149,76 @@ export class Stage {
     rmSync(this.dir, { recursive: true, force: true });
   }
 
+  /** Builds `pkg`, runs it and waits for its first line. */
+  async program(pkg: string, args: string[], env: Record<string, string> = {}): Promise<Program> {
+    const bin = join(this.dir, basename(pkg));
+    execFileSync('go', ['build', '-o', bin, pkg], {
+      cwd: REPO,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    const proc = spawn(bin, args, {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      env: { ...process.env, ...env },
+    });
+    this.processes.push(proc);
+    const ended = new Promise<void>((done) => proc.once('exit', () => done()));
+    const lines: Record<string, unknown>[] = [];
+    await new Promise<void>((done, fail) => {
+      proc.once('exit', (code) => fail(new Error(`${pkg} exited ${code} before it was ready`)));
+      createInterface({ input: proc.stdout as Readable }).on('line', (line) => {
+        lines.push(JSON.parse(line));
+        done();
+      });
+    });
+    return {
+      lines,
+      // Closing stdin is how a program that holds a container ends it.
+      stop: async () => {
+        proc.stdin?.end();
+        const timer = setTimeout(() => proc.kill('SIGKILL'), 60_000);
+        await ended;
+        clearTimeout(timer);
+      },
+    };
+  }
+
   /**
-   * The app on a new home. `shell` is the bash script every terminal of it runs; what the app runs
-   * through the shell (`-l -i -c`) is run as given instead.
+   * A private session bus with a file chooser portal on it: the app's own picker, where no desktop
+   * runs. `pick` sets what the next dialogs answer.
    */
-  async launch(options: { shell?: string } = {}): Promise<App> {
-    const home = mkdtempSync(join(this.dir, 'home-'));
+  async portal(): Promise<{
+    env: Record<string, string>;
+    asked: () => Record<string, unknown>[];
+    pick: (path: string) => void;
+  }> {
+    const bus = spawn('dbus-daemon', ['--session', '--nofork', '--print-address=1'], {
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    this.processes.push(bus);
+    const address = await new Promise<string>((done, fail) => {
+      bus.stdout?.once('data', (chunk) => done(String(chunk).trim()));
+      bus.once('error', fail);
+      bus.once('exit', () => fail(new Error('dbus-daemon exited')));
+    });
+    const env = { DBUS_SESSION_BUS_ADDRESS: address };
+    const answer = join(this.dir, 'portal-answer');
+    const program = await this.program(
+      './internal/flowtest/fakeportal/cmd/fakeportal',
+      [answer],
+      env,
+    );
+    return {
+      env,
+      asked: () => program.lines.slice(1),
+      pick: (path) => writeFileSync(answer, path),
+    };
+  }
+
+  /** The app on a new home, or on `home`. */
+  async launch(options: LaunchOptions = {}): Promise<App> {
+    const home = options.home ?? mkdtempSync(join(this.dir, 'home-'));
     const space = join(home, '.kira-space');
-    mkdirSync(space);
+    mkdirSync(space, { recursive: true });
     const shell = join(home, 'shell.sh');
     const guard = 'if [ "$3" = -c ]; then exec /bin/sh -c "$4"; fi';
     writeFileSync(shell, `#!/bin/bash\n${guard}\n${options.shell ?? 'exec cat'}\n`);
@@ -157,12 +236,14 @@ export class Stage {
       GPUI_X11_SCALE_FACTOR: '1',
       GIT_CONFIG_GLOBAL: join(home, '.gitconfig'),
       GIT_CONFIG_NOSYSTEM: '1',
+      ...options.env,
     });
     try {
       await until(
         'the first window',
         () => app.look(),
-        () => app.windows.length === 1 && find(app.tree, 'workbench-shell').length > 0,
+        // A home the app ran in before brings every window it had.
+        () => app.windows.length >= 1 && find(app.tree, 'workbench-shell').length > 0,
         40_000,
       );
     } catch (error) {
@@ -252,10 +333,68 @@ export class App {
     await this.send('mouse', { type, x, y, modifiers, window: n });
   }
 
-  async click(node: Node, n?: number): Promise<void> {
+  async click(node: Node, n?: number, button: 'left' | 'right' = 'left'): Promise<void> {
     const box = node.clip ?? node.box;
-    await this.mouse('down', box.x + box.w / 2, box.y + box.h / 2, n);
-    await this.mouse('up', box.x + box.w / 2, box.y + box.h / 2, n);
+    await this.raise(n);
+    const at = { x: box.x + box.w / 2, y: box.y + box.h / 2, button, window: n };
+    await this.send('mouse', { type: 'down', ...at });
+    await this.send('mouse', { type: 'up', ...at });
+  }
+
+  /** Puts window `n` on top: the pointer reaches whatever window is uppermost at its point. */
+  async raise(n?: number): Promise<void> {
+    if (n !== undefined && this.windows.length > 1)
+      await this.send('text', { text: '', window: n });
+  }
+
+  /** The two clicks come inside the system's double-click time. */
+  async doubleClick(node: Node, n?: number): Promise<void> {
+    await this.click(node, n);
+    await this.click(node, n);
+  }
+
+  /** The first node of `testid` whose attributes (`data-…`) and text match, once there is one. */
+  async match(
+    testid: string,
+    wanted: { attrs?: Record<string, string>; text?: string } = {},
+    n?: number,
+  ): Promise<Node> {
+    const fits = (node: Node) =>
+      Object.entries(wanted.attrs ?? {}).every(([k, v]) => node.attrs?.[`data-${k}`] === v) &&
+      (wanted.text === undefined || textOf(node).includes(wanted.text));
+    const found = await until(
+      `${testid} ${JSON.stringify(wanted)} in window ${n ?? 'active'}`,
+      async () => find(await this.look(n), testid).filter(fits),
+      (nodes) => nodes.length > 0,
+    );
+    return found[0] as Node;
+  }
+
+  /** Waits until no node has `testid`. */
+  async gone(testid: string, n?: number): Promise<void> {
+    await until(
+      `no ${testid} in window ${n ?? 'active'}`,
+      async () => find(await this.look(n), testid),
+      (nodes) => nodes.length === 0,
+    );
+  }
+
+  /** A backend call, as the app's own client makes it. */
+  async call(method: string, args: unknown): Promise<unknown> {
+    const answer = (await this.send('call', { method, args: [args] })) as {
+      ok?: unknown;
+      failed?: string;
+    };
+    if (answer.failed !== undefined) throw new Error(`${method}: ${answer.failed}`);
+    return answer.ok;
+  }
+
+  /** Opens a module from the switcher of window `n`. */
+  async mode(name: string, n = 0): Promise<void> {
+    const modes = await this.waitFor('mode-switcher', n);
+    const tab = modes.children?.find((child) => child.attrs?.['data-mode'] === name);
+    if (!tab) throw new Error(`no module ${name}`);
+    await this.click(tab, n);
   }
 
   async clickOn(testid: string, n?: number): Promise<void> {
@@ -280,11 +419,7 @@ export class App {
    * once its screen holds `ready`; it has the keyboard.
    */
   async openTerminal(ready: string): Promise<void> {
-    const modes = await this.waitFor('mode-switcher', 0);
-    const automations = modes.children?.find(
-      (child) => child.attrs?.['data-mode'] === 'automations',
-    );
-    await this.click(automations as Node, 0);
+    await this.mode('automations');
     await this.clickOn('tab-strip-new', 0);
     await this.shows(ready, 0);
     await this.clickOn('terminal-screen', 0);
@@ -303,6 +438,14 @@ export class App {
 
   async stats(): Promise<{ rssKb: number; maxGapMs: number }> {
     return (await this.send('stats')) as { rssKb: number; maxGapMs: number };
+  }
+
+  /** Quits as the user does, so what was open is written down for the next start. */
+  async quit(): Promise<void> {
+    // The app may be gone before it answers.
+    await this.key('secondary-q', 0).catch(() => {});
+    const code = await this.ended;
+    if (code !== 0) throw new Error(`the app ended with ${code}`);
   }
 
   /** Ends the app and its backend; fails when the app had to be killed. */

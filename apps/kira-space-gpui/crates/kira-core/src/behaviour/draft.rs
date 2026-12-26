@@ -7,7 +7,7 @@ use gpui::{App, Context};
 use kira_backend::{Call, CallError};
 use serde::de::DeserializeOwned;
 
-use super::action::{AsyncAction, is_conflict};
+use super::action::{AsyncAction, held, is_conflict};
 
 /// A saved value and its hash.
 #[derive(Clone, Debug, PartialEq)]
@@ -172,8 +172,9 @@ impl<T: Clone + PartialEq + 'static> GuardedDraft<T> {
         self.save(cx, select, write, done)
     }
 
-    /// Writes the draft with the hash it was read from; `write` answers the new hash. The draft
-    /// stays dirty when it changed while the write ran. `false` when refused: clean, or saving.
+    /// Writes the draft with the hash it was read from; `write` answers the new hash and runs to
+    /// its end even when the view goes. The draft stays dirty when it changed while the write ran.
+    /// `false` when refused: clean, or saving.
     pub fn save<V: 'static, W>(
         &mut self,
         cx: &mut Context<V>,
@@ -192,7 +193,7 @@ impl<T: Clone + PartialEq + 'static> GuardedDraft<T> {
         self.save.run(
             cx,
             move |owner| &mut select(owner).save,
-            move |_| write(value, base),
+            move |cx| held(cx, write(value, base), |_, _| {}),
             move |hash, owner, cx| {
                 let draft = select(owner);
                 draft.base_hash = hash;

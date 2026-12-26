@@ -153,7 +153,10 @@ impl Render for LiveRuns {
         }
         let now = Clock::now(cx).as_millisecond();
         let label = t(cx, common::STATE_RUNNING_STATUS, &[]);
-        let count = div().child(text(rows.len().to_string()));
+        let count = div()
+            .flex()
+            .justify_end()
+            .child(text(rows.len().to_string()));
         let weak = cx.weak_entity();
         let header = disclosure("runs-toggle")
             .label(label)

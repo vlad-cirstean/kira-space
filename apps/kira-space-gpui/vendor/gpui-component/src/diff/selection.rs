@@ -11,8 +11,8 @@ use std::{
 use gpui::{
     AnyElement, App, Bounds, Element, ElementId, GlobalElementId, HighlightStyle, Hitbox,
     HitboxBehavior, InspectorElementId, LayoutId, ListState, Modifiers, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollHandle, StyledText,
-    TextLayout, Window, px,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollHandle, SharedString,
+    StyledText, TextLayout, Window, px,
 };
 use gpui_base::{
     ScrollbarHandle, TextSelectionHandle, TextSelectionRegistration, TextSelectionRun,
@@ -87,7 +87,7 @@ impl SelectionGeometry {
     pub fn text_at(&self, point: Point<Pixels>) -> Option<DiffTextPosition> {
         let run = self.runs.iter().find(|run| run.visible.contains(&point))?;
         let ix = run.display_range.start + run.layout.index_for_position(point).ok()?;
-        let line = &run.document.lines(run.side)[run.line_ix];
+        let line = run.document.line(run.side, run.line_ix);
         (ix < line.display().len()).then(|| {
             DiffTextPosition::new(
                 DiffLinePosition::new(
@@ -96,7 +96,7 @@ impl SelectionGeometry {
                     run.document.line_number(run.side, run.line_ix),
                 ),
                 line.source_offset(ix),
-                line.text().clone(),
+                SharedString::from(line.text().to_owned()),
             )
         })
     }
@@ -128,7 +128,7 @@ impl SelectionGeometry {
     pub fn key_at(&self, point: Point<Pixels>, side: Option<DiffSide>) -> Option<u64> {
         if let Some((count, position, cursor)) = self.multi_click.get() {
             let run = self.run_at(position, None)?;
-            let line = &run.document.lines(run.side)[run.line_ix];
+            let line = run.document.line(run.side, run.line_ix);
             let ix = run.display_range.start
                 + run
                     .layout
@@ -152,7 +152,7 @@ impl SelectionGeometry {
         let run = self.run_at(point, side)?;
         let ix =
             run.display_range.start + run.layout.index_for_position(point).unwrap_or_else(|ix| ix);
-        let line = &run.document.lines(run.side)[run.line_ix];
+        let line = run.document.line(run.side, run.line_ix);
         Some(encode_key(
             run.file,
             run.side,
@@ -395,7 +395,7 @@ impl Element for CodeText {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, ()) {
-        let line = &self.document.lines(self.side)[self.line_ix];
+        let line = self.document.line(self.side, self.line_ix);
         let mut layers = self.highlights.clone();
         if let Some((file, side, range)) = selected_source_range(&self.selection, cx)
             && file == self.file
@@ -669,24 +669,22 @@ impl Element for SelectionLayer {
                 }
             });
         }
-        let runs = self
-            .geometry
-            .borrow()
-            .runs
-            .iter()
-            .map(|run| {
-                let text = run.document.lines(run.side)[run.line_ix].chunk_text(&run.display_range);
-                TextSelectionRun::new(text, run.layout.clone(), run.visible).with_document_order(
-                    encode_key(
-                        run.file,
-                        run.side,
-                        run.document.lines(run.side)[run.line_ix].source().start
-                            + run.document.lines(run.side)[run.line_ix]
-                                .source_offset(run.display_range.start),
-                    ),
-                )
-            })
-            .collect::<Vec<_>>();
+        let runs =
+            self.geometry
+                .borrow()
+                .runs
+                .iter()
+                .map(|run| {
+                    let line = run.document.line(run.side, run.line_ix);
+                    let text = line.chunk_text(&run.display_range);
+                    TextSelectionRun::new(text, run.layout.clone(), run.visible)
+                        .with_document_order(encode_key(
+                            run.file,
+                            run.side,
+                            line.source().start + line.source_offset(run.display_range.start),
+                        ))
+                })
+                .collect::<Vec<_>>();
         self.selection.update_runs(&runs, cx);
         window.on_mouse_event({
             let geometry = self.geometry.clone();

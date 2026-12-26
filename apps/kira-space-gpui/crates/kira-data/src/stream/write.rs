@@ -138,11 +138,15 @@ impl StreamView {
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Result<(), EngineError>, &mut Context<Self>) + 'static,
     ) {
-        let reply = data::mutate(&self.tab_id, &self.connection_id, &self.path, &[op], cx);
+        let (tab_id, connection_id) = (self.tab_id.clone(), self.connection_id.clone());
+        let path = self.path.clone();
         select(self).run(
             cx,
             select,
-            |cx| held(cx, async move { Ok(reply.await.map(drop)) }, |_, _| {}),
+            |cx| {
+                let reply = data::mutate(&tab_id, &connection_id, &path, &[op], cx);
+                held(cx, async move { Ok(reply.await.map(drop)) }, |_, _| {})
+            },
             move |reply, view, cx| {
                 let landed = reply.is_ok();
                 then(view, reply, cx);

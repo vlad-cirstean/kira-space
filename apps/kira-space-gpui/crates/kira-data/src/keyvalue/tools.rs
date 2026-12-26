@@ -12,7 +12,7 @@ use kira_studio::Connections;
 use kira_studio::page::{RedisType, Strategy};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{BadgeVariant, badge};
-use kira_ui::controls::{data_text, muted_of, sized_of, tool_button};
+use kira_ui::controls::{data_text, measured, muted_of, sized_of, tool_button};
 use kira_ui::mark;
 
 use kira_ui::overlay::tooltip_card;
@@ -158,10 +158,14 @@ impl KeyValuePane {
         items
             .into_iter()
             .map(|(id, icon, label, off, run)| {
-                tool_button(id, icon, off.clone().unwrap_or(label))
+                let button = tool_button(id, icon, off.clone().unwrap_or(label))
                     .disabled(off.is_some())
-                    .on_press(press(cx, run))
-                    .into_any_element()
+                    .on_press(press(cx, run));
+                match id {
+                    "keyvalue-add" => measured(self.add_at.clone(), button).into_any_element(),
+                    "keyvalue-edit" => measured(self.edit_at.clone(), button).into_any_element(),
+                    _ => button.into_any_element(),
+                }
             })
             .collect()
     }
