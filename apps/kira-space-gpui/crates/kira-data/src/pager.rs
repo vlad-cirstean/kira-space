@@ -12,10 +12,9 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, PagedState};
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::tool_button;
 use kira_ui::forms::{InputSize, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::mark;
-use kira_ui::overlay::tooltip_card;
 use kira_ui::row;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, Width};
@@ -175,13 +174,8 @@ pub(crate) fn pager<V: Paged>(
     cx: &mut Context<V>,
 ) -> AnyElement {
     let id = |name: &str| format!("{prefix}{name}");
-    let button = |name: &str, icon: &'static str, label: SharedString| {
-        action_button(id(name))
-            .icon(icon)
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .tooltip(tooltip_card(label))
-    };
+    let button =
+        |name: &str, icon: &'static str, label: SharedString| tool_button(id(name), icon, label);
     let host = cx.entity();
     let press = |to: fn(&V) -> Option<Move>| {
         let host = host.clone();

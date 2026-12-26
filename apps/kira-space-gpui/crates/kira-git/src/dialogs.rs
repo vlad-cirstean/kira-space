@@ -7,7 +7,7 @@ use gpui::{App, Context, EventEmitter, Task, Window};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::picker_labels;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{SubmitFooter, guarded};
+use kira_core::view::dialog_host::{guarded, primary_button};
 use kira_git_state::Done;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::forms::{FormCheckbox, form_checkbox};
@@ -55,8 +55,8 @@ pub(crate) fn closable<V: EventEmitter<Closed>>(dialog: Dialog, cx: &mut Context
     guarded(dialog, |_, _, cx| cx.emit(Closed), cx)
 }
 
-/// `surface` with its one primary button, under the chord. The caller [`submits`] it with the same
-/// `run`, which checks readiness itself.
+/// `surface` with its one primary button. The caller [`submits`] it with the same `run`, which
+/// checks readiness itself.
 ///
 /// [`submits`]: kira_core::view::dialog_host::submits
 pub(crate) fn submit_footer<V: 'static>(
@@ -66,14 +66,14 @@ pub(crate) fn submit_footer<V: 'static>(
     run: fn(&mut V, &mut Window, &mut Context<V>),
     cx: &Context<V>,
 ) -> Dialog {
-    let footer = SubmitFooter {
-        testid: testid.into(),
-        label: label.into(),
-        tone,
-        ready,
-        pending: false,
-    };
-    footer.on(surface, run, cx)
+    let view = cx.weak_entity();
+    surface.footer(
+        primary_button(testid, label, tone)
+            .disabled(!ready)
+            .on_press(move |window, cx| {
+                view.update(cx, |view, cx| run(view, window, cx)).ok();
+            }),
+    )
 }
 
 /// A checkbox over a flag of the view.

@@ -10,10 +10,8 @@ use kira_i18n::messages::catalog::common;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::mark;
-use kira_ui::overlay::surface::Surface as _;
-use kira_ui::row;
+use kira_ui::overlay::surface::floating_card;
 use kira_ui::scale::Space;
-use kira_ui::style::KiraStyle as _;
 
 use kira_core::view::chord::in_text_surface;
 
@@ -82,10 +80,7 @@ pub(crate) fn toast<V: 'static>(
         .on_press(move |_, cx| {
             me.update(cx, &on_show).ok();
         });
-    let card = row(Space::S5)
-        .pad_x(Space::S5)
-        .pad_y(Space::S5)
-        .floating_surface()
+    let card = floating_card()
         .child(column(Space::S0).min_w_0().children(words))
         .child(show);
     mark(testid, card).into_any_element()

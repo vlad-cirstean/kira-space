@@ -7,23 +7,23 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::{
-    TINT, Tone, clipped, close_button, copy_button, data_of, data_text, field_help, glyph_line,
-    hint, hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, note, reset_button,
-    show_more, sized, tint, toned, toned_icon, tool_button,
+    TINT, Tone, clipped, close_button, copy_button, cut, data_of, data_text, field_help, focus_for,
+    glyph_line, hint, hint_of, inked, inked_medium, inked_semibold, muted, muted_sm, note,
+    reset_button, show_more, sized, tint, toned, toned_icon, tool_button,
 };
 use crate::forms::section_heading;
 use crate::icon::icon;
 use crate::layout::{
-    Ground, Separator, Side, column, data_line, pane_root, row, ruled, ruled_row, separator,
-    title_band,
+    Ground, Separator, Side, body_box, column, data_column, data_line, pane_root, row, ruled,
+    ruled_row, separator, title_band,
 };
 use crate::list::{list_box, list_row, row_action};
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
 use crate::panel::{
     FindLabels, FindOptions, SettingsEntry, SplitPane, TabItem, TabSpec, ToolbarKind,
-    detail_header, find_bar, pane_frame, panel, settings_frame, split_panes, status_bar, tab_strip,
-    tabs, toolbar, workbench_frame,
+    detail_header, find_bar, pane_frame, panel, resize_grip, settings_frame, split_panes,
+    status_bar, tab_strip, tabs, toolbar, workbench_frame,
 };
 use crate::scale::{Height, IconSize, Space, Width};
 use crate::style::{KiraStyle as _, TextSize};
@@ -150,6 +150,10 @@ fn quiet_text() -> impl IntoElement {
                 .wide(Width::W120),
         ))
         .child(mark(
+            "gallery-cut",
+            cut("A value cut at its box's edge, with no ellipsis").wide(Width::W120),
+        ))
+        .child(mark(
             "gallery-glyph-line",
             glyph_line("error", "Connection refused", colours::ERROR),
         ))
@@ -183,6 +187,16 @@ fn bands() -> impl IntoElement {
                     .child(mark(id, pane_root(ground).child(text("A pane"))))
             }),
         )
+        .child(mark(
+            "gallery-data-column",
+            data_column(Space::S0)
+                .child(text("PATH=/usr/bin"))
+                .child(text("HOME=/root")),
+        ))
+        .child(mark(
+            "gallery-body-box",
+            body_box().child(text("Words on the body line")),
+        ))
         .child(mark(
             "gallery-data-line",
             data_line(Space::S2)
@@ -292,6 +306,7 @@ impl RenderOnce for Panels {
             (s.strip.clone(), s.selected.clone())
         };
         let (activate, close, choose) = (state.clone(), state.clone(), state.clone());
+        let grip = focus_for(&"gallery-grip".into(), window, cx);
         let crowded: Vec<TabItem> = (0..30)
             .map(|i| {
                 TabItem::new(format!("t{i}"), format!("document {i}"))
@@ -535,6 +550,21 @@ impl RenderOnce for Panels {
                 pane_frame(text("A pane's box")),
             ))
             .child(section("Toolbar kinds", 200.0, toolbars()))
+            .child(section(
+                "Column grip",
+                40.0,
+                div()
+                    .relative()
+                    .size_full()
+                    .child(text("Column"))
+                    .child(resize_grip(
+                        "gallery-grip",
+                        "Resize the column",
+                        &grip,
+                        (),
+                        |_, _, _| {},
+                    )),
+            ))
             .child(section("Tool buttons", 60.0, buttons()))
             .child(section("Quiet text and separators", 192.0, quiet_text()))
             .child(section("Bands and data lines", 220.0, bands()))

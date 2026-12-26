@@ -4,7 +4,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use gpui::{Hsla, SvgRenderer, TextSystem};
+use gpui::{FontWeight, Hsla, SvgRenderer, TextSystem};
 use kira_i18n::Translator;
 use kira_i18n::format::Locale;
 use kira_ui::scale::Leading;
@@ -94,7 +94,7 @@ impl Pen {
         Font {
             mono: false,
             size,
-            weight: 400,
+            weight: FontWeight::NORMAL,
             italic: false,
         }
     }
@@ -327,7 +327,7 @@ impl Pen {
         let x = pad_x + mark + gap;
         let room = width - x - gap - badge - pad_x;
         let title = Font {
-            weight: 500,
+            weight: FontWeight::MEDIUM,
             ..self.font(TextSize::Lg.size().into())
         };
         let title_line = title.size * BODY_LINE;

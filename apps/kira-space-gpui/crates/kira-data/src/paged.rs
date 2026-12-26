@@ -550,7 +550,7 @@ impl TabKind for NodeKind {
 }
 
 /// A match cell, tinted for the find bar.
-pub(crate) fn found(element: gpui::Div, matched: Option<bool>) -> gpui::Div {
+pub(crate) fn found<E: Styled>(element: E, matched: Option<bool>) -> E {
     match matched {
         Some(true) => element
             .bg(colours::SEARCH_MATCH_CURRENT.hsla())

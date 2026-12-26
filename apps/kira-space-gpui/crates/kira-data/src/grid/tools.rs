@@ -2,9 +2,9 @@
 
 use kira_ui::controls::data_of;
 use kira_ui::controls::tool_button;
-use kira_ui::row;
+use kira_ui::panel::toolbar;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::{Height, Separator, Space, Width, separator};
+use kira_ui::{Separator, Width, separator};
 use std::rc::Rc;
 
 use gpui::{
@@ -17,9 +17,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::path;
 use kira_studio::view_op::Status;
-use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, Tone, action_button, badge, status_dot,
-};
+use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
 use kira_ui::forms::SuggestField;
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
@@ -313,10 +311,7 @@ impl DataView {
         let strategy = self.rows.as_ref().map_or("offset", |rows| {
             pager::strategy_name(rows.page().position.strategy)
         });
-        let mut bar = row(Space::S3)
-            .flex_wrap()
-            .pad_x(Space::S4)
-            .tall(Height::Bar);
+        let mut bar = toolbar().wrap();
         bar = bar
             .child(
                 refresh_button("toolbar-refresh", loading, cx)
@@ -558,32 +553,31 @@ impl DataView {
                 });
             });
         let (filtered, sorted) = (self.filter.is_some(), self.sort.is_some());
-        self.filters
-            .where_box
-            .update(cx, |field, cx| field.set_prefix_active(filtered, cx));
+        // A failed read marks the clause box, as the web's does.
+        let failed = self.state.status == Status::Error;
+        self.filters.where_box.update(cx, |field, cx| {
+            field.set_prefix_active(filtered, cx);
+            field.set_invalid(failed, cx);
+        });
         self.filters
             .order_box
             .update(cx, |field, cx| field.set_prefix_active(sorted, cx));
         let open = cx.entity();
-        let history = action_button("filter-history-button")
-            .icon("history")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .on_press(move |window, cx| {
+        let label = say(studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL, cx);
+        let history =
+            tool_button("filter-history-button", "history", label).on_press(move |window, cx| {
                 open.update(cx, |view, cx| {
                     view.open_history(window.mouse_position(), cx)
                 });
             });
-        let bar = row(Space::S4)
-            .pad_x(Space::S4)
-            .tall(Height::Bar)
+        let bar = toolbar()
+            .testid("filter-toolbar")
             .child(history)
             .child(data_of(self.filters.where_box.clone()).flex_1())
             .child(data_of(self.filters.order_box.clone()).wide(Width::W56))
             .child(clear);
         let popover = filter_history::popover(self, cx);
-        let toolbar = mark("filter-toolbar", bar);
-        div().child(toolbar).children(popover).into_any_element()
+        div().child(bar).children(popover).into_any_element()
     }
 
     pub(super) fn end_editing_before_redraw(&mut self, cx: &mut Context<Self>) {

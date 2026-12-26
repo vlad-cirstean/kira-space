@@ -4,7 +4,7 @@
 use std::fmt::Write as _;
 
 use base64::Engine as _;
-use gpui::{Hsla, Rgba};
+use gpui::{FontWeight, Hsla, Rgba};
 use kira_ui::scale::HAIRLINE;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -48,7 +48,7 @@ impl Rect {
 pub(super) struct Font {
     pub mono: bool,
     pub size: f32,
-    pub weight: u16,
+    pub weight: FontWeight,
     pub italic: bool,
 }
 
@@ -150,7 +150,7 @@ impl Canvas {
              font-size=\"{}\" font-weight=\"{}\"",
             font.family(),
             font.size,
-            font.weight
+            font.weight.0
         )
         .ok();
         if font.italic {
@@ -227,7 +227,7 @@ mod tests {
         let font = Font {
             mono: false,
             size: 12.0,
-            weight: 400,
+            weight: FontWeight::NORMAL,
             italic: false,
         };
         let hostile = "</text><image href=\"/etc/passwd\"/>\u{0}&";

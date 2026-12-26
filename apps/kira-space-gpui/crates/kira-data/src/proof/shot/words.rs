@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::Arc;
 
-use gpui::{FontStyle, FontWeight, IndentAdjustment, LineFragment, TextSystem, font, px};
+use gpui::{FontStyle, IndentAdjustment, LineFragment, TextSystem, font, px};
 
 use super::canvas::{Canvas, Font};
 
@@ -57,12 +57,12 @@ pub(super) fn broken(text: &str, ends: impl IntoIterator<Item = usize>) -> Vec<R
 /// One face at one size, with the widths it has measured.
 pub(super) struct Measure {
     system: Arc<TextSystem>,
-    widths: HashMap<(bool, u16, bool, u32, char), f32>,
+    widths: HashMap<(bool, u32, bool, u32, char), f32>,
 }
 
 fn face(of: Font) -> gpui::Font {
     let mut face = font(of.family());
-    face.weight = FontWeight(f32::from(of.weight));
+    face.weight = of.weight;
     if of.italic {
         face.style = FontStyle::Italic;
     }
@@ -82,7 +82,8 @@ impl Measure {
         let system = &self.system;
         text.chars()
             .map(|c| {
-                let key = (of.mono, of.weight, of.italic, of.size.to_bits(), c);
+                let weight = of.weight.0.to_bits();
+                let key = (of.mono, weight, of.italic, of.size.to_bits(), c);
                 *self
                     .widths
                     .entry(key)

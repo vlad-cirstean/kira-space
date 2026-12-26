@@ -19,6 +19,7 @@ use kira_ui::controls::{
 use kira_ui::layout::{Ground, pane_root};
 use kira_ui::overlay::tooltip::tipped;
 use kira_ui::overlay::{point_popover, tooltip_card};
+use kira_ui::scale::CELL_ENCODED_SHARE;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Height, IconSize, Space, Width};
 use kira_ui::{column, row};
@@ -498,7 +499,7 @@ impl CellPanel {
             .min_h_0()
             .child(mark("cell-editor-encoded", encoded));
         main = if decoded {
-            main.flex_basis(relative(7.0 / 12.0))
+            main.flex_basis(relative(CELL_ENCODED_SHARE))
         } else {
             main.flex_1()
         };

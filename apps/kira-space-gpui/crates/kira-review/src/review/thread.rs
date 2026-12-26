@@ -18,8 +18,8 @@ use kira_git_state::review_request::{Post, ReviewRequest, closed_hint};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git, space};
 use kira_ui::controls::{
-    ActionButton, AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, badge,
-    error_alert, muted_sm, quoted, remark,
+    ActionButton, AlertVariant, ButtonSize, ButtonVariant, Tone, action_button, alert, error_alert,
+    muted_sm, quoted, remark,
 };
 use kira_ui::forms::{ToggleItem, form_textarea, toggle_group};
 use kira_ui::mark::{mark, text};
@@ -343,8 +343,11 @@ impl Thread {
         let note = anchor_note(comment, self.source.branch(), cx)
             .map(|note| remark(Tone::Warn, note).into_any_element());
         let chips = kira_ui::row(Space::S2)
-            .child(badge("review-thread-kind-chip").label(t(cx, kind, &[])))
-            .child(badge("review-thread-state-chip").label(t(cx, state, &[])));
+            .child(mark("review-thread-kind-chip", muted_sm(t(cx, kind, &[]))))
+            .child(mark(
+                "review-thread-state-chip",
+                muted_sm(t(cx, state, &[])),
+            ));
         let body = mark(
             "review-thread-body",
             div().child(text(comment.body.clone())),

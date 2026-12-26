@@ -132,9 +132,10 @@ impl InputsPanel {
         cx.notify();
     }
 
-    /// One label column, as wide as the longest name in the monospaced face.
+    /// One label column, as wide as the longest name on show in the monospaced face.
     fn label_width(&self) -> f32 {
-        let longest = self.fields.iter().map(|f| f.name.chars().count()).max();
+        let shown = self.fields.iter().filter(|f| self.replacing || !f.stored);
+        let longest = shown.map(|f| f.name.chars().count()).max();
         longest.map_or(0.0, |chars| {
             (chars as f32 * MONO_ADVANCE).min(f32::from(Width::W48.px()))
         })
@@ -212,7 +213,7 @@ impl Render for InputsPanel {
         let kept = action_button("api-approval-inputs-kept-for")
             .label(t(cx, studio::KEPT_INPUT_KEPT_FOR_LABEL, &minutes))
             .variant(ButtonVariant::LinkMeta)
-            .size(ButtonSize::Status)
+            .size(ButtonSize::Inline)
             .on_press(manage_kept);
         mark("api-approval-inputs", body.child(div().flex().child(kept)))
     }

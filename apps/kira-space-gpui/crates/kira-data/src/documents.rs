@@ -33,9 +33,7 @@ use kira_studio::search::Scan;
 use kira_studio::tab_requests::TabRequests;
 use kira_studio::tree::reveal_menu;
 use kira_studio::view_op::{Move, PagedState};
-use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state,
-};
+use kira_ui::controls::{BadgeVariant, badge, empty_state, tool_button};
 use kira_ui::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_wire::Json;
@@ -500,10 +498,7 @@ impl DocumentView {
                       icon: &'static str,
                       off: Option<SharedString>,
                       label: SharedString| {
-            action_button(id)
-                .icon(icon)
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraIcon)
+            tool_button(id, icon, label.clone())
                 .disabled(off.is_some())
                 .tooltip(tooltip_card(off.unwrap_or(label)))
         };

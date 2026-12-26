@@ -46,7 +46,7 @@ use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, Roving, roving, row_action};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::{tipped, tooltip_card, tooltip_of};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_wire::gitpreflight::WorktreeRemovePreflight;
 use kira_wire::gitsession::WorktreeEntry;
@@ -877,11 +877,8 @@ impl RefsPopover {
                 gpui::ElementId::Name(format!("{id}-{}", entry.path).into()),
                 id,
                 tip,
-                div()
-                    .flex_none()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla()),
-                child,
+                div().flex_none(),
+                hint_of(child),
             )
         };
         if entry.is_current {

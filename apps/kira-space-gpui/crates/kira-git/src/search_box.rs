@@ -20,7 +20,7 @@ use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
 use kira_ui::forms::section_heading;
-use kira_ui::forms::{ToggleSize, search_field, toggle_group};
+use kira_ui::forms::{ToggleSize, ToggleVariant, search_field, toggle_group};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::autocomplete::{AutocompleteState, Reply};
@@ -351,6 +351,7 @@ impl SearchBox {
         let this = cx.entity().downgrade();
         row = row.child(
             toggle_group("search-scope", items, vec![chosen.into()])
+                .variant(ToggleVariant::Outline)
                 .size(ToggleSize::Sm)
                 .on_change(move |chosen, _, cx| {
                     let scope = match chosen.first().map(SharedString::as_ref) {
@@ -513,6 +514,7 @@ impl SearchBox {
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Kira)
                     .icon("search")
+                    .align_start()
                     .label(t(cx, git::SEARCH_BODY_SEARCH_LABEL, &[]))
                     .on_press(move |_, cx| {
                         this.update(cx, |this, cx| {

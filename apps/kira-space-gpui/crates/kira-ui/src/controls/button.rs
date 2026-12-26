@@ -73,6 +73,8 @@ pub enum ButtonSize {
     IconSm,
     #[default]
     Kira,
+    /// `Kira` with the web's `px-1.5`, for a narrow pane's header.
+    KiraSnug,
     KiraLg,
     KiraIcon,
     Status,
@@ -93,7 +95,7 @@ impl ButtonSize {
     pub fn name(self) -> &'static str {
         match self {
             Self::IconSm => "icon-sm",
-            Self::Kira => "kira",
+            Self::Kira | Self::KiraSnug => "kira",
             Self::KiraLg => "kira-lg",
             Self::KiraIcon => "kira-icon",
             Self::Status => "status",
@@ -165,6 +167,7 @@ const GLYPH: f32 = 13.0;
 #[derive(IntoElement)]
 pub struct ActionButton {
     content: Option<AnyElement>,
+    small: bool,
     dot: Option<Tone>,
     testid: SharedString,
     label: Option<SharedString>,
@@ -195,6 +198,7 @@ pub struct ActionButton {
 pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
     ActionButton {
         content: None,
+        small: false,
         dot: None,
         testid: testid.into(),
         label: None,
@@ -354,6 +358,13 @@ impl ActionButton {
     }
 
     /// What the button draws after its icon and label. The caller names the button then.
+    /// Small words in the regular weight, for a link beside a heading.
+    #[must_use]
+    pub fn small_text(mut self) -> Self {
+        self.small = true;
+        self
+    }
+
     #[must_use]
     pub fn content(mut self, content: impl IntoElement) -> Self {
         self.content = Some(content.into_any_element());
@@ -486,7 +497,8 @@ impl RenderOnce for ActionButton {
             .border_color(look.border.unwrap_or_default())
             .text_color(look.text)
             .font_weight(
-                if matches!(self.variant, ButtonVariant::LinkMeta | ButtonVariant::Field)
+                if self.small
+                    || matches!(self.variant, ButtonVariant::LinkMeta | ButtonVariant::Field)
                     || matches!(size, ButtonSize::Chip | ButtonSize::Status)
                 {
                     FontWeight::NORMAL
@@ -495,6 +507,7 @@ impl RenderOnce for ActionButton {
                 },
             )
             .text_scale(match (self.variant, size) {
+                _ if self.small => TextSize::Sm,
                 (ButtonVariant::LinkMeta, _) | (_, ButtonSize::Status | ButtonSize::Chip) => {
                     TextSize::Sm
                 }
@@ -513,6 +526,10 @@ impl RenderOnce for ActionButton {
                 .h(px(lengths::CONTROL_H))
                 .gap(px(lengths::S_3))
                 .px(px(lengths::S_5)),
+            ButtonSize::KiraSnug => el
+                .h(px(lengths::CONTROL_H))
+                .gap(px(lengths::S_3))
+                .px(px(lengths::S_3)),
             ButtonSize::KiraLg => el
                 .h(px(lengths::CONTROL_H_LG))
                 .gap(px(lengths::S_3))
@@ -524,7 +541,7 @@ impl RenderOnce for ActionButton {
                 .px(px(lengths::S_3)),
             ButtonSize::Touch => el.h(px(lengths::TOUCH_TARGET)).px(px(lengths::S_6)),
             ButtonSize::TouchIcon => el.size(px(lengths::TOUCH_TARGET)),
-            ButtonSize::Inline => el,
+            ButtonSize::Inline => el.gap(px(lengths::S_2)),
             ButtonSize::Row => el.w_full().px(px(lengths::S_4)).py(px(lengths::S_1)),
             ButtonSize::Chip => el
                 .h(px(lengths::CONTROL_H_SM))

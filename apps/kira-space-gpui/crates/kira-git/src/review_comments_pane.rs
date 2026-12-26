@@ -14,6 +14,8 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::controls::Tone;
+use kira_ui::controls::data_of;
+use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
@@ -136,7 +138,7 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
             if path != Some(&comment.path) {
                 path = Some(&comment.path);
                 list = list.child(
-                    muted(comment.path.clone())
+                    data_text(comment.path.clone())
                         .pad_x(Space::S4)
                         .pt(Space::S2.px()),
                 );
@@ -230,12 +232,15 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
     );
     let head = kira_ui::row(Space::S2)
         .child(
-            action_button(format!("review-comment-open-{}", comment.id))
-                .variant(ButtonVariant::Link)
-                .size(ButtonSize::Inline)
-                .label(line)
-                .name(opens)
-                .on_press(move |window, cx| open(&(), window, cx)),
+            data_of(
+                action_button(format!("review-comment-open-{}", comment.id))
+                    .variant(ButtonVariant::LinkMuted)
+                    .size(ButtonSize::Inline)
+                    .label(line)
+                    .name(opens)
+                    .on_press(move |window, cx| open(&(), window, cx)),
+            )
+            .flex_none(),
         )
         .when(comment.origin == "working", |el| {
             el.child(mark(
@@ -271,7 +276,7 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
         .child(head)
         .child(mark(
             "review-comment-body",
-            div().child(text(comment.body.clone())),
+            div().pl(Space::S4.px()).child(text(comment.body.clone())),
         ))
         .when(!comment.reply.is_empty(), |el| {
             el.child(mark(

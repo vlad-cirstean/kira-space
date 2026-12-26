@@ -1,18 +1,22 @@
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, DragMoveEvent, Empty, Role, div, px};
+use std::rc::Rc;
+
+use gpui::{AnyElement, App, Context, Div, DragMoveEvent, Role, Stateful, div, px};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
-use kira_ui::controls::clipped;
-use kira_ui::controls::{badge, empty_state};
+use kira_ui::controls::cut;
+use kira_ui::controls::{Press, badge, empty_state, pressable};
+use kira_ui::panel::{GripKey, resize_grip};
+use kira_ui::scale::COLUMN_KEY_STEP;
 use kira_ui::scale::STREAM_COLUMN_MIN_W;
 use kira_ui::scale::STREAM_COLUMN_WIDTHS;
 use kira_ui::scale::{HAIRLINE, NUMBER_GUTTER_W, STREAM_BODY_LINE, STREAM_CELL_LINE};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::{FocusRing as _, KiraStyle as _, TextSize};
+use kira_ui::table::column_heads;
 use kira_ui::tokens::colours;
-use kira_ui::tokens::lengths;
 use kira_ui::{Height, Space};
 use kira_ui::{mark, text};
 use serde_json::json;
@@ -20,7 +24,7 @@ use serde_json::json;
 use super::StreamView;
 use crate::find;
 use crate::find::FindHost as _;
-use crate::keyvalue::{cell, option_row, shown_text};
+use crate::keyvalue::{cell, celled, option_row, shown_text};
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::view::{copy_item, say, say_with, truncated_badge};
 
@@ -36,7 +40,6 @@ const CELLS: [&str; COLUMNS] = [
 /// The body takes what the sized columns leave.
 const WIDTHS: [f32; COLUMNS - 1] = STREAM_COLUMN_WIDTHS;
 const GUTTER: f32 = NUMBER_GUTTER_W;
-const GRIP: f32 = lengths::S_3;
 
 /// The name and values of a column, in display order.
 pub(super) fn column(page: &StreamPage, at: usize) -> (&'static str, &Chunk) {
@@ -50,7 +53,13 @@ pub(super) fn column(page: &StreamPage, at: usize) -> (&'static str, &Chunk) {
     (NAMES[at.min(COLUMNS - 1)], chunk)
 }
 
+/// A head cell, in the text colour over the muted head.
+fn head_cell(width: Option<f32>) -> Div {
+    cell(width).text_color(colours::FG.hsla())
+}
+
 /// A column edge in the hand.
+#[derive(Clone)]
 struct Resizing(usize);
 
 /// A message as JSON: binary key and body stay marked as base64.
@@ -88,6 +97,20 @@ impl StreamView {
         cx.notify();
     }
 
+    fn step_column(&mut self, at: usize, key: GripKey, cx: &mut Context<Self>) {
+        let width = match key {
+            GripKey::Left => self.width(at) - COLUMN_KEY_STEP,
+            GripKey::Right => self.width(at) + COLUMN_KEY_STEP,
+            GripKey::Home => STREAM_COLUMN_MIN_W,
+            // A stream column has no upper bound to take.
+            GripKey::End => return,
+        }
+        .max(STREAM_COLUMN_MIN_W);
+        self.widths.insert(NAMES[at].to_owned(), width);
+        self.save(cx);
+        cx.notify();
+    }
+
     fn header(&self, cx: &mut Context<Self>) -> AnyElement {
         let labels = [
             common::FIELD_KEY_LABEL,
@@ -96,19 +119,14 @@ impl StreamView {
             studio::STREAM_COLUMN_ATTRIBUTES_LABEL,
             common::BODY_LABEL,
         ];
-        let mut head = div()
-            .flex_none()
-            .flex()
-            .tall(Height::Row)
-            .bg(colours::BG_ELEVATED.hsla())
-            .text_scale(TextSize::Sm)
-            .border_b(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
-            .child(cell(Some(GUTTER)));
+        let mut head = column_heads()
+            .items_stretch()
+            .size_full()
+            .child(head_cell(Some(GUTTER)));
         for (at, label) in labels.into_iter().enumerate() {
             let label = say(label, cx);
             if at == COLUMNS - 1 {
-                head = head.child(cell(None).child(text(label)));
+                head = head.child(head_cell(None).child(text(label)));
                 continue;
             }
             let column = label.to_lowercase();
@@ -117,29 +135,44 @@ impl StreamView {
                 &[("column", column.as_str().into())],
                 cx,
             );
-            let grip = div()
-                .id(("stream-column-resize", at))
-                .role(Role::Splitter)
-                .aria_label(aria)
-                .absolute()
-                .top_0()
-                .bottom_0()
-                .right_0()
-                .w(px(GRIP))
-                .cursor_col_resize()
-                .on_drag(Resizing(at), |_, _, _, cx| cx.new(|_| Empty));
-            let grip = mark(format!("stream-column-resize-{}", NAMES[at]), grip);
+            let me = cx.weak_entity();
+            let focus = &self.grips[at];
+            let grip = resize_grip(
+                ("stream-column-resize", at),
+                aria,
+                focus,
+                Resizing(at),
+                move |key, _, cx| {
+                    me.update(cx, |view, cx| view.step_column(at, key, cx)).ok();
+                },
+            );
+            let grip = mark(format!("stream-column-resize-{}", NAMES[at]), grip)
+                .focus(focus)
+                .data("valuenow", self.width(at).round().to_string());
             head = head.child(
-                cell(Some(self.width(at)))
+                head_cell(Some(self.width(at)))
                     .relative()
                     .child(text(label))
                     .child(grip),
             );
         }
-        head.into_any_element()
+        div()
+            .flex_none()
+            .tall(Height::Row)
+            .border_b(px(HAIRLINE))
+            .border_color(colours::BORDER.hsla())
+            .child(head)
+            .into_any_element()
     }
 
-    fn value(&self, page: &StreamPage, row: usize, at: usize, cx: &App) -> gpui::Div {
+    fn value(
+        &self,
+        base: Stateful<Div>,
+        page: &StreamPage,
+        row: usize,
+        at: usize,
+        cx: &App,
+    ) -> Stateful<Div> {
         let (name, chunk) = column(page, at);
         let empty = chunk.is_null(row);
         let mut content = kira_ui::row(Space::S2).min_w_0();
@@ -162,13 +195,16 @@ impl StreamView {
                 let label = say(studio::CELL_EDITOR_FORMAT_BASE64_LABEL, cx);
                 content = content.child(badge(id).label(label));
             }
-            content = content.child(clipped(shown_text(&chunk.text(row))));
+            content = content.child(cut(shown_text(&chunk.text(row))));
             if chunk.is_truncated(row) {
                 let id = "stream-truncated";
                 content = content.child(truncated_badge(id, row, badge(id), cx));
             }
         }
-        let element = cell((at < COLUMNS - 1).then(|| self.width(at)));
+        let element = celled(
+            base.flex().items_center().gap_by(Space::S2),
+            (at < COLUMNS - 1).then(|| self.width(at)),
+        );
         let element = found(element, self.find.matched_cell(row, at));
         // The web centres each cell as one line of text, not the row's height.
         element
@@ -207,18 +243,20 @@ impl StreamView {
                     .child(text((at + 1).to_string())),
             );
         for (column, testid) in CELLS.into_iter().enumerate() {
+            // Each cell is a stop after its row, to pick the value by key as by click.
+            let key = format!("{at}:{column}");
+            let focus = self.cell_focus.row_focus(&key, stop.stop, cx);
             let view = view.clone();
-            let value =
-                self.value(page, at, column, cx)
-                    .id((testid, at))
-                    .on_click(move |_, _, cx| {
-                        view.update(cx, |view, cx| {
-                            view.selected = Some(at);
-                            view.column = Some(column);
-                            cx.notify();
-                        });
-                    });
-            row = row.child(mark(testid, value).font_data());
+            let press: Press = Rc::new(move |_, cx| {
+                view.update(cx, |view, cx| {
+                    view.selected = Some(at);
+                    view.column = Some(column);
+                    cx.notify();
+                });
+            });
+            let base = pressable((testid, at), &focus, false, Some(press)).focus_ring();
+            let value = self.value(base, page, at, column, cx);
+            row = row.child(mark(testid, value).focus(&focus).font_data());
         }
         let option = stop
             .mark(mark("stream-row-option", row))

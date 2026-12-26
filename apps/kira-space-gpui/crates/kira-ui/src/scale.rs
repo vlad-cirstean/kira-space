@@ -177,8 +177,8 @@ pub const DRAG_END_H: f32 = 8.0;
 /// Two lines of a last reply: `min-h-8`.
 pub const SAID_H: f32 = 32.0;
 
-/// A shelf row's cells: `w-6`, `w-16`, and the empty list's `min-h-16`.
-pub const SHELF_MARK_W: f32 = 24.0;
+/// A shelf row's cells: `min-w-4.5`, `w-16`, and the empty list's `min-h-16`.
+pub const SHELF_MARK_W: f32 = 18.0;
 pub const SHELF_AGO_W: f32 = 64.0;
 /// The most of a shelf row its facts take, as the web's `max-w-1/4`.
 pub const SHELF_FACTS_SHARE: f32 = 0.25;
@@ -532,6 +532,12 @@ pub const MESSAGE_SHARE: f32 = 0.2;
 
 /// A list of paths in a dialog scrolls past this.
 pub const PATHS_MAX_H: f32 = 160.0;
+
+/// The share of a split cell editor the encoded value takes over its decoded one.
+pub const CELL_ENCODED_SHARE: f32 = 7.0 / 12.0;
+
+/// What an arrow key moves a focused column grip by, the web's `RESIZE_KEY_STEP`.
+pub const COLUMN_KEY_STEP: f32 = 10.0;
 
 /// The column of the current-branch dot.
 pub const REF_DOT_COLUMN_W: f32 = 10.0;
