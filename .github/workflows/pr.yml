@@ -292,8 +292,8 @@ jobs:
           echo "ui-gpui shards: $RESULT"
           test "$RESULT" = success
 
-  # The specs that need a real window: Xvfb on lavapipe (software Vulkan). `real-*.spec.ts` also need
-  # docker (on the runner image) and `dbus-daemon`.
+  # The specs that need a real window: Xvfb on lavapipe (software Vulkan). `real-*.spec.ts` also
+  # need docker (on the runner image) and `dbus-daemon`.
   gpui-window:
     name: gpui-window (Linux)
     runs-on: ubuntu-24.04
@@ -325,7 +325,8 @@ jobs:
           go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
           go build -o /dev/null ./apps/kira-space/internal/adapters/testsupport/cmd/testfixture \
             ./internal/flowtest/fakeportal/cmd/fakeportal
-      # Through mirror.gcr.io (Docker Hub rate limits); `flow` holds real-docker.spec.ts's bash image.
+      # Pulled through mirror.gcr.io (Docker Hub rate limits).
+      # `flow` holds real-docker.spec.ts's bash image.
       - run: sh scripts/pull-test-images.sh postgres mariadb kafka flow
         timeout-minutes: 10
       - run: bun test ./apps/kira-space-gpui/specs
