@@ -141,5 +141,5 @@ test('the Privacy tab holds the masking enforcement text', async ({ relaunch }) 
   const masking = page.locator('[data-testid="connection-privacy-enforce-masking"]');
   await expect(masking).toContainText('column name');
   await expect(masking).toContainText('table is ignored');
-  await expect(masking).toContainText('Best effort');
+  await expect(masking).toContainText('Queries and scripts are not masked');
 });
