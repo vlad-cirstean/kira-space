@@ -76,7 +76,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P966: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. Owner, 2026-12-25: proof screenshots are drawn from the step data into PNG in the background (no window capture, no test-only GPUI feature); Copy all and Save keep working. Plan in `plans/P966-proof-images.md`. | Open |
 | P967: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. | Open |
 | P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Also drop `verify-packaging.sh` S6 to S8, which read the Wails and Vue sources. Heavy batch H5. | Open |
-| P969 Part 1: CI that can land with the old UI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. Part 1 per `plans/P969-plan.md`. | Open |
+| P969 Part 1: CI that can land with the old UI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. Part 1 per `plans/P969-plan.md`. | Done |
 | P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Open |
 | P970: Docs, primitives, guards | Plan M12 (5.8). | Open |
 | P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Open |
@@ -306,14 +306,15 @@ includes the 17 shell and terminal specs on a real window. `specs/windows.spec.t
 Not proven here: `macos.rs` has no macOS compile or run yet, and the 14-item Mac list is P967's. The two web-only WebKit
 rows are P966's.
 
-### P969 Part 1: CI that can land with the old UI (Open)
+### P969 Part 1: CI that can land with the old UI (Done)
 
-N1 to N7 landed. N1: the separate-commit rule is gone (`211e725537`); `conventions` is green against the merge base
-with `main`. `gpui-window` provides what `real-docker`, `real-db` and `real-repo` specs need: `dbus-daemon`, the
-server and bash images pulled through the mirror before the specs run, their Go programs prebuilt. Every check the
-git hooks no longer run has a job (`plans/P969-ci-checks.md`). No CI run has proven any of it: the `gtk` fix, macOS
-clippy findings, the packaged start on a runner, docker specs on a runner, disk and time limits.
+Result: N1 to N7 landed; only a real CI run is left, and none has proven any of it. N1: the separate-commit rule is
+gone (`211e725537`); `conventions` is green against the merge base with `main`. `gpui-window` provides what
+`real-docker`, `real-db` and `real-repo` specs need: `dbus-daemon`, the server and bash images pulled through the
+mirror before the specs run, their Go programs prebuilt. Every check the git hooks no longer run has a job
+(`plans/P969-ci-checks.md`). After the `cargo-packager` switch, `app (macOS)`, `app-stage (Linux)`, `release.yml` and
+`cache-warm.yml` were read against the new scripts: they match; the two app jobs' time limits went up (90, 60 min).
+Unproven until the PR runs: the `gtk` fix, macOS clippy findings, `cargo-packager` and the packaged start on a runner,
+docker specs on a runner, disk and time limits; `release.yml` runs only at a release.
 
-Open: packaging. The `cargo-packager` commits (`836cbd4cd3`, `935e75b6db`, `4729c7e84c`) were not on the chapter
-branch at this check, so their lines were not touched or checked. After they land, check `app (macOS)`,
-`app-stage (Linux)` and `release.yml` against them. The required-check list on GitHub stays the owner's step.
+Not part of this row's writer work: the required-check list on GitHub, the owner's step before the PR.
