@@ -186,6 +186,7 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^proof-window/,
     testid: /^proof-(markdown|diagram)$/,
+    web: /^#d4d4d8$/,
     gpui: /^#1b1b1e$/,
     prop: /^text colour$/,
     reason:
@@ -201,8 +202,24 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^proof-window/,
     testid: /^diagram-slice$/,
-    prop: /^([xy]|opacity|background|radius)$/,
+    gpui: /^225$/,
+    prop: /^x$/,
     reason: "a slice's mark is one point at the centre it turns about, on the drawn picture",
+  },
+  {
+    state: /^proof-window/,
+    testid: /^diagram-slice$/,
+    gpui: /^233$/,
+    prop: /^y$/,
+    reason: "a slice's mark is one point at the centre it turns about, on the drawn picture",
+  },
+  {
+    state: /^proof-window/,
+    testid: /^diagram-slice$/,
+    web: /^0\.7$/,
+    gpui: /^1$/,
+    prop: /^opacity$/,
+    reason: 'the point mark carries no opacity; the slice on the picture does',
   },
   {
     state: /^proof-window/,
@@ -216,6 +233,7 @@ export const ACCEPTED: Accepted[] = [
     state: /^proof-window/,
     testid: /^proof-diagram$/,
     text: /^errors$/,
+    within: 24,
     prop: /^text visible [xywh]$/,
     reason:
       'the turned axis title is one string on the picture; GPUI states it upright at its middle',
@@ -271,13 +289,16 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^proof-window/,
     testid: /^editor-line$/,
+    web: /^1382$/,
+    gpui: /^(137|152|188|238)$/,
     prop: /^(w|visible w)$/,
     reason: 'a Monaco line box spans the editor and a GPUI one its words; neither paints',
   },
   {
     state: /^proof-window/,
     testid: /^editor-line$/,
-    web: /^\S+$/,
+    web: /^(select\d+asline_\d+,|selectid,name,tagsfromorders)$/,
+    gpui: /^select (\d+ as line_\d+,|id, name, tags from orders)$/,
     prop: /^text string$/,
     reason: 'Monaco writes the spaces of a line as separate no-break ones, which the walk drops',
   },
@@ -293,7 +314,9 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^proof-window--proof-table-step$/,
     testid: /^grid-canvas$/,
-    prop: /^(y|h|visible y)$/,
+    web: /^(-600|4480)$/,
+    gpui: /^(0|579)$/,
+    prop: /^(y|h)$/,
     reason:
       'the grid is scrolled 600px: the web canvas is as high as all rows, GPUI draws those in view',
   },
@@ -321,6 +344,8 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^proof-window/,
     testid: /^proof-step-description$/,
+    web: /^1(295\.14|309\.44|318\.44)$/,
+    gpui: /^(44|79|87|106|1156)$/,
     prop: /^w$/,
     reason: "the web's heading box takes the row and GPUI's mark the words, compared by themselves",
   },
@@ -402,20 +427,6 @@ export const ACCEPTED: Accepted[] = [
   },
   {
     state: /^docker/,
-    testid: /^docker-env-row$/,
-    within: 6,
-    prop: /^y$/,
-    reason: 'the web rows are 22.5px and GPUI snaps them to 22, adding up down the list',
-  },
-  {
-    state: /^docker/,
-    testid: /^docker-overview$/,
-    within: 6,
-    prop: /^text centre y$/,
-    reason: 'the web rows are 22.5px and GPUI snaps them to 22, adding up down the list',
-  },
-  {
-    state: /^docker/,
     testid: /^docker-overview$/,
     within: 7,
     prop: /^text right$/,
@@ -451,16 +462,9 @@ export const ACCEPTED: Accepted[] = [
   },
   {
     state: /^docker/,
-    testid: /^docker-panel$/,
-    text: /^Show stopped$/,
-    web: /^yes$/,
-    gpui: /^no$/,
-    prop: /^text$/,
-    reason: 'GPUI marks the labeled control, which takes the words from the panel',
-  },
-  {
-    state: /^docker/,
     testid: /^docker-section-networks$/,
+    web: /^(0|3\.5|7\.56|11|15|55\.4|79\.98|yes)$/,
+    gpui: /^(2|5|13|18|no)$/,
     prop: /^(text|visible w|text visible [ywh])$/,
     reason: 'the last section overflows the 260px panel; the two clip its hidden words differently',
   },
@@ -515,6 +519,8 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^operations/,
     testid: /^op-detail-stderr$/,
+    web: /^(yes|no)$/,
+    gpui: /^(yes|no)$/,
     prop: /^present$/,
     reason:
       'the web nests the stderr box in the step line and GPUI draws it after, so the trees never pair them',
@@ -562,6 +568,8 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^automations/,
     testid: /^run-folder$/,
+    web: /^Kira scripts folder at$/,
+    gpui: /^Kira scripts folder at $/,
     prop: /^text string$/,
     reason:
       'GPUI keeps the space before the folder link in the sentence; the web ends the node there',
@@ -611,6 +619,8 @@ export const ACCEPTED: Accepted[] = [
   {
     state: /^colour-band--automations-script-row/,
     testid: /^script-s-a$/,
+    web: /^(0|null)$/,
+    gpui: /^(1|#d4d4d8)$/,
     prop: /^border /,
     reason: 'the web draws the ring as a box shadow, which the dump does not record as a border',
   },
@@ -764,7 +774,7 @@ export const ACCEPTED: Accepted[] = [
   },
   // Shell.
   {
-    testid: /^(dialog-body|approvals-dialog-(title|close)|approval-chord-(approve|deny)-shortcut)$/,
+    testid: /^(dialog-body|approvals-dialog-(title|close)|approval-chord-approve-shortcut)$/,
     web: /^no$/,
     gpui: /^yes$/,
     prop: /^present$/,

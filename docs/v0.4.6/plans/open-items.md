@@ -61,7 +61,9 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - Git search, worktree, force push and rebase dialogs, S3 upload.
    - ADE workflows, approvals, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
-10. **Look accepted rows** (`specs/look/accepted.ts`): some name no value or bound (`known-open-items.md`); needs a look run.
+10. **Look differences** (look run at `3bc79aa38d`): every accepted row names a value or bound, and none is dead.
+    `specs/look/compare.ts` still fails with 11473 unaccepted differences over 138 states. The GPUI run of
+    `gallery.spec.ts` "controls" fails: `text no mark records: "No environment"`.
 11. **Docs** (orchestrator or one writer):
     - SPEC P962 Result is stale: repository settings form and calendar button exist; pending list is 2.
     - `known-open-items.md` "response-formatting indicator has no passing UI spec" is stale: the case passes.
