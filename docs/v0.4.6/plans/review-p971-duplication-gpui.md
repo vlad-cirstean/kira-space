@@ -275,6 +275,8 @@ Size: about 10 lines. Guard: none.
 
 Owner: `data/view.rs`. Size: about 20 lines. Guard: none.
 
+State: fixed. `reconnect_to_load!` and `disconnected_pane` in `data/view.rs`; `definition.rs` keeps its flex mark.
+
 ### 18. Dialog host of the connect crate
 
 State: fixed. `ConnectHost` holds five `DialogHost`s and draws only the top one; `follow_host` keys the

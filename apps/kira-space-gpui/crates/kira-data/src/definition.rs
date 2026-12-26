@@ -242,15 +242,6 @@ impl DefinitionView {
         self.document = Some(document);
     }
 
-    fn reconnect(&mut self, cx: &mut Context<Self>) {
-        let id = self.connection_id.clone();
-        let after = |view: &mut Self, result, cx: &mut Context<Self>| match result {
-            Ok(()) => view.load(false, cx),
-            Err(error) => view.error = Some(error),
-        };
-        view::reconnect(&id, |view| &mut view.reconnecting, after, self, cx);
-    }
-
     fn refresh(&mut self, cx: &mut Context<Self>) {
         if view::connected(&self.connection_id, cx) {
             self.load(true, cx);
@@ -476,6 +467,8 @@ impl TextFindHost for DefinitionView {
             .update(cx, |editor, cx| editor.focus(window, cx));
     }
 }
+
+view::reconnect_to_load!(DefinitionView);
 
 impl Render for DefinitionView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

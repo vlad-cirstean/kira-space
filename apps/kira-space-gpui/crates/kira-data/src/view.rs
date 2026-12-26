@@ -191,6 +191,36 @@ pub(crate) fn reconnect<V: 'static>(
     });
 }
 
+/// `reconnect` of a view that reads its tab once: once its connection is back, it loads again.
+/// The view has `connection_id`, `reconnecting`, `error` and `load(force, cx)`.
+macro_rules! reconnect_to_load {
+    ($view:ty) => {
+        impl $view {
+            fn reconnect(&mut self, cx: &mut Context<Self>) {
+                let id = self.connection_id.clone();
+                let after = |view: &mut Self, result, cx: &mut Context<Self>| match result {
+                    Ok(()) => view.load(false, cx),
+                    Err(error) => view.error = Some(error),
+                };
+                crate::view::reconnect(&id, |view| &mut view.reconnecting, after, self, cx);
+            }
+        }
+    };
+}
+pub(crate) use reconnect_to_load;
+
+/// [`disconnected_panel`] filling the pane, marked `testid`.
+pub(crate) fn disconnected_pane<V: 'static>(
+    testid: &'static str,
+    load_testid: &'static str,
+    pending: bool,
+    reconnect: fn(&mut V, &mut Context<V>),
+    cx: &mut Context<V>,
+) -> AnyElement {
+    let panel = disconnected_panel(load_testid, pending, reconnect, cx);
+    mark(testid, div().size_full().child(panel)).into_any_element()
+}
+
 /// Runs `run` on the view for the shortcut `id` while the registration is held.
 pub(crate) fn command<V: 'static>(
     id: ShortcutId,
