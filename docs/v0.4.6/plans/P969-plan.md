@@ -7,7 +7,7 @@ coverage list; section 1 corrects it.
 Two parts, same number, as split phases do (`P969 Part 1`, `P969 Part 2`):
 
 - Part 1 lands now, old Vue UI still in the tree.
-- Part 2 starts after P968 packet E.
+- Part 2 starts after P968 packet D and may run beside packet E. Refreshed against `1448cc3f0b`, 2026-12-26.
 
 Method: workflow files, called scripts and `go list` read; two source-only checks run (`check-conventions` with the PR's
 base, `lint:gpui-style`). Nothing built. No GPUI job has ever run in CI. Items marked "first run" are proven only there.
@@ -69,7 +69,8 @@ P968 section 9.3 says phone specs have no CI job. Outdated: `ui-extra` runs them
 
 One writer, one stream. `pr.yml` is one file and every item touches it.
 
-- **N1, unblock `conventions` (F1).** Not the writer's call. Both commits need their spec diffs read, then the owner's
+- **N1, moot since `211e725537`: the separate-commit rule and `PER_COMMIT_EXEMPT` are gone. Text below is the record.**
+  Unblock `conventions` (F1). Not the writer's call. Both commits need their spec diffs read, then the owner's
   decision (section 5): add them to `PER_COMMIT_EXEMPT` as was done for four earlier ones. `specLock.ts` is itself locked: own
   commit, with its lock row and nothing else. Do this last before the PR as well: run `conventions` with the PR's base and
   collect any newer hit in one go. To stop new ones, each join exports `KIRA_CHECK_BASE` as the chapter tip and runs
@@ -110,31 +111,46 @@ Commits: N2; N3 and N4 with their N5 and N6 lines; N5 list; N7. N1 separate, by 
 
 Not touched: `.github/actions/setup` and `release.yml` (P967 packet D), `package.json`.
 
-## 3. Part 2: after P968
+## 3. Part 2: after P968 packet D
 
-Start gate: P968 packet E landed, pending list empty (14 entries today, P966), P968 A2 dumps committed.
+One writer. Start gate: P968 packets B, C and D landed; pending list empty (it is, at `1448cc3f0b`); A2 dumps committed.
+Runs beside P968 packet E: E touches no `.github` file, Part 2 touches nothing else but the docs named below.
+Done-when needs E's final tree, so the last read happens after E lands.
 
-P968 deletes a job or step in the commit that removes its subject, so workflows stay true. Part 2 gives the final shape:
+P968 deletes a job or step in the commit that removes its subject (`P968.md` 9.3). Part 2 checks that nothing is left and
+gives the final shape. Jobs today, 21 ids in `pr.yml`:
 
-| Job | After |
-|---|---|
-| `ui-shard` (web, 10) | gone |
-| `ui (Linux)` | name stays, now the aggregate over the GPUI shards. `ui-gpui (Linux)` aggregate goes. Reason below |
-| `ui-gpui-shard` | stays; `bindings: "false"` once specs import no Wails bindings; it then needs no GTK |
-| `ui-extra (Linux)` | name stays: `build:mobile`, `mobile-ios`, `mobile-insecure`. Desktop projects and `build:test` go. Look self-check stays here only if it still needs a browser, else moves to `checks (Linux)` |
-| `visual (Linux)` | name stays, new content: `KIRA_LOOK=baseline sh scripts/test-ui-gpui.sh --project=look`, then `compare.ts --baseline` (every listed state drawn), then site shots as P968 8.3 leaves them. Rust action, WebKit for the phone shot. Drop `visual-fonts` input if no caller is left |
-| `rust (Linux)`, `gpui-window (Linux)`, `app-stage (Linux)` | `gtk` input goes with Wails; `go list -deps` must show no `pkg-config` first. `gpui-window` prebuild list follows P968 A4: no `grid` or `windows` examples |
-| `checks (macOS)`, `checks (Linux)`, go shards | `bun run build` becomes `build:mobile` or the placeholder. Darwin Go list loses packages whose native half moved to Rust; check each against the tree |
-| `app (macOS)` | unchanged |
-| `cache-warm.yml` | Playwright browser sets shrink to what `ui-extra` and `visual` install; Wails steps go; add `visual` to the `cargo` matrix |
-| setup action | `bindings` input, Wails CLI and bindings caches go. P967 packet D and P968 edit it too: Part 2 only checks nothing is left |
+| Job | P968 leaves | Part 2 does |
+|---|---|---|
+| `ui-shard` (web, 10), `ui-gpui` aggregate | gone (C) | check |
+| `ui (Linux)` | aggregate over `ui-gpui-shard` (C) | rename the shard job to `ui (Linux, shard n/4)`, ids level |
+| `ui-extra (Linux)` | phone build, `mobile-ios`, `mobile-insecure` (C) | limit 20 to what a run needs, after the first run |
+| `visual (Linux)` | rust action, committed look (C) | prove "every listed state drawn": `compare.ts --baseline` without `--drawn`; add to `cargo` matrix |
+| `site shots (Linux)` | own job, phone in WebKit, app on `kira-testhost`; no bindings (B) | add to `cargo` matrix of `cache-warm.yml`, missing today |
+| `rust`, `gpui-window`, `app-stage`, `test-matrix-group`, `db-compat-extreme`, `go-containers` | no `gtk`, no `bindings` (B) | confirm: `go list -deps -tags server` shows no `pkg-config` |
+| `gpui-window (Linux)` | runs the directory `./apps/kira-space-gpui/specs`; prebuilds `windows` and `kira-testhost` | keep both: `windows.spec.ts` uses the example |
+| `checks (macOS)`, `checks (Linux)`, `go-shard` | phone build in place of the desktop one (D) | step names that explain `frontend/dist`; Darwin list: `internal/{secrets,metrics,fswatch,fileservice,configfs}`, `localauth`, `gitclient`, `datagrip`, `imageclip`, `ade`, `flows/adeflow` still have darwin files; `metrics` text names WebKit no more |
+| `checks (Linux)` | look self-check, browserless (C) | keep once: `phase-check.sh` holds the local call |
+| `app (macOS)`, `go-split`, `go`, `test-matrix`, `db-compat` | unchanged | unchanged |
+| `cache-warm.yml` | Wails and GTK inputs gone (B), browser sets shrunk (C) | matrix equals the ids of jobs with the rust action; caches equal the keys `pr.yml` reads |
+| `pages.yml`, `release.yml` | inputs gone (B), key paths (D) | key covers every input of a shot: `crates/**`, `frontend/mobile/**`, `src/ade/v2/**`, `packages/{theme,workbench,shared,git-ipc}/**` |
+| setup action | `bindings`, `gtk`, `visual-fonts` gone | check: no caller passes a removed input |
 
-Keeping three names on purpose. A required check that no job reports blocks the merge for good, and P968 lands on the same
+Three names are kept on purpose. A required check that no job reports blocks the merge for good, and P968 lands on the same
 PR that must merge. With `ui`, `ui-extra` and `visual` reused, no required name disappears, so the owner only adds names and
-never has to time a removal. This replaces the last line of `P969-ci-checks.md` and P968 9.3's "removed" for these three.
+never has to time a removal. This replaces the last line of `P969-ci-checks.md`.
 
-Then: `PACKAGING.md` §7 table and list, `check-pipeline.md` CI row, `known-open-items.md` ("Two suites have no CI job": `e2e-real` goes with
-P968), delete `P969-ci-checks.md` content that section 1 replaces.
+Then docs: `PACKAGING.md` §7 table and list (gains `site shots (Linux)`, loses `ui-gpui (Linux)`), `check-pipeline.md` CI row, `known-open-items.md`
+("Two suites have no CI job": `e2e-real` went with P968, the flow suite stays), `P969-ci-checks.md` content that section 1 replaces.
+
+Reuse: section 6. Part 2 adds no script, module or guard; look runs through `scripts/test-ui-gpui.sh` and `compare.ts`.
+
+| File | Part 2 | Others at that time |
+|---|---|---|
+| `.github/**` | owner | nobody (E excluded) |
+| `docs/PACKAGING.md`, `docs/architecture/{check-pipeline,known-open-items}.md` | named rows | P970 (b) starts after; E writes no prose there |
+
+Checks: YAML parses, no `needs` names a missing job, `lint:docs`, `lint:rules`. No compile, no dispatch without the owner's yes.
 
 ## 4. Harness, runners, caches
 
@@ -159,9 +175,10 @@ P968), delete `P969-ci-checks.md` content that section 1 replaces.
 
 ## 5. Owner steps
 
-1. Decide N1: exempt `21ec0ca9c` and `3af7cf879` after a read, or name another way. History is pushed and never rewritten.
-2. Before the chapter PR opens, add to the "Protected branches" ruleset: `rust (Linux)`, `gpui-window (Linux)`, `app (macOS)`,
-   `app-stage (Linux)`. Add `ui-gpui (Linux)` only if the PR opens before Part 2; Part 2 folds it into `ui (Linux)`.
+1. Moot: N1's rule is gone.
+2. Before the chapter PR opens (owner said this is theirs), add to the "Protected branches" ruleset: `rust (Linux)`, `gpui-window (Linux)`,
+   `app (macOS)`, `app-stage (Linux)`, `site shots (Linux)`. Not `ui-gpui (Linux)`: P968 packet C folds it into `ui (Linux)`.
+   Remove nothing.
 3. Optional: allow one `workflow_dispatch` of `pr.yml` on the chapter branch after Part 1. It proves F2, disk and time early. The
    migration plan forbids dispatch this chapter; without a yes, the first proof is the PR and its fix loop.
 
