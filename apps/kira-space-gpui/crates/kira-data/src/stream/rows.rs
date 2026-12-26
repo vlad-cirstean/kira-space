@@ -194,7 +194,11 @@ impl StreamView {
             let key = format!("{at}:{column}");
             let focus = self.cell_focus.row_focus(&key, stop.stop, cx);
             let view = view.clone();
-            let cell = self.value(page, at, column, cx).testid(testid);
+            let mut cell = self.value(page, at, column, cx).testid(testid);
+            if NAMES[column] == "body" && page.bodies.is_null(at) {
+                let label = say(studio::STREAM_TOMBSTONE_TOOLTIP, cx);
+                cell = cell.role(Role::ListBoxOption, label);
+            }
             cells.push(
                 cell.attr("col", NAMES[column])
                     .on_press(&focus, move |_, cx| {

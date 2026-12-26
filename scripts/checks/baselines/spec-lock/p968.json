@@ -359,6 +359,78 @@
       "old": "7f440c587e1161cb27f85fb0432ad4fa2a4266ed",
       "new": "d95e181a6b0b0c4e49c3cd93dcea5abe014c6a0d",
       "reason": "P968 A1: knip names the export or file as dead; no assertion changes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "e205a0e23b1b276062d4965d5b2375edf350eced",
+      "new": "c541feaccbedef34134ca5580f2c905cf5115bc4",
+      "reason": "P968 A3: the six tests/ipc frontend specs run on GPUI from tests/ui/studio/ipc; web-only selectors replaced by parts and test ids"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/clickhouse.frontend.spec.ts",
+      "old": null,
+      "new": "e10954565e55f75afc11f29fc4a74732d82dc00d",
+      "reason": "P968 A3: the six tests/ipc frontend specs run on GPUI from tests/ui/studio/ipc; web-only selectors replaced by parts and test ids"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/kafka.frontend.spec.ts",
+      "old": null,
+      "new": "1e2513a88b1886c6dac7d2ac1181f97779137d1f",
+      "reason": "P968 A3: the six tests/ipc frontend specs run on GPUI from tests/ui/studio/ipc; web-only selectors replaced by parts and test ids"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/mariadb.frontend.spec.ts",
+      "old": null,
+      "new": "3cb373d63d54817810315e3b133de9480e85e88e",
+      "reason": "P968 A3: the six tests/ipc frontend specs run on GPUI from tests/ui/studio/ipc; web-only selectors replaced by parts and test ids"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/mysql.frontend.spec.ts",
+      "old": null,
+      "new": "837eced04b332ecf73fc73bcc0dffce5adbd753f",
+      "reason": "P968 A3: the six tests/ipc frontend specs run on GPUI from tests/ui/studio/ipc; web-only selectors replaced by parts and test ids"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/redis.frontend.spec.ts",
+      "old": null,
+      "new": "1927e6855624e8149f3b502a5ab8910f1c06c1cf",
+      "reason": "P968 A3: the six tests/ipc frontend specs run on GPUI from tests/ui/studio/ipc; web-only selectors replaced by parts and test ids"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/sqs.frontend.spec.ts",
+      "old": null,
+      "new": "5e7162039c3384fccfc77ea287bd6e393327e07f",
+      "reason": "P968 A3: the six tests/ipc frontend specs run on GPUI from tests/ui/studio/ipc; web-only selectors replaced by parts and test ids"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/clickhouse.frontend.spec.ts",
+      "old": "e10954565e55f75afc11f29fc4a74732d82dc00d",
+      "new": "60f214535e86dacd19b6ca7675590a634410b115",
+      "reason": "ipc specs: driver types in place of Playwright ones, shared SQL steps in support/ipcSql"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/mariadb.frontend.spec.ts",
+      "old": "3cb373d63d54817810315e3b133de9480e85e88e",
+      "new": "81a8d5bbdc191add9fea0e454d74389ce69006bd",
+      "reason": "ipc specs: driver types in place of Playwright ones, shared SQL steps in support/ipcSql"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/mysql.frontend.spec.ts",
+      "old": "837eced04b332ecf73fc73bcc0dffce5adbd753f",
+      "new": "53ca5c56ae128b8dd5d35ef8d46510f7d3288134",
+      "reason": "ipc specs: driver types in place of Playwright ones, shared SQL steps in support/ipcSql"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ipc/redis.frontend.spec.ts",
+      "old": "1927e6855624e8149f3b502a5ab8910f1c06c1cf",
+      "new": "2a88667c524f4188b3baa7a62991c6a28da4f82a",
+      "reason": "ipc specs: driver types in place of Playwright ones, shared SQL steps in support/ipcSql"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/ipcSql.ts",
+      "old": null,
+      "new": "bce5dbc6835b7c10c920c7309b4ee1ea5e512fb0",
+      "reason": "ipc specs: driver types in place of Playwright ones, shared SQL steps in support/ipcSql"
     }
   ]
 }

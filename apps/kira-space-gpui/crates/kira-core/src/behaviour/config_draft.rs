@@ -3,7 +3,8 @@
 //! made for text the person has since replaced is dropped.
 
 use gpui::{
-    App, AsyncApp, Context, Entity, EventEmitter, SharedString, Subscription, WeakEntity, Window,
+    AnyEntity, App, AsyncApp, Context, Entity, EventEmitter, SharedString, Subscription,
+    WeakEntity, Window,
 };
 use kira_backend::{Call, CallError};
 use kira_query::client;
@@ -34,6 +35,8 @@ pub struct ConfigForm {
     /// The text the model was last read from.
     decoded: Option<String>,
     queue: ApplyQueue,
+    /// The host, held while a save waits: closing its view must not lose the save.
+    keep: Option<AnyEntity>,
     decodes: u64,
     /// Moves when the draft is dropped, so that edits sent before it never come back.
     epoch: u64,
@@ -61,6 +64,7 @@ impl ConfigForm {
         self.epoch += 1;
         self.queue.drop_save();
         self.queue.take_again();
+        self.keep = None;
     }
 }
 
@@ -186,9 +190,12 @@ pub fn apply<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
     });
 }
 
-/// Saves once the form's last edits are in the text.
+/// Saves once the form's last edits are in the text, even if the view closes meanwhile.
 pub fn save<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
-    host.form_parts().0.queue.save_after();
+    let keep = cx.entity().into_any();
+    let form = host.form_parts().0;
+    form.queue.save_after();
+    form.keep = Some(keep);
     apply(host, cx);
 }
 
@@ -282,7 +289,9 @@ pub fn reread<H: 'static, R: DeserializeOwned + 'static>(
 }
 
 fn applied<H: ConfigFormHost>(host: &mut H, cx: &mut Context<H>) {
-    if host.form_parts().0.queue.take_save() {
+    let form = host.form_parts().0;
+    if form.queue.take_save() {
+        form.keep = None;
         host.form_applied(cx);
     }
 }
@@ -301,6 +310,9 @@ fn answer<H: 'static>(
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
     use gpui::{AppContext as _, Context, Entity, TestAppContext};
     use kira_backend::Call;
     use kira_backend::fake::Fake;
@@ -310,12 +322,13 @@ mod tests {
     use kira_wire::configfs::{Edit, FormResult};
     use serde_json::json;
 
-    use super::{ConfigForm, ConfigFormHost, apply};
+    use super::{ConfigForm, ConfigFormHost, apply, save};
     use crate::behaviour::draft::GuardedDraft;
 
     struct Host {
         form: ConfigForm,
         draft: GuardedDraft<String>,
+        applied: Rc<Cell<bool>>,
     }
 
     impl ConfigFormHost for Host {
@@ -340,7 +353,9 @@ mod tests {
             }
         }
 
-        fn form_applied(&mut self, _: &mut Context<Self>) {}
+        fn form_applied(&mut self, _: &mut Context<Self>) {
+            self.applied.set(true);
+        }
     }
 
     fn answer(fake: &Fake, text: &str, cx: &mut TestAppContext) {
@@ -357,6 +372,7 @@ mod tests {
         let host = cx.new(|_| Host {
             form: ConfigForm::default(),
             draft: GuardedDraft::new(String::new()),
+            applied: Rc::default(),
         });
         host.update(cx, |host, cx| {
             host.form.model = json!({ "name": "a" });
@@ -390,5 +406,20 @@ mod tests {
         host.read_with(cx, |host, _| {
             assert_eq!(host.draft.draft(), "typed, name: a");
         });
+    }
+
+    #[gpui::test]
+    fn a_save_outlives_its_view(cx: &mut TestAppContext) {
+        let (fake, host) = typed_form_edit(cx);
+        let applied = host.update(cx, |host, cx| {
+            save(host, cx);
+            host.applied.clone()
+        });
+        let weak = host.downgrade();
+        drop(host);
+        answer(&fake, "name: a", cx);
+        assert!(applied.get());
+        cx.run_until_parked();
+        assert!(weak.upgrade().is_none());
     }
 }

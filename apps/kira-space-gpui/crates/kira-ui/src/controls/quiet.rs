@@ -70,6 +70,11 @@ pub fn failure_words(body: impl Into<SharedString>) -> Div {
     toned(Tone::Error, body)
 }
 
+/// [`failure_words`] around an element that draws its own words.
+pub fn failure_words_of(body: impl IntoElement) -> Div {
+    toned_of(Tone::Error, body)
+}
+
 /// Muted words one step smaller: the meta beside a value.
 pub fn muted_sm(body: impl Into<SharedString>) -> Div {
     muted(body).text_scale(TextSize::Sm)

@@ -4,9 +4,9 @@ use super::strip::smart_badge;
 use gpui_component::v_flex;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::inline_edit::applied_edit;
+use kira_ui::controls::failure_words;
 use kira_ui::controls::glyph_line_sm;
 use kira_ui::controls::muted_sm;
-use kira_ui::controls::note;
 use kira_ui::controls::toned_icon;
 use kira_ui::layout;
 use kira_ui::layout::grow;
@@ -54,7 +54,7 @@ use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::panel::panel;
-use kira_ui::style::{KiraStyle as _, Truncate};
+use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
 use kira_ui::timer::Interval;
 use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, row_shell, row_surface};
@@ -1320,11 +1320,9 @@ fn broken_row(
                 .min_w_0()
                 .child(div().truncated(Truncate::End).child(text(name)))
                 .child(
-                    note(
-                        kira_ui::controls::Tone::Error,
-                        t(cx, msg::FILE_BROKEN_STATUS, &[]),
-                    )
-                    .truncated(Truncate::End),
+                    failure_words(t(cx, msg::FILE_BROKEN_STATUS, &[]))
+                        .text_scale(TextSize::Sm)
+                        .truncated(Truncate::End),
                 ),
         )
         .delayed_tooltip(tooltip_of(tooltip_card(t(

@@ -9,11 +9,8 @@ export interface Rule {
   body?: RegExp;
   /** Paths where the family's owner lives; matches there are the sanctioned implementation. */
   notIn?: RegExp;
-  /**
-   * Matched against several units together, so one rule may read two functions: `file` takes all of
-   * a file's, `type` the methods one Rust type has in a file (free functions make one group).
-   */
-  group?: 'file' | 'type';
+  /** Matched against all units of a file together, so one rule may read two functions. */
+  wholeFile?: boolean;
 }
 
 export interface Family {
@@ -31,8 +28,6 @@ export interface Unit {
   end: number;
   lang: 'go' | 'ts' | 'rs';
   body: string;
-  /** Rust: the type whose `impl` block holds the function. */
-  owner?: string;
 }
 
 const n = (src: string): RegExp => new RegExp(src, 'i');
@@ -299,11 +294,6 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
-    id: 'library-switch',
-    // gpui-component's switch has no edge and a near-panel off track. Use `form_switch`.
-    rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },
-  },
-  {
     id: 'filter-match',
     rs: {
       body: /to(?:_ascii)?_lowercase\(\)\s*\.contains\((?!\s*")/,
@@ -342,7 +332,7 @@ export const FAMILIES: readonly Family[] = [
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {
       body: /\bQuestion\s*\{\s*(?:\w+::)*title\b|\.confirm\s*\.update\(/,
-      notIn: /(?:^|\/)crates\/kira-core\//,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/confirm\.rs$/,
     },
     lib: { rs: /\bask(?:_either)?(?:_view)?\(\s*Question::/ },
   },
@@ -368,8 +358,8 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {
-      body: /\.secondary\b(?!\s*\()|\.secondary\(\w+\)[^;{}]{0,80}"enter"|"enter"[^;{}]{0,80}\.secondary\(\w+\)/,
-      notIn: /(?:^|\/)crates\/(?:kira-core|kira-ui)\//,
+      body: /\.secondary\b(?!\s*\()|(?:\.secondary\(\w+\)|modifiers\.(?:platform|control)\b)[^;{}]{0,80}"enter"|"enter"[^;{}]{0,80}(?:\.secondary\(\w+\)|modifiers\.(?:platform|control)\b)/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/(?:chord|dialog_host)\.rs$)/,
     },
     lib: { rs: /\bsubmits\(/ },
   },
@@ -412,12 +402,6 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/(?:surface|badge)\.rs$/,
     },
     lib: { rs: /\b(?:card|chip|badge)\(/ },
-  },
-  {
-    id: 'library-tooltip',
-    // gpui-component's own card stays up over a dialog. `tooltip_of` covers it.
-    rs: { body: /\bTooltip::(?:new|element)\(/, notIn: /(?:^|\/)crates\/kira-ui\/src\/overlay\// },
-    lib: { rs: /\btooltip_of\(/ },
   },
   {
     id: 'short-sha',
@@ -674,8 +658,12 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /(?<!fn )\bsingle_pick\(/ },
   },
   {
+    // Screens are read per site by the `hand-press` kind of gpuiBlocks.ts.
     id: 'gpui-hand-press',
-    rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
+    rs: {
+      body: /\.on_click\(/,
+      notIn: /^(?!.*crates\/kira-(?:editor|graph|grid|markdown|terminal)\/)/,
+    },
   },
   {
     id: 'gpui-list-keys',
@@ -683,30 +671,22 @@ export const FAMILIES: readonly Family[] = [
     rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },
   {
-    // A list walked by matching key names. The graph and the matrix table stay; the grid, the
-    // terminal and the editor read keys of their own.
+    // A list walked by matching key names, in a function that reads a key. The grid, the terminal
+    // and the editor read keys of their own.
     id: 'gpui-list-key-arms',
     rs: {
-      body: /"(?:up|down|home|end)"\s*(?:\||=>)/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|grid|terminal|editor)\//,
+      body: /^(?=[\s\S]*(?:\bkeystroke\b|\.key\b))(?=[\s\S]*"(?:up|down|home|end|pageup|pagedown)")/,
+      notIn:
+        /(?:^|\/)crates\/kira-(?:ui|grid|terminal|editor|testhost)\/|(?:^|\/)apps\/kira-space-gpui\/harness\//,
     },
     lib: { rs: /\bvirtual_list\(/ },
-  },
-  {
-    // A row drawn by hand over `pressable`, with a look of its own.
-    id: 'gpui-hand-row',
-    rs: {
-      body: /\bpressable\((?=(?:(?!;\n)[\s\S])*?\.(?:bg|hover|rounded\w*|round|edge|border\w*|rule\w*)\()/,
-      notIn: /(?:^|\/)crates\/kira-ui\//,
-    },
-    lib: { rs: /\blist_row\(/ },
   },
   {
     // A dialog built under `framed`, which adds what every window dialog needs.
     id: 'gpui-raw-dialog',
     rs: {
       body: /(?<![\w.]|fn )dialog\(/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/dialog_host\.rs$)/,
     },
     lib: { rs: /\bframed\(/ },
   },
@@ -720,41 +700,12 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bwindow_root\(/ },
   },
   {
-    // A dialog footer's main button built by hand, not by a shared footer.
-    id: 'gpui-dialog-primary',
-    rs: {
-      body: /^(?=[\s\S]*\bfooter\b)(?=[\s\S]*\bButtonVariant::Dialog(?:Primary|Danger)\b)/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
-    },
-    lib: { rs: /\b(?:SubmitFooter|SaveFooter)\b|(?<!fn )\bprimary_button\(/ },
-  },
-  {
     id: 'gpui-raw-control',
     rs: {
       body: /\b(?:Input|Textarea|Select|DatePicker)::new\(/,
       notIn: /(?:^|\/)crates\/kira-(?:ui|editor)\//,
     },
     lib: { rs: /(?<!fn )\b(?:form_input|form_textarea|form_select|search_field|secret_input)\(/ },
-  },
-  {
-    // A label over or beside its control, built by hand: a helper taking both, or a label column of
-    // a typed width.
-    id: 'gpui-hand-field',
-    rs: {
-      body: /\bfn \w+\([^)]*\blabel:[^)]*\bcontrol:|(?<![\w.])(?:muted|muted_sm|subtle)\((?:(?!;)[\s\S]){0,120}?label(?:(?!;)[\s\S]){0,80}?\)\s*\.w\(/,
-      notIn: /(?:^|\/)crates\/kira-ui\//,
-    },
-    lib: { rs: /(?<![\w.]|fn )field\(/ },
-  },
-  {
-    // A dialog with a form whose file wires no Mod+Enter: neither `submits` nor, for a prompt that
-    // also answers a deny chord, `chorded` over its box.
-    id: 'gpui-form-submit',
-    rs: {
-      body: /^(?=[\s\S]*(?:(?<![\w.]|fn )(?:framed|dialog)\(|\bframe\s*\.dialog\())(?=[\s\S]*(?:(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input)\(|\bInputState\b))(?![\s\S]*(?:\bsubmits\(|\bchorded\(\s*div\())/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
-      group: 'type',
-    },
   },
   {
     // A second strict decoder. `kira-studio`'s tree path keeps a malformed escape as written.
@@ -831,15 +782,6 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bsearch_pattern\(/ },
   },
   {
-    // A line of error text toned by hand. Some are coloured words; each new one needs a look.
-    id: 'gpui-toned-error',
-    rs: {
-      body: /\btoned\(\s*(?:\w+::)*Tone::Error\b/,
-      notIn: /(?:^|\/)crates\/kira-(?:ui|core)\//,
-    },
-    lib: { rs: /\berror_alert\(/ },
-  },
-  {
     // A column grip by hand. The one of `resize_grip` takes arrow keys and shows its focus.
     id: 'gpui-hand-grip',
     rs: {
@@ -882,7 +824,6 @@ const TS_CONST =
   /^(?:export\s+)?const\s+(\w+)(?:\s*:[^=]+)?\s*=\s*(?:async\s*)?(?:\(|function\b|\w+\s*=>)/;
 const RS_FUNC =
   /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern\s+"C"\s+)?fn\s+(\w+)/;
-const RS_IMPL = /^impl\b(?:<[^>]*>)?\s+(?:[\w:<>,' ]+\s+for\s+)?(?:\w+::)*(\w+)/;
 // Braced only: `mod tests;` keeps its code in another file.
 const RS_TEST_MOD = /^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{/;
 const CLOSERS = /^(?:\}|\)|\]);?\)?;?\s*$|^\}\)\);?\s*$/;
@@ -915,11 +856,7 @@ function rustTestsFrom(lines: readonly string[]): number {
 function rustUnits(file: string, lines: readonly string[]): Unit[] {
   const out: Unit[] = [];
   const stop = rustTestsFrom(lines);
-  let owner: string | undefined;
   for (let i = 0; i < stop; i++) {
-    const impl = RS_IMPL.exec(lines[i]);
-    if (impl) owner = impl[1];
-    else if (lines[i] === '}') owner = undefined;
     const m = RS_FUNC.exec(lines[i]);
     if (!m) continue;
     let end = i + 1;
@@ -935,7 +872,6 @@ function rustUnits(file: string, lines: readonly string[]): Unit[] {
       end,
       lang: 'rs',
       body: lines.slice(i, end).join('\n'),
-      owner: m[1] === '' ? undefined : owner,
     });
   }
   return out;
@@ -973,29 +909,24 @@ export interface FamilyMatch {
   handRolled: boolean;
 }
 
-/** `units` joined per file or per type of a file, for the rules that read several together. */
-function grouped(units: readonly Unit[], group: 'file' | 'type'): Unit[] {
-  const out = new Map<string, Unit>();
+/** One unit per file of `units`, for the rules that read a file as a whole. */
+function wholeFiles(units: readonly Unit[]): Unit[] {
+  const byFile = new Map<string, Unit>();
   for (const u of units) {
-    const name = group === 'type' && u.owner ? `${u.file}:${u.owner}` : u.file;
-    const joined = out.get(name);
-    if (joined) joined.body += `\n${u.body}`;
-    else out.set(name, { ...u, name, start: group === 'file' ? 1 : u.start });
+    const file = byFile.get(u.file);
+    if (file) file.body += `\n${u.body}`;
+    else byFile.set(u.file, { ...u, name: u.file, start: 1 });
   }
-  return [...out.values()];
+  return [...byFile.values()];
 }
 
 export function matchFamilies(units: readonly Unit[]): FamilyMatch[] {
   const out: FamilyMatch[] = [];
-  const scopes = [
-    { group: undefined, of: units },
-    { group: 'file' as const, of: grouped(units, 'file') },
-    { group: 'type' as const, of: grouped(units, 'type') },
-  ];
-  for (const { group, unit } of scopes.flatMap((s) => s.of.map((unit) => ({ ...s, unit })))) {
+  const files = wholeFiles(units).map((unit) => ({ unit, whole: true }));
+  for (const { unit, whole } of [...units.map((unit) => ({ unit, whole: false })), ...files]) {
     for (const f of FAMILIES) {
       const rule = f[unit.lang];
-      if (!rule || rule.group !== group) continue;
+      if (!rule || (rule.wholeFile ?? false) !== whole) continue;
       if (rule.notIn?.test(unit.file) ?? false) continue;
       if (!(rule.name?.test(unit.name) || rule.body?.test(unit.body))) continue;
       const lib = f.lib?.[unit.lang];

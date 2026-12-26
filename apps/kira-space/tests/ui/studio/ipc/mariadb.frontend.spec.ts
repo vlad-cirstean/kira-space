@@ -1,9 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, studioTest as test } from '../../ui/fixtures';
-import { connectFirst } from '../../ui/studio/support/connect';
-import { assertTooltipShows } from '../../ui/studio/support/tooltip';
-import { expandRow, findRow } from '../../ui/studio/support/tree';
-import { controlSnapshots, portSnapshots } from './mariadb.fixture';
+import { controlSnapshots, portSnapshots } from '../../../ipc/mariadb/mariadb.fixture';
+import { expect, part, scroll, studioTest as test, type UiPage } from '../../fixtures';
+import { connectFirst } from '../support/connect';
+import { assertTooltipShows } from '../support/tooltip';
+import { expandRow, findRow } from '../support/tree';
 
 // No container, adapter, network or Electron process: needs no Docker.
 
@@ -11,11 +10,9 @@ const DB_PATH = 'database:kira_test';
 const ORDER_ITEMS_PATH = `${DB_PATH}/table:order_items`;
 const BIG_ROWS_PATH = `${DB_PATH}/table:big_rows`;
 
-async function firstGutterNumber(page: Page): Promise<string> {
+async function firstGutterNumber(page: UiPage): Promise<string> {
   const grid = page.locator('[data-testid="data-grid"]');
-  await grid.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(grid.locator(part('grid-viewport')).first()).to({ top: 0 });
   return (await page.locator('[data-testid="grid-gutter-cell"]').first().innerText()).trim();
 }
 

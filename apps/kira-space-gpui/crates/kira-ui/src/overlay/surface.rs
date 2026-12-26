@@ -1,12 +1,14 @@
 //! The two overlay surfaces and the scrim, from the tokens: `floatingSurface` (popover, menu,
 //! toast) and `dialogSurface` (dialog, palette, prompt) of the web theme.
 
-use gpui::{Div, Styled, px};
+use gpui::{
+    Div, InteractiveElement as _, IntoElement, ParentElement as _, Styled, deferred, div, px,
+};
 
 use crate::layout::row;
-use crate::scale::Space;
+use crate::scale::{Space, Width};
 use crate::style::KiraStyle as _;
-use crate::tokens::{colours, lengths};
+use crate::tokens::{colours, lengths, numbers};
 
 pub trait Surface: Styled + Sized {
     /// Popover, menu and toast.
@@ -44,6 +46,16 @@ pub trait Surface: Styled + Sized {
 }
 
 impl<T: Styled + Sized> Surface for T {}
+
+/// A floating panel hung under the `relative` box it is a child of, over what follows it.
+pub fn drop_panel(inset: Space, width: Width, panel: impl IntoElement) -> Div {
+    let surface = div().wide(width).floating_surface().occlude().child(panel);
+    div()
+        .absolute()
+        .top_full()
+        .left(inset.px())
+        .child(deferred(surface).with_priority(numbers::Z_POPOVER as usize))
+}
 
 /// A floating box of words and its actions, such as a standing notice.
 pub fn floating_card() -> Div {

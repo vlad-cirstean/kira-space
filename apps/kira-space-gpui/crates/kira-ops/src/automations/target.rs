@@ -4,7 +4,7 @@ use gpui::{Context, IntoElement, ParentElement as _, Render, Subscription, Windo
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{DialogView, framed, primary_button, submits};
+use kira_core::view::dialog_host::{DialogView, framed, submit_footer_without_chip, submits};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
@@ -133,7 +133,7 @@ impl TargetDialog {
 impl Render for TargetDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let title = t(cx, msg::TARGET_TITLE, &[("name", self.name.clone().into())]);
-        let (close, save) = (cx.weak_entity(), cx.weak_entity());
+        let close = cx.weak_entity();
         let mut surface = framed("schedule-target-dialog", title, cx)
             .close_testid("schedule-target-close")
             .size(DialogSize::Sm)
@@ -162,16 +162,17 @@ impl Render for TargetDialog {
         ) {
             surface = surface.body(strip);
         }
-        let surface = surface.footer(
-            primary_button(
+        let surface = submit_footer_without_chip(
+            surface,
+            (
                 "schedule-target-save",
                 t(cx, common::ACTION_SAVE_LABEL, &[]),
                 Tone::Primary,
-            )
-            .pending(self.saving.pending())
-            .on_press(move |_, cx| {
-                save.update(cx, |this, cx| this.save(cx)).ok();
-            }),
+            ),
+            true,
+            self.saving.pending(),
+            |this: &mut Self, _, cx| this.save(cx),
+            cx,
         );
         submits(surface, |this, _, cx| this.save(cx), cx)
     }

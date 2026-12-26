@@ -7,6 +7,7 @@ use regex as _;
 use similar as _;
 
 pub mod config_pane;
+mod deferred;
 mod diff;
 mod edit;
 mod find;
