@@ -313,12 +313,16 @@ func (s *Server) holdResponse(ctx context.Context, args runQueryArgs, rv queryRe
 	}, held, dbHeldCall(rv), func() string { return s.recheckHeld(ctx, rv, args, rendered) })
 }
 
-// recheckHeld returns why an approved result stays withheld ("" releases it): exposure, or a
-// browse's masking, may change during review. Texts say the statement ran.
+// recheckHeld returns why an approved result stays withheld ("" releases it): exposure, the mode,
+// or a browse's masking may change during review. Texts say the statement ran.
 func (s *Server) recheckHeld(ctx context.Context, rv queryResolution, args runQueryArgs, rendered maskset) string {
 	name := rv.summary.Name
-	if _, rerr := s.resolveEnabled(args.ConnectionID); rerr != nil {
+	summary, rerr := s.resolveEnabled(args.ConnectionID)
+	if rerr != nil {
 		return ranSuffix(fmt.Sprintf("query against %q ran, but its result was withheld: %s", name, rerr.Error()), rv)
+	}
+	if modeVerdict(summary, rv.mode) == "deny" {
+		return ranSuffix(fmt.Sprintf("query against %q ran, but its result was withheld: the connection no longer allows %s.", name, rv.mode), rv)
 	}
 	if rv.mode != modeMasked {
 		return ""

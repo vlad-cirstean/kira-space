@@ -385,6 +385,7 @@ export const IPC = {
   connectionsCreate: 'kira:connections:create',
   connectionsUpdateCredentials: 'kira:connections:updateCredentials',
   connectionsDuplicate: 'kira:connections:duplicate',
+  connectionsDismissMcpNotice: 'kira:connections:dismissMcpNotice',
   connectionsDelete: 'kira:connections:delete',
   connectionsReorder: 'kira:connections:reorder',
   connectionsReveal: 'kira:connections:reveal',

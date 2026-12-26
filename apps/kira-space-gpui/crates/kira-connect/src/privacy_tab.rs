@@ -32,6 +32,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::connections::is_file_kind;
+use kira_studio::connections::mcp::maskable;
 use kira_studio::mask::review::applies;
 use kira_studio::mask::{MaskKind, MaskingRule, visible};
 use kira_ui::controls::{
@@ -307,14 +308,31 @@ impl FileDialog {
         let mut view = column(Space::S5)
             // Web's body leading: GPUI's default is looser and drops the review below the fold.
             .line_height(relative(BODY_LINE))
-            .child(self.overview(&kind, rules.len(), cx));
-        let mut block = column(Space::S4).child(hint(t(
-            cx,
-            studio::PROJECT_CONNECTION_DIALOG_PRIVACY_RULES_DESCRIPTION,
-            &[],
-        )));
-        block = block.child(self.rule_list(&rules, cx));
-        if !rules.is_empty() {
+            .children(self.held_note(cx));
+        // A kind without masking shows the file's leftover rules only, to remove them.
+        let masks = maskable(&kind);
+        if masks {
+            view = view.child(self.overview(&kind, rules.len(), cx));
+        }
+        let description = if kind == "mongodb" {
+            t(
+                cx,
+                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_RULES_DOCUMENT_DESCRIPTION,
+                &[("example", "address.street".into())],
+            )
+        } else {
+            t(
+                cx,
+                studio::PROJECT_CONNECTION_DIALOG_PRIVACY_RULES_DESCRIPTION,
+                &[],
+            )
+        };
+        let mut block = column(Space::S4);
+        if masks {
+            block = block.child(hint(description));
+        }
+        block = block.child(self.rule_list(&rules, masks, cx));
+        if masks && !rules.is_empty() {
             block = block.child(self.key_section(&kind, cx));
         }
         let title = t(
@@ -323,9 +341,19 @@ impl FileDialog {
             &[],
         );
         view = view.child(detail_section(None, title, None, block));
-        view = view.child(self.mask_review(&kind, cx));
-        view = view.child(self.limits(cx));
+        if masks {
+            view = view.child(self.mask_review(&kind, cx));
+            view = view.child(self.limits(cx));
+        }
+        // Last: it must not push the review below the fold.
+        view = view.children(self.unrestricted_note(cx));
         mark("connection-section-privacy", view).into_any_element()
+    }
+
+    /// Drops every rule, leaving MCP off until the user turns it on.
+    fn remove_rules(&mut self, cx: &mut Context<Self>) {
+        self.set_leaf(&["masks"], None, cx);
+        self.set_leaf(&["mcp", "enabled"], Some(false.into()), cx);
     }
 
     fn overview(&self, kind: &str, rules: usize, cx: &mut Context<Self>) -> AnyElement {
@@ -377,7 +405,7 @@ impl FileDialog {
         detail_section(Some("connection-privacy-overview"), title, None, view)
     }
 
-    fn rule_list(&mut self, rules: &[Json], cx: &mut Context<Self>) -> AnyElement {
+    fn rule_list(&mut self, rules: &[Json], masks: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut view = column(Space::S4);
         if rules.is_empty() {
             view = view.child(mark(
@@ -401,7 +429,7 @@ impl FileDialog {
             let rows = rules
                 .iter()
                 .enumerate()
-                .map(|(index, rule)| self.rule_row(index, rule, cx))
+                .map(|(index, rule)| self.rule_row(index, rule, masks, cx))
                 .collect::<Vec<_>>();
             view = view.child(mark(
                 "mask-rule-list",
@@ -411,15 +439,41 @@ impl FileDialog {
         if let Some(error) = self.pointer_error("/masks") {
             view = view.child(failure("mask-rule-error", error.to_owned()));
         }
-        view.child(self.add_row(cx)).into_any_element()
+        if masks {
+            return view.child(self.add_row(cx)).into_any_element();
+        }
+        if !rules.is_empty() {
+            let remove = cx.listener(|this, _: &(), _, cx| this.remove_rules(cx));
+            view = view.child(
+                row(Space::S0).items_stretch().child(
+                    action_button("mask-rule-remove-all")
+                        .label(t(
+                            cx,
+                            studio::PROJECT_CONNECTION_DIALOG_PRIVACY_REMOVE_ALL_LABEL,
+                            &[],
+                        ))
+                        .variant(ButtonVariant::Dialog)
+                        .size(ButtonSize::KiraLg)
+                        .disabled(self.form.undecodable)
+                        .on_press(move |window, cx| remove(&(), window, cx)),
+                ),
+            );
+        }
+        view.into_any_element()
     }
 
-    fn rule_row(&self, index: usize, rule: &Json, cx: &mut Context<Self>) -> AnyElement {
+    fn rule_row(
+        &self,
+        index: usize,
+        rule: &Json,
+        editable: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let column = rule["column"].as_str().unwrap_or_default().to_owned();
         let kind = MaskKind::parse(rule["kind"].as_str().unwrap_or_default());
         let keep_hint = rule["keep_hint"].as_bool().unwrap_or(true);
         let correlate = rule["correlate"].as_bool().unwrap_or(true);
-        let disabled = self.form.undecodable;
+        let disabled = !editable || self.form.undecodable;
         let table = rule["table"].as_str().unwrap_or_default();
         let mut head = row(Space::S3).child(data(column.clone()).flex_1().min_w_0());
         if !table.is_empty() && table != "*" {
@@ -467,7 +521,7 @@ impl FileDialog {
                 this.set_rules(rules, cx);
             }
         });
-        head = head.child(
+        let remove_one = editable.then(|| {
             close_button(
                 "mask-rule-remove",
                 t(
@@ -479,8 +533,9 @@ impl FileDialog {
             .focus_key(format!("mask-rule-remove-{index}"))
             .tone(Tone::Error)
             .disabled(disabled)
-            .on_press(move |window, cx| remove(&(), window, cx)),
-        );
+            .on_press(move |window, cx| remove(&(), window, cx))
+        });
+        head = head.children(remove_one);
         let mut options = div()
             .flex()
             .flex_wrap()
