@@ -135,8 +135,6 @@ pub(crate) enum Command {
 #[derive(Debug, Deserialize)]
 pub(crate) struct Open {
     pub(crate) view: String,
-    #[serde(default)]
-    pub(crate) args: Vec<String>,
     pub(crate) width: f32,
     pub(crate) height: f32,
     #[serde(default)]

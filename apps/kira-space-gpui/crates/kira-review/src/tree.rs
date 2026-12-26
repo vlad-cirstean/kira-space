@@ -292,14 +292,15 @@ fn row(
                     el.child(clipped_inked(colours::FG_MUTED, from).min_w_0())
                         .child(icon("arrow-small-right").sized(IconSize::Sm))
                 })
-                .child(
+                .child(mark(
+                    "file-tree-name",
                     match state {
                         Some(Attention::Changed) => clipped_inked(colours::WARN, name.clone()),
                         Some(Attention::Reviewed) => clipped_inked(colours::FG_MUTED, name.clone()),
                         _ => clipped(name.clone()),
                     }
                     .min_w_0(),
-                )
+                ))
                 .when_some(dir, |el, dir| el.child(muted_sm(dir).truncate()));
             // A 13px glyph in the web's 16px box, so names keep their place.
             let glyph = file_icon(path.clone()).size(f32::from(IconSize::Sm.px()));

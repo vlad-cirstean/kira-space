@@ -11,6 +11,7 @@ import {
 } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { expectFocusRing, holdsFocus, typeScale } from '../support/twoDrivers';
+import { expectWebClass } from '../support/upperPort';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -355,9 +356,9 @@ test('the HTTP request pane toggle items are rounded (P121 S14)', async ({ relau
   }
 });
 
-test('the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch();
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
@@ -365,27 +366,28 @@ test('the row-density ToggleGroup keeps a connected outline with 4px outer corne
   const compact = page.locator('[data-testid="settings-appearance-rowDensity-compact"]');
   const comfortable = page.locator('[data-testid="settings-appearance-rowDensity-comfortable"]');
 
-  const compactRadii = {
-    tl: await uiStyle(compact, 'border-top-left-radius'),
-    tr: await uiStyle(compact, 'border-top-right-radius'),
-  };
-  expect(compactRadii.tl).toBe('4px');
-  expect(compactRadii.tr).toBe('0px');
+  // GPUI paints a toggle's box, corners included, once it has a fill: press each.
+  await compact.click();
+  expect(await uiStyle(compact, 'border-top-left-radius')).toBe('4px');
+  expect(await uiStyle(compact, 'border-top-right-radius')).toBe('0px');
+  // A browser eases into the fill: read it once two looks agree.
+  let picked = '';
+  await expect
+    .poll(async () => {
+      const before = picked;
+      picked = await uiStyle(compact, 'background-color');
+      return picked === before;
+    })
+    .toBe(true);
 
-  const comfortableRadii = {
-    tl: await uiStyle(comfortable, 'border-top-left-radius'),
-    tr: await uiStyle(comfortable, 'border-top-right-radius'),
-  };
-  expect(comfortableRadii.tl).toBe('0px');
-  expect(comfortableRadii.tr).toBe('4px');
-
+  await comfortable.click();
+  expect(await uiStyle(comfortable, 'border-top-left-radius')).toBe('0px');
+  expect(await uiStyle(comfortable, 'border-top-right-radius')).toBe('4px');
   expect(await uiStyle(comfortable, 'border-left-width')).toBe('0px');
-
-  const selected = page.locator(
-    '[data-testid^="settings-appearance-rowDensity-"][data-state="on"]',
-  );
-  await expect(selected).toHaveClass(/data-\[state=on\]:bg-select/);
-  const box = await selected.boundingBox();
+  await expect.poll(() => uiStyle(comfortable, 'background-color')).toBe(picked);
+  await expect.poll(() => uiStyle(compact, 'background-color')).not.toBe(picked);
+  await expectWebClass(comfortable, /data-\[state=on\]:bg-select/);
+  const box = await comfortable.boundingBox();
   expect(box?.height).toBeCloseTo(26, 0);
 });
 

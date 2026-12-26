@@ -1,7 +1,8 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { codicon, expect, part, style, studioTest as test, webEvalAll } from '../fixtures';
+import { codicon, expect, part, style, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { expectNoWebIconStrays, expectWebClass } from '../support/upperPort';
 import { modeTab } from './support/apiMode';
 import {
   container,
@@ -90,46 +91,43 @@ test('docker unavailable state is an empty state with a Retry button', async ({ 
   await expect(state.locator('[data-testid="docker-retry"]')).toBeVisible();
 });
 
-// Class names, box shadows and highlight spans are facts of the web rendering only.
-test('docker origin icons are codicons, not lucide svgs', { tag: '@web' }, async ({ relaunch }) => {
+test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) => {
   const { page, docker } = await setupDocker(relaunch, {
     containers: CONTAINERS,
     detail: {},
     handlers: NO_RESOURCES,
   });
   await openDocker(page);
-  await expect(page.locator('[data-testid="docker-engine-cpu"]')).not.toHaveClass(/text-kira-xl/);
+  await expectWebClass(page.locator('[data-testid="docker-engine-cpu"]'), /text-kira-xl/, false);
 
   const icon = page.locator('[data-testid="docker-group-icon"]').first();
   await expect(icon).toBeVisible();
   await expect(icon.locator(`${codicon()}`)).toBeVisible();
-  // shadcn's checkbox draws its check mark with lucide; every other glyph is a codicon.
-  const stray = await webEvalAll(
-    page.locator(`[data-testid="docker-panel"] ${part('lucide-icon')}`),
-    (els) => els.filter((el) => !el.closest('[data-slot^="checkbox"]')).length,
-  );
-  expect(stray).toBe(0);
 
   const running = page.locator('[data-testid="docker-row"][data-name="shop-web-1"]');
   await running.click();
-  expect(await style(running, 'box-shadow')).toBe('none');
-  await expect(page.locator(`[data-testid="docker-action-start"] ${codicon()}`)).toHaveCSS(
-    'font-size',
-    '13px',
-  );
+  await expectNoWebIconStrays(page.locator('[data-testid="docker-panel"]'), running);
+  const start = page.locator(`[data-testid="docker-action-start"] ${codicon()}`);
+  await expect(start).toHaveCSS('width', '13px');
 
   await page.locator('[data-testid="docker-tab-logs"]').click();
   await expect.poll(() => docker.calls('LogsOpen').length).toBe(1);
   const { streamId } = docker.calls('LogsOpen')[0].args as { streamId: string };
   await emitWailsEvent(page, 'kira:docker:logs', {
     streamId,
-    lines: [{ stream: 'stderr', text: 'boom failure' }],
+    lines: [
+      { stream: 'stdout', text: 'all fine' },
+      { stream: 'stderr', text: 'boom failure' },
+    ],
     ended: false,
   });
-  const line = page.locator('[data-testid="docker-log-line"]');
-  await expect(line).toHaveClass(/text-error/);
+  const lines = page.locator('[data-testid="docker-log-line"]');
+  const fine = lines.filter({ hasText: 'all fine' });
+  const failed = lines.filter({ hasText: 'boom failure' });
+  await expectWebClass(failed, /text-error/);
+  expect(await style(failed, 'color')).not.toBe(await style(fine, 'color'));
   await page.locator('[data-testid="docker-logs-filter"]').fill('boom');
-  await expect(line.locator(part('text-mark'))).toHaveText('boom');
+  await expect(failed.locator(part('text-mark'))).toHaveText('boom');
 });
 
 test('a failed container start shows the catalog text from the backend', async ({ relaunch }) => {

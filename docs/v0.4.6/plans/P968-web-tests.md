@@ -5,7 +5,7 @@ Tables for `P968.md` 5.3, 5.6 and 6.2. Reasons why each `@web` test needs a brow
 
 ## 1. `@web` tests (5.3)
 
-158 tests: bench 9, browser 13, covered 15, port 107, rust 5. Counted per test, including tests inside tagged `describe` blocks.
+158 tests: bench 9, browser 18, covered 17, port 1, ported 103, rust 10. Counted per test, including tests inside tagged `describe` blocks.
 
 Verdicts:
 
@@ -65,19 +65,19 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `network-offline.spec.ts`:16 | a raw mutation runs after the window goes offline | browser | The GPUI app reaches the backend over pipes, not the webview's network stack, so an OS offline event cannot pause a mutation. |
 | `operations.spec.ts`:342 | each copy action writes the clipboard once | browser | two writes of the same text to a native clipboard cannot be told from one, by a user or the test platform |
 | `panel-resize.spec.ts`:80 | project panel handle: a release the splitter never sees still ends the drag | rust | kira-ui `panel::split::tests::a_lost_mouse_up_ends_the_drag`; found the divider kept following after a lost release, fixed in vendored gpui-base |
-| `repo-commit-meta.spec.ts`:78 | the expanded commit body sits in a pane that scrolls | port (upper) | long commit body scrolls in its pane |
+| `repo-commit-meta.spec.ts`:78 | the expanded commit body sits in a pane that scrolls | ported | the same test runs on GPUI |
 | `repo-config-file.spec.ts`:47 | the file text is highlighted as YAML | ported | the same test runs on GPUI |
 | `repo-config-form.spec.ts`:62 | the YAML tab stays highlighted after a form edit | ported | the same test runs on GPUI |
 | `repo-file-tree.spec.ts`:33 | a double click event opens a pinned diff tab | covered | `repo-file-tree.spec.ts` — a double click on a preview tab keeps it open |
-| `repo-file-tree.spec.ts`:42 | the status letter is smaller than its row | port (upper) | status letter is smaller than its row text (`style` reads `font-size`) |
+| `repo-file-tree.spec.ts`:42 | the status letter is smaller than its row | ported | the same test runs on GPUI (GPUI now marks the file name `file-tree-name`) |
 | `repo-floating-geometry.spec.ts`:15 | a tooltip flips above a trigger with no room below | ported | `studio/tooltips.spec.ts` a status bar trigger opens its tooltip above @desktop |
 | `repo-graph-branch-order.spec.ts`:129 | sibling branches that interleave render contiguously, each with a real edge to the fork | rust | kira-git-state `graph/display_order_tests.rs` `interleaving_siblings_become_contiguous`; `graph/layout_store_tests.rs` `every_row_gets_exactly_the_edges_that_cross_it` |
-| `repo-graph-change-request-index.spec.ts`:140 | a quick blur and focus sends one sync request | port (upper) | quick window blur and focus sends one sync request (`kira-git/src/view.rs` debounces activation, no test) |
-| `repo-graph-columns.spec.ts`:87 | the date column fits its widest rendering | port (upper) | date column fits its widest rendering |
+| `repo-graph-change-request-index.spec.ts`:140 | a quick blur and focus sends one sync request | ported | the same test runs on GPUI |
+| `repo-graph-columns.spec.ts`:87 | the date column fits its widest rendering | ported | the same test runs on GPUI |
 | `repo-graph-columns.spec.ts`:145 | Git graph font size scales grid text | ported | the same test runs on GPUI |
-| `repo-graph-columns.spec.ts`:186 | every cell shows a pointer cursor | port (upper) | every commit cell shows a pointer cursor |
-| `repo-graph-columns.spec.ts`:276 | a second chunk at the same lane count keeps the header columns | port (upper) | second chunk at the same lane count keeps header column widths |
-| `repo-graph-keep-state.spec.ts`:291 | the kept graph and detail pane stay the same DOM nodes until the workspace closes | port (upper) | kept graph and detail pane keep scroll, selection and expansion until the workspace closes |
+| `repo-graph-columns.spec.ts`:186 | every cell shows a pointer cursor | ported | the same test runs on GPUI (the roving tabindex half stays browser-only) |
+| `repo-graph-columns.spec.ts`:276 | a second chunk at the same lane count keeps the header columns | ported | the same test runs on GPUI (the DOM node identity half stays browser-only) |
+| `repo-graph-keep-state.spec.ts`:291 | the kept graph and detail pane stay the same DOM nodes until the workspace closes | ported | the same test runs on GPUI: scroll, selection and expanded body (DOM node identity stays browser-only) |
 | `repo-graph-lines.spec.ts`:132 | first-ever mount: lane lines paint, and survive a row click and a scroll | ported | the same test runs on GPUI (lane pixels) |
 | `repo-graph-lines.spec.ts`:155 | restored tab with a persisted graph width below the column minimum still paints lanes | ported | the same test runs on GPUI (lane pixels) |
 | `repo-graph-paging.spec.ts`:240 | outer-lane commits keep their node across scroll, click and Load more | rust | kira-git-state `graph/layout_store_tests.rs` `every_row_gets_exactly_the_edges_that_cross_it`; `graph/lanes_tests.rs` `a_branch_out_edge_that_converges_keeps_its_run_lane` |
@@ -117,7 +117,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `studio/autocomplete.spec.ts`:437 | autocomplete — both popups use the same data font (D8) | ported | the same test runs on GPUI |
 | `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | `grid` `draw_p50_ms` <= 16; `editor-large` find key <= 50 ms. Cell to editor, cached tab switch and cached tree expand have no subject: owner accepts loss or port (taken: stream p968-bench) |
 | `studio/cell-editor.spec.ts`:634 | cell editor — selecting another cell keeps the same editor | ported | the same test runs on GPUI (open find bar stays) |
-| `studio/consistency-docker-automations.spec.ts`:94 | docker origin icons are codicons, not lucide svgs | port (upper) | Docker origin icons are codicons |
+| `studio/consistency-docker-automations.spec.ts`:94 | docker origin icons are codicons, not lucide svgs | ported | the same test runs on GPUI (the lucide and row shadow halves stay browser-only) |
 | `studio/control-sizing.spec.ts`:64 | the control height variables hold the sizes the boxes are held to | covered | `studio/control-sizing.spec.ts` — pager toolbar row one height, .md family one height, view-head band and toolbar one height (boxes held to the same constants) |
 | `studio/control-sizing.spec.ts`:262 | the SQL filter input renders the reference 1px focus ring (P122) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:277 | a stock Input renders the shared 1px focus ring, not the old halo (P122) | ported | the same test runs on GPUI |
@@ -126,15 +126,15 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `studio/control-sizing.spec.ts`:313 | a raw <button> with no outline utility renders the shared 1px focus ring (P122) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:326 | the page-size picker renders as one connected segmented row (P121 S23, P262) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:362 | the HTTP request pane toggle items are rounded (P121 S14) | ported | the same test runs on GPUI |
-| `studio/control-sizing.spec.ts`:374 | the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4) | port (upper) | row-density toggle group: connected outline, 4px outer corners |
+| `studio/control-sizing.spec.ts`:374 | the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:453 | console result tabs use the tab-strip type size (P121 T4) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:483 | the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:520 | the SQL grid still tracks Data font size after the chrome scale lands (P123) | ported | the same test runs on GPUI |
-| `studio/dbmcp-approval.spec.ts`:290 | a long statement wraps inside its editor | port (upper) | long statement wraps inside its editor |
-| `studio/dbmcp-approval.spec.ts`:301 | contract: the statement is syntax highlighted | port (upper) | approval statement is syntax highlighted |
-| `studio/font-roles.spec.ts`:61 | font-roles — data surfaces render in the data font, not the interface font (F6) | port (upper) | data surfaces use the data font |
-| `studio/font-roles.spec.ts`:89 | font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3) | port (upper) | chrome uses the interface font, which differs from the data font |
-| `studio/http-request.spec.ts`:635 | Http request — a grow field wraps its textarea and overlay onto the same lines | port (upper) | grow field wraps long text without caret or highlight drifting |
+| `studio/dbmcp-approval.spec.ts`:290 | a long statement wraps inside its editor | ported | the same test runs on GPUI |
+| `studio/dbmcp-approval.spec.ts`:301 | contract: the statement is syntax highlighted | ported | the same test runs on GPUI |
+| `studio/font-roles.spec.ts`:61 | font-roles — data surfaces render in the data font, not the interface font (F6) | ported | the same test runs on GPUI |
+| `studio/font-roles.spec.ts`:89 | font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3) | ported | the same test runs on GPUI |
+| `studio/http-request.spec.ts`:635 | Http request — a grow field wraps its textarea and overlay onto the same lines | ported | the same test runs on GPUI (textarea and overlay alignment stays browser-only: GPUI draws one element) |
 | `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | ported | `studio/leaks.spec.ts` deleting a connection drops its tabs and their stored state @desktop (found and fixed: GPUI kept them) |
 | `studio/mode-switch.spec.ts`:316 | a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438) | ported | `studio/mode-switch.spec.ts` a mode tab’s icon is 16px and centred in its tab @desktop (web ink bounds are web only) |
 | `studio/perf.spec.ts`:41 | perf tripwires — scroll frame time, DOM cell bound, retained bytes | bench | `grid` `draw_p50_ms` <= 16, `rss_mib` <= 260, 100k and 1M rows within 1 ms |

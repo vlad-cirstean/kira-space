@@ -1,8 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem } from '@workbench/testing/ui/approvals';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll } from '@workbench/testing/ui/driver/web';
+import { onWeb, scroll } from '@workbench/testing/ui/driver/web';
 import { webLocator } from '@workbench/testing/ui/webOnly';
 import { contract } from '../../support/contract';
 
@@ -113,9 +113,11 @@ export async function scrollBodyToEnd(page: UiPage): Promise<{
   return { scrollable: before.height > before.clientHeight, scrollTop: (await body.read()).top };
 }
 
-export function editorOverflows(page: UiPage): Promise<number[]> {
-  return webLocator(page.locator(`[data-testid="approvals-dialog"] ${part('editor')}`)).evaluateAll(
-    (els) =>
+export async function editorOverflows(page: UiPage): Promise<number[]> {
+  const editors = page.locator(`[data-testid="approvals-dialog"] ${part('editor')}`);
+  let overflows: number[] | undefined;
+  await onWeb(page, async () => {
+    overflows = await webLocator(editors).evaluateAll((els) =>
       els.map((el) => {
         const right = el.getBoundingClientRect().right;
         const ends = [...el.querySelectorAll('.view-line span')].map(
@@ -123,5 +125,28 @@ export function editorOverflows(page: UiPage): Promise<number[]> {
         );
         return Math.max(0, ...ends) - right;
       }),
+    );
+  });
+  if (overflows) return overflows;
+  return Promise.all((await editors.all()).map(unwrappedBy));
+}
+
+/** A GPUI line mark is as wide as its unbroken text and starts where the editor draws the line,
+ * so a wider line must push the next one down by the rows it wraps to. */
+async function unwrappedBy(editor: UiLocator): Promise<number> {
+  const width = (await editor.boundingBox())?.width ?? 0;
+  const lines = await Promise.all(
+    (await editor.locator(part('editor-line')).all()).map(async (line) => {
+      const box = await line.boundingBox();
+      if (!box) throw new Error('an editor line has no box');
+      return box;
+    }),
+  );
+  return Math.max(
+    0,
+    ...lines.slice(0, -1).map((line, at) => {
+      const rows = Math.round((lines[at + 1].y - line.y) / line.height);
+      return rows >= Math.ceil(line.width / width) ? 0 : line.width - width;
+    }),
   );
 }

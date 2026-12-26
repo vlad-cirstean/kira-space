@@ -505,6 +505,7 @@ function onToggleFolder(path: string): void {
                 ></span>
               </span>
               <span
+                data-testid="file-tree-name"
                 class="overflow-hidden text-ellipsis"
                 :class="reviewStates && nameTone(reviewAttentionFor(row.node.change.path))"
                 :data-kira-tip="fileTitle(row.node.change)"

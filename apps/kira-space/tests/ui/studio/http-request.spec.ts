@@ -1,15 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import {
-  dividerDrawn,
-  expect,
-  parentElement,
-  part,
-  scroll,
-  apiTest as test,
-  type UiLocator,
-  webEval,
-} from '../fixtures';
+import { dividerDrawn, expect, part, scroll, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { caretAt, expectOverlayAligned } from '../support/upperPort';
 import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
@@ -544,97 +536,9 @@ test('Http request — Clear cookie jar asks first and clears', async ({ relaunc
   await expect.poll(() => clears().length).toBe(1);
 });
 
-interface GrowMeasurement {
-  textareaHeight: number;
-  overlayHeight: number;
-  scrollHeight: number;
-  clientHeight: number;
-  lineStarts: number[];
-  lineCount: number;
-}
-
-function measureGrowField(wrap: UiLocator): Promise<GrowMeasurement> {
-  return webEval(wrap, (wrapEl) => {
-    const textarea = wrapEl.querySelector('textarea') as HTMLTextAreaElement;
-    const overlay = wrapEl.querySelector('.highlight-overlay') as HTMLElement;
-    const textareaRect = textarea.getBoundingClientRect();
-    const overlayRect = overlay.getBoundingClientRect();
-
-    const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-    const textNodes: Text[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) textNodes.push(n as Text);
-    function locate(index: number): { node: Text; offset: number } {
-      let remaining = index;
-      for (const node of textNodes) {
-        if (remaining <= node.length) return { node, offset: remaining };
-        remaining -= node.length;
-      }
-      const last = textNodes[textNodes.length - 1];
-      return { node: last, offset: last.length };
-    }
-    const text = textarea.value;
-    const tops: number[] = [];
-    for (let i = 0; i < text.length; i++) {
-      const range = document.createRange();
-      const loc = locate(i);
-      const end = Math.min(loc.offset + 1, loc.node.length);
-      range.setStart(loc.node, loc.offset);
-      range.setEnd(loc.node, end);
-      const rect = range.getClientRects()[0];
-      tops.push(rect ? rect.top : Number.NaN);
-    }
-    const lineStarts = [0];
-    for (let i = 1; i < tops.length; i++) {
-      if (Math.abs(tops[i] - tops[i - 1]) > 1) lineStarts.push(i);
-    }
-
-    return {
-      textareaHeight: textareaRect.height,
-      overlayHeight: overlayRect.height,
-      scrollHeight: textarea.scrollHeight,
-      clientHeight: textarea.clientHeight,
-      lineStarts,
-      lineCount: lineStarts.length,
-    };
-  });
-}
-
-/** Viewport centre of the overlay's character at `charIndex`. */
-const charCentre = (wrap: UiLocator, charIndex: number) =>
-  webEval(
-    wrap,
-    (wrapEl, charIndex: number) => {
-      const overlay = wrapEl.querySelector('.highlight-overlay') as HTMLElement;
-      const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-      const textNodes: Text[] = [];
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) textNodes.push(n as Text);
-      let remaining = charIndex;
-      let node = textNodes[0];
-      let offset = 0;
-      for (const n of textNodes) {
-        if (remaining <= n.length) {
-          node = n;
-          offset = remaining;
-          break;
-        }
-        remaining -= n.length;
-      }
-      const range = document.createRange();
-      const end = Math.min(offset + 1, node.length);
-      range.setStart(node, offset);
-      range.setEnd(node, end);
-      const rect = range.getClientRects()[0];
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    },
-    charIndex,
-  );
-
-const selectionStartOf = (field: UiLocator) =>
-  webEval(field, (el: HTMLTextAreaElement) => el.selectionStart ?? 0);
-
-test('Http request — a grow field wraps its textarea and overlay onto the same lines', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('Http request — a grow field wraps its textarea and overlay onto the same lines', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: [] });
   await openHttpModeAndNewRequest(page);
   await page.click('[data-testid="http-request-pane-headers"]');
@@ -642,33 +546,33 @@ test('Http request — a grow field wraps its textarea and overlay onto the same
   const firstRow = page.locator('[data-testid="http-header-row"]').first();
   await firstRow.locator('[data-testid="http-header-name"]').fill('X-Long');
   const valueField = firstRow.locator('[data-testid="http-header-value"]');
-  const wrap = parentElement(valueField);
-
-  let length = 40;
-  await valueField.fill('x'.repeat(length));
-  await expect(wrap.locator(`${part('highlight-overlay')}`)).toBeVisible();
-  let measurement = await measureGrowField(wrap);
-  while (measurement.lineCount < 3 && length < 1000) {
-    length += 20;
+  const height = async (length: number) => {
     await valueField.fill('x'.repeat(length));
-    measurement = await measureGrowField(wrap);
-  }
+    return (await valueField.boundingBox())?.height ?? 0;
+  };
 
-  expect(measurement.lineCount).toBeGreaterThanOrEqual(3);
-  expect(measurement.lineCount).toBeLessThanOrEqual(4);
-  expect(Math.abs(measurement.textareaHeight - measurement.overlayHeight)).toBeLessThanOrEqual(1);
-  expect(measurement.scrollHeight).toBeLessThanOrEqual(measurement.clientHeight);
+  // Searches for the longest value that still takes one line.
+  const oneLine = await height(1);
+  let perLine = 1;
+  for (let tooLong = 1024; tooLong - perLine > 1; ) {
+    const middle = Math.floor((perLine + tooLong) / 2);
+    if ((await height(middle)) === oneLine) perLine = middle;
+    else tooLong = middle;
+  }
+  const lineHeight = (await height(perLine + 1)) - oneLine;
+  expect(lineHeight).toBeGreaterThan(0);
+
+  // Not quite three full lines: a scrollbar a browser shows while it resizes narrows them.
+  const length = perLine * 3 - 12;
+  expect(await height(length)).toBe(oneLine + 2 * lineHeight);
+  await expectOverlayAligned(valueField);
 
   // Click near the end of the visible 3rd line: the caret must land within that line.
-  const line3Start = measurement.lineStarts[2];
-  const line4Start = measurement.lineStarts[3] as number | undefined;
-  const nearEndIndex = (line4Start ?? measurement.lineStarts[2] + 1) - 1;
-
-  const click = await charCentre(wrap, nearEndIndex);
-
-  await page.mouse.click(click.x, click.y);
-
-  const selectionStart = await selectionStartOf(valueField);
-  expect(selectionStart).toBeGreaterThanOrEqual(line3Start);
-  if (line4Start !== undefined) expect(selectionStart).toBeLessThan(line4Start);
+  const box = await valueField.boundingBox();
+  if (!box) throw new Error('the value field has no box');
+  const top = box.y + (oneLine - lineHeight) / 2;
+  await page.mouse.click(box.x + box.width - 12, top + 2.5 * lineHeight);
+  const caret = await caretAt(valueField);
+  expect(caret).toBeGreaterThanOrEqual(2 * perLine);
+  expect(caret).toBeLessThanOrEqual(length);
 });

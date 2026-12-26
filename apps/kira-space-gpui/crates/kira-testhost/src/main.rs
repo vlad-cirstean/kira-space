@@ -4,7 +4,6 @@
 mod app;
 mod cx;
 mod faults;
-mod legacy;
 mod protocol;
 #[cfg(target_os = "linux")]
 mod real;

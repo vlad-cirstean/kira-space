@@ -1,6 +1,5 @@
 //! One app context: a view in a test window, its fake backend and what it has told the driver.
 
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
@@ -17,7 +16,7 @@ use gpui::{
     px, size,
 };
 use gpui_base::TextSelection;
-use harness::{hook, keys};
+use harness::keys;
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use kira_backend::fake::{Fake, FakeStream};
@@ -30,7 +29,6 @@ use serde_json::{Value, json};
 
 use crate::cx::Cx;
 use crate::faults;
-use crate::legacy;
 use crate::protocol::{
     Button, Call, Command, Error, ErrorKind, MouseKind, Open, Phase, Reply, StreamEvent,
 };
@@ -147,9 +145,6 @@ pub(crate) struct ViewContext {
     before_view: LeakDetectorSnapshot,
     /// The whole app, whose stores live in globals.
     whole_app: bool,
-    /// Views the harness hook marks instead of `kira_ui::mark`.
-    legacy: bool,
-    legacy_marks: Value,
     streams: Vec<LiveStream>,
     next_stream: u64,
     shaped: shaped::Log,
@@ -201,7 +196,7 @@ impl ViewContext {
                 log::error!("fonts: {error:#}");
             }
             harness::init(app);
-            // Over the harness theme, which the legacy grid view still reads tokens from.
+            // Over the harness theme.
             kira_ui::theme::apply(app);
             // Widget animations read the wall clock, not the test clock: how many frames one
             // takes would depend on the machine.
@@ -215,12 +210,9 @@ impl ViewContext {
             app.leak_detector_snapshot()
         });
         let name = open.view.clone();
-        let legacy = !blank && name == "grid";
         let whole_app = !blank && views::is_window(&name);
         let window = cx.open_window(size(px(open.width), px(open.height)), |window, cx| {
-            let view = (!blank)
-                .then(|| views::build(&name, open.args, window, cx))
-                .flatten();
+            let view = (!blank).then(|| views::build(&name, window, cx)).flatten();
             let framed = cx.new(|_| Framed(view));
             kira_ui::theme::window_root(framed, window, cx)
         })?;
@@ -236,8 +228,6 @@ impl ViewContext {
             keys_down: BTreeSet::new(),
             before_view,
             whole_app,
-            legacy,
-            legacy_marks: Value::Null,
             streams: Vec::new(),
             next_stream: 1,
             shaped,
@@ -573,7 +563,6 @@ impl ViewContext {
         let outcome = self.with_window(|window, _| {
             let under = |target: &Target| match target {
                 Target::Marked(hitbox, _) => hitbox.is_hovered_at(at, window),
-                Target::Legacy(shown) => shown.is_some_and(|b| b.contains(&at)),
                 Target::Root => true,
             };
             let hit = targets.get(node).map(under);
@@ -695,33 +684,8 @@ impl ViewContext {
         Ok(Some(json!({ "advanced": advanced.as_millis() })))
     }
 
-    fn read_legacy(&mut self) -> Result<(), Error> {
-        let slot = Rc::new(RefCell::new(None));
-        let out = slot.clone();
-        let window = self.window;
-        self.cx.update(|app| {
-            app.spawn(async move |cx| {
-                let request = json!({ "cmd": "nodes", "prefix": "" });
-                out.replace(Some(hook::command(window, cx, &request).await));
-            })
-            .detach();
-        });
-        self.settle()?;
-        match slot.take() {
-            Some(Ok(list)) => {
-                self.legacy_marks = list;
-                Ok(())
-            }
-            Some(Err(message)) => Err(Error::new(ErrorKind::Closed, message)),
-            None => Err(Error::new(ErrorKind::Closed, "the hook did not answer")),
-        }
-    }
-
     /// Calls, streams, the tree and unrecorded text since the last reply.
     pub(crate) fn report(&mut self, reply: &mut Reply) -> Result<(), Error> {
-        if self.legacy {
-            self.read_legacy()?;
-        }
         reply.calls = self
             .fake
             .take_calls()
@@ -736,21 +700,10 @@ impl ViewContext {
         reply.streams = self.stream_events();
 
         let children = record::tree();
-        let marks = &self.legacy_marks;
         let window = self.window;
         let built = self
             .cx
-            .update(|app| {
-                window.update(app, |_, window, _| {
-                    tree::build(&children, window, |targets| {
-                        if marks.is_null() {
-                            Vec::new()
-                        } else {
-                            legacy::grid(marks, targets)
-                        }
-                    })
-                })
-            })
+            .update(|app| window.update(app, |_, window, _| tree::build(&children, window)))
             .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))?;
         self.targets = built.targets;
         if self.sent.as_ref() != Some(&built.root) {
@@ -758,11 +711,7 @@ impl ViewContext {
             self.sent = Some(built.root);
         }
 
-        // The hook's view records no text shaping, only its own marks.
-        let raw = Shaped::unrecorded(&self.shaped, record::knows);
-        if !self.legacy {
-            reply.raw_text = raw;
-        }
+        reply.raw_text = Shaped::unrecorded(&self.shaped, record::knows);
         Ok(())
     }
 

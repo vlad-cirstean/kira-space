@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "20339698e8912acc47396a9e2a1b75210a8950aa",
+      "new": "61387b7b059cc95a1521c273f378f3d8d0f2519c",
+      "reason": "drop the fixtures re-export of tagName, which no spec imports: support/twoDrivers reads it from webOnly"
+    }
+  ]
+}

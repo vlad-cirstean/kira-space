@@ -18,12 +18,7 @@ pub(crate) struct Env {
 
 impl Global for Env {}
 
-pub(crate) fn build(
-    name: &str,
-    args: Vec<String>,
-    window: &mut Window,
-    cx: &mut App,
-) -> Option<AnyView> {
+pub(crate) fn build(name: &str, window: &mut Window, cx: &mut App) -> Option<AnyView> {
     match name {
         // The app picks a window's content by the role its backend answers for the key.
         name if is_window(name) => {
@@ -32,7 +27,6 @@ pub(crate) fn build(
             kira_app::start(backend, cx);
             Some(kira_app::window::mount(&key, window, cx))
         }
-        "grid" => Some(grid::build(grid::parse_args(args), window, cx).into()),
         "probe" => Some(cx.new(|cx| probe::Probe::new(window, cx)).into()),
         "gallery-log-live" => Some(cx.new(|_| log_live::LogLive::new()).into()),
         _ => gallery_page(name).map(|page| kira_gallery::build(page, window, cx)),
@@ -57,9 +51,7 @@ pub(crate) fn is_window(view: &str) -> bool {
 }
 
 pub(crate) fn is_built(view: &str) -> bool {
-    is_window(view)
-        || matches!(view, "grid" | "probe" | "gallery-log-live")
-        || gallery_page(view).is_some()
+    is_window(view) || matches!(view, "probe" | "gallery-log-live") || gallery_page(view).is_some()
 }
 
 /// `cx.listener` for a button press, which carries no event.

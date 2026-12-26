@@ -1,14 +1,5 @@
 import { defaultSettings } from '../support/appConstants';
-import {
-  expect,
-  part,
-  scroll,
-  test,
-  type UiPage,
-  style as uiStyle,
-  webEval,
-  webEvalAll,
-} from './fixtures';
+import { expect, part, scroll, test, type UiPage, style as uiStyle } from './fixtures';
 import { gitStreamRelease } from './support/gitStreamMock';
 import {
   manyRowShas,
@@ -23,6 +14,7 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
+import { expectOneRovingRow, keptNodes } from './support/upperPort';
 
 // Grid-shape facts the shared git-ui grid must keep inside Space: column set, row geometry, detail
 // layout, tab order.
@@ -84,24 +76,25 @@ test('the grid has the four columns and no SHA cell', async ({ relaunch }) => {
   );
 });
 
-test('the date column fits its widest rendering', { tag: '@web' }, async ({ relaunch }) => {
-  const page = await bootGrid(relaunch, ONE);
-  const { cellWidth, widest } = await webEval(
-    row(page, 0).locator(part('grid-cell-date')).first(),
-    (span) => {
-      const cell = span.closest('.slick-cell');
-      if (!cell) throw new Error('.kira-cell-date has no ancestor .slick-cell');
-      const style = getComputedStyle(span);
-      const ctx = document.createElement('canvas').getContext('2d');
-      if (!ctx) throw new Error('2d canvas context unavailable');
-      ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize}/${style.lineHeight} ${style.fontFamily}`;
-      return {
-        cellWidth: cell.getBoundingClientRect().width,
-        widest: ctx.measureText('2024-12-30 22:48').width,
-      };
-    },
-  );
-  expect(cellWidth).toBeGreaterThanOrEqual(widest);
+// Every fixture row carries the widest absolute date.
+test('the date column fits its widest rendering', async ({ relaunch }) => {
+  const page = await bootGrid(relaunch, ONE, {
+    control: [
+      ...PORT_CONTROL,
+      {
+        channel: IPC.settingsGetAll,
+        response: {
+          ...defaultSettings,
+          appearance: { ...defaultSettings.appearance, dateFormat: 'absolute' },
+        },
+      },
+    ],
+  });
+  const date = row(page, 0).locator(part('grid-cell-date')).first();
+  await expect(date).toHaveText('2024-12-30 22:48');
+  const size = await scroll(date).read();
+  expect(size.clientWidth).toBeGreaterThan(0);
+  expect(size.width).toBeLessThanOrEqual(size.clientWidth);
 });
 
 test('a decorated row is a plain row plus the badge line, and each graph node sits on its subject line', async ({
@@ -183,21 +176,23 @@ test('one click opens the detail pane, a second on the same row closes it', asyn
 });
 
 // Also the browser's roving tabindex, which outlives its row scrolling out of view.
-test('every cell shows a pointer cursor', { tag: '@web' }, async ({ relaunch }) => {
+test('every cell shows a pointer cursor', async ({ relaunch }) => {
   const page = await bootGrid(relaunch, manyRows(300), { tip: manyRowShas(0) });
-  await expect(row(page, 0)).toHaveCSS('cursor', 'pointer');
-  await expect(row(page, 0).locator(part('grid-cell-message')).first()).toHaveCSS(
-    'cursor',
+  expect(await uiStyle(row(page, 0), 'cursor')).toBe('pointer');
+  expect(await uiStyle(row(page, 0).locator(part('grid-cell-message')).first(), 'cursor')).toBe(
     'pointer',
   );
-  const date = row(page, 0).locator(part('grid-cell-date')).first();
-  await expect(date).toHaveCSS('cursor', 'pointer');
+  expect(await uiStyle(row(page, 0).locator(part('grid-cell-date')).first(), 'cursor')).toBe(
+    'pointer',
+  );
 
   const viewport = page.locator(`${grid} ${part('grid-viewport-top')}`).first();
   await row(page, 2).click();
   await scroll(viewport).to({ top: (await scroll(viewport).read()).height });
   await expect(row(page, 2)).toHaveCount(0);
-  await expect(page.locator(`${grid} ${part('grid-row')}[tabindex="0"]`)).toHaveCount(1);
+  await expectOneRovingRow(page.locator(`${grid} ${part('grid-row')}`));
+  await page.keyboard.press('ArrowDown');
+  await expect(row(page, 3)).toHaveAttribute('aria-selected', 'true');
 });
 
 test('clicking the date cell leaves its text alone', async ({ relaunch }) => {
@@ -273,9 +268,7 @@ test('a tall grid never grows a horizontal scrollbar, open or closed, and keeps 
   await expect(row(page, 3)).toHaveAttribute('aria-selected', 'true');
 });
 
-test('a second chunk at the same lane count keeps the header columns', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('a second chunk at the same lane count keeps the header columns', async ({ relaunch }) => {
   const page = await bootGrid(
     relaunch,
     ONE.concat([rootRow(SHA_B, 'A second, same-lane commit')]),
@@ -283,17 +276,20 @@ test('a second chunk at the same lane count keeps the header columns', { tag: '@
   );
   const headers = page.locator(`${grid} ${part('grid-header-column')}`);
   await expect(headers).toHaveCount(4);
-  await webEvalAll(headers, (nodes) => {
-    for (const node of nodes) node.setAttribute('data-rebuild-marker', 'still-here');
-  });
+  const columns = async () =>
+    Promise.all(
+      (await headers.all()).map(async (header) => {
+        const box = await header.boundingBox();
+        return [await header.getAttribute('data-id'), box?.x, box?.width];
+      }),
+    );
+  const before = await columns();
+  const sameNodes = await keptNodes(headers);
 
   await gitStreamRelease(page);
   await expect(row(page, 1)).toBeVisible();
-  const marked = await webEvalAll(
-    headers,
-    (nodes) => nodes.filter((n) => n.getAttribute('data-rebuild-marker') === 'still-here').length,
-  );
-  expect(marked).toBe(4);
+  expect(await columns()).toEqual(before);
+  await sameNodes();
 });
 
 test('a row that grows after first paint pushes every row below it down, with no overlap', async ({

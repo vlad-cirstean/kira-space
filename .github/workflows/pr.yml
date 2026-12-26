@@ -317,7 +317,7 @@ jobs:
       # A cold build outlasts the specs' own timeouts.
       - name: Build the binaries the specs launch
         run: |
-          for crate in grid windows kira-testhost; do
+          for crate in windows kira-testhost; do
             sh scripts/cargo.sh build --locked -p "$crate@0.0.0"
           done
           # The backend embeds the built phone page.

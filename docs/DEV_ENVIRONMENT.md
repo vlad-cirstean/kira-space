@@ -1168,10 +1168,10 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_UI_PENDING` | `include` runs the pending UI specs too | you |
 | `KIRA_UI_TRACE` | Directory for each UI spec launch's backend calls | you |
 | `KIRA_LOOK`, `KIRA_LOOK_PICTURES` | Look compare: dump directory; `1` adds PNGs | you |
-| `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve`, `kira-testhost` |
+| `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve` |
 | `KIRA_POC_HOST` | `window` (default) or `direct`: what runs an example for `specs/driver.ts` | you |
 | `KIRA_POC_CARGO_FEATURES` | Cargo features `specs/driver.ts` builds an example with | you |
-| `KIRA_POC_WINDOW`, `KIRA_POC_NO_HOVER` | Example window size (`WxH`); drops the table hover row | you; `specs/parity.spec.ts` |
+| `KIRA_POC_WINDOW`, `KIRA_POC_NO_HOVER` | Example window size (`WxH`); drops the table hover row | you |
 | `KIRA_SMOKE_X` | Marks the re-exec of `scripts/package-smoke.sh` under `xvfb-run` | the script |
 | `KIRA_ASKPASS_HELPER_PROCESS`, `KIRA_TEST_MARKER`, `KIRA_PROBE_HOST`, `KIRA_PROBE_UNSET` | Re-exec markers inside the owning package's tests; never set by hand | the tests themselves |
 
