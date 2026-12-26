@@ -32,7 +32,6 @@ signature). This also is P967 packet D (the `package` command, `release.yml`, `i
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
 1. **ADE** (`kira-ade/src`):
-   - Mouse only: PR glyph `plan/row.rs`; task menu opens by right click only, `panel.rs`.
    - 10 errors drawn as toned text: `activity/audit.rs`, `plan/{edit,add,add_link}.rs`, `host_ops.rs`,
      `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
    - Library `Tooltip`: `plan/pr_tip.rs`, `plan/tip.rs`.
