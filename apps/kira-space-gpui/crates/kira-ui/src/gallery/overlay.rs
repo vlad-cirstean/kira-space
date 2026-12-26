@@ -8,6 +8,7 @@ use gpui::{
 };
 use gpui_component::input::InputState;
 
+use crate::controls::focus_for;
 use crate::controls::{ActionButton, ButtonVariant, action_button};
 use crate::mark::{mark, text};
 use crate::overlay::autocomplete::{Completion, autocomplete};
@@ -19,7 +20,7 @@ use crate::overlay::palette::{PaletteItem, PaletteQuery, palette};
 use crate::overlay::popover::point_popover;
 use crate::overlay::prompt::text_prompt;
 use crate::overlay::toast::{ToastData, ToastKind, toast};
-use crate::overlay::tooltip::tooltip_card;
+use crate::overlay::tooltip::{focus_carded, tooltip_card};
 use crate::overlay::{Callback, window_escape};
 use crate::panel::{ToolbarKind, toolbar};
 use crate::style::{KiraStyle as _, TextSize};
@@ -31,6 +32,7 @@ pub const WIDGETS: &[&str] = &[
     "Confirm",
     "ContextMenu",
     "Dialog",
+    "FocusCarded",
     "Menu",
     "Palette",
     "PointPopover",
@@ -230,7 +232,7 @@ fn items(this: &Entity<OverlayGallery>, gallery: &OverlayGallery) -> Vec<MenuEnt
 }
 
 impl Render for OverlayGallery {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let this = cx.entity();
         let dismiss: SharedString = "Dismiss".into();
         let open = self.open;
@@ -400,6 +402,18 @@ impl Render for OverlayGallery {
             })
             .collect());
 
+        let carded_focus = focus_for(&"gallery-focus-carded".into(), window, cx);
+        let carded = focus_carded(
+            div()
+                .id("gallery-focus-carded")
+                .track_focus(&carded_focus)
+                .child(text("A glyph with a card")),
+            tooltip_card("Pull request"),
+            &carded_focus,
+            gpui::IntoElement::into_any_element,
+        )
+        .into_any_element();
+
         let toasts = self
             .toasts
             .iter()
@@ -435,7 +449,8 @@ impl Render for OverlayGallery {
             .child(section("Confirm", vec![confirms]))
             .child(section("TextPrompt", vec![prompt]))
             .child(section("ContextMenu", vec![menus]))
-            .child(page(!inert, section("TooltipCard", vec![tooltips])));
+            .child(page(!inert, section("TooltipCard", vec![tooltips])))
+            .child(page(!inert, section("FocusCarded", vec![carded])));
         let right = div()
             .flex()
             .flex_col()
