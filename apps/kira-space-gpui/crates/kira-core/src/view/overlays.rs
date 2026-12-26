@@ -71,6 +71,23 @@ impl OverlayRegistry {
     }
 }
 
+/// A window with its overlays registered, for a test that asks a question.
+#[cfg(test)]
+pub(crate) fn test_window(
+    cx: &mut gpui::TestAppContext,
+) -> (gpui::WindowHandle<gpui::Empty>, WindowOverlays) {
+    cx.update(|cx| {
+        OverlayRegistry::install(cx);
+        cx.set_global(crate::persisted::Persisted(std::rc::Rc::new(
+            crate::persisted::MemoryStorage::new(Default::default()),
+        )));
+    });
+    let window = cx.add_window(|_, _| gpui::Empty);
+    let overlays = cx.update(WindowOverlays::new);
+    cx.update(|cx| OverlayRegistry::register(window.window_id(), overlays.clone(), cx));
+    (window, overlays)
+}
+
 /// Opens the context menu of `window` at `at`; an empty menu does not open.
 pub fn open_menu(window: &Window, at: Point<Pixels>, items: Vec<MenuItem>, cx: &mut App) {
     show_menu(window, at, None, false, items, cx);

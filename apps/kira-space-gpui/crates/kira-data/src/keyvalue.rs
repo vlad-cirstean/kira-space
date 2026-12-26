@@ -4,7 +4,7 @@ mod edit;
 mod rows;
 mod tools;
 
-pub(crate) use rows::{cell, celled, option_row, shown_text, value_column};
+pub(crate) use rows::{shown_text, value_column};
 
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::{Space, column};
@@ -89,7 +89,10 @@ pub(crate) struct KeyValuePane {
     find: Find,
     cell_panel: Entity<CellPanel>,
     layout: Entity<LayoutStore>,
+    /// The row the cell editor shows.
     selected: Option<usize>,
+    /// The row the list states as selected: the last one focused or selected.
+    active: Option<usize>,
     chrome: Chrome,
     _subscriptions: Vec<Subscription>,
 }
@@ -153,6 +156,7 @@ impl KeyValuePane {
             cell_panel,
             layout,
             selected: None,
+            active: None,
             chrome: Chrome::new(cx),
             _subscriptions: subscriptions,
         }
@@ -314,6 +318,11 @@ impl KeyValuePane {
 
     fn select_row(&mut self, row: usize, cx: &mut Context<Self>) {
         self.selected = Some(row);
+        self.activate_row(row, cx);
+    }
+
+    fn activate_row(&mut self, row: usize, cx: &mut Context<Self>) {
+        self.active = Some(row);
         cx.notify();
     }
 

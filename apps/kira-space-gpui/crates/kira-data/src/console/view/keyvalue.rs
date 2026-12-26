@@ -1,21 +1,21 @@
 //! A key-value result of the console: the key-value view's cells over one set of field rows.
 
 use kira_ui::scale::CONSOLE_FIELD_W;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::table::{Cell, ColumnWidth, list_table, table_column};
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, Context, div};
+use gpui::{AnyElement, Context, Role, div, px};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_studio::page::KeyValuePage;
 use kira_ui::list::ListHandle;
-use kira_ui::{mark, text};
+use kira_ui::mark;
 
 use super::ConsoleView;
 use super::documents::{in_grid, no_rows};
 use crate::celleditor::Selected;
 use crate::console::run::Body;
-use crate::keyvalue::{cell, option_row, shown_text, value_column};
+use crate::keyvalue::{shown_text, value_column};
 use crate::paged::{RowActs, RowStop, found, row_list};
 use crate::result_grid;
 
@@ -75,17 +75,26 @@ impl ConsoleView {
             return div().into_any_element();
         };
         let selected = self.kv_state().is_some_and(|s| s.selected == Some(at));
-        let field = cell(Some(CONSOLE_FIELD_W)).font_data();
-        let field = found(field, self.find.matched_cell(at, 0))
-            .child(text(shown_text(&page.fields.text(at))));
-        let value = cell(None).font_data();
-        let value = found(value, self.find.matched_cell(at, 1))
-            .child(text(shown_text(&page.values.text(at))));
-        let row = option_row(("console-result-kv-row", at), selected, stop)
-            .child(field)
-            .child(value);
+        let field = Cell::data(shown_text(&page.fields.text(at)));
+        let value = Cell::data(shown_text(&page.values.text(at)));
+        let cells = [
+            found(field, self.find.matched_cell(at, 0)),
+            found(value, self.find.matched_cell(at, 1)),
+        ];
+        let columns = [
+            table_column("").width(ColumnWidth::Fixed(px(CONSOLE_FIELD_W))),
+            table_column(""),
+        ];
+        let row = list_table(columns)
+            .dividers()
+            .ruled()
+            .line(("console-result-kv-row", at), cells, selected)
+            .role(Role::ListBoxOption)
+            .aria_selected(selected)
+            .track_focus(&stop.focus);
         stop.mark(mark("console-result-kv-row", row))
             .data("row", at.to_string())
+            .selected(selected)
             .into_any_element()
     }
 
@@ -119,6 +128,7 @@ impl ConsoleView {
         let acts = RowActs {
             draw: |view: &Self, at, stop, _, _| view.kv_row(at, stop),
             select: Self::kv_select,
+            moved: Self::kv_select,
             menu: Self::kv_menu,
         };
         let body = row_list(
