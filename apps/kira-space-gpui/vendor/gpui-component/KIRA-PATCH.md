@@ -36,7 +36,8 @@ control heights) at three quarters of its web twin.
 with app content, `Diff::rows_above` adds app rows before source lines (`DiffBoxKind::RowAbove`),
 `DiffAnnotation::bare` drops the card's frame, `Diff::on_line_hover_change` names the line left as well
 as the one entered, and `DiffState::unfold_line` and `selected_source_lines` unfold one line and read
-the selection. `DiffBoxKind::Line` says whether characters in it are painted as changed.
+the selection. `DiffBoxKind::Line` says whether characters in it are painted as changed, and which source byte
+ranges are painted in a colour of their own.
 
 `src/diff/mod.rs`: `Diff::line_edge` paints a bar at the leading edge of a line's gutter, taking no
 room, for the reviewed rail.

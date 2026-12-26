@@ -56,7 +56,7 @@
                 "editor-line" {"box":[46,110,101,18],"bg":"#1b1b1e"}
                   text "{\"name\":\"Ada\"}" {"x":46,"right":146.8,"cy":119,"runs":[[0,1,"#d4d4d8",12,400,"data"],[1,7,"#9cdcfe",12,400,"data"],[7,8,"#d4d4d8",12,400,"data"],[8,13,"#ce9178",12,400,"data"],[13,14,"#d4d4d8",12,400,"data"]]}
                 "editor-line-numbers" {"box":[0,110,36,18],"bg":"#1b1b1e"}
-                  text "1" {"x":28,"right":35.2,"cy":119,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                  text "1" {"x":28,"right":35.2,"cy":119,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
     "request-splitter" {"box":[0,361,1162,2],"bg":"#1b1b1e"}
     "request-split-pane-1" {"box":[0,363,1162,499],"bg":"#1b1b1e"}
       "grpc-response-pane-slot" {"box":[0,363,1162,499],"bg":"#1b1b1e"}

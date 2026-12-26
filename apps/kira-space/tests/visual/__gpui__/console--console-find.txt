@@ -203,9 +203,9 @@
                       "editor" {"box":[272,136,1162,317.5],"bg":"#1b1b1e"}
                         "editor-lines" {"box":[272,136,1162,317.5],"bg":"#1b1b1e"}
                           "editor-line" {"box":[318,144,188,18],"bg":"#1b1b1e"}
-                            text "SELECT name FROM products;" {"x":318,"right":505.2,"cy":153,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#1b1b1e~",12,400,"data"],[7,11,"#93c6e8",12,400,"data"],[11,12,"#1b1b1e~",12,400,"data"],[12,16,"#6e9fd8",12,400,"data"],[16,17,"#1b1b1e~",12,400,"data"],[17,25,"#93c6e8",12,400,"data"],[25,26,"#d4d4d8",12,400,"data"]]}
+                            text "SELECT name FROM products;" {"x":318,"right":505.2,"cy":153,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#d4d4d8",12,400,"data"],[7,11,"#93c6e8",12,400,"data"],[11,12,"#d4d4d8",12,400,"data"],[12,16,"#6e9fd8",12,400,"data"],[16,17,"#d4d4d8",12,400,"data"],[17,25,"#93c6e8",12,400,"data"],[25,26,"#d4d4d8",12,400,"data"]]}
                           "editor-line-numbers" {"box":[272,144,36,18],"bg":"#1b1b1e"}
-                            text "1" {"x":300,"right":307.2,"cy":153,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                            text "1" {"x":300,"right":307.2,"cy":153,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
                     "console-results" {"box":[272,453.5,1162,476.5],"bg":"#1b1b1e"}
                       "console-result-strip" {"box":[272,453.5,1162,34],"bg":"#1b1b1e"}
                         "console-result-tab" {"box":[280,457.5,92,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}

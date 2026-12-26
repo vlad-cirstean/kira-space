@@ -373,9 +373,9 @@
                               "editor" {"box":[272,778,1162,152],"bg":"#1b1b1e"}
                                 "editor-lines" {"box":[272,778,1162,152],"bg":"#1b1b1e"}
                                   "editor-line" {"box":[318,786,8,18],"bg":"#1b1b1e"}
-                                    text "2" {"x":318,"right":325.2,"cy":795,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "2" {"x":318,"right":325.2,"cy":795,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[272,786,36,18],"bg":"#1b1b1e"}
-                                    text "1" {"x":300,"right":307.2,"cy":795,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "1" {"x":300,"right":307.2,"cy":795,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
       "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
         "status-bar-left" {"box":[14,938,30,18],"bg":"#131315"}
           "status-environment" {"box":[14,938,26,18],"bg":"#131315"}
