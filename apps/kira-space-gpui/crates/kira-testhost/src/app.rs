@@ -203,6 +203,7 @@ impl ViewContext {
             // Widget animations read the wall clock, not the test clock: how many frames one
             // takes would depend on the machine.
             app.set_reduce_motion(true);
+            kira_ui::icon::hold_spinners(app);
             app.set_global(env);
             // The clock and the saved values are the driver's: the app reads neither system time
             // nor a file.

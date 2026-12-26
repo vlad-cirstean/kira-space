@@ -36,9 +36,11 @@ pub fn hook_launch(application: &Application, backend: Arc<dyn Backend>) {
     });
 }
 
-/// The rest, from the running app: wake, notification clicks and the global shortcut.
+/// The rest, from the running app: wake, notification clicks, reduced motion and the global
+/// shortcut.
 pub fn watch(backend: Arc<dyn Backend>, cx: &mut App) {
     cx.set_app_identity(IDENTIFIER, PRODUCT);
+    platform::watch_reduce_motion(cx);
     let woke = backend.clone();
     cx.on_system_wake(move |_| {
         woke.report_os(OsEvent {
