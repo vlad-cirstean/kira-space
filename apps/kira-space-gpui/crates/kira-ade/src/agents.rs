@@ -4,7 +4,7 @@
 use kira_core::clock::Clock;
 use kira_core::shortcuts::{ShortcutId, hint};
 use kira_i18n::format::count;
-use kira_ui::controls::{Tone, code_block, error_alert, subtle, toned};
+use kira_ui::controls::{Tone, code_block, data_of, error_alert, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::row;
 use kira_ui::scale::{Extent, Space, Width};
@@ -470,7 +470,6 @@ fn lines<'a>(id: &'static str, items: impl Iterator<Item = &'a str>) -> impl Int
 
 /// What one provider receives, as the launch would write it.
 fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
-    let mono = || div().font_data();
     let mut column = kira_ui::column(Space::S5).min_w_0();
     for file in &provider.files {
         let testid = format!("ade-settings-file-text-{}", file.name);
@@ -487,7 +486,10 @@ fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
             .collect();
         column = column
             .child(section_heading(t(cx, common::FIELD_ENVIRONMENT_LABEL, &[])).flush())
-            .child(mono().child(lines("ade-settings-env", env.iter().map(String::as_str))));
+            .child(data_of(lines(
+                "ade-settings-env",
+                env.iter().map(String::as_str),
+            )));
     }
     if provider.files.is_empty() && provider.env.is_empty() {
         column = column.child(mark(

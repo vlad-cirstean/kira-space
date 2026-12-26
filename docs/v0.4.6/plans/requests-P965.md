@@ -215,7 +215,7 @@ used to hide. `own/kira-shell` is back within its baseline. Done.
 
 - `gpui-card` now also sees `row`, `column` and `radius` boxes. Within baseline, still hand-built:
   `kira-connect/src/engines.rs` engine tile (selectable card), `kira-ui` `tab_strip` tab. Engine tile fixed (`e78c5abcd6`). Open:
-  the tab is inside the shared widget, nothing visible.
+  Fixed: the tab is built on `chip`.
 - `kira-shell`: `spacer()` with children is a content box; use `grow()` (layout in the share count). Sites in
   `approvals/{exec_card,kinds,panels}.rs`, `config_sync/review.rs`, `host_indicator.rs`,
   `operations/detail.rs`, `running_ops.rs`, `settings/{agent,cli_tools,config_sync,hosts,llm,mcp_kept,mod}.rs`,
@@ -606,11 +606,14 @@ Medium:
 
 Low:
 
-- YAML editor 288 high, web 252. Open: both ask for 288 in code; no look state draws the tab.
+- YAML editor 288 high, web 252. Fixed for the connection dialog: web rests at 160 (`min-h-40`), GPUI
+  now `CONFIG_YAML_H`. Open: env and script config panes still 288, web not measured there.
 - Filters preview counts not bold. Fixed (`5237eda50e`).
 - Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`. Fixed (`77d6abe77e`):
   both 18 apart now.
-- "Read masked data" label sits about 3 low. Open: 3 px, no look state draws it.
+- "Read masked data" label sits about 3 low. Now 1.4 low (row-check line is `inline_state`, as web).
+  Open: MCP tab spacing below drifts up to 11 px: `Field` body gap is `S_1` (2), web vertical field
+  gap is 4; throttle lines break in two where web flows one paragraph.
 - Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high. Fixed (`78254c242f`).
 - Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
   indented. Fixed (`8bc032c486`).
@@ -736,11 +739,10 @@ All added and adopted: the lengths are named in `scale.rs`, `value_button`, `foc
 ## P965 Part 2: kira-shell, kira-app
 
 - `kira-ui` `error_text`: no test id setter; `kira-shell` wraps it in `field_error`. Open: a test id only, nothing visible.
-- `gpui-form-submit` does not read `chorded`: the git credential prompt answers Mod+Enter there, so `submits` would
-  only split the held-key latch. One hit stays. Open: accepted, no behaviour difference.
-- `kira-ui`: no table row block for `pressable`, row menu and row tint; `list_row` is a one-line list option.
-  The operations row stays (`gpui-hand-row`). Open: internal duplication, nothing visible; a new shared
-  block is too large for this sweep.
+- `gpui-form-submit` does not read `chorded`: the git credential prompt answers Mod+Enter there. Fixed: the
+  family reads `chorded(div()`.
+- `kira-ui`: no table row block for `pressable`, row menu and row tint. Fixed: the operations row is a `list_row`
+  with `overlay` for its hover buttons.
 
 ## API and shell dialog look check
 

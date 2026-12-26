@@ -14,7 +14,7 @@ use kira_core::dialogs::confirm::Tone;
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{SubmitFooter, framed};
+use kira_core::view::dialog_host::{SubmitFooter, framed, guarded};
 use kira_core::view::waiting::waiting_footer;
 use kira_core::work::git_credential::{GitCredentials, Secret, answer};
 use kira_i18n::messages::catalog::{common, space};
@@ -25,7 +25,6 @@ use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::GitCredentialPrompt;
 
 use super::chorded;
-use kira_core::view::confirm::ask_discard;
 
 pub(super) struct CredentialPrompt {
     request_id: String,
@@ -131,27 +130,22 @@ impl Render for CredentialPrompt {
                 .into_any_element()
         };
         let focus = self.input.read(cx).presentation().focus_handle().clone();
-        let hide = self.hide.clone();
-        let discard = self.hide.clone();
         let cancel = cx.listener(|this, _: &(), window, cx| this.answer(false, window, cx));
-        let mut view = framed(
+        let surface = framed(
             "git-credential-dialog",
             t(cx, space::GIT_CREDENTIAL_DIALOG_TITLE, &[]),
             cx,
-        )
-        .top(self.top.get())
-        .size(DialogSize::Sm)
-        .prompt(true)
-        .initial_focus(&focus)
-        .dirty(!self.input.read(cx).value().is_empty())
-        .on_close(move |_, cx| hide(cx))
-        .on_discard(move |window, cx| {
-            let discard = discard.clone();
-            ask_discard(window, cx, move |cx| discard(cx));
-        })
-        .description(mark("git-credential-repo", div().child(text(from))))
-        .body(mark("git-credential-prompt", data_text(prompt.prompt)))
-        .body(field);
+        );
+        // Closing hides the prompt without an answer.
+        let mut view = guarded(surface, |this: &mut Self, _, cx| (this.hide)(cx), cx)
+            .top(self.top.get())
+            .size(DialogSize::Sm)
+            .prompt(true)
+            .initial_focus(&focus)
+            .dirty(!self.input.read(cx).value().is_empty())
+            .description(mark("git-credential-repo", div().child(text(from))))
+            .body(mark("git-credential-prompt", data_text(prompt.prompt)))
+            .body(field);
         let more = self.more.get();
         if more > 0 {
             view = view.footer(waiting_footer("git-credential-more", more, cx));
