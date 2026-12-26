@@ -2,15 +2,14 @@
 //! double click goes back to halves.
 
 use gpui::{
-    Axis, ClickEvent, Context, DragMoveEvent, EntityId, FocusHandle, InteractiveElement as _,
-    IntoElement, ParentElement as _, Pixels, StatefulInteractiveElement as _, Styled as _, div,
-    relative,
+    Axis, Context, DragMoveEvent, EntityId, FocusHandle, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Styled as _, div, relative,
 };
 use gpui_component::diff::DiffFileStatus;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::mark::mark;
-use kira_ui::panel::{GripKey, resize_grip};
+use kira_ui::panel::{GripKey, on_reset, resize_grip};
 use kira_ui::scale::Space;
 
 use super::DiffView;
@@ -73,12 +72,11 @@ impl DiffView {
             SplitDrag(view.entity_id()),
             move |key, _, cx| view.update(cx, |this, cx| this.key_split(key, cx)),
         )
-        .occlude()
-        .on_click(cx.listener(|this, event: &ClickEvent, _, cx| {
-            if event.click_count() == 2 {
-                this.ask_split(HALVES, cx);
-            }
-        }));
+        .occlude();
+        let me = cx.weak_entity();
+        let grip = on_reset(grip, move |_, cx| {
+            me.update(cx, |this, cx| this.ask_split(HALVES, cx)).ok();
+        });
         let grip = mark("diff-sash", grip)
             .focus(&self.split.focus)
             .data("valuenow", (ratio * 100.0).round().to_string());

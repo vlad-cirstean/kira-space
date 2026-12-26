@@ -19,7 +19,7 @@ pub use frames::{
     StatusBar, WorkbenchFrame, find_bar, pane_frame, panel, settings_frame, status_bar,
     workbench_frame,
 };
-pub use grip::{GripKey, resize_grip};
+pub use grip::{GripKey, on_reset, resize_grip};
 pub use split::{SplitPane, SplitPanes, split_panes};
 pub use tab_strip::{TabItem, TabStrip, TabTint, TornOff, step_tab, tab_strip};
 pub use tabs::{TabSpec, Tabs, tab_chip, tabs};
