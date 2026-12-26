@@ -720,7 +720,8 @@ export const FAMILIES: readonly Family[] = [
     // A second encoder. curl's lower-case hex is its own rule.
     id: 'gpui-percent-encode',
     rs: {
-      body: /"%\{\w*:02X\}/,
+      // A loop over bytes: escaping chosen characters only is another job.
+      body: /\.bytes\(\)[\s\S]*"%\{\w*:02X\}/,
       notIn: /(?:^|\/)crates\/kira-core\/src\/percent\.rs$/,
     },
   },

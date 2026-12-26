@@ -1,5 +1,7 @@
 //! The URI of a fields-mode connection, without a password.
 
+use std::fmt::Write as _;
+
 use kira_core::percent::encode_component;
 use kira_wire::Json;
 use kira_wire::model::ConnectionSummary;
