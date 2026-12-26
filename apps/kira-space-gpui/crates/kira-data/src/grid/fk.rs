@@ -19,7 +19,7 @@ use kira_studio::page::{Page, TabularPage, TypeClass};
 use kira_studio::sql::ident_needs_quoting;
 use kira_studio::view_op::Move;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::clipped;
+use kira_ui::controls::clipped_medium;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, note};
 use kira_ui::overlay::point_popover;
 use kira_ui::panel::{ToolbarKind, toolbar};
@@ -395,7 +395,7 @@ impl DataView {
                     view.open_target(&target, false, cx);
                 });
             });
-        let title = div().min_w_0().medium().child(clipped(table.clone()));
+        let title = clipped_medium(table.clone());
         let mut head = toolbar().kind(ToolbarKind::Popover).child(title);
         let body = match &preview.state {
             State::Loading => query_state(QueryVariant::Inline, QueryState::Loading, cx).element(),
