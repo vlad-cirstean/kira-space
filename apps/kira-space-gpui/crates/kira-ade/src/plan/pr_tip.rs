@@ -8,11 +8,11 @@ use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
-use gpui::{AnyView, App, ParentElement as _, Styled as _, Window, div};
-use gpui_component::tooltip::Tooltip;
+use gpui::{AnyView, App, IntoElement as _, ParentElement as _, Styled as _, Window, div};
 use kira_ade_state::board::tags::PrLook;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, git, space};
+use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{mark, text};
 use kira_wire::adewire::ChangeRequest;
@@ -125,33 +125,29 @@ impl PrTip {
 /// The builder for `tooltip(..)` of the glyph.
 pub(super) fn builder(tip: &Rc<PrTip>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let tip = tip.clone();
-    move |window, cx| {
-        let tip = tip.clone();
-        Tooltip::element(move |_, _| {
-            let rows = tip.lines.iter().map(|line| {
-                let value = div().min_w_0().flex_1().map(|el| match line.colour {
-                    Some(colour) => el.child(inked(colour, line.value.clone())),
-                    None => el.child(text(line.value.clone())),
-                });
-                kira_ui::row(Space::S5)
-                    .items_start()
-                    .child(muted(line.label.clone()).flex_none().wide(Width::W20))
-                    .child(
-                        mark("pr-glyph-part", value)
-                            .role(gpui::Role::Definition, line.value.clone())
-                            .data("part", line.part),
-                    )
+    tooltip_of(tooltip_card(String::new()).body(move || {
+        let rows = tip.lines.iter().map(|line| {
+            let value = div().min_w_0().flex_1().map(|el| match line.colour {
+                Some(colour) => el.child(inked(colour, line.value.clone())),
+                None => el.child(text(line.value.clone())),
             });
-            let title = mark(
-                "tooltip-details-title",
-                inked_medium(colours::FG, tip.title.clone()),
-            );
-            let body = column(Space::S1)
-                .max_wide(Width::W90)
-                .child(title)
-                .children(rows);
-            mark("tooltip", mark("pr-glyph-tip", body)).data("slot", "tooltip-content")
-        })
-        .build(window, cx)
-    }
+            kira_ui::row(Space::S5)
+                .items_start()
+                .child(muted(line.label.clone()).flex_none().wide(Width::W20))
+                .child(
+                    mark("pr-glyph-part", value)
+                        .role(gpui::Role::Definition, line.value.clone())
+                        .data("part", line.part),
+                )
+        });
+        let title = mark(
+            "tooltip-details-title",
+            inked_medium(colours::FG, tip.title.clone()),
+        );
+        let body = column(Space::S1)
+            .max_wide(Width::W90)
+            .child(title)
+            .children(rows);
+        mark("pr-glyph-tip", body).into_any_element()
+    }))
 }
