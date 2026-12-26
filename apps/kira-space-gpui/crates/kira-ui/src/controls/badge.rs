@@ -4,6 +4,7 @@
 //! tints, so the inline pill of the web's `Badge` is drawn here.
 
 use crate::overlay::DelayedTooltip as _;
+use crate::scale::IconSize;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement,
@@ -99,6 +100,7 @@ pub struct Badge {
     fill: Option<Hsla>,
     truncate: bool,
     large: bool,
+    icon_size: Option<IconSize>,
     weight: Option<FontWeight>,
     ink: Option<Hsla>,
     edge: Option<Hsla>,
@@ -119,6 +121,7 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         fill: None,
         truncate: false,
         large: false,
+        icon_size: None,
         weight: None,
         ink: None,
         edge: None,
@@ -168,6 +171,13 @@ impl Badge {
     #[must_use]
     pub fn large(mut self) -> Self {
         self.large = true;
+        self
+    }
+
+    /// The icon at a step other than the badge height's own.
+    #[must_use]
+    pub fn icon_size(mut self, size: IconSize) -> Self {
+        self.icon_size = Some(size);
         self
     }
 
@@ -320,6 +330,7 @@ impl RenderOnce for Badge {
             } else {
                 lengths::T_XS + 2.0
             };
+            let size = self.icon_size.map_or(size, |step| f32::from(step.px()));
             el = el.child(icon(name).size(size));
         }
         let key = self.key.unwrap_or_else(|| self.testid.clone());

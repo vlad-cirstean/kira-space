@@ -49,7 +49,7 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - Truncated result, Mongo and Redis consoles, list, set, sorted set and stream Redis keys, SQS, file and diff
      editor.
    - Git search, create worktree and rebase dialogs.
-   - ADE workflows, approvals, review commits tab, board narrow, session header, launch dialog.
+   - ADE workflows, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
    - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
      buttons show their Mod+Enter keys. The 11 new states add unaccepted differences to item 9.

@@ -1219,7 +1219,7 @@ struct QueryDetails {
 impl Render for QueryDetails {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let words = |m: Message| t(cx, m, &[]);
-        let mut column = column(Space::S1).child(mark(
+        let mut column = column(Space::S3).child(mark(
             "db-approval-detail-mode",
             detail_row(
                 words(studio::DB_MCP_APPROVAL_DETAIL_DECLARED_LABEL),
@@ -2310,7 +2310,7 @@ impl Render for ResponseDetails {
                 .highlights(self.colours.clone())
                 .mark_highlights("colorized-token"),
         );
-        let mut column = column(Space::S0).child(mark(
+        let mut column = column(Space::S3).child(mark(
             "db-mcp-preview-statement",
             detail_row(
                 t(cx, studio::DB_MCP_APPROVAL_DETAIL_STATEMENT_LABEL, &[]),
