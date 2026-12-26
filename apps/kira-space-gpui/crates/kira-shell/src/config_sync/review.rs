@@ -307,7 +307,11 @@ impl ReviewWindow {
             EditorLanguage::Yaml
         };
         let (current, after) = (held.current.clone(), held.after.clone());
-        let view = cx.new(|cx| DiffView::new(current, after, language, cx).with_fixed_font());
+        let view = cx.new(|cx| {
+            DiffView::new(current, after, language, cx)
+                .with_fixed_font()
+                .wrapped()
+        });
         self.diff = Some((key, view.clone()));
         Some(view)
     }
