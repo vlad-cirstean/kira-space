@@ -131,6 +131,7 @@ pub struct DiffPane {
     /// The app's Find, held while this pane is the drawn one.
     find_key: Option<Registration>,
     _activation: Option<Subscription>,
+    _returns: Option<Subscription>,
 }
 
 impl DiffPane {
@@ -186,9 +187,26 @@ impl DiffPane {
             _view: None,
             find_key: None,
             _activation: activation,
+            _returns: None,
         };
         pane.load(window, cx);
         pane
+    }
+
+    /// Reads again when `returned` answers for a change of `of`: the disk side may have moved.
+    pub fn reread_when<T: 'static>(
+        &mut self,
+        of: &Entity<T>,
+        mut returned: impl FnMut(&T) -> bool + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let watch = cx.observe_in(of, window, move |this, of, window, cx| {
+            if returned(of.read(cx)) {
+                this.load(window, cx);
+            }
+        });
+        self._returns = Some(watch);
     }
 
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
