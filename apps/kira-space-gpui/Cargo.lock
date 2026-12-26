@@ -4392,7 +4392,6 @@ dependencies = [
  "gpui-kit-assets",
  "gpui_platform",
  "gpui_renderer_wgpu",
- "grid",
  "harness",
  "jiff 1.1.1",
  "kira-app",

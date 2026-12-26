@@ -55,7 +55,6 @@ const MAX_JUMPS = 20_000;
 
 export interface OpenOptions {
   view: string;
-  args?: readonly string[];
   viewport: UiSize;
   now: number;
   windowKey: string;

@@ -82,7 +82,7 @@ full-size `canvas` that records its box when the frame prepaints, no hitbox). Gr
 header badge as `<id>/badge`; editor: `editor`. `specs/driver.ts` wraps this for `bun test`.
 
 ```sh
-bun test apps/kira-space-gpui/specs                 # specs/grid-copy.spec.ts, headless, about 6 s
+bun test apps/kira-space-gpui/specs/windows.spec.ts # headless
 ```
 
 What it does not cover: the hook enters below the X server, so X event decoding, pointer grabs, IME and window

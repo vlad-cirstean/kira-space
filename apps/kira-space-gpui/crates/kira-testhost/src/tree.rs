@@ -14,8 +14,6 @@ use serde_json::{Map, Value, json};
 pub(crate) enum Target {
     /// Hovered as GPUI's own hit test says, occlusion and content mask included.
     Marked(Hitbox, Option<FocusHandle>),
-    /// A harness hook mark, which has no hitbox: the point is inside what shows of it.
-    Legacy(Option<Bounds<Pixels>>),
     Root,
 }
 
@@ -375,12 +373,8 @@ fn text_json(text: &TextNode) -> Value {
     out
 }
 
-/// The root covers the window; `legacy` adds the subtrees a harness hook view marked.
-pub(crate) fn build(
-    children: &[Child],
-    window: &Window,
-    legacy: impl FnOnce(&mut Vec<Target>) -> Vec<Value>,
-) -> Tree {
+/// The root covers the window.
+pub(crate) fn build(children: &[Child], window: &Window) -> Tree {
     let mut build = Build {
         paint: Paint {
             quads: window.painted_quads(),
@@ -391,8 +385,7 @@ pub(crate) fn build(
         targets: Vec::new(),
     };
     let n = build.next(Target::Root);
-    let mut kids: Vec<Value> = children.iter().map(|c| build.child(c)).collect();
-    kids.extend(legacy(&mut build.targets));
+    let kids: Vec<Value> = children.iter().map(|c| build.child(c)).collect();
     let view = Bounds {
         origin: gpui::Point::default(),
         size: window.viewport_size(),
