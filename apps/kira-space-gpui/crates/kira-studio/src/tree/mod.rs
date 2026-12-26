@@ -5,7 +5,7 @@ mod rows;
 
 use std::collections::HashMap;
 
-use gpui::{App, AppContext as _, Context, Entity, Subscription, Task};
+use gpui::{App, Context, Entity, Subscription, Task};
 use kira_backend::CallError;
 use kira_core::stores::Shared;
 use kira_query::error::error_text;
@@ -46,16 +46,11 @@ pub struct Tree {
 
 impl Tree {
     pub fn shared(cx: &mut App) -> Entity<Self> {
-        if let Some(held) = Shared::<Self>::try_get(cx) {
-            return held;
-        }
-        let entity = cx.new(|cx| {
+        Shared::get_or_new(cx, |cx| {
             let mut tree = Self::default();
             tree.follow(cx);
             tree
-        });
-        Shared::install(entity.clone(), cx);
-        entity
+        })
     }
 
     pub fn rows(&self, connections: &Connections) -> Rows {

@@ -717,6 +717,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bdecode_strict\(/ },
   },
   {
+    // An app-wide store's first use written by hand.
+    id: 'gpui-shared-store',
+    rs: {
+      body: /\bShared(?:::<[^>]*>)?::try_get\(cx\)[\s\S]{0,300}?\bShared(?:::<[^>]*>)?::install\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/stores\.rs$/,
+    },
+  },
+  {
     // A file or folder dialog asked by hand. The app's host answers the backend with GPUI's own.
     id: 'gpui-file-dialog',
     rs: {

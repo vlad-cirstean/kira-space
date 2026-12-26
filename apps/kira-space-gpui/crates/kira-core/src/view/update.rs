@@ -2,8 +2,8 @@
 //! a failed install, from [`AppUpdate`] and the window's [`UpdateDialog`].
 
 use gpui::{
-    App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _, Render,
-    SharedString, Window, div,
+    App, Context, Entity, Global, IntoElement, ParentElement as _, Render, SharedString, Window,
+    div,
 };
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -247,16 +247,11 @@ impl Global for Polling {}
 
 /// The app's update state: one entity, made on first use. Needs the `Persisted` global.
 pub fn shared(cx: &mut App) -> Entity<AppUpdate> {
-    if let Some(update) = Shared::try_get(cx) {
-        return update;
-    }
-    let update = cx.new(|cx| {
+    Shared::get_or_new(cx, |cx| {
         let mut update = AppUpdate::default();
         update.load_dismissed(cx);
         update
-    });
-    Shared::install(update.clone(), cx);
-    update
+    })
 }
 
 /// [`shared`], with its first read and hourly poll started: once, by the first main window.

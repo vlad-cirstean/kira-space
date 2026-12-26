@@ -1,7 +1,7 @@
 //! What the Automations views read from the backend: the run files' state and the runs, both kept
 //! live by their pushes, once for the whole app.
 
-use gpui::{App, AppContext as _, Context, Entity, Subscription};
+use gpui::{App, Context, Entity, Subscription};
 use kira_core::runs::RunList;
 use kira_core::scripts::CustomScripts;
 use kira_core::stores::Shared;
@@ -94,12 +94,7 @@ impl Automations {
     }
 
     pub(crate) fn of(cx: &mut App) -> Entity<Self> {
-        if let Some(store) = Shared::<Self>::try_get(cx) {
-            return store;
-        }
-        let store = cx.new(Self::new);
-        Shared::install(store.clone(), cx);
-        store
+        Shared::get_or_new(cx, Self::new)
     }
 
     pub(crate) fn runs(&self) -> &[Run] {

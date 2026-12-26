@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use gpui::{App, AppContext as _, AsyncApp, Context, Entity, FutureExt as _, Subscription, Task};
+use gpui::{App, AsyncApp, Context, Entity, FutureExt as _, Subscription, Task};
 use kira_backend::CallError;
 use kira_i18n::messages::catalog::workbench;
 use kira_query::{
@@ -130,12 +130,7 @@ impl TerminalStore {
     /// The app's one store, subscribed to the terminal events from its first use, so no output
     /// races a launch.
     pub fn shared(cx: &mut App) -> Entity<Self> {
-        if let Some(held) = Shared::<Self>::try_get(cx) {
-            return held;
-        }
-        let store = cx.new(Self::new);
-        Shared::install(store.clone(), cx);
-        store
+        Shared::get_or_new(cx, Self::new)
     }
 
     fn new(cx: &mut Context<Self>) -> Self {
