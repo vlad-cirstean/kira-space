@@ -307,6 +307,7 @@ impl Cards<'_> {
                     repo_hue: Shared::<CodeRepos>::try_get(cx).map_or_else(String::new, |r| {
                         r.read(cx).color_of(&branch.code_repo_id).to_string()
                     }),
+                    hue: graph.by_task.get(task_id).map(|task| task_hue(task.color)),
                     request: self.inputs.change_requests.get(&branch.id),
                     depth: under_card * (row.depth + 1),
                     folded: !fold.shown.contains(&row.id),

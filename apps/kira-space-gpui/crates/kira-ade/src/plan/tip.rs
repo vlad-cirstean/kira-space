@@ -1,15 +1,15 @@
 //! The hover card of a branch row: its state and the facts behind it.
 
 use kira_ui::controls::inked;
-use kira_ui::controls::inked_medium;
 use kira_ui::scale::{Space, Width};
 use kira_ui::{Side, column, row, ruled};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, Div, IntoElement, ParentElement as _, SharedString, Styled as _,
-    Window, div,
+    AnyElement, AnyView, App, Bounds, Div, IntoElement, ParentElement as _, Pixels, SharedString,
+    Styled as _, Window, div,
 };
 use kira_ade_state::board::graph::{BranchGraph, short_branch_name};
 use kira_ade_state::board::rebase::Act;
@@ -17,8 +17,10 @@ use kira_ade_state::board::tags::{Chip, ChipKind, Tone};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_ui::controls::{BadgeVariant, ChipVariant, Hue, badge, branch_chip, named_colour_chip};
-use kira_ui::overlay::{TooltipCard, tooltip_card, tooltip_of};
+use kira_ui::controls::{
+    BadgeVariant, ChipVariant, Hue, badge, branch_chip, muted_of, named_colour_chip,
+};
+use kira_ui::overlay::{TooltipCard, tooltip_below, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{KiraStyle as _, TextSize, mark, text};
 use kira_wire::adewire::Branch;
@@ -58,10 +60,11 @@ pub(super) struct BranchTip {
     context: String,
     status: String,
     tone: Option<Tone>,
-    status_note: String,
+    status_note: Vec<Part>,
     owner: Option<String>,
-    /// The sentence around the base's name, the name, and whether it was inferred.
-    base: Option<(String, String, String, bool)>,
+    base: Option<BaseRow>,
+    /// The task's hue, on the name chip.
+    hue: Option<Hue>,
     rows: Vec<Row>,
     agent: bool,
 }
@@ -76,7 +79,8 @@ pub(super) struct TipInput<'a> {
     pub(super) context: &'a str,
     pub(super) status: String,
     pub(super) tone: Tone,
-    pub(super) status_note: String,
+    pub(super) status_note: Vec<Part>,
+    pub(super) hue: Option<Hue>,
     pub(super) merged: &'a [Chip],
     pub(super) deployed: &'a [Chip],
     pub(super) title_of: &'a dyn Fn(&str) -> String,
@@ -86,8 +90,17 @@ fn arg(value: &str) -> Arg {
     Arg::Text(value.to_string())
 }
 
+/// The sentence around the base's name, the name, how its chip reads and whether it was inferred.
+struct BaseRow {
+    before: String,
+    name: String,
+    after: String,
+    variant: ChipVariant,
+    inferred: bool,
+}
+
 /// Where the branch starts, unless that is the main branch and nothing is pending.
-fn base_row(input: &TipInput, cx: &App) -> Option<(String, String, String, bool)> {
+fn base_row(input: &TipInput, cx: &App) -> Option<BaseRow> {
     let branch = input.branch;
     let pending = !branch.base_pending_from.is_empty();
     let parent = input
@@ -132,7 +145,20 @@ fn base_row(input: &TipInput, cx: &App) -> Option<(String, String, String, bool)
         (branch.base.clone(), t(cx, message, &args))
     };
     let (before, after) = slotted(&sentence);
-    Some((before, name, after, branch.base_inferred))
+    let owned = parent.is_some_and(|p| p.kind == "review")
+        || (parent.is_none() && !branch.base_owner.is_empty());
+    let variant = match (pending, owned) {
+        (true, _) => ChipVariant::Warn,
+        (false, true) => ChipVariant::Info,
+        (false, false) => ChipVariant::Default,
+    };
+    Some(BaseRow {
+        before,
+        name,
+        after,
+        variant,
+        inferred: branch.base_inferred,
+    })
 }
 
 /// The tooltip of an act's button: its sentence with the base as a branch chip.
@@ -174,23 +200,29 @@ pub(super) fn parts(sentence: &str, branch: &str, base: &str) -> Vec<Part> {
     parts
 }
 
+/// A sentence with its variables as branch chips; plain words break between each other.
+fn sentence_of(parts: &[Part], testid: &'static str) -> Div {
+    let words = parts.iter().flat_map(|(var, words)| match var {
+        Some(var) => vec![
+            mark(testid, branch_chip(words.clone(), ChipVariant::Default))
+                .data("var", *var)
+                .into_any_element(),
+        ],
+        None => words
+            .split_inclusive(' ')
+            .map(|word| text(word.to_string()).into_any_element())
+            .collect(),
+    });
+    kira_ui::row(Space::S0).flex_wrap().children(words)
+}
+
 /// The review button's tooltip: its label, then what it compares.
 pub(crate) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
     tooltip_card(title).body(move || {
-        let words = parts.iter().map(|(var, words)| match var {
-            Some(var) => mark("ade-review-var", inked_medium(colours::FG, words.clone()))
-                .data("var", *var)
-                .into_any_element(),
-            None => text(words.clone()).into_any_element(),
-        });
-        let line = div()
-            .flex()
-            .flex_row()
-            .flex_wrap()
-            .max_wide(Width::W70)
+        let line = sentence_of(&parts, "ade-review-var")
+            .max_wide(Width::W90)
             .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .children(words);
+            .text_color(colours::FG_MUTED.hsla());
         mark("tooltip-details-hint", line).into_any_element()
     })
 }
@@ -390,6 +422,7 @@ impl BranchTip {
             name: input.name.to_string(),
             repo: input.repo.to_string(),
             repo_hue: input.repo_hue.to_string(),
+            hue: input.hue,
             context: if base.is_some() {
                 String::new()
             } else {
@@ -412,6 +445,15 @@ impl BranchTip {
                 .child(kira_ui::controls::muted(label).flex_none().wide(Width::W24))
                 .child(div().min_w_0().flex_1().child(value))
         };
+        let note = (!self.status_note.is_empty()).then(|| {
+            let note = if self.status_note.iter().any(|(var, _)| var.is_some()) {
+                sentence_of(&self.status_note, "ade-branch-tip-var")
+            } else {
+                let words = self.status_note.iter().map(|(_, words)| words.as_str());
+                div().child(text(words.collect::<String>()))
+            };
+            mark("ade-branch-tip-status-note", muted_of(note))
+        });
         let status = kira_ui::column(Space::S0)
             .items_start()
             .child(
@@ -419,26 +461,21 @@ impl BranchTip {
                     .variant(self.tone.map_or(BadgeVariant::Chip, tag_variant))
                     .label(self.status.clone()),
             )
-            .when(!self.status_note.is_empty(), |el| {
-                el.child(mark(
-                    "ade-branch-tip-status-note",
-                    kira_ui::controls::muted(self.status_note.clone()),
-                ))
-            });
+            .children(note);
         let mut list =
             column(Space::S1).child(line(self.words.status.clone(), status.into_any_element()));
         if let Some(owner) = &self.owner {
             let owner = text(owner.clone()).into_any_element();
             list = list.child(line(self.words.owner.clone(), owner));
         }
-        if let Some((before, name, after, inferred)) = &self.base {
+        if let Some(base) = &self.base {
             let chip = mark(
                 "ade-branch-tip-base",
-                div().child(branch_chip(name.clone(), ChipVariant::Default)),
+                div().child(branch_chip(base.name.clone(), base.variant)),
             )
             .data("var", "base");
-            let sentence = chipped(before.clone(), chip, after.clone());
-            let note = inferred.then(|| {
+            let sentence = chipped(base.before.clone(), chip, base.after.clone());
+            let note = base.inferred.then(|| {
                 mark(
                     "ade-branch-tip-base-inferred",
                     kira_ui::controls::muted(self.words.inferred.clone()),
@@ -471,9 +508,15 @@ impl BranchTip {
             let hint = kira_ui::controls::muted(self.words.agent.clone());
             mark("ade-branch-tip-agent", hint)
         });
-        let hue = Hue::from_name(&self.repo_hue);
-        let name = named_colour_chip("ade-branch-tip-name", hue, self.name.clone());
-        let repo = named_colour_chip("ade-repo-tag", hue, self.repo.clone()).data_font(false);
+        let name = match self.hue {
+            Some(hue) => named_colour_chip("ade-branch-tip-name", Some(hue), self.name.clone())
+                .into_any_element(),
+            None => {
+                mark("ade-branch-tip-name", div().child(text(self.name.clone()))).into_any_element()
+            }
+        };
+        let repo_hue = Hue::from_name(&self.repo_hue);
+        let repo = named_colour_chip("ade-repo-tag", repo_hue, self.repo.clone()).data_font(false);
         let card = column(Space::S2)
             .text_scale(TextSize::Sm)
             .max_wide(Width::W90)
@@ -508,10 +551,16 @@ fn tag_variant(tone: Tone) -> BadgeVariant {
     }
 }
 
-/// The builder for `tooltip(..)` of an element that shows `tip`.
-pub(super) fn builder(tip: &Rc<BranchTip>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+/// The builder for `tooltip(..)` of an element painted at `trigger`, which shows `tip` under it.
+pub(super) fn builder(
+    tip: &Rc<BranchTip>,
+    trigger: Rc<Cell<Bounds<Pixels>>>,
+) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let tip = tip.clone();
-    tooltip_of(tooltip_card(String::new()).body(move || tip.draw()))
+    tooltip_below(
+        tooltip_card(String::new()).body(move || tip.draw()),
+        trigger,
+    )
 }
 
 /// The testid-free id of a row part that carries the tip.

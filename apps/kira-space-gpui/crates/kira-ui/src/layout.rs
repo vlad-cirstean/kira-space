@@ -61,6 +61,28 @@ pub fn elbow(width: f32) -> Div {
         .border_color(colours::BORDER.hsla())
 }
 
+/// `child` filling its positioned parent, ringed while `ringed`: a row whose card is open. The ring
+/// lies over `child`, so its bounds stay the parent's.
+pub fn ring_over(ringed: bool, child: impl IntoElement) -> Div {
+    let ring = || {
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+            .border(px(HAIRLINE))
+            .rounded(Radius::Sm.px())
+            .border_color(colours::SELECT_EDGE.hsla())
+    };
+    div()
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+        .child(child)
+        .children(ringed.then(ring))
+}
+
 /// The fill a [`pane_root`] stands on.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Ground {
