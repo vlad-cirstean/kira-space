@@ -130,7 +130,12 @@ impl TitleBar {
         let active = self.mode.read(cx).active().to_owned();
         let tabs = MODES.map(|(id, label, glyph)| {
             let (store, label) = (self.mode.clone(), SharedString::from(t(cx, label, &[])));
-            div().id(id).child(
+            // A press leaves focus alone, as WebKit's buttons do: no ring when a dialog
+            // hands it back.
+            let tab = div()
+                .id(id)
+                .capture_any_mouse_down(|_, window, _| window.prevent_default());
+            tab.child(
                 action_button("mode-tab")
                     .name(label.clone())
                     .variant(ButtonVariant::Title)
