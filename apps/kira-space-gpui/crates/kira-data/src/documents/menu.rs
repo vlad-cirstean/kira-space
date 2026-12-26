@@ -59,9 +59,7 @@ impl DocumentView {
             cx,
             move |view, window, cx| view.delete(row, window, cx),
         );
-        if let MenuItem::Item { danger, .. } = &mut delete {
-            *danger = true;
-        }
+        delete = delete.danger();
         vec![
             self.view_item(
                 "expand-all",

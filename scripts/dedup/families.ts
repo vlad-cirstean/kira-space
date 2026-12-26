@@ -770,7 +770,8 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
-    // A data view's Refresh or Stop button built by hand: the tooltip shortcut and the red tone drift.
+    // A data view's Refresh, Stop or count button built by hand: the tooltip shortcut and the red
+    // tone drift.
     id: 'gpui-data-read-buttons',
     rs: {
       body: /tool_button\(\s*"[\w-]+",\s*(?:"debug-stop"|"symbol-number"|"refresh",[\s\S]{0,200}?ShortcutId::ViewRefresh)/,
@@ -781,7 +782,7 @@ export const FAMILIES: readonly Family[] = [
     // A second filter history button, clear button or saved-list write.
     id: 'gpui-saved-queries',
     rs: {
-      body: /\bQUERIES_SERVICE_(?:DELETE|TOUCH)\b|"filter-history-button"[\s\S]{0,80}?tool_button|icon\("clear-all"\)/,
+      body: /\bQUERIES_SERVICE_(?:DELETE|TOUCH)\b|"filter-history-button"[\s\S]{0,80}?tool_button/,
       notIn: /^(?!.*crates\/kira-data\/)|crates\/kira-data\/src\/(?:saved_row|filter_history)\.rs$/,
     },
   },

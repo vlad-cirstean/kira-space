@@ -80,7 +80,23 @@ impl WalkSink for Review {
         rows: Option<&PackedChunk>,
         cx: &mut Context<Self>,
     ) -> bool {
-        self.apply(walk, rows, cx)
+        match self.packed.apply(walk, rows) {
+            Applied::Corrupted => {
+                log::warn("review", "a page did not fit; walking from row 0", None);
+                self.reading = self.read_walk(0, cx);
+                false
+            }
+            Applied::Unrecoverable => {
+                self.phase = Phase::Error("the commit stream is corrupted".into());
+                self.reading = None;
+                cx.notify();
+                false
+            }
+            Applied::Live { .. } | Applied::Staged { .. } => {
+                cx.notify();
+                true
+            }
+        }
     }
 
     fn walk_done(&mut self, outcome: Result<(), String>, cx: &mut Context<Self>) {
@@ -309,27 +325,6 @@ impl Review {
             params,
             cx,
         ))
-    }
-
-    /// Whether the walk should go on.
-    fn apply(&mut self, walk: Walk, rows: Option<&PackedChunk>, cx: &mut Context<Self>) -> bool {
-        match self.packed.apply(walk, rows) {
-            Applied::Corrupted => {
-                log::warn("review", "a page did not fit; walking from row 0", None);
-                self.reading = self.read_walk(0, cx);
-                false
-            }
-            Applied::Unrecoverable => {
-                self.phase = Phase::Error("the commit stream is corrupted".into());
-                self.reading = None;
-                cx.notify();
-                false
-            }
-            Applied::Live { .. } | Applied::Staged { .. } => {
-                cx.notify();
-                true
-            }
-        }
     }
 
     pub fn load_more(&mut self, pages: u32, cx: &mut Context<Self>) {

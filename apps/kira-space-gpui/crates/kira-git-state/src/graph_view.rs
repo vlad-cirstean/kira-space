@@ -145,7 +145,27 @@ impl WalkSink for GraphView {
         rows: Option<&PackedChunk>,
         cx: &mut Context<Self>,
     ) -> bool {
-        self.apply(walk, rows, cx)
+        self.hold(rows.map_or(0, rows_in));
+        match self.packed.apply(walk, rows) {
+            Applied::Corrupted => {
+                log::warn("graphView", "a page did not fit; walking from row 0", None);
+                self.stream = Some(self.read_walk(0, cx));
+                false
+            }
+            Applied::Unrecoverable => {
+                self.corrupted(cx);
+                false
+            }
+            Applied::Staged { ready: false } => {
+                self.failure = None;
+                true
+            }
+            Applied::Staged { ready: true } | Applied::Live { .. } => {
+                self.failure = None;
+                self.rebuild(cx);
+                true
+            }
+        }
     }
 
     fn walk_done(&mut self, outcome: Result<(), String>, cx: &mut Context<Self>) {
@@ -293,31 +313,6 @@ impl GraphView {
             range: None,
         };
         walk_reader::read_walk(&self.window, &self.streams, params, cx)
-    }
-
-    /// False when the walk is given up and the reader must stop.
-    fn apply(&mut self, walk: Walk, rows: Option<&PackedChunk>, cx: &mut Context<Self>) -> bool {
-        self.hold(rows.map_or(0, rows_in));
-        match self.packed.apply(walk, rows) {
-            Applied::Corrupted => {
-                log::warn("graphView", "a page did not fit; walking from row 0", None);
-                self.stream = Some(self.read_walk(0, cx));
-                false
-            }
-            Applied::Unrecoverable => {
-                self.corrupted(cx);
-                false
-            }
-            Applied::Staged { ready: false } => {
-                self.failure = None;
-                true
-            }
-            Applied::Staged { ready: true } | Applied::Live { .. } => {
-                self.failure = None;
-                self.rebuild(cx);
-                true
-            }
-        }
     }
 
     fn walk_ended(&mut self, cx: &mut Context<Self>) {
