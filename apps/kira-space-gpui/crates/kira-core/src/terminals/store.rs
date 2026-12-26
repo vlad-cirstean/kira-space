@@ -67,7 +67,7 @@ where
     let sent = call.await;
     cx.update(|cx| {
         if sent.as_ref().is_ok_and(taken) {
-            store.update(cx, |store, cx| store.detach(terminal, cx));
+            store.update(cx, |store, cx| store.detach_moved(terminal, cx));
         } else {
             store.read(cx).release_move(terminal, cx);
         }
@@ -433,6 +433,14 @@ impl TerminalStore {
         cx.notify();
     }
 
+    /// [`Self::detach`] at the end of a move. The target window shares this store: when it took the
+    /// session over before the move's answer came, the session stays.
+    pub fn detach_moved(&mut self, tab_id: &str, cx: &mut Context<Self>) {
+        if self.terminals.forget_left(tab_id) {
+            self.detach(tab_id, cx);
+        }
+    }
+
     /// The backend restarted, so no process is left: see [`Terminals::end_all`]. Queued writes are
     /// dropped and waiting moves go on.
     pub fn end_all(&mut self, message: &str, cx: &mut Context<Self>) {
@@ -457,6 +465,7 @@ impl TerminalStore {
         let Some(status) = self.terminals.session(tab_id).map(|s| s.status) else {
             return Task::ready(Err("terminal has no session".to_owned()));
         };
+        self.terminals.leave(tab_id);
         if status != Status::Running {
             return Task::ready(Ok(false));
         }
