@@ -589,7 +589,8 @@ impl Shell {
             let key = key.clone();
             cx.observe_window_bounds(window, move |_, window, cx| report_moved(&key, window, cx))
         });
-        // On macOS a jump to another display calls the bounds observers before `window.display` follows.
+        // On macOS a jump to another display calls the bounds observers before `window.display`
+        // follows.
         subscriptions.push({
             let key = key.clone();
             cx.observe_window_display(window, move |_, window, cx| report_moved(&key, window, cx))
