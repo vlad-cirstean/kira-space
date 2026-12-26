@@ -18,10 +18,10 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, error_alert};
-use kira_ui::controls::{field_help, muted};
+use kira_ui::controls::{field_help, hint, muted_label};
 use kira_ui::forms::form_switch;
 use kira_ui::log::op_log_code_block;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, DB_MCP_SERVICE_INSTALL_AGENT, DB_MCP_SERVICE_REGENERATE,
@@ -195,11 +195,9 @@ impl ServerPane {
                     .on_change(move |on, _, cx| {
                         pane.update(cx, |this, cx| this.flip(switch, on, cx)).ok();
                     });
-                let mut words = div()
-                    .flex()
-                    .flex_col()
+                let mut words = column(Space::S1)
                     .min_w_0()
-                    .child(text(label))
+                    .child(muted_label(label))
                     .child(field_help(t(cx, description, &[])).min_w_0());
                 if matches!(switch, Switch::Enabled) {
                     words = words.child(mark(
@@ -245,7 +243,7 @@ impl ServerPane {
         if self.status.running
             && let Some(expiry) = self.expiry(cx)
         {
-            body = body.child(mark("db-mcp-token-expiry", muted(expiry).min_w_0()));
+            body = body.child(mark("db-mcp-token-expiry", hint(expiry).min_w_0()));
         }
         body
     }
@@ -254,8 +252,8 @@ impl ServerPane {
         let mut body = column(Space::S2).min_w_0();
         let command = self.status.command.clone();
         if command.is_empty() {
-            let hint = muted(t(cx, studio::SETTINGS_DB_MCP_NO_TOKEN_HINT, &[])).min_w_0();
-            body = body.child(mark("db-mcp-no-token", hint));
+            let line = hint(t(cx, studio::SETTINGS_DB_MCP_NO_TOKEN_HINT, &[])).min_w_0();
+            body = body.child(mark("db-mcp-no-token", line));
         } else {
             body = body.child(op_log_code_block("db-mcp-command", command));
             let label = if self.status.agent_available {
@@ -266,7 +264,7 @@ impl ServerPane {
             let label = t(cx, label, &[("product", self.product(cx))]);
             body = body.child(self.button("db-mcp-install-button", label, Self::install, cx));
             if let Some(outcome) = self.outcome(cx) {
-                body = body.child(mark("db-mcp-install-outcome", muted(outcome).min_w_0()));
+                body = body.child(mark("db-mcp-install-outcome", hint(outcome).min_w_0()));
             }
         }
         let label = t(cx, studio::SETTINGS_DB_MCP_REGENERATE_LABEL, &[]);

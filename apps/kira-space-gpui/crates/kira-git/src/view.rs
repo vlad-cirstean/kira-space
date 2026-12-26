@@ -32,6 +32,7 @@ use kira_core::timer::Debounce;
 use kira_core::view::dialog_host::DialogView;
 use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::view::overlays::{self, OverlayRegistry};
+use kira_core::view::query_state::query_state;
 use kira_core::view::window_boot::WindowStores;
 use kira_core::workspace::WorkspaceStore;
 use kira_git_state::graph::{RowKind, TipRef};
@@ -47,9 +48,9 @@ use kira_i18n::collate::natural_cmp;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, Translator};
-use kira_ui::controls::empty_state;
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, action_button, close_button, error_alert_around,
+    ButtonSize, ButtonVariant, QueryState, QueryVariant, action_button, close_button,
+    error_alert_around,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip_card;
@@ -1768,22 +1769,20 @@ impl Render for RepoGraphView {
                 git::APP_BOOT_ERROR_ERROR,
                 &[("error", Arg::from(error.as_str()))],
             );
-            let retry = action_button("boot-retry")
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
-                .icon("refresh")
-                .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
-                .on_press(press(cx, |this, _, cx| {
-                    this.init(cx);
-                    this.session.update(cx, |s, cx| s.open(cx));
-                }));
-            root = root.child(mark(
-                "boot-error",
-                empty_state(t(cx, common::STATE_LOAD_FAILED_TITLE, &[]))
-                    .icon("warning")
-                    .description(description)
-                    .child(retry),
-            ));
+            let retry = press(cx, |this, _, cx| {
+                this.init(cx);
+                this.session.update(cx, |s, cx| s.open(cx));
+            });
+            let failed = QueryState::Failed {
+                message: description.into(),
+                retry: Some(Rc::new(retry)),
+            };
+            root = root.child(
+                query_state(QueryVariant::Pane, failed, cx)
+                    .error_testid("boot-error")
+                    .retry_testid("boot-retry")
+                    .element(),
+            );
         } else if let Some(status) = &self.unusable {
             root = root.child(self.unusable_panel(status, cx));
         } else if let Some(opened) = blocked {

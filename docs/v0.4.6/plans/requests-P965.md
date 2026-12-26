@@ -859,3 +859,19 @@ Open, outside the table:
 - Docker engine overview: stat and disk cards a few px shorter than web, so the container table starts
   about 15 px higher.
 - Docker panel section counts draw a round chip; web draws a plain count.
+
+## Settings panes compare
+
+All 20 sections pictured on both sides. Fixed: missing Data pane, switch and field label look, Studio MCP
+panes, agent select width and indent, reset button ink, select text position, font preview size. CLI tools,
+File types and About still have no mocks for their reads, so only their error state was compared.
+
+Left:
+
+- Scrolling panes are 12 px wider than web: web keeps a scrollbar gutter once a pane overflows.
+  `kira-ui` has a gutter seam for `virtual_list` only, none for a plain scroll column.
+- Row density preview lacks the web's 1 px right edge: `kira-ui` `table` draws no edge after the last cell.
+- About error: web prints a plain field description, GPUI the shared red query error with Retry. Kept
+  the shared part.
+- Connection rows, script rows, temporary variable rows and exec rule rows: not pictured, no fixtures.
+- Other compare rows are mark placement: web marks the inner input of a number field, GPUI the framed box.

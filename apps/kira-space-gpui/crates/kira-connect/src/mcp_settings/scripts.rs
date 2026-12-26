@@ -12,9 +12,9 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_ui::Space;
 use kira_ui::column;
-use kira_ui::controls::muted;
 use kira_ui::controls::{BadgeVariant, badge, error_alert};
-use kira_ui::forms::form_switch;
+use kira_ui::controls::{CardVariant, InlineKind, card, field_help, hint, inline_state};
+use kira_ui::forms::{field_legend, form_switch};
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::{
     CUSTOM_SCRIPTS_SERVICE_FILE, CUSTOM_SCRIPTS_SERVICE_FORM, CUSTOM_SCRIPTS_SERVICE_SAVE_FILE,
@@ -94,14 +94,14 @@ impl ScriptsPane {
 
     fn script(&self, script: &CustomScript, cx: &mut Context<Self>) -> AnyElement {
         let access = script.mcp.clone().unwrap_or_default();
-        let mut words = column(Space::S0).child(text(script.name.clone()));
+        let mut words = column(Space::S1).child(text(script.name.clone()));
         if access.enabled {
             let message = if access.run == "allow" {
                 studio::SETTINGS_DB_MCP_SCRIPTS_ALLOW_STATUS
             } else {
                 studio::SETTINGS_DB_MCP_SCRIPTS_PROMPT_STATUS
             };
-            words = words.child(muted(t(cx, message, &[])).min_w_0());
+            words = words.child(field_help(t(cx, message, &[])).min_w_0());
         }
         let mut controls = div();
         if access.enabled && access.mode == "long" {
@@ -149,32 +149,30 @@ impl Render for ScriptsPane {
                 held.filter(|s| s.kind != "smart").cloned().collect()
             })
             .unwrap_or_default();
-        let mut body = column(Space::S2)
-            .min_w_0()
-            .child(text(t(cx, common::MODULE_SCRIPTS_LABEL, &[])))
-            .child(
-                muted(t(
-                    cx,
-                    studio::SETTINGS_DB_MCP_SCRIPTS_INTRO_DESCRIPTION,
-                    &[],
-                ))
-                .min_w_0(),
-            );
+        let intro = hint(t(
+            cx,
+            studio::SETTINGS_DB_MCP_SCRIPTS_INTRO_DESCRIPTION,
+            &[],
+        ))
+        .min_w_0();
+        let mut body = column(Space::S6).min_w_0().child(intro);
         if scripts.is_empty() {
-            let empty = muted(t(cx, common::SCRIPTS_NONE_EMPTY, &[])).min_w_0();
-            body = body.child(mark("db-mcp-scripts-empty", empty));
+            let words = t(cx, common::SCRIPTS_NONE_EMPTY, &[]);
+            let empty = inline_state(InlineKind::Empty)
+                .marked("db-mcp-scripts-empty")
+                .child(text(words));
+            body = body.child(empty);
         } else {
             let rows: Vec<AnyElement> = scripts.iter().map(|s| self.script(s, cx)).collect();
-            body = body.child(mark(
-                "db-mcp-scripts-list",
-                column(Space::S0).children(rows),
-            ));
+            let list = mark("db-mcp-scripts-list", column(Space::S0).children(rows));
+            body = body.child(card(CardVariant::List).child(list));
         }
         let failed = self.toggle.error().map(str::to_owned);
         body = body.children(error_alert(
             "db-mcp-scripts-error",
             failed.or_else(|| self.refusal.clone()),
         ));
-        body
+        let legend = field_legend(t(cx, common::MODULE_SCRIPTS_LABEL, &[]));
+        column(Space::S0).min_w_0().child(legend).child(body)
     }
 }

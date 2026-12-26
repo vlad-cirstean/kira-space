@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, Role, SharedString, Styled as _, Subscription, Window, div, px,
+    ParentElement as _, Render, Role, SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
@@ -22,13 +22,12 @@ use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
 use kira_ui::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, ErrorAlert, action_button, alert, badge,
-    error_alert,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ErrorAlert, InlineKind,
+    action_button, alert, badge, card, detail_section, error_alert, field_help, hint, inline_state,
+    muted_label,
 };
-use kira_ui::forms::{ToggleItem, field, form_switch, toggle_group};
+use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field, form_switch, toggle_group};
 use kira_ui::mark::{mark, text};
-use kira_ui::scale::HAIRLINE;
-use kira_ui::tokens::colours;
 use kira_wire::bridge::{DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult};
 use kira_wire::execcmd::{Action, ReviewClasses};
 use kira_wire::execrules::Rule;
@@ -150,6 +149,8 @@ impl ExecPane {
             action_items(cx),
             vec![settings.exec_unknown.clone().into()],
         )
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::KiraLg)
         .disabled_values(self.held_values())
         .on_change(move |chosen, _, cx| {
             if let Some(value) = chosen.first() {
@@ -161,16 +162,16 @@ impl ExecPane {
                     .ok();
             }
         });
-        let hint = match settings.exec_unknown.as_str() {
+        let body = match settings.exec_unknown.as_str() {
             "ask" => studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_ASK_BODY,
             "deny" => studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_DENY_BODY,
             _ => studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_ALLOW_BODY,
         };
         let block = field(label)
-            .child(choice)
+            .child(div().flex().child(choice))
             .child(mark(
                 "settings-db-mcp-exec-unknown-hint",
-                muted(t(cx, hint, &[])).min_w_0(),
+                hint(t(cx, body, &[])).min_w_0(),
             ))
             .children(self.failure(&Write::Unknown, "settings-db-mcp-exec-unknown-error".into()));
         mark("settings-db-mcp-exec-unknown-field", div().child(block))
@@ -262,7 +263,7 @@ impl ExecPane {
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let held = levels(tool, &settings.exec_defaults);
-        let mut body = column(Space::S2).min_w_0();
+        let mut body = column(Space::S4).min_w_0();
         for effect in &tool.effects {
             let named = [("effect", effect.clone().into())];
             let label = t(cx, studio::SETTINGS_EXEC_DEFAULT_LABEL, &named);
@@ -275,6 +276,8 @@ impl ExecPane {
                 action_items(cx),
                 vec![level(&held, &effect).0.to_string().into()],
             )
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::KiraLg)
             .disabled_values(self.held_values())
             .on_change(move |chosen, _, cx| {
                 let Some(value) = chosen.first() else { return };
@@ -294,7 +297,7 @@ impl ExecPane {
                 let what = Write::Defaults(binary.clone());
                 pane.update(cx, |this, cx| this.write(what, patch, cx)).ok();
             });
-            body = body.child(field(label).child(choice));
+            body = body.child(field(label).child(div().flex().child(choice)));
         }
         if tool.review {
             body = body.child(self.review(tool, settings, cx));
@@ -322,7 +325,7 @@ impl ExecPane {
             "write" => classes.write,
             _ => classes.destructive,
         };
-        let mut body = column(Space::S2).min_w_0();
+        let mut body = column(Space::S4).min_w_0();
         for effect in &tool.effects {
             let named = [("effect", effect.clone().into())];
             let label = t(cx, studio::SETTINGS_EXEC_REVIEW_LABEL, &named);
@@ -351,10 +354,10 @@ impl ExecPane {
                     let what = Write::Review(binary.clone());
                     pane.update(cx, |this, cx| this.write(what, patch, cx)).ok();
                 });
-            let words = column(Space::S0)
+            let words = column(Space::S1)
                 .min_w_0()
-                .child(text(label))
-                .child(muted(help).min_w_0());
+                .child(muted_label(label))
+                .child(field_help(help).min_w_0());
             body = body.child(
                 kira_ui::row(Space::S2)
                     .items_stretch()
@@ -468,18 +471,20 @@ impl ExecPane {
             .enumerate()
             .filter(|(_, r)| r.tool == tool.binary)
             .collect();
-        let mut body = column(Space::S2).min_w_0();
+        let mut body = column(Space::S4).min_w_0();
         if own.is_empty() {
-            let empty = muted(t(cx, studio::SETTINGS_EXEC_RULES_EMPTY_BODY, &[])).min_w_0();
+            let words = t(cx, studio::SETTINGS_EXEC_RULES_EMPTY_BODY, &[]);
+            let empty = inline_state(InlineKind::Empty).child(text(words));
             let testid = format!("settings-exec-rules-empty-{}", tool.binary);
-            body = body.child(mark(testid, empty));
+            body = body.child(mark(testid, div().child(empty)));
         } else {
             let rows: Vec<AnyElement> = own
                 .iter()
                 .map(|(index, rule)| self.rule(tool, *index, rule, all, cx))
                 .collect();
             let testid = format!("settings-exec-rules-{}", tool.binary);
-            body = body.child(mark(testid, column(Space::S0).children(rows)));
+            let list = mark(testid, column(Space::S0).children(rows));
+            body = body.child(card(CardVariant::List).child(list));
         }
         body = body.children(self.failure(
             &Write::Rules(tool.binary.clone()),
@@ -525,11 +530,8 @@ impl ExecPane {
         settings: &DbMcpSettings,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let head = kira_ui::row(Space::S0)
-            .justify_between()
-            .child(text(tool.label.clone()))
-            .child(self.status(tool, cx));
-        let mut body = column(Space::S2).min_w_0().child(head);
+        let status = self.status(tool, cx).into_any_element();
+        let mut body = column(Space::S4).min_w_0();
         let details: Vec<&String> = [&tool.status.version, &tool.status.path]
             .into_iter()
             .filter(|v| !v.is_empty())
@@ -555,11 +557,13 @@ impl ExecPane {
         }
         let body = body
             .child(self.defaults(tool, settings, cx))
-            .child(self.rules(tool, settings, cx))
-            .border_t(px(HAIRLINE))
-            .border_color(colours::BORDER.hsla())
-            .pt(Space::S2.px());
-        mark(format!("settings-exec-tool-{}", tool.binary), body).into_any_element()
+            .child(self.rules(tool, settings, cx));
+        let section = detail_section(None, tool.label.clone(), Some(status), body);
+        mark(
+            format!("settings-exec-tool-{}", tool.binary),
+            div().child(section),
+        )
+        .into_any_element()
     }
 }
 
@@ -577,9 +581,9 @@ impl Render for ExecPane {
             }
             None => (Vec::new(), None, false),
         };
-        let mut body = column(Space::S2)
+        let mut body = column(Space::S5)
             .min_w_0()
-            .child(muted(t(cx, studio::SETTINGS_EXEC_DESCRIPTION, &[])).min_w_0());
+            .child(hint(t(cx, studio::SETTINGS_EXEC_DESCRIPTION, &[])).min_w_0());
         if settings.exec_rules_invalid {
             let words = t(cx, studio::SETTINGS_EXEC_INVALID_BODY, &[]);
             body = body.children(error_alert("settings-exec-rules-invalid", Some(words)));

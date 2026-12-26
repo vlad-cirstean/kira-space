@@ -4,6 +4,7 @@
 use crate::field_error;
 use kira_ui::column;
 use kira_ui::controls::field_help;
+use kira_ui::controls::muted_label;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -20,7 +21,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_ui::forms::{ToggleSize, ToggleVariant, field, form_switch, number_stepper, toggle_group};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_wire::agentsvc::Info;
 use kira_wire::model::SettingsPatch;
 
@@ -146,10 +147,11 @@ impl SwitchRow {
         change: impl Fn(bool, &mut Window, &mut App) + 'static,
         reset: impl Fn(&mut Window, &mut App) + 'static,
     ) -> AnyElement {
-        let mut body = column(Space::S0)
+        let label = muted_label(self.label.clone());
+        let mut body = column(Space::S1)
             .flex_1()
             .min_w_0()
-            .child(mark("field-label", text(self.label.clone())).data("slot", "field-label"));
+            .child(mark("field-label", label).data("slot", "field-label"));
         if let Some(description) = self.description {
             body = body.child(field_help(description));
         }
