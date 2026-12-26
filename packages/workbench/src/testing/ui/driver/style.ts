@@ -4,11 +4,16 @@ import { textsOf } from './selectors.ts';
 
 const BORDER_WIDTH = /^border-(top|right|bottom|left)-width$/;
 const BORDER_COLOR = /^border-(top|right|bottom|left)-color$/;
+/** In the order a mark lists its corners. */
+const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+const CORNER_RADIUS = /^border-(top-left|top-right|bottom-right|bottom-left)-radius$/;
 const SUPPORTED = [
   'color',
   'background-color',
   'border-color',
   'border-radius',
+  'font-family',
+  'text-overflow',
   'width',
   'height',
   'opacity',
@@ -21,7 +26,8 @@ const SUPPORTED = [
 ];
 
 export function checkStyleProperty(property: string): void {
-  const sided = BORDER_WIDTH.test(property) || BORDER_COLOR.test(property);
+  const sided =
+    BORDER_WIDTH.test(property) || BORDER_COLOR.test(property) || CORNER_RADIUS.test(property);
   if (!SUPPORTED.includes(property) && !sided) {
     throw new Error(
       `CSS property "${property}" cannot be read from a GPUI mark ` +
@@ -39,9 +45,15 @@ function rgb(hex: string | undefined): string {
   return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${+(a / 255).toFixed(3)})`;
 }
 
-/** The one size or weight the mark's texts are shaped with. */
-function fontOf(mark: MarkNode, property: 'font-size' | 'font-weight'): string {
-  const key = property === 'font-size' ? 'size' : 'weight';
+const FONT_KEYS = {
+  'font-size': 'size',
+  'font-weight': 'weight',
+  'font-family': 'family',
+} as const;
+
+/** The one size, weight or family the mark's texts are shaped with. */
+function fontOf(mark: MarkNode, property: keyof typeof FONT_KEYS): string {
+  const key = FONT_KEYS[property];
   const values = new Set(
     textsOf(mark).flatMap(({ font, runs }) => {
       const own = runs?.length ? runs.map((run) => run[key] ?? font?.[key]) : [font?.[key]];
@@ -55,13 +67,33 @@ function fontOf(mark: MarkNode, property: 'font-size' | 'font-weight'): string {
   return property === 'font-size' ? `${value}px` : String(value);
 }
 
-export function styleOf(mark: MarkNode, property: string): string {
-  checkStyleProperty(property);
-  if (property === 'opacity') return String(mark.opacity ?? 1);
+function alignOf(mark: MarkNode): string {
+  const aligns = new Set(textsOf(mark).map((text) => text.align ?? 'left'));
+  if (aligns.size !== 1) {
+    throw new Error(`text-align: the mark "${mark.testid}" draws ${aligns.size} values, not one`);
+  }
+  return [...aligns][0] as string;
+}
+
+/** A side or corner property; `undefined` for another one. */
+function boxStyleOf(mark: MarkNode, property: string): string | undefined {
   const side = BORDER_WIDTH.exec(property)?.[1] as 'top' | 'right' | 'bottom' | 'left' | undefined;
   if (side) return `${mark.borders?.[side]?.width ?? 0}px`;
   const edge = BORDER_COLOR.exec(property)?.[1] as 'top' | 'right' | 'bottom' | 'left' | undefined;
   if (edge) return rgb(mark.borders?.[edge]?.color);
+  const corner = CORNER_RADIUS.exec(property)?.[1];
+  if (corner) {
+    const all = [mark.radius ?? 0].flat();
+    return `${all[all.length === 1 ? 0 : CORNERS.indexOf(corner)]}px`;
+  }
+  return undefined;
+}
+
+export function styleOf(mark: MarkNode, property: string): string {
+  checkStyleProperty(property);
+  if (property === 'opacity') return String(mark.opacity ?? 1);
+  const box = boxStyleOf(mark, property);
+  if (box !== undefined) return box;
   if (property === 'width') return `${mark.box.w}px`;
   if (property === 'height') return `${mark.box.h}px`;
   if (property === 'border-radius') {
@@ -71,14 +103,11 @@ export function styleOf(mark: MarkNode, property: string): string {
       .map((corner) => `${corner}px`)
       .join(' ');
   }
-  if (property === 'font-size' || property === 'font-weight') return fontOf(mark, property);
-  if (property === 'text-align') {
-    const aligns = new Set(textsOf(mark).map((text) => text.align ?? 'left'));
-    if (aligns.size !== 1) {
-      throw new Error(`text-align: the mark "${mark.testid}" draws ${aligns.size} values, not one`);
-    }
-    return [...aligns][0];
+  if (property in FONT_KEYS) return fontOf(mark, property as keyof typeof FONT_KEYS);
+  if (property === 'text-overflow') {
+    return textsOf(mark).some((text) => text.truncated) ? 'ellipsis' : 'clip';
   }
+  if (property === 'text-align') return alignOf(mark);
   if (property === 'padding-left') {
     // The app states it from the element's own style; a mark without it cannot answer.
     const stated = mark.attrs?.['data-padding-left'];
