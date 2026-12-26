@@ -85,6 +85,21 @@ pub fn muted_of(body: impl IntoElement) -> Div {
     div().text_color(colours::FG_MUTED.hsla()).child(body)
 }
 
+/// A status tone around an element that draws its own words.
+pub fn toned_of(tone: Tone, body: impl IntoElement) -> Div {
+    div().text_color(tone.colour().hsla()).child(body)
+}
+
+/// [`inked`] around an element that draws itself.
+pub fn inked_of(colour: Colour, body: impl IntoElement) -> Div {
+    div().text_color(colour.hsla()).child(body)
+}
+
+/// A step of the text scale around an element that draws its own words.
+pub fn sized_of(size: TextSize, body: impl IntoElement) -> Div {
+    div().text_scale(size).child(body)
+}
+
 /// Medium weight around an element that draws its own words.
 pub fn medium_of(body: impl IntoElement) -> Div {
     div().medium().child(body)
