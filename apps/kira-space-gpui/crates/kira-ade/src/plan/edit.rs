@@ -15,7 +15,7 @@ use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::controls::{Tone, toned};
-use kira_ui::forms::{InlineEdit, ToggleItem, form_input, toggle_group};
+use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::mark;
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::{Space, Width};
@@ -329,6 +329,8 @@ impl PlanView {
             ],
             vec![SharedString::from(open.unit)],
         )
+        .variant(ToggleVariant::Outline)
+        .size(ToggleSize::Kira)
         .on_change(move |chosen, _, cx| {
             let Some(unit) = chosen.first() else { return };
             let unit = if unit == "d" { "d" } else { "h" };

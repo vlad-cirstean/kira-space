@@ -119,6 +119,7 @@ pub struct InlineEdit {
     error: Option<SharedString>,
     /// Numbers the commits, so a result outlived by a cancel is dropped.
     attempt: u64,
+    strong: bool,
     on_commit: Commit,
     on_cancel: Cancel,
     _subscription: Subscription,
@@ -158,6 +159,7 @@ impl InlineEdit {
             logic: EditLogic::new(name, true, false, true),
             error: None,
             attempt: 0,
+            strong: false,
             on_commit: Box::new(on_commit),
             on_cancel: Box::new(on_cancel),
             _subscription: subscription,
@@ -182,6 +184,13 @@ impl InlineEdit {
     #[must_use]
     pub fn allow_empty(mut self, allow: bool) -> Self {
         self.logic.allow_empty = allow;
+        self
+    }
+
+    /// A record's title: larger, medium weight.
+    #[must_use]
+    pub fn strong(mut self) -> Self {
+        self.strong = true;
         self
     }
 
@@ -263,6 +272,7 @@ impl Render for InlineEdit {
             .appearance(InputAppearance::Inline)
             .invalid(self.error.is_some())
             .readonly(self.logic.is_pending());
+        let input = if self.strong { input.strong() } else { input };
         div()
             .flex_1()
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
