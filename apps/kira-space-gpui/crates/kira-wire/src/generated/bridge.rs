@@ -3524,6 +3524,8 @@ pub const CONNECTIONS_SERVICE_DELETE: Method<(ConnectionsIdArgs,), ()> =
     Method::new("ConnectionsService.Delete");
 pub const CONNECTIONS_SERVICE_DISCONNECT: Method<(ConnectionsIdArgs,), model::ConnectionState> =
     Method::new("ConnectionsService.Disconnect");
+pub const CONNECTIONS_SERVICE_DISMISS_MCP_NOTICE: Method<(ConnectionsIdArgs,), ()> =
+    Method::new("ConnectionsService.DismissMcpNotice");
 pub const CONNECTIONS_SERVICE_DUPLICATE: Method<(ConnectionsIdArgs,), model::ConnectionSummary> =
     Method::new("ConnectionsService.Duplicate");
 pub const CONNECTIONS_SERVICE_LIST: Method<NoArgs, Vec<model::ConnectionSummary>> =

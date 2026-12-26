@@ -1601,6 +1601,9 @@
         "masking": {
           "title": "{count} connections need a masking review"
         },
+        "mcpHeld": {
+          "title": "{count} connections have MCP access turned off"
+        },
         "mobilePairing": {
           "title": "{count} phones ask for access"
         },
@@ -1646,6 +1649,12 @@
       },
       "masking": {
         "title": "New columns on {name} need a masking review"
+      },
+      "mcpHeld": {
+        "title": "MCP is off for {name}: this kind has no masking now"
+      },
+      "mcpQueriesHeld": {
+        "title": "Query access is off for restricted connection {name}"
       },
       "mobilePairing": {
         "title": "A phone asks for access"
