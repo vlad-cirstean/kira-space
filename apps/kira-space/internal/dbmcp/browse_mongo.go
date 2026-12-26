@@ -118,11 +118,14 @@ func (r docRules) stabilize(p *browsePlan) {
 var plainCollectionName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 func jsonText(v any) string {
-	b, err := json.Marshal(v)
-	if err != nil {
+	var b strings.Builder
+	enc := json.NewEncoder(&b)
+	// The approver reads this text, so <, > and & stay as typed.
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
 		return "null"
 	}
-	return string(b)
+	return strings.TrimSuffix(b.String(), "\n")
 }
 
 // mongoPreview is the display-only find() the approval and history see. Every name and value is a
@@ -181,6 +184,9 @@ func mongoClausePreview(c model.Condition) string {
 		return field(jsonText(c.Values[0]))
 	case model.CondIn:
 		return op("$in", jsonText(c.Values))
+	case model.CondLike:
+		// Runs as a regular expression; MongoDB has no $like operator.
+		return op("like", jsonText(c.Values[0]))
 	}
 	return op("$"+c.Op, jsonText(c.Values[0]))
 }

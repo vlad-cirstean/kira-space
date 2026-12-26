@@ -87,6 +87,17 @@ impl ConnectionsPane {
         if !first.is_empty() {
             words = words.child(hint(first.to_owned()).min_w_0());
         }
+        let held = if conn.mcp_held {
+            Some(studio::SETTINGS_DB_MCP_HELD_STATUS)
+        } else if conn.mcp_queries_held {
+            Some(studio::SETTINGS_DB_MCP_QUERIES_HELD_STATUS)
+        } else {
+            None
+        };
+        if let Some(held) = held {
+            let testid = format!("db-mcp-connection-held-{}", conn.id);
+            words = words.child(mark(testid, hint(t(cx, held, &[])).min_w_0()));
+        }
         if masked > 0 {
             let count = [("count", kira_i18n::Arg::Count(masked))];
             let testid = format!("db-mcp-connection-masked-{}", conn.id);

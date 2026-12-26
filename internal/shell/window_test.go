@@ -1,7 +1,6 @@
 package shell_test
 
 import (
-	"sync"
 	"testing"
 	"time"
 
@@ -10,31 +9,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
-
-type fakeWindowStore struct {
-	mu     sync.Mutex
-	bounds map[string]shell.WindowBounds
-}
-
-func newFakeWindowStore() *fakeWindowStore {
-	return &fakeWindowStore{bounds: map[string]shell.WindowBounds{}}
-}
-
-func (f *fakeWindowStore) SetBounds(key string, b shell.WindowBounds) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.bounds[key] = b
-	return nil
-}
-
-func (f *fakeWindowStore) boundsOf(key string) (shell.WindowBounds, bool) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	b, ok := f.bounds[key]
-	return b, ok
-}
-
-var sentinelBounds = shell.WindowBounds{X: 111, Y: 222, Width: 333, Height: 444}
 
 func newAttachedWindow(t *testing.T) (*application.WebviewWindow, *fakeWindowStore) {
 	t.Helper()

@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-edit-keys.spec.ts",
+      "old": null,
+      "new": "c3b89e8b290ca7e4bde3f4f6844bf500a5d2ceb0",
+      "reason": "new spec: Tab and Shift+Tab in the in-cell editor commit and step"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/compositePk.ts",
+      "old": null,
+      "new": "b5f79a04fe730c9afcab0f3fb6da1a07aad2ec8f",
+      "reason": "new spec: Tab and Shift+Tab in the in-cell editor commit and step"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-edit-keys.spec.ts",
+      "old": "c3b89e8b290ca7e4bde3f4f6844bf500a5d2ceb0",
+      "new": "e1d4c0b0849eb6fd3c7aee81ef13fbed722bde5a",
+      "reason": "import the spec's page type from the fixtures it already uses"
+    }
+  ]
+}

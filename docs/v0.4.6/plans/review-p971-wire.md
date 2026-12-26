@@ -52,6 +52,7 @@
 - Scenario: user updates with a restricted Postgres connection or a masked Redis one. Upgrade sets query modes to deny
   or turns MCP off. Agent calls start to fail. App shows no reason and no buttons to keep closed or reopen.
 - Fix: land `held_prompt.rs` and both banners. Do not ship upgrade hold without them.
+- Status: fixed in b08e216f5c. GPUI shows the `mcp-held` prompt. Spec: `connection-mcp-held.spec.ts`.
 
 ## Low
 
@@ -73,7 +74,7 @@
   remote server every page pays both.
 - Fix: refresh only in `executeBrowse`; planning call takes cached entry. Preview comparison there already catches a
   difference. Alternatively skip second read when no approval wait took place.
-- Status: left. `browse.go` is under `dbmcp/`, owned by another writer.
+- Status: fixed in dd2a8945a2. Only a browse that waited for an approval reads the catalog again.
 
 ### L3. Review commit list builds one row per loaded commit on each render
 
@@ -128,7 +129,8 @@
 - Scenario: result of a `read` query waits for review. User sets `read` to deny, then releases the older card. Result
   goes to the agent. Release is explicit, so impact is small.
 - Fix: withhold when the mode is deny now, or correct the plan line.
-- Status: left. `tools.go` is under `dbmcp/`, owned by another writer.
+- Status: fixed in dd2a8945a2. A held result is withheld once its mode is deny. Test:
+  `TestHeldResultWithheldOnceModeDenies`.
 
 ### L8. MongoDB browse preview is not what a reader expects
 
@@ -138,7 +140,8 @@
 - Scenario: agent filters `name like a<b%`. Card shows `$like` and `a\u003cb%`; approver sees neither real operator nor
   real text.
 - Fix: show the regular expression that runs, or label it `like`; encode with `SetEscapeHTML(false)`.
-- Status: left. `browse_mongo.go` is under `dbmcp/`, owned by another writer.
+- Status: fixed in dd2a8945a2. The preview labels the filter `like` and keeps `<`, `>`, `&`. Test:
+  `TestMongoPreviewLikeAsTyped`.
 
 ## Duplication
 

@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts",
+      "old": "b2af3a8cac30e9324dc6ff0ac854cf695f1d7716",
+      "new": "7f82b6d12c247b4025d2678957e07da85ca36068",
+      "reason": "P972: the upgrade hold notice and held states, their spec and contract, and MongoDB as a browsable kind"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-masked.spec.ts",
+      "old": "5e95d9c0f5866f885c911fe5d47d9798b330fb8c",
+      "new": "b57dc24611ef6c677275f1fefd78df3b0612e5c3",
+      "reason": "P972: the upgrade hold notice and held states, their spec and contract, and MongoDB as a browsable kind"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts",
+      "old": "701b1e1ce269fb24d9d376f732ca403b69c2a509",
+      "new": "ea2686fb2c7f5c75e0da1b43e58181878a9426c9",
+      "reason": "P972: the upgrade hold notice and held states, their spec and contract, and MongoDB as a browsable kind"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/ipcChannels.ts",
+      "old": "057261a38deedecd48e3f7bce16c8b99719f2d5c",
+      "new": "5923932dcbd2fc683bef4ce67bde35483d421719",
+      "reason": "P972: the upgrade hold notice and held states, their spec and contract, and MongoDB as a browsable kind"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "916c969a933ea14434e3bf14f96cb8fc0b405da0",
+      "new": "fd6cdcfda56379237b211ad80cccc3ea70638c2c",
+      "reason": "P972: the upgrade hold notice and held states, their spec and contract, and MongoDB as a browsable kind"
+    },
+    {
+      "path": "apps/kira-space/tests/contract/connection-mcp-held.json",
+      "old": null,
+      "new": "c792c3bcb1acaa3564424d7c44e5b6228a4d7814",
+      "reason": "P972: the upgrade hold notice and held states, their spec and contract, and MongoDB as a browsable kind"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-held.spec.ts",
+      "old": null,
+      "new": "d196a9e390a878b264b8f21b7157b8bfe2551a1e",
+      "reason": "P972: the upgrade hold notice and held states, their spec and contract, and MongoDB as a browsable kind"
+    }
+  ]
+}

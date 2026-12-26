@@ -13588,6 +13588,12 @@
             "description": "Off by default. Mirrors the switch in the Studio MCP settings.",
             "label": "Expose to the Studio MCP server"
           },
+          "heldQueries": {
+            "body": "The upgrade turned query access off. Table limits and masking now apply to browsing only. A query mode you turn on can read and write anything the database user can."
+          },
+          "heldUnmasked": {
+            "body": "This connection type has no masking now, so MCP stays off while the file has mask rules. Remove them on the privacy tab, then turn access on."
+          },
           "limitApp": {
             "body": "For a hard guarantee, use a database user with read-only rights."
           },
@@ -13696,7 +13702,7 @@
             "body": "No exemption applies."
           },
           "tablesEnforceParse": {
-            "body": "Kira parses every MCP statement and refuses any that touches an unlisted table or can’t be parsed."
+            "body": "The list limits browsing only. A query the connection allows or asks for is not checked against it."
           },
           "tablesEnforceScope": {
             "body": "A view is checked by its own name only. Scripts and operations are not checked."
@@ -13761,6 +13767,9 @@
           "timeoutThrottle": {
             "body": "A throttled connection runs one op at a time, so a long agent statement can make your own ops wait past their 30 s limit."
           },
+          "unrestricted": {
+            "body": "Table limits and masking apply to browsing only. A query this connection allows or asks for is not checked or masked."
+          },
           "write": {
             "label": "Write"
           },
@@ -13817,10 +13826,10 @@
             "body": "Kira checks for new columns on connect, on refresh and every 30 seconds. A column added in the last 30 seconds can slip through. A renamed column counts as new."
           },
           "limitsMatch": {
-            "body": "Rules match by column name, ignoring case; the table is ignored. A result that renames or computes a masked column is refused."
+            "body": "Rules match by column name, ignoring case; the table is ignored. A copy kept under another name is not masked."
           },
           "limitsScope": {
-            "body": "Masking covers what the agent reads through Kira’s Studio MCP tools. Scripts are not checked. No exemption lifts it."
+            "body": "Masking covers what the agent reads by browsing through Kira’s Studio MCP tools. Queries and scripts are not masked. No exemption lifts it."
           },
           "maskAs": {
             "label": "Mask as"
@@ -13842,6 +13851,9 @@
           },
           "overviewReal": {
             "body": "You always see real values. To see what the agent sees, turn on the masking preview in a table’s toolbar. Stored data never changes."
+          },
+          "removeAll": {
+            "label": "Remove all"
           },
           "review": {
             "title": "New columns"
@@ -13909,6 +13921,9 @@
           "rules": {
             "description": "A rule masks every column with this name, in every table of this connection.",
             "title": "Masked columns"
+          },
+          "rulesDocument": {
+            "description": "A plain name masks that field at any depth. A dotted path, such as {example}, masks that path from the root."
           },
           "rulesDuplicate": {
             "error": "“{column}” already has a rule."
@@ -14415,6 +14430,16 @@
       "maskingReview": {
         "body": "{count} new columns are withheld from the AI agent until you review masking.",
         "label": "Review masking"
+      },
+      "mcpHeld": {
+        "body": "Masking is no longer available for this connection type, so MCP access is off. The mask rules stay in the file.",
+        "keepOff": {
+          "label": "Keep off"
+        },
+        "label": "Open connection"
+      },
+      "mcpQueriesHeld": {
+        "body": "Table limits and masking now apply to browsing only, so query access is off until you turn it on."
       }
     },
     "proof": {
@@ -14671,6 +14696,9 @@
           "description": "When a query or result waits for approval, show the window and switch to its desktop.",
           "label": "Bring Kira Space forward for approvals"
         },
+        "held": {
+          "status": "Off because of mask rules on a type without masking"
+        },
         "masked": {
           "status": "{count} masked column | {count} masked columns"
         },
@@ -14686,6 +14714,9 @@
         "preview": {
           "description": "Holds each query result until you send it on. Masking is already applied to what you see. A write has already run by the time its result shows; withholding hides the result, it does not undo the change. A connection’s MCP tab can override this per mode.",
           "label": "Review results before the AI gets them"
+        },
+        "queriesHeld": {
+          "status": "Query access turned off at upgrade"
         },
         "regenerate": {
           "label": "Regenerate token"

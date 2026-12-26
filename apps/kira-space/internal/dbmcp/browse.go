@@ -240,6 +240,10 @@ func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.Obje
 		}
 		return p, "browse_table reads " + what + ". Use run_query where read is allowed."
 	}
+	// system.profile and its like hold other queries' values under paths no mask rule names.
+	if mongo && !mk.Empty() && strings.HasPrefix(sh.name, "system.") {
+		return p, "browse_table does not read system.* collections on a connection with masking: they can hold masked values. Use run_query where read is allowed."
+	}
 	var r browseRules = newSQLRules(sh.relation, meta, mk)
 	if mongo {
 		r = docRules{relation: sh.relation, mk: mk}
@@ -601,6 +605,7 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 	if res, out, err, done := s.checkLimits(ctx, call, rv, ex); done {
 		return res, out, err
 	}
+	waited := ex != nil || rv.verdict == "prompt" || args.Confirm != ""
 	if ex != nil {
 		if res, out, err, done := s.awaitExemption(ctx, call, &rv, ex, rv.plan); done {
 			return res, out, err
@@ -616,7 +621,7 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 		return errResult(msg)
 	}
 
-	res, out, err, rendered, executed := s.executeBrowse(ctx, call, args, rv, sh, preview, ex)
+	res, out, err, rendered, executed := s.executeBrowse(ctx, call, args, rv, sh, preview, ex, waited)
 	if !executed {
 		return res, out, err
 	}
@@ -708,13 +713,13 @@ func (s *Server) planBrowseCall(ctx context.Context, rv *queryResolution, previe
 }
 
 // executeBrowse re-plans on fresh mask state (a column masked during approval is caught), reads and
-// renders one page.
-func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args browseTableArgs, rv queryResolution, sh browseShape, preview string, ex *claimedExemption) (res *mcp.CallToolResult, out any, err error, rendered maskset, executed bool) {
+// renders one page. Without an approval wait the catalog entry just read for planning stands.
+func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args browseTableArgs, rv queryResolution, sh browseShape, preview string, ex *claimedExemption, waited bool) (res *mcp.CallToolResult, out any, err error, rendered maskset, executed bool) {
 	set, refusal, merr := s.maskStateFor(ctx, rv.summary)
 	if refusal != nil || merr != nil {
 		return refusal, nil, merr, set, false
 	}
-	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, !set.Empty() || rv.summary.MaskReviewOn)
+	meta, derr := s.describeRelation(ctx, rv.summary, args.Path, waited && (!set.Empty() || rv.summary.MaskReviewOn))
 	if derr != nil {
 		res, out, err = toolError(derr)
 		return res, out, err, set, false

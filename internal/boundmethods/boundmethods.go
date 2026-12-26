@@ -9,7 +9,10 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// excluded are the hooks Wails calls itself, never the renderer.
+// Shutdowner is a service that releases what it holds when the app quits.
+type Shutdowner interface{ ServiceShutdown() error }
+
+// excluded are the hooks the host calls itself, never the renderer.
 var excluded = map[string]bool{"ServiceName": true, "ServiceStartup": true, "ServiceShutdown": true, "ServeHTTP": true}
 
 // Method is one callable method of a service.

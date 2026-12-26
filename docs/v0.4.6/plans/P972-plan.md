@@ -281,8 +281,11 @@ applies `mask.Set.Document`.
 
 Checks: per working agreement. Extra wave-gate items: `go mod tidy` leaves no diff in both modules; a grep shows none of
 the four parser modules or wazero; `scripts/verify-packaging.sh` on a macOS runner in CI. Phase end:
-`bun run check:phase <phase start commit>`. Then one Opus review of the whole phase diff, one Sonnet fixer (more by the
-usual count), since P971 ran before. Then the chapter's PR continues.
+`bun run check:phase <phase start commit>`. Then the chapter's PR continues.
+
+Review: the P971 delta first pass (`review-p971-wire.md`, `09858c8f91..4a5d98e4df`) counts as this phase's review. No
+separate P972 round runs. Its range holds step 0, the Go work of streams A to C and the MongoDB step. Its findings are fixed. The fix commits
+and `b08e216f5c` (GPUI held prompt) are after its tip, so it did not read them.
 
 ## 7. Size
 

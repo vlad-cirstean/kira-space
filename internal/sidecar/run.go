@@ -6,6 +6,8 @@ import (
 	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/kirathecat/kira-studio/internal/boundmethods"
 )
 
 // Lifetime is what ends a sidecar and what its end tears down.
@@ -35,7 +37,7 @@ func (s *Server) Run(l Lifetime) error {
 	s.CancelCalls()
 	l.Shutdown()
 	for _, service := range slices.Backward(l.Services) {
-		if sd, ok := service.Instance().(interface{ ServiceShutdown() error }); ok {
+		if sd, ok := service.Instance().(boundmethods.Shutdowner); ok {
 			if err := sd.ServiceShutdown(); err != nil {
 				slog.Warn("service shutdown", "scope", "lifecycle", "err", err)
 			}
