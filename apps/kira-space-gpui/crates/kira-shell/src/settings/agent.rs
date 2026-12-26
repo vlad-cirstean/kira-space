@@ -19,46 +19,35 @@ use kira_ui::scale::Space;
 use kira_ui::{Side, ruled};
 
 use super::draft::merged;
-use super::prelude::{Message, SettingsDraft, SettingsStore, default_settings, t};
+use super::prelude::{SettingsDraft, SettingsStore, default_settings, t};
 use super::reset_button;
-use super::rows::{SwitchRow, agent_names};
+use super::rows::{Switch, SwitchLook, agent_names};
 use kira_wire::agentsvc::{Entry, Info};
 use kira_wire::bridge::{AGENT_NOTIFY_SERVICE_SEND_TEST, AGENT_SERVICE_INFO, AGENT_SERVICE_LIST};
 use kira_wire::model::{AgentPatch, AgentSettings};
 
 /// One boolean of `agent`.
-#[derive(Clone, Copy)]
-struct Leaf {
-    /// The wire name, in the reset button's test id.
-    name: &'static str,
-    testid: &'static str,
-    label: Message,
-    description: Option<Message>,
-    get: fn(&AgentSettings) -> bool,
-    set: fn(&mut AgentPatch, bool),
-}
-
 macro_rules! leaf {
     ($field:ident, $name:literal, $testid:literal, $label:ident, $description:expr) => {
-        Leaf {
-            name: $name,
+        Switch {
             testid: $testid,
+            reset_testid: concat!("settings-reset-agent-", $name),
             label: space::$label,
             description: $description,
-            get: |a| a.$field,
-            set: |p, on| p.$field = Some(on),
+            get: |a: &AgentSettings| a.$field,
+            set: |p, on| p.agent.get_or_insert_default().$field = Some(on),
         }
     };
 }
 
-const HERMETIC: Leaf = leaf!(
+const HERMETIC: Switch<AgentSettings> = leaf!(
     hermetic,
     "hermetic",
     "settings-agent-hermetic",
     SETTINGS_AGENT_HERMETIC_LABEL,
     Some(space::SETTINGS_AGENT_HERMETIC_DESCRIPTION)
 );
-const KEEP_AWAKE: Leaf = leaf!(
+const KEEP_AWAKE: Switch<AgentSettings> = leaf!(
     keep_awake_with_agents,
     "keepAwakeWithAgents",
     "settings-agent-keep-awake",
@@ -66,7 +55,7 @@ const KEEP_AWAKE: Leaf = leaf!(
     Some(space::SETTINGS_AGENT_KEEP_AWAKE_DESCRIPTION)
 );
 /// Master first; the rest are disabled while it is off.
-const NOTIFY: [Leaf; 5] = [
+const NOTIFY: [Switch<AgentSettings>; 5] = [
     leaf!(
         notify_enabled,
         "notifyEnabled",
@@ -103,14 +92,14 @@ const NOTIFY: [Leaf; 5] = [
         None
     ),
 ];
-const USAGE: Leaf = leaf!(
+const USAGE: Switch<AgentSettings> = leaf!(
     usage_enabled,
     "usageEnabled",
     "settings-agent-usage",
     SETTINGS_AGENT_USAGE_LABEL,
     Some(space::SETTINGS_AGENT_USAGE_DESCRIPTION)
 );
-const RULES: [Leaf; 3] = [
+const RULES: [Switch<AgentSettings>; 3] = [
     leaf!(
         stop_gate,
         "stopGate",
@@ -232,36 +221,18 @@ impl AgentPane {
 
     fn row(
         &self,
-        leaf: Leaf,
+        leaf: Switch<AgentSettings>,
         current: &AgentSettings,
         disabled: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let on = (leaf.get)(current);
-        let at_default = on == (leaf.get)(&default_settings().agent);
         let params = agent_names(self.info.data(cx), cx);
-        let label = t(cx, leaf.label, &params);
-        let change = super::rows::writer(cx, move |this: &mut Self, on, cx| {
-            this.write(cx, |p| (leaf.set)(p, on))
-        });
-        let weak = cx.weak_entity();
-        let reset = move |_: &mut Window, cx: &mut App| {
-            weak.update(cx, |this, cx| {
-                let value = (leaf.get)(&default_settings().agent);
-                this.write(cx, |p| (leaf.set)(p, value));
-            })
-            .ok();
-        };
-        SwitchRow {
-            testid: leaf.testid,
-            reset_testid: format!("settings-reset-agent-{}", leaf.name),
-            label,
-            description: leaf.description.map(|d| t(cx, d, &params)),
-            on,
+        let look = SwitchLook {
+            params: &params,
             disabled,
-            at_default,
-        }
-        .render(cx, change, reset)
+            below: None,
+        };
+        leaf.render(&self.draft, current, &default_settings().agent, look, cx)
     }
 
     fn send_test(cx: &mut App) {

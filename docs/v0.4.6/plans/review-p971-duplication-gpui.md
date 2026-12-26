@@ -137,6 +137,10 @@ Guard: `struct ColumnDrag` outside `kira-ui` and `kira-grid`.
 
 ### 6. Number and switch rows of the settings pages
 
+State: fixed. `NumberField::ranged` and its `headed`, `Switch` constants in every draft pane;
+`cli_tools`, `config_sync` and `hosts` had no site. The mobile port check calls `range_error`.
+Guard `gpui-whole-number-check`, on the whole-number message rather than the function name.
+
 - Nine number fields build `NumberField::new` with a `range_error` closure that states the bounds
   twice, then `resetter`, `reshow`, `headed` and `render`: `shell/settings/api.rs:83,103,121`,
   `cache.rs:65`, `advanced.rs:51,69`, `git.rs:67,88`, `appearance.rs:101`.

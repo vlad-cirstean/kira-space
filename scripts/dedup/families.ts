@@ -434,6 +434,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bColumnSizes::new\(/ },
   },
   {
+    id: 'gpui-whole-number-check',
+    // A settings number is checked by `NumberField::ranged` or `range_error`.
+    rs: {
+      body: /\bENTER_WHOLE_NUMBER_ERROR\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-i18n\/|kira-shell\/src\/settings\/rows\.rs$)/,
+    },
+    lib: { rs: /\b(?:NumberField::ranged|range_error)\(/ },
+  },
+  {
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {
