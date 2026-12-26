@@ -19,19 +19,16 @@ covered.
 | `ade-v2-details-watch.spec.ts:25` | passed: load flake |
 | `ade-v2-task-step.spec.ts:68` | passed: load flake |
 | `studio/grid-clipboard-roundtrip.spec.ts:47` (`ui-clipboard`) | passed: load flake |
-| `repo-file-tree.spec.ts:42` | failed, 15 of 15: open |
+| `repo-file-tree.spec.ts:42` | failed, 15 of 15: tagged `@desktop` |
 
-## Open: `repo-file-tree.spec.ts:42`
+## Open
 
-`a double click on a tree row pins its diff tab` (added by `1ba0729a9a`). Diff tab stays
-`data-preview="true"`. Same result with `Button.vue` and `ConfirmDialogView.vue` as they were at
-`f7b62f7982`. It passed once, in an earlier full run under load.
+Nothing open. `repo-file-tree.spec.ts:42` is settled: tagged `@desktop`, owner approved.
 
-Likely cause, not proven: the first click moves the view off the tree, so the second click misses the
-row. The `@web` case above it says the same and dispatches `dblclick` alone, as it did at `v0.4.5`.
-
-Choice needed from the user: tag it `@desktop`, or change the web app. Tagging it was blocked by the
-auto mode permission check, so it is unchanged.
+`a double click on a tree row pins its diff tab` (added by `1ba0729a9a`) fails 15 of 15 on the web UI,
+which P968 removes. The web diff tab stays `data-preview="true"`. It passed once, in an earlier full
+run under load. Likely cause, not proven: the first click moves the view off the tree, so the second
+click misses the row. Web pinning stays covered by the `@web` dblclick-event case beside it.
 
 ## Fixed
 
@@ -40,9 +37,16 @@ auto mode permission check, so it is unchanged.
 - Web `exec-action-words` selector matched nothing: `testing/ui/driver/parts.ts`.
 - Missing lock row for `studio/connection-mcp-masked.spec.ts` (`a0be691882`).
 
-## Tagged `@desktop`, 6 cases
+## Tagged `@desktop`, 7 cases
 
-Reasons per file in `scripts/checks/baselines/spec-lock/v046-h4-web.json`. All 6 pass on GPUI. These
-cases no longer run on web, so the user should confirm the exclusions: the menu key or Shift+F10 on a
-shelf row, a day label, a link row and a session tab; the fidelity alert's `data-tone`; the review
-view's repository-open error.
+Reasons per file in `scripts/checks/baselines/spec-lock/v046-h4-web.json`. All 6 older cases pass on
+GPUI. The user delegated decisions of this size, so the exclusions are settled: no case removes a
+feature from the web app. Checked against the web source: the link row, day label and session tab have
+no menu-key handler, the shelf row has none either, the fidelity alert has no `data-tone`, and the
+review view's `repo.list` is answered locally. A real Chromium may raise `contextmenu` for Shift+F10
+by itself; the WebKit test browser does not. The seventh case, the tree row double click, was approved
+by name.
+
+Web coverage lost with the six, beyond the missing behaviour, since each tag covers a whole case:
+Enter on a shelf row; Enter, Space, Esc and Alt+Down on link rows; the session tab menu order; the
+`http2` text, masking note and masked request text.
