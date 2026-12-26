@@ -443,3 +443,66 @@ impl RenderOnce for SplitPanes {
         mark(self.testid, group).pane(name)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use gpui::{
+        Axis, Context, IntoElement, Modifiers, MouseButton, ParentElement as _, Render,
+        Styled as _, TestAppContext, Window, div, point, px,
+    };
+
+    use super::{SplitPane, split_panes};
+
+    struct Host {
+        reported: Rc<RefCell<Vec<Vec<f32>>>>,
+    }
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let reported = self.reported.clone();
+            let panes = vec![
+                SplitPane::new(div()).size(200.0).range(100.0, 400.0),
+                SplitPane::new(div()),
+            ];
+            div().w(px(600.0)).h(px(200.0)).child(
+                split_panes("split", Axis::Horizontal, panes)
+                    .on_resize(move |sizes, _, _| reported.borrow_mut().push(sizes.to_vec())),
+            )
+        }
+    }
+
+    /// A release the window never delivers: the next move without the button ends the drag, and
+    /// the divider stays where the last held move left it.
+    #[gpui::test]
+    fn a_lost_mouse_up_ends_the_drag(cx: &mut TestAppContext) {
+        cx.update(|app| {
+            gpui_component::init(app);
+            crate::theme::apply(app);
+        });
+        let reported = Rc::new(RefCell::new(Vec::new()));
+        let (_, cx) = cx.add_window_view(|_, _| Host {
+            reported: reported.clone(),
+        });
+        cx.run_until_parked();
+        let at = |x: f32| point(px(x), px(50.0));
+        let held = Some(MouseButton::Left);
+        cx.simulate_mouse_down(at(198.0), MouseButton::Left, Modifiers::default());
+        cx.simulate_mouse_move(at(230.0), held, Modifiers::default());
+        cx.simulate_mouse_move(at(250.0), held, Modifiers::default());
+        cx.run_until_parked();
+        assert!(reported.borrow().is_empty());
+        cx.simulate_mouse_move(at(330.0), None, Modifiers::default());
+        cx.run_until_parked();
+        cx.simulate_mouse_move(at(380.0), None, Modifiers::default());
+        cx.run_until_parked();
+        let reported = reported.borrow();
+        assert_eq!(reported.len(), 1);
+        assert!(
+            reported[0][0] > 200.0 && reported[0][0] < 260.0,
+            "{reported:?}"
+        );
+    }
+}

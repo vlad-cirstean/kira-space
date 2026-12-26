@@ -3,7 +3,7 @@ use std::{ops::Range, rc::Rc};
 use gpui::{
     Along, AnyElement, App, AppContext, Axis, Bounds, Context, Element, ElementId, Empty, Entity,
     EventEmitter, InteractiveElement as _, IntoElement, IsZero as _, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Render, RenderOnce, Style,
+    MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Render, RenderOnce, Style,
     StyleRefinement, Styled, Window, div, prelude::FluentBuilder,
 };
 
@@ -508,6 +508,7 @@ impl Element for ResizePanelGroupElement {
         window.on_mouse_event({
             let state = self.state.clone();
             let axis = self.axis;
+            let on_resize = self.on_resize.clone();
             move |e: &MouseMoveEvent, phase, window, cx| {
                 if !phase.bubble() || !cx.has_active_drag() {
                     return;
@@ -515,6 +516,17 @@ impl Element for ResizePanelGroupElement {
                 let Some(ix) = state.read(cx).resizing_panel_ix else {
                     return;
                 };
+
+                // The release was lost: the drag ends where the last held move left it.
+                if e.pressed_button != Some(MouseButton::Left) {
+                    cx.stop_active_drag(window);
+                    state.update(cx, |state, cx| {
+                        state.done_resizing(cx);
+                        cx.notify();
+                    });
+                    on_resize(&state, window, cx);
+                    return;
+                }
 
                 state.update(cx, |state, cx| {
                     let panel = state.panels.get(ix).expect("BUG: invalid panel index");

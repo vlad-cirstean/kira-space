@@ -213,6 +213,8 @@ impl Approvals {
         let deny = action_button(format!("approval-deny-{}", current.id))
             .label(deny_words.unwrap_or_else(|| t(cx, common::ACTION_DENY_LABEL, &[]).into()))
             .shortcut(chord(ShortcutId::PromptDeny, cx))
+            // Its default name would match the deny button's own selector.
+            .chip_mark("approval-chord-deny-shortcut")
             .variant(ButtonVariant::DialogDeny)
             .size(ButtonSize::KiraLg)
             .pending(busy)
@@ -221,7 +223,7 @@ impl Approvals {
                 me.update(cx, |this, cx| this.answer(vec![id], false, cx))
                     .ok();
             });
-        let mut buttons = kira_ui::row(Space::S2).child(deny);
+        let mut buttons = kira_ui::row(Space::S3).child(deny);
         if self.approvable(current, cx) {
             let blank = blank_input(current, self, cx);
             let (me, id) = (cx.weak_entity(), current.id.clone());

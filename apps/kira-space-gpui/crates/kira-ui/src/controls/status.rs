@@ -226,3 +226,40 @@ pub fn swatch(
         .delayed_tooltip(tooltip(label, None))
         .on_click(move |_, window, cx| press(window, cx))
 }
+
+#[cfg(test)]
+mod tests {
+    use gpui::{Context, IntoElement, Render, TestAppContext, Window};
+
+    use super::{Tone, status_dot};
+
+    struct Host;
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            status_dot(Tone::Warn, true, None)
+        }
+    }
+
+    /// Frames a window with one pulsing dot asks for after its first draw.
+    fn frames(cx: &mut TestAppContext, reduce_motion: bool) -> usize {
+        cx.update(|app| {
+            app.set_reduce_motion(reduce_motion);
+            gpui_component::init(app);
+            crate::theme::apply(app);
+        });
+        let (_, cx) = cx.add_window_view(|_, _| Host);
+        cx.run_until_parked();
+        cx.update(|window, app| window.simulate_next_frame(app))
+    }
+
+    #[gpui::test]
+    fn a_pulsing_dot_animates(cx: &mut TestAppContext) {
+        assert!(frames(cx, false) > 0);
+    }
+
+    #[gpui::test]
+    fn reduced_motion_stops_the_pulse(cx: &mut TestAppContext) {
+        assert_eq!(frames(cx, true), 0);
+    }
+}
