@@ -375,7 +375,9 @@ impl EventEmitter<DiffLineAction> for DiffView {}
 find_host!(
     DiffView,
     |view, query, cx| view.find(&query, cx),
-    |view, window, cx| window.focus(&view.focus, cx)
+    |view, window, cx| window.focus(&view.focus, cx),
+    |_| false,
+    |_, _, _, _, _| {}
 );
 
 impl Focusable for DiffView {
@@ -761,7 +763,7 @@ impl DiffView {
 
     /// Opens the find bar, for a host that answers the app's Find.
     pub fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        open_panel(self, "", window, cx);
+        open_panel(self, "", false, window, cx);
     }
 
     fn position(&self, hit: &Hit, cx: &Context<Self>) -> Option<DiffLinePosition> {

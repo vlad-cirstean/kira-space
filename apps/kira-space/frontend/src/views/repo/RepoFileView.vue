@@ -146,6 +146,13 @@ async function mount(): Promise<void> {
   const model = peekModel(uri);
   if (model && stat) rememberRead(props.tab.id, { stat, versionIds: [model.getVersionId()] });
   edit.attach(editor, mod);
+  // Specs read the whole text here, as on the other editors.
+  if (__KIRA_DEBUG_HOOKS__) {
+    const sync = (): void =>
+      container.value?.setAttribute('data-kira-editor-text', editor.getValue());
+    sync();
+    editor.onDidChangeModelContent(sync);
+  }
 
   // Attached after the editor exists, when the setting is on and this window has a git record for
   // the repository; else a silent no-op.

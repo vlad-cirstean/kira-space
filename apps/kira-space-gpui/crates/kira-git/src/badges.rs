@@ -2,8 +2,8 @@
 
 use crate::list::RowMetrics;
 use gpui::{
-    AnyElement, App, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
-    div, px,
+    AnyElement, App, ElementId, Entity, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, SharedString, Styled as _, Task, div, px,
 };
 use kira_ui::controls::clipped;
 use kira_ui::scale::REF_BADGE_MAX_W;
@@ -20,6 +20,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{BadgeVariant, Tone, chip, toned_icon};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use kira_ui::scale::IconSize;
 use kira_wire::gitrpc::ChangeRequestRecord;
 
@@ -109,7 +110,17 @@ fn pill(variant: BadgeVariant, outlined: bool) -> gpui::Div {
         .px(px(REF_BADGE_PAD_X))
 }
 
-fn badge(spec: Spec, cx: &App) -> AnyElement {
+/// The badge's text under a hover card, as the web's one `AttributeTooltip` over the grid.
+fn hinted(
+    body: gpui::Div,
+    id: impl Into<ElementId>,
+    tip: SharedString,
+) -> gpui::Stateful<gpui::Div> {
+    body.id(id.into())
+        .delayed_tooltip(tooltip_of(tooltip_card(tip)))
+}
+
+fn badge(spec: Spec, at: usize, cx: &App) -> AnyElement {
     let mut body = pill(spec.variant, spec.current)
         .child(mark("badge-icon", div().child(icon(spec.icon))).data("icon", spec.icon))
         .child(clipped(spec.text.clone()).max_w(px(REF_BADGE_MAX_W)));
@@ -118,6 +129,7 @@ fn badge(spec: Spec, cx: &App) -> AnyElement {
         let check = toned_icon(Tone::Info, "check", IconSize::Md);
         body = body.child(mark("badge-current", check).data("name", label));
     }
+    let body = hinted(body, ("ref-badge", at), spec.text.clone());
     mark(spec.testid, body)
         .data("kira-tip", spec.text.clone())
         .data("ref-kind", spec.ref_kind)
@@ -138,7 +150,7 @@ pub(crate) fn change_request_state(state: &str, cx: &App) -> (String, BadgeVaria
 }
 
 /// One badge per commit: open, then draft, merged, closed, newest first within one.
-fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<AnyElement> {
+fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<(i64, AnyElement)> {
     let precedence = |state: &str| match state {
         "open" => 0,
         "draft" => 1,
@@ -159,13 +171,15 @@ fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<An
         );
         tip = format!("{tip}\n{more}");
     }
-    let body = pill(variant, false).child(text(format!("#{}", best.number)));
-    Some(
-        mark("badge-change-request", body)
-            .data("kira-tip", tip)
-            .data("change-request-number", best.number.to_string())
-            .into_any_element(),
-    )
+    let body = pill(variant, false)
+        .cursor_pointer()
+        .child(text(format!("#{}", best.number)));
+    let body = hinted(body, "change-request-badge", tip.clone().into());
+    let badge = mark("badge-change-request", body)
+        .data("kira-tip", tip)
+        .data("change-request-number", best.number.to_string())
+        .into_any_element();
+    Some((best.number, badge))
 }
 
 /// The badge line of a row; `None` for a row with neither a ref nor a change request.
@@ -174,6 +188,7 @@ pub(crate) fn ref_badges(
     requests: &[ChangeRequestRecord],
     metrics: RowMetrics,
     wrap: impl Fn(&DecorationRef, AnyElement) -> AnyElement,
+    request: impl FnOnce(i64, AnyElement) -> AnyElement,
     cx: &App,
 ) -> Option<AnyElement> {
     if decorations.is_empty() && requests.is_empty() {
@@ -188,8 +203,8 @@ pub(crate) fn ref_badges(
         .line_height(px(metrics.font))
         .gap_by(Space::S2)
         .min_w_0();
-    for decoration in decorations.iter().take(MAX_VISIBLE) {
-        line = line.child(wrap(decoration, badge(spec(decoration), cx)));
+    for (at, decoration) in decorations.iter().take(MAX_VISIBLE).enumerate() {
+        line = line.child(wrap(decoration, badge(spec(decoration), at, cx)));
     }
     if decorations.len() > MAX_VISIBLE {
         let names: Vec<String> = decorations
@@ -198,9 +213,12 @@ pub(crate) fn ref_badges(
             .collect();
         let more = format!("+{}", decorations.len() - MAX_VISIBLE);
         let overflow = pill(BadgeVariant::Default, false).child(text(more));
-        line = line.child(mark("badge", overflow).data("kira-tip", names.join(", ")));
+        let tip = names.join(", ");
+        let overflow = hinted(overflow, "ref-badge-more", tip.clone().into());
+        line = line.child(mark("badge", overflow).data("kira-tip", tip));
     }
-    line = line.children(change_request_badge(requests, cx));
+    line = line
+        .children(change_request_badge(requests, cx).map(|(number, badge)| request(number, badge)));
     Some(line.into_any_element())
 }
 

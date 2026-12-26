@@ -1,26 +1,28 @@
 //! The editor view.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, AvailableSpace, Bounds, Context, Div, Entity, EventEmitter,
-    Focusable as _, FontWeight, Global, HighlightStyle, InteractiveElement as _, IntoElement,
-    KeyBinding, KeyDownEvent, ParentElement as _, Pixels, Render, Role, SharedString, Styled as _,
-    Subscription, TextAlign, TextRun, WeakEntity, Window, actions, canvas, div, point, px,
+    AnyElement, App, AppContext as _, AvailableSpace, Bounds, ClipboardItem, Context, Div, Entity,
+    EventEmitter, Focusable as _, FontWeight, Global, HighlightStyle, InteractiveElement as _,
+    IntoElement, KeyBinding, KeyDownEvent, ParentElement as _, Pixels, Render, Role, SharedString,
+    Styled as _, Subscription, TextAlign, TextRun, WeakEntity, Window, actions, canvas, div, point,
+    px, size as size_of,
 };
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighlighter};
 use gpui_component::input::{
-    CompletionLook, EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent,
-    InputHighlighterFactory, PopoverPart, RangeDecoration, RangeDecorationCollection,
-    RangeDecorationStyle, Redo, Rope, RopeExt as _, ShowCompletions, highlight_characters,
+    CompletionLook, Copy, Cut, EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent,
+    InputHighlighterFactory, Paste, PopoverPart, RangeDecoration, RangeDecorationCollection,
+    RangeDecorationStyle, Redo, Rope, RopeExt as _, ShowCompletions, TabSize, highlight_characters,
     set_completion_look, set_popover_decorator,
 };
 use gpui_component::{ActiveTheme as _, Sizable as _, Size};
 use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::mark;
+use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use kira_ui::scale;
 use kira_ui::search_match;
 use kira_ui::style::unpainted;
@@ -30,7 +32,7 @@ use kira_ui::tokens::{lengths, monaco as monaco_ink};
 use lsp_types::CompletionItemKind;
 
 use crate::edit::{self, Edit};
-use crate::find::{FindQuery, Walk};
+use crate::find::{self, FindQuery, Walk};
 use crate::find_panel::{self, FindHost as _, FindPanel, find_host, open_panel};
 use crate::highlight;
 use crate::lsp::{Completer, Hoverer};
@@ -51,7 +53,14 @@ actions!(
         MoveLineUp,
         MoveLineDown,
         AddNextOccurrence,
-        Find
+        SelectAllOccurrences,
+        DeleteLine,
+        CopyLineUp,
+        CopyLineDown,
+        Find,
+        FindNext,
+        FindPrevious,
+        FindReplace
     ]
 );
 
@@ -198,7 +207,39 @@ pub(crate) fn init(cx: &mut App) {
     );
     let context = Some("KiraEditor > Input");
     let [find, comment, next, redo] = MAIN_KEYS;
+    let (replace, delete, every) = if cfg!(target_os = "macos") {
+        ("cmd-alt-f", "cmd-shift-k", "cmd-shift-l")
+    } else {
+        ("ctrl-h", "ctrl-shift-k", "ctrl-shift-l")
+    };
+    // Monaco's own on Linux, where Shift+Alt with an arrow adds a cursor.
+    let (up, down) = if cfg!(target_os = "linux") {
+        ("ctrl-shift-alt-up", "ctrl-shift-alt-down")
+    } else {
+        ("shift-alt-up", "shift-alt-down")
+    };
+    let finds = [
+        context,
+        Some(find_panel::CONTEXT),
+        Some(crate::diff::CONTEXT),
+    ];
+    let steps = [("f3", "shift-f3"), ("cmd-g", "cmd-shift-g")];
+    let steps = &steps[..if cfg!(target_os = "macos") { 2 } else { 1 }];
+    for context in finds {
+        for (next, previous) in steps {
+            cx.bind_keys([
+                KeyBinding::new(next, FindNext, context),
+                KeyBinding::new(previous, FindPrevious, context),
+            ]);
+        }
+    }
     cx.bind_keys([
+        KeyBinding::new(replace, FindReplace, context),
+        KeyBinding::new(replace, FindReplace, Some(find_panel::CONTEXT)),
+        KeyBinding::new(delete, DeleteLine, context),
+        KeyBinding::new(every, SelectAllOccurrences, context),
+        KeyBinding::new(up, CopyLineUp, context),
+        KeyBinding::new(down, CopyLineDown, context),
         KeyBinding::new(find, Find, context),
         KeyBinding::new(find, Find, Some(find_panel::CONTEXT)),
         KeyBinding::new(find, Find, Some(crate::diff::CONTEXT)),
@@ -219,6 +260,7 @@ impl EditorOptions {
         Self {
             wrap: Wrap::On,
             fixed_font: true,
+            auto_close: true,
             ..Self::default()
         }
     }
@@ -259,6 +301,9 @@ pub struct EditorOptions {
     /// Types the closing bracket or quote with the opening one.
     pub auto_close: bool,
 }
+
+/// Marks clipboard text taken as whole lines.
+const WHOLE_LINE: &str = "kira-editor-line";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditorEvent {
@@ -338,9 +383,19 @@ pub struct Editor {
     panel: Option<(Entity<FindPanel>, Subscription)>,
     walk: Walk,
     found: RangeDecorationCollection,
+    /// The bracket pair and the occurrences marked around the caret.
+    around: RangeDecorationCollection,
+    /// The selection `around` was drawn for.
+    marked: Option<Range<usize>>,
+    /// A replace waits for the change it made, to show the next match.
+    follow: bool,
     /// The lines whose matches are decorated.
     decorated: [Range<usize>; 2],
     blame: Option<SharedString>,
+    /// What a hover over the blame says.
+    blame_hint: Option<SharedString>,
+    /// Where the blame was last painted, from the editor's corner.
+    blame_at: Rc<Cell<Option<Bounds<Pixels>>>>,
     tints: Option<Tints>,
     /// The web's repository file viewer keeps Monaco's line highlight and folding.
     file_viewer: bool,
@@ -354,7 +409,9 @@ impl EventEmitter<EditorEvent> for Editor {}
 find_host!(
     Editor,
     |view, query, cx| view.find(query, cx),
-    |view, window, cx| view.focus(window, cx)
+    |view, window, cx| view.focus(window, cx),
+    |view| !view.options.readonly,
+    |view, with, all, window, cx| view.replace_match(with, all, window, cx)
 );
 
 impl Editor {
@@ -382,6 +439,7 @@ impl Editor {
         init(cx);
         let (language, wrap, text) = (options.language, options.wrap.on(), text.into());
         let auto_close = options.auto_close;
+        let narrow = options.fixed_font;
         let shown = text.clone();
         let state = cx.new(|cx| {
             // The library's own search matches literals only; `open_find` replaces it.
@@ -391,11 +449,15 @@ impl Editor {
                 .auto_close(auto_close)
                 .folding(false)
                 .soft_wrap(wrap)
+                .tab_size(tab_size(&text, narrow))
                 .default_value(text)
         });
-        let found = state.update(cx, |state, cx| {
+        let (found, around) = state.update(cx, |state, cx| {
             state.set_highlighter_factory(factory(language), cx);
-            state.create_range_decorations_collection(Vec::new(), cx)
+            (
+                state.create_range_decorations_collection(Vec::new(), cx),
+                state.create_range_decorations_collection(Vec::new(), cx),
+            )
         });
         cx.new(|cx| {
             let changes = cx.subscribe(&state, Self::on_input);
@@ -405,6 +467,7 @@ impl Editor {
                     this.cursor = cursor;
                     cx.emit(EditorEvent::Cursor(cursor));
                 }
+                this.mark_around(cx);
             });
             Self {
                 state,
@@ -420,8 +483,13 @@ impl Editor {
                 panel: None,
                 walk: Walk::default(),
                 found,
+                around,
+                marked: None,
+                follow: false,
                 decorated: Default::default(),
                 blame: None,
+                blame_hint: None,
+                blame_at: Rc::default(),
                 tints: None,
                 file_viewer: false,
                 line_numbers: true,
@@ -450,6 +518,15 @@ impl Editor {
                 self.problems.clear();
                 self.lint.call(cx, Self::diagnose);
                 self.search(cx);
+                if std::mem::take(&mut self.follow) {
+                    self.reveal(cx);
+                }
+                if let Some((panel, _)) = &self.panel {
+                    let (counter, none) = (self.find_counter(), self.walk.matches.is_empty());
+                    panel.update(cx, |panel, cx| panel.set_counter(counter, none, cx));
+                }
+                self.marked = None;
+                self.mark_around(cx);
                 cx.notify();
             }
             InputEvent::Focus => cx.emit(EditorEvent::Focus),
@@ -481,6 +558,232 @@ impl Editor {
         let matches = self.query.matches(&self.text).unwrap_or_default();
         self.walk = Walk::new(matches, self.cursor(cx));
         self.decorate(cx);
+    }
+
+    /// Marks the caret's bracket pair and the other places of the selection or caret word.
+    fn mark_around(&mut self, cx: &mut Context<Self>) {
+        const MOST: usize = 1 << 20;
+        let selection = self.selection(cx);
+        if self.marked.as_ref() == Some(&selection) {
+            return;
+        }
+        self.marked = Some(selection.clone());
+        let mut marks = Vec::new();
+        let text = &self.text;
+        if text.len() <= MOST
+            && text.is_char_boundary(selection.start)
+            && selection.end <= text.len()
+        {
+            if selection.is_empty() {
+                for at in edit::bracket_pair(text, selection.start)
+                    .into_iter()
+                    .flatten()
+                {
+                    let frame = RangeDecoration::new(at..at + 1)
+                        .with_style(RangeDecorationStyle::Frame)
+                        .with_color(colours::FG_MUTED.hsla());
+                    marks.push(frame);
+                }
+            }
+            for range in edit::occurrences(text, &selection) {
+                let fill = RangeDecoration::new(range)
+                    .with_style(RangeDecorationStyle::Fill)
+                    .with_color(colours::SELECT.hsla());
+                marks.push(fill);
+            }
+        }
+        self.around.set(marks, cx);
+    }
+
+    /// Writes `with` over the current match, or over every one as one undo step.
+    fn replace_match(
+        &mut self,
+        with: &str,
+        all: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(at) = self.walk.at().cloned() else {
+            return;
+        };
+        if self.options.readonly {
+            return;
+        }
+        let (query, matches) = (self.query.clone(), self.walk.matches.clone());
+        if all {
+            let cursor = self.cursor(cx);
+            self.edit(window, cx, |text, _| {
+                find::replace_all(&query, text, &matches, with, cursor)
+            });
+            return;
+        }
+        // The first press only shows what the next one replaces.
+        if self.selection(cx) != at {
+            return self.reveal(cx);
+        }
+        self.follow = true;
+        self.edit(window, cx, |text, _| {
+            let new = find::replacements(&query, text, std::slice::from_ref(&at), with).pop()?;
+            let end = at.start + new.len();
+            Some(Edit {
+                range: at,
+                select: end..end,
+                text: new,
+            })
+        });
+    }
+
+    /// F3: steps the open bar, or finds the selection or caret word from where it is.
+    fn find_jump(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((panel, _)) = &self.panel {
+            let panel = panel.clone();
+            self.find_step(forward, cx);
+            let (counter, none) = (self.find_counter(), self.walk.matches.is_empty());
+            panel.update(cx, |panel, cx| panel.set_counter(counter, none, cx));
+            return;
+        }
+        let Some((text, held)) = self.held_or_word(cx) else {
+            return;
+        };
+        let needle = FindQuery {
+            text: text[held.clone()].to_owned(),
+            ..FindQuery::default()
+        };
+        let matches = needle.matches(&text).unwrap_or_default();
+        let next = match forward {
+            true => matches.iter().find(|m| m.start >= held.end),
+            false => matches.iter().rev().find(|m| m.end <= held.start),
+        };
+        let wrapped = if forward {
+            matches.first()
+        } else {
+            matches.last()
+        };
+        if let Some(next) = next.or(wrapped).cloned() {
+            self.set_selection(next, cx);
+        }
+        open_panel(self, &needle.text, false, window, cx);
+        // The keys stay in the document, as Monaco keeps them.
+        self.focus(window, cx);
+    }
+
+    fn find_next(&mut self, _: &FindNext, window: &mut Window, cx: &mut Context<Self>) {
+        self.find_jump(true, window, cx);
+    }
+
+    fn find_previous(&mut self, _: &FindPrevious, window: &mut Window, cx: &mut Context<Self>) {
+        self.find_jump(false, window, cx);
+    }
+
+    fn open_replace(&mut self, _: &FindReplace, window: &mut Window, cx: &mut Context<Self>) {
+        let selection = self.selection(cx);
+        let selected = self.text(cx)[selection].to_owned();
+        open_panel(self, &selected, true, window, cx);
+    }
+
+    /// The carets, where nothing is selected.
+    /// The text with the selection, or the caret's word where nothing is selected.
+    fn held_or_word(&self, cx: &App) -> Option<(SharedString, Range<usize>)> {
+        let text = self.text(cx);
+        let held = self.selection(cx);
+        let held = match held.is_empty() {
+            true => edit::word_at(&text, held.start)?,
+            false => held,
+        };
+        Some((text, held))
+    }
+
+    fn bare_carets(&self, cx: &App) -> Option<Vec<usize>> {
+        let selections = self.state.read(cx).selections();
+        selections
+            .iter()
+            .all(|(range, _)| range.is_empty())
+            .then(|| selections.iter().map(|(range, _)| range.start).collect())
+    }
+
+    /// Copy with nothing selected takes the caret's line, as Monaco.
+    fn copy_line(&mut self, _: &Copy, window: &mut Window, cx: &mut Context<Self>) {
+        self.take_line(window, cx);
+    }
+
+    fn cut_line(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
+        if self.take_line(window, cx) {
+            self.edit(window, cx, edit::delete_lines);
+        }
+    }
+
+    /// Writes the caret lines to the clipboard; false where the selection is what to take.
+    fn take_line(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(carets) = self.bare_carets(cx) else {
+            return false;
+        };
+        if !self.state.focus_handle(cx).is_focused(window) {
+            return false;
+        }
+        cx.stop_propagation();
+        let line = edit::line_text(&self.text(cx), &carets);
+        cx.write_to_clipboard(ClipboardItem::new_string_with_metadata(
+            line,
+            WHOLE_LINE.to_owned(),
+        ));
+        true
+    }
+
+    /// A line taken with nothing selected goes back as a line, above the caret's.
+    fn paste_line(&mut self, _: &Paste, window: &mut Window, cx: &mut Context<Self>) {
+        let one_caret = self.bare_carets(cx).is_some_and(|carets| carets.len() == 1);
+        if !one_caret || !self.state.focus_handle(cx).is_focused(window) {
+            return;
+        }
+        let Some(line) = cx
+            .read_from_clipboard()
+            .filter(|item| item.metadata().is_some_and(|mark| mark == WHOLE_LINE))
+            .and_then(|item| item.text())
+        else {
+            return;
+        };
+        cx.stop_propagation();
+        self.edit(window, cx, |text, caret| {
+            Some(edit::paste_lines(text, caret.start, line))
+        });
+    }
+
+    fn delete_line(&mut self, _: &DeleteLine, window: &mut Window, cx: &mut Context<Self>) {
+        self.edit(window, cx, edit::delete_lines);
+    }
+
+    fn copy_up(&mut self, _: &CopyLineUp, window: &mut Window, cx: &mut Context<Self>) {
+        self.duplicate(false, window, cx);
+    }
+
+    fn copy_down(&mut self, _: &CopyLineDown, window: &mut Window, cx: &mut Context<Self>) {
+        self.duplicate(true, window, cx);
+    }
+
+    fn duplicate(&mut self, down: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.edit(window, cx, |text, selection| {
+            edit::duplicate_lines(text, selection, down)
+        });
+    }
+
+    fn select_all_occurrences(
+        &mut self,
+        _: &SelectAllOccurrences,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some((text, held)) = self.held_or_word(cx) else {
+            return;
+        };
+        let needle = text[held.clone()].to_owned();
+        self.state.update(cx, |state, cx| {
+            state.set_selected_range(held.clone(), cx);
+            for (at, found) in text.match_indices(&needle) {
+                if at != held.start {
+                    state.add_selection(at..at + found.len(), cx);
+                }
+            }
+        });
     }
 
     fn reveal(&mut self, cx: &mut Context<Self>) {
@@ -606,10 +909,32 @@ impl Editor {
         cx.notify();
     }
 
+    pub fn set_blame_hint(&mut self, hint: Option<SharedString>, cx: &mut Context<Self>) {
+        self.blame_hint = hint;
+        cx.notify();
+    }
+
+    /// The hover card of the blame, over where it was painted.
+    fn blame_tip(&self) -> Option<impl IntoElement + use<>> {
+        let (at, hint) = (self.blame_at.get()?, self.blame_hint.clone()?);
+        Some(mark(
+            "editor-blame-hit",
+            div()
+                .id("editor-blame-hit")
+                .absolute()
+                .left(at.origin.x)
+                .top(at.origin.y)
+                .w(at.size.width)
+                .h(at.size.height)
+                .delayed_tooltip(tooltip_of(tooltip_card(hint))),
+        ))
+    }
+
     /// Paints the blame after the text is laid out, so it follows the caret and the scroll.
-    fn blame_layer(&self, blame: SharedString) -> impl IntoElement {
+    fn blame_layer(&self, blame: SharedString, cx: &Context<Self>) -> impl IntoElement {
         let face = self.face();
         let state = self.state.clone();
+        let (held, editor) = (self.blame_at.clone(), cx.entity_id());
         canvas(
             |_, _, _| {},
             move |area: Bounds<Pixels>, (), window, cx| {
@@ -637,6 +962,13 @@ impl Editor {
                     .text_system()
                     .shape_line(blame.clone(), size, &[run], None);
                 let origin = point(line.origin.x + BLAME_GAP, line.origin.y);
+                let at = Bounds::new(
+                    origin - area.origin,
+                    size_of(shaped.width, line.size.height),
+                );
+                if held.replace(Some(at)) != Some(at) {
+                    cx.defer(move |cx| cx.notify(editor));
+                }
                 // A font that cannot paint leaves the line without its blame.
                 shaped
                     .paint(origin, line.size.height, TextAlign::Left, None, window, cx)
@@ -869,8 +1201,17 @@ impl Editor {
             return;
         }
         self.synced = Some(text.clone());
-        self.state
-            .update(cx, |state, cx| state.replace_all(text, window, cx));
+        // A text that arrives in an empty editor sets its indentation, as a new model does.
+        let indent = self
+            .text
+            .is_empty()
+            .then(|| tab_size(&text, self.options.fixed_font));
+        self.state.update(cx, |state, cx| {
+            if let Some(indent) = indent {
+                state.set_tab_size(indent, cx);
+            }
+            state.replace_all(text, window, cx);
+        });
     }
 
     /// Inserts at the caret, with a space before it unless one or "(" already is.
@@ -928,7 +1269,7 @@ impl Editor {
     pub fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let selection = self.selection(cx);
         let selected = self.text(cx)[selection].to_owned();
-        open_panel(self, &selected, window, cx);
+        open_panel(self, &selected, false, window, cx);
     }
 
     fn close_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1049,7 +1390,12 @@ impl Editor {
         cx: &mut Context<Self>,
     ) {
         let keys = &event.keystroke;
-        if keys.modifiers.control || keys.modifiers.platform || self.options.readonly {
+        if keys.modifiers.control
+            || keys.modifiers.platform
+            || self.options.readonly
+            // The web's repository editor surrounds nothing.
+            || self.file_viewer
+        {
             return;
         }
         let Some((open, close)) = keys
@@ -1136,7 +1482,8 @@ impl Render for Editor {
             let cover = div().absolute().top_0().left_0().size_full();
             mark("editor-native-input", cover).data("readonly", "true")
         });
-        let blame = self.blame.clone().map(|blame| self.blame_layer(blame));
+        let tip = self.blame.as_ref().and_then(|_| self.blame_tip());
+        let blame = self.blame.clone().map(|blame| self.blame_layer(blame, cx));
         let editor = mark(
             "editor",
             div()
@@ -1144,6 +1491,7 @@ impl Render for Editor {
                 .relative()
                 .child(lines)
                 .children(blame)
+                .children(tip)
                 .children(native),
         )
         .focus(&self.state.focus_handle(cx))
@@ -1159,6 +1507,13 @@ impl Render for Editor {
             .on_action(cx.listener(Self::add_next))
             .capture_action(cx.listener(Self::accept_completion))
             .capture_action(cx.listener(Self::close_completion))
+            .capture_action(cx.listener(Self::copy_line))
+            .capture_action(cx.listener(Self::cut_line))
+            .capture_action(cx.listener(Self::paste_line))
+            .on_action(cx.listener(Self::delete_line))
+            .on_action(cx.listener(Self::copy_up))
+            .on_action(cx.listener(Self::copy_down))
+            .on_action(cx.listener(Self::select_all_occurrences))
             .capture_key_down(cx.listener(Self::wrap_selection))
             .capture_key_down(cx.listener(Self::escape))
             .child(editor);
@@ -1167,6 +1522,9 @@ impl Render for Editor {
             .flex()
             .flex_col()
             .on_action(cx.listener(Self::open_find))
+            .on_action(cx.listener(Self::open_replace))
+            .on_action(cx.listener(Self::find_next))
+            .on_action(cx.listener(Self::find_previous))
             .children(self.panel.as_ref().map(|(panel, _)| panel.clone()))
             .child(document);
         let host = mark("editor-host", host)
@@ -1181,6 +1539,17 @@ impl Render for Editor {
             Some(blame) => host.data("blame", blame.clone()),
             None => host,
         }
+    }
+}
+
+/// A text that shows no indent takes Monaco's 4 spaces, the web's `CodeTextEditor` (the one that
+/// draws in Monaco's face) 2.
+fn tab_size(text: &str, narrow: bool) -> TabSize {
+    let fallback = if narrow { 2 } else { 4 };
+    let (tab_size, hard_tabs) = edit::detect_indent(text).unwrap_or((fallback, false));
+    TabSize {
+        tab_size,
+        hard_tabs,
     }
 }
 

@@ -3,6 +3,7 @@
 use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::clipped;
+use kira_ui::controls::inner_press;
 use kira_ui::scale::Space;
 use std::ops::Range;
 use std::rc::Rc;
@@ -10,7 +11,8 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, Context, HighlightStyle, InteractiveElement as _, IntoElement as _,
     MouseButton, Overflow, ParentElement as _, Pixels, Role, SharedString, Size,
-    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px, size,
+    StatefulInteractiveElement as _, Styled as _, TextRun, Window, div,
+    prelude::FluentBuilder as _, px, size,
 };
 use gpui_component::v_virtual_list;
 use kira_core::clock::Clock;
@@ -95,6 +97,7 @@ pub(crate) fn fit_columns(
     graph: f32,
     author: f32,
     date: f32,
+    date_floor: f32,
     available: f32,
     compact: bool,
 ) -> Fit {
@@ -106,10 +109,11 @@ pub(crate) fn fit_columns(
             message: (available - graph).max(0.0),
         };
     }
+    let date = date.max(date_floor);
     let mut excess = graph + author + date + GRAPH_MIN_MESSAGE - available;
     let from_author = excess.min(author - GRAPH_MIN_COLUMN).max(0.0);
     excess -= from_author;
-    let from_date = excess.min(date - GRAPH_MIN_COLUMN).max(0.0);
+    let from_date = excess.min(date - date_floor).max(0.0);
     let (author, date) = (author - from_author, date - from_date);
     Fit {
         graph,
@@ -117,6 +121,28 @@ pub(crate) fn fit_columns(
         date,
         message: (available - graph - author - date).max(0.0),
     }
+}
+
+/// The narrowest the date column draws: any absolute date has the width of this one.
+pub(crate) fn date_floor(window: &Window, cx: &App) -> f32 {
+    // 2024-12-30 22:48 UTC.
+    let sample = format::absolute_utc(1_735_598_880);
+    kira_ui::mark::painted(&sample);
+    let run = TextRun {
+        len: sample.len(),
+        font: window.text_style().font(),
+        color: colours::FG.hsla(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let size = px(row_metrics(cx).font);
+    let shaped = window
+        .text_system()
+        .shape_line(sample.into(), size, &[run], None);
+    (f32::from(shaped.width) + 2.0 * CELL_PADDING)
+        .ceil()
+        .max(GRAPH_MIN_COLUMN)
 }
 
 pub(crate) fn graph_width(stored: f32, lanes: u32, auto: bool) -> f32 {
@@ -342,6 +368,19 @@ impl RepoGraphView {
             .into_any_element()
     }
 
+    /// The change request badge opens the request and leaves the row unselected.
+    fn request_slot(&self, number: i64, badge: AnyElement, cx: &Context<Self>) -> AnyElement {
+        let view = cx.weak_entity();
+        inner_press("change-request-slot", move |_, cx| {
+            view.update(cx, |this, cx| this.open_change_request(number, cx))
+                .ok();
+        })
+        .flex()
+        .min_w_0()
+        .child(badge)
+        .into_any_element()
+    }
+
     /// A branch badge carries its own menu in place of the row's.
     fn ref_slot(
         &self,
@@ -417,6 +456,7 @@ impl RepoGraphView {
             requests,
             metrics,
             |d, badge| self.ref_slot(Cursor::Commit(store.sha(row)), d, badge, cx),
+            |number, badge| self.request_slot(number, badge, cx),
             cx,
         ) {
             cell = cell.child(badges);

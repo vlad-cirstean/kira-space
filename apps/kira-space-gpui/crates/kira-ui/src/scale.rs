@@ -595,6 +595,13 @@ pub const GRAPH_DETAIL_MAX_W: f32 = 640.0;
 /// Below this width the commit detail pane does not stay open with nothing to show.
 pub const GRAPH_WIDE_W: f32 = 900.0;
 
+/// Below this width the pane lies over the graph, this wide at most.
+pub const GRAPH_OVERLAY_W: f32 = 600.0;
+pub const GRAPH_OVERLAY_DETAIL_W: f32 = 320.0;
+
+/// The most of its box a side sheet covers.
+pub const SHEET_SHARE: f32 = 0.9;
+
 /// The line of a fetch or push under way truncates here.
 pub const REMOTE_LINE_MAX_W: f32 = 260.0;
 
