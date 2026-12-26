@@ -4,10 +4,15 @@ import {
   portSnapshots as redisPorts,
 } from '../../ipc/redis/redis.fixture';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, settle, studioTest as test } from '../fixtures';
+import { calls } from '../support/ipcCalls';
+import { IPC } from '../support/ipcChannels';
+import { emitWailsEvent } from '../support/mockRuntime';
 import { connectFirst, createConnection, disconnectConnection } from './support/connect';
 import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
+import { swapSession } from './support/connectionState';
 import {
+  CAPS as MONGO_CAPS,
   DB_PATH as MONGO_DB_PATH,
   mongoConnectionSummary,
   WIDGETS_PATH,
@@ -29,6 +34,46 @@ const MONGO_CONTROL: ControlSnapshot[] = [
   ...MONGO_FIXTURE.control,
   connectionsDisconnectSnapshot(MONGO_ID),
 ];
+
+test('documents under a new session stay stale until Reconnect or F5 reads them', async ({
+  relaunch,
+}) => {
+  const {
+    window: page,
+    stream,
+    control,
+  } = await relaunch({ control: MONGO_CONTROL, stream: MONGO_FIXTURE.port });
+  await createConnection(page, 'mongodb', 'Mongo Drop');
+  await connectFirst(page);
+  await expandRow(page, '');
+  await expandRow(page, MONGO_DB_PATH);
+  await (await findRow(page, WIDGETS_PATH)).dblclick();
+  const rows = page.locator('[data-testid="document-row"]');
+  await expect(rows.first()).toBeVisible({ timeout: 15_000 });
+  const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
+  const connects = () => calls(control, IPC.connectionsConnect).length;
+  const loaded = await reads();
+  const connected = connects();
+
+  await swapSession(page, MONGO_ID, MONGO_CAPS);
+  await expect(page.locator('[data-testid="document-stale"]')).toBeVisible();
+  await expect(page.locator('[data-testid="document-add"]')).toBeDisabled();
+  await settle(page, 'a new session must not read by itself', 300);
+  expect(await reads()).toBe(loaded);
+
+  await page.click('[data-testid="document-stale-reconnect"]');
+  await expect(page.locator('[data-testid="document-stale"]')).toHaveCount(0);
+  await expect.poll(reads).toBe(loaded + 1);
+  expect(connects()).toBe(connected);
+
+  await disconnectConnection(page);
+  await expect(page.locator('[data-testid="document-stale"]')).toBeVisible();
+  await rows.first().click();
+  await emitWailsEvent(page, IPC.viewRefresh, undefined);
+  await expect(page.locator('[data-testid="document-stale"]')).toHaveCount(0);
+  await expect.poll(reads).toBe(loaded + 2);
+  expect(connects()).toBe(connected + 1);
+});
 
 const REDIS_CONTROL: ControlSnapshot[] = [
   ...redisControl,

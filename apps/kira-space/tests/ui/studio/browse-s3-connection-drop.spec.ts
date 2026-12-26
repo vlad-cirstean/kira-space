@@ -2,6 +2,7 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import { CHANNEL } from '@shared/protocol/events';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { swapSession } from './support/connectionState';
 import {
   BUCKET_PATH,
   CAPS,
@@ -30,19 +31,6 @@ async function dropFromEvent(page: UiPage): Promise<void> {
   });
 }
 
-// The connection returns under a new session while the listing is old: caps stay and only the stale
-// gate disables entries.
-async function swapSession(page: UiPage): Promise<void> {
-  await emitWailsEvent(page, CHANNEL.connectionState, {
-    connectionId: S3_ID,
-    status: 'connected',
-    serverVersion: 'LocalStack',
-    error: null,
-    since: 1735689600002,
-    caps: CAPS,
-  });
-}
-
 test('s3 browse locks Upload and Delete entries after a drop', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({ control: s3Control });
   await openS3Browse(page);
@@ -58,7 +46,8 @@ test('s3 browse locks Upload and Delete entries after a drop', async ({ relaunch
   );
   await page.keyboard.press('Escape');
 
-  await swapSession(page);
+  // Caps stay over the new session: only the stale gate disables entries.
+  await swapSession(page, S3_ID, CAPS);
   await expect(page.locator('[data-testid="browse-stale"]')).toBeVisible();
   await expect(page.locator('[data-testid="browse-row"]').first()).toBeVisible();
   await expect(page.locator('[data-testid="browse-upload"]')).toBeDisabled();

@@ -11,7 +11,7 @@ export const WIDGETS_PATH = `${DB_PATH}/collection:widgets`;
 
 const SERVER_VERSION = 'MongoDB 7.0.40';
 
-const CAPS = {
+export const CAPS = {
   tabular: false,
   documents: true,
   keyValue: false,

@@ -11,6 +11,7 @@ import { openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectFirst, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
+import { gridCell } from './support/grid';
 import type { StudioPortSnapshot } from './support/mockStream';
 import {
   APP_PATH,
@@ -163,6 +164,18 @@ test('grid find: query, options and filtered rows survive a tab switch; closing 
     'aria-pressed',
     'false',
   );
+});
+
+test('the find chord opens the grid search bar, then closes it', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndExpand(page, 'Tab Filter DB', 'green');
+  await (await findRow(page, NULLS_PATH)).dblclick();
+  await gridCell(page, 0, 'id').click();
+
+  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await expect(page.locator('[data-testid="search-bar"]')).toBeVisible();
+  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await expect(page.locator('[data-testid="search-bar"]')).toHaveCount(0);
 });
 
 test('stream find: query and filtered rows survive a tab switch', async ({ relaunch }) => {

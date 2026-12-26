@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/browse-s3-connection-drop.spec.ts",
+      "old": "5d04060349c032dc7d3cf3f5d6773c9193a62103",
+      "new": "db6abfcfcf641b186bfb2019b6367a39f911390e",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts",
+      "old": "2c4e60e4c5b06d035a38cb7354878a6bde0ef90a",
+      "new": "8107a8c46d234ac037d4c77293a20147c0a1598a",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "cf41f31b16a89a142f10f37d7f336ba704471e6a",
+      "new": "a2033c7ab1b5ae1b3b6c71b21a2af2bac2e79256",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-lost-ack.spec.ts",
+      "old": "8e31cf424b0230b2ab7f4e4f8949383ec8efc37c",
+      "new": "b2110f0d22dff0523e17c2d2b27f690296074e7e",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-staged-survive.spec.ts",
+      "old": "fa439007785019b3d137310988eb9e7c71dd9109",
+      "new": "e23ddf28c0816f39a1b38ef3be6b6f640f5cf62a",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/immediate-write-connection-drop.spec.ts",
+      "old": "deacaa840949ceef12935ae3e9c96e36853aea7a",
+      "new": "4c1683f4d8733a994c46d95f14dbd6667258b4df",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mongoFixture.ts",
+      "old": "aedebcdac08486c3badeaa5be9cbf50aa7d8f2a2",
+      "new": "babcfbdfeba96ed92c2543aa3bad16bcdd1cbf2e",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts",
+      "old": "6f305f4c90d958ba8b59e067447e6b4cfcc9764b",
+      "new": "d13282b043abf9b13eae1b7819975fbf265aba4b",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/connectionState.ts",
+      "old": null,
+      "new": "5630a2ca46aa3b0693db12517ceaea9eef0b074e",
+      "reason": "data views on PageHost: stale sessions, reconnect, refresh, commit and find cases"
+    }
+  ]
+}
