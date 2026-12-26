@@ -9,8 +9,8 @@ mod file;
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt as _, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
-    Styled as _, div, px, radians,
+    Animation, AnimationExt as _, App, Global, Hsla, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, Styled as _, div, px, radians,
 };
 use gpui_component::Icon;
 
@@ -26,6 +26,15 @@ pub const ICON_TESTID: &str = "icon";
 
 /// One turn of a spinning icon.
 const TURN: Duration = Duration::from_millis(1000);
+
+struct Still;
+
+impl Global for Still {}
+
+/// Draws every spinning icon at rest, for a host that waits for the last frame.
+pub fn hold_spinners(cx: &mut App) {
+    cx.set_global(Still);
+}
 
 /// Name and SVG of every codicon, sorted by name.
 static CODICONS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/codicons.rs"));
