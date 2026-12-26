@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll } from 'bun:test';
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Readable } from 'node:stream';
 import { binary, buildCrate } from './cargo';
@@ -234,6 +234,9 @@ export class Stage {
       DISPLAY: this.display,
       VK_ICD_FILENAMES: '/usr/share/vulkan/icd.d/lvp_icd.json',
       GPUI_X11_SCALE_FACTOR: '1',
+      // HOME is new for each test, so Mesa's default cache would start cold and the app would stall
+      // on shader compiles.
+      MESA_SHADER_CACHE_DIR: join(dirname(binary('kira-testhost')), 'kira-spec-shaders'),
       GIT_CONFIG_GLOBAL: join(home, '.gitconfig'),
       GIT_CONFIG_NOSYSTEM: '1',
       ...options.env,
