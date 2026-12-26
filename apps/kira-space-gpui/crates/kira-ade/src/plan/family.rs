@@ -1,20 +1,24 @@
 //! A task's parent and children: the parent chip, the orchestrator badge and the child rows.
 
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, div,
+    AnyElement, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Role,
+    SharedString, Stateful, Styled as _, div,
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::space;
 use kira_ui::controls::{BadgeVariant, badge};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, inked, subtle};
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, Press, action_button, inked, pressable, subtle,
+};
 use kira_ui::list::list_row;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
 use kira_ui::row;
 use kira_ui::scale::{IconSize, Space, Width};
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{FocusRing as _, KiraStyle as _};
 use kira_ui::tokens::colours;
 use kira_ui::{Side, ruled};
 use kira_ui::{icon, mark};
@@ -22,57 +26,6 @@ use kira_ui::{icon, mark};
 use super::PlanView;
 use super::model::{Card, ParentLine};
 use crate::text::count;
-
-/// An archived parent shows muted and does not select: it is off the board.
-pub(crate) fn parent_chip(
-    owner: &str,
-    parent: &ParentLine,
-    icon_only: bool,
-    cx: &mut Context<PlanView>,
-) -> AnyElement {
-    let hint = if parent.archived {
-        t(cx, space::ADE_ORCHESTRATOR_PARENT_ARCHIVED_TOOLTIP, &[])
-    } else {
-        let open = t(cx, space::ADE_ORCHESTRATOR_PARENT_TOOLTIP, &[]);
-        let click = t(cx, space::ADE_ORCHESTRATOR_PARENT_CLICK_TOOLTIP, &[]);
-        format!("{open}\n{click}")
-    };
-    let mut chip = badge("ade-parent-chip-pill").icon("organization");
-    if !parent.archived {
-        chip = chip.variant(BadgeVariant::Info);
-    }
-    if !icon_only {
-        chip = chip.truncate(true).label(parent.title.clone());
-    }
-    let title = parent.title.clone();
-    let body = div()
-        .id(SharedString::from(format!("ade-parent-chip-{owner}")))
-        .flex()
-        .min_w_0()
-        .max_wide(Width::W40)
-        .delayed_tooltip(tooltip_of(tooltip_card(title.clone()).hint(hint)))
-        .child(chip);
-    if parent.archived {
-        return mark("ade-parent-chip", body)
-            .data("archived", "true")
-            .into_any_element();
-    }
-    let id = parent.id.clone();
-    let label = t(
-        cx,
-        space::ADE_ORCHESTRATOR_PARENT_OPEN_ARIA,
-        &[("title", Arg::Text(title))],
-    );
-    let body = body
-        .cursor_pointer()
-        .on_click(cx.listener(move |this, _, _, cx| {
-            cx.stop_propagation();
-            this.select_task(&id, cx);
-        }));
-    mark("ade-parent-chip", body)
-        .role(Role::Button, label)
-        .into_any_element()
-}
 
 pub(crate) fn orchestrator_badge(
     owner: &str,
@@ -98,6 +51,65 @@ pub(crate) fn orchestrator_badge(
 }
 
 impl PlanView {
+    /// An archived parent shows muted and does not select: it is off the board.
+    pub(crate) fn parent_chip(
+        &self,
+        owner: &str,
+        parent: &ParentLine,
+        icon_only: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let hint = if parent.archived {
+            t(cx, space::ADE_ORCHESTRATOR_PARENT_ARCHIVED_TOOLTIP, &[])
+        } else {
+            let open = t(cx, space::ADE_ORCHESTRATOR_PARENT_TOOLTIP, &[]);
+            let click = t(cx, space::ADE_ORCHESTRATOR_PARENT_CLICK_TOOLTIP, &[]);
+            format!("{open}\n{click}")
+        };
+        let mut chip = badge("ade-parent-chip-pill").icon("organization");
+        if !parent.archived {
+            chip = chip.variant(BadgeVariant::Info);
+        }
+        if !icon_only {
+            chip = chip.truncate(true).label(parent.title.clone());
+        }
+        let title = parent.title.clone();
+        let element_id = SharedString::from(format!("ade-parent-chip-{owner}"));
+        let card = tooltip_card(title.clone()).hint(hint);
+        let boxed = |el: Stateful<Div>| {
+            el.flex()
+                .min_w_0()
+                .max_wide(Width::W40)
+                .delayed_tooltip(tooltip_of(card))
+                .child(chip)
+        };
+        if parent.archived {
+            return mark("ade-parent-chip", boxed(div().id(element_id)))
+                .data("archived", "true")
+                .into_any_element();
+        }
+        let id = parent.id.clone();
+        let label = t(
+            cx,
+            space::ADE_ORCHESTRATOR_PARENT_OPEN_ARIA,
+            &[("title", Arg::Text(title))],
+        );
+        let focus = self.stop(format!("parent:{owner}:{}", parent.id), cx);
+        let view = cx.entity();
+        // The chip lies in a row that presses too.
+        let press: Press = Rc::new(move |_, cx| {
+            cx.stop_propagation();
+            view.update(cx, |this, cx| this.select_task(&id, cx));
+        });
+        let body = boxed(pressable(element_id, &focus, false, Some(press)))
+            .focus_ring()
+            .cursor_pointer();
+        mark("ade-parent-chip", body)
+            .role(Role::Button, label)
+            .focus(&focus)
+            .into_any_element()
+    }
+
     /// Selects a task, live or archived.
     pub(crate) fn select_task(&mut self, task_id: &str, cx: &mut Context<Self>) {
         self.selected = Some(task_id.to_string());

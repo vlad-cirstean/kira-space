@@ -11,7 +11,6 @@ use gpui::{
     AnyElement, AnyView, App, Div, IntoElement, ParentElement as _, SharedString, Styled as _,
     Window, div,
 };
-use gpui_component::tooltip::Tooltip;
 use kira_ade_state::board::graph::{BranchGraph, short_branch_name};
 use kira_ade_state::board::rebase::Act;
 use kira_ade_state::board::tags::{Chip, ChipKind, Tone};
@@ -19,7 +18,7 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{BadgeVariant, ChipVariant, Hue, badge, branch_chip, named_colour_chip};
-use kira_ui::overlay::{TooltipCard, tooltip_card};
+use kira_ui::overlay::{TooltipCard, tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
 use kira_ui::{KiraStyle as _, TextSize, mark, text};
 use kira_wire::adewire::Branch;
@@ -39,8 +38,19 @@ struct Row {
     testid: Option<&'static str>,
 }
 
+/// The tip's own words, translated when the row is built: the card body has no `App`.
+#[derive(Default)]
+struct Words {
+    status: String,
+    owner: String,
+    base: String,
+    inferred: String,
+    agent: String,
+}
+
 #[derive(Default)]
 pub(super) struct BranchTip {
+    words: Words,
     name: String,
     repo: String,
     repo_hue: String,
@@ -370,6 +380,13 @@ impl BranchTip {
         }
         let base = base_row(&input, cx);
         Rc::new(Self {
+            words: Words {
+                status: t(cx, common::FIELD_STATUS_LABEL, &[]),
+                owner: t(cx, space::ADE_ROW_TIP_OWNER_LABEL, &[]),
+                base: t(cx, space::COMMON_BASE_LABEL, &[]),
+                inferred: t(cx, space::ADE_BRANCH_BASE_INFERRED_LABEL, &[]),
+                agent: t(cx, space::ADE_AGENT_ORIGIN_TOOLTIP, &[]),
+            },
             name: input.name.to_string(),
             repo: input.repo.to_string(),
             repo_hue: input.repo_hue.to_string(),
@@ -388,7 +405,7 @@ impl BranchTip {
         })
     }
 
-    fn draw(&self, cx: &App) -> AnyElement {
+    fn draw(&self) -> AnyElement {
         let line = |label: String, value: AnyElement| {
             row(Space::S3)
                 .items_start()
@@ -408,13 +425,11 @@ impl BranchTip {
                     kira_ui::controls::muted(self.status_note.clone()),
                 ))
             });
-        let mut list = column(Space::S1).child(line(
-            t(cx, common::FIELD_STATUS_LABEL, &[]),
-            status.into_any_element(),
-        ));
+        let mut list =
+            column(Space::S1).child(line(self.words.status.clone(), status.into_any_element()));
         if let Some(owner) = &self.owner {
-            let label = t(cx, space::ADE_ROW_TIP_OWNER_LABEL, &[]);
-            list = list.child(line(label, text(owner.clone()).into_any_element()));
+            let owner = text(owner.clone()).into_any_element();
+            list = list.child(line(self.words.owner.clone(), owner));
         }
         if let Some((before, name, after, inferred)) = &self.base {
             let chip = mark(
@@ -424,15 +439,13 @@ impl BranchTip {
             .data("var", "base");
             let sentence = chipped(before.clone(), chip, after.clone());
             let note = inferred.then(|| {
-                let label = t(cx, space::ADE_BRANCH_BASE_INFERRED_LABEL, &[]);
                 mark(
                     "ade-branch-tip-base-inferred",
-                    kira_ui::controls::muted(label),
+                    kira_ui::controls::muted(self.words.inferred.clone()),
                 )
             });
             let value = kira_ui::column(Space::S0).child(sentence).children(note);
-            let label = t(cx, space::COMMON_BASE_LABEL, &[]);
-            list = list.child(line(label, value.into_any_element()));
+            list = list.child(line(self.words.base.clone(), value.into_any_element()));
         }
         for row in &self.rows {
             let value = if row.stale {
@@ -455,8 +468,8 @@ impl BranchTip {
             list = list.child(line(row.label.clone(), column.into_any_element()));
         }
         let hint = self.agent.then(|| {
-            let hint = t(cx, space::ADE_AGENT_ORIGIN_TOOLTIP, &[]);
-            mark("ade-branch-tip-agent", kira_ui::controls::muted(hint))
+            let hint = kira_ui::controls::muted(self.words.agent.clone());
+            mark("ade-branch-tip-agent", hint)
         });
         let hue = Hue::from_name(&self.repo_hue);
         let name = named_colour_chip("ade-branch-tip-name", hue, self.name.clone());
@@ -480,9 +493,7 @@ impl BranchTip {
                     .data("density", "compact"),
             )
             .children(hint);
-        mark("ade-branch-tip", card)
-            .data("slot", "tooltip-content")
-            .into_any_element()
+        mark("ade-branch-tip", card).into_any_element()
     }
 }
 
@@ -500,10 +511,7 @@ fn tag_variant(tone: Tone) -> BadgeVariant {
 /// The builder for `tooltip(..)` of an element that shows `tip`.
 pub(super) fn builder(tip: &Rc<BranchTip>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let tip = tip.clone();
-    move |window, cx| {
-        let tip = tip.clone();
-        Tooltip::element(move |_, cx| tip.draw(cx)).build(window, cx)
-    }
+    tooltip_of(tooltip_card(String::new()).body(move || tip.draw()))
 }
 
 /// The testid-free id of a row part that carries the tip.

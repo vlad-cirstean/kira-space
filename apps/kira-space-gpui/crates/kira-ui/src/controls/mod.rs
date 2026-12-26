@@ -29,7 +29,7 @@ pub use clamped::{Clamped, clamped};
 pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{
-    MenuAt, Press, RowMenu, focus_for, is_menu_key, measured, pressable, value_button,
+    MenuAt, Press, RowMenu, focus_for, is_menu_key, link_words, measured, pressable, value_button,
 };
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{
@@ -44,7 +44,10 @@ pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner, spinner_line};
 pub use split_button::{SplitButton, split_button};
-pub use status::{colour_dot, meter, progress, progress_toned, skeleton, status_dot, swatch};
+pub use status::{
+    colour_dot, filled_mark, meter, progress, progress_toned, ring_mark, skeleton, status_dot,
+    swatch,
+};
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, ErrorAlert, InlineKind,
     InlineState, KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section,

@@ -2,6 +2,7 @@
 
 use kira_core::view::toasts::toast_error;
 use kira_ui::column;
+use kira_ui::drop_slot;
 use kira_ui::scale::{DRAG_END_H, DROP_SLOT_H, Height, Radius, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
@@ -263,15 +264,7 @@ impl PlanView {
         slot: Option<&DropTarget>,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let placeholder = || {
-            let body = div()
-                .h(px(DROP_SLOT_H))
-                .round(Radius::Sm)
-                .framed()
-                .border_dashed()
-                .border_color(colours::ACCENT.hsla());
-            mark("ade-drop-slot", body).into_any_element()
-        };
+        let placeholder = || mark("ade-drop-slot", drop_slot(DROP_SLOT_H)).into_any_element();
         let mut ids = Vec::new();
         let mut children = Vec::new();
         for card in &band.cards {

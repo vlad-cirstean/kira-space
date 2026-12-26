@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, test, type UiLocator, type UiPage } from './fixtures';
 import {
   adeBoard,
@@ -272,11 +273,14 @@ test('contract: Allowlist with no hosts opens the editor and saves the flow test
     'args:AdeTaskService.UpdateTask',
   ).patch.sandbox.hosts;
   const input = dialog.locator(t('ade-sandbox-hosts-input')).getByRole('textbox');
-  for (const host of hosts) {
+  for (const [at, host] of hosts.entries()) {
     await input.fill(host);
-    await input.press('Enter');
+    // On GPUI the last one stays typed: the chord saves it without an Enter of its own.
+    if (at < hosts.length - 1 || !otherDriver(page)) await input.press('Enter');
   }
-  await page.locator(t('ade-sandbox-hosts-save')).click();
+  // Mod+Enter is the GPUI dialog's own; the web one has no chord.
+  if (otherDriver(page)) await page.keyboard.press('Control+Enter');
+  else await page.locator(t('ade-sandbox-hosts-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
   const pinned = contract<{ patch: unknown }>(
     'ade-sandbox-network',

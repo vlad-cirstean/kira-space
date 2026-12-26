@@ -13,7 +13,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
     Styled as _, Subscription, Window, div,
 };
 use kira_core::ade_pages::{RepoFileRef, RepoFileSlot, RepoFileView};
@@ -35,7 +35,7 @@ use kira_query::{
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, Hue, action_button, badge};
 use kira_ui::forms::form_switch;
-use kira_ui::list::{ListHandle, ListRow, virtual_list};
+use kira_ui::list::{ListHandle, ListRow, list_row, virtual_list};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::panel;
 use kira_ui::scroll::ThumbsOf as _;
@@ -476,44 +476,32 @@ impl ReposPage {
             let stop = at.active || (list.active().is_none() && at.index == 0);
             let focus = list.row_focus(&repo.id, stop, cx);
             let hue = Hue::from_name(kira_core::view::hue::resolved(&repo.color));
-            let line = row(Space::S2)
-                .id(("ade-repos-row", at.index))
-                .role(Role::ListBoxOption)
-                .aria_label(label.clone())
-                .aria_selected(chosen)
-                .track_focus(&focus)
-                .pad_x(Space::S3)
-                .size_full()
-                .map(|el| match hue.map(Hue::bands) {
-                    Some((_, lifted)) if chosen => el.bg(lifted.hsla()),
-                    Some((rest, lifted)) => {
-                        el.bg(rest.hsla()).hover(move |el| el.bg(lifted.hsla()))
-                    }
-                    None => el
-                        .when(chosen, |el| el.bg(colours::SELECT.hsla()))
-                        .hover(|el| el.bg(colours::BG_INPUT.hsla())),
-                })
-                .child(div().flex_1().min_w_0().truncate().child(text(label)))
-                .when(broken, |el| {
-                    el.child(
-                        mark(
-                            "ade-repos-repo-problem",
-                            colour_dot(f32::from(Dot::Md.px()), Some(colours::ERROR)),
-                        )
-                        .role(gpui::Role::Image, problem.clone()),
-                    )
-                })
-                .when(repo.hidden, |el| el.child(icon("eye-closed")));
-            mark("ade-repos-repo", line)
+            let mut line = list_row("ade-repos-repo", label)
+                .focus_key(format!("ade-repos-row-{}", at.index))
+                .focus_handle(&focus)
+                .inset(Space::S3)
+                .fill()
+                .band(hue.map(Hue::bands))
+                .selected(chosen)
                 .data("repo-id", repo.id.clone())
                 .data(
                     "hue",
                     kira_core::view::hue::resolved(&repo.color).to_owned(),
                 )
-                .data("hidden", repo.hidden.to_string())
-                .selected(chosen)
-                .focus(&focus)
-                .into_any_element()
+                .data("hidden", repo.hidden.to_string());
+            if broken {
+                line = line.meta(
+                    mark(
+                        "ade-repos-repo-problem",
+                        colour_dot(f32::from(Dot::Md.px()), Some(colours::ERROR)),
+                    )
+                    .role(gpui::Role::Image, problem.clone()),
+                );
+            }
+            if repo.hidden {
+                line = line.meta(icon("eye-closed").ink(colours::FG.hsla()));
+            }
+            line.into_any_element()
         })
         .handle(&self.list)
         .on_select(pick(cx))

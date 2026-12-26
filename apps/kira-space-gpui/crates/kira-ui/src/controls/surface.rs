@@ -730,6 +730,7 @@ pub struct InlineState {
     site: &'static Location<'static>,
     kind: InlineKind,
     testid: Option<&'static str>,
+    flush: bool,
     children: Vec<AnyElement>,
 }
 
@@ -739,6 +740,7 @@ pub fn inline_state(kind: InlineKind) -> InlineState {
         site: Location::caller(),
         kind,
         testid: None,
+        flush: false,
         children: Vec::new(),
     }
 }
@@ -749,6 +751,12 @@ impl InlineState {
     /// A test id that is there only while the line is, unlike a mark around it.
     pub fn marked(mut self, testid: &'static str) -> Self {
         self.testid = Some(testid);
+        self
+    }
+
+    /// Without its own padding, inside a block that already has one.
+    pub fn flush(mut self) -> Self {
+        self.flush = true;
         self
     }
 }
@@ -765,8 +773,9 @@ impl RenderOnce for InlineState {
             .flex()
             .items_center()
             .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_2))
+            .when(!self.flush, |el| {
+                el.px(px(lengths::S_3)).py(px(lengths::S_2))
+            })
             .text_scale(TextSize::Sm)
             .text_color(if self.kind == InlineKind::Error {
                 colours::ERROR.hsla()

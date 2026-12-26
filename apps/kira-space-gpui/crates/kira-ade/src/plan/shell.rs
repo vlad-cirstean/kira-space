@@ -2,15 +2,15 @@
 
 use kira_ui::controls::muted;
 use kira_ui::layout::backed;
+use kira_ui::panel::tab_chip;
 use kira_ui::row;
-use kira_ui::scale::{Height, Radius, Space, Width};
+use kira_ui::scale::{Height, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, canvas, div,
-    prelude::FluentBuilder as _,
+    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Styled as _, Subscription,
+    Window, canvas, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -21,7 +21,7 @@ use kira_ui::overlay::tooltip_card;
 use kira_ui::{
     controls::{ButtonVariant, action_button},
     forms::form_input,
-    mark, text,
+    mark,
     timer::Debounce,
     tokens::colours,
 };
@@ -246,23 +246,8 @@ pub(crate) fn tab_button<V: 'static, F>(
 where
     F: Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
 {
-    let body = div()
-        .id(testid)
-        .role(Role::Tab)
-        .aria_selected(on)
-        .focusable()
-        .tab_stop(true)
-        .pad_x(Space::S5)
-        .pad_y(Space::S2)
-        .round(Radius::Sm)
-        .cursor_pointer()
-        .text_color(if on {
-            colours::FG.hsla()
-        } else {
-            colours::FG_MUTED.hsla()
-        })
-        .when(on, |tab| tab.bg(colours::SELECT.hsla()))
-        .on_click(cx.listener(move |this, _, window, cx| pick(this, window, cx)))
-        .child(text(label.clone()));
-    mark(testid, body).role(Role::Tab, label).selected(on)
+    let view = cx.weak_entity();
+    tab_chip(testid, label, on, move |window, cx| {
+        view.update(cx, |this, cx| pick(this, window, cx)).ok();
+    })
 }

@@ -133,6 +133,14 @@ test('orchestrator card groups children and child links to parent', async ({ rel
   await expect(page.locator(t('ade-task-parent-row'))).toContainText('Ship login');
 });
 
+test('the parent chip opens the parent by keyboard', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [boardSnapshot()]);
+  const orch = page.locator(`${t('ade-card')}[data-task-id="${ORCH}"]`);
+  const chip = page.locator(`${t('ade-card')}[data-task-id="${CHILD}"] ${t('ade-parent-chip')}`);
+  await chip.press('Enter');
+  await expect(orch).toHaveAttribute('aria-current', 'true');
+});
+
 test('a done orchestrator shows Done', async ({ relaunch }) => {
   const board = orchestratorBoard((orch) => {
     orch.done = true;
