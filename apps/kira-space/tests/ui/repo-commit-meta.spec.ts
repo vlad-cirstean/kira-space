@@ -1,6 +1,7 @@
-import { expect, scroll, style, test } from './fixtures';
+import { expect, part, scroll, test } from './fixtures';
 import { contract } from './support/contract';
 import {
+  COMMIT_DETAIL,
   openCommitDetail,
   openPortGraph,
   rootRow,
@@ -75,13 +76,21 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
   expect(expandedHeight).toBeGreaterThan(collapsedHeight);
 });
 
-test('the expanded commit body sits in a pane that scrolls', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const page = await openCommitDetail(relaunch);
+test('the expanded commit body sits in a pane that scrolls', async ({ relaunch }) => {
+  const body = Array.from({ length: 80 }, (_, n) => `Body line ${n}.`).join('\n');
+  const page = await openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
+    results: { 'commit.detail': { ...COMMIT_DETAIL, body } },
+  });
+  await page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`).click();
   await page.locator('[data-testid="meta-body-toggle"]').click();
-  const scroller = page.locator(':has(> [data-testid="meta-body"])');
-  expect(await style(scroller, 'overflow-y')).toBe('auto');
+
+  const pane = page.locator('[data-testid="commit-meta-scroll"]');
+  await expect(page.locator('[data-testid="meta-body"]')).toBeVisible();
+  const before = await scroll(pane).read();
+  expect(before.height).toBeGreaterThan(before.clientHeight);
+  await scroll(pane).to({ top: before.height });
+  await expect.poll(async () => (await scroll(pane).read()).top).toBeGreaterThan(0);
 });
 
 test('the view head and the detail head are Studio 34px toolbars', async ({ relaunch }) => {

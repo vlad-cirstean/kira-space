@@ -295,7 +295,10 @@ const changeRequestIcon = computed(() => {
       </Tooltip>
     </ViewToolbar>
 
-    <div :class="['flex min-h-0 flex-col gap-1 overflow-auto px-3', expanded ? 'py-2' : '']">
+    <div
+      data-testid="commit-meta-scroll"
+      :class="['flex min-h-0 flex-col gap-1 overflow-auto px-3', expanded ? 'py-2' : '']"
+    >
       <p
         data-testid="meta-body"
         v-if="bodyParagraphs.length > 0"

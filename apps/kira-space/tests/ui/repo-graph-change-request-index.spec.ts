@@ -1,4 +1,4 @@
-import { expect, part, settle, test, webEval } from './fixtures';
+import { expect, part, settle, test, windowEvent } from './fixtures';
 import {
   gitStreamEmit,
   gitStreamParams,
@@ -137,13 +137,13 @@ test('changeRequestsChanged reloads the index and swaps the badge', async ({ rel
   expect(await gitStreamRequests(page)).not.toContain('branch.resolveChangeRequest');
 });
 
-test('a quick blur and focus sends one sync request', { tag: '@web' }, async ({ relaunch }) => {
+test('a quick blur and focus sends one sync request', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await open(page);
   await expect(badge(page, OLDER_TIP_ROW)).toBeVisible();
 
-  await webEval(page, () => window.dispatchEvent(new Event('blur')));
-  await webEval(page, () => window.dispatchEvent(new Event('focus')));
+  await windowEvent(page, 'blur');
+  await windowEvent(page, 'focus');
 
   await expect
     .poll(async () => (await gitStreamParams(page, 'branch.syncChangeRequests')).length)
