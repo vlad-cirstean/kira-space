@@ -17,6 +17,7 @@ use kira_ui::scale::Space;
 use kira_wire::approvals::Item;
 use serde::Deserialize;
 
+use super::fold::folded;
 use super::kinds::unreadable;
 
 #[derive(Deserialize)]
@@ -91,6 +92,7 @@ struct Details(Payload);
 
 /// Name and value rows, the names as wide as the widest.
 fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> gpui::Div {
+    let marks: Vec<String> = values.iter().map(|v| format!("{row}-{}", v.name)).collect();
     let pairs = values.iter().map(|v| {
         let shown = if !v.secret {
             v.value.clone()
@@ -105,11 +107,19 @@ fn rows(testid: &'static str, row: &'static str, values: &[Value], cx: &App) -> 
         };
         (v.name.clone(), shown)
     });
-    let list = key_value_list(KeyValueDensity::Approval, KeyValueColumns::Auto, pairs)
+    let pairs: Vec<_> = pairs.collect();
+    let list = folded(testid, pairs.len(), move |shown| {
+        key_value_list(
+            KeyValueDensity::Approval,
+            KeyValueColumns::Auto,
+            pairs.into_iter().take(shown),
+        )
         .data_keys()
         .data_values()
-        .row_marks(values.iter().map(|v| format!("{row}-{}", v.name)));
-    div().child(mark(testid, list))
+        .row_marks(marks.into_iter().take(shown))
+        .into_any_element()
+    });
+    div().child(mark(testid, div().child(list)))
 }
 
 impl Render for Details {
