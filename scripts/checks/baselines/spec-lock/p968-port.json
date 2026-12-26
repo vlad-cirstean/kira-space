@@ -113,8 +113,20 @@
       "old": "c10b30282545e131ae1442d45cadaf5d873bb3fe",
       "new": "3dde5ebbaf3d73e5589cade60400560fb77a3a14",
       "reason": "note padding, raw toggle case, git panel tabs and proof text tests run on GPUI; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-grid-lines.spec.ts",
+      "old": "f790d345b9c7b7cc32197bfeb5e20260f3521221",
+      "new": "ed38f000aefe1f76e9773df41664ae5c72be274e",
+      "reason": "GPUI siblings for the web-only proof grid line and tooltip placement tests; web tests unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tooltips.spec.ts",
+      "old": "fb8f529abf1150476ba5fb067cfd3dd6085eef51",
+      "new": "cd463350150409b6c5534c7e3985dba62278145c",
+      "reason": "GPUI siblings for the web-only proof grid line and tooltip placement tests; web tests unchanged"
     }
   ],
   "webOnlyDropped": 26,
-  "desktopAdded": 2
+  "desktopAdded": 7
 }

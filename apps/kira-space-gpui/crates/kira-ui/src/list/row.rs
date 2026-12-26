@@ -67,6 +67,8 @@ pub struct RowLook {
     pub ring: bool,
     /// A hairline under it.
     pub rule: bool,
+    /// The rule's colour, where it is not the border colour.
+    pub rule_ink: Option<Hsla>,
     /// A hairline all round in this colour, its width taken from the padding so the words
     /// stay put.
     pub edge: Option<Hsla>,
@@ -369,7 +371,10 @@ impl RenderOnce for ItemRow {
                     .min_w_0()
                     .when(!look.plain_cursor, |el| el.cursor_pointer())
                     .when(look.ring, |el| el.focus_ring())
-                    .when(look.rule, |el| el.rule_bottom().edge())
+                    .when(look.rule, |el| {
+                        let ink = look.rule_ink.unwrap_or_else(|| colours::BORDER.hsla());
+                        el.rule_bottom().border_color(ink)
+                    })
                     .when_some(look.edge, |el, colour| {
                         el.px(self.inset.px() - px(HAIRLINE))
                             .border(px(HAIRLINE))
