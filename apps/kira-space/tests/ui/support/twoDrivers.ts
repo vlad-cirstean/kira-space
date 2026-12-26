@@ -1,10 +1,10 @@
 /** Reads a spec needs on both drivers where only the browser has the property itself. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { onWeb, scroll, style } from '@workbench/testing/ui/driver/web';
-import { webEvalAll } from '@workbench/testing/ui/webOnly';
+import { webEval, webEvalAll } from '@workbench/testing/ui/webOnly';
 
 const TOKENS = readFileSync(
   resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
@@ -112,4 +112,76 @@ export async function ellipsisLine(
     oneLine: height === Number.parseFloat(await style(title, 'line-height')),
     cut: textOverflow === 'ellipsis',
   };
+}
+
+/** The shared 1px keyboard focus ring: an inner outline on web, the box's own border on GPUI. */
+export async function expectFocusRing(el: UiLocator): Promise<void> {
+  const ring = tokenRgb('--kira-focus');
+  let web = false;
+  await onWeb(el.page(), async () => {
+    web = true;
+    const read = async () => ({
+      outlineStyle: await style(el, 'outline-style'),
+      outlineWidth: await style(el, 'outline-width'),
+      outlineOffset: await style(el, 'outline-offset'),
+      outlineColor: await style(el, 'outline-color'),
+      boxShadow: await style(el, 'box-shadow'),
+    });
+    await expect.poll(async () => (await read()).outlineColor).toBe(ring);
+    const drawn = await read();
+    expect(drawn.outlineStyle).toBe('solid');
+    expect(drawn.outlineWidth).toBe('1px');
+    expect(drawn.outlineOffset).toBe('-1px');
+    expect(drawn.boxShadow).toBe('none');
+  });
+  if (web) return;
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    await expect(el).toHaveCSS(`border-${side}-color`, ring);
+    await expect(el).toHaveCSS(`border-${side}-width`, '1px');
+  }
+}
+
+/** Whether the element matched by `el` holds the keyboard focus now. */
+export async function holdsFocus(el: UiLocator): Promise<boolean> {
+  let held: boolean | undefined;
+  await onWeb(el.page(), async () => {
+    held = (await el.and(el.page().locator(':focus')).count()) > 0;
+  });
+  if (held !== undefined) return held;
+  try {
+    await expect(el).toBeFocused({ timeout: 1 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The chrome type sizes in px: the web's `--kira-t-*` variables. GPUI has no variables, so it
+ * gives them as `tokens.css` derives them from the font size. */
+export async function typeScale(page: UiPage): Promise<{ sm: number; md: number; lg: number }> {
+  const md = Number.parseFloat(token('--kira-font-size'));
+  let sizes = { sm: md - 1, md, lg: md + 1 };
+  await onWeb(page, async () => {
+    const read = (name: string) =>
+      webEval(
+        page,
+        (n) => {
+          // `getComputedStyle` keeps calc() literal in custom properties; a real property
+          // reduces it.
+          const probe = document.createElement('div');
+          probe.style.cssText = `position:absolute;visibility:hidden;width:var(${n})`;
+          document.documentElement.appendChild(probe);
+          const value = Number.parseFloat(getComputedStyle(probe).width);
+          probe.remove();
+          return value;
+        },
+        name,
+      );
+    sizes = {
+      sm: await read('--kira-t-sm'),
+      md: await read('--kira-t-md'),
+      lg: await read('--kira-t-lg'),
+    };
+  });
+  return sizes;
 }
