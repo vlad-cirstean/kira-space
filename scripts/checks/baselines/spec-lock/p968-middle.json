@@ -1,5 +1,5 @@
 {
-  "webOnlyDropped": 10,
+  "webOnlyDropped": 13,
   "rows": [
     {
       "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
@@ -60,6 +60,24 @@
       "old": "cf8d3f1b2e41518f8dd6517540f7be9c8af52058",
       "new": "26e95ae5f1422322d0834758e5fde53818271834",
       "reason": "switch ring runs on GPUI; selection colour has a desktop twin"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "26e95ae5f1422322d0834758e5fde53818271834",
+      "new": "8f1e5ddb7a85e4dfed35b1cef88b79a530bedfbc",
+      "reason": "API variable colour, hover and muted text run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "cba0b97b9c65b040a0ce48a8760197149264e4cd",
+      "new": "319ccd5ce3fc2c5c6755c34df62eb46f430cc42e",
+      "reason": "API variable colour, hover and muted text run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "ff3602fed16f024b3f44bd614915fa6e36c646de",
+      "new": "36de8bf542d29b69f2782d2a7f29e1c88346c968",
+      "reason": "API variable colour, hover and muted text run on GPUI"
     }
   ],
   "desktopAdded": 1

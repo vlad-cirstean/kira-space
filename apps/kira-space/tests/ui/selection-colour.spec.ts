@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
@@ -16,8 +15,7 @@ import { openSettings } from './studio/support/settings';
 import { expandRow, findRow } from './studio/support/tree';
 import { bandOfTask, openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
-import { decodePng } from './support/png';
-import { pixelRatio, tokenRgb } from './support/twoDrivers';
+import { drawnPixels } from './support/twoDrivers';
 
 const SELECT = 'rgb(54, 54, 60)';
 const HOVER = 'rgb(39, 39, 44)';
@@ -228,20 +226,7 @@ apiTest(
     await url.fill('https://example.com/selected');
     await url.focus();
     await page.keyboard.press('ControlOrMeta+a');
-    const box = await url.boundingBox();
-    if (!box) throw new Error('no url field');
-    const path = test.info().outputPath('selection.png');
-    await otherDriver(page)?.screenshot(path);
-    const { data, width, channels } = decodePng(readFileSync(path));
-    const scale = await pixelRatio(page);
-    const want = tokenRgb('--kira-select-text').match(/\d+/g)!.map(Number);
-    let hits = 0;
-    for (let y = Math.round(box.y * scale); y < (box.y + box.height) * scale; y++) {
-      for (let x = Math.round(box.x * scale); x < (box.x + box.width) * scale; x++) {
-        const at = (y * width + x) * channels;
-        if (want.every((value, i) => data[at + i] === value)) hits++;
-      }
-    }
+    const hits = await drawnPixels(page, url, '--kira-select-text');
     // The band behind a line of text, not a stray antialiased edge.
     expect(hits).toBeGreaterThan(500);
   },

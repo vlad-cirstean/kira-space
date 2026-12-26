@@ -1,10 +1,12 @@
 /** Reads a spec needs on both drivers where only the browser has the property itself. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { test } from '@playwright/test';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { onWeb, scroll, style } from '@workbench/testing/ui/driver/web';
+import { onWeb, otherDriver, scroll, style } from '@workbench/testing/ui/driver/web';
 import { webEval, webEvalAll } from '@workbench/testing/ui/webOnly';
+import { decodePng } from './png';
 
 const TOKENS = readFileSync(
   resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
@@ -248,4 +250,23 @@ export async function expectLit(el: UiLocator, lit: boolean): Promise<void> {
   if (web) return;
   const assertion = expect.poll(() => style(el, 'color'));
   await (lit ? assertion : assertion.not).toBe(tokenRgb('--kira-state-on'));
+}
+
+/** GPUI: how many pixels of `el`'s box are drawn in exactly the token's colour. */
+export async function drawnPixels(page: UiPage, el: UiLocator, name: string): Promise<number> {
+  const box = await el.boundingBox();
+  if (!box) throw new Error('no box to read pixels from');
+  const path = test.info().outputPath(`pixels-${name}.png`);
+  await otherDriver(page)?.screenshot(path);
+  const { data, width, channels } = decodePng(readFileSync(path));
+  const scale = await pixelRatio(page);
+  const want = tokenRgb(name).match(/\d+/g)!.map(Number);
+  let hits = 0;
+  for (let y = Math.round(box.y * scale); y < (box.y + box.height) * scale; y++) {
+    for (let x = Math.round(box.x * scale); x < (box.x + box.width) * scale; x++) {
+      const at = (y * width + x) * channels;
+      if (want.every((value, i) => data[at + i] === value)) hits++;
+    }
+  }
+  return hits;
 }

@@ -1,7 +1,9 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { codicon, expect, part, apiTest as test, style as uiStyle, webEval } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
+import { drawnPixels, tokenRgb } from '../support/twoDrivers';
 import { withGrpcHistory } from './grpcHistory';
 import {
   grpcTab,
@@ -416,10 +418,18 @@ test('the request body: a resolved {{variable}} hovers and completes', async ({ 
   await expect(tooltip).toContainText('base_url');
 });
 
-test('the request body: a resolved {{variable}} has a colour of its own', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const { body, resolvedSpan, unknownSpan } = await openVariableBody(relaunch);
+test('the request body: a resolved {{variable}} has a colour of its own', async ({ relaunch }) => {
+  const { page, body, resolvedSpan, unknownSpan } = await openVariableBody(relaunch);
+
+  // GPUI lays a tint behind the reference instead of recolouring its letters.
+  if (otherDriver(page)) {
+    const resolved = await uiStyle(resolvedSpan, 'background-color');
+    const unknown = await uiStyle(unknownSpan, 'background-color');
+    expect(resolved).not.toBe('');
+    expect(unknown).not.toBe('');
+    expect(resolved).not.toBe(unknown);
+    return;
+  }
 
   // Auto-retrying `toHaveCSS`, not one-shot `evaluate()`: Monaco's debounced marker pass can
   // re-render spans after mount.
@@ -453,9 +463,9 @@ test('the request body: a resolved {{variable}} has a colour of its own', { tag:
 
 // The `{{variable}}` hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`,
 // `.request-pane`) and use the `--kira-z-*` ladder.
-test('the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7)', async ({
+  relaunch,
+}) => {
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -510,6 +520,9 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   expect(escapesMonacoHost, 'must not be a descendant of .monaco-host').toBe(true);
   expect(escapesAppRoot, 'must not be a descendant of #app at all').toBe(true);
   expect(isInBody, 'the tooltip must still be attached under <body>').toBe(true);
+
+  // GPUI has no z-index: a hover is drawn deferred, above every pane.
+  if (otherDriver(page)) return;
 
   // MonacoHost's global `.monaco-hover` override sets the z-index: read the token's current value,
   // not a library literal.
@@ -599,15 +612,28 @@ test('http-method-select and http-url report the same height (D6)', async ({ rel
   expect(urlBoxHeight).toBe(methodHeight);
 });
 
-test('a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9)', async ({
+  relaunch,
+}) => {
   const RESPONSE = httpResponse({ finalUrl: 'https://api.example.com/' });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [httpRequestTab('tab-1', 0, true, {})] },
     { channel: IPC.httpSend, response: RESPONSE },
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: CONTROL, pixels: true });
+
+  if (otherDriver(page)) {
+    const url = page.locator('[data-testid="http-url"]');
+    await url.fill('');
+    // A field's painted placeholder is no mark's colour: the picture holds it.
+    await expect.poll(() => drawnPixels(page, url, '--kira-fg-muted')).toBeGreaterThan(20);
+    await page.click('[data-testid="http-send"]');
+    await expect(page.locator('[data-testid="http-elapsed"]')).toHaveCSS(
+      'color',
+      tokenRgb('--kira-fg-muted'),
+    );
+    return;
+  }
 
   const [placeholderColor, mutedToken] = await webEval(page, () => {
     const input = document.querySelector('[data-testid="http-url"]') as HTMLElement;
