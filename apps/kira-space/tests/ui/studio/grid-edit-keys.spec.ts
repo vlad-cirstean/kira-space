@@ -1,5 +1,4 @@
-import type { UiPage } from '../../fixtures';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { openCompositePk } from './support/compositePk';
 import { gridCell } from './support/grid';
 
