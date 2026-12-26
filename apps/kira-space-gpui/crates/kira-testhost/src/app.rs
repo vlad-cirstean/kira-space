@@ -75,6 +75,22 @@ fn next_frame(app: &mut App) -> usize {
         .sum()
 }
 
+/// The handles `check`, a panicking leak assertion, names; none when it passes.
+fn leaked(check: impl FnOnce()) -> Vec<String> {
+    let Err(panic) = catch_unwind(AssertUnwindSafe(check)) else {
+        return Vec::new();
+    };
+    let message = panic
+        .downcast_ref::<String>()
+        .cloned()
+        .unwrap_or_else(|| "leak check failed".into());
+    message
+        .lines()
+        .filter(|line| line.starts_with("Leaked handle"))
+        .map(str::to_owned)
+        .collect()
+}
+
 fn modifiers(names: &[String]) -> Result<Modifiers, Error> {
     let mut all = Modifiers::default();
     for name in names {
@@ -503,6 +519,7 @@ impl ViewContext {
                 });
                 Ok(None)
             }
+            Command::Retention {} => self.retention(),
             Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
             Command::Read {}
             | Command::CloseWindow {}
@@ -757,6 +774,39 @@ impl ViewContext {
         events
     }
 
+    fn retention(&mut self) -> Result<Option<Value>, Error> {
+        if !matches!(self.cx, Cx::Plain(_)) {
+            return Err(Error::bad("a picture run tracks no entities"));
+        }
+        // What the last frames and the blinking cursor held goes first: the window keeps its
+        // previous frame, and with it what that frame drew.
+        if let Cx::Plain(cx) = &self.cx {
+            cx.executor().advance_clock(CURSOR_BLINK);
+        }
+        self.settle()?;
+        self.settle()?;
+        let Cx::Plain(cx) = &self.cx else {
+            return Ok(None);
+        };
+        let snapshot = &self.before_view;
+        let earlier = faults::take();
+        // `read`, not `update`: the check panics, and an update would be left half done.
+        let alive = leaked(|| cx.read(|app| app.assert_no_new_leaks(snapshot)));
+        faults::restore(earlier);
+        // One line per handle: an entity counts once.
+        let entities: BTreeSet<&str> = alive
+            .iter()
+            .filter_map(|line| line.strip_prefix("Leaked handle for entity "))
+            .filter_map(|line| line.split("):").next())
+            .collect();
+        let mut live: BTreeMap<&str, usize> = BTreeMap::new();
+        for entity in entities {
+            let kind = entity.split(" (EntityId(").next().unwrap_or(entity);
+            *live.entry(kind).or_default() += 1;
+        }
+        Ok(Some(json!({ "live": live })))
+    }
+
     /// Ends the context; the result names leaked entities and calls still open.
     pub(crate) fn close(mut self, reply: &mut Reply) -> Value {
         let open = self.fake.open_calls();
@@ -790,25 +840,9 @@ impl ViewContext {
         let app_faults = faults::take();
         let snapshot = &self.before_view;
         let cx = &mut self.cx;
-        let checked = catch_unwind(AssertUnwindSafe(|| {
-            cx.update(|app| app.assert_no_new_leaks(snapshot));
-        }));
+        let leaks = leaked(|| cx.update(|app| app.assert_no_new_leaks(snapshot)));
         faults::take();
         reply.errors = app_faults;
-        let leaks: Vec<String> = match checked {
-            Ok(()) => Vec::new(),
-            Err(panic) => {
-                let message = panic
-                    .downcast_ref::<String>()
-                    .cloned()
-                    .unwrap_or_else(|| "leak check failed".into());
-                message
-                    .lines()
-                    .filter(|line| line.starts_with("Leaked handle"))
-                    .map(str::to_owned)
-                    .collect()
-            }
-        };
         let storage = written(&*self.storage);
         if leaks.is_empty() {
             drop(self);

@@ -20,6 +20,11 @@ pub(crate) fn take() -> Vec<Fault> {
     std::mem::take(&mut *faults())
 }
 
+/// Puts back faults taken aside over work that panics on purpose.
+pub(crate) fn restore(taken: Vec<Fault>) {
+    *faults() = taken;
+}
+
 struct Logger;
 
 impl log::Log for Logger {
