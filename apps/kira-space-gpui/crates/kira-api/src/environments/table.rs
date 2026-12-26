@@ -17,7 +17,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Bounds, ClipboardItem, Context, Div, Entity, FocusHandle,
+    AnyElement, AnyWindowHandle, App, Bounds, ClipboardItem, Context, Div, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, SharedString,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, canvas, div, point, px,
 };
@@ -128,54 +128,26 @@ pub(crate) fn radios(
     }]
 }
 
+/// The view a menu item updates, in its window.
+type Target = (WeakEntity<EnvironmentsView>, AnyWindowHandle);
+
 /// A menu item that updates the view.
 fn item(
     id: &'static str,
     label: String,
     icon: &'static str,
-    view: &WeakEntity<EnvironmentsView>,
+    (view, handle): &Target,
     disabled: bool,
     run: impl Fn(&mut EnvironmentsView, &mut Window, &mut Context<EnvironmentsView>) + 'static,
 ) -> MenuItem {
-    let view = view.clone();
-    let run = Rc::new(run);
-    MenuItem::item(
-        Entry {
-            id: id.into(),
-            label: label.into(),
-            icon: Some(icon.into()),
-            disabled,
-            ..Entry::default()
-        },
-        move |cx| {
-            let (view, run) = (view.clone(), run.clone());
-            // A menu row runs inside its window's update, which cannot be entered twice.
-            cx.defer(move |cx| {
-                let Some(handle) = view.upgrade().map(|v| v.read(cx).window) else {
-                    return;
-                };
-                handle
-                    .update(cx, |_, window, cx| {
-                        view.update(cx, |view, cx| run(view, window, cx)).ok();
-                    })
-                    .ok();
-            });
-        },
-    )
-}
-
-fn danger(mut item: MenuItem) -> MenuItem {
-    if let MenuItem::Item { danger, .. } = &mut item {
-        *danger = true;
-    }
-    item
-}
-
-fn chorded(mut item: MenuItem, id: ShortcutId) -> MenuItem {
-    if let MenuItem::Item { shortcut, .. } = &mut item {
-        *shortcut = Some(id);
-    }
-    item
+    let entry = Entry {
+        id: id.into(),
+        label: label.into(),
+        icon: Some(icon.into()),
+        disabled,
+        ..Entry::default()
+    };
+    MenuItem::on_view(entry, view.clone(), *handle, run)
 }
 
 impl EnvironmentsView {
@@ -185,7 +157,7 @@ impl EnvironmentsView {
         name: &str,
         cx: &mut Context<Self>,
     ) -> Vec<MenuItem> {
-        let weak = cx.weak_entity();
+        let weak = (cx.weak_entity(), self.window);
         let matrix = self.matrix(cx);
         let variable = matrix.variable(&owner.id, name).cloned();
         let (owner_id, name) = (owner.id.clone(), name.to_owned());
@@ -201,43 +173,37 @@ impl EnvironmentsView {
             .filter(|v| !v.is_secret)
             .map(|v| v.value.clone());
         vec![
-            chorded(
-                item(
-                    "edit",
-                    say(cx, common::ACTION_EDIT_LABEL),
-                    "edit",
-                    &weak,
-                    !editable,
-                    move |this, window, cx| this.begin_cell(&edit_at.0, &edit_at.1, window, cx),
-                ),
-                ShortcutId::GridEdit,
-            ),
-            chorded(
-                item(
-                    "copy",
-                    say(cx, common::ACTION_COPY_LABEL),
-                    "copy",
-                    &weak,
-                    copy_value.is_none(),
-                    move |_, _, cx| {
-                        if let Some(value) = &copy_value {
-                            cx.write_to_clipboard(ClipboardItem::new_string(value.clone()));
-                        }
-                    },
-                ),
-                ShortcutId::GridCopy,
-            ),
-            chorded(
-                item(
-                    "paste",
-                    say(cx, common::ACTION_PASTE_LABEL),
-                    "clippy",
-                    &weak,
-                    !editable,
-                    move |this, _, cx| this.paste_into(&paste_at.0, &paste_at.1, cx),
-                ),
-                ShortcutId::GridPaste,
-            ),
+            item(
+                "edit",
+                say(cx, common::ACTION_EDIT_LABEL),
+                "edit",
+                &weak,
+                !editable,
+                move |this, window, cx| this.begin_cell(&edit_at.0, &edit_at.1, window, cx),
+            )
+            .chorded(ShortcutId::GridEdit),
+            item(
+                "copy",
+                say(cx, common::ACTION_COPY_LABEL),
+                "copy",
+                &weak,
+                copy_value.is_none(),
+                move |_, _, cx| {
+                    if let Some(value) = &copy_value {
+                        cx.write_to_clipboard(ClipboardItem::new_string(value.clone()));
+                    }
+                },
+            )
+            .chorded(ShortcutId::GridCopy),
+            item(
+                "paste",
+                say(cx, common::ACTION_PASTE_LABEL),
+                "clippy",
+                &weak,
+                !editable,
+                move |this, _, cx| this.paste_into(&paste_at.0, &paste_at.1, cx),
+            )
+            .chorded(ShortcutId::GridPaste),
             item(
                 "clear",
                 say(cx, workbench::ENVIRONMENTS_VARIABLES_CELL_CLEAR_LABEL),
@@ -259,7 +225,7 @@ impl EnvironmentsView {
     }
 
     pub(super) fn row_menu(&self, name: &str, cx: &mut Context<Self>) -> Vec<MenuItem> {
-        let weak = cx.weak_entity();
+        let weak = (cx.weak_entity(), self.window);
         let matrix = self.matrix(cx);
         let holders: Vec<Owner> = matrix.holders(name).cloned().collect();
         let history = holders
@@ -278,19 +244,17 @@ impl EnvironmentsView {
             name.clone(),
         );
         let mut items = vec![
-            chorded(
-                item(
-                    "rename",
-                    say(cx, common::ACTION_RENAME_LABEL),
-                    "edit",
-                    &weak,
-                    !editable,
-                    move |this, window, cx| {
-                        this.begin_row_edit(&rename, RowMode::Rename, window, cx);
-                    },
-                ),
-                ShortcutId::GridRename,
-            ),
+            item(
+                "rename",
+                say(cx, common::ACTION_RENAME_LABEL),
+                "edit",
+                &weak,
+                !editable,
+                move |this, window, cx| {
+                    this.begin_row_edit(&rename, RowMode::Rename, window, cx);
+                },
+            )
+            .chorded(ShortcutId::GridRename),
             item(
                 "describe",
                 say(cx, workbench::ENVIRONMENTS_VARIABLES_ROW_DESCRIBE_LABEL),
@@ -332,7 +296,8 @@ impl EnvironmentsView {
                     checked,
                     keep_open: false,
                     run: Rc::new(move |cx| {
-                        weak.update(cx, |this, cx| this.share(&id, &name, !checked, cx))
+                        weak.0
+                            .update(cx, |this, cx| this.share(&id, &name, !checked, cx))
                             .ok();
                     }),
                 }
@@ -363,7 +328,7 @@ impl EnvironmentsView {
             },
         ));
         items.push(MenuItem::Separator);
-        items.push(danger(chorded(
+        items.push(
             item(
                 "delete",
                 say(cx, common::ACTION_DELETE_LABEL),
@@ -371,14 +336,15 @@ impl EnvironmentsView {
                 &weak,
                 !editable,
                 move |this, _, cx| this.ask_remove_row(&remove, cx),
-            ),
-            ShortcutId::GridDeleteRows,
-        )));
+            )
+            .chorded(ShortcutId::GridDeleteRows)
+            .danger(),
+        );
         items
     }
 
     fn column_menu(&self, owner: &Owner, cx: &mut Context<Self>) -> Vec<MenuItem> {
-        let weak = cx.weak_entity();
+        let weak = (cx.weak_entity(), self.window);
         let say = |cx: &App, message| t(cx, message, &[]);
         let file = owner.file.clone();
         let yaml = {
@@ -463,14 +429,15 @@ impl EnvironmentsView {
                     actions::report(call, cx);
                 },
             ),
-            danger(item(
+            item(
                 "delete",
                 say(cx, common::ACTION_DELETE_LABEL),
                 "trash",
                 &weak,
                 false,
                 move |this, _, cx| this.ask_delete_environment(remove.clone(), &label, cx),
-            )),
+            )
+            .danger(),
         ]
     }
 

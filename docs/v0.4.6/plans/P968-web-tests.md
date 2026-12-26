@@ -28,8 +28,8 @@ until removal: the rich toolbar goes with the web UI.
 | Test (`apps/kira-space/tests/ui/`) | Claim in title | Verdict | Evidence or claim to port |
 |---|---|---|---|
 | `ade-v2-last-said-layout.spec.ts`:27 | the Main tab box is two lines for short, long, empty and placeholder text | ported | the same test runs on GPUI |
-| `ade-v2-last-said-layout.spec.ts`:71 | the plan card clamps at two lines and keeps its height | port | plan card clamps at two lines and keeps its height |
-| `ade-v2-last-said.spec.ts`:89 | the reply is phrasing content, named apart from the tab button | port | reply is named apart from the tab button (GPUI: its own accessible name); the DOM element-kind half is web only |
+| `ade-v2-last-said-layout.spec.ts`:71 | the plan card clamps at two lines and keeps its height | port (wire) | plan card clamps at two lines and keeps its height |
+| `ade-v2-last-said.spec.ts`:89 | the reply is phrasing content, named apart from the tab button | port (wire) | reply is named apart from the tab button (GPUI: its own accessible name); the DOM element-kind half is web only |
 | `ade-v2-notes.spec.ts`:322 | a note entry is padded 6px | ported | the same test runs on GPUI; found the inset card padded 8px, fixed |
 | `ade-v2-plan.spec.ts`:126 | weekend bands carry the hatched pattern; workdays do not | ported | the same test runs on GPUI (hatch mark) |
 | `ade-v2-plan.spec.ts`:244 | a long card title is cut to one line with an ellipsis | ported | the same test runs on GPUI |
@@ -40,57 +40,57 @@ until removal: the rich toolbar goes with the web UI.
 | `ade-v2-plan.spec.ts`:794 | the branch tooltip list rows sit 2px apart | ported | the same test runs on GPUI |
 | `ade-v2-plan.spec.ts`:875 | a day's left bar has rounded ends | ported | the same test runs on GPUI |
 | `ade-v2-plan.spec.ts`:930 | no element draws a date gutter | ported | the same test runs on GPUI |
-| `ade-v2-pr-glyph.spec.ts`:135 | the pending dot pulses, and stops pulsing under reduced motion while staying visible | port | pending dot pulses; under reduced motion it stops and stays visible (`kira-ui/src/icon.rs` animates, no test) |
-| `ade-v2-proof-chain.spec.ts`:177 | the markdown step does not hide its overflow | port | long markdown step is not clipped |
-| `ade-v2-proof-chain.spec.ts`:184 | summary and step text select | port | summary and step text select (GPUI text does not select unless built to) |
-| `ade-v2-retention.spec.ts`:15 | leaving ADE collects the shell and a return adds no duplicate tree | port | leaving ADE releases its views and a return adds no duplicate (bench `growth` cycles grid, editor, diff, log and terminal only) |
-| `ade-v2-shell-bar.spec.ts`:35 | at 1440px the top bar is one grid line | port | at 1440px the top bar is one aligned line |
-| `ade-v2-task-panel.spec.ts`:265 | a Main tab row is as tall as its minimum height | port | Main tab row is at its minimum height |
-| `ade-v2-task-row.spec.ts`:134 | a task card has a 1px edge in its colour (no left rail) and no outline | port | task card has 1px edge in its colour, no left rail, no outline |
-| `ade-v2-task-row.spec.ts`:464 | a plan head keeps its key whole beside the title (${name}) | port | plan head keeps its key whole beside the title, both lists |
-| `ade-v2-task-step.spec.ts`:67 | a long step is cut to 20 characters and its tooltip holds the full name | port | long step is cut at 20 characters and its tooltip holds the full name |
-| `ade-v2-task-title-line.spec.ts`:34 | a long task title stays inside the colour band at every width and font size | port | long task title stays inside the colour band at every width and font size (the branch-name test does not cover the title) |
+| `ade-v2-pr-glyph.spec.ts`:135 | the pending dot pulses, and stops pulsing under reduced motion while staying visible | port (wire) | pending dot pulses; under reduced motion it stops and stays visible (`kira-ui/src/icon.rs` animates, no test) |
+| `ade-v2-proof-chain.spec.ts`:177 | the markdown step does not hide its overflow | port (wire) | long markdown step is not clipped |
+| `ade-v2-proof-chain.spec.ts`:184 | summary and step text select | port (wire) | summary and step text select (GPUI text does not select unless built to) |
+| `ade-v2-retention.spec.ts`:15 | leaving ADE collects the shell and a return adds no duplicate tree | port (wire) | leaving ADE releases its views and a return adds no duplicate (bench `growth` cycles grid, editor, diff, log and terminal only) |
+| `ade-v2-shell-bar.spec.ts`:35 | at 1440px the top bar is one grid line | port (wire) | at 1440px the top bar is one aligned line |
+| `ade-v2-task-panel.spec.ts`:265 | a Main tab row is as tall as its minimum height | port (wire) | Main tab row is at its minimum height |
+| `ade-v2-task-row.spec.ts`:134 | a task card has a 1px edge in its colour (no left rail) and no outline | port (wire) | task card has 1px edge in its colour, no left rail, no outline |
+| `ade-v2-task-row.spec.ts`:464 | a plan head keeps its key whole beside the title (${name}) | port (wire) | plan head keeps its key whole beside the title, both lists |
+| `ade-v2-task-step.spec.ts`:67 | a long step is cut to 20 characters and its tooltip holds the full name | port (wire) | long step is cut at 20 characters and its tooltip holds the full name |
+| `ade-v2-task-title-line.spec.ts`:34 | a long task title stays inside the colour band at every width and font size | port (wire) | long task title stays inside the colour band at every width and font size (the branch-name test does not cover the title) |
 | `agent-usage.spec.ts`:178 | the readout uses the interface font like the rest of the bar | ported | the same test runs on GPUI |
-| `approvals-alignment.spec.ts`:517 | every Studio kind lines up | port | every Studio approval kind lines up |
-| `approvals-alignment.spec.ts`:647 | task requests line up | port | task requests line up |
+| `approvals-alignment.spec.ts`:517 | every Studio kind lines up | port (wire) | every Studio approval kind lines up |
+| `approvals-alignment.spec.ts`:647 | task requests line up | port (wire) | task requests line up |
 | `approvals-payload.spec.ts`:65 | an ADE approval does not load Monaco | browser | Monaco does not exist in the GPUI app, so there is no lazy editor bundle to load or not load. |
 | `approvals-payload.spec.ts`:73 | a db.query approval loads Monaco | browser | Monaco does not exist in the GPUI app, so there is no lazy editor bundle to load or not load. |
-| `automations-mcp.spec.ts`:339 | an agent run's log text selects | port | agent run log text selects by drag (`Copy log` test holds copying only) |
+| `automations-mcp.spec.ts`:339 | an agent run's log text selects | port (wire) | agent run log text selects by drag (`Copy log` test holds copying only) |
 | `capture.spec.ts`:119 | the selection covers the whole title on open | covered | `capture.spec.ts` — the title is focused and selected on open; a key replaces it |
 | `capture.spec.ts`:157 | the selection covers the whole title of a pushed item | covered | `capture.spec.ts` — a pushed item refocuses its title, and a key replaces it |
-| `consistency.spec.ts`:312 | reduced motion: dialogs skip animation, the loading Spinner keeps animate-spin | port | reduced motion: dialogs skip animation, loading spinner keeps spinning |
-| `copy-icon-button.spec.ts`:65 | a rejected clipboard write puts the button in error tone | port | rejected clipboard write puts the button in error tone (only if GPUI clipboard write can fail; else drop with owner note) |
-| `docker-logs-copy.spec.ts`:12 | docker logs: a live follow keeps the newest 20000 lines and a selection copies exactly | port | live follow keeps the newest 20000 lines and a selection copies exactly those |
+| `consistency.spec.ts`:312 | reduced motion: dialogs skip animation, the loading Spinner keeps animate-spin | port (wire) | reduced motion: dialogs skip animation, loading spinner keeps spinning |
+| `copy-icon-button.spec.ts`:65 | a rejected clipboard write puts the button in error tone | port (wire) | rejected clipboard write puts the button in error tone (only if GPUI clipboard write can fail; else drop with owner note) |
+| `docker-logs-copy.spec.ts`:12 | docker logs: a live follow keeps the newest 20000 lines and a selection copies exactly | port (wire) | live follow keeps the newest 20000 lines and a selection copies exactly those |
 | `focus-ring.spec.ts`:32 | settings dialog Input and Button focus rings never animate | browser | GPUI has no CSS transitions, so a focus ring cannot animate. |
 | `network-offline.spec.ts`:16 | a raw mutation runs after the window goes offline | browser | The GPUI app reaches the backend over pipes, not the webview's network stack, so an OS offline event cannot pause a mutation. |
-| `operations.spec.ts`:342 | each copy action writes the clipboard once | port | each copy action writes the clipboard once |
-| `panel-resize.spec.ts`:80 | project panel handle: a release the splitter never sees still ends the drag | port | a release the splitter never sees still ends the drag (release outside the window) |
-| `repo-commit-meta.spec.ts`:78 | the expanded commit body sits in a pane that scrolls | port | long commit body scrolls in its pane |
+| `operations.spec.ts`:342 | each copy action writes the clipboard once | port (wire) | each copy action writes the clipboard once |
+| `panel-resize.spec.ts`:80 | project panel handle: a release the splitter never sees still ends the drag | port (wire) | a release the splitter never sees still ends the drag (release outside the window) |
+| `repo-commit-meta.spec.ts`:78 | the expanded commit body sits in a pane that scrolls | port (upper) | long commit body scrolls in its pane |
 | `repo-config-file.spec.ts`:47 | the file text is highlighted as YAML | ported | the same test runs on GPUI |
 | `repo-config-form.spec.ts`:62 | the YAML tab stays highlighted after a form edit | ported | the same test runs on GPUI |
 | `repo-file-tree.spec.ts`:33 | a double click event opens a pinned diff tab | covered | `repo-file-tree.spec.ts` — a double click on a preview tab keeps it open |
-| `repo-file-tree.spec.ts`:42 | the status letter is smaller than its row | port | status letter is smaller than its row text (`style` reads `font-size`) |
+| `repo-file-tree.spec.ts`:42 | the status letter is smaller than its row | port (upper) | status letter is smaller than its row text (`style` reads `font-size`) |
 | `repo-floating-geometry.spec.ts`:15 | a tooltip flips above a trigger with no room below | ported | `studio/tooltips.spec.ts` a status bar trigger opens its tooltip above @desktop |
 | `repo-graph-branch-order.spec.ts`:129 | sibling branches that interleave render contiguously, each with a real edge to the fork | rust | kira-git-state `graph/display_order_tests.rs` `interleaving_siblings_become_contiguous`; `graph/layout_store_tests.rs` `every_row_gets_exactly_the_edges_that_cross_it` |
-| `repo-graph-change-request-index.spec.ts`:140 | a quick blur and focus sends one sync request | port | quick window blur and focus sends one sync request (`kira-git/src/view.rs` debounces activation, no test) |
-| `repo-graph-columns.spec.ts`:87 | the date column fits its widest rendering | port | date column fits its widest rendering |
+| `repo-graph-change-request-index.spec.ts`:140 | a quick blur and focus sends one sync request | port (upper) | quick window blur and focus sends one sync request (`kira-git/src/view.rs` debounces activation, no test) |
+| `repo-graph-columns.spec.ts`:87 | the date column fits its widest rendering | port (upper) | date column fits its widest rendering |
 | `repo-graph-columns.spec.ts`:145 | Git graph font size scales grid text | ported | the same test runs on GPUI |
-| `repo-graph-columns.spec.ts`:186 | every cell shows a pointer cursor | port | every commit cell shows a pointer cursor |
-| `repo-graph-columns.spec.ts`:276 | a second chunk at the same lane count keeps the header columns | port | second chunk at the same lane count keeps header column widths |
-| `repo-graph-keep-state.spec.ts`:291 | the kept graph and detail pane stay the same DOM nodes until the workspace closes | port | kept graph and detail pane keep scroll, selection and expansion until the workspace closes |
-| `repo-graph-lines.spec.ts`:132 | first-ever mount: lane lines paint, and survive a row click and a scroll | port | lane lines paint on first mount and survive row click and scroll (pixels) |
-| `repo-graph-lines.spec.ts`:155 | restored tab with a persisted graph width below the column minimum still paints lanes | port | restored tab with graph width below the column minimum still paints lanes |
+| `repo-graph-columns.spec.ts`:186 | every cell shows a pointer cursor | port (upper) | every commit cell shows a pointer cursor |
+| `repo-graph-columns.spec.ts`:276 | a second chunk at the same lane count keeps the header columns | port (upper) | second chunk at the same lane count keeps header column widths |
+| `repo-graph-keep-state.spec.ts`:291 | the kept graph and detail pane stay the same DOM nodes until the workspace closes | port (upper) | kept graph and detail pane keep scroll, selection and expansion until the workspace closes |
+| `repo-graph-lines.spec.ts`:132 | first-ever mount: lane lines paint, and survive a row click and a scroll | port (middle) | lane lines paint on first mount and survive row click and scroll (pixels) |
+| `repo-graph-lines.spec.ts`:155 | restored tab with a persisted graph width below the column minimum still paints lanes | port (middle) | restored tab with graph width below the column minimum still paints lanes |
 | `repo-graph-paging.spec.ts`:240 | outer-lane commits keep their node across scroll, click and Load more | rust | kira-git-state `graph/layout_store_tests.rs` `every_row_gets_exactly_the_edges_that_cross_it`; `graph/lanes_tests.rs` `a_branch_out_edge_that_converges_keeps_its_run_lane` |
 | `repo-graph-paging.spec.ts`:261 | a merge's second-parent line keeps its own lane, before and after Load more | rust | kira-git-state `graph/lanes_tests.rs` `a_merge_in_converges_in_one_pass_and_across_pages` |
-| `repo-graph-paging.spec.ts`:328 | columns resized wide never push the graph out of view | port | columns resized wide never push the graph out of view |
-| `repo-graph-paging.spec.ts`:363 | a resized graph column keeps every node after Load more | port | resized graph column keeps every node after Load more |
-| `repo-graph-stream-lanes.spec.ts`:19 | rows never render without their lanes while later chunks keep streaming in | port | rows never draw without their lanes while chunks stream in |
+| `repo-graph-paging.spec.ts`:328 | columns resized wide never push the graph out of view | port (middle) | columns resized wide never push the graph out of view |
+| `repo-graph-paging.spec.ts`:363 | a resized graph column keeps every node after Load more | port (middle) | resized graph column keeps every node after Load more |
+| `repo-graph-stream-lanes.spec.ts`:19 | rows never render without their lanes while later chunks keep streaming in | port (middle) | rows never draw without their lanes while chunks stream in |
 | `repo-workspace.spec.ts`:880 | the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1) | ported | the same test runs on GPUI (letter spacing: GPUI text has none to set) |
-| `resize-handle-color.spec.ts`:80 | line handle: grey idle divider, grey hover, grey drag | port | line handle: grey idle divider, grey hover, grey drag |
-| `resize-handle-color.spec.ts`:94 | monaco sash hover border is grey | port | diff editor divider hover is grey |
-| `resize-handle-color.spec.ts`:105 | slickgrid column handle: grey hover, grey drag | port | grid column handle: grey hover, grey drag |
-| `selection-colour.spec.ts`:54 | text selection is the grey --kira-select-text | port | text selection uses grey `--kira-select-text` |
-| `selection-colour.spec.ts`:188 | a keyboard-focused checked switch rings 2px outside its edge | port | keyboard-focused checked switch rings 2px outside its edge |
+| `resize-handle-color.spec.ts`:80 | line handle: grey idle divider, grey hover, grey drag | port (middle) | line handle: grey idle divider, grey hover, grey drag |
+| `resize-handle-color.spec.ts`:94 | monaco sash hover border is grey | port (middle) | diff editor divider hover is grey |
+| `resize-handle-color.spec.ts`:105 | slickgrid column handle: grey hover, grey drag | port (middle) | grid column handle: grey hover, grey drag |
+| `selection-colour.spec.ts`:54 | text selection is the grey --kira-select-text | port (middle) | text selection uses grey `--kira-select-text` |
+| `selection-colour.spec.ts`:188 | a keyboard-focused checked switch rings 2px outside its edge | port (middle) | keyboard-focused checked switch rings 2px outside its edge |
 | `shortcut-hints.spec.ts`:181 | title bar buttons: tooltip on hover and on keyboard focus, aria-keyshortcuts | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › title bar buttons: tooltip on hover and on keyboard focus, aria-keyshortcuts (tag is for the Linux user-agent twin only) |
 | `shortcut-hints.spec.ts`:204 | studio: the new-connection button shows the module chord | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › studio: the new-connection button shows the module chord (tag is for the Linux user-agent twin only) |
 | `shortcut-hints.spec.ts`:209 | api: panel buttons, start screen and menus show New, Import and Environments | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › api: panel buttons, start screen and menus show New, Import and Environments (tag is for the Linux user-agent twin only) |
@@ -101,23 +101,23 @@ until removal: the rich toolbar goes with the web UI.
 | `shortcut-hints.spec.ts`:333 | dialog header X and commit buttons show Esc, Shift+Esc and the commit chord | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › dialog header X and commit buttons show Esc, Shift+Esc and the commit chord (tag is for the Linux user-agent twin only) |
 | `shortcut-hints.spec.ts`:370 | dialog X: open focus shows no chord, Tab focus does | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › dialog X: open focus shows no chord, Tab focus does (tag is for the Linux user-agent twin only) |
 | `shortcut-hints.spec.ts`:385 | dialog X: a dialog opened by mouse after an earlier Tab shows no tooltip, first Esc closes it | covered | `shortcut-hints.spec.ts` — contract: shortcut hints, macOS › dialog X: a dialog opened by mouse after an earlier Tab shows no tooltip, first Esc closes it (tag is for the Linux user-agent twin only) |
-| `shortcut-hints.spec.ts`:426 | git repo row menu: Open, Rename and Remove show their chords right-aligned | port | git repo row menu chords are right-aligned |
-| `shortcut-hints.spec.ts`:437 | studio project row menu shows right-aligned chords | port | studio project row menu chords are right-aligned |
+| `shortcut-hints.spec.ts`:426 | git repo row menu: Open, Rename and Remove show their chords right-aligned | port (middle) | git repo row menu chords are right-aligned |
+| `shortcut-hints.spec.ts`:437 | studio project row menu shows right-aligned chords | port (middle) | studio project row menu chords are right-aligned |
 | `studio/api-field-caret.spec.ts`:137 | ${kind.name}: native control owns glyphs and caret | browser | GPUI fields draw glyphs and caret in one element; there is no native control under a painted overlay to drift from it. |
 | `studio/api-field-caret.spec.ts`:149 | grpc-target and grpc-metadata-value: native control owns glyphs and caret | browser | GPUI fields draw glyphs and caret in one element; there is no native control under a painted overlay to drift from it. |
-| `studio/api-field-caret.spec.ts`:162 | multi-line cell keeps native Up/Down; one-line cell still steps rows | port | Up/Down moves the caret in a multi-line cell and steps rows in a one-line cell |
+| `studio/api-field-caret.spec.ts`:162 | multi-line cell keeps native Up/Down; one-line cell still steps rows | port (middle) | Up/Down moves the caret in a multi-line cell and steps rows in a one-line cell |
 | `studio/api-ui-consistency.spec.ts`:156 | a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3) | ported | the same test runs on GPUI |
-| `studio/api-ui-consistency.spec.ts`:419 | the request body: a resolved {{variable}} has a colour of its own | port | resolved {{variable}} in the request body has its own colour |
-| `studio/api-ui-consistency.spec.ts`:456 | the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7) | port | {{variable}} hover card is not clipped by the editor pane |
-| `studio/api-ui-consistency.spec.ts`:602 | a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9) | port | placeholder is muted and elapsed caption is secondary text, never disabled |
+| `studio/api-ui-consistency.spec.ts`:419 | the request body: a resolved {{variable}} has a colour of its own | port (middle) | resolved {{variable}} in the request body has its own colour |
+| `studio/api-ui-consistency.spec.ts`:456 | the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7) | port (middle) | {{variable}} hover card is not clipped by the editor pane |
+| `studio/api-ui-consistency.spec.ts`:602 | a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9) | port (middle) | placeholder is muted and elapsed caption is secondary text, never disabled |
 | `studio/approvals-exec-layout.spec.ts`:260 | the raw command toggle is not upper-cased by style | ported | the same test runs on GPUI |
-| `studio/approvals-sections.spec.ts`:110 | an opened stored row is laid out as a grid | port | opened stored row lays out as a grid |
+| `studio/approvals-sections.spec.ts`:110 | an opened stored row is laid out as a grid | port (middle) | opened stored row lays out as a grid |
 | `studio/autocomplete.spec.ts`:234 | Mongo filter row — the FILTER label lights up once a filter applies | ported | the same test runs on GPUI |
-| `studio/autocomplete.spec.ts`:328 | Mongo document row — Copy document surfaces a rejected clipboard write | port | Copy document surfaces a failed clipboard write (same condition as copy-icon-button) |
-| `studio/autocomplete.spec.ts`:437 | autocomplete — both popups use the same data font (D8) | port | both completion popups use the data font |
+| `studio/autocomplete.spec.ts`:328 | Mongo document row — Copy document surfaces a rejected clipboard write | port (middle) | Copy document surfaces a failed clipboard write (same condition as copy-icon-button) |
+| `studio/autocomplete.spec.ts`:437 | autocomplete — both popups use the same data font (D8) | port (middle) | both completion popups use the data font |
 | `studio/budgets.spec.ts`:257 | interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand | bench | `grid` `draw_p50_ms` <= 16; `editor-large` find key <= 50 ms. Cell to editor, cached tab switch and cached tree expand have no subject: owner accepts loss or port |
-| `studio/cell-editor.spec.ts`:634 | cell editor — selecting another cell keeps the same editor | port | selecting another cell keeps the editor state (no rebuild) |
-| `studio/consistency-docker-automations.spec.ts`:94 | docker origin icons are codicons, not lucide svgs | port | Docker origin icons are codicons |
+| `studio/cell-editor.spec.ts`:634 | cell editor — selecting another cell keeps the same editor | port (middle) | selecting another cell keeps the editor state (no rebuild) |
+| `studio/consistency-docker-automations.spec.ts`:94 | docker origin icons are codicons, not lucide svgs | port (upper) | Docker origin icons are codicons |
 | `studio/control-sizing.spec.ts`:64 | the control height variables hold the sizes the boxes are held to | covered | `studio/control-sizing.spec.ts` — pager toolbar row one height, .md family one height, view-head band and toolbar one height (boxes held to the same constants) |
 | `studio/control-sizing.spec.ts`:262 | the SQL filter input renders the reference 1px focus ring (P122) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:277 | a stock Input renders the shared 1px focus ring, not the old halo (P122) | ported | the same test runs on GPUI |
@@ -126,35 +126,35 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/control-sizing.spec.ts`:313 | a raw <button> with no outline utility renders the shared 1px focus ring (P122) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:326 | the page-size picker renders as one connected segmented row (P121 S23, P262) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:362 | the HTTP request pane toggle items are rounded (P121 S14) | ported | the same test runs on GPUI |
-| `studio/control-sizing.spec.ts`:374 | the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4) | port | row-density toggle group: connected outline, 4px outer corners |
+| `studio/control-sizing.spec.ts`:374 | the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4) | port (upper) | row-density toggle group: connected outline, 4px outer corners |
 | `studio/control-sizing.spec.ts`:453 | console result tabs use the tab-strip type size (P121 T4) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:483 | the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:520 | the SQL grid still tracks Data font size after the chrome scale lands (P123) | ported | the same test runs on GPUI |
-| `studio/dbmcp-approval.spec.ts`:290 | a long statement wraps inside its editor | port | long statement wraps inside its editor |
-| `studio/dbmcp-approval.spec.ts`:301 | contract: the statement is syntax highlighted | port | approval statement is syntax highlighted |
-| `studio/font-roles.spec.ts`:61 | font-roles — data surfaces render in the data font, not the interface font (F6) | port | data surfaces use the data font |
-| `studio/font-roles.spec.ts`:89 | font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3) | port | chrome uses the interface font, which differs from the data font |
-| `studio/http-request.spec.ts`:635 | Http request — a grow field wraps its textarea and overlay onto the same lines | port | grow field wraps long text without caret or highlight drifting |
-| `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | port | deleting a connection drops its tabs and their stored state (tree half: `leaks.spec.ts` — deleting a connection takes its row out of the tree and leaves the other) |
+| `studio/dbmcp-approval.spec.ts`:290 | a long statement wraps inside its editor | port (upper) | long statement wraps inside its editor |
+| `studio/dbmcp-approval.spec.ts`:301 | contract: the statement is syntax highlighted | port (upper) | approval statement is syntax highlighted |
+| `studio/font-roles.spec.ts`:61 | font-roles — data surfaces render in the data font, not the interface font (F6) | port (upper) | data surfaces use the data font |
+| `studio/font-roles.spec.ts`:89 | font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3) | port (upper) | chrome uses the interface font, which differs from the data font |
+| `studio/http-request.spec.ts`:635 | Http request — a grow field wraps its textarea and overlay onto the same lines | port (upper) | grow field wraps long text without caret or highlight drifting |
+| `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | port (bottom) | deleting a connection drops its tabs and their stored state (tree half: `leaks.spec.ts` — deleting a connection takes its row out of the tree and leaves the other) |
 | `studio/mode-switch.spec.ts`:316 | a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438) | ported | `studio/mode-switch.spec.ts` a mode tab’s icon is 16px and centred in its tab @desktop (web ink bounds are web only) |
 | `studio/perf.spec.ts`:41 | perf tripwires — scroll frame time, DOM cell bound, retained bytes | bench | `grid` `draw_p50_ms` <= 16, `rss_mib` <= 260, 100k and 1M rows within 1 ms |
 | `studio/proof-grid-lines.spec.ts`:39 | table cells draw grid lines | ported | `studio/proof-grid-lines.spec.ts` table cells draw grid lines in the grid line colour @desktop |
 | `studio/proof-grid-lines.spec.ts`:55 | key-value rows draw lines | ported | same spec, key-value rows are ruled @desktop (found rows ruled in the border colour, fixed) |
 | `studio/proof-grid-lines.spec.ts`:72 | document rows draw lines | ported | same spec, document rows are ruled @desktop (same fix) |
-| `studio/proof-image.spec.ts`:29 | contract: an image step draws each stored format | port | image step draws each stored format |
-| `studio/proof-image.spec.ts`:50 | contract: an image step fits the window | port | image step fits the window |
+| `studio/proof-image.spec.ts`:29 | contract: an image step draws each stored format | port (bottom) | image step draws each stored format |
+| `studio/proof-image.spec.ts`:50 | contract: an image step fits the window | port (bottom) | image step fits the window |
 | `studio/proof-image.spec.ts`:99 | contract: saving writes a PNG of the image step | ported | `studio/proof-image.spec.ts` contract: an image step saves a PNG @desktop |
 | `studio/proof-markdown.spec.ts`:129 | contract: the drawn svg holds no script, image or outside link | rust | kira-markdown `render.rs` `an_svg_reaching_outside_is_refused`; `source.rs` `nothing_that_loads_or_leaves_survives` |
 | `studio/proof-markdown.spec.ts`:151 | contract: a remote image node is never fetched | rust | kira-markdown `source.rs` `nothing_that_loads_or_leaves_survives`; `render.rs` `a_diagram_cannot_load_files_or_override_the_theme` |
-| `studio/proof-markdown.spec.ts`:258 | contract: the copied screenshot holds the markdown | port | copied screenshot holds the markdown |
+| `studio/proof-markdown.spec.ts`:258 | contract: the copied screenshot holds the markdown | port (bottom) | copied screenshot holds the markdown |
 | `studio/proof-window.spec.ts`:55 | the explanation and summary show in full at the larger size | ported | the same test runs on GPUI |
-| `studio/proof-window.spec.ts`:178 | proof text selects | port | proof text selects |
-| `studio/proof-window.spec.ts`:190 | proof document text selects | port | proof document text selects |
-| `studio/proof-window.spec.ts`:332 | a restored result scroll renders at rest, not as a fling | port | restored result scroll renders at rest, not as a fling |
-| `studio/proof-window.spec.ts`:373 | the copied screenshot matches the screen, scroll and highlight included | port | copied screenshot matches the screen, scroll and highlight included |
-| `studio/proof-window.spec.ts`:415 | the copied screenshot includes an open cell editor | port | copied screenshot includes an open cell editor |
+| `studio/proof-window.spec.ts`:178 | proof text selects | port (bottom) | proof text selects |
+| `studio/proof-window.spec.ts`:190 | proof document text selects | port (bottom) | proof document text selects |
+| `studio/proof-window.spec.ts`:332 | a restored result scroll renders at rest, not as a fling | port (bottom) | restored result scroll renders at rest, not as a fling |
+| `studio/proof-window.spec.ts`:373 | the copied screenshot matches the screen, scroll and highlight included | port (bottom) | copied screenshot matches the screen, scroll and highlight included |
+| `studio/proof-window.spec.ts`:415 | the copied screenshot includes an open cell editor | port (bottom) | copied screenshot includes an open cell editor |
 | `studio/proof-window.spec.ts`:440 | save screenshots writes every tab into a new Desktop folder with no picker | ported | the same test runs on GPUI |
-| `studio/proof-window.spec.ts`:489 | the menu shows and changes the save location | port | menu shows and changes the save location |
+| `studio/proof-window.spec.ts`:489 | the menu shows and changes the save location | port (bottom) | menu shows and changes the save location |
 | `studio/scroll-trace.spec.ts`:35 | __kiraScrollTrace — inert until start(), documented shape on stop() | browser | `__kiraScrollTrace` is a hook of the web renderer; GPUI has no such global. |
 | `studio/slick-grid-layers.spec.ts`:68 | P848 — fast scroll mounts grid rows without compositor layers | browser | The claim is about WebKit compositor layers, which GPUI does not have. |
 | `studio/slick-grid-layers.spec.ts`:132 | P859 — sideways and diagonal scroll restyle the gutter, not the grid | browser | The claim is about browser restyle work on a gutter, which GPUI does not do. |
@@ -164,26 +164,26 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/slick-grid.spec.ts`:375 | P22 postscript — a scroll event anywhere in the document after grid teardown never throws | browser | GPUI grid registers no document-wide listener; its subscriptions drop with the view. |
 | `studio/slick-grid.spec.ts`:404 | P22 postscript follow-up — grid teardown actually removes the document scroll listener, not just avoids throwing | bench | `growth` `survivors` 0 (grid views dropped) |
 | `studio/slick-grid.spec.ts`:505 | P22 iter2-onset — a fresh gesture sizes its runway from that gesture, not from before it | bench | `grid` `draw_p50_ms` <= 16; runway sizing is SlickGrid internal |
-| `studio/slick-grid.spec.ts`:566 | P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide and tall | port | select-all stays within 150 ms, wide and tall (bench has no select-all case) |
-| `studio/slick-grid.spec.ts`:622 | P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 10 000 search matches active | port | select-all stays within 150 ms with 10000 search matches (bench has no case) |
+| `studio/slick-grid.spec.ts`:566 | P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide and tall | port (bottom) | select-all stays within 150 ms, wide and tall (bench has no select-all case) |
+| `studio/slick-grid.spec.ts`:622 | P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 10 000 search matches active | port (bottom) | select-all stays within 150 ms with 10000 search matches (bench has no case) |
 | `studio/slick-grid.spec.ts`:733 | P22 Pass B C9 — the pacing invariant holds with N staged insert rows on screen | bench | `grid` `draw_p50_ms` <= 16; add an insert-rows case only if owner wants it |
 | `studio/slick-grid.spec.ts`:811 | P182 — the gutter moves with the rows in the same task as a scrollTop write and stays pinned when scrolled right | browser | GPUI draws gutter and rows from one scroll offset in one frame, so they cannot move in different tasks. |
-| `studio/slick-grid.spec.ts`:983 | P22 Pass B follow-up — a column-resize drag does not force a full grid rebuild (finding 5) | port | column resize drag keeps grid state (selection, scroll, open editor) |
-| `studio/slick-grid.spec.ts`:1184 | P16 D3/D4 — a column min-width knows what its header renders, and overscroll agrees on all four edges | port | column min width fits its header and overscroll is the same on all edges |
+| `studio/slick-grid.spec.ts`:983 | P22 Pass B follow-up — a column-resize drag does not force a full grid rebuild (finding 5) | port (bottom) | column resize drag keeps grid state (selection, scroll, open editor) |
+| `studio/slick-grid.spec.ts`:1184 | P16 D3/D4 — a column min-width knows what its header renders, and overscroll agrees on all four edges | port (bottom) | column min width fits its header and overscroll is the same on all edges |
 | `studio/slick-grid.spec.ts`:1280 | P182 — header columns move with the body in the same task as a scrollLeft write, with no JS sync | browser | GPUI draws header and body from one scroll offset in one frame, so no sync can lag. |
 | `studio/slick-grid.spec.ts`:1329 | P848 — fast vertical scroll keeps the viewport covered and the gutter pinned without sticky | bench | `grid` `draw_p50_ms` <= 16; rows are laid out for the viewport each frame |
-| `studio/sqs-poll-visibility.spec.ts`:104 | moving window focus never polls | port | moving window focus never polls (poll costs messages; no stream view observes activation today, no test) |
+| `studio/sqs-poll-visibility.spec.ts`:104 | moving window focus never polls | port (bottom) | moving window focus never polls (poll costs messages; no stream view observes activation today, no test) |
 | `studio/tabs.spec.ts`:164 | the overflowing tab strip does not hide its overflow | covered | `studio/tabs.spec.ts` — the tab strip scrolls once tabs overflow it (P31 D6/D7) |
 | `studio/tooltips.spec.ts`:242 | tooltips — flips below the trigger when there is no room above | ported | `studio/tooltips.spec.ts` a title bar trigger opens its tooltip below @desktop |
 | `studio/tooltips.spec.ts`:273 | tooltips — shifts back on-screen near a horizontal viewport edge | ported | same test: the last title bar button's tooltip stays inside the window |
 | `studio/workbench.spec.ts`:5 | the workbench is inset from the window edge on two sides, none from the title bar (P31 D8) | ported | `studio/workbench.spec.ts` the workbench is inset from the window edge on the sides and bottom only @desktop |
 | `studio/workbench.spec.ts`:28 | the scrollbar corner is not left at Chromium's opaque-white default (P42 F17) | browser | The claim is about Chromium/WebKit's scrollbar-corner pseudo-element, which GPUI does not have. |
-| `terminal-links.spec.ts`:20 | container resizes that keep the grid send no resize; a real change sends one | port | container resize that keeps the grid sends no resize; a real change sends one (`redraws_do_not_restart_the_resize_wait` does not assert this) |
+| `terminal-links.spec.ts`:20 | container resizes that keep the grid send no resize; a real change sends one | port (bottom) | container resize that keeps the grid sends no resize; a real change sends one (`redraws_do_not_restart_the_resize_wait` does not assert this) |
 | `terminal-paste.spec.ts`:8 | a native paste carrying ESC reaches the pty without it | covered | `apps/kira-space-gpui/specs/terminal.spec.ts` — paste with and without bracketed mode strips control characters |
-| `ui-leftovers.spec.ts`:513 | right-click on a KeyValue row selects it before the menu shows | port | right click on a key-value row selects it before the menu shows |
-| `ui-leftovers.spec.ts`:682 | a tooltip layer sits above TextPromptDialog | port | tooltip draws above the text prompt dialog |
-| `ui-leftovers.spec.ts`:711 | tree rows and toolbar buttons use the default cursor; a link button uses pointer | port | tree rows and toolbar buttons use the default cursor; link button uses pointer |
-| `window-chrome.spec.ts`:81 | the title bar title sits inside the drag region, clear of the window controls | port | title sits in the drag region, clear of window controls |
+| `ui-leftovers.spec.ts`:513 | right-click on a KeyValue row selects it before the menu shows | port (bottom) | right click on a key-value row selects it before the menu shows |
+| `ui-leftovers.spec.ts`:682 | a tooltip layer sits above TextPromptDialog | port (bottom) | tooltip draws above the text prompt dialog |
+| `ui-leftovers.spec.ts`:711 | tree rows and toolbar buttons use the default cursor; a link button uses pointer | port (bottom) | tree rows and toolbar buttons use the default cursor; link button uses pointer |
+| `window-chrome.spec.ts`:81 | the title bar title sits inside the drag region, clear of the window controls | port (bottom) | title sits in the drag region, clear of window controls |
 | `window-chrome.spec.ts`:230 | the metrics readout takes the interface font and its tooltip the elevated ground | ported | the same test runs on GPUI |
 
 ## 2. Unit specs (5.6)

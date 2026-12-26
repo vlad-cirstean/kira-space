@@ -32,7 +32,7 @@ impl Slice for OpsSlice {
         cx.set_global(RepoFileSlot(Rc::new(repo_file::build)));
         let host = cx.new(|cx| docker::DockerHost::new(win, window, cx));
         let win = automations::Win::of(win);
-        win.register(window, cx);
+        win.register(cx);
         let files = automations::host::<automations::FileDialog>(win.clone(), window, cx);
         let runs = automations::host::<automations::RunDialog>(win.clone(), window, cx);
         let confirms = automations::host::<automations::ScheduleConfirm>(win.clone(), window, cx);

@@ -1,31 +1,26 @@
 //! The filter history popover of a data view: saved filters (pin, rename, delete) over the recent
 //! ones.
 
-use gpui::{AnyElement, AppContext as _, Context, Entity, IntoElement, Pixels, Point, Window};
-use gpui_component::input::InputState;
-use kira_i18n::messages::catalog::studio;
+use gpui::{AnyElement, App, Context, IntoElement, Pixels, Point, Window};
+use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::client::CallError;
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::controls::{ActionButton, ButtonVariant, action_button, tool_button};
 use kira_ui::list::list_row;
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{point_popover, tooltip_card};
 use kira_ui::text;
 use kira_wire::bridge::{
-    QUERIES_SERVICE_DELETE, QUERIES_SERVICE_HISTORY_LIST, QUERIES_SERVICE_HISTORY_RECORD,
-    QUERIES_SERVICE_LIST, QUERIES_SERVICE_SAVE, QUERIES_SERVICE_TOUCH, QueriesHistoryListArgs,
-    QueriesHistoryRecordArgs, QueriesIdArgs, QueriesListArgs, QueriesSaveArgs,
+    QUERIES_SERVICE_HISTORY_LIST, QUERIES_SERVICE_HISTORY_RECORD, QUERIES_SERVICE_LIST,
+    QUERIES_SERVICE_SAVE, QueriesHistoryListArgs, QueriesHistoryRecordArgs, QueriesListArgs,
+    QueriesSaveArgs,
 };
 use kira_wire::model::{FilterBody, FilterHistoryEntry, SavedQuery, SortSpec};
 
-use crate::saved_row::{Acts, Guarded, saved_row, update_saved};
-use crate::view::{save_prompt, say};
-
-/// What the name prompt is for.
-enum Naming {
-    Current,
-    Saved(Box<SavedQuery>),
-}
+use crate::saved_row::{
+    Acts, Guarded, NamePrompt, Naming, delete_saved, saved_row, touch_saved, update_saved,
+};
+use crate::view::say;
 
 /// A view whose applied query the popover keeps and sets.
 /// [`HistoryHost`] over a view's own fields; `$query` turns the picked filter into what the view's
@@ -99,9 +94,15 @@ pub(crate) struct History {
     at: Option<Point<Pixels>>,
     saved: Vec<SavedQuery>,
     recent: Vec<FilterHistoryEntry>,
-    naming: Option<(Naming, Entity<InputState>)>,
+    naming: Option<NamePrompt>,
     /// The overwrite question is open, so a press in it is not one outside the popover.
     asking: bool,
+}
+
+impl History {
+    pub(crate) fn is_open(&self) -> bool {
+        self.at.is_some()
+    }
 }
 
 fn summary(filter: Option<&str>, sort: Option<&SortSpec>) -> Option<String> {
@@ -186,12 +187,7 @@ fn apply_saved<H: HistoryHost>(
             return;
         }
     };
-    let args = QueriesIdArgs {
-        id: entry.id.clone(),
-    };
-    let call = client::call(QUERIES_SERVICE_TOUCH, (args,), cx);
-    // The use time only orders the list.
-    cx.spawn(async move |_, _| call.wait().await.ok()).detach();
+    touch_saved(entry.id.clone(), cx);
     apply_entry(view, body.r#where, body.order_by, window, cx);
 }
 
@@ -232,33 +228,20 @@ fn update<H: HistoryHost>(
     });
 }
 
-fn delete_saved<H: HistoryHost>(id: String, cx: &mut Context<H>) {
-    let call = client::call(QUERIES_SERVICE_DELETE, (QueriesIdArgs { id },), cx);
-    written(call.wait(), cx);
-}
-
-fn name_prompt<H: HistoryHost>(
-    view: &mut H,
-    what: Naming,
-    value: String,
-    window: &mut Window,
-    cx: &mut Context<H>,
-) {
-    let input = cx.new(|cx| InputState::new(window, cx).default_value(value));
-    view.history_mut().naming = Some((what, input));
+fn name_prompt<H: HistoryHost>(view: &mut H, of: Naming, window: &mut Window, cx: &mut Context<H>) {
+    view.history_mut().naming = Some(NamePrompt::open(of, window, cx));
     cx.notify();
 }
 
 fn submit_name<H: HistoryHost>(view: &mut H, window: &mut Window, cx: &mut Context<H>) {
-    let Some((what, input)) = view.history_mut().naming.take() else {
+    let Some(prompt) = view.history_mut().naming.take() else {
         return;
     };
-    let name = input.read(cx).value().trim().to_owned();
     cx.notify();
-    if name.is_empty() {
+    let Some((of, name)) = prompt.submitted(cx) else {
         return;
-    }
-    match what {
+    };
+    match of {
         Naming::Current => {
             let ((connection_id, path), (filter, sort)) = (view.scope(), view.applied());
             let args = QueriesSaveArgs {
@@ -296,6 +279,29 @@ fn recent_row<H: HistoryHost>(
         .into_any_element()
 }
 
+/// The button that opens the popover, at the pointer.
+pub(crate) fn history_button<H: HistoryHost>(
+    id: &'static str,
+    cx: &mut Context<H>,
+) -> ActionButton {
+    let open = cx.entity();
+    let label = say(studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL, cx);
+    tool_button(id, "history", label).on_press(move |window, cx| {
+        open.update(cx, |view, cx| {
+            view.open_history(window.mouse_position(), cx)
+        });
+    })
+}
+
+/// A filter bar's Clear: the caller sets what a press empties.
+pub(crate) fn clear_filters_button(id: &'static str, cx: &App) -> ActionButton {
+    action_button(id)
+        .icon("clear-all")
+        .label(say(common::ACTION_CLEAR_LABEL, cx))
+        .variant(ButtonVariant::Toolbar)
+        .tooltip(tooltip_card(say(studio::COMMON_CLEAR_FILTERS_TOOLTIP, cx)))
+}
+
 pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<AnyElement> {
     let at = view.history().at?;
     let entity = cx.entity();
@@ -319,10 +325,9 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
                 update(&entry, None, Some(!entry.pinned), window, cx);
             },
             rename: Some(|view, entry, window, cx| {
-                let name = entry.name.clone();
-                name_prompt(view, Naming::Saved(Box::new(entry)), name, window, cx);
+                name_prompt(view, Naming::Saved(Box::new(entry)), window, cx);
             }),
-            delete: |_, entry, _, cx| delete_saved(entry.id, cx),
+            delete: |_, entry, _, cx| written(delete_saved(entry.id, cx), cx),
         };
         popover = popover.child(saved_row("saved-entry", index, entry, acts, None, cx));
     }
@@ -342,18 +347,19 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
             .variant(ButtonVariant::Toolbar)
             .on_press(move |window, cx| {
                 save.update(cx, |view, cx| {
-                    name_prompt(view, Naming::Current, String::new(), window, cx);
+                    name_prompt(view, Naming::Current, window, cx);
                 });
             }),
     );
-    if let Some((what, input)) = &view.history().naming {
-        let title = match what {
-            Naming::Current => studio::FILTER_HISTORY_NAME_PROMPT_TITLE,
-            Naming::Saved(_) => studio::FILTER_HISTORY_RENAME_PROMPT_TITLE,
-        };
+    if let Some(naming) = &view.history().naming {
         let submit = entity.clone();
         let cancel = entity.clone();
-        let prompt = save_prompt(title, input, cx)
+        let prompt = naming
+            .draw(
+                studio::FILTER_HISTORY_NAME_PROMPT_TITLE,
+                studio::FILTER_HISTORY_RENAME_PROMPT_TITLE,
+                cx,
+            )
             .on_submit(move |window, cx| {
                 submit.update(cx, |view, cx| submit_name(view, window, cx))
             })

@@ -2,11 +2,11 @@
 
 use kira_ui::column;
 use kira_ui::scale::{Extent, Space};
+use kira_ui::timer::Interval;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Task,
-    Window,
+    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Window,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::log_tail::{LogTail, TailChunk};
@@ -47,7 +47,7 @@ pub(crate) struct Setup {
     log: LogTail,
     retry: AsyncAction,
     _push: Subscription,
-    _tick: Task<()>,
+    _tick: Interval,
 }
 
 fn tail(chunks: Vec<LogChunk>) -> Vec<TailChunk> {
@@ -95,19 +95,9 @@ impl Setup {
             cx,
         );
         // The elapsed time counts up while the script runs.
-        let tick = cx.spawn(async move |this, cx| {
-            loop {
-                cx.background_executor().timer(Duration::from_secs(1)).await;
-                let running = this.update(cx, |this: &mut Self, cx| {
-                    let running = this.facts.state == "running";
-                    if running {
-                        cx.notify();
-                    }
-                    running
-                });
-                if !matches!(running, Ok(true)) {
-                    break;
-                }
+        let tick = Interval::new(Duration::from_secs(1), cx, |this: &mut Self, cx| {
+            if this.facts.state == "running" {
+                cx.notify();
             }
         });
         Self {
