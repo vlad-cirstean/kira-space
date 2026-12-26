@@ -595,7 +595,7 @@ impl ListTable {
             .flex()
             .items_center()
             .size_full()
-            .when(self.ruled, |el| el.border_b_1().edge())
+            .when(self.ruled, |el| el.rule_bottom().edge())
             .children(
                 cells
                     .into_iter()
@@ -678,7 +678,7 @@ fn head_element(
             el.bg(colours::BG_ELEVATED.hsla()).text_scale(TextSize::Sm)
         })
         .text_color(look.ink.hsla())
-        .when(look.ruled, |el| el.border_b_1().edge())
+        .when(look.ruled, |el| el.rule_bottom().edge())
         .children(columns.into_iter().zip(slots).map(|(column, at)| {
             let title = div().min_w_0().child(text(column.title));
             let title = if at.cut {
