@@ -31,12 +31,7 @@ signature). This also is P967 packet D (the `package` command, `release.yml`, `i
 
 Sets are file-disjoint unless said. B1 to B6 are crate sets.
 
-1. **ADE** (`kira-ade/src`):
-   - Mouse only: PR glyph `plan/row.rs`; task menu opens by right click only, `panel.rs`.
-   - 10 errors drawn as toned text: `activity/audit.rs`, `plan/{edit,add,add_link}.rs`, `host_ops.rs`,
-     `agents.rs`, `port.rs`, `links.rs`, `workflows.rs`, `launch.rs`.
-   - Library `Tooltip`: `plan/pr_tip.rs`, `plan/tip.rs`.
-   - `P965-check-holes.md` calls some of these fixed on `stream/p965-ade2`. The tree does not have them.
+1. **ADE**: none left.
 2. **Review**: none left.
 3. **Editor and diff** (`kira-editor`, `vendor/gpui-component/src/diff`):
    - Large-diff memory, `P971-editor-memory.md`: step A landed. D, E, C and B (`malloc_trim` is in the bench only) are not.

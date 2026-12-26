@@ -17,6 +17,7 @@ use kira_ui::controls::{
     colour_chip,
 };
 use kira_ui::controls::{Tone, toned};
+use kira_ui::forms::field_error;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Debounce;
@@ -214,8 +215,9 @@ impl PlanView {
                 .into_any_element();
         }
         if let Some(error) = state.error.map(kira_query::error::error_text) {
-            let line = div().children(kira_ui::forms::error_text([error]));
-            return block.child(mark("ade-link-error", line)).into_any_element();
+            return block
+                .child(field_error("ade-link-error", error))
+                .into_any_element();
         }
         let Some(target) = state.data else {
             return block.into_any_element();
