@@ -143,6 +143,9 @@
       "jiff": {
         "reviewed": "2026-12-23"
       },
+      "libc": {
+        "reviewed": "2026-12-26"
+      },
       "log": {
         "reviewed": "2026-12-22"
       },
@@ -172,6 +175,9 @@
       },
       "regex": {
         "reviewed": "2026-12-23"
+      },
+      "resvg": {
+        "reviewed": "2026-12-26"
       },
       "roxmltree": {
         "reviewed": "2026-12-22"
