@@ -565,7 +565,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   const numberTop = async (side: string, line: string): Promise<number> => {
     const number = diffPane
       .locator(`${part(`diff-${side}`)} ${part('editor-line-numbers')}`)
-      .getByText(line, { exact: true });
+      .filter({ hasText: new RegExp(`^${line}$`) });
     return (await number.boundingBox())?.y ?? 0;
   };
   await expect(diffPane.locator(part('diff-modified'))).toBeVisible();
