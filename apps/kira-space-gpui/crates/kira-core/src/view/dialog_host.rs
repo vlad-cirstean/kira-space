@@ -8,6 +8,7 @@ use gpui::{
     IntoElement, KeyDownEvent, KeyUpEvent, Modifiers, ModifiersChangedEvent, ParentElement as _,
     Render, RenderOnce, SharedString, Styled as _, Subscription, WeakEntity, Window, div,
 };
+use gpui_component::dialog::Confirm;
 use gpui_component::input::Enter;
 
 use super::confirm::ask_discard;
@@ -175,7 +176,8 @@ impl RenderOnce for Submits {
         let save_chord = self.save_chord;
         // The chord answered and not yet released. It lives as long as the dialog is drawn.
         let spent = window.use_keyed_state("dialog-submit", cx, |_, _| false);
-        let (on_key, on_action, on_up, on_modifiers) = (
+        let (on_key, on_enter, on_confirm, on_up, on_modifiers) = (
+            (spent.clone(), self.submit.clone()),
             (spent.clone(), self.submit.clone()),
             (spent.clone(), self.submit),
             spent.clone(),
@@ -202,19 +204,17 @@ impl RenderOnce for Submits {
                 spent.update(cx, |spent, _| *spent = !cfg!(target_os = "macos"));
                 submit(window, cx);
             })
-            // A text field binds the chord to its own action, which runs before any key listener.
-            // The action does not say whether the key is held.
+            // A text field and a select bind the chord to their own action, which runs before any
+            // key listener. The action does not say whether the key is held.
             .capture_action(move |enter: &Enter, window, cx| {
-                if !enter.secondary {
-                    return;
+                if enter.secondary {
+                    submit_action(&on_enter, window, cx);
                 }
-                cx.stop_propagation();
-                let (spent, submit) = &on_action;
-                if *spent.read(cx) {
-                    return;
+            })
+            .capture_action(move |confirm: &Confirm, window, cx| {
+                if confirm.secondary {
+                    submit_action(&on_confirm, window, cx);
                 }
-                spent.update(cx, |spent, _| *spent = true);
-                submit(window, cx);
             })
             .on_key_up(move |event: &KeyUpEvent, _, cx| {
                 if matches!(event.keystroke.key.as_str(), "enter" | "s") {
@@ -228,6 +228,16 @@ impl RenderOnce for Submits {
             })
             .child(self.surface)
     }
+}
+
+/// Submits for an action that carries the chord, once until the key is released.
+fn submit_action((spent, submit): &(Entity<bool>, Submit), window: &mut Window, cx: &mut App) {
+    cx.stop_propagation();
+    if *spent.read(cx) {
+        return;
+    }
+    spent.update(cx, |spent, _| *spent = true);
+    submit(window, cx);
 }
 
 /// A dialog footer's main button, without a chord. One that [`submits`] takes [`SubmitFooter`].
@@ -362,6 +372,7 @@ impl SaveFooter {
 mod tests {
     use gpui::{Keystroke, TestAppContext};
     use gpui_component::input::{Input, InputState};
+    use gpui_component::select::{Select, SelectState};
 
     use super::*;
     use crate::clock::Clock;
@@ -415,5 +426,42 @@ mod tests {
         cx.simulate_event(KeyUpEvent { keystroke: chord });
         cx.simulate_keystrokes(keys);
         assert_eq!(form.read_with(cx, |f, _| f.submitted), 2);
+    }
+
+    struct Picker {
+        select: Entity<SelectState<Vec<SharedString>>>,
+        submitted: usize,
+    }
+
+    impl Render for Picker {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let surface = framed("picker", "Picker", cx)
+                .initial_focus(&gpui::Focusable::focus_handle(self.select.read(cx), cx))
+                .body(Select::new(&self.select));
+            submits(surface, |this: &mut Self, _, _| this.submitted += 1, cx)
+        }
+    }
+
+    /// A select binds the chord to its secondary confirm, which runs before any key listener.
+    #[gpui::test]
+    fn mod_enter_submits_from_a_select(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            cx.set_reduce_motion(true);
+            gpui_component::init(cx);
+            Clock::install_fixed(0, cx);
+        });
+        let (picker, cx) = cx.add_window_view(|window, cx| Picker {
+            select: cx.new(|cx| SelectState::new(vec!["a".into()], None, window, cx)),
+            submitted: 0,
+        });
+        cx.run_until_parked();
+        let keys = if cfg!(target_os = "macos") {
+            "cmd-enter"
+        } else {
+            "ctrl-enter"
+        };
+
+        cx.simulate_keystrokes(keys);
+        assert_eq!(picker.read_with(cx, |p, _| p.submitted), 1);
     }
 }
