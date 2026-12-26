@@ -78,9 +78,8 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 
 ## C. Waiting on other work
 
-1. P962 row Done: only `bun run check:phase bca85ca9` is left. Run it after B writers land, with nothing else
-   building. It also covers commits after `ff56fc2fad` and `27eba6f40e`. H3's bench parts are not re-run.
-   `console-large-result` huge cells stays load-sensitive.
+1. P962: Done (`SPEC.md` has the gated commit). H3's bench parts are not re-run. `console-large-result` huge cells
+   stays load-sensitive.
 2. P965 Part 2 close: a green `check:phase` on an idle machine with 5 GB free (goals met, counts in the row).
 3. P965 Part 1 close: after C2. Benches again. The by-eye pass ran (`look-compare-fixes.md`); the `compare.ts`
    count is a pointer, not a gate, and CI runs only `--self-check`.
