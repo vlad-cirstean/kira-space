@@ -5,22 +5,19 @@ use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::layout::grow;
 use kira_ui::scale::LOG_MIN_H;
-use std::time::Duration;
 
+use crate::copy::copy_log_button;
 use gpui::{
-    App, ClipboardItem, Context, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Window,
+    App, Context, IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window,
 };
-use kira_core::announce::announce;
 use kira_core::behaviour::log_filter::plain_text;
 use kira_core::behaviour::log_tail::{LogTail, TailChunk};
 use kira_core::text::t;
-use kira_core::timer::Debounce;
 use kira_i18n::messages::catalog::common;
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hub;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant};
 use kira_ui::mark::mark;
 use kira_wire::bridge as b;
 use kira_wire::channels as w;
@@ -28,9 +25,6 @@ use kira_wire::scriptruns::{LogChunk, ReadLogArgs};
 
 pub(crate) struct RunLog {
     tail: LogTail,
-    /// The log was just copied; the button says so for a moment.
-    copied: bool,
-    clear_copied: Debounce<Self>,
     _push: Subscription,
 }
 
@@ -79,8 +73,6 @@ impl RunLog {
         );
         Self {
             tail: LogTail::default(),
-            copied: false,
-            clear_copied: Debounce::new(Duration::from_millis(1500)),
             _push: push,
         }
     }
@@ -98,37 +90,19 @@ impl RunLog {
 }
 
 impl Render for RunLog {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let log = self.tail.view("run-log", cx);
         let weak = cx.weak_entity();
-        let copy = action_button("run-log-copy")
-            .icon("copy")
-            .label(t(
-                cx,
-                if self.copied {
-                    common::COPY_COPIED_LOG_ANNOUNCE
-                } else {
-                    common::ACTION_COPY_LOG_LABEL
-                },
-                &[],
-            ))
+        let text = move |cx: &App| {
+            weak.upgrade()
+                .map(|this| this.read(cx).text(cx))
+                .unwrap_or_default()
+        };
+        let none = self.tail.lines().is_empty();
+        let copy = copy_log_button("run-log-copy", text, window, cx)
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
-            .disabled(self.tail.lines().is_empty())
-            .on_press(move |_, cx| {
-                weak.update(cx, |this, cx| {
-                    let text = this.text(cx);
-                    cx.write_to_clipboard(ClipboardItem::new_string(text));
-                    announce(t(cx, common::COPY_COPIED_LOG_ANNOUNCE, &[]), cx);
-                    this.copied = true;
-                    this.clear_copied.call(cx, |this, cx| {
-                        this.copied = false;
-                        cx.notify();
-                    });
-                    cx.notify();
-                })
-                .ok();
-            });
+            .disabled(none);
         mark(
             "script-run-log",
             v_flex()

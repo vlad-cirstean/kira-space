@@ -19,9 +19,9 @@ use std::collections::HashSet;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, div, px,
 };
 use kira_core::text::t;
 use kira_core::view::tree_panel::row_height;
@@ -46,6 +46,7 @@ use super::resource::inspect_block;
 use super::stats::{live_usage, stats_pane};
 use super::store::{Action, DetailTab, Docker, watch};
 use super::{published_ports, short_id, state_tone};
+use crate::copy::copy_value_button;
 
 pub(super) struct ContainerView {
     store: Entity<Docker>,
@@ -154,15 +155,11 @@ impl ContainerView {
             }
             buttons.push(button);
         }
-        let full_id = c.id.clone();
-        let copy = tool_button(
+        let copy = copy_value_button(
             "docker-detail-copy-id",
-            "copy",
             t(cx, common::ACTION_COPY_ID_LABEL, &[]),
-        )
-        .on_press(move |_, cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(full_id.clone()));
-        });
+            c.id.clone(),
+        );
         let mut meta = h_flex()
             .flex_wrap()
             .gap_x(Space::S5.px())
@@ -454,16 +451,12 @@ impl ContainerView {
             })
             .ok();
         });
-        let secret = value.to_owned();
-        let copy = tool_button(
+        let copy = copy_value_button(
             "docker-env-copy",
-            "copy",
             t(cx, common::ACTION_COPY_VALUE_LABEL, &[]),
+            value.to_owned(),
         )
-        .focus_key(format!("docker-env-copy-{index}"))
-        .on_press(move |_, cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(secret.clone()));
-        });
+        .focus_key(format!("docker-env-copy-{index}"));
         mark(
             "docker-env-row",
             data_line(Space::S2)

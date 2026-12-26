@@ -613,6 +613,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bannounce::copy\(/ },
   },
   {
+    // A "Copied" mark timed by hand: `copy_button` or `Copied::keyed`.
+    id: 'gpui-copy-state',
+    rs: {
+      body: /\bclear_copied\b|\bcopied\s*=\s*true\b/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\bCopied::keyed\(|(?<!fn )\bcopy_button\(/ },
+  },
+  {
     id: 'gpui-hand-press',
     rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },

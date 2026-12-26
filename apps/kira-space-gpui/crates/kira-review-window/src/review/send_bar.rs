@@ -5,22 +5,20 @@ use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{
-    ClipboardItem, Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
+    Context, Entity, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
     Subscription, Window, div,
 };
-use kira_core::announce::announce;
+use kira_core::announce;
 use kira_core::text::t;
-use kira_core::timer::Debounce;
 use kira_core::work::review_pane::ReviewPane;
 use kira_git_state::review_repaint::{Repaint, ReviewRepaint};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::hub;
-use kira_ui::controls::{ButtonVariant, action_button, error_alert};
+use kira_ui::controls::{ButtonVariant, Copied, action_button, error_alert};
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
 use kira_wire::adewire::{BranchArgs, ForwardReviewArgs, ReviewWindowTarget};
@@ -29,18 +27,13 @@ use kira_wire::bridge::{
 };
 use kira_wire::channels::ADETASK_REVIEW;
 
-/// How long the copy button says it copied.
-const COPIED: Duration = Duration::from_millis(1500);
-
 pub(crate) struct SendBar {
     target: ReviewWindowTarget,
     /// Owns the comment list, shared with the files pane.
     pane: Rc<dyn ReviewPane>,
     sending: bool,
     copying: bool,
-    copied: bool,
     error: SharedString,
-    clear_copied: Debounce<Self>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -86,9 +79,7 @@ impl SendBar {
             pane,
             sending: false,
             copying: false,
-            copied: false,
             error: SharedString::default(),
-            clear_copied: Debounce::new(COPIED),
             _subscriptions: [pushed, repainted, listed],
         }
     }
@@ -131,7 +122,7 @@ impl SendBar {
         cx.notify();
     }
 
-    fn copy(&mut self, cx: &mut Context<Self>) {
+    fn copy(&mut self, copied: Entity<Copied>, cx: &mut Context<Self>) {
         if self.copying {
             return;
         }
@@ -147,13 +138,9 @@ impl SendBar {
                 this.copying = false;
                 match answer {
                     Ok(message) => {
-                        cx.write_to_clipboard(ClipboardItem::new_string(message.text));
-                        announce(t(cx, common::COPY_COPIED_ANNOUNCE, &[]), cx);
-                        this.copied = true;
-                        this.clear_copied.call(cx, |this, cx| {
-                            this.copied = false;
-                            cx.notify();
-                        });
+                        let said = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+                        announce::copy(message.text, said, cx);
+                        copied.update(cx, Copied::show);
                     }
                     Err(error) => this.error = error.to_string().into(),
                 }
@@ -167,12 +154,14 @@ impl SendBar {
 }
 
 impl Render for SendBar {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let copied = Copied::keyed("ade-review-copy", window, cx);
+        let just_copied = copied.read(cx).on();
         let count = self.pane.open_comments(cx);
         let none = count == 0;
         let send = cx.listener(|this, approve: &bool, _, cx| this.send(*approve, cx));
         let approve = cx.listener(|this, approve: &bool, _, cx| this.send(*approve, cx));
-        let copy = cx.listener(|this, (): &(), _, cx| this.copy(cx));
+        let copy = cx.listener(move |this, (): &(), _, cx| this.copy(copied.clone(), cx));
         let mut forward = action_button("ade-review-forward")
             .variant(ButtonVariant::Toolbar)
             .icon("comment-discussion")
@@ -194,7 +183,7 @@ impl Render for SendBar {
                 &[],
             )));
         }
-        let copy_label = if self.copied {
+        let copy_label = if just_copied {
             common::COPY_COPIED_ANNOUNCE
         } else {
             common::ACTION_COPY_LABEL
@@ -220,7 +209,7 @@ impl Render for SendBar {
             .child(
                 action_button("ade-review-copy")
                     .variant(ButtonVariant::Toolbar)
-                    .icon(if self.copied { "check" } else { "copy" })
+                    .icon(if just_copied { "check" } else { "copy" })
                     .label(t(cx, copy_label, &[]))
                     .tooltip(tooltip_card(t(cx, copy_tooltip, &[])))
                     .pending(self.copying)

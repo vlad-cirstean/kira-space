@@ -38,6 +38,8 @@ describe('Rust families', () => {
       ['gpui-copy-announce:go'],
     ],
     ['a.rs', 'fn go() {\n    announce::copy(text, said, cx);\n}', []],
+    ['a.rs', 'fn go() {\n    this.copied = true;\n}', ['gpui-copy-state:go']],
+    ['a.rs', 'fn go() {\n    copied.update(cx, Copied::show);\n}', []],
     [
       'a.rs',
       'fn save() {\n    cx.spawn(async move |this, _| this.saving = false);\n}',

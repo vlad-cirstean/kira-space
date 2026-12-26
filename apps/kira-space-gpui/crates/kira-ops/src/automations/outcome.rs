@@ -1,11 +1,10 @@
 //! How a finished run ended, and what can be done with it: copy, resume, run again, continue.
 
 use gpui::{
-    AnyElement, ClipboardItem, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Window, div,
+    AnyElement, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
 };
 use gpui_component::h_flex;
-use kira_core::announce::announce;
+use kira_core::announce;
 use kira_core::clock::Clock;
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
@@ -17,7 +16,7 @@ use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
 use kira_ui::controls::toned;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
 use kira_ui::layout::column;
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
@@ -190,7 +189,7 @@ impl RunResult {
         .detach();
     }
 
-    fn outcome(&mut self, run: &Run, cx: &mut Context<Self>) -> AnyElement {
+    fn outcome(&mut self, run: &Run, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let out = run.outcome.as_ref();
         let reason = out
             .map(|o| o.reason.clone())
@@ -241,10 +240,16 @@ impl RunResult {
         let mut buttons = row(Space::S2).items_stretch();
         let report = run.clone();
         let terminal = self.terminal.clone();
+        let copied = Copied::keyed("run-copy", window, cx);
+        let label = if copied.read(cx).on() {
+            common::COPY_COPIED_ANNOUNCE
+        } else {
+            common::COPY_FOR_AGENT_LABEL
+        };
         buttons = buttons.child(
             action_button("run-copy")
                 .icon("copy")
-                .label(t(cx, common::COPY_FOR_AGENT_LABEL, &[]))
+                .label(t(cx, label, &[]))
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Kira)
                 .on_press(move |_, cx| {
@@ -253,8 +258,9 @@ impl RunResult {
                         .map(|id| kira_terminal::tail_text(id, TAIL_LINES, cx))
                         .unwrap_or_default();
                     let body = run_report(&report, &tail, cx);
-                    cx.write_to_clipboard(ClipboardItem::new_string(body));
-                    announce(t(cx, msg::RUN_REPORT_COPIED_ANNOUNCE, &[]), cx);
+                    let said = t(cx, msg::RUN_REPORT_COPIED_ANNOUNCE, &[]);
+                    announce::copy(body, said, cx);
+                    copied.update(cx, Copied::show);
                 }),
         );
         if run.resumable {
@@ -288,9 +294,11 @@ impl RunResult {
         mark("run-outcome", block.child(buttons)).into_any_element()
     }
 
-    fn result(&mut self, run: &Run, cx: &mut Context<Self>) -> AnyElement {
+    fn result(&mut self, run: &Run, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.want_product(&run.provider, cx);
-        let mut out = column(Space::S2).flex_none().child(self.outcome(run, cx));
+        let mut out = column(Space::S2)
+            .flex_none()
+            .child(self.outcome(run, window, cx));
         let can_continue =
             !run.session_id.is_empty() && (run.state == "blocked" || run.state == "failed");
         if can_continue {
@@ -319,9 +327,9 @@ impl RunResult {
 }
 
 impl Render for RunResult {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match self.run.clone() {
-            Some(run) => self.result(&run, cx),
+            Some(run) => self.result(&run, window, cx),
             None => gpui::Empty.into_any_element(),
         }
     }
