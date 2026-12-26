@@ -7,7 +7,7 @@ use gpui::{
     AppContext as _, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
-use gpui_component::input::{InputEvent, TextareaState};
+use gpui_component::input::{IndentInline, InputEvent, OutdentInline, TextareaState};
 use kira_core::dialogs::confirm::Question;
 use kira_grid::{Pos, Selection, parse_delimited};
 use kira_i18n::Arg;
@@ -30,6 +30,10 @@ use crate::view::{detail, say, say_with};
 pub(crate) enum Done {
     Commit,
     Cancel,
+    /// Tab commits and steps to the next cell, Shift+Tab to the one before.
+    Tab {
+        back: bool,
+    },
 }
 
 /// The input drawn over the edited cell.
@@ -81,6 +85,15 @@ impl Render for CellEditor {
                     // A submitting Enter propagates, and would then type its newline.
                     cx.stop_propagation();
                 }
+            }))
+            // The input binds Tab to indent, which would type spaces into the value.
+            .capture_action(cx.listener(|_, _: &IndentInline, _, cx| {
+                cx.stop_propagation();
+                cx.emit(Done::Tab { back: false });
+            }))
+            .capture_action(cx.listener(|_, _: &OutdentInline, _, cx| {
+                cx.stop_propagation();
+                cx.emit(Done::Tab { back: true });
             }))
             .child(field)
     }
@@ -224,9 +237,12 @@ impl DataView {
             "grid-cell-insert-input"
         };
         let editor = cx.new(|cx| CellEditor::new(testid, &value, window, cx));
-        let subscription = cx.subscribe_in(&editor, window, |view, _, done, window, cx| {
-            view.end_edit(matches!(done, Done::Commit), window, cx);
-        });
+        let subscription =
+            cx.subscribe_in(&editor, window, |view, _, done, window, cx| match done {
+                Done::Commit => view.end_edit(true, window, cx),
+                Done::Cancel => view.end_edit(false, window, cx),
+                Done::Tab { back } => view.tab_from_editor(*back, window, cx),
+            });
         let at = Pos {
             row: at_display,
             column,
@@ -258,6 +274,41 @@ impl DataView {
         if keep && !unchanged {
             self.stage(open.row, open.column, Some(typed), cx);
         }
+    }
+
+    /// Commits the open editor and steps on. Insert cells are inputs, so the next one opens.
+    fn tab_from_editor(&mut self, back: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((row, column)) = self.edit.open.as_ref().map(|o| (o.row, o.column)) else {
+            return;
+        };
+        if let Some(row) = self.display_row(row) {
+            let at = Pos {
+                row: row as u64,
+                column,
+            };
+            self.grid
+                .update(cx, |grid, cx| grid.select(Selection::cell(at), cx));
+        }
+        self.end_edit(true, window, cx);
+        let inserting = row >= self.page_rows();
+        while self.grid.update(cx, |grid, cx| grid.step_cell(back, cx)) && inserting {
+            // An insert row's gutter and computed columns take no input: step past them.
+            let Selection::Cells { head, .. } = *self.grid.read(cx).selection() else {
+                continue;
+            };
+            if self.data_row(head.row) < self.page_rows() {
+                return;
+            }
+            if !self.generated(head.column) {
+                self.begin_edit(head.row, head.column, window, cx);
+                return;
+            }
+        }
+    }
+
+    fn generated(&self, column: usize) -> bool {
+        self.source_column(column)
+            .is_some_and(|(rows, source)| rows.page().columns[source].generated)
     }
 
     /// Drops an editor whose page is going away, and says so when it held typed text.

@@ -28,6 +28,8 @@ decision to drop it. The rest are small differences to fix or leave.
   changed value. Someone filling a row by keyboard stages wrong data.
 - Fix: handle Tab in `capture_key_down`: stop it, commit, open or select the next cell; Shift+Tab the
   previous one.
+- Fixed. Tab commits and selects the next cell, through the next row's gutter, as web does. In an
+  insert row it opens the next input; web drops the input focus there.
 
 ### G2 Medium: Opening a cell does not select its value
 
