@@ -279,9 +279,14 @@ Own tests: `scripts/checks/gpuiStyle.spec.ts` and `scripts/dedup/families.spec.t
 
 Own crates: none for steps 1 to 3. Extra wave-gate item: `bun scripts/checks/gpuiStyle.ts` with the lowered baseline.
 
-## 8. Open for the owner
+## 8. Decisions
 
-- Connect `credentials_dialog.rs:103`: the paste form has its own Apply inside the panel. Give the dialog a submit footer, or name it?
-- Shell `settings/mod.rs:452`: many fields, no Mod+Enter, same as the web. Proposal: leave it.
+Decided by the main session, following the old app:
+
+- Connect `credentials_dialog.rs:103`: match the web; named exception.
+- Shell `settings/mod.rs:452`: no Mod+Enter, leave it.
+- R5: try it; drop it if more than 3 false hits remain.
+
+Open for the owner:
+
 - Ade `plan/later.rs:214`: row waits on an earlier decision. It stays a counted hit until then.
-- R5: worth its noise, or is R4 enough? Proposal: try it, drop it if more than 3 false hits remain.
