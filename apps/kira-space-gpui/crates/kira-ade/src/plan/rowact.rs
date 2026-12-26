@@ -3,6 +3,7 @@
 use gpui::{App, Context, Task, Window, WindowId};
 use kira_ade_state::board::rebase::{Fix, RowAction};
 use kira_ade_state::sessions::running_orchestrator;
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::terminals::{TerminalStore, hand_over};
 use kira_core::text::t;
@@ -43,22 +44,28 @@ impl PlanView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let branch = branch_id.to_string();
+        if self
+            .reviewing
+            .get(&branch)
+            .is_some_and(AsyncAction::pending)
+        {
+            return;
+        }
         let id = window.window_handle().window_id();
         let task_id = self.branch_facts(branch_id, cx).map(|facts| facts.0);
         let call = self.review_call(branch_id, task_id.as_deref(), cx);
-        let branch = branch_id.to_string();
-        self.reviewing.insert(branch.clone());
-        cx.notify();
-        let done = cx.spawn(async move |this, cx| {
-            let result = call.await;
-            this.update(cx, |this, cx| {
-                this.reviewing.remove(&branch);
-                cx.notify();
-            })
-            .ok();
-            result
-        });
-        self.run_for_task(task_id, done, id, cx);
+        self.clear_task_error(task_id.as_deref());
+        self.reviewing.entry(branch.clone()).or_default().run(
+            cx,
+            move |this: &mut Self| this.reviewing.entry(branch.clone()).or_default(),
+            move |_| async move { Ok(call.await) },
+            move |result, this, cx| {
+                if let Err(error) = result {
+                    this.refused_for_task(task_id, &error, id, cx);
+                }
+            },
+        );
     }
 
     /// Opens the review window, taking the task's running orchestrator along when this window
@@ -115,18 +122,34 @@ impl PlanView {
         window: WindowId,
         cx: &mut Context<Self>,
     ) {
-        if let Some(task_id) = &task_id {
-            self.panel.sessions.clear_error(task_id);
-        }
+        self.clear_task_error(task_id.as_deref());
         cx.spawn(async move |this, cx| {
             let Err(error) = call.await else { return };
-            this.update(cx, |this, cx| match task_id {
-                Some(task_id) => this.fail_task(task_id, error_text(&error), cx),
-                None => toast_error(window, error_text(&error), cx),
+            this.update(cx, |this, cx| {
+                this.refused_for_task(task_id, &error, window, cx);
             })
             .ok();
         })
         .detach();
+    }
+
+    fn clear_task_error(&mut self, task_id: Option<&str>) {
+        if let Some(task_id) = task_id {
+            self.panel.sessions.clear_error(task_id);
+        }
+    }
+
+    fn refused_for_task(
+        &mut self,
+        task_id: Option<String>,
+        error: &CallError,
+        window: WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        match task_id {
+            Some(task_id) => self.fail_task(task_id, error_text(error), cx),
+            None => toast_error(window, error_text(error), cx),
+        }
     }
 
     /// Selects the task and says on its panel what was refused.

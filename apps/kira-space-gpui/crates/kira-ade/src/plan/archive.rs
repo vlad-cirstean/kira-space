@@ -2,6 +2,7 @@
 
 use gpui::{App, AppContext as _, Context, Window, WindowId};
 use kira_ade_state::dialog::at_risk;
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::{Question, Run};
 use kira_core::text::t;
 use kira_core::view::confirm::ask;
@@ -55,31 +56,42 @@ impl PlanView {
         cx: &mut Context<Self>,
     ) {
         // One per task, its risk read included.
-        if self.running(OpKind::Archive, &task_id) || !self.reading_risk.insert(task_id.clone()) {
+        let reading = self.reading_risk.get(&task_id);
+        if self.running(OpKind::Archive, &task_id) || reading.is_some_and(AsyncAction::pending) {
             return;
         }
         let args = TaskArgs {
             task_id: task_id.clone(),
         };
         let call = client::call(bridge::ADE_TASK_SERVICE_ARCHIVE_RISK, (args,), cx);
-        cx.spawn_in(window, async move |this, cx| {
-            let risk = call.await.map_err(|error| error_text(&error));
-            this.update_in(cx, |this, window, cx| {
-                let id = window.window_handle().window_id();
-                this.reading_risk.remove(&task_id);
-                match risk {
-                    Ok(risk) if this.refuse_blocked(&task_id, &risk, cx) => {}
-                    Ok(risk) if risk.branches.iter().any(at_risk) => {
-                        this.ask_archive(&task_id, &risk.branches, window, cx);
-                    }
-                    Ok(_) if confirm => this.confirm_archive(task_id, &title, id, cx),
-                    Ok(_) => this.archive_now(task_id, id, cx),
-                    Err(message) => this.fail_task(task_id, message, cx),
+        let key = task_id.clone();
+        self.reading_risk.entry(key.clone()).or_default().run(
+            cx,
+            move |this: &mut Self| this.reading_risk.entry(key.clone()).or_default(),
+            |cx| {
+                let read = cx.spawn_in(window, async move |this, cx| {
+                    let risk = call.await.map_err(|error| error_text(&error));
+                    this.update_in(cx, |this, window, cx| {
+                        let id = window.window_handle().window_id();
+                        match risk {
+                            Ok(risk) if this.refuse_blocked(&task_id, &risk, cx) => {}
+                            Ok(risk) if risk.branches.iter().any(at_risk) => {
+                                this.ask_archive(&task_id, &risk.branches, window, cx);
+                            }
+                            Ok(_) if confirm => this.confirm_archive(task_id, &title, id, cx),
+                            Ok(_) => this.archive_now(task_id, id, cx),
+                            Err(message) => this.fail_task(task_id, message, cx),
+                        }
+                    })
+                    .ok();
+                });
+                async move {
+                    read.await;
+                    Ok(())
                 }
-            })
-            .ok();
-        })
-        .detach();
+            },
+            |(), _, _| {},
+        );
     }
 
     /// A blocked branch is an error.

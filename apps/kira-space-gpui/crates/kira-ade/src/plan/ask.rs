@@ -1,5 +1,6 @@
 //! The one dialog that asks an agent: rebase, change base, merge, start and archive.
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::{clipped, error_alert, subtle};
 use kira_ui::scale::Space;
 use kira_ui::{column, row};
@@ -63,7 +64,6 @@ pub(super) struct Asking {
     prompt: Read<Value, PromptPreview>,
     note: Read<Value, PromptPreview>,
     branches: Option<(Query<RepoBranches>, Subscription)>,
-    pub(super) pending: bool,
     pub(super) error: Option<String>,
     /// A launch refused until the worktree's setup ends.
     pub(super) waiting_setup: bool,
@@ -206,7 +206,6 @@ impl PlanView {
             prompt: None,
             note: None,
             branches: None,
-            pending: false,
             error: None,
             waiting_setup: false,
             _edited: edited,
@@ -506,7 +505,11 @@ impl PlanView {
         };
         let footer_send = primary_button("ade-dialog-send", send, tone)
             .disabled(blocked || disabled || asking.waiting_setup)
-            .pending(asking.pending)
+            .pending(
+                self.sends
+                    .get(&asking.instance)
+                    .is_some_and(AsyncAction::pending),
+            )
             .focus_key("ade-dialog-send")
             .on_press(move |window, cx| {
                 view.update(cx, |this, cx| this.send_asking(window, cx));
