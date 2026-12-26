@@ -339,6 +339,16 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bQuery::(?:open|watched)\(/ },
   },
   {
+    // A box follows its model through `sync_value` or `Boxes`.
+    id: 'gpui-value-sync',
+    rs: {
+      body: /\.value\(\)\s*!=[^;{]*\{[^}]{0,200}\.set_value\(/,
+      // The owner, then a file other work in progress holds.
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-connect\/src\/file_dialog\.rs$)/,
+    },
+    lib: { rs: /\bsync_value\(/ },
+  },
+  {
     id: 'gpui-confirm',
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {

@@ -22,11 +22,11 @@ use kira_wire::harness::UserServer;
 use super::data::BUILTIN_TOOLS;
 use super::file_dialog::FileDialog;
 use super::file_params::remove_button;
-use super::form_parts::BoxHost as _;
 use super::form_parts::error_line;
 use super::run_model::{
     DEFAULT_BUDGET, allowed_tools, at, budget_error, flag_at, list_at, strings, text_at,
 };
+use kira_ui::forms::BoxHost as _;
 
 /// The CLI flag name the granted tools go to.
 const ALLOWED_FLAG: &str = "--allowedTools";

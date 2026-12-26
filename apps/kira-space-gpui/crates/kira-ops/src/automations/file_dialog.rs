@@ -46,11 +46,11 @@ use super::dialogs::Dialogs;
 use super::file_schedule::Fires;
 use super::file_smart::Servers;
 use super::flow::Win;
-use super::form_parts::Boxes;
 use super::host::{Slot, close};
 use super::run_model::{self, LEAVES, is_smart, pointers, put};
 use super::vars::ScriptVars;
 use kira_editor::config_pane::{self, ConfigPane};
+use kira_ui::forms::Boxes;
 
 const APPLY_DELAY: Duration = Duration::from_millis(250);
 

@@ -40,8 +40,9 @@ use kira_wire::bridge as b;
 use kira_wire::configfs::{Edit, FormResult, Problem};
 use kira_wire::repocfg::{FileArgs, FileView, FormArgs, SaveArgs};
 
-use crate::automations::{Boxes, observe_scripts};
+use crate::automations::observe_scripts;
 use kira_editor::config_pane::{self, ConfigPane};
+use kira_ui::forms::Boxes;
 
 const APPLY_DELAY: Duration = Duration::from_millis(150);
 

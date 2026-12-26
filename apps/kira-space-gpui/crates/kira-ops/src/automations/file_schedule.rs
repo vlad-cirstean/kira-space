@@ -29,9 +29,9 @@ use kira_wire::scriptruns::NextFiresArgs;
 
 use super::ade::search_picker;
 use super::file_dialog::FileDialog;
-use super::form_parts::BoxHost as _;
 use super::form_parts::error_line;
 use super::run_model::{at, cron_error, flag_at, is_smart, list_at, one_or_many, text_at};
+use kira_ui::forms::BoxHost as _;
 
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
