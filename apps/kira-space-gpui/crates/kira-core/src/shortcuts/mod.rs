@@ -4,9 +4,12 @@
 #[rustfmt::skip]
 pub mod generated;
 
+use std::collections::HashSet;
 use std::rc::Rc;
 
-use gpui::{Action, App, KeyBinding, KeyBindingContextPredicate, OperatingSystem};
+use gpui::{
+    Action, App, Global, KeyBinding, KeyBindingContextPredicate, NoAction, OperatingSystem,
+};
 
 use crate::log;
 
@@ -243,6 +246,22 @@ pub fn bind(cx: &mut App) {
         }
     }
     cx.bind_keys(bindings);
+}
+
+/// The contexts an app already holds Tab in; a process may run more than one app.
+#[derive(Default)]
+struct TabContexts(HashSet<&'static str>);
+
+impl Global for TabContexts {}
+
+/// Gives Tab and Shift+Tab to the view in `context`, which the window root would move focus with.
+pub fn claim_tab(cx: &mut App, context: &'static str) {
+    if cx.default_global::<TabContexts>().0.insert(context) {
+        cx.bind_keys([
+            KeyBinding::new("tab", NoAction {}, Some(context)),
+            KeyBinding::new("shift-tab", NoAction {}, Some(context)),
+        ]);
+    }
 }
 
 #[cfg(test)]

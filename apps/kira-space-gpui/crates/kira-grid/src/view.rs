@@ -4,10 +4,10 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyView, App, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, Global,
-    InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent, Modifiers, MouseButton,
-    MouseDownEvent, MouseMoveEvent, NoAction, ParentElement as _, Pixels, Render, ScrollEvent,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px, relative,
+    AnyElement, AnyView, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable,
+    InteractiveElement as _, IntoElement, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollEvent, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px, relative,
 };
 use kira_ui::style::font_size;
 use kira_ui::tokens::colours;
@@ -109,22 +109,6 @@ pub(crate) fn row_height() -> f64 {
 }
 
 const CONTEXT: &str = "DataGrid";
-
-/// Marks an app that holds the grid's bindings; a process may run more than one.
-struct Bound;
-
-impl Global for Bound {}
-
-/// The window root moves focus on Tab; the grid steps cells with it.
-fn bind_keys(cx: &mut App) {
-    if !cx.has_global::<Bound>() {
-        cx.set_global(Bound);
-        cx.bind_keys([
-            KeyBinding::new("tab", NoAction {}, Some(CONTEXT)),
-            KeyBinding::new("shift-tab", NoAction {}, Some(CONTEXT)),
-        ]);
-    }
-}
 
 /// The widths a source gets before the user drags any: measured, then floored by their headers.
 pub fn natural_widths(source: &dyn RowSource) -> Vec<f64> {
@@ -728,7 +712,8 @@ impl Render for GridView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow_font_size();
         self.follow_density();
-        bind_keys(cx);
+        // The grid steps cells with Tab.
+        kira_core::shortcuts::claim_tab(cx, CONTEXT);
         let focus = self.focus_handle(cx);
         let rows = self.source.row_count();
         let height = row_height();
