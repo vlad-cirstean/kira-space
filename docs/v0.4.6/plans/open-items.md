@@ -73,6 +73,8 @@ Mid-chapter review nits left as they are:
   page and backend agree; disabling would drop the same press.
 - A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
 
+A config file write (or the form step's problem) that fails after its dialog closed is only logged, as in the web app.
+
 Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit, window and tab close and an
 updater restart ask. Dock Quit, logout and shutdown drop unsaved edits without asking; `on_app_quit` still writes
 `Persisted` and ends the backend. It runs no `FlushBarriers`, so a tab (1000 ms) or mode (150 ms) save still in its

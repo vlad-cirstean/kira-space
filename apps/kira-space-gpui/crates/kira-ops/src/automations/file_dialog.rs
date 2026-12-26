@@ -13,7 +13,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Window,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Subscription,
+    WeakEntity, Window,
 };
 use gpui_component::input::TextareaMode;
 use kira_core::behaviour::action::held;
@@ -22,6 +23,7 @@ use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::config_secrets::ConfigSecrets;
 use kira_core::view::dialog_host::{DialogView, SaveFooter, framed, guarded, submits};
+use kira_core::view::toasts::toast_lost;
 use kira_core::work::git_credential::Secret;
 use kira_editor::Editor;
 use kira_i18n::messages::catalog::{automations as msg, common};
@@ -66,10 +68,13 @@ fn publish_file(view: &FileView, cx: &App) {
 /// Typed values by param name; `None` clears the saved one.
 type TypedSecrets = BTreeMap<String, Option<Secret>>;
 
-/// Sends the typed secrets to the store; runs to its end whoever still waits.
+/// Sends the typed secrets to the store; runs to its end whoever still waits. A failure after
+/// `dialog` closed is a toast.
 fn send_secrets(
     id: String,
     values: &TypedSecrets,
+    dialog: WeakEntity<FileDialog>,
+    name: String,
     cx: &App,
 ) -> impl Future<Output = Result<(), CallError>> + use<> {
     let values = values
@@ -85,7 +90,13 @@ fn send_secrets(
         call.wait().await?;
         Ok(())
     };
-    held(cx, work, |_, _| {})
+    held(cx, work, move |result, cx| {
+        if let Err(error) = result
+            && dialog.upgrade().is_none()
+        {
+            toast_lost(format!("{name}: {}", error_text(error)), cx);
+        }
+    })
 }
 
 pub(crate) struct FileDialog {
@@ -255,6 +266,7 @@ impl FileDialog {
         // Taken now: the store gets them even when the dialog is gone by the time the file lands.
         let secrets = self.live_secrets();
         let this = cx.weak_entity();
+        let name = config_name(&self.file).to_owned();
         config_draft::write(
             self,
             b::CUSTOM_SCRIPTS_SERVICE_SAVE_FILE,
@@ -266,7 +278,7 @@ impl FileDialog {
             move |saved: FileView, cx| {
                 publish_file(&saved, cx);
                 if !secrets.is_empty() && !saved.id.is_empty() {
-                    let sent = send_secrets(saved.id, &secrets, cx);
+                    let sent = send_secrets(saved.id, &secrets, this.clone(), name, cx);
                     this.update(cx, |_, cx| Self::follow_flush(secrets, sent, cx))
                         .ok();
                 }
@@ -285,7 +297,8 @@ impl FileDialog {
         if values.is_empty() || id.is_empty() {
             return;
         }
-        let sent = send_secrets(id, &values, cx);
+        let name = config_name(&self.file).to_owned();
+        let sent = send_secrets(id, &values, cx.weak_entity(), name, cx);
         Self::follow_flush(values, sent, cx);
     }
 
