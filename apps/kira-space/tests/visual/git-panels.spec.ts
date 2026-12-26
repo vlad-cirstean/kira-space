@@ -29,16 +29,15 @@ const repoOpen = (head: object) => ({
   },
 });
 
+const NO_REPOS = adeV2Control([
+  { channel: IPC.windowsEnsure, response: { mode: 'git' } },
+  { channel: IPC.codeWorkspaceListRepos, response: [] },
+]);
 const CONTROL = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
 const row = `[data-testid="repo-row"][data-repo-id="${REPO.id}"]`;
 
 test('git start: no repositories', async ({ relaunch }) => {
-  const { window: page } = await relaunch({
-    control: adeV2Control([
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      { channel: IPC.codeWorkspaceListRepos, response: [] },
-    ]),
-  });
+  const { window: page } = await relaunch({ control: NO_REPOS });
   await expect(page.locator('[data-testid="git-start"]')).toBeVisible();
   await look(page, 'git-start.png', { picture: false });
 });
