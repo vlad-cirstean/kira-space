@@ -265,6 +265,7 @@ impl DiffAnnotation {
 
 type NumberRenderer = Rc<dyn Fn(&DiffLinePosition, &mut Window, &mut App) -> Option<AnyElement>>;
 type EdgeColour = Rc<dyn Fn(&DiffLinePosition) -> Option<Hsla>>;
+type LineSpans = Rc<dyn Fn(&DiffLinePosition) -> Vec<DiffSpanHighlight>>;
 type RowRenderer = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 
 /// App content in a row of its own before a source line's row.
@@ -348,6 +349,7 @@ pub struct Diff {
     annotation_content: Option<AnnotationRenderer>,
     decorations: Rc<Decorations>,
     span_highlights: Rc<SpanHighlights>,
+    line_span_highlights: Option<LineSpans>,
     gutter_markers: Rc<GutterMarkers>,
     gutter_marker_content: Option<MarkerRenderer>,
     line_suffix: Option<LineSuffix>,
@@ -395,6 +397,7 @@ impl Diff {
             annotation_content: None,
             decorations: Rc::default(),
             span_highlights: Rc::default(),
+            line_span_highlights: None,
             gutter_markers: Rc::default(),
             gutter_marker_content: None,
             line_suffix: None,
@@ -522,6 +525,15 @@ impl Diff {
         highlights: impl IntoIterator<Item = DiffSpanHighlight>,
     ) -> Self {
         self.span_highlights = Rc::new(SpanHighlights::new(highlights));
+        self
+    }
+    /// As [`Self::span_highlights`], asked for one line as it is drawn and painted over those,
+    /// for a set too large to hand over whole. Each highlight belongs to the line asked about.
+    pub fn line_span_highlights<F>(mut self, highlights: F) -> Self
+    where
+        F: Fn(&DiffLinePosition) -> Vec<DiffSpanHighlight> + 'static,
+    {
+        self.line_span_highlights = Some(Rc::new(highlights));
         self
     }
     /// Supplies markers for the marker lane, shown once both markers and
@@ -896,6 +908,7 @@ fn render_diff(
         annotation_content: props.annotation_content,
         decorations: props.decorations,
         span_highlights: props.span_highlights,
+        line_span_highlights: props.line_span_highlights,
         gutter_markers: props.gutter_markers,
         gutter_marker_content: props.gutter_marker_content.filter(|_| marker_lane),
         line_suffix: props.line_suffix,
@@ -1227,6 +1240,7 @@ struct CodePresentation {
     annotation_content: Option<AnnotationRenderer>,
     decorations: Rc<Decorations>,
     span_highlights: Rc<SpanHighlights>,
+    line_span_highlights: Option<LineSpans>,
     gutter_markers: Rc<GutterMarkers>,
     /// Set only while the marker lane is shown.
     gutter_marker_content: Option<MarkerRenderer>,
@@ -2270,31 +2284,32 @@ fn line_highlights(
     // Supplied last so a span's fill and text color win over syntax, inline
     // emphasis and the selected-line fill; a live text selection is layered
     // later still, in CodeText.
-    if let Some(spans) = code.span_highlights.at(&code.position(file, side, ix)) {
-        for span in spans {
-            let range = line.display_range(span.span());
-            if range.is_empty() {
-                continue;
-            }
-            highlights.push((
-                range,
-                HighlightStyle {
-                    // A transparent fill keeps the fill already under the span.
-                    background_color: Some(
-                        span.background()
-                            .unwrap_or_else(|| cx.theme().warning.opacity(0.5)),
-                    )
-                    .filter(|fill| !fill.is_transparent()),
-                    color: span.foreground(),
-                    underline: span.is_underlined().then(|| gpui::UnderlineStyle {
-                        thickness: px(1.),
-                        color: span.foreground(),
-                        wavy: false,
-                    }),
-                    ..Default::default()
-                },
-            ));
+    let position = code.position(file, side, ix);
+    let asked = code.line_span_highlights.as_ref().map(|spans| spans(&position));
+    let fixed = code.span_highlights.at(&position).unwrap_or_default();
+    for span in fixed.iter().chain(asked.iter().flatten()) {
+        let range = line.display_range(span.span());
+        if range.is_empty() {
+            continue;
         }
+        highlights.push((
+            range,
+            HighlightStyle {
+                // A transparent fill keeps the fill already under the span.
+                background_color: Some(
+                    span.background()
+                        .unwrap_or_else(|| cx.theme().warning.opacity(0.5)),
+                )
+                .filter(|fill| !fill.is_transparent()),
+                color: span.foreground(),
+                underline: span.is_underlined().then(|| gpui::UnderlineStyle {
+                    thickness: px(1.),
+                    color: span.foreground(),
+                    wavy: false,
+                }),
+                ..Default::default()
+            },
+        ));
     }
     highlights
 }
