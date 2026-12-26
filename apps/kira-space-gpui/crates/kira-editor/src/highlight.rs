@@ -1,9 +1,8 @@
-//! Highlighting the library's grammars do not give: the SQL query with the web's colours, and the
-//! Redis command lines.
+//! Highlighting the library's grammars do not give: JSON with the web's colours, and the Redis
+//! command lines.
 
 use std::ops::Range;
 use std::rc::Rc;
-use std::sync::OnceLock;
 
 use gpui::{Context, HighlightStyle, Window};
 use gpui_component::highlighter::LanguageRegistry;
@@ -12,54 +11,26 @@ use gpui_component::input::{
     InputHighlighterFactory, Rope,
 };
 
-/// Captures the SQL query emits that the theme has no name for, and the name each takes.
-const RENAMES: [(&str, &str); 5] = [
-    ("@field", "@property"),
-    ("@float", "@number"),
-    ("@parameter", "@variable"),
-    ("@conditional", "@keyword"),
-    ("@storageclass", "@keyword"),
+/// The web colours JSON's keys and values unlike other languages' properties, strings and
+/// keywords: the theme's `variant` and `label` carry those colours.
+const JSON_RENAMES: [(&str, &str); 5] = [
+    ("key: (string) @property", "key: (string) @variant"),
+    ("(string) @string\n", "(string) @label\n"),
+    ("@string.escape", "@label"),
+    ("@boolean", "@label"),
+    ("@constant.builtin", "@label"),
 ];
 
-/// The grammar tags every literal `@string`, numbers included, and that capture wins over the
-/// number patterns below it.
-const STRING_ALL: &str = "(literal) @string";
-const STRING_NOT_NUMBER: &str =
-    "((literal) @string (#not-match? @string \"^[-+]?[0-9]*\\\\.?[0-9]*$\"))";
-
-fn sql_query(query: &str) -> String {
-    let mut query = query.replace(STRING_ALL, STRING_NOT_NUMBER);
-    for (from, to) in RENAMES {
-        query = query.replace(from, to);
-    }
-    query
-}
-
-/// The SQL query as bundled, read once: the registry holds the renamed one after `register_sql`.
-fn bundled_sql() -> Option<&'static str> {
-    static BUNDLED: OnceLock<Option<String>> = OnceLock::new();
-    let read = || LanguageRegistry::singleton().language("sql");
-    BUNDLED
-        .get_or_init(|| read().map(|config| config.highlights.to_string()))
-        .as_deref()
-}
-
-/// Registers the bundled SQL grammar again with the renamed query.
-pub(crate) fn register_sql() {
-    let registry = LanguageRegistry::singleton();
-    if let (Some(query), Some(mut config)) = (bundled_sql(), registry.language("sql")) {
-        config.highlights = sql_query(query).into();
-        registry.register("sql", &config);
-    }
-}
-
-/// Registers the bundled JSON grammar again with `true`, `false` and `null` under `label`, the name
-/// the theme colours as the web colours a JSON literal: unlike the other languages' keywords.
+/// Registers the bundled JSON grammar again with the renamed query.
 pub(crate) fn register_json() {
     let registry = LanguageRegistry::singleton();
     if let Some(mut config) = registry.language("json") {
-        let query = config.highlights.replace("@boolean", "@label");
-        config.highlights = query.replace("@constant.builtin", "@label").into();
+        let renamed = JSON_RENAMES
+            .iter()
+            .fold(config.highlights.to_string(), |query, (from, to)| {
+                query.replace(from, to)
+            });
+        config.highlights = renamed.into();
         registry.register("json", &config);
     }
 }
@@ -206,15 +177,5 @@ mod tests {
                 ("7", "number"),
             ]
         );
-    }
-
-    #[test]
-    fn the_bundled_sql_query_still_has_the_captures_renamed() {
-        let query = bundled_sql().expect("the grammar is bundled");
-        for (from, _) in RENAMES {
-            assert!(query.contains(from), "{from} is gone");
-        }
-        assert!(query.contains(STRING_ALL));
-        register_sql();
     }
 }

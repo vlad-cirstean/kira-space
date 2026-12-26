@@ -1828,7 +1828,7 @@ Diff:
     zh-HK: "%{side}第 %{line} 行，刪除"
     zh-TW: "%{side}第 %{line} 行，刪除"
   UnchangedLines:
-    en: "%{count} unchanged lines"
+    en: "%{count} hidden lines"
     ar: "أسطر غير متغيرة: %{count}"
     da: "%{count} uændrede linjer"
     es: "%{count} líneas sin cambios"

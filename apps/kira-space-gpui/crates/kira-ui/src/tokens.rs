@@ -15,6 +15,12 @@ impl Colour {
         Self { rgb, alpha }
     }
 
+    /// The same colour with its alpha times `by`.
+    #[must_use]
+    pub fn alpha_times(self, by: f32) -> Self {
+        Self::new(self.rgb, (self.alpha * by).min(1.0))
+    }
+
     pub fn hsla(self) -> Hsla {
         let mut colour: Hsla = gpui::rgb(self.rgb).into();
         colour.a = self.alpha;
@@ -48,6 +54,8 @@ include!(concat!(env!("OUT_DIR"), "/tokens.rs"));
 pub mod monaco {
     use super::Colour;
 
+    /// The web editor's JSON key: its dark base theme's, not a token.
+    pub const JSON_KEY: Colour = Colour::new(0x009c_dcfe, 1.0);
     pub const SQL_PREDEFINED: Colour = Colour::new(0x00ff_00ff, 1.0);
     pub const SQL_OPERATOR: Colour = Colour::new(0x0077_8899, 1.0);
     /// Repeats from the fourth depth on.
@@ -57,6 +65,10 @@ pub mod monaco {
         Colour::new(0x0017_9fff, 1.0),
     ];
     pub const BRACKET_UNEXPECTED: Colour = Colour::new(0x00ff_1212, 0.8);
+    /// The completion menu's kind glyphs; the other kinds take the text's colour.
+    pub const SYMBOL_VARIABLE: Colour = Colour::new(0x0075_beff, 1.0);
+    pub const SYMBOL_METHOD: Colour = Colour::new(0x00b1_80d7, 1.0);
+    pub const SYMBOL_CLASS: Colour = Colour::new(0x00ee_9d28, 1.0);
 }
 
 /// A scannable code keeps these in every theme.
