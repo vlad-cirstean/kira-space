@@ -876,3 +876,24 @@ Left:
   the shared part.
 - Connection rows, script rows, temporary variable rows and exec rule rows: not pictured, no fixtures.
 - Other compare rows are mark placement: web marks the inner input of a number field, GPUI the framed box.
+
+## Data-font key/value lists and the run file command box
+
+Web and GPUI pictured and measured side by side at 1400x900, with temporary look states.
+
+- Container Details, gRPC response metadata, operations detail: keys and values sit as the web's. No
+  difference in the list.
+- Stats input/output list: matched. Around it, fixed: CPU and Memory now share a row from the web's
+  768 px, cards are 12 px apart, figures are medium, header CPU and RAM use the data font at the web's
+  `w-28` and `w-32`.
+- Image, volume and network details: list matched. Around it, fixed: Details and Used by share a row,
+  Used by rows start at the left, Raw is 320 px in the data font with the copy button over it.
+- `paste_panel` and the sandbox popover have no data-font values.
+- Run file command box: 160 px, web 156. GPUI draws whole-pixel lines (20, web 19.5). The editor now
+  gives the added height back (`SuggestField::rows`), and its last line runs into the padding.
+
+Left:
+
+- The narrow no-break space of a time (`10:13 PM`) is narrower in GPUI's data font, 3 px on a date.
+- Web bug, not copied: image Created shows 1970, as `ResourceDetail.vue` passes seconds to
+  `formatDateTime`.

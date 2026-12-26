@@ -3,6 +3,7 @@
 
 use gpui_component::v_flex;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::medium_of;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
@@ -11,6 +12,7 @@ use kira_ui::controls::sized;
 use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
 use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::DETAIL_COLUMN_MIN;
 use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SKELETON_LINE_H;
@@ -519,6 +521,16 @@ fn titled(title: String, actions: Option<AnyElement>, body: impl IntoElement) ->
     detail_section(Some("card"), title, actions, body)
 }
 
+/// Two columns while each keeps half the web's 768 px breakpoint, else one.
+pub(super) fn two_columns(first: impl IntoElement, second: impl IntoElement) -> gpui::Div {
+    let half = || div().flex_1().flex_basis(px(DETAIL_COLUMN_MIN)).min_w_0();
+    row(Space::S5)
+        .flex_wrap()
+        .items_start()
+        .child(half().child(first))
+        .child(half().child(second))
+}
+
 /// The loading bars of a container's pane.
 pub(super) fn detail_skeleton() -> gpui::Div {
     column(Space::S3)
@@ -534,6 +546,6 @@ pub(super) fn figure(
     note: String,
 ) -> gpui::Div {
     line.items_baseline()
-        .child(mark(testid, sized(TextSize::Lg, value)))
+        .child(mark(testid, medium_of(sized(TextSize::Lg, value))))
         .child(muted_sm(note))
 }

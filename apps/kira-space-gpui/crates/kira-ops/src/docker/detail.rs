@@ -11,7 +11,6 @@ use kira_ui::layout::{column, row};
 use kira_ui::layout::{data_column, data_line};
 use kira_ui::layout::{grow, spacer};
 use kira_ui::panel::detail_header;
-use kira_ui::scale::DETAIL_COLUMN_MIN;
 use kira_ui::scale::Space;
 use kira_ui::scale::TITLE_MAX_W;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
@@ -37,7 +36,7 @@ use kira_ui::style::{KiraStyle as _, Truncate};
 use kira_ui::tokens::colours;
 use kira_wire::docker::ContainerDetail;
 
-use super::common::{action_label, date_time, instant_ms, section};
+use super::common::{action_label, date_time, instant_ms, section, two_columns};
 use super::edit_diff::Section;
 use super::edit_view::EditView;
 use super::exec::exec_pane;
@@ -385,18 +384,7 @@ impl ContainerView {
                 muted(t(cx, docker::OVERVIEW_BARE_EMPTY_HINT, &[])).pad_x(Space::S2),
             ));
         }
-        // Two columns while each keeps half the web's 768 px breakpoint, else one.
-        let columns = row(Space::S5)
-            .flex_wrap()
-            .items_start()
-            .child(
-                div()
-                    .flex_1()
-                    .flex_basis(px(DETAIL_COLUMN_MIN))
-                    .min_w_0()
-                    .child(details),
-            )
-            .child(body.flex_1().flex_basis(px(DETAIL_COLUMN_MIN)));
+        let columns = two_columns(details, body);
         let mut body = column(Space::S5).child(columns);
         if !detail.env.is_empty() {
             let rows: Vec<AnyElement> = detail
@@ -524,6 +512,12 @@ impl ContainerView {
 /// A pane that scrolls its content.
 pub(super) fn scroller(testid: &'static str, body: impl IntoElement) -> AnyElement {
     mark(testid, pane(testid, body).thumbs()).into_any_element()
+}
+
+/// A [`scroller`] whose content reaches its edges, under a header that pads itself.
+pub(super) fn flush_scroller(testid: &'static str, body: impl IntoElement) -> AnyElement {
+    let pane = pane(testid, body).pad(Space::S0);
+    mark(testid, pane.thumbs()).into_any_element()
 }
 
 /// A [`scroller`] whose position a spec can move, to reach what is below the fold.
