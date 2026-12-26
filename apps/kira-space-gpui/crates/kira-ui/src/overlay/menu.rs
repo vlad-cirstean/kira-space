@@ -984,6 +984,7 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(s)),
         )
+        .data("slot", "dropdown-menu-shortcut")
     });
     let hint_text = row.hint.clone().map(|hint| {
         // Text a spec reads and a screen reader would; the sighted user gets the tooltip.

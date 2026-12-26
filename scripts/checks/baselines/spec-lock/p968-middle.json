@@ -1,0 +1,126 @@
+{
+  "webOnlyDropped": 14,
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
+      "old": "9900c7258236e1746f17582913d2c300d4b1115e",
+      "new": "362d8821b81e64958de505f2b0eca46a57c327e7",
+      "reason": "graph lane tests run on GPUI, reading the drawn picture; decode moved to support/png.ts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": "bdc02c6aafebbf3725d718d14174c8914bbd7bf2",
+      "new": "2e421aa2447672c7652d46b76e4be0e954b75a70",
+      "reason": "graph lane tests run on GPUI, reading the drawn picture; decode moved to support/png.ts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/png.ts",
+      "old": null,
+      "new": "93df14df7501516e02369e43c5eceaea718b3b4c",
+      "reason": "graph lane tests run on GPUI, reading the drawn picture; decode moved to support/png.ts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/resize-handle-color.spec.ts",
+      "old": "4968ed87de62819c771235bc718e403d22a2279c",
+      "new": "64d861143ab607997b3b126d4e54b793bba8ad8c",
+      "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "df8c0cfe0e0aca780dcd5518db0da967b9d7f924",
+      "new": "1573ba4899a9e72f8d92b5704aed22b1cf868a79",
+      "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-field-caret.spec.ts",
+      "old": "6d31f246c429b476e6ecd9dd401574239ad9b3e6",
+      "new": "fb880f1b224515468ef13447ce842ba8fa40b9b5",
+      "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/autocomplete.spec.ts",
+      "old": "2ccee5beb9926c34a4a910c244f2ca17711e042e",
+      "new": "d5f75e6b9369bfcbac435f044b3ea220a04922c7",
+      "reason": "handle colour, menu chord, cell caret and popup font tests run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "e97186e12945f07af0b8a478445bda8e5c70872a",
+      "new": "8d2c491c00794d6d96b8346faf491aa066e9c769",
+      "reason": "graph paging and streaming lane tests run on GPUI, reading marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-stream-lanes.spec.ts",
+      "old": "2e1b6214c850dd405efaa0197d4520aff098de3d",
+      "new": "1637b5d1c337440aee0e979c6f8e7fdc4fb2f6f3",
+      "reason": "graph paging and streaming lane tests run on GPUI, reading marks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "cf8d3f1b2e41518f8dd6517540f7be9c8af52058",
+      "new": "26e95ae5f1422322d0834758e5fde53818271834",
+      "reason": "switch ring runs on GPUI; selection colour has a desktop twin"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "26e95ae5f1422322d0834758e5fde53818271834",
+      "new": "8f1e5ddb7a85e4dfed35b1cef88b79a530bedfbc",
+      "reason": "API variable colour, hover and muted text run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "cba0b97b9c65b040a0ce48a8760197149264e4cd",
+      "new": "319ccd5ce3fc2c5c6755c34df62eb46f430cc42e",
+      "reason": "API variable colour, hover and muted text run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "ebd61de35bf9d500ed67293e06cf7d5228385daa",
+      "new": "36de8bf542d29b69f2782d2a7f29e1c88346c968",
+      "reason": "API variable colour, hover and muted text run on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/cell-editor.spec.ts",
+      "old": "c808a2a83e1636887a50bffbfd242759905785e1",
+      "new": "8f7767ec082f85fe938cb5c9873c52d4e0f4da5e",
+      "reason": "cell editor reuse runs on GPUI"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-stream-lanes.spec.ts",
+      "old": "1637b5d1c337440aee0e979c6f8e7fdc4fb2f6f3",
+      "new": "2673e7c04911f4114daf6cda4ae7556e1289f391",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/resize-handle-color.spec.ts",
+      "old": "64d861143ab607997b3b126d4e54b793bba8ad8c",
+      "new": "66829edd0c523dfb989f22b25a493a14830b3fdf",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "319ccd5ce3fc2c5c6755c34df62eb46f430cc42e",
+      "new": "413e86bec3152b2b0468772c6c8454fcfd304847",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/autocomplete.spec.ts",
+      "old": "d5f75e6b9369bfcbac435f044b3ea220a04922c7",
+      "new": "970ca9150d80570c0378b96e1ceb506c3b1babfb",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/cell-editor.spec.ts",
+      "old": "8f7767ec082f85fe938cb5c9873c52d4e0f4da5e",
+      "new": "bb6c204964d8c77561d73db98873a10ffe978e52",
+      "reason": "web halves moved to helpers; middle rows ported"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "36de8bf542d29b69f2782d2a7f29e1c88346c968",
+      "new": "df3291c3469f7e70eec9f7e87ffa49c422e716c3",
+      "reason": "merge of the two streams' GPUI helpers: both sets kept"
+    }
+  ],
+  "desktopAdded": 1
+}

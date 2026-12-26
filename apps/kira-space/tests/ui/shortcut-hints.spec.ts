@@ -29,6 +29,7 @@ import { openedRepo } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { repoRowById } from './support/repoRows';
+import { token, webStyle } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 const CHIPS: Record<string, readonly [string, string]> = {
@@ -405,7 +406,9 @@ for (const platform of PLATFORMS) {
         items.map(async (item) => {
           const chip = (await item.locator(chips).boundingBox())!;
           const itemBox = (await item.boundingBox())!;
-          const padRight = Number.parseFloat(await style(item, 'padding-right'));
+          const padRight = Number.parseFloat(
+            await webStyle(item, 'padding-right', token('--kira-s-3')),
+          );
           return {
             right: chip.x + chip.width,
             innerRight: itemBox.x + itemBox.width - padRight,
@@ -423,9 +426,9 @@ for (const platform of PLATFORMS) {
       }
     }
 
-    test('git repo row menu: Open, Rename and Remove show their chords right-aligned', {
-      tag: '@web',
-    }, async ({ relaunch }) => {
+    test('git repo row menu: Open, Rename and Remove show their chords right-aligned', async ({
+      relaunch,
+    }) => {
       const { window: page } = await relaunch({ control: GIT_CONTROL, ...launch });
       await repoRowById(page, REPO.id).click({ button: 'right' });
       await menuHint(page, 'open', 'tree.open');
@@ -434,20 +437,16 @@ for (const platform of PLATFORMS) {
       await expectRightAligned(page);
     });
 
-    studioTest(
-      'studio project row menu shows right-aligned chords',
-      { tag: '@web' },
-      async ({ relaunch }) => {
-        const { window: page } = await relaunch({
-          control: DB_CONTROL,
-          stream: BIG.port,
-          ...launch,
-        });
-        await connectAndExpand(page, 'Hints DB', 'green');
-        await openRowMenu(page, BIG_ROWS_PATH);
-        await expectRightAligned(page);
-        await sweep(page);
-      },
-    );
+    studioTest('studio project row menu shows right-aligned chords', async ({ relaunch }) => {
+      const { window: page } = await relaunch({
+        control: DB_CONTROL,
+        stream: BIG.port,
+        ...launch,
+      });
+      await connectAndExpand(page, 'Hints DB', 'green');
+      await openRowMenu(page, BIG_ROWS_PATH);
+      await expectRightAligned(page);
+      await sweep(page);
+    });
   });
 }

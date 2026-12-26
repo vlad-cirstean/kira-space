@@ -159,19 +159,19 @@ test('grpc-target and grpc-metadata-value: native control owns glyphs and caret'
   }
 });
 
-test('multi-line cell keeps native Up/Down; one-line cell still steps rows', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('multi-line cell keeps native Up/Down; one-line cell still steps rows', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: [] });
   await openHttpModeAndNewRequest(page);
   const field = await headerValue(page, 'a\nb');
-  await field.focus();
-  await webEval(field, (el: HTMLTextAreaElement) => el.setSelectionRange(3, 3));
+  await field.click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
   await page.keyboard.press('ArrowUp');
   await expect(field).toBeFocused();
-  expect(await webEval(field, (el: HTMLTextAreaElement) => el.selectionStart)).toBeLessThanOrEqual(
-    1,
-  );
+  await page.keyboard.type('X');
+  await expect(field).toHaveValue(/^a?Xa?\nb$/);
 
   await field.fill('one line');
   await field.focus();

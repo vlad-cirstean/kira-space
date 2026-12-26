@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
   ACME,
@@ -6,14 +7,15 @@ import {
   SCHEMA_PATH,
   SUMMARY,
 } from '../screenshots/studio/support/acme';
-import { expect, part, studioTest, style, test, type UiPage, webEval } from './fixtures';
-import { openHttpMode } from './studio/support/apiMode';
+import { apiTest, expect, part, studioTest, style, test, type UiPage, webEval } from './fixtures';
+import { openHttpMode, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
 import { openSettings } from './studio/support/settings';
 import { expandRow, findRow } from './studio/support/tree';
 import { bandOfTask, openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
+import { drawnPixels } from './support/twoDrivers';
 
 const SELECT = 'rgb(54, 54, 60)';
 const HOVER = 'rgb(39, 39, 44)';
@@ -185,9 +187,7 @@ test('an unchecked switch keeps a dim edge and grey knob on the field fill', asy
   await expect(off.locator('[data-slot="switch-thumb"]')).toHaveCSS('background-color', KNOB);
 });
 
-test('a keyboard-focused checked switch rings 2px outside its edge', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('a keyboard-focused checked switch rings 2px outside its edge', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: [{ channel: IPC.connectionsList, response: [] }],
   });
@@ -201,7 +201,33 @@ test('a keyboard-focused checked switch rings 2px outside its edge', { tag: '@we
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   await expect(on).toBeFocused();
+  if (otherDriver(page)) {
+    // GPUI draws no outline: the ring is its own box, 2px of gap and 1px of line out.
+    const ring = on.locator('[data-testid="switch-ring"]');
+    await expect(ring).toHaveCSS('border-top-color', FOCUS);
+    const [inner, outer] = [await on.boundingBox(), await ring.boundingBox()];
+    if (!inner || !outer) throw new Error('no switch box');
+    expect(inner.x - outer.x).toBe(3);
+    expect(outer.width - inner.width).toBe(6);
+    return;
+  }
   await expect(on).toHaveCSS('outline-style', 'solid');
   await expect(on).toHaveCSS('outline-offset', '2px');
   await expect(on).toHaveCSS('outline-color', FOCUS);
 });
+
+// GPUI has no `::selection` rule to read: the drawn picture holds the colour.
+apiTest(
+  'selected field text is drawn on the grey --kira-select-text @desktop',
+  async ({ relaunch }) => {
+    const { window: page } = await relaunch({ control: [], pixels: true });
+    await openHttpModeAndNewRequest(page);
+    const url = page.locator('[data-testid="http-url"]');
+    await url.fill('https://example.com/selected');
+    await url.focus();
+    await page.keyboard.press('ControlOrMeta+a');
+    const hits = await drawnPixels(page, url, '--kira-select-text');
+    // The band behind a line of text, not a stray antialiased edge.
+    expect(hits).toBeGreaterThan(500);
+  },
+);

@@ -1,7 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, scroll, stampNode, studioTest as test } from '../fixtures';
+import { expect, part, scroll, stampNode, studioTest as test, type UiLocator } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlLogEntry } from '../support/mockRuntime';
@@ -631,9 +632,10 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   expect(consoleErrors).toEqual([]);
 });
 
-test('cell editor — selecting another cell keeps the same editor', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+const pinEditor = (editor: UiLocator): Promise<void> =>
+  stampNode(editor, 'data-kira-p81-instance', 'pinned');
+
+test('cell editor — selecting another cell keeps the same editor', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL_1, stream: PORT_1 });
   await connectAndExpand(page, { name: 'Cell Editor DB', color: 'green' });
   await (await findRow(page, FORMATS_PATH)).dblclick();
@@ -641,9 +643,22 @@ test('cell editor — selecting another cell keeps the same editor', { tag: '@we
   const panel = page.locator('[data-testid="cell-editor-panel"]');
   await panel.waitFor();
 
+  if (otherDriver(page)) {
+    // The open find bar is the editor's own state: a new editor would start without it.
+    const encoded = panel.locator('[data-testid="cell-editor-encoded"]');
+    await encoded.locator(part('editor-lines')).click();
+    await page.keyboard.press('ControlOrMeta+f');
+    const find = encoded.locator(part('find-widget'));
+    await expect(find).toBeVisible();
+    await selectCell(page, 3, 'sample');
+    await expect(panel).toHaveAttribute('data-cell-key', /:3:sample$/);
+    await expect(find).toBeVisible();
+    return;
+  }
+
   // MonacoHost creates its editor once in onMounted; a re-create would drop the marker below.
   const editor = `[data-testid="cell-editor-encoded"] ${part('editor')}`;
-  await stampNode(panel.locator(editor), 'data-kira-p81-instance', 'pinned');
+  await pinEditor(panel.locator(editor));
   await selectCell(page, 3, 'sample');
   await expect(panel).toHaveAttribute('data-cell-key', /:3:sample$/);
   await expect(panel.locator(`${editor}[data-kira-p81-instance="pinned"]`)).toHaveCount(1);

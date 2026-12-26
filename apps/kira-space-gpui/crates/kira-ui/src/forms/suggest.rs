@@ -15,8 +15,7 @@ use gpui::{
     AnyElement, App, Bounds, ContentMask, Context, Entity, FontFeatures, Hsla,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent,
     ParentElement as _, Pixels, Point, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, UnderlineStyle, Window, anchored, canvas, deferred, div, fill,
-    point, px,
+    Styled as _, Subscription, UnderlineStyle, Window, anchored, canvas, deferred, div, point, px,
 };
 use gpui_base::input::InputBaseState;
 use gpui_component::input::{
@@ -117,8 +116,9 @@ pub fn tint_layer<M: InputModeKind>(
                 .iter()
                 .filter_map(|t| Some((input.range_to_bounds(&t.range)?, t.colour, t.part)))
                 .collect::<Vec<(Bounds<Pixels>, Hsla, &'static str)>>();
-            let ranges = found.iter().map(|&(at, _, part)| {
+            let ranges = found.iter().map(|&(at, colour, part)| {
                 let at = div()
+                    .bg(colour)
                     .absolute()
                     .left(at.origin.x - clip.origin.x)
                     .top(at.origin.y - clip.origin.y)
@@ -134,8 +134,8 @@ pub fn tint_layer<M: InputModeKind>(
         // A range scrolled out of the box paints nothing over its neighbours.
         |_, (clip, found, mut overlay), window, cx| {
             window.with_content_mask(Some(ContentMask { bounds: clip }), |window| {
-                for (bounds, colour, part) in found {
-                    window.paint_quad(fill(bounds, colour));
+                overlay.paint(window, cx);
+                for (bounds, _, part) in found {
                     if part == UNKNOWN_PART {
                         // The rule sits inside the line box's bottom edge.
                         let under = point(bounds.left(), bounds.bottom() - px(lengths::S_2));
@@ -148,7 +148,6 @@ pub fn tint_layer<M: InputModeKind>(
                     }
                 }
             });
-            overlay.paint(window, cx);
         },
     );
     paint.absolute().size_full().into_any_element()
