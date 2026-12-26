@@ -111,3 +111,13 @@ test('Right opens a submenu, Left closes it and keeps the menu, Escape closes al
   await expect(page.locator(id('menu-item-open'))).toHaveCount(0);
   await expect(page.getByRole('menuitem', { name: 'JSON' })).toHaveCount(0);
 });
+
+test('End in a long menu scrolls its last row into view', async ({ kira }) => {
+  const page = kira.window;
+  await page.locator(id('gallery-long-menu-open')).click();
+  const last = page.locator(id('menu-item-long-60'));
+  await expect(page.locator(id('menu-item-long-1'))).toBeInViewport();
+  await expect(last).not.toBeInViewport();
+  await page.keyboard.press('End');
+  await expect(last).toBeInViewport();
+});

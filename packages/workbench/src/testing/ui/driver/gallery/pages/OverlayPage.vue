@@ -95,6 +95,13 @@ const items = computed<MenuItem[]>(() => [
   },
 ]);
 
+const longItems: MenuItem[] = Array.from({ length: 60 }, (_, at) => ({
+  type: 'item',
+  id: `long-${at + 1}`,
+  label: `Row ${at + 1}`,
+  run: noop,
+}));
+
 onMounted(() => {
   for (const t of o.toasts) {
     const kind = t.kind as 'success' | 'error' | 'loading' | 'warning';
@@ -160,6 +167,16 @@ onMounted(() => {
           </DropdownMenuTrigger>
           <DropdownMenuContent data-testid="gallery-menu">
             <MenuItems :items="items" />
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button data-testid="gallery-long-menu-open" variant="dialog" size="kira"
+              >Open long menu</Button
+            >
+          </DropdownMenuTrigger>
+          <DropdownMenuContent data-testid="gallery-long-menu">
+            <MenuItems :items="longItems" />
           </DropdownMenuContent>
         </DropdownMenu>
       </GallerySection>

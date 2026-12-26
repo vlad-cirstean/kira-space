@@ -38,16 +38,9 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
    - 17: two `filter_bar` (grid, documents).
    - 18: console saved queries and filter history keep own saved-list actions.
    - 19: `kira-data/src/grid/menu.rs` keeps local menu item helpers.
-2. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
-   - Truncated result, Mongo and Redis consoles, set Redis key, file and diff editor.
-   - Git search and rebase dialogs.
-   - ADE review commits tab, board narrow, session header, launch dialog.
-   - Context menus (git row menus are pictured), drag, hover, terminal selection, search and scrollback.
-   - DataGrip import report (only the preview is pictured).
+2. **Look coverage**: states compared by eye and fixed (`P965.md`). Still without a picture: drag.
    - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
-     buttons show their Mod+Enter keys.
-   - Seen by picture, not fixed: in the create worktree state the web shows the commit detail loading beside the
-     dialog, GPUI leaves it empty (selection logic, not look); key/value rows are 12 px narrower than the web's.
+     buttons show their Mod+Enter keys; key/value rows are 12 px narrower than the web's.
 
 Mid-chapter review nits left as they are:
 - `kira-ade/src/plan/tip.rs` `tone: Option<Tone>` stays: `BranchTip` derives `Default` and its empty state has no tone.
@@ -68,15 +61,13 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 ## C. Waiting on other work
 
 1. P962 leftovers (row Done): H3's bench parts are not re-run. `console-large-result` huge cells stays load-sensitive.
-2. P965 Part 2 close: goals met and `check:phase acd69c8141` green (counts in the row). Row stays Open on the
-   intermittent `terminal.spec.ts` "50 MB of output" 100 ms gap; changing limit or measurement needs the owner.
-3. P965 Part 1 close: after C2. Benches again. The by-eye pass ran (`look-compare-fixes.md`); the `compare.ts`
-   count is a pointer, not a gate, and CI runs only `--self-check`.
+2. P965 Part 2 (row Done): none.
+3. P965 Part 1 (row Done): `review-files-scroll` over its limit (`docs/architecture/known-open-items.md`).
 4. P966 row: H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on `b85b507cbb`:
    2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
 5. P968: go given (A1). Still open from its gate table (`P968.md` §2):
    - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
-   - H4 (C4), P965 and P966 closed;
+   - H4 (C4) and P966 closed;
    - rollback commit id written in the P968 Result before the first removal commit.
    Unit spec rows do not block.
 6. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the

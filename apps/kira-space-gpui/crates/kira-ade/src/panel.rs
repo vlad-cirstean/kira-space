@@ -368,11 +368,13 @@ impl PlanView {
             view.update(cx, |this, cx| this.pick_tab(&task_id, tab, cx))
                 .ok();
         });
+        // As the web's bar, the actions take a second line when the panel is narrow.
         let bar = kira_ui::row(Space::S0)
+            .flex_wrap()
             .pad_x(Space::S3)
             .pad_y(Space::S2)
-            .child(div().flex_1().min_w_0().child(row))
-            .child(self.panel_actions(card, cx));
+            .child(div().flex_1().child(row))
+            .child(div().ml_auto().child(self.panel_actions(card, cx)));
         let bar = mark("panel-bar", bar).data("slot", "panel-bar");
         mark("ade-panel-bar-band", backed(card.hue.bands().0, bar))
     }

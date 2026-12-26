@@ -24,6 +24,8 @@ pub(crate) enum Command {
     Storage {},
     /// Counts, by type, the entities made since the context opened and still alive.
     Retention {},
+    /// How often the window has drawn since it opened.
+    Draws {},
     Mouse {
         r#type: MouseKind,
         x: f32,

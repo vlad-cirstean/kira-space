@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use unicode_width::UnicodeWidthChar as _;
 
 use gpui::{
     AnyElement, AnyView, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable,
@@ -158,6 +159,14 @@ fn floor_headers(widths: &mut [f64], source: &dyn RowSource) {
     }
 }
 
+/// The advances `text` takes: CJK and emoji take two.
+fn advances(text: &str) -> usize {
+    text.chars()
+        .take(MEASURE_CHARS)
+        .map(|c| c.width().unwrap_or(0))
+        .sum()
+}
+
 fn measured(source: &dyn RowSource) -> Vec<f64> {
     let advance = ADVANCE * f64::from(f32::from(TextSize::Md.size()));
     let wide = |chars: usize| chars as f64 * advance;
@@ -168,7 +177,7 @@ fn measured(source: &dyn RowSource) -> Vec<f64> {
         .map(|(column, header)| {
             let cells = (0..source.row_count().min(layout::SAMPLE_ROWS)).map(|row| {
                 let cell = source.cell(row, column);
-                wide(cell.text.chars().take(MEASURE_CHARS).count())
+                wide(advances(&cell.text))
             });
             layout::initial_width(wide(header.title.chars().count()), cells)
         })

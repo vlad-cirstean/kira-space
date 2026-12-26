@@ -165,7 +165,8 @@ impl PlanView {
     }
 
     fn open_asking(&mut self, spec: Spec, window: &mut Window, cx: &mut Context<Self>) {
-        let area = cx.new(|cx| TextareaState::new(window, cx));
+        // The web's box grows with its text between `min-h-24` and `max-h-90`.
+        let area = cx.new(|cx| TextareaState::new(window, cx).auto_grow(5, 19));
         let edited = cx.subscribe(&area, |this, area, event, cx| {
             if !matches!(event, InputEvent::Change) {
                 return;

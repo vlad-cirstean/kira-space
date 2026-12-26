@@ -520,6 +520,15 @@ impl ViewContext {
                 Ok(None)
             }
             Command::Retention {} => self.retention(),
+            Command::Draws {} => {
+                let draws = self.with_window(|window, _| {
+                    window
+                        .frame_duration_snapshot()
+                        .draw_duration_histogram
+                        .len()
+                })?;
+                Ok(Some(json!({ "draws": draws })))
+            }
             Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
             Command::Read {}
             | Command::CloseWindow {}

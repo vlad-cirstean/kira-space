@@ -4195,6 +4195,7 @@ dependencies = [
  "kira-i18n",
  "kira-ui",
  "serde_json",
+ "unicode-width",
 ]
 
 [[package]]

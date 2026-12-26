@@ -580,6 +580,10 @@ export class GpuiSession {
         const reply = await this.input('retention', {});
         return (reply.result as { live: Record<string, number> }).live;
       },
+      draws: async () => {
+        const reply = await this.input('draws', {});
+        return (reply.result as { draws: number }).draws;
+      },
       markTree: async (target) => {
         if (target) return (await locator(target).one()).mark;
         await this.pump();
