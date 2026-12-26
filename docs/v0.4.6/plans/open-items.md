@@ -19,6 +19,9 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
    Window placement, two screens (one left of and above the primary, different heights): move a window to each,
    quit, relaunch, it comes back where it was; a new window cascades from the one in front. Not compiled for macOS.
+   Reduced motion (`3382a15fa5`, only clippy-checked): the app reads `accessibilityDisplayShouldReduceMotion` and
+   follows its change notification. Turn System Settings, Accessibility, Display, Reduce motion on and off while
+   the app runs; spinners and pulses follow without a restart.
 4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md` §7 and
    `P969-plan.md` §5.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
@@ -69,6 +72,8 @@ Mid-chapter review nits left as they are:
 - A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
 
 A config file write (or the form step's problem) that fails after its dialog closed is only logged, as in the web app.
+
+Accepted difference (main session, 2026-12-26): GPUI dialogs have no entrance animation; the web's animate.
 
 Unsaved files on a system quit (owner, 2026-12-26): no drafts. Cmd+Q, menu Quit, window and tab close and an
 updater restart ask. Dock Quit, logout and shutdown drop unsaved edits without asking; `on_app_quit` still writes

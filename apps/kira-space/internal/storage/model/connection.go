@@ -68,10 +68,12 @@ type ConnectionSummary struct {
 	ID string `json:"id"`
 	ConnectionFields
 	// File is the name of the connection's config file in the connections folder.
-	File      string `json:"file"`
-	SortOrder int    `json:"sortOrder"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+	File string `json:"file"`
+	// McpQueriesHeld says the upgrade turned the query modes off on this restricted connection.
+	McpQueriesHeld bool   `json:"mcpQueriesHeld,omitempty"`
+	SortOrder      int    `json:"sortOrder"`
+	CreatedAt      string `json:"createdAt"`
+	UpdatedAt      string `json:"updatedAt"`
 }
 
 // ConnectionState is the in-memory connection state the connections service keeps.

@@ -3,14 +3,15 @@
 use kira_ui::controls::{filled_mark, inked_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{
-    CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, HAIRLINE, Height, IconSize,
-    LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width,
+    CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, GROUP_INDENT, HAIRLINE, Height,
+    IconSize, LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width,
 };
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
+    AnyElement, App, Div, Entity, FocusHandle, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    div, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::rebase::{
@@ -1105,6 +1106,17 @@ fn row_menu(row_id: &str, view: &Entity<PlanView>) -> MenuAt {
     })
 }
 
+/// The left padding of a task panel row at `depth`: the web's `rowIndent`.
+pub(super) fn panel_indent(depth: usize) -> Pixels {
+    Space::S3.px() + px(GROUP_INDENT) * depth as f32
+}
+
+/// The first cell of a task panel row; the text of every row starts after it.
+pub(super) fn panel_lead(cell: Div) -> impl IntoElement {
+    let cell = cell.relative().flex_none().w(px(TAG_CELL_W));
+    mark("ade-row-lead", cell).data("slot", "ade-row-lead")
+}
+
 /// The row as the task panel lists it: no click, the actions always shown, `menu` last.
 pub(super) fn draw_panel(
     row: &BranchLine,
@@ -1158,23 +1170,21 @@ pub(super) fn draw_panel(
         .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
         .min_h(Height::Row.px())
         .pr(Space::S2.px())
-        .pl(Space::S4.px() + Space::S5.px() * row.depth as f32)
-        .child(
+        .pl(panel_indent(row.depth))
+        .child(panel_lead(
             div()
-                .relative()
-                .flex_none()
-                .w(px(TAG_CELL_W))
                 .children(
                     (row.depth > 0).then(|| kira_ui::elbow(ELBOW_PANEL_W).left(px(-ELBOW_OUT))),
                 )
                 .child(tag_mark(row, cx)),
-        )
+        ))
         .child(facts)
         .child(actions);
     let body = body
         .track_focus(&focus)
         .row_menu(&focus, row_menu(&row.id, view));
     mark("ade-task-branch", body)
+        .data("slot", "ade-row")
         .data("branch-id", row.id.clone())
         .data("depth", row.depth.to_string())
 }

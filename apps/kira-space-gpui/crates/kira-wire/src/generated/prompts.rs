@@ -33,6 +33,7 @@ impl Kind {
     pub const QUIT: Self = Self(Cow::Borrowed("quit"));
     pub const STOP_WORK: Self = Self(Cow::Borrowed("stop-work"));
     pub const MASKING: Self = Self(Cow::Borrowed("masking"));
+    pub const MCP_HELD: Self = Self(Cow::Borrowed("mcp-held"));
     pub const APPROVAL: Self = Self(Cow::Borrowed("approval"));
     pub const PREPARED: Self = Self(Cow::Borrowed("prepared"));
 }

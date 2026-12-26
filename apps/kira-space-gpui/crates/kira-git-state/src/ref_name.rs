@@ -24,6 +24,16 @@ pub fn validate_ref_name(name: &str) -> Result<(), RefNameError> {
     }
 }
 
+/// Whether a tag may be created. `existing` holds whether the tag of that name is annotated;
+/// `message` is set when the new tag asks for an annotation and holds one.
+pub fn tag_ready(existing: Option<bool>, force: bool, annotated: bool, message: bool) -> bool {
+    let annotation = annotated && message;
+    // Replacing an annotated tag with a lightweight one would drop its message.
+    (existing.is_none() || force)
+        && (!annotated || annotation)
+        && (existing != Some(true) || annotation)
+}
+
 impl RefNameError {
     /// The error's text; the reflog one takes `sequence` = `@{`.
     pub fn message(self) -> Message {
@@ -32,5 +42,32 @@ impl RefNameError {
             Self::LeadingDash => dialog::DIALOG_REF_NAME_LEADING_DASH_ERROR,
             Self::ReflogShorthand => dialog::DIALOG_REF_NAME_REFLOG_SHORTHAND_ERROR,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_ref_name_git_would_misread_is_refused() {
+        assert_eq!(validate_ref_name(""), Err(RefNameError::Empty));
+        assert_eq!(validate_ref_name("-x"), Err(RefNameError::LeadingDash));
+        for name in ["@{-1}", "foo@{bar"] {
+            assert_eq!(validate_ref_name(name), Err(RefNameError::ReflogShorthand));
+        }
+        for name in ["v1.2.0", "feature/thing"] {
+            assert_eq!(validate_ref_name(name), Ok(()));
+        }
+    }
+
+    #[test]
+    fn an_existing_tag_needs_force_and_keeps_its_annotation() {
+        assert!(tag_ready(None, false, false, false));
+        assert!(!tag_ready(Some(false), false, false, false));
+        assert!(tag_ready(Some(false), true, false, false));
+        assert!(!tag_ready(Some(true), true, false, false));
+        assert!(!tag_ready(Some(true), true, true, false));
+        assert!(tag_ready(Some(true), true, true, true));
     }
 }

@@ -63,6 +63,9 @@ func (s *Service) Upsert(connectionID string, f model.MaskRuleFields) (model.Mas
 	if !ok {
 		return model.MaskRule{}, connfiles.IPCError(connfiles.ErrNotFound)
 	}
+	if !mask.Applies(rec.File.Kind) {
+		return model.MaskRule{}, model.Invalid("maskrules: %s connections have no masking", rec.File.Kind)
+	}
 	next := make([]connfiles.Mask, 0, len(rec.File.Masks)+1)
 	replaced := false
 	for _, m := range rec.File.Masks {
@@ -118,7 +121,12 @@ func (s *Service) Remove(id string) error {
 			next = append(next, m)
 		}
 	}
-	if err := s.files.Patch(existing.ConnectionID, configfs.NodeSet{Path: []string{"masks"}, Value: next}); err != nil {
+	sets := []configfs.NodeSet{{Path: []string{"masks"}, Value: next}}
+	// Removing the last rule must not switch MCP back on: only the user does that.
+	if !mask.Applies(rec.File.Kind) && rec.File.MCP != nil && rec.File.MCP.Enabled {
+		sets = append(sets, configfs.NodeSet{Path: []string{"mcp", "enabled"}, Value: false})
+	}
+	if err := s.files.Patch(existing.ConnectionID, sets...); err != nil {
 		return connfiles.IPCError(err)
 	}
 	s.Invalidate(existing.ConnectionID)
