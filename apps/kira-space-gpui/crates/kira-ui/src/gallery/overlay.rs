@@ -367,6 +367,7 @@ impl Render for OverlayGallery {
                 )
             })
             .collect();
+        let menu_at = point(px(80.0), px(120.0));
         let menus = div()
             .flex()
             .gap(px(lengths::S_2))
@@ -384,7 +385,7 @@ impl Render for OverlayGallery {
             .when(open == Some(Open::LongMenu), |el| {
                 let close = close.clone();
                 el.child(
-                    context_menu(point(px(80.0), px(120.0)), long_items)
+                    context_menu(menu_at, long_items)
                         .testid("gallery-long-menu")
                         .on_close(move |window, cx| close(window, cx)),
                 )
@@ -392,7 +393,7 @@ impl Render for OverlayGallery {
             .when(open == Some(Open::Context), |el| {
                 let close = close.clone();
                 el.child(
-                    context_menu(point(px(80.0), px(120.0)), context_items)
+                    context_menu(menu_at, context_items)
                         .on_close(move |window, cx| close(window, cx)),
                 )
             })
