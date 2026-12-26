@@ -36,6 +36,7 @@ use kira_wire::bridge::{TREE_SERVICE_DEFINITION, TREE_SERVICE_DESCRIBE, TreeDesc
 use kira_wire::model::{ObjectDefinition, ObjectMeta, TabRecord};
 use serde_json::json;
 
+use crate::paged::refresh_button;
 use crate::text_find::{self, TextFind, TextFindHost};
 use crate::view::{self, Title, node_kind_label, patch_tab, say, view_head};
 use kira_core::dialogs::context_menu::MenuItem;
@@ -342,17 +343,8 @@ impl DefinitionView {
         let view = cx.entity();
         let refresh = {
             let view = view.clone();
-            tool_button(
-                "definition-refresh",
-                "refresh",
-                say(common::ACTION_REFRESH_LABEL, cx),
-            )
-            .tooltip(
-                tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                    .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-            )
-            .disabled(self.loading.pending())
-            .on_press(move |_, cx| view.update(cx, |view, cx| view.refresh(cx)))
+            refresh_button("definition-refresh", self.loading.pending(), cx)
+                .on_press(move |_, cx| view.update(cx, |view, cx| view.refresh(cx)))
         };
         let panes = vec![
             ToggleItem {

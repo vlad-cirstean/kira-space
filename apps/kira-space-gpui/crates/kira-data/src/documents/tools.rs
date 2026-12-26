@@ -24,7 +24,7 @@ use kira_wire::model::SortSpec;
 use crate::doc_list::DocList as _;
 use crate::documents::DocumentView;
 use crate::filter_history::{self, HistoryHost as _};
-use crate::paged::{PageHost as _, halt_button, press, refresh_button, toggle_find};
+use crate::paged::{PageHost as _, press, refresh_button, stop_button, toggle_find};
 use crate::pager::{self, Paged as _};
 use crate::view::word_start;
 use crate::view::{self, node_kind_label, say, say_with};
@@ -250,10 +250,7 @@ impl DocumentView {
                 refresh_button("document-refresh", loading, cx)
                     .on_press(press(cx, |view: &mut DocumentView, _, cx| view.refresh(cx))),
             )
-            .child(
-                halt_button("document-stop", loading, cx)
-                    .on_press(press(cx, |view: &mut DocumentView, _, cx| view.stop(cx))),
-            )
+            .child(stop_button("document-stop", loading, cx))
             .child(separator(Separator::Gap))
             .child(pager::pager("document-", self, has_page, strategy, cx))
             .child(pager::page_sizes(

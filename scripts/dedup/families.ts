@@ -770,6 +770,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A data view's Refresh or Stop button built by hand: the tooltip shortcut and the red tone drift.
+    id: 'gpui-data-read-buttons',
+    rs: {
+      body: /tool_button\(\s*"[\w-]+",\s*(?:"debug-stop"|"refresh",[\s\S]{0,200}?ShortcutId::ViewRefresh)/,
+      notIn: /^(?!.*crates\/kira-data\/)|crates\/kira-data\/src\/paged\.rs$/,
+    },
+  },
+  {
     // A walk of the commit graph read by hand: the shared store copy and the credit loop.
     id: 'gpui-commit-walk',
     rs: {

@@ -28,7 +28,7 @@ use super::{DataView, shown_sort};
 use crate::filter_history::{self, History, HistoryHost};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
-use crate::paged::{PageHost as _, halt_button, press, refresh_button};
+use crate::paged::{PageHost as _, press, refresh_button, stop_button};
 use crate::pager::{self, Paged as _};
 use crate::view::{self, Title, counted, node_kind_label, say, say_with, view_head};
 use kira_core::view::run_state::run_state;
@@ -317,10 +317,7 @@ impl DataView {
                 refresh_button("toolbar-refresh", loading, cx)
                     .on_press(press(cx, |view: &mut DataView, _, cx| view.refresh(cx))),
             )
-            .child(
-                halt_button("toolbar-stop", loading, cx)
-                    .on_press(press(cx, |view: &mut DataView, _, cx| view.stop(cx))),
-            )
+            .child(stop_button("toolbar-stop", loading, cx))
             .child(separator(Separator::Gap))
             .child(pager::pager("", self, has_page, strategy, cx))
             .child(pager::page_sizes(

@@ -3,7 +3,6 @@
 use crate::paged::PageHost;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Window};
-use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::stores::Shared;
 use kira_i18n::Arg;
 use kira_i18n::format::{bytes, compact_duration, count_float};
@@ -15,13 +14,12 @@ use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::controls::{data_text, measured, muted_of, sized_of, tool_button};
 use kira_ui::mark;
 
-use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
 use kira_ui::style::TextSize;
 use kira_ui::{Separator, separator};
 
 use super::KeyValuePane;
-use crate::paged::{next_button, press, search_toggle, stop_button};
+use crate::paged::{next_button, press, refresh_button, search_toggle, stop_button};
 use crate::pager;
 use crate::view::{say, say_with};
 use kira_core::view::run_state::run_state;
@@ -41,16 +39,8 @@ pub(super) fn type_name(kind: RedisType) -> &'static str {
 impl KeyValuePane {
     pub(super) fn chrome_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let loading = self.state.status == Status::Loading;
-        let refresh = tool_button(
-            "keyvalue-refresh",
-            "refresh",
-            say(common::ACTION_REFRESH_LABEL, cx),
-        )
-        .tooltip(
-            tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-        )
-        .on_press(press(cx, |view, _, cx| view.refresh(cx)));
+        let refresh = refresh_button("keyvalue-refresh", false, cx)
+            .on_press(press(cx, |view, _, cx| view.refresh(cx)));
         let stop = stop_button("keyvalue-stop", loading, cx);
         toolbar()
             .child(refresh)

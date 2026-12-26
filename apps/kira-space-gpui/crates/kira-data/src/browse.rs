@@ -26,7 +26,6 @@ use kira_core::commands::Registration;
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::layout::LayoutStore;
-use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
 use kira_core::view::run_state::{observe_ops, run_state};
@@ -58,6 +57,7 @@ use serde_json::json;
 
 use crate::committed;
 use crate::keyvalue::{Host, KeyValuePane};
+use crate::paged::refresh_button;
 use crate::view::{self, patch_tab, say};
 
 pub(crate) const KIND: &str = "browse";
@@ -429,12 +429,7 @@ impl BrowseView {
     fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let refresh = view.clone();
-        let label = say(common::ACTION_REFRESH_LABEL, cx);
-        let refresh = tool_button("browse-refresh", "refresh", label)
-            .tooltip(
-                tooltip_card(say(common::ACTION_REFRESH_LABEL, cx))
-                    .shortcut(chord(ShortcutId::ViewRefresh, cx)),
-            )
+        let refresh = refresh_button("browse-refresh", false, cx)
             .on_press(move |_, cx| refresh.update(cx, Self::refresh));
         let upload = objects::accepts_upload(&self.connection_id, cx).then(|| {
             let view = cx.entity();

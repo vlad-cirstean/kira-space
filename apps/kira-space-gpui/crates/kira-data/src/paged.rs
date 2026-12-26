@@ -502,34 +502,31 @@ pub(crate) fn row_list<V: 'static>(
 }
 
 /// The Refresh button of a toolbar, with its shortcut on the tooltip.
-pub(crate) fn refresh_button(id: &'static str, loading: bool, cx: &App) -> ActionButton {
+pub(crate) fn refresh_button(id: &'static str, disabled: bool, cx: &App) -> ActionButton {
     let label = view::say(common::ACTION_REFRESH_LABEL, cx);
     tool_button(id, "refresh", label.clone())
         .tooltip(tooltip_card(label).shortcut(chord(ShortcutId::ViewRefresh, cx)))
-        .disabled(loading)
+        .disabled(disabled)
 }
 
-/// A Stop button that keeps its colour while a read runs.
+/// A Stop button, red while a read runs.
 pub(crate) fn halt_button(id: &'static str, loading: bool, cx: &App) -> ActionButton {
     let label = view::say(common::ACTION_STOP_LABEL, cx);
-    tool_button(id, "debug-stop", label).disabled(!loading)
-}
-
-/// The Stop button of a toolbar, red while a read runs.
-pub(crate) fn stop_button<H: PageHost>(
-    id: &'static str,
-    loading: bool,
-    cx: &mut Context<H>,
-) -> ActionButton {
-    let label = view::say(common::ACTION_STOP_LABEL, cx);
-    let stop = tool_button(id, "debug-stop", label)
-        .disabled(!loading)
-        .on_press(press(cx, |view: &mut H, _, cx| view.stop(cx)));
+    let stop = tool_button(id, "debug-stop", label).disabled(!loading);
     if loading {
         stop.tone(Tone::Error)
     } else {
         stop
     }
+}
+
+/// The Stop button of a paged view's toolbar.
+pub(crate) fn stop_button<H: PageHost>(
+    id: &'static str,
+    loading: bool,
+    cx: &mut Context<H>,
+) -> ActionButton {
+    halt_button(id, loading, cx).on_press(press(cx, |view: &mut H, _, cx| view.stop(cx)))
 }
 
 /// The error strips under a toolbar, for the messages there are.
