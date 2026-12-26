@@ -17,8 +17,6 @@ wait for the owner; stop before opening the PR. Items with a proposed default ta
 4. GitHub ruleset required checks: owner does this before the PR. List in `docs/PACKAGING.md` §7 and
    `P969-plan.md` §5.
 5. Optional: allow one `workflow_dispatch` of `pr.yml`. No CI run has proven P969 Part 1.
-6. Four 1 MiB reads in flight: empty call p95 about 6 ms against 2 ms. Proposed: set the four-read limit at 10 ms.
-   In work on `fix/latency-four-reads`, not landed.
 
 ## B. Ready for a writer
 

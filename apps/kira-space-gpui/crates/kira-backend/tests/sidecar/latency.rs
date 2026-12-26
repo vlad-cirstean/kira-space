@@ -1,5 +1,5 @@
 //! How long an empty call takes against the real sidecar, alone and beside bulk results.
-//! `--nocapture` shows p50 and p95 of every round, also with four results in flight.
+//! `--nocapture` shows p50 and p95 of every round.
 
 use std::fmt;
 use std::fs;
@@ -15,12 +15,13 @@ use kira_wire::{Json, bridge};
 const CALLS: usize = 1_000;
 const BULK_BYTES: usize = 200 << 20;
 const BULK_FILE: usize = 1 << 20;
-/// The limit holds for one result at a time: with more, the four cores this runs on are all busy
+/// `LIMIT` holds for one result at a time: with more, the four cores this runs on are all busy
 /// producing and reading them.
 const BULK_IN_FLIGHT: usize = 1;
-/// Measured and printed, not asserted: see `docs/architecture/known-open-items.md`.
-const REPORTED_IN_FLIGHT: usize = 4;
+/// Held to the wider `CROWDED_LIMIT`: see `docs/architecture/known-open-items.md`.
+const CROWDED_IN_FLIGHT: usize = 4;
 const LIMIT: Duration = Duration::from_millis(2);
+const CROWDED_LIMIT: Duration = Duration::from_millis(10);
 /// The p95 of the best round counts: one busy moment of the machine is not the protocol's.
 const ROUNDS: usize = 3;
 
@@ -127,7 +128,7 @@ fn an_empty_call_stays_quick_beside_bulk_results() -> TestResult {
         ..bridge::CodeWorkspaceReadFileArgs::default()
     },))?;
 
-    let mut best = (Duration::MAX, Duration::MAX);
+    let mut best = (Duration::MAX, Duration::MAX, Duration::MAX);
     for _ in 0..ROUNDS {
         let alone = percentiles(
             (0..CALLS)
@@ -135,22 +136,24 @@ fn an_empty_call_stays_quick_beside_bulk_results() -> TestResult {
                 .collect::<Result<_, _>>()?,
         );
         let beside = beside_bulk(&backend, &read, BULK_IN_FLIGHT)?;
-        let crowded = beside_bulk(&backend, &read, REPORTED_IN_FLIGHT)?;
+        let crowded = beside_bulk(&backend, &read, CROWDED_IN_FLIGHT)?;
         println!("idle {alone}");
         println!("{BULK_IN_FLIGHT} in flight {beside}");
-        println!("{REPORTED_IN_FLIGHT} in flight {crowded}");
+        println!("{CROWDED_IN_FLIGHT} in flight {crowded}");
         best.0 = best.0.min(alone.p95);
         best.1 = best.1.min(beside.p95);
-        if best.0 < LIMIT && best.1 < LIMIT {
+        best.2 = best.2.min(crowded.p95);
+        if best.0 < LIMIT && best.1 < LIMIT && best.2 < CROWDED_LIMIT {
             break;
         }
     }
     backend.shutdown();
     assert!(
-        best.0 < LIMIT && best.1 < LIMIT,
-        "idle {:?}, beside bulk {:?}",
+        best.0 < LIMIT && best.1 < LIMIT && best.2 < CROWDED_LIMIT,
+        "idle {:?}, beside one read {:?}, beside {CROWDED_IN_FLIGHT} reads {:?}",
         best.0,
-        best.1
+        best.1,
+        best.2
     );
     Ok(())
 }
