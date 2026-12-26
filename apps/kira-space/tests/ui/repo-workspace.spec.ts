@@ -1,7 +1,7 @@
 import { dragTab } from '@workbench/testing/ui/drag';
 import { center } from '@workbench/testing/ui/panelResize';
 import { defaultSettings } from '../support/appConstants';
-import { expect, part, settle, style, test, type UiPage } from './fixtures';
+import { expect, part, type Relaunch, settle, style, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import {
   gitStreamParams,
@@ -370,10 +370,9 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
   expect(await gitStreamParams(page, 'blame.line')).toHaveLength(sent);
 });
 
-test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without a rev', async ({
-  relaunch,
-}) => {
-  const { window: page } = await relaunch({
+/** A repo workspace restored onto the HEAD-vs-worktree diff of `c.ts`, blame stream included. */
+const openBlameDiff = (relaunch: Relaunch) =>
+  relaunch({
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
       DIFF_SNAP,
@@ -381,6 +380,11 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
     ],
     gitStream: blameDiffStream([]),
   });
+
+test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without a rev', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openBlameDiff(relaunch);
 
   const modified = page.locator(
     `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
@@ -401,14 +405,7 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
 test('a repo workspace: the split of a side-by-side diff drags, and a double click halves it', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({
-    control: [
-      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
-      DIFF_SNAP,
-      restoredRepoTabs(REPO.id, [{ kind: 'repo-diff', path: 'c.ts', active: true }]),
-    ],
-    gitStream: blameDiffStream([]),
-  });
+  const { window: page } = await openBlameDiff(relaunch);
 
   const editor = '[data-testid="repo-diff-editor"]';
   const modified = page.locator(`${editor} ${part('diff-modified')}`);
@@ -431,14 +428,7 @@ test('a repo workspace: the split of a side-by-side diff drags, and a double cli
 test('a repo workspace: a HEAD-vs-worktree diff reads again when its tab returns', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch({
-    control: [
-      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
-      DIFF_SNAP,
-      restoredRepoTabs(REPO.id, [{ kind: 'repo-diff', path: 'c.ts', active: true }]),
-    ],
-    gitStream: blameDiffStream([]),
-  });
+  const { window: page, control } = await openBlameDiff(relaunch);
   const modified = page.locator(
     `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
   );

@@ -119,6 +119,12 @@
       "old": "29a6f54e4cdb11a91ca227f8d1a644a681965e7a",
       "new": "e5f33f4fde2a61780e8213c1a4f8a60489abc370",
       "reason": "P968: rewrap a comment in the approval geometry helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "06672a538b63b7af629ada6599db63e675af4782",
+      "new": "ae4af0ed6140f32579f72d3f5e59d5e4fabcdfdc",
+      "reason": "share the restored diff setup of the repo workspace specs"
     }
   ],
   "webOnlyDropped": 14,
