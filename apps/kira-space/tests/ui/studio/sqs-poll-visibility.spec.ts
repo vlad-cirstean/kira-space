@@ -4,7 +4,7 @@ import {
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test, webEval } from '../fixtures';
+import { expect, studioTest as test, windowEvent } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectFirst } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
@@ -94,31 +94,24 @@ test('opening the tab never polls; only Poll reads', async ({ relaunch }) => {
   expect(await reads()).toBe(1);
 });
 
-test('moving window focus never polls', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('moving window focus never polls', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({
     control: sqsControl as ControlSnapshot[],
     stream: [INVALIDATE, POLL, ...sqsPorts],
   });
   const view = await openQueue(page);
   await expect(view.locator('[data-testid="stream-poll"]')).toBeEnabled();
-  await webEval(page, () => {
-    window.dispatchEvent(new Event('blur'));
-    window.dispatchEvent(new Event('focus'));
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  await page.bringToFront();
+  await windowEvent(page, 'blur');
+  await windowEvent(page, 'focus');
+  await windowEvent(page, 'visibilitychange');
   const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
   expect(await reads()).toBe(0);
 
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({ timeout: 15_000 });
   expect(await reads()).toBe(1);
-  await webEval(page, () => {
-    window.dispatchEvent(new Event('blur'));
-    window.dispatchEvent(new Event('focus'));
-  });
+  await windowEvent(page, 'blur');
+  await windowEvent(page, 'focus');
   expect(await reads()).toBe(1);
 });
 
