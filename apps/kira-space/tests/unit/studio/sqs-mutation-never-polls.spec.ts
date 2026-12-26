@@ -89,6 +89,7 @@ describe('SQS reload() never triggers a real ReceiveMessage (P21 round 2 functio
       searchOpen: false,
       selectedRow: 1,
       offsetDraft: null,
+      writes: 0,
       timestampDraft: null,
       partitionsDraft: null,
     };
@@ -139,6 +140,7 @@ describe('SQS reload() never triggers a real ReceiveMessage (P21 round 2 functio
       searchOpen: false,
       selectedRow: null,
       offsetDraft: null,
+      writes: 0,
       timestampDraft: null,
       partitionsDraft: null,
     };
@@ -184,6 +186,7 @@ describe('SQS reload() never triggers a real ReceiveMessage (P21 round 2 functio
       searchOpen: false,
       selectedRow: null,
       offsetDraft: null,
+      writes: 0,
       timestampDraft: null,
       partitionsDraft: null,
     };
