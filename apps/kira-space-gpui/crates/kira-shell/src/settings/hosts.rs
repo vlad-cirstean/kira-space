@@ -35,8 +35,8 @@ use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Call, Keep};
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
+use kira_query::query::{Answer as _, Query};
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, action_button, empty_state, error_alert, tool_button,
 };
@@ -703,9 +703,7 @@ impl LogDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let args = HostIdArgs { id: id.clone() };
-        let log = Key::new(HOSTS_SERVICE_BUILD_LOG, &(args,))
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let log = Query::open(HOSTS_SERVICE_BUILD_LOG, &(args,), Keep::WhileOpen, cx);
         let mut subscriptions: Vec<Subscription> =
             log.as_ref().map(|q| q.observe(cx)).into_iter().collect();
         subscriptions.push(cx.observe(&list, |_, _, cx| cx.notify()));
@@ -734,11 +732,7 @@ impl LogDialog {
 
 impl Render for LogDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let content = self
-            .log
-            .as_ref()
-            .and_then(|log| log.state(cx).data.cloned())
-            .unwrap_or_default();
+        let content = self.log.data(cx).cloned().unwrap_or_default();
         let body = if content.is_empty() {
             mark(
                 "host-build-log-empty",

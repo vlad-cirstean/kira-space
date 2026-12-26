@@ -45,6 +45,19 @@ pub fn close_button(
     tool_button(testid, "close", label)
 }
 
+/// The ghost icon button that takes a row of a form out of its list.
+pub fn remove_button(
+    testid: impl Into<SharedString>,
+    icon: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+) -> ActionButton {
+    action_button(testid)
+        .icon(icon)
+        .label(label)
+        .variant(ButtonVariant::Ghost)
+        .size(ButtonSize::KiraIcon)
+}
+
 /// Puts one setting back to its default; disabled while it holds it.
 pub fn reset_button(
     testid: impl Into<SharedString>,

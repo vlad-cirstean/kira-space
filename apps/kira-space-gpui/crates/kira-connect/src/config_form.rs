@@ -1,7 +1,7 @@
 //! The leaves of a connection file the form writes.
 
+pub(crate) use kira_studio::environments::config_form::diff;
 use kira_studio::environments::config_form::{KeyDefault, Leaf, leaf, mapping, optional};
-pub(crate) use kira_studio::environments::config_form::{covers, diff};
 
 use KeyDefault::{Bool, Int, Never, Str};
 

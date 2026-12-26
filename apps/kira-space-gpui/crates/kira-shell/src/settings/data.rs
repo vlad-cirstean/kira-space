@@ -4,8 +4,9 @@ use gpui::{Context, Entity, IntoElement, ParentElement as _, Render, Subscriptio
 use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
+use kira_core::view::choice::framed_pick;
 use kira_i18n::messages::catalog::studio;
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, single_pick};
+use kira_ui::forms::ToggleItem;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_wire::model::DataSettings;
@@ -50,7 +51,7 @@ impl Render for DataPane {
             label: size.to_string().into(),
             icon: None,
         });
-        let choice = single_pick(
+        let choice = framed_pick(
             "settings-default-page-size",
             items.into(),
             current.to_string(),
@@ -61,9 +62,7 @@ impl Render for DataPane {
                     });
                 }
             },
-        )
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg);
+        );
         headed(
             t(cx, studio::SETTINGS_DATA_PAGE_SIZE_LABEL, &[]),
             "settings-reset-data-defaultPageSize",

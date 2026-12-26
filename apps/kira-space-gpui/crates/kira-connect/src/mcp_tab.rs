@@ -5,6 +5,7 @@ use gpui::{
 };
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::choice::choice as choice_group;
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -19,8 +20,7 @@ use kira_ui::TextSize;
 use kira_ui::Width;
 use kira_ui::controls::{InlineKind, hint, hint_of, inline_state, muted_label_noted};
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_checkbox, form_textarea,
-    number_stepper, pair_wrapping, single_pick,
+    ToggleItem, field, field_legend, form_checkbox, form_textarea, number_stepper, pair_wrapping,
 };
 use kira_wire::Json;
 
@@ -61,16 +61,12 @@ fn choice(
             icon: None,
         })
         .collect();
-    let this = cx.entity().downgrade();
     // The group takes its own id: the row around it already has `testid`.
     let id = format!("{testid}-group");
-    let group = single_pick(id, items, current.to_owned(), move |value, _, cx| {
-        this.update(cx, |this, cx| pick(this, path, &value, cx))
-            .ok();
+    let group = choice_group(id, items, current.to_owned(), cx, move |this, value, cx| {
+        pick(this, path, &value, cx);
     })
     .item_prefix(testid.to_owned())
-    .variant(ToggleVariant::Outline)
-    .size(ToggleSize::KiraLg)
     .disabled_values(held);
     div().flex().child(group)
 }

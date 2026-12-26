@@ -1,5 +1,6 @@
 //! The schema a request reads (reflection or proto files) and the Schema pane over it.
 
+use kira_core::view::refresh::refresh_action;
 use kira_ui::KiraStyle as _;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
@@ -7,6 +8,7 @@ use kira_ui::controls::clipped_tip;
 use kira_ui::controls::close_button;
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::controls::{inked, muted};
+use kira_ui::forms::sync_value;
 use kira_ui::layout::row;
 use kira_ui::list::list_row;
 use kira_ui::scale::Extent;
@@ -126,10 +128,7 @@ impl SchemaInputs {
             (&self.target, &state.target),
             (&self.proto_path, &state.proto_path),
         ] {
-            if input.read(cx).value() != want.as_str() {
-                let want = want.clone();
-                input.update(cx, |input, cx| input.set_value(want, window, cx));
-            }
+            sync_value(input, want, window, cx);
         }
     }
 }
@@ -389,10 +388,7 @@ impl GrpcView {
         }
         let view = cx.weak_entity();
         bar.child(
-            action_button("grpc-schema-reload")
-                .icon("refresh")
-                .label(t(cx, common::ACTION_REFRESH_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
+            refresh_action("grpc-schema-reload", cx)
                 .size(ButtonSize::Kira)
                 .pending(self.schema.loading())
                 .on_press(move |_, cx| {

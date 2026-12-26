@@ -547,13 +547,13 @@ impl StreamView {
         self.cell_panel
             .update(cx, |panel, cx| panel.show(selected, window, cx));
         let main = if !view::connected(&self.connection_id, cx) && self.shown.is_none() {
-            let panel = view::disconnected_panel(
+            view::disconnected_pane(
+                "stream-reconnect",
                 "stream-reconnect-load",
                 self.chrome.reconnecting,
                 Self::reconnect,
                 cx,
-            );
-            mark("stream-reconnect", div().size_full().child(panel)).into_any_element()
+            )
         } else {
             self.table(cx)
         };

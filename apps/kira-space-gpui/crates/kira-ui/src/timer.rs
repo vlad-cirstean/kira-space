@@ -130,6 +130,25 @@ impl Interval {
     }
 }
 
+/// Keeps `tick` redrawing `V` every `period` while `running`.
+pub fn redraw_while<V: 'static>(
+    tick: &mut Option<Interval>,
+    running: bool,
+    period: Duration,
+    cx: &mut Context<V>,
+) {
+    if !running {
+        *tick = None;
+    } else if tick.is_none() {
+        *tick = Some(Interval::new(period, cx, |_, cx| cx.notify()));
+    }
+}
+
+/// `redraw_while` once a second, for an elapsed time or a countdown.
+pub fn each_second<V: 'static>(tick: &mut Option<Interval>, running: bool, cx: &mut Context<V>) {
+    redraw_while(tick, running, Duration::from_secs(1), cx);
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;

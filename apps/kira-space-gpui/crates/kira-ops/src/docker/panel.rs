@@ -2,6 +2,7 @@
 
 use gpui_component::{h_flex, v_flex};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_core::view::refresh::refresh_button;
 use kira_ui::controls::Press;
 use kira_ui::controls::clipped_medium;
 use kira_ui::controls::muted_sm;
@@ -159,13 +160,9 @@ impl DockerPanel {
         .on_press(move |_, cx| {
             store.update(cx, |s, cx| s.select(None, DetailTab::Overview, cx));
         });
-        let refresh = tool_button(
-            "docker-refresh",
-            "refresh",
-            t(cx, common::ACTION_REFRESH_LABEL, &[]),
-        )
-        .pending(self.store.read(cx).refreshing(cx))
-        .on_press(|_, cx| Docker::reread(cx));
+        let refresh = refresh_button("docker-refresh", cx)
+            .pending(self.store.read(cx).refreshing(cx))
+            .on_press(|_, cx| Docker::reread(cx));
         [
             search.into_any_element(),
             home.into_any_element(),

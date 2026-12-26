@@ -9,6 +9,7 @@ use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::choice::choice;
 use kira_core::view::dialog_host::DialogHost;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -27,7 +28,7 @@ use kira_ui::controls::{
     inline_state, muted_label,
 };
 use kira_ui::controls::{data_of, data_text};
-use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field, form_switch, single_pick};
+use kira_ui::forms::{ToggleItem, field, form_switch};
 use kira_ui::mark::{break_anywhere, mark, text};
 use kira_wire::bridge::{DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult};
 use kira_wire::execcmd::{Action, ReviewClasses};
@@ -147,22 +148,19 @@ impl ExecPane {
 
     fn unknown(&self, settings: &DbMcpSettings, cx: &mut Context<Self>) -> impl IntoElement {
         let label = t(cx, studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_LABEL, &[]);
-        let pane = cx.weak_entity();
-        let choice = single_pick(
+        let group = choice(
             "settings-db-mcp-exec-unknown",
             action_items(cx),
             settings.exec_unknown.clone(),
-            move |value, _, cx| {
+            cx,
+            |this: &mut Self, value, cx| {
                 let patch = DbMcpPatch {
                     exec_unknown: Some(value.to_string()),
                     ..DbMcpPatch::default()
                 };
-                pane.update(cx, |this, cx| this.write(Write::Unknown, patch, cx))
-                    .ok();
+                this.write(Write::Unknown, patch, cx);
             },
         )
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
         .disabled_values(self.held_values());
         let body = match settings.exec_unknown.as_str() {
             "ask" => studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_ASK_BODY,
@@ -170,7 +168,7 @@ impl ExecPane {
             _ => studio::SETTINGS_DB_MCP_EXEC_UNKNOWN_ALLOW_BODY,
         };
         let block = field(label)
-            .child(div().flex().child(choice))
+            .child(div().flex().child(group))
             .child(mark(
                 "settings-db-mcp-exec-unknown-hint",
                 hint(t(cx, body, &[])).min_w_0(),
@@ -262,14 +260,14 @@ impl ExecPane {
             let named = [("effect", effect.clone().into())];
             let label = t(cx, studio::SETTINGS_EXEC_DEFAULT_LABEL, &named);
             let testid = format!("settings-exec-default-{}-{effect}", tool.binary);
-            let pane = cx.weak_entity();
             let all = settings.exec_defaults.clone();
             let (binary, effect, current) = (tool.binary.clone(), effect.clone(), held.clone());
-            let choice = single_pick(
+            let group = choice(
                 testid,
                 action_items(cx),
                 level(&held, &effect).0.to_string(),
-                move |value, _, cx| {
+                cx,
+                move |this: &mut Self, value, cx| {
                     let mut next = current.clone();
                     let action = Action(value.to_string().into());
                     match effect.as_str() {
@@ -284,13 +282,11 @@ impl ExecPane {
                         ..DbMcpPatch::default()
                     };
                     let what = Write::Defaults(binary.clone());
-                    pane.update(cx, |this, cx| this.write(what, patch, cx)).ok();
+                    this.write(what, patch, cx);
                 },
             )
-            .variant(ToggleVariant::Outline)
-            .size(ToggleSize::KiraLg)
             .disabled_values(self.held_values());
-            body = body.child(field(label).child(div().flex().child(choice)));
+            body = body.child(field(label).child(div().flex().child(group)));
         }
         if tool.review {
             body = body.child(self.review(tool, settings, cx));

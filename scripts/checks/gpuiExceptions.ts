@@ -36,11 +36,6 @@ export const EXCEPTIONS: readonly Exception[] = [
   },
   {
     id: 'hand-press',
-    at: 'kira-shell/src/approvals/kinds.rs#header',
-    why: 'matrix cells and grips, not a list',
-  },
-  {
-    id: 'hand-press',
     at: 'kira-shell/src/approvals/kinds.rs#row',
     why: 'matrix cells and row grip, not a list',
   },

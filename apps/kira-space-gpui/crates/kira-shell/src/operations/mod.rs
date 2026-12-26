@@ -7,6 +7,7 @@ mod tree;
 mod words;
 
 use kira_ui::scale;
+use kira_ui::timer::each_second;
 use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -156,15 +157,7 @@ impl OpsPanel {
     /// again.
     fn logged(&mut self, cx: &mut Context<Self>) {
         let running = self.running_count(cx) > 0;
-        if !running {
-            self.tick = None;
-        } else if self.tick.is_none() {
-            self.tick = Some(Interval::new(
-                std::time::Duration::from_secs(1),
-                cx,
-                |_: &mut Self, cx| cx.notify(),
-            ));
-        }
+        each_second(&mut self.tick, running, cx);
         self.stale = true;
         for (at, item) in self.items.iter().enumerate() {
             if item.detail {

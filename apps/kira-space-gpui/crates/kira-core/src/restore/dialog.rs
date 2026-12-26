@@ -1,6 +1,7 @@
 //! The dialog that offers what a restart cut: a presentation of [`Row`]s. The host owns the data,
 //! the calls and the placement.
 
+use kira_ui::forms::error_block;
 use kira_ui::scale::RESTORE_UNDER_LABEL;
 use kira_ui::scale::Space;
 use std::collections::{HashMap, HashSet};
@@ -16,7 +17,7 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, action_button, badge, clipped_tip, error_alert, glyph_line_sm,
     muted_sm, muted_sm_of, sized, spinner_line,
 };
-use kira_ui::forms::{error_text, form_checkbox, section_heading};
+use kira_ui::forms::{form_checkbox, section_heading};
 use kira_ui::layout::{column, data_line, row};
 use kira_ui::scale;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -343,7 +344,7 @@ fn draw_row<V: RestoreDialog>(
 }
 
 fn failure(words: &str) -> gpui::Div {
-    div().children(error_text([words.to_owned()]))
+    error_block(words.to_owned())
 }
 
 /// Ready and waiting rows under their group headings.

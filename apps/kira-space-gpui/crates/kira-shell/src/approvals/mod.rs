@@ -18,8 +18,8 @@ pub(crate) use kinds::{KeptRow, kinds};
 
 use kira_query::error::error_text;
 use kira_ui::controls::muted;
+use kira_ui::timer::each_second;
 use std::collections::HashMap;
-use std::time::Duration;
 
 use gpui::{
     AnyElement, AnyView, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
@@ -202,10 +202,7 @@ impl Approvals {
             self.typing.ready(None, window, cx);
             return Surface::default();
         }
-        if self.clock.is_none() {
-            let second = Duration::from_secs(1);
-            self.clock = Some(Interval::new(second, cx, |_, cx| cx.notify()));
-        }
+        each_second(&mut self.clock, true, cx);
         let minimised = self.view.read(cx).minimised;
         let want = (!minimised && !covered).then_some(WANT);
         if self.typing.ready(want, window, cx) {

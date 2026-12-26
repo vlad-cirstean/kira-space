@@ -354,13 +354,13 @@ impl KeyValuePane {
 
     fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if !view::connected(&self.host.connection_id, cx) && self.shown.is_none() {
-            let panel = view::disconnected_panel(
+            return view::disconnected_pane(
+                "keyvalue-reconnect",
                 "keyvalue-reconnect-load",
                 self.chrome.reconnecting,
                 Self::reconnect,
                 cx,
             );
-            return mark("keyvalue-reconnect", div().size_full().child(panel)).into_any_element();
         }
         let mut body = column(Space::S0).size_full();
         if !self.host.preview && self.stale(cx) {

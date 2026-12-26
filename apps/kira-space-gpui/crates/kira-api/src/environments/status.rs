@@ -18,17 +18,14 @@ use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_core::view::overlays::open_named_menu;
 use kira_i18n::messages::catalog::{common, workbench};
-use kira_query::client::Keep;
-use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_studio::environments::active_environment;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::overlay::tooltip_card;
-use kira_wire::bridge::ENVIRONMENTS_SERVICE_LIST;
 use kira_wire::model::Environment;
 
 use super::actions;
-use super::data::follow;
+use super::data::{environment_list, follow, listed};
 
 pub(crate) struct StatusView {
     window: AnyWindowHandle,
@@ -38,9 +35,7 @@ pub(crate) struct StatusView {
 
 impl StatusView {
     pub(crate) fn new(_: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let environments = Key::new(ENVIRONMENTS_SERVICE_LIST, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let environments = environment_list(cx);
         let mut subscriptions: Vec<Subscription> = follow(cx).into();
         subscriptions.extend(environments.as_ref().map(|q| q.observe(cx)));
         Self {
@@ -51,10 +46,7 @@ impl StatusView {
     }
 
     fn list<'a>(&'a self, cx: &'a App) -> &'a [Environment] {
-        self.environments
-            .as_ref()
-            .and_then(|q| q.state(cx).data)
-            .map_or(&[], Vec::as_slice)
+        listed(&self.environments, cx)
     }
 
     fn menu(&self, cx: &mut Context<Self>) -> Vec<MenuItem> {

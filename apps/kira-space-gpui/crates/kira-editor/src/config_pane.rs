@@ -6,7 +6,7 @@ use gpui::{
     Window, div, px,
 };
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost, covers};
-use kira_core::behaviour::draft::Source;
+use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::text::t;
 use kira_core::view::dialog_host::framed;
 use kira_core::view::save_failure::save_failure;
@@ -118,6 +118,51 @@ where
     )
 }
 
+/// Takes the stored file in while the draft is untouched, and shows the draft in the editor.
+pub fn load<H: ConfigPane>(host: &mut H, window: &mut Window, cx: &mut Context<H>) {
+    let Some(source) = host.source(cx) else {
+        return;
+    };
+    host.form_parts().1.follow(Some(&source));
+    show_draft(host, window, cx);
+    let (form, draft) = host.form_parts();
+    if !draft.dirty() && form.decoded() != Some(draft.draft().as_str()) {
+        host.decode_draft(cx);
+    }
+}
+
+/// Whether the text holds edits a save can write now; a form problem blocks only the form view.
+pub fn text_savable(draft: &GuardedDraft<String>, form: &ConfigForm, yaml: bool) -> bool {
+    !draft.saving() && draft.dirty() && (yaml || form.problem.is_none())
+}
+
+/// [`SecretPane`] over the view's `write` and `flush_secrets`.
+#[macro_export]
+macro_rules! secret_pane {
+    ($view:ty) => {
+        impl $crate::config_pane::SecretPane for $view {
+            const WRITE: fn(&mut Self, &mut gpui::Context<Self>) = Self::write;
+            const FLUSH_SECRETS: fn(&mut Self, &mut gpui::Context<Self>) = Self::flush_secrets;
+        }
+    };
+}
+
+/// A pane whose Save also stores typed secrets: [`SecretPane::WRITE`] sends them once the file
+/// lands.
+pub trait SecretPane: ConfigPane {
+    const WRITE: fn(&mut Self, &mut Context<Self>);
+    const FLUSH_SECRETS: fn(&mut Self, &mut Context<Self>);
+
+    /// The file first, then the typed secrets; secrets alone leave the file as it is.
+    fn commit(&mut self, cx: &mut Context<Self>) {
+        if self.form_parts().1.dirty() {
+            (Self::WRITE)(self, cx);
+        } else {
+            (Self::FLUSH_SECRETS)(self, cx);
+        }
+    }
+}
+
 /// Saves the draft: the YAML view's text as it is, the form's after its last edit lands.
 pub fn save<H: ConfigPane>(
     host: &mut H,
@@ -194,6 +239,12 @@ pub fn discard<H: ConfigPane>(
     show_draft(host, window, cx);
 }
 
+/// [`discard`] to the file as last read, for a footer's Discard.
+pub fn revert<H: ConfigPane>(host: &mut H, window: &mut Window, cx: &mut Context<H>) {
+    let source = host.source(cx);
+    discard(host, source, window, cx);
+}
+
 /// Hands `read` a fresh read of the pane's file.
 pub fn reread<H: ConfigPane, R: DeserializeOwned + 'static>(
     call: Call<R>,
@@ -225,11 +276,16 @@ pub fn adopt<H: ConfigPane>(
 }
 
 /// The problem message naming `pointer` or a key under it.
-pub fn error_for(form: &ConfigForm, pointer: &str) -> Option<String> {
+pub fn error_at<'a>(form: &'a ConfigForm, pointer: &str) -> Option<&'a str> {
     form.problem
         .as_ref()
         .filter(|p| !p.path.is_empty() && covers(&p.path, pointer))
-        .map(|p| p.message.clone())
+        .map(|p| p.message.as_str())
+}
+
+/// [`error_at`], owned.
+pub fn error_for(form: &ConfigForm, pointer: &str) -> Option<String> {
+    error_at(form, pointer).map(str::to_owned)
 }
 
 /// The problem no field under `claimed` shows.

@@ -560,6 +560,24 @@ pub enum FindOption {
     Regex,
 }
 
+impl FindOption {
+    /// Flips this toggle's flag, for a query that holds the three itself.
+    pub fn flip(self, match_case: &mut bool, whole_word: &mut bool, regex: &mut bool) {
+        let on = match self {
+            Self::MatchCase => match_case,
+            Self::WholeWord => whole_word,
+            Self::Regex => regex,
+        };
+        *on = !*on;
+    }
+}
+
+impl FindOptions {
+    pub fn toggle(&mut self, option: FindOption) {
+        option.flip(&mut self.match_case, &mut self.whole_word, &mut self.regex);
+    }
+}
+
 /// Search bar over an editor or log: the query field, the toggles when the host takes them, the
 /// host's own items, a match counter, previous, next and close. Ids are the web's:
 /// `<testid>-bar`, `-input`, `-count`,

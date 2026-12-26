@@ -1,8 +1,8 @@
 //! The shell's status bar items: the offered app update and the app's resource use.
 
 use gpui::{
-    Context, Div, Entity, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
-    Window, div, px,
+    Context, Div, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use kira_core::stores::Shared;
 use kira_core::text::t;
@@ -13,9 +13,12 @@ use kira_core::view::update;
 use kira_core::work::app_metrics::AppMetrics;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, workbench};
+use kira_ui::ScrollThumbs as _;
+use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::tooltip_card;
+use kira_ui::overlay::{PointPopover, tooltip_card};
+use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
@@ -26,6 +29,27 @@ use kira_wire::metrics::{Sample, Usage};
 /// A row of a status popover's list.
 pub(crate) fn popover_row() -> Div {
     row(Space::S2).pad_x(Space::S3).pad_y(Space::S1)
+}
+
+/// The body of a status popover that lists things: the list, capped and scrolled, over a footer
+/// with one button.
+pub(crate) fn popover_list(
+    popover: PointPopover,
+    list_id: &'static str,
+    rows: impl IntoIterator<Item = impl IntoElement>,
+    footer: impl IntoElement,
+) -> PointPopover {
+    popover
+        .flush(true)
+        .child(
+            column(Space::S0)
+                .id(list_id)
+                .max_h(px(scale::LIST_MAX_H))
+                .overflow_y_scroll()
+                .children(rows)
+                .thumbs(),
+        )
+        .child(toolbar().kind(ToolbarKind::Footer).child(footer))
 }
 
 pub(crate) struct UpdateItem {

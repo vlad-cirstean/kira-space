@@ -4,6 +4,7 @@
 use gpui::{App, Context, Subscription};
 use kira_query::client;
 use kira_query::error::error_text;
+use kira_query::hydrate::Held as _;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_wire::bridge::{
     CUSTOM_SCRIPTS_SERVICE_LIST, CUSTOM_SCRIPTS_SERVICE_REORDER,
@@ -44,9 +45,7 @@ impl CustomScripts {
     }
 
     fn value<'a>(&'a self, cx: &'a App) -> Option<&'a Snapshot> {
-        self.snapshot
-            .as_ref()
-            .and_then(|s| s.state(cx).value.as_ref())
+        self.snapshot.value(cx)
     }
 
     pub fn dir<'a>(&'a self, cx: &'a App) -> &'a str {

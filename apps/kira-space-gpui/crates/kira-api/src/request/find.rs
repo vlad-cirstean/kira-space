@@ -2,17 +2,16 @@
 //! across them, or over the request's body editor.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, Focusable as _, IntoElement as _,
-    SharedString, Subscription, WeakEntity, Window,
+    AnyElement, App, Context, Entity, Focusable as _, IntoElement as _, SharedString, WeakEntity,
+    Window,
 };
-use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
-use kira_editor::{Editor, FindQuery};
+use kira_editor::{Editor, FindField, FindQuery};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::tool_button;
-use kira_ui::panel::{FindOption, FindOptions, find_bar};
+use kira_ui::panel::{FindOptions, find_bar};
 
 use super::RequestView;
 
@@ -41,41 +40,18 @@ struct Painted {
 
 pub(crate) struct Find {
     pub(crate) open: bool,
-    input: Entity<InputState>,
-    match_case: bool,
-    whole_word: bool,
-    regex: bool,
+    field: FindField,
     current: usize,
     painted: Option<Painted>,
-    _subscription: Subscription,
 }
 
 impl Find {
     pub(crate) fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx));
-        let subscription = cx.subscribe(&input, |_, _, event: &InputEvent, cx| {
-            if matches!(event, InputEvent::Change) {
-                cx.notify();
-            }
-        });
         Self {
             open: false,
-            input,
-            match_case: false,
-            whole_word: false,
-            regex: false,
+            field: FindField::new(FindOptions::default(), window, cx, |_, cx| cx.notify()),
             current: 0,
             painted: None,
-            _subscription: subscription,
-        }
-    }
-
-    fn query(&self, cx: &App) -> FindQuery {
-        FindQuery {
-            text: self.input.read(cx).value().to_string(),
-            match_case: self.match_case,
-            whole_word: self.whole_word,
-            regex: self.regex,
         }
     }
 }
@@ -107,7 +83,12 @@ pub(crate) trait FindHost: RequestView {
             self.close_find(side, cx);
         } else if self.findable(side) {
             self.find_state_mut(side).open = true;
-            let handle = self.find_state(side).input.read(cx).focus_handle(cx);
+            let handle = self
+                .find_state(side)
+                .field
+                .input()
+                .read(cx)
+                .focus_handle(cx);
             window.focus(&handle, cx);
             cx.notify();
         }
@@ -183,7 +164,7 @@ pub(crate) trait FindHost: RequestView {
     }
 
     fn step_match(&mut self, side: Side, forward: bool, cx: &mut Context<Self>) {
-        let query = self.find_state(side).query(cx);
+        let query = self.find_state(side).field.query(cx);
         self.refresh_matches(side, &query, cx);
         let total: usize = self.counts(side).iter().sum();
         if total == 0 {
@@ -202,7 +183,7 @@ pub(crate) trait FindHost: RequestView {
         if !self.find_state(side).open || !self.findable(side) {
             return None;
         }
-        let query = self.find_state(side).query(cx);
+        let query = self.find_state(side).field.query(cx);
         match self.refresh_matches(side, &query, cx) {
             Moved::Search => self.paint_matches(side, &query, cx),
             Moved::Texts if side == Side::Response => self.paint_matches(side, &query, cx),
@@ -222,38 +203,34 @@ pub(crate) trait FindHost: RequestView {
         };
         let labels = kira_editor::find_labels(common::ACTION_CLOSE_LABEL, cx);
         let state = self.find_state(side);
-        let options = FindOptions {
-            match_case: state.match_case,
-            whole_word: state.whole_word,
-            regex: state.regex,
-        };
+        let options = state.field.options();
         let view = cx.weak_entity();
         let toggled = view.clone();
-        let bar = find_bar("http-find", &self.find_state(side).input, counter, labels)
-            .options(options, move |option, _, cx| {
-                toggled
-                    .update(cx, |view, cx| {
-                        let find = view.find_state_mut(side);
-                        match option {
-                            FindOption::MatchCase => find.match_case ^= true,
-                            FindOption::WholeWord => find.whole_word ^= true,
-                            FindOption::Regex => find.regex ^= true,
-                        }
-                        cx.notify();
-                    })
-                    .ok();
-            })
-            .invalid(invalid)
-            .no_matches(total == 0)
-            .on_previous(sided(&view, side, |view, side, cx| {
-                view.step_match(side, false, cx);
-            }))
-            .on_next(sided(&view, side, |view, side, cx| {
-                view.step_match(side, true, cx);
-            }))
-            .on_close(sided(&view, side, |view, side, cx| {
-                view.close_find(side, cx)
-            }));
+        let bar = find_bar(
+            "http-find",
+            self.find_state(side).field.input(),
+            counter,
+            labels,
+        )
+        .options(options, move |option, _, cx| {
+            toggled
+                .update(cx, |view, cx| {
+                    view.find_state_mut(side).field.toggle(option);
+                    cx.notify();
+                })
+                .ok();
+        })
+        .invalid(invalid)
+        .no_matches(total == 0)
+        .on_previous(sided(&view, side, |view, side, cx| {
+            view.step_match(side, false, cx);
+        }))
+        .on_next(sided(&view, side, |view, side, cx| {
+            view.step_match(side, true, cx);
+        }))
+        .on_close(sided(&view, side, |view, side, cx| {
+            view.close_find(side, cx)
+        }));
         Some(bar.into_any_element())
     }
 

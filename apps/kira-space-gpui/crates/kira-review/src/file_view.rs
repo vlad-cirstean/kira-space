@@ -2,11 +2,12 @@
 //! in their [`FileIo`], their edit mode and their testid prefix.
 
 use gpui_component::h_flex;
+use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
+    AppContext as _, Bounds, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
     KeyDownEvent, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
     Subscription, Window, div,
 };
@@ -33,8 +34,8 @@ use kira_markdown::{Fit, Flavour, Markdown};
 use kira_query::client::CallError;
 use kira_query::error::error_text;
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state, error_alert,
-    is_menu_key, save_error,
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, bounds_probe,
+    empty_state, error_alert, is_menu_key, save_error,
 };
 use kira_ui::forms::{ToggleVariant, single_pick};
 use kira_ui::layout::{Ground, pane_root};
@@ -120,6 +121,8 @@ pub struct FileView {
     reveal_commit: Option<Reveal>,
     translator: Translator,
     save_key: Option<Registration>,
+    /// Where the editor was drawn: the menu key's fallback while the caret is out of view.
+    editor_at: Rc<Cell<Bounds<Pixels>>>,
     find_key: Option<Registration>,
     _subscriptions: [Subscription; 3],
 }
@@ -219,6 +222,7 @@ impl FileView {
             reveal_commit: None,
             translator: Translator::new(Clock::locale(cx).clone()),
             save_key: None,
+            editor_at: Rc::default(),
             find_key: None,
             _subscriptions: [activation, discard, settings],
         };
@@ -1033,10 +1037,12 @@ impl Render for FileView {
         let prefix = self.spec.prefix;
         let root = root.on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
             if is_menu_key(&event.keystroke)
+                && !(this.reading && this.is_markdown())
                 && let Some(editor) = &this.editor
-                && let Some(caret) = editor.read(cx).caret_bounds(cx)
             {
-                this.blame_menu(caret.bottom_left(), window, cx);
+                let caret = editor.read(cx).caret_bounds(cx);
+                let at = caret.map_or(this.editor_at.get().origin, |caret| caret.bottom_left());
+                this.blame_menu(at, window, cx);
             }
         }));
         let annotation = self
@@ -1054,6 +1060,7 @@ impl Render for FileView {
                         .relative()
                         .size_full()
                         .child(editor.clone())
+                        .child(bounds_probe(self.editor_at.clone()))
                         .children(annotation),
                 )
                 .into_any_element(),

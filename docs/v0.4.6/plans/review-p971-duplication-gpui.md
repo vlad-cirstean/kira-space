@@ -23,6 +23,9 @@ two or more owners. Low is a small helper or shape.
 
 ### 1. Connection file dialog beside the config pane (carried, earlier finding 2)
 
+State: fixed. The connect dialog is a `ConfigPane`; the run file and API variables dialogs use the
+pane's `load`, `SecretPane`, `text_savable`, `revert` and `error_at`. Guard `gpui-config-error`.
+
 - `connect/file_dialog.rs` implements no `ConfigPane`. It has its own `pointer_error` (476),
   `unclaimed` (485), `can_save` (502), `follow` (508), `save` (535), `cancel_form_waits` (642),
   `discard` (647), `refetch` (658) and two `Debounce` waits (225).
@@ -74,10 +77,8 @@ gives `data(cx)`. Extend `Query::watched`, add no second type. Size: 120 to 150 
 Guard: `.map(|key| Query::new(&key` outside `kira-query`.
 
 State: fixed. `Query::open`, `Query::watched` and `Answer::data` in `query/query.rs`; family
-`gpui-query-open`. Left for after parity push, named as guard exceptions: `connect/panel.rs:95`,
-`api/environments/status.rs:43` (the second read of the environment list), `shell/config_sync/review.rs:112`,
-`shell/settings/hosts.rs:707`. `connect/file_dialog.rs:241,244` is an exception too: another fixer
-owns it. Reads left in the forbidden `kira-ade` and `connect` files keep `state(cx).data`.
+`gpui-query-open`, with no exception. The environment list is read by `environment_list` in
+`api/environments/data.rs` for both views. `connect/file_dialog.rs` moved with finding 1.
 
 ### 3. Text box that follows a model value
 
@@ -94,7 +95,15 @@ Owner: `ui/forms/input.rs`, `sync_value(input, value, window, cx)` beside `sync_
 Guard: `.value() != ` followed by `set_value`, outside `kira-ui`. The dirty checks in
 `shell/settings/hosts.rs:544` and `git/worktree_dialog.rs:482` set nothing and stay.
 
+State: fixed. `sync_value` in `ui/forms/input.rs`; `Boxes` in `ui/forms/boxes.rs`, also used by
+`ParamsForm` and the environment dialog. `TypeInputs` calls `sync_value`. The `fix` boxes in
+`api/request/popover.rs` follow no model value and stay. Family `gpui-value-sync`; its one
+exception is `connect/file_dialog.rs`, owned by the finding 1 fixer.
+
 ### 4. Find state over an editor
+
+State: fixed. `FindField` (`kira-editor`) holds input and toggles for the three bars; the toggle
+match is `FindOption::flip`. Guard `gpui-find-option`.
 
 - Three holders of input, case, word and regex flags, and stepping over `kira_editor::FindQuery`:
   `editor/find_panel.rs:36`, `data/text_find.rs:14`, `api/request/find.rs:20`.
@@ -110,6 +119,9 @@ state, with `data/text_find.rs` and `api/request/find.rs` on it. The grid's own 
 Guard: `FindOption::WholeWord =>` outside `kira-ui`.
 
 ### 5. Column sizing of the approval preview table
+
+State: fixed. The preview sizes its columns with `ColumnSizes`, which gained an upper bound, a key
+step, `reset` and string ids. Guard `gpui-column-drag`.
 
 - `shell/approvals/kinds.rs`: own `ColumnDrag` (2709), widths and grip handles in `Preview` (2726),
   grip with key steps and reset (2910), drag handler (3248).
@@ -148,6 +160,9 @@ Owner: `kira-core` view, one `choice(id, items, selected, cx, set)` over `toggle
 `core/text.rs`. Size: 70 to 100 lines.
 Guard: `ToggleSize::KiraLg` outside that owner.
 
+State: fixed. `choice` and `framed_pick` in `core/view/choice.rs`, all 13 sites; family
+`gpui-framed-pick`. `rows.rs` and `ops/choice.rs` keep their word mapping only.
+
 ### 8. Checkbox bound to a view flag
 
 `form_checkbox` plus a weak update: `git/dialogs.rs:47`, `git/repo_settings.rs:202`,
@@ -155,6 +170,8 @@ Guard: `ToggleSize::KiraLg` outside that owner.
 
 Owner: beside the helper of finding 7. Size: about 45 lines. Guard: none, `form_checkbox` alone is
 right.
+
+State: fixed. `view_checkbox` in `core/view/choice.rs`, all 5 sites.
 
 ### 9. Redraw each second while something runs
 
@@ -168,12 +185,17 @@ Owner: `ui/timer.rs`, `SecondTick::follow(running, cx)`. Size: about 25 lines.
 Guard: `Interval::new(` with `from_secs(1)` outside `ui/timer.rs`. It misses named constants, such as
 `TICK` in `kira-core`.
 
+State: fixed. `each_second` and `redraw_while` in `ui/timer.rs`, the 9 sites and `ade/setup.rs`;
+family `gpui-second-tick`.
+
 ### 10. List popover of the status bar
 
 `shell/host_indicator.rs:74` and `shell/running_ops.rs:212`: same flush `point_popover`, list capped at
 `LIST_MAX_H` with thumbs, footer toolbar with one button.
 
 Owner: one helper in `kira-shell`. Size: about 30 lines. Guard: none, two sites.
+
+State: fixed. `popover_list` in `shell/status.rs`, both popovers.
 
 ### 11. List kept from a hydrated push
 
@@ -184,6 +206,8 @@ Owner: one helper in `kira-shell`. Size: about 30 lines. Guard: none, two sites.
 Owner: `query/hydrate.rs`. Size: 20 to 30 lines. Guard: none, single value
 holders use `Option<Hydrated<` rightly.
 
+State: fixed. `Held` and `HeldList` in `query/hydrate.rs`; `follow` stays one `hydrate` call.
+
 ### 12. Refresh button (carried, earlier finding 16, part done)
 
 Data views share `data/paged.rs:505,513`. Others draw the same tool button with the refresh chord tip:
@@ -192,6 +216,9 @@ Data views share `data/paged.rs:505,513`. Others draw the same tool button with 
 
 Owner: `kira-core` view, moved from `data/paged.rs`. Size: about 30 lines. Guard: none, the label and
 tip differ by site.
+
+State: fixed. `refresh_button`, `view_refresh_button` and `refresh_action` in
+`core/view/refresh.rs`. `ops/docker/common.rs` keeps its own button: its words differ.
 
 ### 13. Error line of a form
 
@@ -204,6 +231,9 @@ rename `field_error`.
 Owner: `field_error`, plus a form without a test id. Size: 10 to 15 lines.
 Guard: `div().children(error_text([` outside `kira-ui`. A path before `error_text` must match too.
 
+State: fixed. `error_block` beside `field_error` in `ui/forms/input.rs`; family `gpui-error-line`.
+`add.rs` keeps its padded block.
+
 ### 14. Remove button of a form row
 
 `ops/automations/file_params.rs:620` and `ops/repo_file/form.rs:238` (adds tooltip and disabled). In
@@ -212,6 +242,8 @@ empty line, error and add button.
 
 Owner: `kira-ui` controls for the button, one section helper inside `form.rs`. Size: about 40 lines.
 Guard: none.
+
+State: fixed. `remove_button` in `kira-ui` controls; `list_section` in `ops/repo_file/form.rs`.
 
 ### 15. Reload and save of an ADE file pane
 
@@ -222,6 +254,9 @@ Guard: none.
 
 Owner: a default `reload` in `ade/draft_editor.rs` `DraftPane` over one `reread` future, and
 `save_call`. Size: about 50 lines. Guard: none, two sites.
+
+State: fixed. `DraftPane::reload` is the one body over each pane's `reread`; both writes go through
+`save_call`.
 
 ### 16. Body language from a content type
 
@@ -240,7 +275,13 @@ Size: about 10 lines. Guard: none.
 
 Owner: `data/view.rs`. Size: about 20 lines. Guard: none.
 
+State: fixed. `reconnect_to_load!` and `disconnected_pane` in `data/view.rs`; `definition.rs` keeps its flex mark.
+
 ### 18. Dialog host of the connect crate
+
+State: fixed. `ConnectHost` holds five `DialogHost`s and draws only the top one; `follow_host` keys the
+file dialog by its file; the import dialog's own model goes through `DialogHost::show`. Guard
+`gpui-dialog-layer`.
 
 - `connect/dialogs.rs:20-277`: `Layered`, `Dialogs` and `ConnectHost` keep five dialogs, five layer slots
   and their order by hand.

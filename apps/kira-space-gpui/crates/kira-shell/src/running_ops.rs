@@ -1,21 +1,15 @@
 //! The status bar's running operations: a count, and a popover listing each with its stop. Hidden
 //! while nothing runs.
 
-use kira_ui::ScrollThumbs as _;
-use kira_ui::column;
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::forms::section_heading;
 use kira_ui::grow;
-use kira_ui::panel::{ToolbarKind, toolbar};
-use kira_ui::scale;
-use kira_ui::scale::Space;
-use std::time::Duration;
+use kira_ui::timer::each_second;
 
 use gpui::{
-    App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
-    px,
+    App, Context, Entity, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
+    Styled as _, Subscription, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::layout::LayoutStore;
@@ -37,7 +31,7 @@ use kira_wire::bridge::{SCRIPT_RUNS_SERVICE_CONFIRM_DECLINE, SCRIPT_RUNS_SERVICE
 use kira_wire::oplog::Record;
 use kira_wire::scriptruns::{IdArgs, Run};
 
-use crate::status::popover_row;
+use crate::status::{popover_list, popover_row};
 
 struct Row {
     id: String,
@@ -151,8 +145,7 @@ impl RunningOps {
 
     fn show(&mut self, at: Option<Point<Pixels>>, cx: &mut Context<Self>) {
         self.open = at;
-        self.tick =
-            at.map(|_| Interval::new(Duration::from_secs(1), cx, |_: &mut Self, cx| cx.notify()));
+        each_second(&mut self.tick, at.is_some(), cx);
         cx.notify();
     }
 
@@ -209,19 +202,10 @@ impl RunningOps {
                 show.update(cx, |this, cx| this.show(None, cx));
                 layout.update(cx, |layout, cx| layout.show_operations_panel(cx));
             });
-        point_popover("status-ops-popover", at)
-            .flush(true)
+        let popover = point_popover("status-ops-popover", at)
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)))
-            .child(section_heading(t(cx, workbench::STATUS_BAR_OPS_TITLE, &[])))
-            .child(
-                column(Space::S0)
-                    .id("status-ops-list")
-                    .max_h(px(scale::LIST_MAX_H))
-                    .overflow_y_scroll()
-                    .children(list)
-                    .thumbs(),
-            )
-            .child(toolbar().kind(ToolbarKind::Footer).child(open))
+            .child(section_heading(t(cx, workbench::STATUS_BAR_OPS_TITLE, &[])));
+        popover_list(popover, "status-ops-list", list, open)
     }
 }
 

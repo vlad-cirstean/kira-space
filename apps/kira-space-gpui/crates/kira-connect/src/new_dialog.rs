@@ -6,7 +6,7 @@ use kira_ui::column;
 use kira_ui::spacer;
 use std::rc::Rc;
 
-use crate::dialogs::{Layered, guarded};
+use crate::dialogs::guarded;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Subscription, Window,
@@ -15,6 +15,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
+use kira_core::view::dialog_host::DialogView;
 use kira_core::view::dialog_host::{framed, submit_footer_without_chip, submits};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
@@ -205,9 +206,9 @@ impl NewDialog {
     }
 }
 
-impl Layered for NewDialog {
-    fn top(&mut self) -> &mut bool {
-        &mut self.top
+impl DialogView for NewDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
     }
 }
 

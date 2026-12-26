@@ -2,6 +2,7 @@
 //! that becomes real when typed in, an enabled box, a filter and arrow keys between cells. Cells
 //! wrap, grow and keep the line breaks of a saved value.
 
+use super::input::sync_value;
 use crate::ThumbsOf as _;
 use std::rc::Rc;
 
@@ -248,9 +249,7 @@ impl FieldTable {
             let cell = kept.cell_mut(column);
             cell.given.clone_from(value);
             let (input, value) = (cell.input.clone(), breaks(value));
-            if input.read(cx).value() != value.as_str() {
-                input.update(cx, |input, cx| input.set_value(value, window, cx));
-            }
+            sync_value(&input, &value, window, cx);
         }
     }
 

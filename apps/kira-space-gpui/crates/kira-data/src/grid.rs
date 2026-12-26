@@ -568,13 +568,13 @@ impl DataView {
     }
 
     fn disconnected(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let panel = view::disconnected_panel(
+        view::disconnected_pane(
+            "reconnect-panel",
             "reconnect-load",
             self.chrome.reconnecting,
             Self::reconnect,
             cx,
-        );
-        mark("reconnect-panel", div().size_full().child(panel))
+        )
     }
 }
 

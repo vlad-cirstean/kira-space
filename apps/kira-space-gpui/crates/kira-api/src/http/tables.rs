@@ -8,6 +8,7 @@ use kira_ui::Width;
 use kira_ui::controls::close_button;
 use kira_ui::controls::muted;
 use kira_ui::controls::ui_of;
+use kira_ui::forms::sync_value;
 use kira_ui::forms::{ToggleSize, ToggleVariant};
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
@@ -295,9 +296,7 @@ impl Tables {
         for (id, content_type) in files {
             let existing = self.types.borrow().get(&id).map(|(input, _)| input.clone());
             if let Some(input) = existing {
-                if input.read(cx).value() != content_type.as_str() {
-                    input.update(cx, |i, cx| i.set_value(content_type, window, cx));
-                }
+                sync_value(&input, &content_type, window, cx);
                 continue;
             }
             let placeholder = t(cx, studio::HTTP_BODY_CONTENT_TYPE_PLACEHOLDER, &[]);

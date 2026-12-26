@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts",
+      "old": "df5eacd73a0ff591d3e016f3bf9dbd4078a55cb7",
+      "new": "27444e38851efbade30f89e565edd4b5d0dc471f",
+      "reason": "refresh in the commit-in-flight read case goes through pressMenuKey so web runs it, answers its invalidate, and asserts the third read"
+    }
+  ]
+}

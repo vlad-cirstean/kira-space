@@ -1,15 +1,13 @@
 //! A prompt that waits for an answer and counts down. It keys on the request id: a queue that goes
 //! from request A to B starts the countdown again, which a "has a request" flag never would.
 
-use std::time::Duration;
+use kira_ui::timer::each_second;
 
 use gpui::{App, Context};
 use jiff::Timestamp;
 
 use crate::clock::Clock;
 use crate::timer::Interval;
-
-const TICK: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub struct PendingDecision {
@@ -31,10 +29,7 @@ impl PendingDecision {
             return;
         }
         self.id = id.map(str::to_owned);
-        self.tick = self
-            .id
-            .is_some()
-            .then(|| Interval::new(TICK, cx, |_, cx| cx.notify()));
+        each_second(&mut self.tick, self.id.is_some(), cx);
         cx.notify();
     }
 

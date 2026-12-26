@@ -10,6 +10,7 @@ use kira_i18n::messages::catalog::studio;
 use kira_query::client::{self};
 use kira_studio::api::request::{BinaryFile, FormRow, HttpState};
 use kira_studio::api::url;
+use kira_ui::forms::sync_value;
 use kira_ui::forms::{FieldRow, SuggestField};
 use kira_wire::bridge::{COLLECTIONS_SERVICE_SAVE_REQUEST, CollectionsSaveRequestArgs};
 use kira_wire::model::CollectionItem;
@@ -281,11 +282,7 @@ impl RequestView for HttpView {
 
     /// Sets every widget that differs from the state.
     fn sync_widgets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.url.read(cx).value() != self.core.state.url.as_str() {
-            let text = self.core.state.url.clone();
-            self.url
-                .update(cx, |url, cx| url.set_value(text, window, cx));
-        }
+        sync_value(&self.url, &self.core.state.url, window, cx);
         self.settings.sync(&self.core.state, window, cx);
         self.tables.sync(&self.core.state, window, cx);
         self.editors

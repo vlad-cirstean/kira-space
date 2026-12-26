@@ -101,6 +101,29 @@ impl<T: 'static> Hydrated<T> {
     }
 }
 
+/// Reads through a hold a view may not have taken yet: nothing before it, or before the first
+/// state.
+pub trait Held<T> {
+    fn value<'a>(&'a self, cx: &'a App) -> Option<&'a T>;
+}
+
+impl<T: 'static> Held<T> for Option<Hydrated<T>> {
+    fn value<'a>(&'a self, cx: &'a App) -> Option<&'a T> {
+        self.as_ref().and_then(|hold| hold.state(cx).value.as_ref())
+    }
+}
+
+/// [`Held`] for a list: empty before the first state.
+pub trait HeldList<T> {
+    fn items<'a>(&'a self, cx: &'a App) -> &'a [T];
+}
+
+impl<T: 'static> HeldList<T> for Option<Hydrated<Vec<T>>> {
+    fn items<'a>(&'a self, cx: &'a App) -> &'a [T] {
+        self.value(cx).map_or(&[], Vec::as_slice)
+    }
+}
+
 /// Follows `channel`, whose events carry the whole state, from the `snapshot` call on. The
 /// subscription starts first, so an event during the call is not lost, and wins over the answer.
 pub fn hydrate<A, T>(

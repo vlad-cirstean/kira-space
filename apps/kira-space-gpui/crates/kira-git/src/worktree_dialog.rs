@@ -1,5 +1,6 @@
 //! The dialog that creates a worktree; its preflight reruns with every change.
 
+use kira_core::view::choice::choice;
 use kira_ui::column;
 use kira_ui::scale::Space;
 use std::rc::Rc;
@@ -21,9 +22,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, error_alert,
 };
-use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_input, single_pick,
-};
+use kira_ui::forms::{ToggleItem, field, field_legend, form_input};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::DialogSize;
 use kira_ui::picker::{PickerOption, branch_popover};
@@ -419,19 +418,19 @@ impl Render for WorktreeDialog {
             icon: None,
         })
         .collect();
-        let this = cx.entity().downgrade();
-        let mode = single_pick("worktree-mode", items, self.mode, move |value, _, cx| {
-            let Some(mode) = [EXISTING, NEW, DETACH].into_iter().find(|m| value == *m) else {
-                return;
-            };
-            this.update(cx, |this, cx| {
+        let mode = choice(
+            "worktree-mode",
+            items,
+            self.mode,
+            cx,
+            |this: &mut Self, value, cx| {
+                let Some(mode) = [EXISTING, NEW, DETACH].into_iter().find(|m| value == *m) else {
+                    return;
+                };
                 this.mode = mode;
                 this.preview(cx);
-            })
-            .ok();
-        })
-        .size(ToggleSize::KiraLg)
-        .variant(ToggleVariant::Outline);
+            },
+        );
         // An HTML fieldset draws no gap under its legend.
         let start = column(Space::S0)
             .child(field_legend(say(cx, git::DIALOG_WORKTREE_START_FROM_LABEL)))

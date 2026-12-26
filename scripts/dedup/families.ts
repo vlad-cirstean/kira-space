@@ -332,11 +332,46 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-query-open',
     rs: {
       body: /\.map\(\s*\|\w+(?::[^|]*)?\|\s*\{?\s*Query::(?:new|watched)\(/,
-      // The owner, then sites other work in progress holds.
-      notIn:
-        /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/(?:file_dialog|panel)\.rs$|kira-api\/src\/environments\/status\.rs$|kira-shell\/src\/(?:config_sync\/review|settings\/hosts)\.rs$)/,
+      notIn: /(?:^|\/)crates\/kira-query\//,
     },
     lib: { rs: /\bQuery::(?:open|watched)\(/ },
+  },
+  {
+    // A box follows its model through `sync_value` or `Boxes`.
+    id: 'gpui-value-sync',
+    rs: {
+      body: /\.value\(\)\s*!=[^;{]*\{[^}]{0,200}\.set_value\(/,
+      // The owner, then a file other work in progress holds.
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-connect\/src\/file_dialog\.rs$)/,
+    },
+    lib: { rs: /\bsync_value\(/ },
+  },
+  {
+    // The framed toggle row is `choice` or `framed_pick`.
+    id: 'gpui-framed-pick',
+    rs: {
+      body: /\bToggleSize::KiraLg\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/choice\.rs$)/,
+    },
+    lib: { rs: /\b(?:choice|framed_pick|choice_group)\(/ },
+  },
+  {
+    // A redraw each second while something runs is `each_second`.
+    id: 'gpui-second-tick',
+    rs: {
+      body: /\bInterval::new\(\s*(?:(?:std::time::)?Duration::from_secs\(1\)|second\b)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\beach_second\(/ },
+  },
+  {
+    // A form's error line is `field_error`, or `error_block` without a test id.
+    id: 'gpui-error-line',
+    rs: {
+      body: /\bdiv\(\)[^;{}]{0,40}?\.children\(\s*(?:\w+::)*error_text\(\s*\[/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\b(?:field_error|error_block)\(/ },
   },
   {
     id: 'gpui-confirm',
@@ -364,6 +399,39 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-core\/src\/heap\.rs$/,
     },
     lib: { rs: /\bheap::release_(?:now|freed)\(/ },
+  },
+  {
+    id: 'gpui-config-error',
+    // Which problem a form field or tab shows is `config_pane`'s.
+    rs: {
+      body: /\b(?:config_draft|config_form)::covers\(|\bcovers\(&\w+\.path\b/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-editor\/src\/config_pane\.rs$|kira-core\/src\/behaviour\/config_draft\.rs$)/,
+    },
+    lib: { rs: /\bconfig_pane::(?:error_at|error_for|unclaimed)\b/ },
+  },
+  {
+    id: 'gpui-dialog-layer',
+    // A dialog's place in the overlay stack is its `DialogHost`'s.
+    rs: {
+      body: /\bLayerSlot::default\(/,
+      // The owner, then the overlays that are no one-model dialog host.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/|kira-shell\/src\/(?:settings|prompts)\/mod\.rs$|kira-data\/src\/objects\.rs$|kira-git\/src\/(?:view|repo_list)\.rs$|kira-ops\/src\/docker\/host\.rs$|kira-ade\/src\/plan\.rs$)/,
+    },
+    lib: { rs: /\b(?:DialogHost::new|follow_host)\(/ },
+  },
+  {
+    id: 'gpui-find-option',
+    // A find toggle flips through `FindOption::flip`, `FindOptions::toggle` or a `FindField`.
+    rs: { body: /\bFindOption::WholeWord\s*=>/, notIn: /(?:^|\/)crates\/kira-ui\// },
+    lib: { rs: /\b(?:flip|FindField::new)\(/ },
+  },
+  {
+    id: 'gpui-column-drag',
+    // A dragged column width is `ColumnSizes`'; the data grid resizes its own.
+    rs: { body: /\bstruct ColumnDrag\b/, notIn: /(?:^|\/)crates\/kira-(?:ui|grid)\// },
+    lib: { rs: /\bColumnSizes::new\(/ },
   },
   {
     id: 'gpui-submit-chord',

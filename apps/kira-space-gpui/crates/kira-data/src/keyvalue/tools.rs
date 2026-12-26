@@ -4,6 +4,7 @@ use crate::paged::PageHost;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Window};
 use kira_core::stores::Shared;
+use kira_core::view::refresh::view_refresh_button;
 use kira_i18n::Arg;
 use kira_i18n::format::{bytes, compact_duration, count_float};
 use kira_i18n::messages::catalog::{common, studio};
@@ -19,7 +20,7 @@ use kira_ui::style::TextSize;
 use kira_ui::{Separator, separator};
 
 use super::KeyValuePane;
-use crate::paged::{count_button, next_button, press, refresh_button, search_toggle, stop_button};
+use crate::paged::{count_button, next_button, press, search_toggle, stop_button};
 use crate::pager;
 use crate::view::{say, say_with};
 use kira_core::view::run_state::run_state;
@@ -39,7 +40,7 @@ pub(super) fn type_name(kind: RedisType) -> &'static str {
 impl KeyValuePane {
     pub(super) fn chrome_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let loading = self.state.status == Status::Loading;
-        let refresh = refresh_button("keyvalue-refresh", false, cx)
+        let refresh = view_refresh_button("keyvalue-refresh", cx)
             .on_press(press(cx, |view, _, cx| view.refresh(cx)));
         let stop = stop_button("keyvalue-stop", loading, cx);
         toolbar()

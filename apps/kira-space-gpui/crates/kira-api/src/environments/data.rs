@@ -39,6 +39,19 @@ pub(crate) fn follow(cx: &mut App) -> [Subscription; 2] {
     ]
 }
 
+/// The read of the environment list, kept while its reader lives.
+pub(super) fn environment_list(cx: &mut App) -> Option<Query<Vec<Environment>>> {
+    Query::open(ENVIRONMENTS_SERVICE_LIST, &[(); 0], Keep::WhileOpen, cx)
+}
+
+/// The environments read so far.
+pub(super) fn listed<'a>(
+    read: &'a Option<Query<Vec<Environment>>>,
+    cx: &'a App,
+) -> &'a [Environment] {
+    read.data(cx).map_or(&[], Vec::as_slice)
+}
+
 /// The reads of one view, kept while it lives.
 pub(crate) struct EnvData {
     environments: Option<Query<Vec<Environment>>>,
@@ -63,7 +76,7 @@ struct Inputs {
 
 impl EnvData {
     pub(crate) fn new<V: 'static>(cx: &mut Context<V>) -> Self {
-        let environments = Query::open(ENVIRONMENTS_SERVICE_LIST, &[(); 0], Keep::WhileOpen, cx);
+        let environments = environment_list(cx);
         let collections = Query::open(COLLECTIONS_SERVICE_LIST, &[(); 0], Keep::WhileOpen, cx);
         let config = Query::open(API_CONFIG_SERVICE_VIEW, &[(); 0], Keep::WhileOpen, cx);
         let access = Query::open(
@@ -89,7 +102,7 @@ impl EnvData {
     }
 
     pub(crate) fn environments<'a>(&'a self, cx: &'a App) -> &'a [Environment] {
-        self.environments.data(cx).map_or(&[], Vec::as_slice)
+        listed(&self.environments, cx)
     }
 
     pub(crate) fn collections<'a>(&'a self, cx: &'a App) -> &'a [CollectionSummary] {

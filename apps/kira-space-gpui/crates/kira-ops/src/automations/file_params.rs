@@ -1,6 +1,7 @@
 //! The Parameters tab and the saved values section under the YAML.
 
 use kira_ui::Fit;
+use kira_ui::controls::remove_button;
 use kira_ui::controls::{muted, muted_sm_of};
 use kira_ui::layout::{column, row};
 use kira_ui::scale::Space;
@@ -18,7 +19,7 @@ use kira_core::view::config_secrets::{
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_ui::controls::{
-    ActionButton, ButtonSize, ButtonVariant, CardVariant, action_button, badge, card, data_text,
+    ButtonSize, ButtonVariant, CardVariant, action_button, badge, card, data_text,
 };
 use kira_ui::forms::{field_legend, form_input, secret_input, sync_placeholder};
 use kira_ui::mark::mark;
@@ -27,11 +28,11 @@ use kira_wire::bridge as b;
 use kira_wire::scripts::SetSecretsArgs;
 
 use super::file_dialog::FileDialog;
-use super::form_parts::BoxHost as _;
 use super::form_parts::error_line;
 use super::run_model::{flag_at, is_smart, list_at, one_or_many, param_errors, strings, text_at};
 use super::vars::param_env;
 use crate::choice::choice;
+use kira_ui::forms::BoxHost as _;
 
 /// A literal variable name, not copy.
 const PARAM_VAR: &str = "$KIRA_PARAM_<NAME>";
@@ -614,13 +615,4 @@ fn secret_write(id: String) -> SecretWrite {
             Ok(())
         })
     })
-}
-
-/// The icon button that takes a row out of its list.
-pub(super) fn remove_button(id: String, icon: &'static str, label: String) -> ActionButton {
-    action_button(id)
-        .icon(icon)
-        .label(label)
-        .variant(ButtonVariant::Ghost)
-        .size(ButtonSize::KiraIcon)
 }

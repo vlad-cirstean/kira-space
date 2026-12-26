@@ -1,6 +1,7 @@
 //! Open git credential prompts relayed by the backend. The typed secret lives only in the dialog
 //! and in the answer call: never logged or persisted.
 
+use kira_query::hydrate::HeldList as _;
 use std::fmt;
 
 use gpui::{App, Context};
@@ -64,10 +65,7 @@ impl GitCredentials {
     }
 
     pub fn prompts<'a>(&'a self, cx: &'a App) -> &'a [GitCredentialPrompt] {
-        self.prompts
-            .as_ref()
-            .and_then(|p| p.state(cx).value.as_deref())
-            .unwrap_or_default()
+        self.prompts.items(cx)
     }
 }
 

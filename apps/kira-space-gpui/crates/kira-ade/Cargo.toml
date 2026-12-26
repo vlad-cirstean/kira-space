@@ -17,6 +17,7 @@ kira-query.workspace = true
 kira-terminal.workspace = true
 kira-ui.workspace = true
 kira-wire.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 
 [lints]

@@ -3,7 +3,7 @@
 use kira_ui::column;
 use kira_ui::scale::{Extent, Space};
 use kira_ui::timer::Interval;
-use std::time::Duration;
+use kira_ui::timer::each_second;
 
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Window,
@@ -47,7 +47,7 @@ pub(crate) struct Setup {
     log: LogTail,
     retry: AsyncAction,
     _push: Subscription,
-    _tick: Interval,
+    tick: Option<Interval>,
 }
 
 fn tail(chunks: Vec<LogChunk>) -> Vec<TailChunk> {
@@ -94,19 +94,13 @@ impl Setup {
             |this: &mut Self| &mut this.log,
             cx,
         );
-        // The elapsed time counts up while the script runs.
-        let tick = Interval::new(Duration::from_secs(1), cx, |this: &mut Self, cx| {
-            if this.facts.state == "running" {
-                cx.notify();
-            }
-        });
         Self {
             branch_id,
             facts,
             log: LogTail::default(),
             retry: AsyncAction::default(),
             _push: push,
-            _tick: tick,
+            tick: None,
         }
     }
 
@@ -162,6 +156,8 @@ impl Render for Setup {
                 ("second", Arg::Text(self.facts.subject.clone())),
             ],
         );
+        // The elapsed time counts up while the script runs.
+        each_second(&mut self.tick, self.facts.state == "running", cx);
         let running = t(cx, common::STATE_RUNNING_STATUS, &[]);
         let log = self.log.view("ade-run-log", cx);
         let mut block = script_progress(state, title, running)

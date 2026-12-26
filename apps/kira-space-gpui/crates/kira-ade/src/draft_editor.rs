@@ -1,7 +1,7 @@
 //! A markdown or YAML file edited against the hash it was read at, the editor kept in step with the
 //! draft.
 
-use gpui::{App, Context, Div, Entity, InteractiveElement as _, Subscription, Window, div};
+use gpui::{App, Context, Div, Entity, InteractiveElement as _, Subscription, Task, Window, div};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::{Scope, ShortcutId, chord};
@@ -11,6 +11,7 @@ use kira_core::view::save_failure::save_failure;
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
+use kira_query::client::CallError;
 use kira_ui::controls::SaveError;
 use kira_ui::forms::{SaveBar, save_bar};
 
@@ -20,9 +21,33 @@ pub(crate) trait DraftPane: Sized + 'static {
     fn save(&mut self, cx: &mut Context<Self>);
     /// Puts the draft back to the read file.
     fn discard(&mut self, cx: &mut Context<Self>);
+    /// What the log calls a read of the file that failed.
+    const RELOAD: &'static str;
+    /// Reads the file again, caching the answer.
+    fn reread(&mut self, cx: &mut Context<Self>) -> Task<Result<Source<String>, CallError>>;
+
     /// Reads the file again: `keep` writes the typed draft over it, else the fresh text replaces
     /// it.
-    fn reload(&mut self, keep: bool, cx: &mut Context<Self>);
+    fn reload(&mut self, keep: bool, cx: &mut Context<Self>) {
+        let read = self.reread(cx);
+        cx.spawn(async move |this, cx| {
+            let result = read.await;
+            this.update(cx, |this, cx| {
+                match result {
+                    Ok(source) if keep => {
+                        this.doc().draft.clear_error();
+                        this.doc().draft.overwrite(&source);
+                        this.save(cx);
+                    }
+                    Ok(source) => this.doc().draft.reset_to(Some(&source)),
+                    Err(error) => kira_core::log::warn("ade", Self::RELOAD, Some(&error)),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
 }
 
 /// A page showing one [`DraftPane`] at a time, which asks before leaving unsaved text.

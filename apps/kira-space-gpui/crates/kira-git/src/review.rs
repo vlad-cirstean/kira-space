@@ -930,11 +930,11 @@ impl Render for ReviewView {
             .flex_col()
             .size_full()
             .min_h_0();
+        // A locked view with a known id shows the review and its own errors, as the web does.
+        let needs_open = !self.locked || self.known_repo_id.is_empty();
         let (failed, blocked) = match self.session.read(cx).opening() {
-            Opening::Failed(error) if !self.locked || self.known_repo_id.is_empty() => {
-                (Some(error_text(error)), false)
-            }
-            Opening::Answered(opened) => (None, opened.kind != "ok"),
+            Opening::Failed(error) if needs_open => (Some(error_text(error)), false),
+            Opening::Answered(opened) => (None, needs_open && opened.kind != "ok"),
             _ => (None, false),
         };
         // The side panel names its repository; the locked window has its own header.

@@ -1,5 +1,6 @@
 //! What the git dialogs share.
 
+use kira_core::view::choice::view_checkbox;
 use std::rc::Rc;
 
 use gpui::SharedString;
@@ -10,7 +11,7 @@ use kira_core::text::t;
 use kira_core::view::dialog_host::guarded;
 use kira_git_state::Done;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::forms::{FormCheckbox, form_checkbox};
+use kira_ui::forms::FormCheckbox;
 use kira_ui::overlay::dialog::Dialog;
 use kira_ui::picker::{Combobox, PickerOption, branch_picker};
 use kira_wire::gitsession::OpResult;
@@ -51,17 +52,11 @@ pub(crate) fn flag_box<V: 'static>(
     set: fn(&mut V, bool),
     cx: &Context<V>,
 ) -> FormCheckbox {
-    let view = cx.weak_entity();
-    form_checkbox(id, label)
-        .field_label()
-        .checked(checked)
-        .on_change(move |checked, _, cx| {
-            view.update(cx, |view, cx| {
-                set(view, checked);
-                cx.notify();
-            })
-            .ok();
-        })
+    view_checkbox(id, label, checked, cx, move |view, checked, _, cx| {
+        set(view, checked);
+        cx.notify();
+    })
+    .field_label()
 }
 
 /// Branch comboboxes over `options`, with the shared texts.

@@ -1,5 +1,6 @@
 //! One gRPC request tab: its state, the reads it follows and the widgets over both.
 
+use kira_ui::forms::sync_value;
 use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
@@ -238,11 +239,7 @@ impl RequestView for GrpcView {
 
     /// Sets every widget that differs from the state.
     fn sync_widgets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.target.read(cx).value() != self.core.state.target.as_str() {
-            let text = self.core.state.target.clone();
-            self.target
-                .update(cx, |input, cx| input.set_value(text, window, cx));
-        }
+        sync_value(&self.target, &self.core.state.target, window, cx);
         if self.message_shown != self.core.state.message {
             self.message_shown.clone_from(&self.core.state.message);
             let next = self.core.state.message.clone();

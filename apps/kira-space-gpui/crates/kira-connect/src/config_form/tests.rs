@@ -1,6 +1,8 @@
 use kira_wire::Json;
 
-use super::{CONNECTION_LEAVES, covers, diff};
+use kira_studio::environments::config_form::covers;
+
+use super::{CONNECTION_LEAVES, diff};
 
 fn model(set: &[(&[&str], Json)]) -> Json {
     let mut root = Json::default();

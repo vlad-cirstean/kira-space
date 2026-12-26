@@ -1,5 +1,6 @@
 //! The head, the data and filter toolbars, the columns popover, sorting and column order.
 
+use kira_core::view::refresh::view_refresh_button;
 use kira_ui::controls::data_of;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::toolbar;
@@ -28,7 +29,7 @@ use super::{DataView, shown_sort};
 use crate::filter_history::{self, History, HistoryHost, clear_filters_button, history_button};
 use crate::find;
 use crate::grid::suggest::{Field, QuerySource};
-use crate::paged::{PageHost as _, count_button, press, refresh_button, stop_button};
+use crate::paged::{PageHost as _, count_button, press, stop_button};
 use crate::pager::{self, Paged as _};
 use crate::view::{self, Title, counted, node_kind_label, say, say_with, view_head};
 use kira_core::view::run_state::run_state;
@@ -314,7 +315,8 @@ impl DataView {
         let mut bar = toolbar().wrap();
         bar = bar
             .child(
-                refresh_button("toolbar-refresh", loading, cx)
+                view_refresh_button("toolbar-refresh", cx)
+                    .disabled(loading)
                     .on_press(press(cx, |view: &mut DataView, _, cx| view.refresh(cx))),
             )
             .child(stop_button("toolbar-stop", loading, cx))

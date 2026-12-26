@@ -16,6 +16,7 @@ use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
+use kira_ui::timer::each_second;
 use kira_ui::tokens::colours;
 
 use super::data::Automations;
@@ -71,10 +72,7 @@ impl Render for ScriptStrip {
             .cloned();
         let running =
             self.part == Part::Status && run.as_ref().is_some_and(|r| r.state == "running");
-        if running != self.tick.is_some() {
-            self.tick = running
-                .then(|| Interval::new(std::time::Duration::from_secs(1), cx, |_, cx| cx.notify()));
-        }
+        each_second(&mut self.tick, running, cx);
         let mut out = v_flex().flex_none();
         let Some(run) = run else {
             return out;

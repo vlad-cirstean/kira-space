@@ -12,6 +12,7 @@ use kira_core::dialogs::confirm::Question;
 use kira_core::per_window::PerWindow;
 use kira_core::settings::{SettingsDialog, SettingsStore};
 use kira_core::text::t;
+use kira_core::view::choice::{framed_pick, view_checkbox};
 use kira_i18n::Translator;
 use kira_i18n::format::{self, join_sentences};
 use kira_i18n::messages::catalog::{common, studio};
@@ -20,8 +21,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::controls::{error_alert, muted};
-use kira_ui::forms::{ToggleItem, form_checkbox, form_input, single_pick};
-use kira_ui::forms::{ToggleSize, ToggleVariant};
+use kira_ui::forms::{ToggleItem, form_input};
 use kira_ui::mark::{mark, text};
 use kira_wire::bridge::HTTP_SERVICE_CLEAR_COOKIES;
 use kira_wire::model::ApiSettings;
@@ -146,17 +146,18 @@ impl HttpView {
         set: fn(&mut Settings, &ApiSettings, bool),
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let view = cx.weak_entity();
-        form_checkbox(testid, t(cx, common::STATE_INHERIT_OPTION, &[]))
-            .checked(inherited)
-            .on_change(move |on, window, cx| {
+        let label = t(cx, common::STATE_INHERIT_OPTION, &[]);
+        view_checkbox(
+            testid,
+            label,
+            inherited,
+            cx,
+            move |view: &mut Self, on, window, cx| {
                 let global = SettingsStore::get(cx).api;
-                view.update(cx, |view, cx| {
-                    view.change(window, cx, |state| set(&mut state.settings, &global, on));
-                })
-                .ok();
-            })
-            .into_any_element()
+                view.change(window, cx, |state| set(&mut state.settings, &global, on));
+            },
+        )
+        .into_any_element()
     }
 
     fn flag_box(
@@ -168,17 +169,17 @@ impl HttpView {
         set: fn(&mut Settings, bool),
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let view = cx.weak_entity();
-        form_checkbox(testid, label)
-            .checked(value)
-            .disabled(inherited)
-            .on_change(move |on, window, cx| {
-                view.update(cx, |view, cx| {
-                    view.change(window, cx, |state| set(&mut state.settings, on));
-                })
-                .ok();
-            })
-            .into_any_element()
+        view_checkbox(
+            testid,
+            label,
+            value,
+            cx,
+            move |view: &mut Self, on, window, cx| {
+                view.change(window, cx, |state| set(&mut state.settings, on));
+            },
+        )
+        .disabled(inherited)
+        .into_any_element()
     }
 
     pub(super) fn settings_pane(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
@@ -237,7 +238,7 @@ impl HttpView {
             .iter()
             .filter(|_| !overridden)
             .map(|v| SharedString::from(*v));
-        let versions = single_pick(
+        let versions = framed_pick(
             "http-settings-httpVersion",
             items,
             shown,
@@ -250,8 +251,6 @@ impl HttpView {
                 .ok();
             },
         )
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
         .disabled_values(inherited);
         let inherit = self.inherit_box(
             "http-settings-httpVersion-inherit",

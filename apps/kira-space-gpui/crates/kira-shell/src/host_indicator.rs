@@ -1,25 +1,20 @@
 //! The title bar's host item, shown while a host exists: the worst state on a dot, and the list.
 
 use gpui::{
-    App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    Render, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    App, Context, Entity, IntoElement, ParentElement as _, Pixels, Point, Render, Styled as _,
+    Subscription, Window, div,
 };
 use kira_core::hosts::{HostList, state_dot, state_label, worst_state};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
-use kira_ui::ScrollThumbs as _;
-use kira_ui::column;
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::mark;
 use kira_ui::overlay::{point_popover, tooltip_card};
-use kira_ui::panel::{ToolbarKind, toolbar};
-use kira_ui::scale;
-use kira_ui::scale::Space;
 
 use crate::settings_dialog;
-use crate::status::popover_row;
+use crate::status::{popover_list, popover_row};
 
 pub(crate) struct HostIndicator {
     key: String,
@@ -71,18 +66,9 @@ impl HostIndicator {
                         .update(cx, |model, cx| model.open_at("Hosts", cx));
                 });
             });
-        point_popover("host-indicator-menu", at)
-            .flush(true)
-            .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)))
-            .child(
-                column(Space::S0)
-                    .id("host-indicator-list")
-                    .max_h(px(scale::LIST_MAX_H))
-                    .overflow_y_scroll()
-                    .children(rows)
-                    .thumbs(),
-            )
-            .child(toolbar().kind(ToolbarKind::Footer).child(footer))
+        let popover = point_popover("host-indicator-menu", at)
+            .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)));
+        popover_list(popover, "host-indicator-list", rows, footer)
     }
 }
 

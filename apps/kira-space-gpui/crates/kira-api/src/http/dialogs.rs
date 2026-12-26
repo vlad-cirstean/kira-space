@@ -8,6 +8,7 @@ use kira_ui::Space;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
 use kira_ui::controls::{BadgeVariant, badge, data_of, muted_sm};
+use kira_ui::forms::sync_value;
 use kira_ui::layout::row;
 use kira_ui::list::list_row;
 use kira_ui::overlay::Dialog;
@@ -883,11 +884,7 @@ impl CopyDialog {
 impl Render for CopyDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let command = self.command();
-        if self.command.read(cx).value() != command.as_str() {
-            let next = command.clone();
-            self.command
-                .update(cx, |state, cx| state.set_value(next, window, cx));
-        }
+        sync_value(&self.command, &command, window, cx);
         let masked = self.masked();
         let any_shown = masked.len() < self.pending.len();
         let title = t(cx, studio::API_COPY_AS_CURL_TITLE, &[]);

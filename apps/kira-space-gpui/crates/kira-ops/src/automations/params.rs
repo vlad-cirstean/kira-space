@@ -2,29 +2,23 @@
 
 use kira_ui::layout::column;
 use kira_ui::scale::Space;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, EventEmitter, IntoElement,
     ParentElement as _, Render, SharedString, Subscription, Window, div,
 };
 use gpui_component::IndexPath;
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::InputState;
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_ui::forms::{
-    Listed, Pick, SelectSize, ToggleItem, field, form_checkbox, form_input, form_select,
-    secret_input, single_pick, sync_placeholder,
+    BoxHost, Boxes, Listed, Pick, SelectSize, ToggleItem, field, form_checkbox, form_input,
+    form_select, secret_input, single_pick, sync_placeholder,
 };
 use kira_ui::mark::mark;
 use kira_wire::scripts::Param;
-
-struct Field {
-    state: Entity<InputState>,
-    visible: bool,
-    _subscription: Subscription,
-}
 
 /// A long choice list: its state and the subscription that reads the pick.
 type Select = (Entity<SelectState<Vec<Pick>>>, Subscription);
@@ -41,12 +35,20 @@ pub(crate) struct ParamsForm {
     saved: Vec<String>,
     values: BTreeMap<String, Vec<String>>,
     initial: BTreeMap<String, Vec<String>>,
-    fields: HashMap<String, Field>,
+    boxes: Boxes<Self>,
+    /// Secret boxes showing their text.
+    revealed: HashSet<String>,
     selects: HashMap<String, Select>,
     disabled: bool,
 }
 
 impl EventEmitter<Changed> for ParamsForm {}
+
+impl BoxHost for ParamsForm {
+    fn boxes(&mut self) -> &mut Boxes<Self> {
+        &mut self.boxes
+    }
+}
 
 impl ParamsForm {
     /// `values` are the ones to start from.
@@ -60,7 +62,8 @@ impl ParamsForm {
             saved,
             initial: values.clone(),
             values,
-            fields: HashMap::new(),
+            boxes: Boxes::default(),
+            revealed: HashSet::new(),
             selects: HashMap::new(),
             disabled: false,
         }
@@ -93,35 +96,28 @@ impl ParamsForm {
         cx.notify();
     }
 
-    fn input(&mut self, p: &Param, window: &mut Window, cx: &mut Context<Self>) -> &Field {
-        if !self.fields.contains_key(&p.name) {
-            let was = self.values.get(&p.name).and_then(|v| v.first().cloned());
-            let state = cx.new(|cx| InputState::new(window, cx));
-            if let Some(was) = was {
-                state.update(cx, |s, cx| s.set_value(was, window, cx));
-            }
-            let name = p.name.clone();
-            let subscription = cx.subscribe(&state, move |this, state, event, cx| {
-                if matches!(event, InputEvent::Change) {
-                    let value = state.read(cx).value().to_string();
-                    let value = if value.is_empty() {
-                        Vec::new()
-                    } else {
-                        vec![value]
-                    };
-                    this.set_value(&name, value, cx);
-                }
-            });
-            self.fields.insert(
-                p.name.clone(),
-                Field {
-                    state,
-                    visible: false,
-                    _subscription: subscription,
-                },
-            );
-        }
-        &self.fields[&p.name]
+    /// The box of a text parameter, writing what is typed.
+    fn input(
+        &mut self,
+        p: &Param,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
+        let held = self.values.get(&p.name).and_then(|v| v.first().cloned());
+        let name = p.name.clone();
+        let typed = Box::new(
+            move |this: &mut Self, value: String, cx: &mut Context<Self>| {
+                let value = (!value.is_empty()).then_some(value);
+                this.set_value(&name, value.into_iter().collect(), cx);
+            },
+        );
+        self.line(
+            &p.name,
+            held.as_deref().unwrap_or_default(),
+            typed,
+            window,
+            cx,
+        )
     }
 
     /// The state of a select past the toggle group's size, showing the held value.
@@ -171,8 +167,8 @@ impl ParamsForm {
         let input_id = format!("run-param-input-{name}");
         let control = match p.r#type.as_str() {
             "text" if p.secret => {
-                let field = self.input(p, window, cx);
-                let (state, visible) = (field.state.clone(), field.visible);
+                let state = self.input(p, window, cx);
+                let visible = self.revealed.contains(&name);
                 let toggle = cx.weak_entity();
                 let key = name.clone();
                 let input = secret_input(input_id, &state, t(cx, common::ACTION_SHOW_LABEL, &[]))
@@ -183,8 +179,8 @@ impl ParamsForm {
                     .on_toggle(move |_, cx| {
                         toggle
                             .update(cx, |this, cx| {
-                                if let Some(field) = this.fields.get_mut(&key) {
-                                    field.visible = !field.visible;
+                                if !this.revealed.remove(&key) {
+                                    this.revealed.insert(key.clone());
                                 }
                                 cx.notify();
                             })
@@ -197,7 +193,7 @@ impl ParamsForm {
                 input.into_any_element()
             }
             "text" => {
-                let state = self.input(p, window, cx).state.clone();
+                let state = self.input(p, window, cx);
                 form_input(input_id, &state)
                     .disabled(self.disabled)
                     .into_any_element()

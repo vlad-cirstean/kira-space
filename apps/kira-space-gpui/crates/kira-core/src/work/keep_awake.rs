@@ -2,6 +2,7 @@
 
 use gpui::{App, Context, Subscription};
 use kira_query::client;
+use kira_query::hydrate::Held as _;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_wire::bridge::{
     KEEP_AWAKE_SERVICE_SET_MANUAL, KEEP_AWAKE_SERVICE_STATUS, KeepAwakeSetManualArgs,
@@ -27,10 +28,7 @@ impl KeepAwake {
     }
 
     pub fn status(&self, cx: &App) -> KeepAwakeStatus {
-        self.status
-            .as_ref()
-            .and_then(|s| s.state(cx).value.clone())
-            .unwrap_or_default()
+        self.status.value(cx).cloned().unwrap_or_default()
     }
 
     /// Turns the manual hold on or off; the answer is the new state.
