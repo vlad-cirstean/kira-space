@@ -187,7 +187,8 @@ impl Render for CachePane {
             current.l2_budget_mb == defaults().l2_budget_mb,
             cx,
             reset,
-            self.budget.render(None, cx),
+            self.budget
+                .render(t(cx, studio::SETTINGS_CACHE_BUDGET_LABEL, &[]), None, cx),
         );
         let (size, rate) = self.labels(cx);
         let usage = t(cx, studio::SETTINGS_CACHE_USAGE_LABEL, &[]);

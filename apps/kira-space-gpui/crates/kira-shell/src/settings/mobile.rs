@@ -382,8 +382,11 @@ impl MobilePane {
         let unchanged = self.typed_port(cx) == Some(status.port);
         let port = self.typed_port(cx);
         let pane = cx.weak_entity();
-        let mut port_field = field(t(cx, common::PORT_LABEL, &[]))
-            .child(number_stepper("mobile-access-port", &self.port).into_any_element());
+        let mut port_field = field(t(cx, common::PORT_LABEL, &[])).child(
+            number_stepper("mobile-access-port", &self.port)
+                .label(t(cx, common::PORT_LABEL, &[]))
+                .into_any_element(),
+        );
         if let Some(error) = &error {
             port_field = port_field.error_at("mobile-access-port-error", error.clone());
         }

@@ -39,12 +39,10 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
      and has no overview ruler.
 4. **Git**: none left. The split diff leftovers are in item 3.
 5. **Ops** (`kira-ops`):
-6. **UI kit** (`kira-ui`, `kira-shell` settings):
-   - Appearance font size does nothing outside its own page and the terminal (`P965-part2.md` 11.2).
-   - Splitter draws an extra frame at first mount; long menu does not scroll to the highlight; `NumberInput`
-     has no accessible label. `?`
-   - `field_legend` returns a restylable `Div`; `Badge` still takes raw colours. `?`
-   - Secrets editor (`kira-core/src/view/config_secrets.rs`): heading case, `gh-token` font, Delete colour differ from web. `?`
+6. **UI kit** (`kira-ui`, `kira-shell` settings). Other Appearance settings reach few places (greps, no run):
+   - Data font reaches only the terminal: `DATA_FONT` is a constant; the web sets `--kira-font-data`.
+   - Word wrap has no GPUI reader; the web wraps its editors by it.
+   - Row density reaches only tree panels (`kira-core/src/view/tree_panel.rs`); the web sets `--kira-row-height`.
 7. **Pending list** (specs, `gpui-pending.json`): 2 cases left. `graph-blank-rows` "relayout that races a scroll and a
    click"; `ui-leftovers` "notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner decision).
 8. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`): screens with no picture on either side:
@@ -92,3 +90,7 @@ only; not worth another vendor patch); File view inline blame (draws after the c
 `git-diff--git-file-blame`); deleted lines in `review/removed.rs` (red as the web's, not an error message); Automations
 rows' right-click menu (the web's rows have no button either; menu key and Shift+F10 work); Docker unavailable Retry
 (already `empty_state` and `action_button`, as the web's).
+UI kit notes: long menu scroll to highlight (`bring_into_view`), read-only `NumberInput` label, secrets heading case and
+`gh-token` font (already as the web's); splitter extra frame at first mount (vendored `gpui-base` settling frame, not
+visible); `field_legend` returning `Div` and `Badge` raw colours (no visible difference; `check-tokens.sh` refuses
+literal colours).

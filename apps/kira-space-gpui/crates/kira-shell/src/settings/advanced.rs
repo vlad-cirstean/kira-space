@@ -236,7 +236,11 @@ impl Render for AdvancedPane {
             current.op_log_retention_days == defaults.op_log_retention_days,
             cx,
             reset,
-            self.retention.render(None, cx),
+            self.retention.render(
+                t(cx, studio::SETTINGS_ADVANCED_OP_LOG_RETENTION_LABEL, &[]),
+                None,
+                cx,
+            ),
         );
         let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
             this.expensive.reshow();
@@ -255,7 +259,11 @@ impl Render for AdvancedPane {
             current.expensive_query_rows == defaults.expensive_query_rows,
             cx,
             reset,
-            self.expensive.render(Some(rows_help), cx),
+            self.expensive.render(
+                t(cx, studio::SETTINGS_ADVANCED_EXPENSIVE_ROWS_LABEL, &[]),
+                Some(rows_help),
+                cx,
+            ),
         );
         let prompts = self.notify_prompts(current.notify_prompts, cx);
         column(Space::S5)

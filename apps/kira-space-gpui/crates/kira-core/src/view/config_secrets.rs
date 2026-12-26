@@ -12,8 +12,8 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_backend::CallError;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{
-    ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert,
-    badge, data_text, error_alert, sized_of, subtle,
+    ActionButton, AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, Tone as ButtonTone,
+    action_button, alert, badge, data_text, error_alert, sized_of, subtle,
 };
 use kira_ui::forms::{secret_input, section_heading};
 use kira_ui::mark::{mark, text};
@@ -282,6 +282,7 @@ pub fn secret_delete_button(id: impl Into<SharedString>, cx: &App) -> ActionButt
     action_button(id.into())
         .icon("trash")
         .label(t(cx, common::ACTION_DELETE_LABEL, &[]))
+        .tone(ButtonTone::Error)
         .variant(ButtonVariant::Toolbar)
         .size(ButtonSize::Kira)
 }

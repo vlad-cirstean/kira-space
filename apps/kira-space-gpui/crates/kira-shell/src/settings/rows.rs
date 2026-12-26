@@ -337,11 +337,18 @@ impl NumberField {
         (self.check)(self.parse(&typed), cx)
     }
 
-    /// The stepper, then the error or `help`.
-    pub(crate) fn render(&self, help: Option<String>, cx: &App) -> AnyElement {
+    /// The stepper, then the error or `help`. `label` names the input to a screen reader, as the
+    /// web's `FieldLabel` does.
+    pub(crate) fn render(
+        &self,
+        label: impl Into<SharedString>,
+        help: Option<String>,
+        cx: &App,
+    ) -> AnyElement {
         let error = self.error(cx);
         let mut body = column(Space::S1).child(
             number_stepper(self.testid, &self.input)
+                .label(label)
                 .disabled(self.disabled)
                 .invalid(error.is_some()),
         );
