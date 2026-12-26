@@ -15,7 +15,7 @@ use kira_ui::{Separator, Width, separator};
 use kira_ui::{mark, text};
 
 use super::{StreamView, VISIBILITY};
-use crate::paged::{next_button, press, search_toggle, stop_button};
+use crate::paged::{PageHost as _, next_button, press, search_toggle, stop_button};
 use crate::pager;
 use crate::view::{counted, say, say_with};
 use kira_core::view::run_state::run_state;

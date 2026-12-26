@@ -171,7 +171,8 @@ macro_rules! node_tab_methods {
 }
 pub(crate) use node_tab_methods;
 
-/// Reconnects a view's connection with its `busy` flag up, then hands it the outcome.
+/// Reconnects a view's connection with its `busy` flag up, then hands it the outcome. A live
+/// connection is left alone: a second connect would start a new session over it.
 pub(crate) fn reconnect<V: 'static>(
     connection_id: &str,
     busy: fn(&mut V) -> &mut bool,
@@ -179,6 +180,11 @@ pub(crate) fn reconnect<V: 'static>(
     view: &mut V,
     cx: &mut Context<V>,
 ) {
+    if connected(connection_id, cx) {
+        then(view, Ok(()), cx);
+        cx.notify();
+        return;
+    }
     *busy(view) = true;
     connect(connection_id, cx, move |view, result, cx| {
         *busy(view) = false;

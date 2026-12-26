@@ -27,7 +27,7 @@ use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
 
 use super::KeyValuePane;
-use crate::paged::save_button;
+use crate::paged::{PageHost as _, save_button};
 use crate::view::{self, row_values, say, say_with};
 use crate::{committed, objects};
 

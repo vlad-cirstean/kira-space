@@ -1,5 +1,6 @@
 //! The pane's badge line, toolbar and the tab's refresh and stop bar.
 
+use crate::paged::PageHost;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Window};
 use kira_core::shortcuts::{ShortcutId, chord};

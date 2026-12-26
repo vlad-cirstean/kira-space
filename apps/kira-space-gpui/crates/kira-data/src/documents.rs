@@ -238,6 +238,7 @@ impl DocumentView {
     fn load(&mut self, to: Move, cx: &mut Context<Self>) {
         let before = self.page_index;
         self.page_index = to.page_index;
+        self.action_error = None;
         let op_id = self.state.begin();
         let read = Read {
             op_id,
@@ -288,13 +289,6 @@ impl DocumentView {
         self.send_count(&tab_id, &path, filter.as_deref(), cx);
     }
 
-    /// Drops the cached results of this collection, then reads the page again.
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        let at = Move::to(self.page_index, self.page_size);
-        let path = self.path.clone();
-        self.invalidated(&path, cx, move |view, cx| view.load(at, cx));
-    }
-
     fn save_closed(&self, cx: &mut Context<Self>) {
         let expanded: serde_json::Map<String, Json> = self
             .list
@@ -325,11 +319,11 @@ impl DocumentView {
 impl PageHost for DocumentView {
     page_fields!();
 
-    fn forget_page(&mut self) {
-        self.shown = None;
+    fn load_here(&mut self, cx: &mut Context<Self>) {
+        self.load(Move::to(self.page_index, self.page_size), cx);
     }
 
-    turned_host!();
+    turned_host!(shown, path);
 }
 
 impl TurnedPages for DocumentView {
@@ -344,7 +338,7 @@ impl TurnedPages for DocumentView {
         let Page::Document(page) = page else {
             return Err(Box::new(page));
         };
-        if self.state.apply(op_id, &page.position) {
+        if self.accept(op_id, &page.position, cx) {
             self.list.opened.clear();
             self.list.selected = None;
             let shown = Shown::new(&page);
@@ -535,13 +529,7 @@ impl Paged for DocumentView {
 
 impl Render for DocumentView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.chrome.find_key = Some(view::command(ShortcutId::ViewFind, find::open, window, cx));
-        self.chrome.refresh_key = Some(view::command(
-            ShortcutId::ViewRefresh,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        ));
+        paged::keys(self, true, window, cx);
         // Saving has a key only while there is a draft; the new one is saved first.
         let draft = self.creating.is_some() || self.editing.is_some();
         self.save_key = draft.then(|| {

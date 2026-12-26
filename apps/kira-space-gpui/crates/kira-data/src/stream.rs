@@ -83,7 +83,6 @@ pub(crate) struct StreamView {
     state: PagedState,
     shown: Option<Rc<StreamPage>>,
     /// The session the page was read under.
-    read_in: Option<i64>,
     /// The connection's capabilities, kept across a drop so the toolbar holds still.
     caps: Json,
     /// A read was asked for, so an empty table means an empty page.
@@ -159,7 +158,6 @@ impl StreamView {
             page_size,
             state: PagedState::default(),
             shown: None,
-            read_in: None,
             caps: Json::Null,
             polled: false,
             acknowledged: false,
@@ -195,11 +193,6 @@ impl StreamView {
         all.read(cx)
             .record(&self.connection_id)
             .is_some_and(|r| r.read_only)
-    }
-
-    /// The shown page no longer reflects a live connection.
-    fn stale(&self, cx: &mut App) -> bool {
-        self.shown.is_some() && view::outdated(&self.connection_id, self.read_in, cx)
     }
 
     fn take_caps(&mut self, cx: &mut Context<Self>) {
@@ -246,10 +239,9 @@ impl StreamView {
     fn landed(&mut self, op_id: &str, reply: Result<Page, EngineError>, cx: &mut Context<Self>) {
         let error = match reply {
             Ok(Page::Stream(page)) => {
-                if self.state.apply(op_id, &page.position) {
+                if self.accept(op_id, &page.position, cx) {
                     self.selected = None;
                     self.cell = None;
-                    self.read_in = view::session(&self.connection_id, cx);
                     self.shown = Some(Rc::new(*page));
                     find::rescan(self, cx);
                 }
@@ -298,14 +290,6 @@ impl StreamView {
         self.invalidated(&path, cx, |view, cx| {
             view.load(Move::to(0, view.page_size), cx);
         });
-    }
-
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        if !view::connected(&self.connection_id, cx) {
-            self.reconnect(cx);
-        } else if !self.batch() {
-            self.fetch(cx);
-        }
     }
 
     fn visibility_typed(&mut self, cx: &mut Context<Self>) {
@@ -572,8 +556,17 @@ impl StreamView {
 impl PageHost for StreamView {
     page_fields!();
 
-    fn forget_page(&mut self) {
-        self.drop_page();
+    fn load_here(&mut self, cx: &mut Context<Self>) {
+        // A queue hands out messages only when polled.
+        if !self.batch() {
+            self.load(Move::to(0, self.page_size), cx);
+        }
+    }
+
+    fn reload(&mut self, cx: &mut Context<Self>) {
+        if !self.batch() {
+            self.fetch(cx);
+        }
     }
 
     fn has_page(&self) -> bool {
@@ -608,13 +601,7 @@ impl FindHost for StreamView {
 
 impl Render for StreamView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        paged::keys(
-            self,
-            true,
-            |view: &mut Self, _, cx| view.refresh(cx),
-            window,
-            cx,
-        );
+        paged::keys(self, true, window, cx);
         let root = column(Space::S0)
             .key_context("KiraView")
             .track_focus(&self.chrome.root_focus)

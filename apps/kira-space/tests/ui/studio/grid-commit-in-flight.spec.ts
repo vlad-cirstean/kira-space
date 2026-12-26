@@ -3,7 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { domClick, expect, part, type Relaunch, settle, studioTest as test } from '../fixtures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
-import { readSnapshot } from './support/engineFixture';
+import { commitSnapshots, readSnapshot } from './support/engineFixture';
 import { gridCell, gutterCell, insertRow } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
@@ -182,4 +182,46 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0, {
     timeout: 15_000,
   });
+});
+
+test('a commit that empties page 2 reads page 1 and ends', async ({ relaunch }) => {
+  const at = (offset: number, rows: string[][], hasMore: boolean): PortSnapshot => {
+    const snap = readSnapshot(CONNECTION_ID, COMPOSITE_PK_PATH, {
+      kind: 'tabular',
+      columns: COMPOSITE_PK_COLUMNS,
+      rows,
+      position: { ...POSITION, offset, hasMore, strategy: 'offset' },
+      truncatedCells: 0,
+    });
+    return {
+      ...snap,
+      payload: { ...(snap.payload as object), cursor: { mode: 'offset', offset } },
+    };
+  };
+  const first = at(0, [['1', '1', 'tenant 1 / entity 1']], true);
+  const { window: page } = await relaunch({
+    control: CONTROL,
+    stream: [
+      first,
+      at(100, [['2', '1', 'tenant 2 / entity 1']], false),
+      at(100, [], false),
+      ...commitSnapshots(CONNECTION_ID, COMPOSITE_PK_PATH, [
+        {
+          kind: 'delete',
+          key: { tenant_id: '2', entity_id: '1' },
+          expect: { tenant_id: '2', entity_id: '1', name: 'tenant 2 / entity 1' },
+        },
+      ]),
+    ],
+  });
+  await openGrid(page);
+  await page.click('[data-testid="pager-next"]');
+  await expect(gridCell(page, 0, 'name')).toHaveText('tenant 2 / entity 1');
+  await gutterCell(page, 0).click();
+  await page.click('[data-testid="toolbar-delete-row"]');
+  await page.click('[data-testid="toolbar-commit-changes"]');
+
+  await expect(gridCell(page, 0, 'name')).toHaveText('tenant 1 / entity 1', { timeout: 15_000 });
+  await expect(page.locator('[data-testid="pager-page-input"]')).toHaveValue('1');
+  await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeEnabled({ timeout: 15_000 });
 });
