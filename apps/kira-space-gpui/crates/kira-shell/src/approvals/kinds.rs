@@ -21,6 +21,7 @@ use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::panel::{GripKey, resize_grip};
 use kira_ui::row;
 use kira_ui::scale;
+use kira_ui::scale::Height;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
@@ -29,12 +30,12 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AnyView, App, AppContext as _, Bounds, ClipboardItem, Context, DragMoveEvent,
-    Entity, FocusHandle, Font, InteractiveElement as _, IntoElement, KeyDownEvent,
-    ParentElement as _, Pixels, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, TextRun, Window, canvas, div, font, px,
+    AnyElement, AnyView, App, AppContext as _, Bounds, Context, DragMoveEvent, Entity, FocusHandle,
+    Font, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Render,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, TextRun, Window,
+    canvas, div, font, px,
 };
-use kira_core::announce::announce;
+use kira_core::announce::{self, announce};
 use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::Question;
@@ -54,7 +55,9 @@ use kira_studio::api::reference::spans;
 use kira_studio::beautify;
 use kira_studio::connections::mcp::Enforcement;
 use kira_studio::sql::{SqlDialect, format_sql};
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, copy_button,
+};
 use kira_ui::forms::{Tint, field_legend, section_heading};
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, toggle_button};
 use kira_ui::icon::icon;
@@ -1844,10 +1847,7 @@ impl KeptRow {
 
     fn copy(&mut self, cx: &mut Context<Self>) {
         let done = t(cx, common::COPY_COPIED_VALUE_ANNOUNCE, &[]);
-        let copy = move |value: String, cx: &mut App| {
-            cx.write_to_clipboard(ClipboardItem::new_string(value));
-            announce(done, cx);
-        };
+        let copy = move |value: String, cx: &mut App| announce::copy(value, done, cx);
         if self.u.secret {
             if let Some(value) = self.revealed.get(&()) {
                 copy(value.to_owned(), cx);
@@ -1975,7 +1975,7 @@ impl KeptRow {
             let all = self
                 .button(
                     "kept-value-showall".into(),
-                    "screen-full",
+                    "unfold",
                     common::ACTION_SHOW_ALL_LABEL,
                     cx,
                     |this, _, cx| this.load_full(cx),
@@ -2021,6 +2021,7 @@ impl Render for KeptRow {
         };
         let mut line = row(Space::S3)
             .min_w_0()
+            .min_h(Height::Control.px())
             .child(mark("kept-name", name))
             .child(badge(kind).variant(variant).label(t(cx, label, &[])))
             .child(mark("kept-value", self.value(cx).flex_1()));
@@ -2036,15 +2037,15 @@ impl Render for KeptRow {
             line = line.child(mark("kept-expiry", muted(words).flex_none()));
         }
         let remove = match self.remove {
-            Remove::Clear(_) => Some(("clear", common::ACTION_DELETE_LABEL)),
-            Remove::Staged { .. } => Some(("drop", common::ACTION_REMOVE_LABEL)),
+            Remove::Clear(_) => Some(("clear", "trash", common::ACTION_DELETE_LABEL)),
+            Remove::Staged { .. } => Some(("drop", "close", common::ACTION_REMOVE_LABEL)),
             Remove::None => None,
         };
-        if let Some((suffix, label)) = remove {
+        if let Some((suffix, icon, label)) = remove {
             let cross = self
                 .button(
                     format!("{}-{suffix}", self.testid),
-                    "close",
+                    icon,
                     label,
                     cx,
                     |this, _, cx| this.remove(cx),
@@ -3289,16 +3290,13 @@ impl Preview {
         let count = [("count", Arg::Count(value.chars().count() as i64))];
         let count = t(cx, studio::DB_MCP_PREVIEW_CELL_CHARS_STATUS, &count);
         let copied = value.clone();
-        let done = t(cx, common::COPY_COPIED_VALUE_ANNOUNCE, &[]);
-        let copy = action_button("db-mcp-preview-cell-copy")
-            .icon("copy")
-            .name(t(cx, common::ACTION_COPY_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::IconSm)
-            .on_press(move |_, cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
-                announce(done.clone(), cx);
-            });
+        let done = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+        let copy_label = t(cx, common::ACTION_COPY_LABEL, &[]);
+        let copy = copy_button("db-mcp-preview-cell-copy", copy_label, move |_| {
+            copied.clone()
+        })
+        .size(ButtonSize::Title)
+        .on_copied(move |_, cx| announce(done.clone(), cx));
         let head = kira_ui::row(Space::S2)
             .justify_between()
             .text_color(colours::FG_MUTED.hsla())

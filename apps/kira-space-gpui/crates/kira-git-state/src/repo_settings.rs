@@ -78,7 +78,7 @@ impl RepoSettings {
             cx,
             "repoSettings",
             "gitHost.providers failed",
-            |this: &mut Self, result| this.providers = result.providers,
+            |this: &mut Self, result, _| this.providers = result.providers,
         )
         .detach();
     }

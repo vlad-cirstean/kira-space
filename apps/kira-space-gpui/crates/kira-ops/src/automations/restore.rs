@@ -11,10 +11,11 @@ use gpui::{
     Subscription, Window, div,
 };
 use kira_core::behaviour::action::{AsyncAction, held};
-use kira_core::restore::{Confirmed, Picks, RestoreDialog, Sheet, restore_dialog, script_row};
-use kira_core::tabs::repo::TerminalLaunch;
-use kira_core::terminals::START_SIZE;
-use kira_core::terminals::{Launch, TerminalStore};
+use kira_core::restore::{
+    Confirmed, Picks, RestoreDialog, Sheet, Starting, restore_dialog, script_launch, script_row,
+    script_tab,
+};
+use kira_core::terminals::TerminalStore;
 use kira_core::text::t;
 use kira_core::view::PRODUCT;
 use kira_core::view::dialog_host::DialogView;
@@ -121,7 +122,7 @@ pub(crate) struct RestoreSheet {
     restoring: AsyncAction,
     dismissing: AsyncAction,
     /// Started terminals still waiting for their shell: run id and tab id.
-    starting: Vec<(String, String)>,
+    starting: Starting,
     /// Failures of the last restore by run id.
     errors: HashMap<String, String>,
     top: bool,
@@ -155,7 +156,7 @@ impl Slot for RestoreSheet {
             picks: Picks::default(),
             restoring: AsyncAction::default(),
             dismissing: AsyncAction::default(),
-            starting: Vec::new(),
+            starting: Starting::default(),
             errors: HashMap::new(),
             top: true,
             _watch: watch,
@@ -179,36 +180,10 @@ impl RestoreSheet {
             flow::open_run(&self.win, &key, &started.run_id, &item.script_name, cx);
             return;
         };
-        let launch = TerminalLaunch {
-            command: item.command.clone(),
-            label: item.script_name.clone(),
-            color: Some(item.color.clone()),
-            kind: Some("script".into()),
-            script_id: key.script_id,
-            launch_token: terminal.token,
-            task_id: key.task_id,
-            branch_id: key.branch_id,
-            ..TerminalLaunch::default()
-        };
-        // Every restored script starts now: a tab's view would only start it once shown.
-        let start = Launch {
-            cwd: terminal.cwd.clone(),
-            cols: START_SIZE.0,
-            rows: START_SIZE.1,
-            window_key: self.win.key.clone(),
-            command: launch.command.clone(),
-            launch_kind: "script".into(),
-            script_id: launch.script_id.clone(),
-            launch_token: launch.launch_token.clone(),
-            ..Launch::default()
-        };
-        let tab_id = flow::open_terminal(&self.win, terminal.cwd, launch, cx);
-        let start = Launch {
-            tab_id: tab_id.clone(),
-            ..start
-        };
-        self.starting.push((item.run_id.clone(), tab_id));
-        TerminalStore::shared(cx).update(cx, |store, cx| store.open(start, cx));
+        let launch = script_tab(item, terminal.token.clone());
+        let tab_id = flow::open_terminal(&self.win, terminal.cwd.clone(), launch, cx);
+        let start = script_launch(item, tab_id, &terminal);
+        self.starting.open(&item.run_id, &self.win.key, start, cx);
     }
 
     /// Takes the answers of the started terminals; closes the dialog when everything is up.
@@ -216,10 +191,7 @@ impl RestoreSheet {
         if self.starting.is_empty() {
             return;
         }
-        let store = TerminalStore::shared(cx);
-        let store = store.read(cx);
-        self.errors.extend(store.take_failed(&mut self.starting));
-        if !self.starting.is_empty() {
+        if !self.starting.settle(&mut self.errors, cx) {
             return;
         }
         if self.errors.is_empty() {

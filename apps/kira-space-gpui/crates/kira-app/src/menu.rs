@@ -239,8 +239,12 @@ mod tests {
     use kira_backend::fake::Fake;
     use kira_core::clock::Clock;
     use kira_core::shortcuts::{SHORTCUTS, Scope};
+    use kira_core::tabs::kinds::LOCAL_FILE;
     use kira_core::view::overlays::OverlayRegistry;
-    use kira_wire::bridge::{self, TabsListArgs, WINDOWS_SERVICE_OPEN_NEW};
+    use kira_wire::bridge::{
+        self, OpenedFilesReadArgs, OpenedFilesWindowArgs, TabsListArgs, WINDOWS_SERVICE_OPEN_NEW,
+    };
+    use kira_wire::codeworkspace::FileContent;
     use kira_wire::hostcall::WindowEvent;
     use kira_wire::model::{ConnectionState, ConnectionSummary, Settings, TabRecord};
     use kira_wire::windowsvc::{EnsureArgs, EnsureResult};
@@ -536,6 +540,57 @@ mod tests {
         });
         cx.run_until_parked();
         assert_eq!((layers("proof-1", cx), layers("proof-2", cx)), (0, 1));
+    }
+
+    #[gpui::test]
+    fn the_find_item_opens_the_find_bar_of_a_file(cx: &mut TestAppContext) {
+        let fake = start_framed(&[], cx);
+        fake.on(bridge::TABS_SERVICE_LIST, |_: (TabsListArgs,)| {
+            Ok(vec![TabRecord {
+                id: "file-1".into(),
+                path: "/tmp/notes.txt".into(),
+                kind: LOCAL_FILE.into(),
+                state: serde_json::json!({}),
+                active: true,
+                ..TabRecord::default()
+            }])
+        });
+        fake.on(
+            bridge::OPENED_FILES_SERVICE_IS_FILES_WINDOW,
+            |_: (OpenedFilesWindowArgs,)| Ok(true),
+        );
+        fake.on(
+            bridge::OPENED_FILES_SERVICE_READ,
+            |_: (OpenedFilesReadArgs,)| {
+                Ok(FileContent {
+                    kind: "found".into(),
+                    text: "one two".into(),
+                    ..FileContent::default()
+                })
+            },
+        );
+        open_key("files-1", cx);
+        activate("files-1", cx);
+        let focused = |cx: &mut TestAppContext| {
+            cx.update(|cx| {
+                let handle = Registry::handle("files-1", cx).expect("the window is open");
+                handle
+                    .update(cx, |_, window, cx| window.focused(cx))
+                    .expect("the window is open")
+            })
+        };
+        let before = focused(cx);
+        cx.update(|cx| {
+            cx.dispatch_action(&Shortcut {
+                id: ShortcutId::ViewFind,
+            })
+        });
+        cx.run_until_parked();
+        let after = focused(cx);
+        assert!(
+            after.is_some() && after != before,
+            "the find bar took focus"
+        );
     }
 
     #[gpui::test]

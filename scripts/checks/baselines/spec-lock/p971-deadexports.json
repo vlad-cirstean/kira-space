@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "2c7035b438653aefb8ade0a716f27a24b81eb450",
+      "new": "20339698e8912acc47396a9e2a1b75210a8950aa",
+      "reason": "selection reads go through the driver's selectedText; drop the unused web-only copy and its fixtures re-export"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "2f127022763459127d112189843f81aa66d44ec7",
+      "new": "73b83eb2a9ad26ed02b60a0f2a5bb3b4011ec41c",
+      "reason": "selection reads go through the driver's selectedText; drop the unused web-only copy and its fixtures re-export"
+    }
+  ]
+}

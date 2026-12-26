@@ -205,6 +205,7 @@ pub struct Field {
     required: bool,
     description: Option<SharedString>,
     description_data: Option<SharedString>,
+    description_of: Option<AnyElement>,
     errors: Vec<SharedString>,
     errors_testid: Option<SharedString>,
     orientation: Orientation,
@@ -223,6 +224,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         required: false,
         description: None,
         description_data: None,
+        description_of: None,
         errors: Vec::new(),
         errors_testid: None,
         orientation: Orientation::Vertical,
@@ -299,6 +301,14 @@ impl Field {
         self
     }
 
+    /// [`Self::description`]'s look around an element that draws its own words, such as a sentence
+    /// with chips in it.
+    #[must_use]
+    pub fn description_of(mut self, description: impl IntoElement) -> Self {
+        self.description_of = Some(description.into_any_element());
+        self
+    }
+
     #[must_use]
     pub fn error(mut self, error: impl Into<SharedString>) -> Self {
         self.errors.push(error.into());
@@ -365,6 +375,19 @@ impl RenderOnce for Field {
             Some(testid) => mark(testid, div().child(errors)).into_any_element(),
             None => errors.into_any_element(),
         });
+        let words = self.description.map(|description| {
+            let words = match &self.description_data {
+                Some(word) => text_with_data(description, word),
+                None => text(description),
+            };
+            words.into_any_element()
+        });
+        let description = words.or(self.description_of).map(|words| {
+            div()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(words)
+        });
         let body = div()
             .flex()
             .flex_col()
@@ -372,16 +395,7 @@ impl RenderOnce for Field {
             .min_w_0()
             .gap(px(lengths::S_2))
             .children(self.children)
-            .children(self.description.map(|description| {
-                let words = match &self.description_data {
-                    Some(word) => text_with_data(description, word),
-                    None => text(description),
-                };
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(words)
-            }))
+            .children(description)
             .children(errors);
         let side_by_side = match self.orientation {
             Orientation::Vertical => false,

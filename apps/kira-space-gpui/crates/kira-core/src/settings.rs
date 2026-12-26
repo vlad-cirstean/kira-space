@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use gpui::{App, Context, Global};
-use kira_backend::CallError;
+use kira_backend::{BackendGone, CallError};
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_wire::bridge::{self, SettingsSetArgs};
 use kira_wire::channels;
@@ -14,7 +14,6 @@ use kira_wire::model::{
     SettingsPatch,
 };
 
-use crate::behaviour::action::held;
 use crate::behaviour::ordered::OrderedWrites;
 use crate::log;
 
@@ -133,7 +132,13 @@ pub const SECTIONS: [&str; 20] = [
 /// carries the new whole state. Writes go one at a time, in the order they were made.
 pub struct SettingsStore {
     live: Rc<Hydrated<Settings>>,
-    writes: Rc<OrderedWrites<SettingsPatch>>,
+    writes: Rc<OrderedWrites<Write>>,
+}
+
+/// One queued write, and who waits for its answer.
+struct Write {
+    patch: SettingsPatch,
+    answer: Option<async_channel::Sender<Result<Settings, CallError>>>,
 }
 
 impl Global for SettingsStore {}
@@ -149,11 +154,12 @@ impl SettingsStore {
         let app = cx.to_async();
         let written = live.clone();
         let writes = OrderedWrites::new(
-            move |_, patches| {
+            move |_, batch: Vec<Write>| {
                 let app = app.clone();
                 let written = written.clone();
                 Box::pin(async move {
-                    for patch in patches {
+                    // Each write stands alone: a refused one does not drop those behind it.
+                    for Write { patch, answer } in batch {
                         let call = app.update(|cx| {
                             kira_query::client::call(
                                 bridge::SETTINGS_SERVICE_SET,
@@ -161,14 +167,23 @@ impl SettingsStore {
                                 cx,
                             )
                         });
+                        let result = call.wait().await;
                         // The reply is the state written; the event may come later.
-                        let settings = call.wait().await?;
-                        app.update(|cx| written.set(settings, cx));
+                        if let Ok(settings) = &result {
+                            app.update(|cx| written.set(settings.clone(), cx));
+                        }
+                        let unheard = match answer {
+                            Some(answer) => answer.try_send(result).err().map(|e| e.into_inner()),
+                            None => Some(result),
+                        };
+                        if let Some(Err(error)) = unheard {
+                            log::warn("settings", "cannot save settings", Some(&error));
+                        }
                     }
                     Ok(())
                 })
             },
-            |_, error| log::warn("settings", "cannot save settings", Some(&error)),
+            |_, _| {},
         );
         cx.set_global(Self {
             live,
@@ -203,25 +218,35 @@ impl SettingsStore {
         live.set(settings, cx);
     }
 
-    /// Writes `patch` now and takes the answer in, whoever still waits. For a view that shows the
-    /// write's pending and failure itself; else [`Self::patch`].
+    /// [`Self::patch`] for a view that shows the write's pending and failure itself. The write and
+    /// its answer are taken in whoever still waits.
     pub fn send(
         patch: SettingsPatch,
         cx: &mut App,
     ) -> impl Future<Output = Result<Settings, CallError>> + use<> {
-        let args = (SettingsSetArgs { patch },);
-        let call = kira_query::client::call(bridge::SETTINGS_SERVICE_SET, args, cx);
-        held(cx, call.wait(), |result, cx| {
-            if let Ok(settings) = result {
-                Self::apply(settings.clone(), cx);
-            }
-        })
+        let (answer, waiter) = async_channel::bounded(1);
+        Self::queue(patch, Some(answer), cx);
+        async move {
+            // Closed without an answer only when the app drops the queue on its way out.
+            waiter
+                .recv()
+                .await
+                .unwrap_or_else(|_| Err(CallError::BackendGone(BackendGone::default())))
+        }
     }
 
-    /// Writes `patch`, after the writes before it.
+    /// Writes `patch`, after the writes before it. A failure is only logged.
     pub fn patch(patch: SettingsPatch, cx: &mut App) {
+        Self::queue(patch, None, cx);
+    }
+
+    fn queue(
+        patch: SettingsPatch,
+        answer: Option<async_channel::Sender<Result<Settings, CallError>>>,
+        cx: &App,
+    ) {
         let writes = cx.global::<Self>().writes.clone();
-        writes.write("settings", vec![patch], cx);
+        writes.write("settings", vec![Write { patch, answer }], cx);
     }
 
     /// Runs `run` on every change of the settings.
@@ -277,7 +302,50 @@ impl SettingsDialog {
 
 #[cfg(test)]
 mod tests {
-    use super::default_settings;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use gpui::TestAppContext;
+    use kira_backend::fake::Fake;
+    use kira_wire::model::SettingsPatch;
+    use serde_json::json;
+
+    use super::{SettingsStore, default_settings};
+
+    /// A dialog's write waits for the patch before it: it cannot overtake it.
+    #[gpui::test]
+    fn a_sent_write_goes_after_the_patch_before_it(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        fake.answer_later();
+        cx.update(|cx| {
+            crate::testing::install_backend(&fake, cx);
+            SettingsStore::install(cx);
+        });
+        cx.run_until_parked();
+        fake.take_calls();
+
+        let answered = Rc::new(Cell::new(false));
+        let seen = answered.clone();
+        cx.update(|cx| {
+            SettingsStore::patch(SettingsPatch::default(), cx);
+            let sent = SettingsStore::send(SettingsPatch::default(), cx);
+            cx.spawn(async move |_| seen.set(sent.await.is_ok()))
+                .detach();
+        });
+        cx.run_until_parked();
+        let first = fake.take_calls();
+        assert_eq!(first.len(), 1, "the second write must wait");
+
+        fake.answer(first[0].id, Ok(json!(default_settings())));
+        cx.run_until_parked();
+        let second = fake.take_calls();
+        assert_eq!(second.len(), 1);
+        assert!(!answered.get());
+
+        fake.answer(second[0].id, Ok(json!(default_settings())));
+        cx.run_until_parked();
+        assert!(answered.get());
+    }
 
     #[test]
     fn defaults_are_the_web_defaults() {

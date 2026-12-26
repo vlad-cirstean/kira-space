@@ -120,6 +120,7 @@ pub struct FileView {
     reveal_commit: Option<Reveal>,
     translator: Translator,
     save_key: Option<Registration>,
+    find_key: Option<Registration>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -219,6 +220,7 @@ impl FileView {
             reveal_commit: None,
             translator: Translator::new(Clock::locale(cx).clone()),
             save_key: None,
+            find_key: None,
             _subscriptions: [activation, discard, settings],
         };
         view.load(window, cx);
@@ -986,6 +988,22 @@ impl Render for FileView {
                 ShortcutId::FormSave,
                 move |window, cx| {
                     save.update(cx, |view, cx| view.save(window, cx)).ok();
+                },
+                cx,
+            )
+        });
+        // Find needs the editor on screen: the rendered markdown has none.
+        let source = !(self.reading && self.is_markdown() && self.markdown.is_some());
+        let shown = matches!(self.phase, Phase::Shown) && source;
+        self.find_key = self.editor.as_ref().filter(|_| shown).map(|editor| {
+            let editor = editor.downgrade();
+            Commands::register(
+                window,
+                ShortcutId::ViewFind,
+                move |window, cx| {
+                    editor
+                        .update(cx, |editor, cx| editor.open_search(window, cx))
+                        .ok();
                 },
                 cx,
             )

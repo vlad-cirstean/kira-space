@@ -13,12 +13,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, Styled as _, Subscription, WeakEntity, Window, div,
+    AnyWindowHandle, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
+    Render, Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
-use kira_core::announce::announce;
+use kira_core::announce;
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::{self, Question};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -655,8 +655,7 @@ impl Render for EditDialog {
             .label(label(space::HOSTS_EDIT_COPY_EXAMPLE_LABEL))
             .variant(ButtonVariant::Link)
             .on_press(move |_, cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(example.clone()));
-                announce(copied.clone(), cx);
+                announce::copy(example.clone(), copied.clone(), cx);
             });
         let this = cx.weak_entity();
         let save = primary_button(
