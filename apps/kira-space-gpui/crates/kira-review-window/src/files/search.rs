@@ -21,12 +21,12 @@ use gpui::{
     Stateful, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::tabs::repo::Reveal;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, workbench};
 use kira_query::client;
-use kira_query::error::error_text;
 use kira_query::hub;
 use kira_review::file_view::byte_at;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
@@ -86,10 +86,8 @@ pub(super) struct Search {
     options: Options,
     /// Set by the start's reply, cleared by the last batch.
     search_id: Option<String>,
-    running: bool,
-    /// Which start a reply belongs to; an older one is dropped.
-    generation: u64,
-    starting: usize,
+    /// The start in flight; a newer one drops the older reply.
+    starting: AsyncAction,
     /// Batches that overtook their start's reply.
     early: Vec<CodeSearchEvent>,
     /// Each group shared with the rows drawn from it, so a batch copies no match.
@@ -146,9 +144,7 @@ impl Search {
             input,
             options: Options::default(),
             search_id: None,
-            running: false,
-            generation: 0,
-            starting: 0,
+            starting: AsyncAction::default(),
             early: Vec::new(),
             files: Vec::new(),
             built: None,
@@ -161,6 +157,10 @@ impl Search {
         }
     }
 
+    fn running(&self) -> bool {
+        self.starting.pending() || self.search_id.is_some()
+    }
+
     fn start(&mut self, cx: &mut Context<Self>) {
         let query = self.input.read(cx).value().to_string();
         if query.trim().is_empty() {
@@ -171,11 +171,8 @@ impl Search {
         self.collapsed.clear();
         self.stats = None;
         self.error = None;
-        self.running = true;
         self.search_id = None;
-        self.generation += 1;
-        self.starting += 1;
-        let generation = self.generation;
+        self.early.clear();
         let args = AdeTaskFilesSearchArgs {
             branch_id: self.branch_id.clone(),
             window_key: self.window_key.clone(),
@@ -184,35 +181,23 @@ impl Search {
             case_sensitive: self.options.case_sensitive,
             whole_word: self.options.whole_word,
         };
-        let call = client::call(ADE_TASK_SERVICE_TASK_FILES_SEARCH, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |this, cx| {
-                this.starting -= 1;
-                if generation == this.generation {
-                    match answer {
-                        Ok(handle) => this.search_id = Some(handle.search_id),
-                        Err(error) => {
-                            this.running = false;
-                            this.error = Some(error_text(&error).into());
-                        }
-                    }
-                }
+        self.starting.run_latest(
+            cx,
+            |this: &mut Self| &mut this.starting,
+            |cx| client::call(ADE_TASK_SERVICE_TASK_FILES_SEARCH, (args,), cx).wait(),
+            |handle, this, cx| {
+                this.search_id = Some(handle.search_id);
                 for event in std::mem::take(&mut this.early) {
                     this.take(event, cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+        );
     }
 
     fn take(&mut self, event: CodeSearchEvent, cx: &mut Context<Self>) {
         if self.search_id.as_deref() != Some(event.search_id.as_str()) {
             // A superseded search's late batch is dropped.
-            if self.starting > 0 {
+            if self.starting.pending() {
                 self.early.push(event);
             }
             return;
@@ -224,7 +209,6 @@ impl Search {
             self.built = None;
         }
         if event.done {
-            self.running = false;
             self.stats = event.stats;
             self.error = event.error.map(|error| error.message.into());
             self.search_id = None;
@@ -315,7 +299,7 @@ impl Search {
     }
 
     fn status_line(&self, cx: &App) -> Option<String> {
-        if self.running {
+        if self.running() {
             return Some(t(cx, common::SEARCHING_LOADING, &[]));
         }
         let stats = self.stats.as_ref()?;
@@ -393,12 +377,12 @@ impl Search {
                 |o| o.regex ^= true,
             ),
         ];
-        let (id, glyph, label) = if self.running {
+        let running = self.running();
+        let (id, glyph, label) = if running {
             ("stop", "debug-stop", common::ACTION_STOP_LABEL)
         } else {
             ("run", "search", common::ACTION_SEARCH_LABEL)
         };
-        let running = self.running;
         let press = cx.listener(move |this, (): &(), _, cx| {
             if running {
                 this.cancel(cx);
@@ -567,8 +551,9 @@ fn match_row(
 
 impl Render for Search {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let strip = if let Some(error) = &self.error {
-            Some(("ade-files-search-error", AlertVariant::Error, error.clone()))
+        let failed = self.starting.error().map(SharedString::from);
+        let strip = if let Some(error) = failed.or_else(|| self.error.clone()) {
+            Some(("ade-files-search-error", AlertVariant::Error, error))
         } else {
             self.status_line(cx)
                 .map(|line| ("ade-files-search-status", AlertVariant::Info, line.into()))
