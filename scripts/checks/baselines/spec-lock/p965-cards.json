@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "4fc7d1e5c5de5c8c16f899e3b72435d95830c5e2",
+      "new": "c0b32e91f70d6490f08fbdf54fc651cf65c7664e",
+      "reason": "kira_ui::mark::break_anywhere draws a long address with break points, as the web's break-all; a spec still reads the string as given"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "3a1d163c0281a02bf2ca97bc934448e42c4703d8",
+      "new": "4e90c40d476658ab72b743312cc93d94a196558d",
+      "reason": "kira_ui::mark::break_anywhere draws a long address with break points, as the web's break-all; a spec still reads the string as given"
+    }
+  ]
+}
