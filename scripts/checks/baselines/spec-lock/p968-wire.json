@@ -110,7 +110,7 @@
     },
     {
       "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
-      "old": "ebd61de35bf9d500ed67293e06cf7d5228385daa",
+      "old": "df3291c3469f7e70eec9f7e87ffa49c422e716c3",
       "new": "3cb70922731d7793502a8afbe33fd9372bd5f03e",
       "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
     },
@@ -125,6 +125,24 @@
       "old": "06672a538b63b7af629ada6599db63e675af4782",
       "new": "ae4af0ed6140f32579f72d3f5e59d5e4fabcdfdc",
       "reason": "share the restored diff setup of the repo workspace specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-proof-chain.spec.ts",
+      "old": "55d4b52eeda877e532763fcefebc669876be662d",
+      "new": "5c1d53af545a3f48dc587fecc03e713fa4e01472",
+      "reason": "drop two unused spec imports; join the shared helpers of the two streams"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "9d40753a87ac7ad1fa55c65081889587135e1e52",
+      "new": "cb4fcfdf05332084227d856327b0864c939c5ea5",
+      "reason": "drop two unused spec imports; join the shared helpers of the two streams"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "3cb70922731d7793502a8afbe33fd9372bd5f03e",
+      "new": "0526d4fcbe055f5b6ec259eabcc851b4f186b5d1",
+      "reason": "drop two unused spec imports; join the shared helpers of the two streams"
     }
   ],
   "webOnlyDropped": 14,
