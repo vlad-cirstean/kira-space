@@ -275,7 +275,6 @@ Open:
 - Pending list: 2 cases (`scripts/checks/baselines/gpui-pending.json`): `graph-blank-rows` "a relayout that races a scroll
   and a click…", `ui-leftovers` "the notes toolbar toggles expose aria-pressed" (GPUI notes have no toolbar by owner
   decision).
-- Unbuilt request line: window-visibility seam (F1-15), so a minimised window keeps the Docker stats feed.
 
 ### P963: Wire correctness (Done)
 

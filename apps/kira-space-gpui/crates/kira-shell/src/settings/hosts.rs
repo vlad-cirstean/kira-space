@@ -138,7 +138,7 @@ impl HostsPane {
         let list = self.list.clone();
         self.log.update(cx, |log, cx| {
             log.open(
-                |owner, _, cx| LogDialog::new(owner, list, id, cx),
+                |owner, window, cx| LogDialog::new(owner, list, id, window.window_handle(), cx),
                 window,
                 cx,
             );
@@ -694,6 +694,7 @@ impl LogDialog {
         owner: WeakEntity<DialogHost<Self>>,
         list: Entity<HostList>,
         id: String,
+        window: AnyWindowHandle,
         cx: &mut Context<Self>,
     ) -> Self {
         let args = HostIdArgs { id: id.clone() };
@@ -704,7 +705,7 @@ impl LogDialog {
             log.as_ref().map(|q| q.observe(cx)).into_iter().collect();
         subscriptions.push(cx.observe(&list, |_, _, cx| cx.notify()));
         // The log follows the build while the image builds.
-        let tick = Interval::new(LOG_POLL, cx, |this: &mut Self, cx| {
+        let tick = Interval::while_shown(LOG_POLL, window, cx, |this: &mut Self, cx| {
             let building = this
                 .list
                 .read(cx)
