@@ -1,4 +1,6 @@
 import { defaultLayout, defaultPanelSizes } from '@shared/domain/layout';
+import { scriptRunSchema } from '@shared/domain/scriptRuns';
+import { customScriptSchema } from '@shared/domain/scripts';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import {
   clipboardWrites,
@@ -467,6 +469,45 @@ test('status tabs, the module facet and Clear filters narrow and restore the lis
   await window.locator('[data-testid="ops-clear-filters"]').click();
   await expect(rows).toHaveCount(4);
   await expect(window.locator('[data-testid="ops-filter"]')).toHaveValue('');
+});
+
+test('the Automations facet shows the script runs alone, any other facet hides them', async ({
+  relaunch,
+}) => {
+  const script = contract('automations', 'CustomScriptsService.Create#failed', {
+    schema: customScriptSchema,
+  });
+  const run = {
+    ...contract('automations', 'ScriptRunsService.Get#failed', { schema: scriptRunSchema }),
+    id: 'run-facet',
+    createdAt: 1_000,
+    startedAt: 1_000,
+  };
+  const { window } = await openDock(
+    relaunch,
+    [opRecord({ id: 'op-git' })],
+    [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+      { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
+      { channel: IPC.scriptRunsList, response: [run] },
+    ],
+  );
+  const rows = window.locator('[data-testid="op-row"]');
+  const runRow = window.locator('[data-op-id="run:run-facet"]');
+  await expect(rows).toHaveCount(2);
+
+  await window.locator('[data-testid="ops-facet"]').click();
+  await window.locator('[data-testid="ops-facet-automation"]').click();
+  await window.keyboard.press('Escape');
+  await expect(rows).toHaveCount(1);
+  await expect(runRow).toBeVisible();
+
+  await window.locator('[data-testid="ops-facet"]').click();
+  await window.locator('[data-testid="ops-facet-automation"]').click();
+  await window.locator('[data-testid="ops-facet-git"]').click();
+  await window.keyboard.press('Escape');
+  await expect(rows).toHaveCount(1);
+  await expect(runRow).toHaveCount(0);
 });
 
 test('hovering a row shows Copy command, which writes the clipboard', async ({ relaunch }) => {
