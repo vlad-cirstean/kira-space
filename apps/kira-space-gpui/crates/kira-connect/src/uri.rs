@@ -1,23 +1,8 @@
 //! The URI of a fields-mode connection, without a password.
 
-use std::fmt::Write as _;
-
+use kira_core::percent::encode_component;
 use kira_wire::Json;
 use kira_wire::model::ConnectionSummary;
-
-/// The bytes `encodeURIComponent` leaves as they are.
-fn encode(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
-            out.push(char::from(byte));
-        } else {
-            // Writing to a `String` cannot fail.
-            write!(out, "%{byte:02X}").ok();
-        }
-    }
-    out
-}
 
 pub(crate) fn format(record: &ConnectionSummary) -> String {
     let scheme = match record.kind.as_str() {
@@ -26,7 +11,7 @@ pub(crate) fn format(record: &ConnectionSummary) -> String {
     };
     let mut uri = format!("{scheme}://");
     if let Some(user) = record.username.as_deref().filter(|u| !u.is_empty()) {
-        uri.push_str(&encode(user));
+        uri.push_str(&encode_component(user));
         uri.push('@');
     }
     uri.push_str(record.host.as_deref().unwrap_or_default());
@@ -38,7 +23,7 @@ pub(crate) fn format(record: &ConnectionSummary) -> String {
         uri.push_str(
             &database
                 .split('/')
-                .map(encode)
+                .map(encode_component)
                 .collect::<Vec<_>>()
                 .join("/"),
         );
@@ -53,7 +38,11 @@ pub(crate) fn format(record: &ConnectionSummary) -> String {
                 Json::Bool(b) => b.to_string(),
                 _ => return None,
             };
-            Some(format!("{}={}", encode(key), encode(&value)))
+            Some(format!(
+                "{}={}",
+                encode_component(key),
+                encode_component(&value)
+            ))
         })
         .collect();
     if !params.is_empty() {

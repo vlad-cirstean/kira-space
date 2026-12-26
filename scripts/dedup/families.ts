@@ -717,6 +717,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bdecode_strict\(/ },
   },
   {
+    // A second encoder. curl's lower-case hex is its own rule.
+    id: 'gpui-percent-encode',
+    rs: {
+      body: /"%\{\w*:02X\}/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/percent\.rs$/,
+    },
+  },
+  {
     // A module's chord hold, which is taken once while shown and dropped when not.
     id: 'gpui-module-chords',
     rs: {

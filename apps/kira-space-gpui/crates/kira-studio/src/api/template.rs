@@ -7,7 +7,9 @@ use base64::Engine as _;
 use base64::alphabet;
 use base64::engine::DecodePaddingMode;
 use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig, STANDARD};
-use kira_core::percent::decode_strict;
+/// Encodes as `encodeURIComponent` does.
+pub use kira_core::percent::encode_component;
+use kira_core::percent::{decode_strict, encode};
 
 use super::reference::{ReferenceKind, Transform, classify, spans};
 
@@ -28,26 +30,9 @@ pub struct Reference {
 /// Generates a dynamic value; `None` for a name the catalog lacks.
 pub type Generate<'a> = &'a mut dyn FnMut(&str) -> Option<String>;
 
-/// Encodes as `encodeURIComponent` does.
-pub fn encode_component(text: &str) -> String {
-    encode_with(text, "-_.!~*'()")
-}
-
 /// Go's `url.QueryEscape`: a space is `+`.
 pub fn query_escape(text: &str) -> String {
-    encode_with(text, "-_.~ ").replace(' ', "+")
-}
-
-fn encode_with(text: &str, safe: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        if byte.is_ascii_alphanumeric() || safe.as_bytes().contains(&byte) {
-            out.push(char::from(byte));
-        } else {
-            out.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    out
+    encode(text, "-_.~ ").replace(' ', "+")
 }
 
 fn apply(transform: Transform, text: &str) -> Option<String> {
