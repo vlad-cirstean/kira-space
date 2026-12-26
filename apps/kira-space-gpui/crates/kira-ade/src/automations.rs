@@ -104,6 +104,7 @@ impl PlanView {
             .name(label)
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Inline)
+            .bare()
             .tooltip(tip)
             .data("run-state", state)
             .on_press(move |window, cx| {

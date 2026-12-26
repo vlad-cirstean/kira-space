@@ -91,11 +91,13 @@ pub struct BoxLook {
     pub unboxed: bool,
     /// An input group keeps its fill while disabled or read-only; a plain box does not.
     pub keeps_fill: bool,
+    /// The text is a heading's: large and medium weight.
+    pub strong: bool,
 }
 
 impl BoxLook {
     fn text_size(self) -> TextSize {
-        if self.size == InputSize::Touch {
+        if self.size == InputSize::Touch || self.strong {
             TextSize::Lg
         } else {
             TextSize::Md
@@ -146,6 +148,7 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
         .min_w_0()
         .px(px(lengths::S_4))
         .text_scale(look.text_size());
+    let el = if look.strong { el.medium() } else { el };
     let el = if look.data {
         el.font_family(cx.theme().mono_font_family.clone())
     } else {
@@ -510,6 +513,14 @@ macro_rules! prefix_method {
 }
 
 impl FormInput {
+    /// A record's title, edited where it is read.
+    #[must_use]
+    pub(super) fn strong(mut self) -> Self {
+        self.look.strong = true;
+        self.look.size = InputSize::KiraLg;
+        self
+    }
+
     fit_method!();
     look_methods!();
     suggests_method!();
