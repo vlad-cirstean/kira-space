@@ -12,6 +12,7 @@ use gpui::{
 };
 
 use crate::beyond_window::beyond_window_area;
+use super::decorator::CompletionLook;
 use crate::input::{EditorState, PrepaintCaretGeometry};
 
 const CARET_GAP: Pixels = px(4.);
@@ -21,10 +22,10 @@ const CARET_GAP: Pixels = px(4.);
 /// Shared by the completion and code-action menus so both anchor to the
 /// same point: just below the caret, nudged left. The result is in window
 /// coordinates, matching where the caret itself is painted.
-pub(crate) fn caret_popup_anchor(geometry: PrepaintCaretGeometry) -> Point<Pixels> {
+pub(crate) fn caret_popup_anchor(geometry: PrepaintCaretGeometry, gap: Pixels) -> Point<Pixels> {
     Point::new(
-        geometry.cursor_bounds().origin.x - CARET_GAP,
-        caret_top(geometry) + geometry.line_height() + CARET_GAP,
+        geometry.cursor_bounds().origin.x - gap,
+        caret_top(geometry) + geometry.line_height() + gap,
     )
 }
 
@@ -39,6 +40,7 @@ fn fit_popup_origin(
     anchor: Point<Pixels>,
     popup_size: Size<Pixels>,
     geometry: PrepaintCaretGeometry,
+    gap: Pixels,
     room: Bounds<Pixels>,
 ) -> Point<Pixels> {
     let x = anchor
@@ -46,13 +48,13 @@ fn fit_popup_origin(
         .min(room.right() - popup_size.width)
         .max(room.left());
     let space_below = room.bottom() - anchor.y;
-    let space_above = caret_top(geometry) - CARET_GAP - room.top();
+    let space_above = caret_top(geometry) - gap - room.top();
     if popup_size.height <= space_below || space_above <= space_below {
         return Point::new(x, anchor.y);
     }
     Point::new(
         x,
-        (caret_top(geometry) - CARET_GAP - popup_size.height).max(room.top()),
+        (caret_top(geometry) - gap - popup_size.height).max(room.top()),
     )
 }
 
@@ -120,7 +122,12 @@ impl Element for CaretAnchoredPopup {
         let Some(geometry) = editor.read(cx).prepaint_caret_geometry() else {
             return;
         };
-        let anchor = caret_popup_anchor(geometry);
+        let gap = if cx.try_global::<CompletionLook>().is_some() {
+            px(0.)
+        } else {
+            CARET_GAP
+        };
+        let anchor = caret_popup_anchor(geometry, gap);
         let mut content = (self.build)(anchor, window, cx);
         // Shown beyond the window, the popup fits the area around it instead.
         let room = beyond_window_area(window)
@@ -133,7 +140,7 @@ impl Element for CaretAnchoredPopup {
             window,
             cx,
         );
-        let origin = fit_popup_origin(anchor, size, geometry, room);
+        let origin = fit_popup_origin(anchor, size, geometry, gap, room);
         content.prepaint_at(origin, window, cx);
         self.content = Some(content);
     }
