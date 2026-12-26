@@ -9,10 +9,11 @@ use gpui_component::theme::{Theme, ThemeConfig, ThemeMode};
 use serde_json::json;
 
 use crate::scale::BODY_LINE;
+use crate::style::Density;
 use crate::tokens::{Colour, colours, lengths};
 
 pub(crate) const UI_FONT: &str = "Inter";
-const MONO_FONT: &str = "JetBrains Mono";
+const MONO_FONT: &str = crate::style::BUNDLED_MONO;
 /// The web editor's colour of a JSON literal: its dark base theme's, not one of the tokens.
 const JSON_LITERAL: &str = "#ce9178";
 
@@ -97,7 +98,7 @@ pub fn highlight_style() -> Result<HighlightThemeStyle, serde_json::Error> {
 /// Switches the app to the token theme. Call after `gpui_component::init` and after the fonts are
 /// added.
 pub fn apply(cx: &mut App) {
-    crate::style::set_font_size(lengths::FONT_SIZE);
+    crate::style::reset_appearance();
     let mut config = dark_config(lengths::FONT_SIZE, lengths::RADIUS_SM, lengths::RADIUS);
 
     set_fonts(&mut config, cx);
@@ -146,10 +147,40 @@ pub fn set_font_size(size: f32, cx: &mut App) {
     if !crate::style::set_font_size(size) || !cx.has_global::<Theme>() {
         return;
     }
+    retheme(cx, |config| {
+        config.font_size = Some(size);
+        config.mono_font_size = Some(size);
+    });
+}
+
+/// Takes the Appearance data font stack: data text, editors, diffs, logs and the code face.
+pub fn set_data_font(stack: &str, cx: &mut App) {
+    let Some(family) = crate::style::set_data_stack(stack, cx) else {
+        return;
+    };
+    if cx.has_global::<Theme>() {
+        retheme(cx, |config| config.mono_font_family = Some(family));
+    }
+}
+
+/// Takes the Appearance row density.
+pub fn set_density(density: Density, cx: &mut App) {
+    if crate::style::set_density(density) {
+        cx.refresh_windows();
+    }
+}
+
+/// Takes the Appearance word wrap.
+pub fn set_word_wrap(wrap: bool, cx: &mut App) {
+    if crate::style::set_word_wrap(wrap) {
+        cx.refresh_windows();
+    }
+}
+
+fn retheme(cx: &mut App, change: impl FnOnce(&mut ThemeConfig)) {
     let theme = Theme::global_mut(cx);
     let mut config = (*theme.dark_theme).clone();
-    config.font_size = Some(size);
-    config.mono_font_size = Some(size);
+    change(&mut config);
     theme.dark_theme = Rc::new(config);
     Theme::change(ThemeMode::Dark, None, cx);
     cx.refresh_windows();

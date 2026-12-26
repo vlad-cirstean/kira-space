@@ -45,7 +45,8 @@ scale!(
         /// Drawn inside a control or a bar: checkbox box, toolbar separator, tab rail.
         Inline = lengths::CONTROL_INLINE_H,
         Status = lengths::STATUSBAR_H,
-        Row = lengths::ROW_HEIGHT,
+        /// A single-line row: the Appearance density's.
+        Row = f32::from(crate::style::row_height()),
         Bar = lengths::BAR_H,
         TitleBar = lengths::TITLEBAR_H,
         TabBar = lengths::TABBAR_H,

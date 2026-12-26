@@ -54,7 +54,7 @@ pub(crate) fn row_metrics(cx: &App) -> RowMetrics {
         kira_ui::style::font_size()
     };
     let line = font + lengths::S_3;
-    let compact = lengths::ROW_HEIGHT.max(line + lengths::S_1);
+    let compact = f32::from(kira_ui::style::row_height()).max(line + lengths::S_1);
     RowMetrics {
         font,
         badge_font: font - HAIRLINE,

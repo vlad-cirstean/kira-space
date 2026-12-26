@@ -1,6 +1,6 @@
 //! Layout, text and focus styling from the tokens, and the one place opacity is set.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 use gpui::{
     App, Div, FocusHandle, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
@@ -12,6 +12,35 @@ use crate::mark::{mark, text, unseen};
 use crate::scale::{Height, Radius, Space, Width};
 use crate::tokens::{colours, lengths};
 
+/// The data font stack of a fresh install, and the face Monaco draws with where the web passes it
+/// no family.
+const DEFAULT_STACK: &str = "Menlo, monospace";
+
+/// What stands for CSS `monospace`, which names no font here, before the bundled face.
+const MONOSPACE: [&str; 1] = ["Menlo"];
+
+/// The bundled face: what draws until the settings are read, and where a system has no other.
+pub(crate) const BUNDLED_MONO: &str = "JetBrains Mono";
+
+/// The face a data font stack draws with: its first installed family, else Menlo, else the bundled
+/// one.
+fn data_family(stack: &str, installed: &[String]) -> SharedString {
+    resolve_font(stack, &MONOSPACE, installed)
+}
+
+/// The face a font stack draws with, as CSS resolves it: its first installed family, else one of
+/// `generic`, else the bundled one.
+pub fn resolve_font(stack: &str, generic: &[&str], installed: &[String]) -> SharedString {
+    stack
+        .split(',')
+        .map(|name| name.trim().trim_matches(['\'', '"']))
+        .chain(generic.iter().copied())
+        .find(|name| installed.iter().any(|font| font == name))
+        .unwrap_or(BUNDLED_MONO)
+        .to_owned()
+        .into()
+}
+
 /// Row density of the Appearance setting.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Density {
@@ -21,6 +50,11 @@ pub enum Density {
 }
 
 impl Density {
+    /// The Appearance row density.
+    pub fn current() -> Self {
+        DENSITY.get()
+    }
+
     /// A single-line row.
     pub fn row_height(self) -> Pixels {
         match self {
@@ -48,6 +82,80 @@ pub(crate) fn editor_line() -> f32 {
 thread_local! {
     /// gpui renders on one thread, and each gpui test has its own.
     static FONT_SIZE: Cell<f32> = const { Cell::new(lengths::FONT_SIZE) };
+    static DENSITY: Cell<Density> = const { Cell::new(Density::Comfortable) };
+    static WORD_WRAP: Cell<bool> = const { Cell::new(true) };
+    /// The data font stack, the face it resolves to and the face of the default stack.
+    static FONTS: RefCell<Fonts> = RefCell::new(Fonts::bundled());
+}
+
+struct Fonts {
+    stack: String,
+    data: SharedString,
+    code: SharedString,
+}
+
+impl Fonts {
+    fn bundled() -> Self {
+        Self {
+            stack: String::new(),
+            data: BUNDLED_MONO.into(),
+            code: BUNDLED_MONO.into(),
+        }
+    }
+}
+
+/// The Appearance data font, `--kira-font-data`, as an installed family.
+pub fn data_font() -> SharedString {
+    FONTS.with_borrow(|fonts| fonts.data.clone())
+}
+
+/// The face of an editor the web gives no font: Monaco's own, whatever the setting.
+pub fn code_font() -> SharedString {
+    FONTS.with_borrow(|fonts| fonts.code.clone())
+}
+
+/// The height of a single-line row at the Appearance density, `--kira-row-height`.
+pub fn row_height() -> Pixels {
+    Density::current().row_height()
+}
+
+/// The Appearance word wrap.
+pub fn word_wrap() -> bool {
+    WORD_WRAP.get()
+}
+
+/// Written only by [`crate::theme`]. Returns the data face when it changes.
+pub(crate) fn set_data_stack(stack: &str, cx: &App) -> Option<SharedString> {
+    if FONTS.with_borrow(|fonts| fonts.stack == stack) {
+        return None;
+    }
+    let installed = cx.text_system().all_font_names();
+    let data = data_family(stack, &installed);
+    let next = Fonts {
+        stack: stack.to_owned(),
+        data: data.clone(),
+        code: data_family(DEFAULT_STACK, &installed),
+    };
+    let before = FONTS.replace(next).data;
+    (before != data).then_some(data)
+}
+
+/// Written only by [`crate::theme`].
+pub(crate) fn set_density(density: Density) -> bool {
+    DENSITY.replace(density) != density
+}
+
+/// Written only by [`crate::theme`].
+pub(crate) fn set_word_wrap(wrap: bool) -> bool {
+    WORD_WRAP.replace(wrap) != wrap
+}
+
+/// Back to what draws before the settings are read.
+pub(crate) fn reset_appearance() {
+    FONT_SIZE.set(lengths::FONT_SIZE);
+    DENSITY.set(Density::Comfortable);
+    WORD_WRAP.set(true);
+    FONTS.set(Fonts::bundled());
 }
 
 /// The Appearance font size, `--kira-font-size`.
@@ -362,4 +470,18 @@ pub fn sr_only(content: impl Into<SharedString>) -> Div {
         .whitespace_nowrap()
         .text_color(unseen())
         .child(text(content))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::data_family;
+
+    #[test]
+    fn a_stack_draws_with_its_first_installed_family() {
+        let installed = ["Fira Code", "Menlo"].map(String::from);
+        let of = |stack| data_family(stack, &installed);
+        assert_eq!(of("'Fira Code', Menlo, monospace"), "Fira Code");
+        assert_eq!(of("Monaco, monospace"), "Menlo");
+        assert_eq!(data_family("Menlo, monospace", &[]), "JetBrains Mono");
+    }
 }

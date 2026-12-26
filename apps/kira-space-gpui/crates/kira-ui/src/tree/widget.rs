@@ -65,7 +65,7 @@ pub fn tree(testid: impl Into<SharedString>, nodes: impl Into<Rc<Vec<TreeNode>>>
         nodes: nodes.into(),
         expanded: Vec::new(),
         selected: None,
-        density: Density::default(),
+        density: Density::current(),
         on_select: None,
         on_open: None,
         on_move: None,

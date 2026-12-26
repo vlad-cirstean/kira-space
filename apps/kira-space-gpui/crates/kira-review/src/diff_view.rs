@@ -242,7 +242,8 @@ impl DiffPane {
                     label: self.spec.path.clone().into(),
                     readonly: true,
                     flush: true,
-                    soft_wrap: false,
+                    wrap: kira_editor::Wrap::Off,
+                    fixed_font: false,
                     auto_close: false,
                 };
                 let text = gpui::SharedString::from(diff.head.text.clone());

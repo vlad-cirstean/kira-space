@@ -792,7 +792,7 @@ impl PortDialog {
                 };
                 let diff = self.diffs.entry(role.clone()).or_insert_with(|| {
                     let (before, after) = (file.before.clone(), file.after.clone());
-                    cx.new(|cx| DiffView::new(before, after, language, cx))
+                    cx.new(|cx| DiffView::new(before, after, language, cx).with_fixed_font())
                 });
                 toggle = toggle.child(div().h(Extent::H60.px()).child(diff.clone()));
             }

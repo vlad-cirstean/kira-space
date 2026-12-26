@@ -243,7 +243,7 @@ impl LlmPane {
             let options = EditorOptions {
                 language: EditorLanguage::Text,
                 label: title(view, cx),
-                ..EditorOptions::default()
+                ..EditorOptions::code_text()
             };
             let editor = Editor::new(options, wanted.clone(), window, cx);
             let edited = view.clone();
@@ -765,7 +765,9 @@ impl LlmPane {
         if stale {
             let original = view.default_text.clone();
             let shown = modified.clone();
-            let diff = cx.new(|cx| DiffView::new(original, shown, EditorLanguage::Text, cx));
+            let diff = cx.new(|cx| {
+                DiffView::new(original, shown, EditorLanguage::Text, cx).with_fixed_font()
+            });
             self.diff = Some((view.id.clone(), modified, diff));
         }
         let mut frame = div().h(px(scale::LIST_MAX_H));

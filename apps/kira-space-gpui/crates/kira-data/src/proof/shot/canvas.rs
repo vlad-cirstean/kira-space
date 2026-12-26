@@ -4,7 +4,7 @@
 use std::fmt::Write as _;
 
 use base64::Engine as _;
-use gpui::{FontWeight, Hsla, Rgba};
+use gpui::{FontWeight, Hsla, Rgba, SharedString};
 use kira_ui::scale::HAIRLINE;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -53,11 +53,11 @@ pub(super) struct Font {
 }
 
 impl Font {
-    pub(super) fn family(self) -> &'static str {
+    pub(super) fn family(self) -> SharedString {
         if self.mono {
-            kira_ui::controls::DATA_FONT
+            kira_ui::controls::DATA_FONT.into()
         } else {
-            "Inter"
+            "Inter".into()
         }
     }
 }

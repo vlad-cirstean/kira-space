@@ -250,7 +250,6 @@ fn editor(
         language,
         label,
         flush: true,
-        soft_wrap: true,
         ..EditorOptions::default()
     };
     Editor::new(options, String::new(), window, cx)

@@ -20,7 +20,7 @@ use crate::controls::{DATA_FONT, MenuAt, Press, RowMenu as _, Tone, focus_for, p
 use crate::list::Roving;
 use crate::mark::{Mark, Widget, mark, text};
 use crate::scale::Height;
-use crate::style::{Density, FocusRing as _, KiraStyle as _, TextSize, Truncate};
+use crate::style::{Density, FocusRing as _, KiraStyle as _, TextSize, Truncate, row_height};
 use crate::tokens::{Colour, colours, lengths};
 
 /// The fill and quiet small text of a head row, for a list that draws its own head.
@@ -356,7 +356,7 @@ pub fn table(
         end_edge: false,
         fill: false,
         headless: false,
-        density: Density::Comfortable,
+        density: Density::current(),
         compact: false,
         ruled: false,
         row_height: None,
@@ -532,7 +532,7 @@ pub fn list_table(columns: impl IntoIterator<Item = TableColumn>) -> ListTable {
         ruled: false,
         open_rows: false,
         strong_heads: false,
-        head_height: Band::ROW.height,
+        head_height: Band::row().height,
     }
 }
 
@@ -600,7 +600,7 @@ impl ListTable {
         };
         let size = Band {
             height: self.head_height,
-            ..Band::ROW
+            ..Band::row()
         };
         head_element(self.columns, &slots, size, look)
     }
@@ -805,11 +805,13 @@ struct Band {
 }
 
 impl Band {
-    const ROW: Self = Self {
-        grows: false,
-        fits: false,
-        height: px(lengths::ROW_HEIGHT),
-    };
+    fn row() -> Self {
+        Self {
+            grows: false,
+            fits: false,
+            height: row_height(),
+        }
+    }
 }
 
 fn band<E: Styled>(el: E, band: Band) -> E {
@@ -962,7 +964,7 @@ impl RenderOnce for Table {
         let size = Band {
             grows: self.columns.iter().any(|column| column.wrap),
             fits: compact,
-            height: px(lengths::ROW_HEIGHT),
+            height: row_height(),
         };
         let mut slots = slots(&self.columns, widths, self.dividers);
         for slot in &mut slots {

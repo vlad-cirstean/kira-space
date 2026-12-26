@@ -133,7 +133,7 @@ pub const SECTIONS: [&str; 20] = [
 pub struct SettingsStore {
     live: Rc<Hydrated<Settings>>,
     writes: Rc<OrderedWrites<Write>>,
-    /// Puts the Appearance font size into the theme.
+    /// Puts the Appearance settings into the theme.
     _themed: gpui::Subscription,
 }
 
@@ -188,8 +188,15 @@ impl SettingsStore {
             |_, _| {},
         );
         let themed = live.watch(cx, |cx| {
-            let size = Self::get(cx).appearance.font_size;
-            kira_ui::theme::set_font_size(size as f32, cx);
+            let appearance = Self::get(cx).appearance.clone();
+            kira_ui::theme::set_font_size(appearance.font_size as f32, cx);
+            kira_ui::theme::set_data_font(&appearance.font_family, cx);
+            let density = match appearance.row_density.as_str() {
+                "compact" => kira_ui::Density::Compact,
+                _ => kira_ui::Density::Comfortable,
+            };
+            kira_ui::theme::set_density(density, cx);
+            kira_ui::theme::set_word_wrap(appearance.word_wrap, cx);
         });
         cx.set_global(Self {
             _themed: themed,
@@ -322,7 +329,7 @@ mod tests {
     use super::{SettingsStore, default_settings};
 
     #[gpui::test]
-    fn the_appearance_font_size_reaches_the_type_scale_and_the_theme(cx: &mut TestAppContext) {
+    fn the_appearance_settings_reach_the_shared_tokens(cx: &mut TestAppContext) {
         let fake = Fake::new();
         fake.answer_later();
         cx.update(|cx| {
@@ -337,6 +344,9 @@ mod tests {
 
         let mut settings = default_settings();
         settings.appearance.font_size = 16;
+        settings.appearance.font_family = "'No Such Face', monospace".into();
+        settings.appearance.row_density = "compact".into();
+        settings.appearance.word_wrap = false;
         fake.answer(read[0].id, Ok(json!(settings)));
         cx.run_until_parked();
         assert_eq!(TextSize::Xs.size(), px(14.));
@@ -346,6 +356,10 @@ mod tests {
             assert_eq!(Theme::global(cx).font_size, px(16.));
             assert_eq!(Theme::global(cx).mono_font_size, px(16.));
         });
+        assert_eq!(kira_ui::scale::Height::Row.px(), px(22.));
+        assert!(!kira_ui::style::word_wrap());
+        // The test platform lists no system face, so the stack ends at the bundled one.
+        assert_eq!(kira_ui::style::data_font(), "JetBrains Mono");
     }
 
     /// A dialog's write waits for the patch before it: it cannot overtake it.

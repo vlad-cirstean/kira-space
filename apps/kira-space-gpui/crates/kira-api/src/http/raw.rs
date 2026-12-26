@@ -39,7 +39,6 @@ impl Raw {
             let options = EditorOptions {
                 label: label.into(),
                 readonly: true,
-                soft_wrap: true,
                 ..EditorOptions::default()
             };
             Editor::new(options, "", window, cx)

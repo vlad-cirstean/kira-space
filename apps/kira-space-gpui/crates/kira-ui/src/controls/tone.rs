@@ -1,6 +1,7 @@
 //! Status tones and the one alpha tint of a token colour.
 
 use gpui::Hsla;
+use gpui::SharedString;
 
 use crate::tokens::{Colour, colours};
 
@@ -51,5 +52,16 @@ pub fn tint(colour: Colour, alpha: f32) -> Hsla {
     hsla
 }
 
-/// The font of a value that came from data.
-pub const DATA_FONT: &str = "JetBrains Mono";
+/// The font of a value that came from data: the Appearance data font, read where it is converted
+/// to a family name.
+pub const DATA_FONT: DataFont = DataFont;
+
+/// The type of [`DATA_FONT`].
+#[derive(Clone, Copy, Debug)]
+pub struct DataFont;
+
+impl From<DataFont> for SharedString {
+    fn from(_: DataFont) -> Self {
+        crate::style::data_font()
+    }
+}

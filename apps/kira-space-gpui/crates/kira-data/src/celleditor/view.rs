@@ -476,7 +476,8 @@ impl CellPanel {
             .map(|(_, view)| view.clone());
         let view: Entity<DiffView> = kept.unwrap_or_else(|| {
             let (before, after) = (sides.before.to_string(), sides.after.to_string());
-            let view = cx.new(|cx| DiffView::new(before, after, sides.language, cx));
+            let view =
+                cx.new(|cx| DiffView::new(before, after, sides.language, cx).with_fixed_font());
             self.diff = Some((sides.clone(), view.clone()));
             view
         });

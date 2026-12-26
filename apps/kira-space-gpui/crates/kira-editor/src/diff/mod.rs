@@ -318,6 +318,8 @@ pub struct DiffView {
     inked: Rc<[Vec<Inked>; 2]>,
     /// Whether the original column of a split diff has the room of Monaco's glyph margin.
     glyph_margin: bool,
+    /// Draws in Monaco's own face, whatever the data font.
+    fixed_font: bool,
     /// What was asked for while comparing.
     landing: Option<bool>,
     revealing: Option<(DiffSide, usize)>,
@@ -379,6 +381,7 @@ impl DiffView {
             alone: Vec::new(),
             inked: Rc::default(),
             glyph_margin: true,
+            fixed_font: false,
             landing: None,
             revealing: None,
             query: None,
@@ -768,13 +771,27 @@ impl DiffView {
         })
     }
 
+    /// For the diffs the web passes no font family: Monaco's own face, whatever the setting.
+    #[must_use]
+    pub fn with_fixed_font(mut self) -> Self {
+        self.fixed_font = true;
+        self
+    }
+
+    fn face(&self) -> SharedString {
+        match self.fixed_font {
+            true => kira_ui::style::code_font(),
+            false => kira_ui::style::data_font(),
+        }
+    }
+
     /// The gutter, fills and filler of the web's diff editor.
     fn look(&self, window: &Window, cx: &Context<Self>) -> DiffLook {
         // Monaco's columns: five characters at least, a glyph margin one line high.
         let room = f32::from(u8::try_from(self.number_digits.max(5)).unwrap_or(u8::MAX));
         let size = cx.theme().mono_font_size;
         DiffLook {
-            number_width: crate::view::digit_width(window, cx) * room,
+            number_width: crate::view::digit_width(self.face(), window, cx) * room,
             original_lead: if self.glyph_margin {
                 size * 1.5
             } else {
@@ -851,7 +868,7 @@ impl Render for DiffView {
         });
         let body = match diff {
             Some(diff) => body.child(
-                diff
+                diff.font_family(self.face())
                     // As the web's editor, which has no file or hunk header.
                     .header_visible(false)
                     // Monaco draws no box of its own.
