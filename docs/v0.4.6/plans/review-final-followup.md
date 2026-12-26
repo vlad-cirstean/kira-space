@@ -3,7 +3,7 @@
 - Base: `0b01b41b99`. Tip: `619d227e94`.
 - Method: raw diff and source, `codegraph_explore` for callers and reuse, `primitives.md`, `families.ts`. Nothing was
   built, linted or run, so no finding is reproduced by a run.
-- Counts: High 0, Medium 1, Low 2. No security, performance or duplication finding.
+- Open: High 0, Medium 0, Low 1. No security, performance or duplication finding.
 
 ## Commits
 
@@ -20,21 +20,6 @@ Excluded, duplication fixes: `e4fa63fcb9`, `2fdcbd1915`, `39869961dd`, `303231d4
 `0baa4baad9`, `b272315c39`, `9cc2eb3601`, `ffa7341fc1`, `633a83df5a`, `6e1db1ee62`, `2bb5b42947`, `af95d3a03d`,
 `2bac0a80a9`, `7eb03e578b`, `f72345a445`, `e280f84316`, `a40542b849`. Docs-only commits skipped.
 
-## Medium
-
-### M1. Foreign-table partition can no longer be opened
-
-- Dimension: correctness. From `126042af0a`.
-- Where: `apps/kira-space/internal/adapters/postgres/catalog.go:259` (`getRelationInfo`), map at `:115`.
-- Fact: `getRelationInfo` now answers not found when `relkindToNodeKind` lacks the relkind. The map has no `f`.
-  `listPartitions` (`:190`) has no relkind filter and lists every partition as `table`, foreign ones included. The
-  check is not limited to Describe: `getReadTarget` (`:415`) and `buildDefinition` (`definition.go:306`) use the same
-  lookup, so read, count, mutate and definition fail too.
-- Scenario: partitioned table with a `postgres_fdw` partition. Expand it, open that partition. Grid shows
-  `relation "app"."orders_2019" not found` instead of rows. Before the commit it opened.
-- Fix: map `f` to `table`, as `listPartitions` does. Keep the refusal of unlisted kinds in `Describe` only, so reads do
-  not depend on it. Add a foreign partition to the Postgres adapter test.
-
 ## Low
 
 ### L1. Add Next Occurrence after Select All Occurrences picks parts of other words
@@ -47,16 +32,6 @@ Excluded, duplication fixes: `e4fa63fcb9`, `2fdcbd1915`, `39869961dd`, `303231d4
 - Scenario: text `id idx id`, caret in `id`, Ctrl+Shift+L selects both `id`. Ctrl+D, or Ctrl+Shift+L again, also selects
   the `id` in `idx`. Typing then rewrites `idx`.
 - Fix: set `word_run` from the new selections when `whole`, as `add_next` does. Extend `keys_act_at_every_caret`.
-
-### L2. Masking copy names one of the two allowed filters
-
-- Dimension: correctness (UI text). From `09b7692e9f`.
-- Where: `packages/theme/src/i18n/en.json:13823` (`limitsBestEffort`).
-- Fact: copy says a browse refuses any filter on a masked column "except is-empty". `browse_table` allows `isNull` and
-  `notNull` (`apps/kira-space/internal/dbmcp/browse.go:281,361`). Both test for null, not for an empty string.
-- Scenario: a person reads that only one test is allowed and that it covers empty text. An agent's `notNull` filter
-  runs, and an `eq ""` filter is refused.
-- Fix: "except whether it is null".
 
 ## Checked, nothing found
 

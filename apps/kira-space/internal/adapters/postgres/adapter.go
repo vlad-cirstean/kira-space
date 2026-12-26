@@ -204,6 +204,9 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	if err != nil {
 		return model.ObjectMeta{}, err
 	}
+	if info.Kind == "" {
+		return model.ObjectMeta{}, adapters.New(adapters.CodeNotFound, "relation \""+schemaSegment.Name+"\".\""+objectSegment.Name+"\" not found", nil)
+	}
 	// Sequential: these share one connection and pgx does not support concurrent queries on it.
 	rawColumns, err := listColumns(ctx, exec, schemaSegment.Name, objectSegment.Name)
 	if err != nil {

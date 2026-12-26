@@ -227,7 +227,7 @@ type RelationInfo struct {
 	OID         string
 	Comment     *string
 	RowEstimate *int64
-	// Kind is the node kind the tree lists the relation as.
+	// Kind is the node kind the tree lists the relation as, empty when it lists none.
 	Kind string
 }
 
@@ -236,17 +236,22 @@ func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) 
 	var info RelationInfo
 	found := false
 	err := exec(ctx, `SELECT c.oid::text AS oid, obj_description(c.oid, 'pg_class') AS comment,
-	        c.reltuples::bigint AS row_estimate, c.relkind
+	        c.reltuples::bigint AS row_estimate, c.relkind, c.relispartition
 	 FROM pg_class c
 	 JOIN pg_namespace n ON n.oid = c.relnamespace
 	 WHERE n.nspname = $1 AND c.relname = $2`, []any{schema, table}, func(rows pgx.Rows) error {
 		found = true
 		var rowEstimate *int64
 		var relkind string
-		if err := rows.Scan(&info.OID, &info.Comment, &rowEstimate, &relkind); err != nil {
+		var partition bool
+		if err := rows.Scan(&info.OID, &info.Comment, &rowEstimate, &relkind, &partition); err != nil {
 			return err
 		}
 		info.Kind = relkindToNodeKind[relkind]
+		// A foreign partition is listed as a table under its parent; other foreign tables are not.
+		if relkind == "f" && partition {
+			info.Kind = "table"
+		}
 		// Postgres uses -1 for "never analysed" — surface nil, never the raw -1.
 		if rowEstimate != nil && *rowEstimate >= 0 {
 			info.RowEstimate = rowEstimate
@@ -256,7 +261,7 @@ func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) 
 	if err != nil {
 		return RelationInfo{}, err
 	}
-	if !found || info.Kind == "" {
+	if !found {
 		return RelationInfo{}, adapters.New(adapters.CodeNotFound, "relation \""+schema+"\".\""+table+"\" not found", nil)
 	}
 	return info, nil
