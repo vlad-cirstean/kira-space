@@ -61,7 +61,7 @@ use super::send::{Resolved, resolve_request};
 use crate::curl::{CurlWarning, ParsedCurl, WarningKind, parse_curl, to_curl};
 use crate::environments::VariableKey;
 use crate::tabs;
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::view::reveal::{Ask, GRACE, Revealed, Reveals, reveal};
 
 pub(super) const PREVIEW_DELAY_MS: u64 = 250;
@@ -248,9 +248,8 @@ struct SaveDialog {
     target: Entity<SelectState<SearchableVec<Choice>>>,
     /// The places the select lists, in its order.
     places: Vec<Target>,
-    saving: bool,
+    saving: AsyncAction,
     saved: bool,
-    error: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -322,9 +321,8 @@ impl SaveDialog {
             tree,
             target,
             places: Vec::new(),
-            saving: false,
+            saving: AsyncAction::default(),
             saved: false,
-            error: None,
             _subscriptions: subscriptions,
         }
     }
@@ -369,10 +367,9 @@ impl SaveDialog {
         else {
             return;
         };
-        if name.is_empty() || self.saving {
+        if name.is_empty() || self.saving.pending() {
             return;
         }
-        self.saving = true;
         let call = match &self.save.draft {
             Draft::Http(request) => client::call(
                 COLLECTIONS_SERVICE_CREATE_ITEM,
@@ -403,54 +400,47 @@ impl SaveDialog {
             self.save.tab_id.clone(),
             matches!(self.save.draft, Draft::Grpc(_)),
         );
-        let this = cx.weak_entity();
-        window
-            .spawn(cx, async move |cx| match call.wait().await {
-                Ok(item) => {
-                    let id = item.id.clone();
+        let (this, handle) = (cx.weak_entity(), window.window_handle());
+        self.saving.run_in(
+            window,
+            cx,
+            |this| &mut this.saving,
+            move |cx| {
+                let work = cx.spawn(async move |_, cx| {
+                    let id = call.wait().await?.id;
                     // Before the tab binds, so its history reads under the item. Best effort: the
                     // request is saved either way.
-                    if let Ok(adopt) =
-                        cx.update(|_, cx| adopt_history(grpc, tab_id, id.clone(), cx))
-                        && let Err(error) = adopt.await
-                    {
+                    let adopt = cx.update(|cx| adopt_history(grpc, tab_id, id.clone(), cx));
+                    if let Err(error) = adopt.await {
                         log::warn(
                             "api-save",
                             "history did not follow the request",
                             Some(&error),
                         );
                     }
-                    cx.update(|window, cx| {
+                    Ok(id)
+                });
+                held(cx, work, move |result, cx| match result {
+                    Ok(id) => {
                         client::invalidate(&Prefix::service("CollectionsService"), cx);
-                        bind(id, name, window, cx);
-                        this.update(cx, |this, cx| {
-                            this.saved = true;
-                            this.frame.close(window, cx);
-                        })
-                        .ok();
-                    })
-                    .ok();
-                    if let Some(done) = done {
-                        done.try_send(true).ok();
-                    }
-                }
-                Err(error) => {
-                    let text = kira_query::error::error_text(&error);
-                    let shown = this.update(cx, |this, cx| {
-                        this.saving = false;
-                        this.error = Some(text.clone());
-                        this.save.done.clone_from(&done);
-                        cx.notify();
-                    });
-                    if shown.is_err() {
-                        log::error("api-save", "save failed", Some(&text));
+                        handle
+                            .update(cx, |_, window, cx| bind(id.clone(), name, window, cx))
+                            .ok();
                         if let Some(done) = done {
-                            done.try_send(false).ok();
+                            done.try_send(true).ok();
                         }
                     }
-                }
-            })
-            .detach();
+                    // A dialog still up can save again. Else `done` drops, which reads as not saved.
+                    Err(_) => {
+                        this.update(cx, |this, _| this.save.done = done).ok();
+                    }
+                })
+            },
+            |_, this, window, cx| {
+                this.saved = true;
+                this.frame.close(window, cx);
+            },
+        );
     }
 }
 
@@ -507,14 +497,15 @@ impl Render for SaveDialog {
                 &listed,
             )));
         }
-        view = error_alert("save-request-error", self.error.clone())
+        let error = self.saving.error().map(str::to_owned);
+        view = error_alert("save-request-error", error)
             .into_iter()
             .fold(view, Dialog::body);
         let this = cx.weak_entity();
         let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
         let save = primary_button("save-request-submit", label, SubmitTone::Primary)
             .disabled(self.places.is_empty())
-            .pending(self.saving)
+            .pending(self.saving.pending())
             .on_press(move |window, cx| {
                 this.update(cx, |this, cx| this.submit(window, cx)).ok();
             });
