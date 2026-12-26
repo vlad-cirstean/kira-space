@@ -89,13 +89,13 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
    - `order_id`, `product_id` not cut as on web; review diff collapsed wording, context line 1, hatch;
    - compare file label size, split diff trailing line, overview ruler; links category column order;
    - Docker engine overview cards a few px shorter.
-4. P966 row: after B1 and B3. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
+4. P966 row: after B2. H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on
    `b85b507cbb`: 2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
 5. P967 row: after the owner Mac check (A2). Packet D landed.
 6. P968: go given (A1). Still open from its gate table (`P968.md` §2):
-   - `P968-web-tests.md`: 74 `@web` rows not yet ported, 20 of them taken (`port (wire)`); B1's L7 spec is one;
+   - `P968-web-tests.md`: 74 `@web` rows not yet ported, 20 of them taken (`port (wire)`);
    - packet A2, the GPUI look baseline: none committed; starts after C3 and C4;
-   - pending list empty (B3), H4 (C4), P965 and P966 closed;
+   - pending list empty (B2), H4 (C4), P965 and P966 closed;
    - `parity.spec.ts`, `grid-copy.spec.ts`, `kira-testhost/src/legacy.rs` still read `examples/grid`;
    - rollback commit id written in the P968 Result before the first removal commit.
    Unit spec rows do not block. Two are marked "add a test": `autocomplete-tokenizers` header name,
@@ -103,7 +103,7 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 7. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
    post-removal tree): after P968. P970 part (a) landed.
 8. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
-9. P971 delta review, H6, after B2. The whole-app duplication review is committed (`review-duplication.md`).
+9. P971 delta review, H6, after B1. The whole-app duplication review is committed (`review-duplication.md`).
 10. P972, agent restrictions without SQL parsers: end of chapter. Plan committed (`P972-plan.md`), no code. Its
     own review and fixes follow.
 11. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
