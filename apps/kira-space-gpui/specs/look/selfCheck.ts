@@ -275,6 +275,21 @@ function accepted(failures: string[]): void {
     failures.push(`dead rows: ${judged.dead.map((row) => row.reason)}`);
   if (judge(findings, ['self'], false, rows).dead.length !== 0)
     failures.push('a partial run called a row dead');
+  const lone = (web: 'yes' | 'no'): Finding => ({
+    state: 'self',
+    testid: 'box',
+    attrs: {},
+    prop: 'present',
+    web,
+    gpui: web === 'yes' ? 'no' : 'yes',
+  });
+  const mirrored: Accepted[] = [
+    { testid: /^box$/, prop: /^present$/, mirrored: true, reason: 'nested on one side' },
+  ];
+  const paired = judge([lone('yes'), lone('no')], ['self'], true, mirrored);
+  const missing = judge([lone('yes')], ['self'], true, mirrored);
+  if (paired.failed.length !== 0 || missing.failed.length !== 1)
+    failures.push(`mirrored: ${paired.failed.length} and ${missing.failed.length} failed`);
 }
 
 /** Two dumps, one committed as text: each seed must still be found, and an equal one must not. */

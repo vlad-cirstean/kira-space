@@ -16,6 +16,22 @@ const matches = (row: Accepted, finding: Finding): boolean =>
       Math.abs(finding.gpui - finding.web) <= row.within)) &&
   row.prop.test(finding.prop);
 
+/** Mirrored rows' findings whose two sides differ in number, so a box one side lacks still fails. */
+function unmirrored(findings: Finding[], rows: readonly Accepted[]): Set<Finding> {
+  const out = new Set<Finding>();
+  for (const row of rows.filter((candidate) => candidate.mirrored)) {
+    const groups = Map.groupBy(
+      findings.filter((finding) => matches(row, finding)),
+      (finding) => `${finding.state}\n${finding.testid}`,
+    );
+    for (const group of groups.values()) {
+      const onWeb = group.filter((finding) => finding.web === 'yes').length;
+      if (onWeb * 2 !== group.length) for (const finding of group) out.add(finding);
+    }
+  }
+  return out;
+}
+
 export interface Judged {
   failed: Finding[];
   accepted: { finding: Finding; row: Accepted }[];
@@ -33,8 +49,11 @@ export function judge(
   const used = new Set<Accepted>();
   const failed: Finding[] = [];
   const accepted: Judged['accepted'] = [];
+  const lopsided = unmirrored(findings, rows);
   for (const finding of findings) {
-    const [first, ...more] = rows.filter((candidate) => matches(candidate, finding));
+    const [first, ...more] = rows.filter(
+      (candidate) => matches(candidate, finding) && !(candidate.mirrored && lopsided.has(finding)),
+    );
     if (!first) failed.push(finding);
     else {
       for (const row of [first, ...more]) used.add(row);
