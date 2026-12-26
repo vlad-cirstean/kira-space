@@ -470,7 +470,7 @@ impl RepoList {
         .map(|(review, testid, label)| {
             action_button(testid)
                 .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
+                .size(ButtonSize::KiraSnug)
                 .label(t(cx, label, &[]))
                 .pressed(self.reviewing == review)
                 .on_press(press(view.clone(), move |this, _, cx| {

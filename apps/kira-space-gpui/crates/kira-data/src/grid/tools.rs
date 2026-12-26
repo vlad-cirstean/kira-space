@@ -417,6 +417,13 @@ impl DataView {
                     .on_press(press(cx, |view, _, cx| view.toggle_mask_preview(cx))),
             );
         }
+        // Its `ml_auto` carries what follows to the far end, as on the web.
+        bar = bar.child(run_state(
+            &self.tab_id,
+            &self.chrome.tr,
+            &mut self.chrome.tick,
+            cx,
+        ));
         if !self.pending.is_empty() {
             let count = self.pending.len() as i64;
             let label = counted(studio::GRID_PENDING_ROWS_STATUS, count, cx);
@@ -472,12 +479,6 @@ impl DataView {
                         .on_press(press(cx, |view, window, cx| view.commit(window, cx))),
                 );
         }
-        bar = bar.child(run_state(
-            &self.tab_id,
-            &self.chrome.tr,
-            &mut self.chrome.tick,
-            cx,
-        ));
         let mut wrap = div().child(mark("data-toolbar", bar));
         wrap = wrap.children(self.columns_menu(cx));
         if let Some(preview) = self.preview_panel(cx) {

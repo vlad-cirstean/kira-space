@@ -482,12 +482,13 @@ fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
             .iter()
             .map(|e| format!("{}={}", e.name, e.value))
             .collect();
-        column = column
+        let block = kira_ui::column(Space::S2)
             .child(section_heading(t(cx, common::FIELD_ENVIRONMENT_LABEL, &[])).flush())
             .child(data_of(lines(
                 "ade-settings-env",
                 env.iter().map(String::as_str),
             )));
+        column = column.child(block);
     }
     if provider.files.is_empty() && provider.env.is_empty() {
         column = column.child(mark(
@@ -502,12 +503,13 @@ fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
         ));
     }
     if !provider.kira.is_empty() {
-        column = column
+        let block = kira_ui::column(Space::S2)
             .child(section_heading(t(cx, space::ADE_SETTINGS_RESULT_KIRA_LABEL, &[])).flush())
             .child(lines(
                 "ade-settings-kira",
                 provider.kira.iter().map(String::as_str),
             ));
+        column = column.child(block);
     }
     column
 }
@@ -605,7 +607,7 @@ impl Render for FilePane {
             if view.editable {
                 let text = mark(
                     format!("{prefix}-text"),
-                    div().h(Extent::H40.px()).child(self.doc.editor.clone()),
+                    div().h(Extent::H72.px()).child(self.doc.editor.clone()),
                 )
                 .data("language", self.language);
                 left = left.child(text).child(self.save_bar(view, cx));

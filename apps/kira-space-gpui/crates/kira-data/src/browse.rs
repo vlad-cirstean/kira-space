@@ -39,9 +39,7 @@ use kira_studio::glossary::node_icon;
 use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::path;
 use kira_studio::tree::reveal_menu;
-use kira_ui::controls::{
-    AlertVariant, ButtonVariant, action_button, alert, empty_state, tool_button,
-};
+use kira_ui::controls::{AlertVariant, alert, empty_state, tool_button};
 use kira_ui::forms::search_field;
 use kira_ui::list::ListHandle;
 use kira_ui::overlay::tooltip_card;
@@ -432,12 +430,14 @@ impl BrowseView {
             .on_press(move |_, cx| refresh.update(cx, Self::refresh));
         let upload = objects::accepts_upload(&self.connection_id, cx).then(|| {
             let view = cx.entity();
-            action_button("browse-upload")
-                .icon("cloud-upload")
-                .variant(ButtonVariant::Toolbar)
-                .disabled(self.stale(cx))
-                .tooltip(tooltip_card(say(studio::BROWSE_UPLOAD_LABEL, cx)))
-                .on_press(move |_, cx| view.update(cx, |view, cx| view.upload(cx)))
+            tool_button(
+                "browse-upload",
+                "cloud-upload",
+                say(studio::BROWSE_UPLOAD_LABEL, cx),
+            )
+            .disabled(self.stale(cx))
+            .tooltip(tooltip_card(say(studio::BROWSE_UPLOAD_LABEL, cx)))
+            .on_press(move |_, cx| view.update(cx, |view, cx| view.upload(cx)))
         });
         let label = say(common::ACTION_FILTER_LABEL, cx);
         let filter = tool_button("browse-filter-toggle", "search", label)

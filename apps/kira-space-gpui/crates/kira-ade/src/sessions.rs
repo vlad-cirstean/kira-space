@@ -382,7 +382,7 @@ impl PlanView {
         let launch = self.launch_button(task_id, cx);
         tab = tab.child(mark(
             "ade-session-bar-row",
-            kira_ui::row(Space::S0)
+            kira_ui::row(Space::S2)
                 .pr(Space::S3.px())
                 .children(strip)
                 .children(menu)

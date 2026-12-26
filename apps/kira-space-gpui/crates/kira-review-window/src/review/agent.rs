@@ -247,7 +247,7 @@ impl AgentPane {
                 .pending(self.starting.pending())
                 .on_press(move |window, cx| press(&(), window, cx))
         });
-        column(Space::S3)
+        column(Space::S5)
             .flex_1()
             .items_center()
             .justify_center()

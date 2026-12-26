@@ -17,9 +17,9 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_ui::column;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::controls::tool_button;
 use kira_ui::forms::{field_error, form_input, tags_input};
-use kira_ui::overlay::{DialogSize, tooltip_card};
+use kira_ui::overlay::DialogSize;
 use kira_ui::scale::Space;
 use kira_wire::adewire::{
     Board, Launch, LaunchSandbox, Session, StartAdHocArgs, StartTaskArgs, TaskPatch, UpdateTaskArgs,
@@ -121,12 +121,7 @@ impl PlanView {
             view: cx.weak_entity(),
             task_id: task_id.to_string(),
         };
-        action_button("ade-task-launch")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .name(label.clone())
-            .icon("add")
-            .tooltip(tooltip_card(label))
+        tool_button("ade-task-launch", "add", label)
             .disabled(!usable)
             .data("haspopup", "menu")
             .on_press(move |window, cx| {
