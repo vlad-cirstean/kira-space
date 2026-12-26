@@ -124,7 +124,13 @@ impl PlanView {
             .when(place == CellPlace::Card, |cell| cell.wide(Width::W20))
             .overflow_hidden()
             .when(!card.step.is_empty(), |cell| {
-                cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
+                // The web's `max-w-[20ch]`: cut with an ellipsis, never pushed under the chips.
+                let step = div()
+                    .flex_none()
+                    .max_wide(Width::W30)
+                    .truncate()
+                    .child(text(card.step.clone()));
+                cell.child(mark("ade-task-step", step))
             })
             .children(chips)
             .when(
@@ -154,7 +160,7 @@ impl PlanView {
         let has_tip =
             !card.step.is_empty() || !card.waits.is_empty() || !card.waiting_on.is_empty();
         let cell = cell.when(has_tip, |cell| {
-            let mut tip = tooltip_card(card.step.clone());
+            let mut tip = tooltip_card(card.step.clone()).titled();
             let agent = self.agent_args(cx);
             for wait in &card.waits {
                 tip = tip.row(keyed(wait.kind.label_key(), cx), subject(wait, &agent, cx));

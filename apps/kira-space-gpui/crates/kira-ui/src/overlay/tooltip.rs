@@ -99,6 +99,8 @@ const TIP_DETAIL_ROOM: f32 = 200.0;
 
 #[derive(IntoElement, Clone)]
 pub struct TooltipCard {
+    /// Drawn as a details card even with a title alone.
+    titled: bool,
     text: SharedString,
     rows: Vec<(SharedString, SharedString)>,
     blocks: Vec<(SharedString, Rc<dyn Fn() -> AnyElement>)>,
@@ -122,6 +124,7 @@ pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
     TooltipCard {
         text: text.into(),
         rows: Vec::new(),
+        titled: false,
         blocks: Vec::new(),
         hint: None,
         body: None,
@@ -280,8 +283,16 @@ impl TooltipCard {
         self
     }
 
+    /// The details card even when only its title is known.
+    #[must_use]
+    pub fn titled(mut self) -> Self {
+        self.titled = true;
+        self
+    }
+
     fn detailed(&self) -> bool {
-        !self.rows.is_empty()
+        self.titled
+            || !self.rows.is_empty()
             || !self.blocks.is_empty()
             || self.hint.is_some()
             || self.body.is_some()

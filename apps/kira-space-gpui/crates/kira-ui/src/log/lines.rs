@@ -14,9 +14,9 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, ClipboardItem, ElementId, Entity, FocusHandle, FontWeight, HighlightStyle,
     Hsla, InteractiveElement as _, IntoElement, KeyDownEvent, ListAlignment,
-    ListHorizontalSizingBehavior, ListOffset, ListState, ParentElement as _, Pixels, RenderOnce,
-    SharedString, StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle, Window,
-    div, list, px, uniform_list,
+    ListHorizontalSizingBehavior, ListOffset, ListState, MouseButton, ParentElement as _, Pixels,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
+    UniformListScrollHandle, Window, div, list, px, uniform_list,
 };
 
 use gpui::FollowMode;
@@ -66,6 +66,8 @@ struct LogState {
     focus: FocusHandle,
     /// The picked lines, by id: where the pick began and where it ends.
     picked: Option<(u64, u64)>,
+    /// The line the held button went down on: moving over other lines picks up to them.
+    dragging: Option<u64>,
     wrapped: Option<Wrapped>,
     /// The widest line of the lines it was found in.
     widest: Option<(Rc<Vec<LogLine>>, usize)>,
@@ -360,12 +362,37 @@ impl Rows {
             }
         }
         let (state, id) = (self.state.clone(), line.id);
+        let (down, over) = (self.state.clone(), self.state.clone());
+        let (up, out) = (self.state.clone(), self.state.clone());
         let mut row = div()
             .id(("log-row", index))
             .flex()
             .gap(px(lengths::S_3))
             .px(px(lengths::S_3))
             .text_color(line_colour(line, self.levels))
+            .on_mouse_down(MouseButton::Left, move |event, _, cx| {
+                let start = (!event.modifiers.shift).then_some(id);
+                down.update(cx, |s, _| s.dragging = start);
+            })
+            .on_mouse_move(move |event, window, cx| {
+                if !event.dragging() {
+                    return;
+                }
+                over.update(cx, |s, cx| {
+                    let Some(from) = s.dragging else { return };
+                    if from != id || s.picked.is_some_and(|(at, _)| at == from) {
+                        s.picked = Some((from, id));
+                        s.focus.focus(window, cx);
+                        cx.notify();
+                    }
+                });
+            })
+            .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                up.update(cx, |s, _| s.dragging = None);
+            })
+            .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
+                out.update(cx, |s, _| s.dragging = None);
+            })
             .on_click(move |event, window, cx| {
                 let extend = event.modifiers().shift;
                 state.update(cx, |s, cx| {
@@ -426,6 +453,7 @@ impl Rows {
         };
         mark(format!("{}-line", self.line_id), row)
             .data("stream", line.stream.clone())
+            .data("index", index.to_string())
             .data("n", (index + 1).to_string())
             .into_any_element()
     }
@@ -591,6 +619,7 @@ impl RenderOnce for LogLines {
             tail: FollowTail::default(),
             focus: cx.focus_handle().tab_stop(true),
             picked: None,
+            dragging: None,
             wrapped: None,
             widest: None,
         });
