@@ -74,65 +74,65 @@
                                   "editor-line" {"box":[65,151.5,29,18],"bg":"#1b1b1e"}
                                     text "env:" {"x":65,"right":93.8,"cy":160.5,"runs":[[0,3,"#93c6e8",12,400,"data"],[3,4,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,151.5,37,18],"bg":"#1b1b1e"}
-                                    text "1" {"x":47,"right":54.2,"cy":160.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "1" {"x":47,"right":54.2,"cy":160.5,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
                                   "editor-line" {"box":[65,169.5,224,18],"bg":"#1b1b1e"}
-                                    text " P453_MARK: ${secret:gh-token}" {"x":65,"right":288.2,"cy":178.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"],[2,11,"#93c6e8",12,400,"data"],[11,12,"#d4d4d8",12,400,"data"],[12,13,"#1b1b1e~",12,400,"data"],[13,31,"#d29a7e",12,400,"data"]]}
+                                    text " P453_MARK: ${secret:gh-token}" {"x":65,"right":288.2,"cy":178.5,"runs":[[0,2,"#d4d4d8",12,400,"data"],[2,11,"#93c6e8",12,400,"data"],[11,13,"#d4d4d8",12,400,"data"],[13,31,"#d29a7e",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,169.5,37,18],"bg":"#1b1b1e"}
-                                    text "2" {"x":47,"right":54.2,"cy":178.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "2" {"x":47,"right":54.2,"cy":178.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,187.5,87,18],"bg":"#1b1b1e"}
                                     text "mcp_servers:" {"x":65,"right":151.4,"cy":196.5,"runs":[[0,11,"#93c6e8",12,400,"data"],[11,12,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,187.5,37,18],"bg":"#1b1b1e"}
-                                    text "3" {"x":47,"right":54.2,"cy":196.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "3" {"x":47,"right":54.2,"cy":196.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,205.5,36,18],"bg":"#1b1b1e"}
-                                    text " gh:" {"x":65,"right":101,"cy":214.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"],[2,4,"#93c6e8",12,400,"data"],[4,5,"#d4d4d8",12,400,"data"]]}
+                                    text " gh:" {"x":65,"right":101,"cy":214.5,"runs":[[0,2,"#d4d4d8",12,400,"data"],[2,4,"#93c6e8",12,400,"data"],[4,5,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,205.5,37,18],"bg":"#1b1b1e"}
-                                    text "4" {"x":47,"right":54.2,"cy":214.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "4" {"x":47,"right":54.2,"cy":214.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,223.5,224,18],"bg":"#1b1b1e"}
-                                    text " url: http://127.0.0.1:9/mcp" {"x":65,"right":288.2,"cy":232.5,"runs":[[0,4,"#1b1b1e~",12,400,"data"],[4,7,"#93c6e8",12,400,"data"],[7,8,"#d4d4d8",12,400,"data"],[8,9,"#1b1b1e~",12,400,"data"],[9,31,"#d29a7e",12,400,"data"]]}
+                                    text " url: http://127.0.0.1:9/mcp" {"x":65,"right":288.2,"cy":232.5,"runs":[[0,4,"#d4d4d8",12,400,"data"],[4,7,"#93c6e8",12,400,"data"],[7,9,"#d4d4d8",12,400,"data"],[9,31,"#d29a7e",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,223.5,37,18],"bg":"#1b1b1e"}
-                                    text "5" {"x":47,"right":54.2,"cy":232.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "5" {"x":47,"right":54.2,"cy":232.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,241.5,87,18],"bg":"#1b1b1e"}
-                                    text " headers:" {"x":65,"right":151.4,"cy":250.5,"runs":[[0,4,"#1b1b1e~",12,400,"data"],[4,11,"#93c6e8",12,400,"data"],[11,12,"#d4d4d8",12,400,"data"]]}
+                                    text " headers:" {"x":65,"right":151.4,"cy":250.5,"runs":[[0,4,"#d4d4d8",12,400,"data"],[4,11,"#93c6e8",12,400,"data"],[11,12,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,241.5,37,18],"bg":"#1b1b1e"}
-                                    text "6" {"x":47,"right":54.2,"cy":250.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "6" {"x":47,"right":54.2,"cy":250.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,259.5,332,18],"bg":"#1b1b1e"}
-                                    text " Authorization: Bearer ${secret:gh-token}" {"x":65,"right":396.2,"cy":268.5,"runs":[[0,6,"#1b1b1e~",12,400,"data"],[6,19,"#93c6e8",12,400,"data"],[19,20,"#d4d4d8",12,400,"data"],[20,21,"#1b1b1e~",12,400,"data"],[21,46,"#d29a7e",12,400,"data"]]}
+                                    text " Authorization: Bearer ${secret:gh-token}" {"x":65,"right":396.2,"cy":268.5,"runs":[[0,6,"#d4d4d8",12,400,"data"],[6,19,"#93c6e8",12,400,"data"],[19,21,"#d4d4d8",12,400,"data"],[21,46,"#d29a7e",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,259.5,37,18],"bg":"#1b1b1e"}
-                                    text "7" {"x":47,"right":54.2,"cy":268.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "7" {"x":47,"right":54.2,"cy":268.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,277.5,44,18],"bg":"#1b1b1e"}
                                     text "hooks:" {"x":65,"right":108.2,"cy":286.5,"runs":[[0,5,"#93c6e8",12,400,"data"],[5,6,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,277.5,37,18],"bg":"#1b1b1e"}
-                                    text "8" {"x":47,"right":54.2,"cy":286.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "8" {"x":47,"right":54.2,"cy":286.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,295.5,51,18],"bg":"#1b1b1e"}
-                                    text " mark:" {"x":65,"right":115.4,"cy":304.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"],[2,6,"#93c6e8",12,400,"data"],[6,7,"#d4d4d8",12,400,"data"]]}
+                                    text " mark:" {"x":65,"right":115.4,"cy":304.5,"runs":[[0,2,"#d4d4d8",12,400,"data"],[2,6,"#93c6e8",12,400,"data"],[6,7,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,295.5,37,18],"bg":"#1b1b1e"}
-                                    text "9" {"x":47,"right":54.2,"cy":304.5,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+                                    text "9" {"x":47,"right":54.2,"cy":304.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,313.5,173,18],"bg":"#1b1b1e"}
-                                    text " event: session_start" {"x":65,"right":237.8,"cy":322.5,"runs":[[0,4,"#1b1b1e~",12,400,"data"],[4,9,"#93c6e8",12,400,"data"],[9,10,"#d4d4d8",12,400,"data"],[10,11,"#1b1b1e~",12,400,"data"],[11,24,"#d29a7e",12,400,"data"]]}
+                                    text " event: session_start" {"x":65,"right":237.8,"cy":322.5,"runs":[[0,4,"#d4d4d8",12,400,"data"],[4,9,"#93c6e8",12,400,"data"],[9,11,"#d4d4d8",12,400,"data"],[11,24,"#d29a7e",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,313.5,37,18],"bg":"#1b1b1e"}
-                                    text "10" {"x":40,"right":54.4,"cy":322.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"]]}
+                                    text "10" {"x":40,"right":54.4,"cy":322.5,"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,331.5,159,18],"bg":"#1b1b1e"}
-                                    text " command: echo mark" {"x":65,"right":223.4,"cy":340.5,"runs":[[0,4,"#1b1b1e~",12,400,"data"],[4,11,"#93c6e8",12,400,"data"],[11,12,"#d4d4d8",12,400,"data"],[12,13,"#1b1b1e~",12,400,"data"],[13,22,"#d29a7e",12,400,"data"]]}
+                                    text " command: echo mark" {"x":65,"right":223.4,"cy":340.5,"runs":[[0,4,"#d4d4d8",12,400,"data"],[4,11,"#93c6e8",12,400,"data"],[11,13,"#d4d4d8",12,400,"data"],[13,22,"#d29a7e",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,331.5,37,18],"bg":"#1b1b1e"}
-                                    text "11" {"x":40,"right":54.4,"cy":340.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"]]}
+                                    text "11" {"x":40,"right":54.4,"cy":340.5,"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,349.5,51,18],"bg":"#1b1b1e"}
                                     text "claude:" {"x":65,"right":115.4,"cy":358.5,"runs":[[0,6,"#93c6e8",12,400,"data"],[6,7,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,349.5,37,18],"bg":"#1b1b1e"}
-                                    text "12" {"x":40,"right":54.4,"cy":358.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"]]}
+                                    text "12" {"x":40,"right":54.4,"cy":358.5,"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,367.5,101,18],"bg":"#1b1b1e"}
-                                    text " status_line:" {"x":65,"right":165.8,"cy":376.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"],[2,13,"#93c6e8",12,400,"data"],[13,14,"#d4d4d8",12,400,"data"]]}
+                                    text " status_line:" {"x":65,"right":165.8,"cy":376.5,"runs":[[0,2,"#d4d4d8",12,400,"data"],[2,13,"#93c6e8",12,400,"data"],[13,14,"#d4d4d8",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,367.5,37,18],"bg":"#1b1b1e"}
-                                    text "13" {"x":40,"right":54.4,"cy":376.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"]]}
+                                    text "13" {"x":40,"right":54.4,"cy":376.5,"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,385.5,209,18],"bg":"#1b1b1e"}
-                                    text " command: echo user-status" {"x":65,"right":273.8,"cy":394.5,"runs":[[0,4,"#1b1b1e~",12,400,"data"],[4,11,"#93c6e8",12,400,"data"],[11,12,"#d4d4d8",12,400,"data"],[12,13,"#1b1b1e~",12,400,"data"],[13,29,"#d29a7e",12,400,"data"]]}
+                                    text " command: echo user-status" {"x":65,"right":273.8,"cy":394.5,"runs":[[0,4,"#d4d4d8",12,400,"data"],[4,11,"#93c6e8",12,400,"data"],[11,13,"#d4d4d8",12,400,"data"],[13,29,"#d29a7e",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,385.5,37,18],"bg":"#1b1b1e"}
-                                    text "14" {"x":40,"right":54.4,"cy":394.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"]]}
+                                    text "14" {"x":40,"right":54.4,"cy":394.5,"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
                                   "editor-line" {"box":[65,403.5,116,18],"bg":"#1b1b1e"}
-                                    text " skip_hooks: []" {"x":65,"right":180.2,"cy":412.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"],[2,12,"#93c6e8",12,400,"data"],[12,13,"#d4d4d8",12,400,"data"],[13,14,"#1b1b1e~",12,400,"data"],[14,16,"#ffd700",12,400,"data"]]}
+                                    text " skip_hooks: []" {"x":65,"right":180.2,"cy":412.5,"runs":[[0,2,"#d4d4d8",12,400,"data"],[2,12,"#93c6e8",12,400,"data"],[12,14,"#d4d4d8",12,400,"data"],[14,16,"#ffd700",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,403.5,37,18],"bg":"#1b1b1e"}
-                                    text "15" {"x":40,"right":54.4,"cy":412.5,"runs":[[0,2,"#1b1b1e~",12,400,"data"]]}
+                                    text "15" {"x":40,"right":54.4,"cy":412.5,"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
                                   "editor-line-numbers" {"box":[18,421.5,37,18],"cut":[18,421.5,37,9],"bg":"#1b1b1e"}
-                                    text "16" {"x":40,"right":54.4,"cy":430.5,"cut":[40,421.5,14.4,9],"runs":[[0,2,"#1b1b1e~",12,400,"data"]]}
+                                    text "16" {"x":40,"right":54.4,"cy":430.5,"cut":[40,421.5,14.4,9],"runs":[[0,2,"#a1a1aa",12,400,"data"]]}
                           "ade-settings-savebar" {"box":[18,442.5,696,26],"bg":"#1b1b1e"}
                             "ade-settings-size" {"box":[18,447,108,16.5],"bg":"#1b1b1e"}
                               text "281 of 262,144 bytes" {"x":18,"right":125.65,"cy":455.25,"runs":[[0,20,"#8e8e97",11,400,"ui"]]}

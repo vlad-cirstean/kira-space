@@ -55,27 +55,27 @@
           "diff-modified" {"box":[1,202,898,437],"bg":"#1b1b1e","painted":true}
             "editor-lines" {"box":[83,202,816,108],"bg":"#1b1b1e"}
               "editor-line" {"box":[83,202,816,18],"bg":"#1b1b1e"}
-                text "{" {"x":83,"right":88.12,"cy":211,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+                text "{" {"x":83,"right":88.12,"cy":211,"runs":[[0,1,"#d4d4d8",12,400,"ui"]]}
               "editor-line" {"box":[83,220,816,18],"bg":"#1b1b1e"}
-                text " \"id\": 1," {"x":83,"right":126.35,"cy":229,"runs":[[0,10,"#1b1b1e~",12,400,"ui"]]}
+                text " \"id\": 1," {"x":83,"right":126.35,"cy":229,"runs":[[0,2,"#d4d4d8",12,400,"ui"],[2,6,"#9cdcfe",12,400,"ui"],[6,8,"#d4d4d8",12,400,"ui"],[8,9,"#b4c79e",12,400,"ui"],[9,10,"#d4d4d8",12,400,"ui"]]}
               "editor-line" {"box":[83,256,816,18],"bg":"#353b29~","painted":true}
-                text " \"name\": \"Ada\"," {"x":83,"right":173.99,"cy":265,"runs":[[0,16,"#353b29~",12,400,"ui"]]}
+                text " \"name\": \"Ada\"," {"x":83,"right":173.99,"cy":265,"runs":[[0,2,"#d4d4d8",12,400,"ui"],[2,8,"#9cdcfe",12,400,"ui"],[8,10,"#d4d4d8",12,400,"ui"],[10,15,"#ce9178",12,400,"ui"],[15,16,"#d4d4d8",12,400,"ui"]]}
               "editor-line" {"box":[83,274,816,18],"bg":"#353b29~","painted":true}
-                text " \"active\": true" {"x":83,"right":164.05,"cy":283,"runs":[[0,16,"#353b29~",12,400,"ui"]]}
+                text " \"active\": true" {"x":83,"right":164.05,"cy":283,"runs":[[0,2,"#d4d4d8",12,400,"ui"],[2,10,"#9cdcfe",12,400,"ui"],[10,12,"#d4d4d8",12,400,"ui"],[12,16,"#ce9178",12,400,"ui"]]}
               "editor-line" {"box":[83,292,816,18],"bg":"#1b1b1e"}
-                text "}" {"x":83,"right":88.12,"cy":301,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+                text "}" {"x":83,"right":88.12,"cy":301,"runs":[[0,1,"#d4d4d8",12,400,"ui"]]}
             "editor-lines" {"box":[83,238,816,18],"bg":"#491618~","painted":true}
               "editor-line" {"box":[83,238,816,18],"bg":"#6d1213~","painted":true}
-                text " \"name\": \"Ada\"" {"x":83,"right":171.52,"cy":247,"runs":[[0,15,"#6d1213~",12,400,"ui"]]}
+                text " \"name\": \"Ada\"" {"x":83,"right":171.52,"cy":247,"runs":[[0,2,"#d4d4d8",12,400,"ui"],[2,8,"#9cdcfe",12,400,"ui"],[8,10,"#d4d4d8",12,400,"ui"],[10,15,"#ce9178",12,400,"ui"]]}
             "editor-line-numbers" {"box":[37,202,36,18],"bg":"#1b1b1e"}
-              text "1" {"x":37,"right":41.88,"cy":211,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+              text "1" {"x":37,"right":41.88,"cy":211,"runs":[[0,1,"#a1a1aa",12,400,"ui"]]}
             "editor-line-numbers" {"box":[37,220,36,18],"bg":"#1b1b1e"}
-              text "2" {"x":37,"right":44.32,"cy":229,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+              text "2" {"x":37,"right":44.32,"cy":229,"runs":[[0,1,"#a1a1aa",12,400,"ui"]]}
             "editor-line-numbers" {"box":[37,256,36,18],"bg":"#1b1b1e"}
-              text "3" {"x":37,"right":44.41,"cy":265,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+              text "3" {"x":37,"right":44.41,"cy":265,"runs":[[0,1,"#a1a1aa",12,400,"ui"]]}
             "diff-line" {"box":[83,256,816,18],"bg":"#353b29~","painted":true}
             "editor-line-numbers" {"box":[37,274,36,18],"bg":"#1b1b1e"}
-              text "4" {"x":37,"right":44.75,"cy":283,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+              text "4" {"x":37,"right":44.75,"cy":283,"runs":[[0,1,"#a1a1aa",12,400,"ui"]]}
             "diff-line" {"box":[83,274,816,18],"bg":"#353b29~","painted":true}
             "editor-line-numbers" {"box":[37,292,36,18],"bg":"#1b1b1e"}
-              text "5" {"x":37,"right":44.29,"cy":301,"runs":[[0,1,"#1b1b1e~",12,400,"ui"]]}
+              text "5" {"x":37,"right":44.29,"cy":301,"runs":[[0,1,"#a1a1aa",12,400,"ui"]]}

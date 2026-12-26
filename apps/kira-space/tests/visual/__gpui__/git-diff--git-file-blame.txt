@@ -3,18 +3,18 @@
     "editor" {"box":[0,0,1162,828],"bg":"#1b1b1e"}
       "editor-lines" {"box":[0,0,1162,828],"bg":"#1b1b1e"}
         "editor-line" {"box":[64,0,137,18],"bg":"#1b1b1e"}
-          text "export const c = 2;" {"x":64,"right":200.8,"cy":9,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#1b1b1e~",12,400,"data"],[7,12,"#6e9fd8",12,400,"data"],[12,15,"#1b1b1e~",12,400,"data"],[15,16,"#d4d4d8",12,400,"data"],[16,17,"#1b1b1e~",12,400,"data"],[17,18,"#b4c79e",12,400,"data"],[18,19,"#d4d4d8",12,400,"data"]]}
+          text "export const c = 2;" {"x":64,"right":200.8,"cy":9,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#d4d4d8",12,400,"data"],[7,12,"#6e9fd8",12,400,"data"],[12,17,"#d4d4d8",12,400,"data"],[17,18,"#b4c79e",12,400,"data"],[18,19,"#d4d4d8",12,400,"data"]]}
         "editor-line-numbers" {"box":[0,0,54,18],"bg":"#1b1b1e"}
-          text "1" {"x":46,"right":53.2,"cy":9,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+          text "1" {"x":46,"right":53.2,"cy":9,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
         "editor-line" {"box":[64,18,137,18],"bg":"#1b1b1e"}
-          text "export const d = 2;" {"x":64,"right":200.8,"cy":27,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#1b1b1e~",12,400,"data"],[7,12,"#6e9fd8",12,400,"data"],[12,15,"#1b1b1e~",12,400,"data"],[15,16,"#d4d4d8",12,400,"data"],[16,17,"#1b1b1e~",12,400,"data"],[17,18,"#b4c79e",12,400,"data"],[18,19,"#d4d4d8",12,400,"data"]]}
+          text "export const d = 2;" {"x":64,"right":200.8,"cy":27,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#d4d4d8",12,400,"data"],[7,12,"#6e9fd8",12,400,"data"],[12,17,"#d4d4d8",12,400,"data"],[17,18,"#b4c79e",12,400,"data"],[18,19,"#d4d4d8",12,400,"data"]]}
         "editor-line-numbers" {"box":[0,18,54,18],"bg":"#1b1b1e"}
-          text "2" {"x":46,"right":53.2,"cy":27,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+          text "2" {"x":46,"right":53.2,"cy":27,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
         "editor-line" {"box":[64,36,137,18],"bg":"#1b1b1e"}
-          text "export const e = 3;" {"x":64,"right":200.8,"cy":45,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#1b1b1e~",12,400,"data"],[7,12,"#6e9fd8",12,400,"data"],[12,15,"#1b1b1e~",12,400,"data"],[15,16,"#d4d4d8",12,400,"data"],[16,17,"#1b1b1e~",12,400,"data"],[17,18,"#b4c79e",12,400,"data"],[18,19,"#d4d4d8",12,400,"data"]]}
+          text "export const e = 3;" {"x":64,"right":200.8,"cy":45,"runs":[[0,6,"#6e9fd8",12,400,"data"],[6,7,"#d4d4d8",12,400,"data"],[7,12,"#6e9fd8",12,400,"data"],[12,17,"#d4d4d8",12,400,"data"],[17,18,"#b4c79e",12,400,"data"],[18,19,"#d4d4d8",12,400,"data"]]}
         "editor-line-numbers" {"box":[0,36,54,18],"bg":"#1b1b1e"}
-          text "3" {"x":46,"right":53.2,"cy":45,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+          text "3" {"x":46,"right":53.2,"cy":45,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
         "editor-line-numbers" {"box":[0,54,54,18],"bg":"#1b1b1e"}
-          text "4" {"x":46,"right":53.2,"cy":63,"runs":[[0,1,"#1b1b1e~",12,400,"data"]]}
+          text "4" {"x":46,"right":53.2,"cy":63,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
       "editor-blame-hit" {"box":[88,54,252,18],"bg":"#1b1b1e"}
       "editor-native-input" {"box":[0,0,1162,828],"bg":"#1b1b1e"}
