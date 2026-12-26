@@ -28,7 +28,7 @@ use crate::mark::{Mark, Widget, mark, text};
 use crate::overlay::tooltip::tooltip_card;
 use crate::scale::{BODY_LINE, RELAXED_LINE};
 use crate::setters::{Fit, fit_method, fitted};
-use crate::style::{EDITOR_LINE, KiraStyle as _, TextSize, faded};
+use crate::style::{KiraStyle as _, TextSize, editor_line, faded};
 use crate::tokens::{colours, lengths};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -170,7 +170,7 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
         el
     };
     if look.unboxed {
-        return el.px_0().h(px(EDITOR_LINE));
+        return el.px_0().h(px(editor_line()));
     }
     // A fluid box starts one row tall and grows with its text.
     if multiline && look.size == InputSize::Fluid {
@@ -198,7 +198,7 @@ fn boxed(look: BoxLook, focused: bool, multiline: bool, cx: &App) -> gpui::Div {
 pub fn framed<T: gpui::Styled>(editor: T, size: TextSize) -> T {
     editor
         .text_size(size.size())
-        .line_height(px(EDITOR_LINE))
+        .line_height(px(editor_line()))
         .px(px(0.0))
         .py(px(0.0))
 }
@@ -299,7 +299,7 @@ fn marked_box(
         marked
             .data("type", if masked { "password" } else { "text" })
             // `framed` sets it, and an input's text is no text node a spec could measure.
-            .data("line-height", format!("{EDITOR_LINE}px"))
+            .data("line-height", format!("{}px", editor_line()))
     };
     let marked = marked.widget(Widget {
         disabled: look.disabled,

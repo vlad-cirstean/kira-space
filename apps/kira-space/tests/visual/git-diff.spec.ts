@@ -115,9 +115,24 @@ test('git module: compare', async ({ relaunch }) => {
         },
       ]),
     ],
-    gitStream: { repoId: REPO.repoId, extraResults: { 'repo.open': repoOpenOk(REPO) } },
+    gitStream: {
+      repoId: REPO.repoId,
+      extraResults: {
+        'repo.open': repoOpenOk(REPO),
+        // The open section reads its left side, then its right.
+        'file.read': {
+          __sequence: [
+            { kind: 'found', content: HEAD, bytes: HEAD.length },
+            { kind: 'found', content: WORKTREE, bytes: WORKTREE.length },
+          ],
+        },
+      },
+    },
   });
   const view = page.locator('[data-testid="repo-multi-diff-view"]');
   await expect(view.locator('[data-testid="repo-multi-diff-toggle"]')).toHaveCount(2);
+  await expect(view.locator(part('diff-modified'))).toContainText('export const e = 3;');
+  // The web marks the changes after its first paint.
+  await expect(view.locator(part('diff-line-insert')).first()).toBeAttached();
   await look(view, 'git-compare.png', { picture: false });
 });
