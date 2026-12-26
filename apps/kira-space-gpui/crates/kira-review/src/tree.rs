@@ -5,7 +5,9 @@
 use kira_ui::controls::{clipped, clipped_inked, muted_sm, status_dot, status_letter};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::Height;
+use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tree::pick_row;
 use std::rc::Rc;
 
@@ -264,13 +266,22 @@ fn row(
         Kind::Dir { expanded, files } => body
             .child(mark(
                 "tree-twisty",
-                div().child(icon(if expanded {
-                    "chevron-down"
-                } else {
-                    "chevron-right"
-                })),
+                div()
+                    .flex()
+                    .flex_none()
+                    .justify_center()
+                    .square(Height::Inline)
+                    .items_center()
+                    .child(
+                        icon(if expanded {
+                            "chevron-down"
+                        } else {
+                            "chevron-right"
+                        })
+                        .sized(IconSize::Sm),
+                    ),
             ))
-            .child(icon(if expanded { "folder-opened" } else { "folder" }))
+            .child(icon(if expanded { "folder-opened" } else { "folder" }).sized(IconSize::Sm))
             .child(clipped(name.clone()).flex_1())
             .when_some(files, |el, files| el.child(muted_sm(files).flex_none())),
         Kind::File { from, dir, status } => {
@@ -279,7 +290,7 @@ fn row(
                 .min_w_0()
                 .when_some(from, |el, from| {
                     el.child(clipped_inked(colours::FG_MUTED, from).min_w_0())
-                        .child(icon("arrow-small-right"))
+                        .child(icon("arrow-small-right").sized(IconSize::Sm))
                 })
                 .child(
                     match state {
@@ -290,24 +301,33 @@ fn row(
                     .min_w_0(),
                 )
                 .when_some(dir, |el, dir| el.child(muted_sm(dir).truncate()));
-            body.child(file_icon(path.clone()))
-                .child(named)
-                .when_some(status, |el, status| {
-                    let letter = status_letter(status.letter, status.tone.token())
-                        .id("status")
-                        .flex_none()
-                        .delayed_tooltip(tooltip(status.tip.clone(), None));
-                    el.child(
-                        mark(format!("{testid}-status"), letter)
-                            .font_data()
-                            .data("tone", status.tone.name())
-                            .data("kira-tip", status.tip),
-                    )
-                })
-                .children(
-                    (state == Some(Attention::Changed))
-                        .then(|| status_dot(kira_ui::controls::Tone::Warn, false, None)),
+            // A 13px glyph in the web's 16px box, so names keep their place.
+            let glyph = file_icon(path.clone()).size(f32::from(IconSize::Sm.px()));
+            body.child(
+                div()
+                    .flex()
+                    .flex_none()
+                    .justify_center()
+                    .w(Space::S6.px())
+                    .child(glyph),
+            )
+            .child(named)
+            .when_some(status, |el, status| {
+                let letter = status_letter(status.letter, status.tone.token())
+                    .id("status")
+                    .flex_none()
+                    .delayed_tooltip(tooltip(status.tip.clone(), None));
+                el.child(
+                    mark(format!("{testid}-status"), letter)
+                        .font_data()
+                        .data("tone", status.tone.name())
+                        .data("kira-tip", status.tip),
                 )
+            })
+            .children(
+                (state == Some(Attention::Changed))
+                    .then(|| status_dot(kira_ui::controls::Tone::Warn, false, None)),
+            )
         }
     };
     let (body, focus) = match focus {
