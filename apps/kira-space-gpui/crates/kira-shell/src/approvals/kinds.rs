@@ -1,6 +1,7 @@
 //! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
 
 use crate::field_error;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::view::approval::data_pair;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::ThumbsOf as _;
@@ -1710,7 +1711,7 @@ pub(crate) struct KeptRow {
     u: KeptUse,
     testid: String,
     remove: Remove,
-    removing: bool,
+    removing: AsyncAction,
     revealed: Revealed<Self>,
     refusal: Option<String>,
     open: bool,
@@ -1762,6 +1763,7 @@ impl Reveals for KeptRow {
     }
 
     fn failed(&mut self, (): &(), message: String) {
+        self.removing.reset();
         self.refusal = Some(message);
     }
 }
@@ -1796,7 +1798,7 @@ impl KeptRow {
             u,
             testid,
             remove,
-            removing: false,
+            removing: AsyncAction::default(),
             revealed: Revealed::new(KEPT_GRACE),
             refusal: None,
             open: false,
@@ -1865,7 +1867,9 @@ impl KeptRow {
 
     /// The store push refreshes a held result; a card's own list changes with its item.
     fn remove(&mut self, cx: &mut Context<Self>) {
-        self.removing = true;
+        if self.removing.pending() {
+            return;
+        }
         let call = match &self.remove {
             Remove::Clear(id) => {
                 let ids = vec![id.clone()];
@@ -1882,20 +1886,15 @@ impl KeptRow {
             }
             Remove::None => return,
         };
-        cx.spawn(async move |this, cx| {
-            let reply = call.await;
-            this.update(cx, |this, cx| {
-                this.removing = false;
-                match reply {
-                    Ok(()) => cx.emit(Removed),
-                    Err(error) => this.refusal = Some(error_text(&error)),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        self.removing.run(
+            cx,
+            |this| &mut this.removing,
+            move |cx| held(cx, call, |_, _| {}),
+            |(), this, cx| {
+                this.refusal = None;
+                cx.emit(Removed);
+            },
+        );
     }
 
     fn button(
@@ -1957,6 +1956,7 @@ impl KeptRow {
                             cx.notify();
                         } else {
                             this.refusal = None;
+                            this.removing.reset();
                             reveal(this, (), window, cx);
                         }
                     },
@@ -2049,7 +2049,7 @@ impl Render for KeptRow {
                     cx,
                     |this, _, cx| this.remove(cx),
                 )
-                .disabled(self.removing);
+                .disabled(self.removing.pending());
             line = line.child(cross);
         }
         let mut row = column(Space::S0).min_w_0().child(line);
@@ -2082,8 +2082,9 @@ impl Render for KeptRow {
                 }
             }
         }
-        if let Some(refusal) = &self.refusal {
-            row = row.child(failure("kept-value-reveal-error", refusal.clone()));
+        let refusal = self.removing.error().or(self.refusal.as_deref());
+        if let Some(refusal) = refusal {
+            row = row.child(failure("kept-value-reveal-error", refusal.to_owned()));
         }
         mark(self.testid.clone(), row)
     }

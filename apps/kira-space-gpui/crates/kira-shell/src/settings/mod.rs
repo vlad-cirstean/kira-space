@@ -36,7 +36,7 @@ use gpui::{
     IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::per_window::PerWindow;
 use kira_core::settings::{SECTIONS, SettingsDialog, SettingsStore};
 use kira_core::slices::{Contributions, SettingsDraft, SettingsPane};
@@ -107,7 +107,8 @@ fn opens<V: 'static>(
             cx,
         );
         pane.update(cx, |view, cx| {
-            action(view).run(cx, action, move |_| call.wait(), |(), _, _| {});
+            let work = move |cx: &mut Context<V>| held(cx, call.wait(), |_, _| {});
+            action(view).run(cx, action, work, |(), _, _| {});
         })
         .ok();
     }
@@ -356,7 +357,7 @@ impl SettingsView {
             cx,
             |this| &mut this.saving,
             move |cx| {
-                cx.spawn(async move |_, cx| {
+                let save = cx.spawn(async move |_, cx| {
                     if let Some(prompts) = prompts {
                         prompts.await?;
                     }
@@ -368,7 +369,8 @@ impl SettingsView {
                         cx.update(|cx| SettingsStore::apply(settings, cx));
                     }
                     Ok(())
-                })
+                });
+                held(cx, save, |_, _| {})
             },
             |(), this, cx| this.close(cx),
         );

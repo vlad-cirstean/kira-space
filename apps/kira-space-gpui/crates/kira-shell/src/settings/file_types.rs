@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use gpui::{
     AnyElement, App, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
 };
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -49,11 +49,14 @@ impl FileTypesPane {
         self.set.run(
             cx,
             |this| &mut this.set,
-            move |_| call.wait(),
-            |result, this, cx| {
-                this.unrestored = result.unrestored;
-                client::invalidate(&Prefix::service("FileHandlersService"), cx);
+            move |cx| {
+                held(cx, call.wait(), |result, cx| {
+                    if result.is_ok() {
+                        client::invalidate(&Prefix::service("FileHandlersService"), cx);
+                    }
+                })
             },
+            |result, this, _| this.unrestored = result.unrestored,
         );
     }
 

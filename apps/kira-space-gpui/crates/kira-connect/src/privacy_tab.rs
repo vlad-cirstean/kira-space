@@ -22,7 +22,7 @@ use gpui::{
     Styled as _, Subscription, Window, div, relative,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Question;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
@@ -696,7 +696,7 @@ impl FileDialog {
         self.privacy.regenerate.run(
             cx,
             |this| &mut this.privacy.regenerate,
-            |_| call.wait(),
+            |cx| held(cx, call.wait(), |_, _| {}),
             |_, _, _| {},
         );
     }

@@ -1,5 +1,6 @@
 //! What the panel asks of the backend. Every write re-lists, so the tree cannot drift.
 
+use kira_core::behaviour::action::held;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{App, Context, Entity};
@@ -35,6 +36,17 @@ pub(crate) fn refresh(cx: &mut App) {
 }
 
 impl CollectionsPanel {
+    /// The strip's line: a failed import or export, else the last failed write.
+    pub(crate) fn shown_error(&self) -> Option<&str> {
+        self.transfer.error().or(self.error.as_deref())
+    }
+
+    /// Also drops an older transfer failure, so the newest one shows.
+    pub(crate) fn set_error(&mut self, error: Option<String>) {
+        self.transfer.reset();
+        self.error = error;
+    }
+
     /// Awaits `call`; a success re-lists and runs `done`, a failure shows on the strip.
     fn run<R: serde::de::DeserializeOwned + 'static>(
         &mut self,
@@ -47,7 +59,7 @@ impl CollectionsPanel {
             cx,
             |error, _| error_text(error),
             |this, value, cx| {
-                this.error = None;
+                this.set_error(None);
                 refresh(cx);
                 done(this, value, cx);
             },
@@ -67,7 +79,7 @@ impl CollectionsPanel {
             this.update(cx, |this, cx| {
                 match result {
                     Ok(value) => done(this, value, cx),
-                    Err(error) => this.error = Some(failed(&error, cx)),
+                    Err(error) => this.set_error(Some(failed(&error, cx))),
                 }
                 cx.notify();
             })
@@ -77,7 +89,7 @@ impl CollectionsPanel {
     }
 
     fn fail(&mut self, error: &CallError, cx: &mut Context<Self>) {
-        self.error = Some(error_text(error));
+        self.set_error(Some(error_text(error)));
         cx.notify();
     }
 
@@ -341,8 +353,8 @@ impl CollectionsPanel {
                     Err(error) => return this.fail(&error, cx),
                 };
                 match opened {
-                    Ok(()) => this.error = None,
-                    Err(error) => this.error = Some(error.to_string()),
+                    Ok(()) => this.set_error(None),
+                    Err(error) => this.set_error(Some(error.to_string())),
                 }
                 cx.notify();
             })
@@ -375,10 +387,6 @@ impl CollectionsPanel {
     }
 
     pub(crate) fn import(&mut self, cx: &mut Context<Self>) {
-        // Overlapping imports would interleave their reports.
-        if self.busy {
-            return;
-        }
         let args = FilesChooseOpenArgs {
             title: t(cx, studio::API_COLLECTIONS_IMPORT_TITLE, &[]),
             filters: vec![FileFilter {
@@ -386,9 +394,9 @@ impl CollectionsPanel {
                 extensions: vec!["json".to_owned()],
             }],
         };
-        let chosen = client::call(FILES_SERVICE_CHOOSE_OPEN_MANY, (args,), cx);
+        // One transfer at a time: overlapping imports would interleave their reports.
         self.after_dialog(
-            chosen,
+            move |cx| client::call(FILES_SERVICE_CHOOSE_OPEN_MANY, (args,), cx),
             |c, cx| {
                 let paths: Vec<String> = c.files.into_iter().map(|f| f.path).collect();
                 (!c.canceled && !paths.is_empty()).then(|| {
@@ -396,22 +404,20 @@ impl CollectionsPanel {
                     client::call(COLLECTIONS_SERVICE_IMPORT, (args,), cx)
                 })
             },
-            |this, result, cx| {
-                match result {
-                    Ok(result) => {
-                        this.error = None;
-                        if let Some(first) = result.files.iter().find_map(|f| f.collection.as_ref())
-                        {
-                            let key = collection_key(&first.collection_id);
-                            this.expand(&key, cx);
-                            this.selection.only(&key);
-                        }
-                        this.report = Some(result);
-                    }
-                    Err(error) => this.error = Some(error_text(&error)),
+            // A partial import's rows must show too.
+            |result, cx| {
+                if !matches!(result, Ok(None)) {
+                    refresh(cx);
                 }
-                // A partial import's rows must show too.
-                refresh(cx);
+            },
+            |this, result, cx| {
+                this.set_error(None);
+                if let Some(first) = result.files.iter().find_map(|f| f.collection.as_ref()) {
+                    let key = collection_key(&first.collection_id);
+                    this.expand(&key, cx);
+                    this.selection.only(&key);
+                }
+                this.report = Some(result);
             },
             cx,
         );
@@ -419,16 +425,12 @@ impl CollectionsPanel {
 
     /// Writes Postman v2.1; secrets export without values and gRPC requests are skipped.
     pub(crate) fn export(&mut self, row: &Row, cx: &mut Context<Self>) {
-        if self.busy {
-            return;
-        }
         let args = FilesChooseSaveArgs {
             default_name: format!("{}.postman_collection.json", row.name),
         };
-        let chosen = client::call(FILES_SERVICE_CHOOSE_SAVE, (args,), cx);
         let collection_id = row.id.clone();
         self.after_dialog(
-            chosen,
+            move |cx| client::call(FILES_SERVICE_CHOOSE_SAVE, (args,), cx),
             |c, cx| {
                 let path = c.file_path.filter(|p| !c.canceled && !p.is_empty())?;
                 let args = CollectionsExportArgs {
@@ -437,53 +439,49 @@ impl CollectionsPanel {
                 };
                 Some(client::call(COLLECTIONS_SERVICE_EXPORT, (args,), cx))
             },
-            |this, result, cx| match result {
-                Ok(report) => {
-                    this.error = None;
-                    this.export_warning = export_warning(&report, cx);
-                }
-                Err(error) => this.error = Some(error_text(&error)),
+            |_, _| {},
+            |this, report, cx| {
+                this.set_error(None);
+                this.export_warning = export_warning(&report, cx);
             },
             cx,
         );
     }
 
-    /// Asks through a file dialog, then makes the call `next` builds from the answer. The panel
-    /// is busy until both are done; a dismissed dialog ends it with no call.
+    /// Asks through a file dialog, then makes the call `next` builds from the answer; a dismissed
+    /// dialog ends it with no call. Refused while a transfer runs, and then no dialog opens. Both
+    /// calls run to their end without the panel; `landed` hears every end.
     fn after_dialog<C, R>(
         &mut self,
-        chosen: Call<C>,
+        choose: impl FnOnce(&mut App) -> Call<C> + 'static,
         next: impl FnOnce(C, &mut App) -> Option<Call<R>> + 'static,
-        done: impl FnOnce(&mut Self, Result<R, CallError>, &mut Context<Self>) + 'static,
+        landed: impl FnOnce(&Result<Option<R>, CallError>, &mut App) + 'static,
+        done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) where
         C: serde::de::DeserializeOwned + 'static,
         R: serde::de::DeserializeOwned + 'static,
     {
-        self.busy = true;
-        cx.spawn(async move |this, cx| {
-            let call = match chosen.wait().await {
-                Ok(answer) => cx.update(|cx| next(answer, cx)),
-                Err(error) => {
-                    this.update(cx, |this, cx| this.fail(&error, cx)).ok();
-                    None
-                }
-            };
-            let result = match call {
-                Some(call) => Some(call.wait().await),
-                None => None,
-            };
-            this.update(cx, |this, cx| {
-                this.busy = false;
+        self.transfer.run(
+            cx,
+            |this: &mut Self| &mut this.transfer,
+            move |cx| {
+                let chosen = choose(cx);
+                let work = cx.spawn(async move |_, cx| {
+                    let answer = chosen.wait().await?;
+                    match cx.update(|cx| next(answer, cx)) {
+                        Some(call) => call.wait().await.map(Some),
+                        None => Ok(None),
+                    }
+                });
+                held(cx, work, landed)
+            },
+            |result, this, cx| {
                 if let Some(result) = result {
                     done(this, result, cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+        );
     }
 
     fn reveal(&mut self, collection_id: &str, parent: Option<&str>, cx: &mut Context<Self>) {

@@ -209,12 +209,12 @@ pub(crate) fn strips(
             }),
         ));
     }
-    if let Some(error) = &panel.error {
+    if let Some(error) = panel.shown_error() {
         out.push(strip(
             "collections-error",
             AlertVariant::Error,
-            div().child(text(error.clone())),
-            dismiss("collections-error-dismiss", |panel| panel.error = None),
+            div().child(text(error.to_owned())),
+            dismiss("collections-error-dismiss", |panel| panel.set_error(None)),
         ));
     }
     if let Some(error) = load_error {

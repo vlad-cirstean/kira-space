@@ -1,5 +1,6 @@
 //! The tab's state, its toolbar, strips and footer.
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::Width;
@@ -84,8 +85,7 @@ pub(crate) struct EnvironmentsView {
     pub(super) error: Option<String>,
     pub(super) revealed: Revealed<Self>,
     pub(super) history: Option<History>,
-    /// Which ask for a history is the one still wanted.
-    pub(super) history_asked: u64,
+    pub(super) history_read: AsyncAction,
     /// Where each name cell was last drawn: a row's history opens under it.
     pub(super) name_cells: Rc<RefCell<HashMap<String, Bounds<Pixels>>>>,
     /// Keyed by (row name, column), column 0 being the name cell.
@@ -147,7 +147,7 @@ pub(crate) fn inline_field<V: 'static>(
 
 impl actions::ShowsError for EnvironmentsView {
     fn show_error(&mut self, error: Option<String>) {
-        self.error = error;
+        self.set_error(error);
     }
 }
 
@@ -163,7 +163,7 @@ impl Reveals for EnvironmentsView {
     }
 
     fn failed(&mut self, _: &Key, message: String) {
-        self.error = Some(message);
+        self.set_error(Some(message));
     }
 }
 
@@ -213,7 +213,7 @@ impl EnvironmentsView {
             error: None,
             revealed: Revealed::new(GRACE),
             history: None,
-            history_asked: 0,
+            history_read: AsyncAction::default(),
             name_cells: Rc::default(),
             focus: HashMap::new(),
             scroll: ScrollHandle::new(),
@@ -239,6 +239,12 @@ impl EnvironmentsView {
         self.data.matrix(&self.collection, cx)
     }
 
+    /// Also drops a failed history read, so the newest failure shows.
+    pub(super) fn set_error(&mut self, error: Option<String>) {
+        self.history_read.reset();
+        self.error = error;
+    }
+
     /// Sends `edits`; `done` runs when they were written.
     pub(super) fn apply(
         &mut self,
@@ -252,10 +258,10 @@ impl EnvironmentsView {
         let call = actions::send(edits, cx);
         actions::run(call, cx, |this, result, cx| match result {
             Ok(_) => {
-                this.error = None;
+                this.set_error(None);
                 done(this, cx);
             }
-            Err(error) => this.error = Some(error_text(&error)),
+            Err(error) => this.set_error(Some(error_text(&error))),
         });
     }
 
@@ -385,7 +391,7 @@ impl EnvironmentsView {
         let call = actions::create_environment(name, cx);
         actions::run(call, cx, |this, result, _| match result {
             Ok(created) => this.shown = Some(created.id),
-            Err(error) => this.error = Some(error_text(&error)),
+            Err(error) => this.set_error(Some(error_text(&error))),
         });
         cx.notify();
     }
@@ -578,9 +584,9 @@ impl EnvironmentsView {
                 });
             })
         };
-        if let Some(error) = &self.error {
-            let dismiss = dismiss("variables-error-dismiss", |this| this.error = None);
-            return error_alert("variables-error", Some(error.clone()))
+        if let Some(error) = self.history_read.error().or(self.error.as_deref()) {
+            let dismiss = dismiss("variables-error-dismiss", |this| this.set_error(None));
+            return error_alert("variables-error", Some(error.to_owned()))
                 .strip()
                 .action(dismiss)
                 .into_iter()

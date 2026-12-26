@@ -9,7 +9,7 @@ use kira_ui::Width;
 use kira_ui::controls::Tone;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{InlineKind, inline_state};
-use kira_ui::controls::{badge, data_of, hint, sized, toned};
+use kira_ui::controls::{badge, data_of, hint, sized};
 use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::scale::config_yaml_height;
 use std::collections::HashMap;
@@ -36,8 +36,8 @@ use kira_studio::environments::{config_form, file_form};
 use kira_ui::Fit;
 use kira_ui::controls::{ActionButton, ButtonVariant, action_button, save_error};
 use kira_ui::forms::{
-    Field, ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_checkbox, form_input,
-    tags_input, toggle_group,
+    Field, ToggleItem, ToggleSize, ToggleVariant, field, field_error, field_legend, form_checkbox,
+    form_input, tags_input, toggle_group,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
@@ -723,10 +723,7 @@ impl FileDialog {
                     .gap_by(Space::S2)
                     .child(tags)
                     .children(error.map(|error| {
-                        mark(
-                            format!("api-agent-hosts-error-{name}"),
-                            toned(Tone::Error, error),
-                        )
+                        field_error(format!("api-agent-hosts-error-{name}"), error.to_owned())
                     })),
             );
             block = block.child(
@@ -792,15 +789,13 @@ impl FileDialog {
                 workbench::ENVIRONMENTS_AGENT_ACCESS_INTRO_BODY,
             )))
             .child(reads)
-            .children(
-                self.error_for("/agentAutoApproveReads")
-                    .map(|e| toned(Tone::Error, e.to_owned())),
-            )
+            .children(kira_ui::forms::error_text(
+                self.error_for("/agentAutoApproveReads").map(str::to_owned),
+            ))
             .child(mark("api-agent-review", review))
-            .children(
-                self.error_for("/agentReview")
-                    .map(|e| toned(Tone::Error, e.to_owned())),
-            )
+            .children(kira_ui::forms::error_text(
+                self.error_for("/agentReview").map(str::to_owned),
+            ))
             .child(mark("api-agent-variables", list));
         if rows.is_empty() {
             body = body.child(

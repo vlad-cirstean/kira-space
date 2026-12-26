@@ -15,6 +15,7 @@ mod script;
 
 pub(crate) use kinds::{KeptRow, kinds};
 
+use kira_query::error::error_text;
 use kira_ui::controls::muted;
 use std::collections::HashMap;
 use std::time::Duration;
@@ -173,7 +174,7 @@ impl Approvals {
                         Ok(results) => view.settle(results),
                         Err(error) => {
                             for id in &ids {
-                                view.fail(id, error.to_string());
+                                view.fail(id, error_text(&error));
                             }
                         }
                     }

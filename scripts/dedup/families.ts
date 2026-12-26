@@ -595,6 +595,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A unit that spawns and clears a flag keeps a write's pending state by hand: `AsyncAction`.
+    id: 'gpui-hand-pending',
+    rs: {
+      body: /^(?=[\s\S]*\bspawn(?:_in)?\()(?=[\s\S]*\.(?:pending|busy|saving|removing|sending|loading|starting|opening|fetching|updating|copying|resuming|writing|retrying|running)\s*=\s*false\b)/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/(?:behaviour\/action|dialogs\/confirm)|kira-query\/src\/hydrate)/,
+    },
+  },
+  {
     id: 'gpui-hand-press',
     rs: { body: /\.on_click\(/, notIn: /(?:^|\/)crates\/kira-ui\// },
   },

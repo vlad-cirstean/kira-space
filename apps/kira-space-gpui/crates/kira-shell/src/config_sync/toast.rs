@@ -5,7 +5,7 @@ use gpui::{
     AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     Styled as _, Subscription, div,
 };
-use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_core::windows::WindowRole;
@@ -50,15 +50,18 @@ impl ToastHost {
             (ConfigSyncDismissArgs { sha },),
             cx,
         );
+        let shared = self.shared.clone();
         self.dismissing.run(
             cx,
             |this| &mut this.dismissing,
-            move |_| call.wait(),
-            |status, this, cx| {
-                if let Some(shared) = &this.shared {
-                    shared.update(cx, |shared, cx| shared.set(status, cx));
-                }
+            move |cx| {
+                held(cx, call.wait(), move |result, cx| {
+                    if let (Ok(status), Some(shared)) = (result, shared) {
+                        shared.update(cx, |shared, cx| shared.set(status.clone(), cx));
+                    }
+                })
             },
+            |_, _, _| {},
         );
     }
 }

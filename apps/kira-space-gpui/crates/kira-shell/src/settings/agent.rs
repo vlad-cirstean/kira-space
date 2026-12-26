@@ -270,16 +270,7 @@ impl AgentPane {
 
     fn send_test(cx: &mut App) {
         let call = client::call(AGENT_NOTIFY_SERVICE_SEND_TEST, [], cx);
-        cx.spawn(async move |_| {
-            if let Err(error) = call.wait().await {
-                log::warn(
-                    "settings",
-                    "cannot send the test notification",
-                    Some(&error),
-                );
-            }
-        })
-        .detach();
+        log::fire(call, "settings", "cannot send the test notification", cx);
     }
 
     fn provider(

@@ -4,10 +4,11 @@
 mod dialog;
 mod rows;
 
+use kira_core::behaviour::action::{AsyncAction, held};
 use std::collections::HashMap;
 use std::time::Duration;
 
-use gpui::{AppContext as _, Context, Entity, Subscription, Task, Window};
+use gpui::{Context, Entity, Subscription, Task, Window};
 use kira_core::restore::Picks;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::repo::{OpenTerminal, TerminalLaunch};
@@ -36,8 +37,7 @@ pub(crate) struct RestoreHost {
     claim: Option<bool>,
     closed: bool,
     picks: Picks,
-    pending: bool,
-    call_error: String,
+    restoring: AsyncAction,
     /// Failures of the last restore by row or container id.
     errors: HashMap<String, String>,
     /// Terminals the restore started that have not answered yet: row id and terminal id.
@@ -67,8 +67,7 @@ impl RestoreHost {
             claim: None,
             closed: false,
             picks: Picks::default(),
-            pending: false,
-            call_error: String::new(),
+            restoring: AsyncAction::default(),
             errors: HashMap::new(),
             starting: Vec::new(),
             answered: false,
@@ -137,42 +136,33 @@ impl RestoreHost {
     fn dismiss(&mut self, cx: &mut Context<Self>) {
         let call = client::call(SESSION_RESTORE_SERVICE_CLOSE, [(); 0], cx);
         // The offer is per boot: nothing stays pending on a failed close.
-        cx.background_spawn(async move { drop(call.wait().await) })
-            .detach();
+        kira_core::log::fire(call, "sessionRestore", "cannot close the offer", cx);
         self.hide(cx);
     }
 
-    fn submit(&mut self, args: sessionrestore::Args, cx: &mut Context<Self>) {
-        if self.pending {
-            return;
-        }
-        self.pending = true;
-        self.answered = false;
-        self.call_error.clear();
-        self.errors.clear();
-        cx.notify();
-        let call = client::call(SESSION_RESTORE_SERVICE_RESTORE, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            let answer = call.wait().await;
-            this.update(cx, |this, cx| this.restored(answer, cx)).ok();
-        })
-        .detach();
+    /// The restore runs, or the terminals it started have not all answered.
+    fn pending(&self) -> bool {
+        self.restoring.pending() || self.answered
     }
 
-    fn restored(
-        &mut self,
-        answer: Result<sessionrestore::Result, CallError>,
-        cx: &mut Context<Self>,
-    ) {
-        let result = match answer {
-            Ok(result) => result,
-            Err(error) => {
-                self.pending = false;
-                self.call_error = kira_query::error::error_text(&error);
-                cx.notify();
-                return;
-            }
-        };
+    fn submit(&mut self, args: sessionrestore::Args, cx: &mut Context<Self>) {
+        if self.pending() {
+            return;
+        }
+        self.errors.clear();
+        self.restoring.run(
+            cx,
+            |this| &mut this.restoring,
+            move |cx| {
+                let call = client::call(SESSION_RESTORE_SERVICE_RESTORE, (args,), cx);
+                held(cx, call.wait(), |_, _| {})
+            },
+            |result, this, cx| this.restored(result, cx),
+        );
+        cx.notify();
+    }
+
+    fn restored(&mut self, result: sessionrestore::Result, cx: &mut Context<Self>) {
         for outcome in &result.scripts {
             if outcome.started.is_none() {
                 self.errors
@@ -274,7 +264,7 @@ impl RestoreHost {
 
     /// Takes the answers of the started terminals; closes the dialog when everything is up.
     fn settle(&mut self, cx: &mut Context<Self>) {
-        if !self.pending || !self.answered {
+        if !self.answered {
             return;
         }
         let store = TerminalStore::shared(cx);
@@ -283,7 +273,7 @@ impl RestoreHost {
         if !self.starting.is_empty() {
             return;
         }
-        self.pending = false;
+        self.answered = false;
         if self.errors.is_empty() {
             self.hide(cx);
         } else {

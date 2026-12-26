@@ -1,5 +1,6 @@
 //! The Collections panel: header, search, the strips and the tree.
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_ui::Space;
 use kira_ui::column;
 use std::collections::BTreeSet;
@@ -104,7 +105,8 @@ pub(crate) struct CollectionsPanel {
     listed_focus: Option<String>,
     section_open: bool,
     drag: Option<Drag>,
-    pub(crate) busy: bool,
+    /// The import or export in progress.
+    pub(crate) transfer: AsyncAction,
     pub(crate) report: Option<ImportResult>,
     pub(crate) export_warning: Option<String>,
     pub(crate) error: Option<String>,
@@ -185,7 +187,7 @@ impl CollectionsPanel {
             listed_focus: None,
             section_open: true,
             drag: None,
-            busy: false,
+            transfer: AsyncAction::default(),
             report: None,
             export_warning: None,
             error: None,
