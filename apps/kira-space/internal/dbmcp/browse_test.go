@@ -196,6 +196,20 @@ func TestPlanBrowseMongoIDOrderUnderPlainRule(t *testing.T) {
 	}
 }
 
+func TestPlanBrowseMongoSystemCollectionsUnderMasking(t *testing.T) {
+	summary := model.ConnectionSummary{Kind: "mongodb"}
+	masked := maskset{Set: mask.Set{Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}}
+	for _, count := range []bool{false, true} {
+		sh := browseShape{limit: 50, count: count, relation: "db.system.profile", name: "system.profile"}
+		if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, masked); !strings.Contains(refusal, "system.*") {
+			t.Fatalf("count=%v on a masked connection = %q, want a refusal", count, refusal)
+		}
+		if _, refusal := planBrowse(summary, sh, model.ObjectMeta{}, browseTableArgs{}, maskset{}); refusal != "" {
+			t.Fatalf("count=%v without masking = %q", count, refusal)
+		}
+	}
+}
+
 func TestMongoPreviewLikeAsTyped(t *testing.T) {
 	p := browsePlan{collection: "people", limit: 5, conditions: []model.Condition{{Column: "name", Op: model.CondLike, Values: []any{"a<b&%"}}}}
 	if got := p.mongoPreview(); !strings.Contains(got, `{"name":{"like":"a<b&%"}}`) {
