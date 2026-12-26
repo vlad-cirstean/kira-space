@@ -322,7 +322,7 @@ async function onDeleteMessage(): Promise<void> {
         :label="deleteLabel"
         :aria-label="t('studio.stream.deleteMessage.aria')"
         disabled-trigger
-        :disabled="!hasSelectedRow || gate.stale.value"
+        :disabled="!hasSelectedRow || gate.stale.value || (rt?.writes ?? 0) > 0"
         data-testid="stream-delete-message"
         @click="onDeleteMessage"
       />

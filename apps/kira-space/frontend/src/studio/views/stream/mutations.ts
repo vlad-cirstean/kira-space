@@ -12,13 +12,16 @@ const mutate = createImmediateMutator({
   isStale: (tabId: string) => useStreamViewStore(pinia).isStale(tabId),
 });
 
+const write = (tabId: string, ops: Parameters<typeof mutate>[1]) =>
+  useStreamViewStore(pinia).trackWrite(tabId, () => mutate(tabId, ops));
+
 export async function produceKafkaMessage(
   tabId: string,
   fields: { key: string | null; body: string; headers: string | null },
 ): Promise<void> {
   const values: Record<string, string | null> = { $key: fields.key, $body: fields.body };
   if (fields.headers !== null) values.$headers = fields.headers;
-  await mutate(tabId, [{ kind: 'insert', values }]);
+  await write(tabId, [{ kind: 'insert', values }]);
 }
 
 export async function sendSqsMessage(
@@ -28,10 +31,10 @@ export async function sendSqsMessage(
 ): Promise<void> {
   const values: Record<string, string | null> = { $body: body };
   if (headers !== null) values.$headers = headers;
-  await mutate(tabId, [{ kind: 'insert', values }]);
+  await write(tabId, [{ kind: 'insert', values }]);
 }
 
 // `messageId` mirrors adapters/sqs/mutate.go ID_FIELD: the row `key` column (the SQS MessageId).
 export async function deleteSqsMessage(tabId: string, messageId: string): Promise<void> {
-  await mutate(tabId, [{ kind: 'delete', key: { messageId } }]);
+  await write(tabId, [{ kind: 'delete', key: { messageId } }]);
 }
