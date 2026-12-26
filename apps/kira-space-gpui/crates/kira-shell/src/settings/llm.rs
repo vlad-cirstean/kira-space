@@ -5,7 +5,7 @@ use kira_ui::column;
 use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
-use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::grow;
 use kira_ui::list::list_row;
 use kira_ui::row;
@@ -40,6 +40,7 @@ use kira_ui::controls::{AlertVariant, InlineKind, error_alert};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure, inline_state,
 };
+use kira_ui::forms::section_heading;
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggle_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{SplitPane, split_panes};
@@ -484,7 +485,7 @@ impl LlmPane {
             if rows.is_empty() {
                 continue;
             }
-            let mut section = column(Space::S0).child(muted(t(cx, label, &[])).into_any_element());
+            let mut section = column(Space::S0).child(section_heading(t(cx, label, &[])));
             for view in rows {
                 let arguments = arguments_of(all, &view.id);
                 section = section.child(self.row(view, &arguments, view.id == selected, cx));
@@ -553,7 +554,7 @@ impl LlmPane {
         }
         if !view.vars.is_empty() {
             let mut list = kira_ui::column(Space::S1)
-                .child(muted(t(cx, prompts::VARS_HINT, &[])).into_any_element());
+                .child(muted_sm(t(cx, prompts::VARS_HINT, &[])).into_any_element());
             for var in &view.vars {
                 let mut chars = var.name.chars();
                 let key: String = chars
@@ -572,7 +573,7 @@ impl LlmPane {
                     row = row.child(badge("llm-prompt-var-required").label(required));
                 }
                 let about = by_key(&format!("llmPrompts.var.{key}.description"), &[], cx);
-                list = list.child(row.child(muted(about).into_any_element()));
+                list = list.child(row.child(muted_sm(about).into_any_element()));
             }
             column = column.child(list);
         }
@@ -586,7 +587,7 @@ impl LlmPane {
                 })
                 .collect();
             column = column
-                .child(muted(t(cx, prompts::FRAGMENTS_HINT, &[])).into_any_element())
+                .child(muted_sm(t(cx, prompts::FRAGMENTS_HINT, &[])).into_any_element())
                 .child(div().flex().flex_wrap().gap_by(Space::S1).children(chips));
         }
         if !view.schema.is_empty() {
@@ -603,12 +604,12 @@ impl LlmPane {
                         })
                         .ok();
                     })
-                    .child(muted(t(cx, prompts::SCHEMA_HINT, &[])).into_any_element())
+                    .child(muted_sm(t(cx, prompts::SCHEMA_HINT, &[])).into_any_element())
                     .child(mark("llm-prompt-schema", schema)),
             );
         }
         if !arguments.is_empty() {
-            column = column.child(muted(t(cx, prompts::ARGS_HINT, &[])).into_any_element());
+            column = column.child(muted_sm(t(cx, prompts::ARGS_HINT, &[])).into_any_element());
             for argument in arguments {
                 column = column.child(self.argument_field(argument, window, cx));
             }
@@ -713,13 +714,13 @@ impl LlmPane {
             .justify_between()
             .child(clipped(title(view, cx)).min_w_0())
             .child(self.reset(view, cx));
-        let mut column = column(Space::S3)
-            .child(head)
-            .child(muted(description).into_any_element());
+        // The web header's paragraphs: small, with no gap between them.
+        let mut about = column(Space::S0).child(muted_sm(description));
         if !view.used_by_key.is_empty() {
-            column = column.child(muted(by_key(&view.used_by_key, &names, cx)).into_any_element());
+            about = about.child(muted_sm(by_key(&view.used_by_key, &names, cx)));
         }
-        column = column.child(muted(t(cx, applies, &names)).into_any_element());
+        about = about.child(muted_sm(t(cx, applies, &names)));
+        let mut column = column(Space::S3).child(head).child(about);
         if !view.invalid.is_empty() {
             let cause = view.invalid.clone();
             let words = t(cx, prompts::INVALID_BODY, &[("cause", cause.into())]);

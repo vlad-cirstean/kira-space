@@ -8,6 +8,7 @@ use sqlformat as _;
 pub mod api;
 pub mod beautify;
 pub mod celleditor;
+pub mod committed;
 pub mod connections;
 pub mod console_defaults;
 pub mod data;

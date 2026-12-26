@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    SharedString, Subscription, Window, WindowId, div,
+    SharedString, Subscription, Window, WindowId,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::Tone as SubmitTone;
@@ -18,8 +18,7 @@ use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{form_input, tags_input};
-use kira_ui::mark;
+use kira_ui::forms::{field_error, form_input, tags_input};
 use kira_ui::overlay::{DialogSize, tooltip_card};
 use kira_ui::scale::Space;
 use kira_wire::adewire::{
@@ -502,12 +501,10 @@ impl PlanView {
                 }
             });
         });
-        let error = self.hosts_save.error().map(|error| {
-            mark(
-                "ade-sandbox-hosts-error",
-                div().children(kira_ui::forms::error_text([error.to_string()])),
-            )
-        });
+        let error = self
+            .hosts_save
+            .error()
+            .map(|error| field_error("ade-sandbox-hosts-error", error.to_string()));
         let hint = t(
             cx,
             space::ADE_SANDBOX_HOSTS_HINT,

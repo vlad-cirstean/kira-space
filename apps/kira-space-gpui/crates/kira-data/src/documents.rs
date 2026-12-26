@@ -27,6 +27,7 @@ use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::Connections;
+use kira_studio::committed;
 use kira_studio::data::Read;
 use kira_studio::document;
 use kira_studio::page::{DocumentPage, Page, Strategy};
@@ -41,6 +42,7 @@ use kira_wire::Json;
 use kira_wire::model::{SortSpec, TabRecord};
 use serde_json::json;
 
+use crate::dirty;
 use crate::doc_list::{self, Doc, DocList, ListState};
 use crate::documents::edit::EDITOR_HEIGHT;
 use crate::field_sample::FieldSample;
@@ -49,7 +51,6 @@ use crate::find::{self, Find, FindHost, find_fields};
 use crate::paged::{self, Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host};
 use crate::pager::{self, Paged, page_size_of, sync_jump};
 use crate::view::{self, patch_tab, say};
-use crate::{committed, dirty};
 use kira_core::view::run_state::observe_ops;
 
 pub(crate) const KIND: &str = "document";

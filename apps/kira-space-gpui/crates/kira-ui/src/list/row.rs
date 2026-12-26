@@ -69,7 +69,7 @@ pub struct RowLook {
     pub rule: bool,
     /// The rule's colour, where it is not the border colour.
     pub rule_ink: Option<Hsla>,
-    /// A hairline all round in this colour, its width taken from the side padding so the words
+    /// A hairline all round in this colour, its width taken from the padding so the words
     /// stay put.
     pub edge: Option<Hsla>,
     /// The option role, named by the title, with [`ItemRow::selected`] stated. A card row that
@@ -380,7 +380,10 @@ impl RenderOnce for ItemRow {
                             .border(px(HAIRLINE))
                             .border_color(colour)
                     })
-                    .when_some(look.pad_y, |el, pad| el.pad_y(pad))
+                    .when_some(look.pad_y, |el, pad| match look.edge {
+                        Some(_) => el.py(pad.px() - px(HAIRLINE)),
+                        None => el.pad_y(pad),
+                    })
                     .when_some(look.radius, |el, radius| el.round(radius))
                     .when_some(look.ground, |el, fill| el.bg(fill))
                     .when_some(look.hover, |el, fill| el.hover(move |el| el.bg(fill)))

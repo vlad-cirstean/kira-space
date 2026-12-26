@@ -4,9 +4,9 @@
 use kira_ui::column;
 use kira_ui::controls::icon_button;
 use kira_ui::controls::subtle;
-use kira_ui::controls::{RowMenu as _, error_alert};
-use kira_ui::controls::{focus_for, pressable};
+use kira_ui::controls::{error_alert, focus_for};
 use kira_ui::forms::section_heading;
+use kira_ui::list::{RowLook, list_row, row_action};
 use kira_ui::panel::{pane_frame, panel};
 use kira_ui::scale::{SHELF_AGO_W, SHELF_FACTS_SHARE, SHELF_MARK_W, SHELF_MIN_H, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -16,7 +16,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, DragMoveEvent, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Role, SharedString,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
 };
 use kira_ade_state::board::shelf::Shelf;
@@ -28,6 +28,7 @@ use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::scroll::ScrollThumbs as _;
+use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::ShelveTaskArgs;
 use kira_wire::bridge;
@@ -206,44 +207,12 @@ impl PlanView {
             task_id: task_id.clone(),
             title: card.title.clone(),
         };
-        let id = SharedString::from(format!("ade-shelf-row-{task_id}"));
         let select = Self::press_of(cx, move |this, cx| {
             this.selected = Some(select_task.clone());
             cx.notify();
         });
-        let body = pressable(id, &focus, false, Some(select))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_by(Space::S4)
-            .role(Role::Button)
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                let key = &event.keystroke;
-                let mods = &key.modifiers;
-                if !mods.alt || mods.shift || mods.control || mods.platform {
-                    return;
-                }
-                let before = match key.key.as_str() {
-                    "up" => &steps.up,
-                    "down" => &steps.down,
-                    _ => return,
-                };
-                cx.stop_propagation();
-                if let Some(before) = before {
-                    this.shelve(moved_task.clone(), shelf, before.clone(), cx);
-                }
-            }))
-            .group(super::card::HEAD_GROUP)
-            .pad_x(Space::S4)
-            .pad_y(Space::S2)
-            .cursor_grab()
-            .bg(if selected {
-                card.hue.bands().1.hsla()
-            } else {
-                card.hue.bands().0.hsla()
-            })
-            .row_menu(&focus, card_menu(&menu_task, cx))
-            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
+        // One body, so the facts' share is of the row's content box, as the web's.
+        let body = kira_ui::row(Space::S4)
             .child(mark(
                 "ade-row-lead",
                 div()
@@ -281,15 +250,64 @@ impl PlanView {
                 "ade-shelf-ago",
                 div().flex_none().w(px(SHELF_AGO_W)).child(ago),
             ))
-            .child(more);
-        let mut row = mark("ade-shelf-row", body)
-            .focus(&focus)
-            .data("task-id", task_id)
+            .child(row_action(more));
+        let (rest, lifted) = card.hue.bands();
+        let ground = if selected { lifted } else { rest };
+        // The web's inset ring; clear at rest, so a pick or the focus ring moves nothing.
+        let edge = if selected {
+            colours::FG.hsla()
+        } else {
+            gpui::Hsla::default()
+        };
+        let menu = card_menu(&menu_task, cx);
+        let mut row = list_row("ade-shelf-row", card.title.clone())
+            .focus_key(format!("ade-shelf-row-{task_id}"))
+            .focus_handle(&focus)
+            .button()
+            .inset(Space::S3)
+            .look(RowLook {
+                ground: Some(ground.hsla()),
+                hover: Some(lifted.hsla()),
+                pad_y: Some(Space::S2),
+                edge: Some(edge),
+                ring: true,
+                plain_cursor: true,
+                ..RowLook::default()
+            })
+            .group(super::card::HEAD_GROUP)
+            .row_menu(move |at, window, cx| menu(at, window, cx))
+            .on_press(move |window, cx| select(window, cx))
+            .body(body)
+            .data("task-id", task_id.clone())
             .data("hue", card.hue.name());
         if selected {
             row = row.data("selected", "true");
         }
-        row
+        // The drag and the reorder keys are not a list row's. A column, so the row is measured at
+        // the list's width: a block wrapper shapes the facts cut to a passing one.
+        div()
+            .id(SharedString::from(format!("ade-shelf-drag-{task_id}")))
+            .flex()
+            .flex_col()
+            .cursor_grab()
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                let key = &event.keystroke;
+                let mods = &key.modifiers;
+                if !mods.alt || mods.shift || mods.control || mods.platform {
+                    return;
+                }
+                let before = match key.key.as_str() {
+                    "up" => &steps.up,
+                    "down" => &steps.down,
+                    _ => return,
+                };
+                cx.stop_propagation();
+                if let Some(before) = before {
+                    this.shelve(moved_task.clone(), shelf, before.clone(), cx);
+                }
+            }))
+            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
+            .child(row)
     }
 
     fn shelf(
