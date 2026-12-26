@@ -347,6 +347,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bsync_value\(/ },
   },
   {
+    // The framed toggle row is `choice` or `framed_pick`.
+    id: 'gpui-framed-pick',
+    rs: {
+      body: /\bToggleSize::KiraLg\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/choice\.rs$)/,
+    },
+    lib: { rs: /\b(?:choice|framed_pick|choice_group)\(/ },
+  },
+  {
     id: 'gpui-confirm',
     // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
     rs: {
