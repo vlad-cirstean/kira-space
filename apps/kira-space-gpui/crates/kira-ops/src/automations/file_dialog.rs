@@ -97,7 +97,7 @@ pub(crate) struct FileDialog {
     stored: Option<Query<FileView>>,
     draft: GuardedDraft<String>,
     editor: Entity<Editor>,
-    error: Option<String>,
+    pub(super) error: Option<String>,
     top: bool,
     section: &'static str,
     /// What the form shows, and what it last agreed with the text on.

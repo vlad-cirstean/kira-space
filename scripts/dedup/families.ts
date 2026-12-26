@@ -717,6 +717,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bdecode_strict\(/ },
   },
   {
+    // A file or folder dialog asked by hand. The app's host answers the backend with GPUI's own.
+    id: 'gpui-file-dialog',
+    rs: {
+      body: /\bprompt_for_paths\b|\bFILES_SERVICE_CHOOSE_/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/folder\.rs$|kira-app\/src\/host\.rs$|kira-backend\/tests\/)/,
+    },
+  },
+  {
     // A second encoder. curl's lower-case hex is its own rule.
     id: 'gpui-percent-encode',
     rs: {

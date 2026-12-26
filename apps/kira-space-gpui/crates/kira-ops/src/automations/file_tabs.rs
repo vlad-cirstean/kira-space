@@ -2,7 +2,9 @@
 
 use gpui_component::h_flex;
 use gpui_component::input::InputState;
+use kira_core::folder::choose_folder;
 use kira_i18n::message::Message;
+use kira_query::error::error_text;
 use kira_ui::Fit;
 use kira_ui::controls::{ChipVariant, data_text, hint, measured, muted, path_chip, picker_trigger};
 use kira_ui::forms::field;
@@ -421,23 +423,20 @@ impl FileDialog {
     }
 
     fn choose_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let options = gpui::PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some(t(cx, msg::DIALOG_SCRIPT_CHOOSE_FOLDER_TITLE, &[]).into()),
-        };
-        let chosen = cx.prompt_for_paths(options);
+        let title = t(cx, msg::DIALOG_SCRIPT_CHOOSE_FOLDER_TITLE, &[]);
+        let chosen = choose_folder(title, cx);
         cx.spawn_in(window, async move |this, cx| {
-            let Ok(Ok(Some(paths))) = chosen.await else {
-                return;
-            };
-            let Some(path) = paths.first().map(|p| p.display().to_string()) else {
-                return;
-            };
-            this.update(cx, |this, cx| {
-                this.set(&["path"], Some(Json::String(path)), cx);
-                this.set(&["dir"], Some(Json::String("fixed".into())), cx);
+            let chosen = chosen.await;
+            this.update(cx, |this, cx| match chosen {
+                Ok(Some(path)) => {
+                    this.set(&["path"], Some(Json::String(path)), cx);
+                    this.set(&["dir"], Some(Json::String("fixed".into())), cx);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    this.error = Some(error_text(&error));
+                    cx.notify();
+                }
             })
             .ok();
         })
