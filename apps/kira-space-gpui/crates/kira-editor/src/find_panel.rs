@@ -316,6 +316,18 @@ macro_rules! find_host {
                 self.reveal(cx);
             }
 
+            /// Steps with the bar open, and counts there; false without a bar.
+            pub(crate) fn step_open_bar(&mut self, forward: bool, cx: &mut Context<Self>) -> bool {
+                let Some((panel, _)) = &self.panel else {
+                    return false;
+                };
+                let panel = panel.clone();
+                self.find_step(forward, cx);
+                let (counter, none) = (self.find_counter(), self.walk.matches.is_empty());
+                panel.update(cx, |panel, cx| panel.set_counter(counter, none, cx));
+                true
+            }
+
             /// The current match and the count, as "3/7".
             pub fn find_counter(&self) -> String {
                 self.walk.counter()
