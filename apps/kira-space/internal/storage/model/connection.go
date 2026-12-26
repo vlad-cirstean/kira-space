@@ -33,6 +33,9 @@ type ConnectionFields struct {
 	// Exposes this connection to the local DB MCP server; deny by default; first-class column, see
 	// the migration.
 	McpEnabled bool `json:"mcpEnabled"`
+	// McpHeld says MCP is off because the file has mask rules on a kind without masking; derived
+	// from the file, never written into it.
+	McpHeld bool `json:"mcpHeld,omitempty"`
 	// M2: free-text "what this DB is for", passed to an AI client as connection metadata; never
 	// interpreted by this app.
 	McpDescription string `json:"mcpDescription"`

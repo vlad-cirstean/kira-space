@@ -221,6 +221,8 @@ const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).
   uri: z.null(), // only the gated reveal returns the URI
   id: z.string(),
   file: z.string(),
+  // MCP is off because the file has mask rules on a kind without masking; absent means false.
+  mcpHeld: z.boolean().optional(),
   sortOrder: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),
