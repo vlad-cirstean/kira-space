@@ -274,7 +274,9 @@ pub(crate) fn occurrences(text: &str, selection: &Range<usize>) -> Vec<Range<usi
     }) else {
         return Vec::new();
     };
-    let needle = &text[held];
+    let Some(needle) = text.get(held) else {
+        return Vec::new();
+    };
     if needle.trim().is_empty() || needle.len() > 200 || needle.contains('\n') {
         return Vec::new();
     }

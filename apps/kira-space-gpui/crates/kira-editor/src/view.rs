@@ -569,13 +569,12 @@ impl Editor {
         }
         self.marked = Some(selection.clone());
         let mut marks = Vec::new();
-        let text = &self.text;
-        if text.len() <= MOST
-            && text.is_char_boundary(selection.start)
-            && selection.end <= text.len()
-        {
+        // The state's own text: `self.text` is one change behind while the change event is queued.
+        let state = self.state.read(cx);
+        if state.text().len() <= MOST {
+            let text = state.value();
             if selection.is_empty() {
-                for at in edit::bracket_pair(text, selection.start)
+                for at in edit::bracket_pair(&text, selection.start)
                     .into_iter()
                     .flatten()
                 {
@@ -585,7 +584,7 @@ impl Editor {
                     marks.push(frame);
                 }
             }
-            for range in edit::occurrences(text, &selection) {
+            for range in edit::occurrences(&text, &selection) {
                 let fill = RangeDecoration::new(range)
                     .with_style(RangeDecorationStyle::Fill)
                     .with_color(colours::SELECT.hsla());
