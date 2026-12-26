@@ -78,7 +78,10 @@ impl RepoGraphView {
         let (title, detail) = blocked_copy(status, cx);
         mark(
             "git-blocked-panel",
-            empty_state(title).icon("warning").description(detail),
+            empty_state(title)
+                .icon("warning")
+                .description(detail)
+                .fill(true),
         )
         .into_any_element()
     }
@@ -93,7 +96,9 @@ impl RepoGraphView {
 
     /// Offers the workspace's folder to open again, as it may have become a repository since.
     fn no_repository(&self, cx: &Context<Self>) -> AnyElement {
-        let panel = empty_state(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[])).icon("source-control");
+        let panel = empty_state(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[]))
+            .icon("source-control")
+            .fill(true);
         let panel = match self.repo_record(cx) {
             Some(repo) => panel.child(self.folder_picker(repo, cx)),
             None => panel.description(t(cx, git::NO_REPOSITORY_NOT_REPOSITORY_DESCRIPTION, &[])),
@@ -127,7 +132,8 @@ impl RepoGraphView {
             "empty-repository-panel",
             empty_state(t(cx, git::EMPTY_REPOSITORY_TITLE, &[]))
                 .icon("git-commit")
-                .description(description),
+                .description(description)
+                .fill(true),
         )
         .into_any_element()
     }
