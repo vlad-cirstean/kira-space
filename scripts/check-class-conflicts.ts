@@ -24,7 +24,7 @@
  *
  * Run: `bun scripts/check-class-conflicts.ts`.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   type ElementNode,
@@ -343,6 +343,9 @@ function checkRegistration(cssPath: string, hits: Hit[]): void {
 function main(): void {
   const hits: Hit[] = [];
   for (const dir of SCAN_DIRS) {
+    // `listVueFiles` swallows a read error, so a missing root would scan nothing and pass.
+    if (!existsSync(join(REPO_ROOT, dir)))
+      throw new Error(`check-class-conflicts: scan root '${dir}' is missing`);
     const files: string[] = [];
     listVueFiles(join(REPO_ROOT, dir), files);
     for (const f of files) checkFile(f, hits);

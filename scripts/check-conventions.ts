@@ -637,7 +637,8 @@ export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
 function walk(root: string, skip: ReadonlySet<string> = SKIP_DIR): string[] {
   const out: string[] = [];
   const base = join(REPO_ROOT, root);
-  if (!existsSync(base)) return out;
+  // A moved or deleted root must fail here: scanning nothing passes every rule.
+  if (!existsSync(base)) throw new Error(`check-conventions: scan root '${root}' is missing`);
   for (const rel of readdirSync(base, { recursive: true, encoding: 'utf8' })) {
     if (rel.split('/').some((seg) => skip.has(seg))) continue;
     out.push(`${root}/${rel}`);
