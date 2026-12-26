@@ -6,9 +6,9 @@ use kira_i18n::format::count_float;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::Status;
 use kira_ui::Fit;
+use kira_ui::controls::tool_button;
 use kira_ui::controls::{ActionButton, ButtonVariant, Tone, action_button};
-use kira_ui::controls::{toned, tool_button};
-use kira_ui::forms::form_input;
+use kira_ui::forms::{field_error, form_input};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::toolbar;
 use kira_ui::{Separator, Width, separator};
@@ -56,8 +56,8 @@ impl StreamView {
             field.fit(Fit::Wide(Width::W18)).into_any_element(),
         ];
         if !valid {
-            let error = toned(Tone::Error, self.visibility_hint(cx));
-            items.push(mark("stream-poll-visibility-error", error).into_any_element());
+            let error = field_error("stream-poll-visibility-error", self.visibility_hint(cx));
+            items.push(error.into_any_element());
         }
         items
     }

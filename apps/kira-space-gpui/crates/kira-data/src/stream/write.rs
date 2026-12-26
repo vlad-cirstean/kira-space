@@ -5,17 +5,17 @@ use gpui::{
     AnyElement, App, Context, Entity, Pixels, Point, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::view::confirm::ask_view;
+use kira_core::view::dialog_host::primary_button;
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::data;
 use kira_studio::engine::EngineError;
 use kira_ui::Space;
-use kira_ui::controls::error_alert;
-use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::{form_input, form_textarea, pair_wrapping};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::{field, field_error, form_input, form_textarea, pair_wrapping};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::text;
@@ -219,39 +219,43 @@ impl StreamView {
             .child(text(say(title, cx)));
         if let Some(key) = &compose.key {
             popover = popover.child(
-                form_input("stream-add-message-key", key)
-                    .label(say(studio::STREAM_COMPOSE_KEY_LABEL, cx)),
+                field(say(studio::STREAM_COMPOSE_KEY_LABEL, cx)).child(
+                    form_input("stream-add-message-key", key)
+                        .label(say(studio::STREAM_COMPOSE_KEY_LABEL, cx)),
+                ),
             );
         }
         popover = popover
-            .child(pair_wrapping(
-                &compose.body,
-                form_textarea("stream-add-message-body", &compose.body)
-                    .label(say(common::BODY_LABEL, cx)),
-            ))
-            .child(pair_wrapping(
-                &compose.headers,
-                form_textarea("stream-add-message-headers", &compose.headers)
-                    .label(say(studio::STREAM_COMPOSE_HEADERS_LABEL, cx)),
-            ));
-        for strip in error_alert("stream-add-message-error", compose.error.clone()) {
-            popover = popover.child(strip);
+            .child(
+                field(say(common::BODY_LABEL, cx)).child(pair_wrapping(
+                    &compose.body,
+                    form_textarea("stream-add-message-body", &compose.body)
+                        .label(say(common::BODY_LABEL, cx)),
+                )),
+            )
+            .child(
+                field(say(studio::STREAM_COMPOSE_HEADERS_LABEL, cx)).child(pair_wrapping(
+                    &compose.headers,
+                    form_textarea("stream-add-message-headers", &compose.headers)
+                        .label(say(studio::STREAM_COMPOSE_HEADERS_LABEL, cx)),
+                )),
+            );
+        if let Some(error) = &compose.error {
+            popover = popover.child(field_error("stream-add-message-error", error.clone()));
         }
         let buttons = div()
             .flex()
             .justify_end()
             .gap_by(Space::S2)
-            .pad(Space::S4)
             .child(
                 action_button("stream-add-message-cancel")
                     .label(say(common::ACTION_CANCEL_LABEL, cx))
-                    .variant(ButtonVariant::Toolbar)
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::KiraLg)
                     .on_press(move |_, cx| cancel.update(cx, Self::close_compose)),
             )
             .child(
-                action_button("stream-add-message-submit")
-                    .label(say(action, cx))
-                    .variant(ButtonVariant::DialogPrimary)
+                primary_button("stream-add-message-submit", say(action, cx), Tone::Primary)
                     .disabled(!self.can_send(cx))
                     .on_press(move |_, cx| view.update(cx, Self::send)),
             );
