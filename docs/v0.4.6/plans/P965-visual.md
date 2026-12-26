@@ -22,26 +22,7 @@ carets and cursor-line marks, masked countdowns (magenta on web side), engine te
 
 ## Screens with Fix items, worst first
 
-### ADE review diff
-
-Fix:
-
-1. `review-diff-gutter.png`. Comment thread uses mono font (web: sans). Thread "Close" and "Delete"
-   are cut at the right edge. Left pane lacks the hatched filler opposite the thread. Hidden-lines
-   rows differ: GPUI one full-width bar "95 hidden lines", web one row per side with chevrons.
-   Selected file row has no outline. Likely `kira-review/src/review/thread.rs`,
-   `review/layer.rs`, `kira-editor`.
-
 ### Git and Automations with nothing open
-
-Fix:
-
-2. `operations-list.png`, `runs-panel.png`, also behind most dialogs (`confirm.png`,
-   `run-dialog.png`). "No repository open" and "No terminal open" sit mid-pane. Web puts them near
-   the top. Cause: `kira-git/src/start.rs` and `kira-ops/src/automations/start.rs` pass
-   `fill(true)` to `module_start`, and `EmptyState` in `kira-ui/src/controls/surface.rs` always
-   centres. `kira-connect` does not fill and matches. `kira-api/src/start.rs` also fills; no
-   picture of it.
 
 Fix if cheap:
 

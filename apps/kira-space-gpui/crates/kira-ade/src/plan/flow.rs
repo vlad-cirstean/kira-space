@@ -1,17 +1,16 @@
 //! What Send does for each kind of question, and the turns it waits on.
 
 use kira_core::behaviour::action::{AsyncAction, held};
-use kira_core::view::agent_start::{PREPARE_RETRY, is_preparing};
+use kira_core::view::agent_start::{PREPARE_RETRY, is_preparing, open_agent_terminal};
 use kira_core::view::toasts::toast_error;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{App, AsyncWindowContext, Context, WeakEntity, Window, WindowId};
+use gpui::{AsyncWindowContext, Context, WeakEntity, Window, WindowId};
 use kira_ade_state::dialog::{Kind, NEW_SESSION, Spec, resolved_choice};
 use kira_ade_state::turn::{Hook, Outcome, Watch};
-use kira_core::terminals::START_SIZE;
 use kira_core::terminals::registry::Status;
-use kira_core::terminals::store::{Launch, TerminalStore};
+use kira_core::terminals::store::TerminalStore;
 use kira_core::text::t;
 use kira_core::windows::Done;
 use kira_i18n::Arg;
@@ -137,12 +136,14 @@ impl PlanView {
         }
         asking.error = None;
         let id = window.window_handle().window_id();
+        // Settled sends of earlier dialogs have nothing left to say.
+        self.sends.retain(|_, send| send.pending());
         self.sends.entry(instance).or_default().run(
             cx,
             move |this: &mut Self| this.sends.entry(instance).or_default(),
             |cx| {
                 let send = cx.spawn_in(window, async move |this, cx| work(this, cx).await);
-                // A send runs to its end even if the window closes.
+                // Closing the dialog does not stop the send.
                 held(cx, async move { Ok(send.await) }, |_, _| {})
             },
             move |result, this, cx| {
@@ -461,21 +462,6 @@ fn follow_archive(
         .ok();
     })
     .detach();
-}
-
-/// Starts the agent terminal a launch describes.
-pub(crate) fn open_agent_terminal(launch: &AgentLaunch, window_key: &str, cx: &mut App) {
-    let terminal = Launch {
-        tab_id: launch.terminal_id.clone(),
-        cwd: launch.cwd.clone(),
-        cols: START_SIZE.0,
-        rows: START_SIZE.1,
-        window_key: window_key.to_string(),
-        command: launch.command.clone(),
-        launch_kind: "agent".to_string(),
-        ..Launch::default()
-    };
-    TerminalStore::shared(cx).update(cx, |store, cx| store.open(terminal, cx));
 }
 
 /// Starts the launch's terminal and answers once it runs, or with why it did not.

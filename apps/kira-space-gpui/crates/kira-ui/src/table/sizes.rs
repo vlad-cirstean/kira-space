@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use gpui::Axis;
 use gpui::{App, DragMoveEvent, FocusHandle, IntoElement, Pixels, SharedString, Window, px};
 
 use crate::mark::mark;
@@ -35,14 +36,15 @@ impl ColumnGrip {
     pub(super) fn element(self) -> impl IntoElement {
         let step = self.on_step;
         let grip = resize_grip(
+            Axis::Horizontal,
             self.testid.clone(),
             self.label,
             &self.focus,
             ColumnDrag(self.focus.clone()),
             move |key, window, cx| {
                 let by = match key {
-                    GripKey::Left => -COLUMN_KEY_STEP,
-                    GripKey::Right => COLUMN_KEY_STEP,
+                    GripKey::Back => -COLUMN_KEY_STEP,
+                    GripKey::On => COLUMN_KEY_STEP,
                     // Past any floor, which `ColumnSizes::step` holds the width to.
                     GripKey::Home => f32::MIN,
                     // A sized column has no upper bound to take.

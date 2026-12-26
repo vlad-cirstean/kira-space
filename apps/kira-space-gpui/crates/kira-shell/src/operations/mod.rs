@@ -270,6 +270,8 @@ impl OpsPanel {
             ..ListRow::new(i.id.clone(), "op-row")
         });
         self.nav = Rc::new(nav.collect());
+        let ids: HashSet<&str> = items.iter().map(|i| i.id.as_str()).collect();
+        self.stops.retain_rows(|key| ids.contains(key));
         self.items = Rc::new(items);
         self.records = Rc::new(records);
         if !self

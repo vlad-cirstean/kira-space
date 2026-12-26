@@ -140,8 +140,7 @@ fn pane(side: DiffSide, within: Bounds<Pixels>, boxes: &[DiffBox], sides: &Sides
             DiffBoxKind::Fold => {
                 let half = found.bounds.intersect(&within);
                 let link = boxes.iter().find(|link| {
-                    link.kind == DiffBoxKind::FoldLink
-                        && found.bounds.contains(&link.bounds.center())
+                    link.kind == DiffBoxKind::FoldLink && half.contains(&link.bounds.center())
                 });
                 let link = link.map(|link| mark("diff-hidden-link", placed(link.bounds, half)));
                 let fold = placed(half, within).children(link);

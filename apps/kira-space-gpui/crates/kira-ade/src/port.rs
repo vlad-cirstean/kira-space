@@ -304,11 +304,12 @@ impl PortDialog {
                 if args.items.is_empty() {
                     return;
                 }
-                let call = client::call(bridge::AGENT_PORT_SERVICE_IMPORT_APPLY, (args,), cx);
                 self.apply.run(
                     cx,
                     |this| &mut this.apply,
-                    move |_| call.wait(),
+                    move |cx| {
+                        client::call(bridge::AGENT_PORT_SERVICE_IMPORT_APPLY, (args,), cx).wait()
+                    },
                     move |result, this, cx| {
                         // An import changes the shared settings and context.
                         client::invalidate(&Prefix::method(bridge::AGENT_SETTINGS_SERVICE_GET), cx);
@@ -328,11 +329,12 @@ impl PortDialog {
                         .collect(),
                     servers: self.servers,
                 };
-                let call = client::call(bridge::AGENT_PORT_SERVICE_EXPORT_APPLY, (args,), cx);
                 self.apply.run(
                     cx,
                     |this| &mut this.apply,
-                    move |_| call.wait(),
+                    move |cx| {
+                        client::call(bridge::AGENT_PORT_SERVICE_EXPORT_APPLY, (args,), cx).wait()
+                    },
                     move |result, this, cx| {
                         // An export takes backups.
                         client::invalidate(&Prefix::method(bridge::AGENT_PORT_SERVICE_BACKUPS), cx);
@@ -369,11 +371,10 @@ impl PortDialog {
             provider: self.provider.id.clone(),
             file,
         };
-        let call = client::call(bridge::AGENT_PORT_SERVICE_RESTORE, (args,), cx);
         self.apply.run(
             cx,
             |this| &mut this.apply,
-            move |_| call.wait(),
+            move |cx| client::call(bridge::AGENT_PORT_SERVICE_RESTORE, (args,), cx).wait(),
             |result, this, cx| {
                 // A restore backs up the file it replaces.
                 client::invalidate(&Prefix::method(bridge::AGENT_PORT_SERVICE_BACKUPS), cx);

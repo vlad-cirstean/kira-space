@@ -14,6 +14,7 @@ use kira_core::slices::SliceWindow;
 use kira_core::tabs::repo::OpenTerminal;
 use kira_core::tabs::store::TabsStore;
 use kira_core::terminals::store::{Launch, TerminalStore};
+use kira_core::view::agent_start::agent_terminal;
 use kira_query::client;
 use kira_query::client::CallError;
 use kira_ui::timer::Interval;
@@ -182,17 +183,7 @@ impl RestoreHost {
                 self.errors.insert(agent.id.clone(), agent.error.clone());
             }
             if let Some(launch) = &agent.launch {
-                self.start(
-                    &agent.id,
-                    Launch {
-                        tab_id: launch.terminal_id.clone(),
-                        cwd: launch.cwd.clone(),
-                        command: launch.command.clone(),
-                        launch_kind: "agent".into(),
-                        ..Launch::default()
-                    },
-                    cx,
-                );
+                self.start(&agent.id, agent_terminal(launch), cx);
             }
         }
         self.answered = true;
