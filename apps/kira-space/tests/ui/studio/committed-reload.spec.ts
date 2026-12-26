@@ -24,7 +24,7 @@ import { SQS_QUEUE_PATH } from './support/sqsFixture';
 import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
 import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
 
-// A write, or a tree Refresh, reaches the other tabs on the same object. A queue never polls for it.
+// A write or a tree Refresh reaches the other tabs on the object. A queue never polls for it.
 
 interface Ops {
   ops(): Promise<{ op: string }[]>;

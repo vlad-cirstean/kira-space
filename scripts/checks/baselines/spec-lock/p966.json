@@ -83,6 +83,12 @@
       "old": null,
       "new": "3f066ae3821f389308de3e0c4b7930d6422fab76",
       "reason": "P966 M1-M3, L1, L2: a write or a tree Refresh reaches the other tabs; late send answer and key-field Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/committed-reload.spec.ts",
+      "old": "3f066ae3821f389308de3e0c4b7930d6422fab76",
+      "new": "fbc6a09d2e8d34a09fa6d32e0e701997f22512ca",
+      "reason": "comment rewrap"
     }
   ],
   "desktopAdded": 1
