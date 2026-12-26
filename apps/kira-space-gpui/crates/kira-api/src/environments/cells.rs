@@ -17,7 +17,7 @@ use kira_ui::Space;
 use kira_ui::controls::subtle;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
-use kira_ui::controls::{clipped, clipped_inked, clipped_tip, data_of};
+use kira_ui::controls::{clipped_inked, clipped_tip, data_of};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::layout::focus_cell;
 use kira_ui::mark::{mark, text};

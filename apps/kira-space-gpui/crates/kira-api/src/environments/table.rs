@@ -221,7 +221,7 @@ impl EnvironmentsView {
                 "history",
                 &weak,
                 variable.is_none(),
-                move |this, window, cx| this.open_history(&history_at.0, &history_at.1, window, cx),
+                move |this, _, cx| this.open_history(&history_at.0, &history_at.1, cx),
             ),
         ]
     }
@@ -323,9 +323,9 @@ impl EnvironmentsView {
             "history",
             &weak,
             none,
-            move |this, window, cx| {
+            move |this, _, cx| {
                 if let Some(owner) = &history {
-                    this.open_history(owner, &past, window, cx);
+                    this.open_history(owner, &past, cx);
                 }
             },
         ));

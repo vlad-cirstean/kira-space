@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels,
-    Point, Styled as _, Window, div,
+    Point, Styled as _, div,
 };
 use kira_core::text::t;
 use kira_core::view::relative::RelativeTime;
@@ -32,13 +32,7 @@ pub(super) struct History {
 }
 
 impl EnvironmentsView {
-    pub(super) fn open_history(
-        &mut self,
-        owner_id: &str,
-        name: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    pub(super) fn open_history(&mut self, owner_id: &str, name: &str, cx: &mut Context<Self>) {
         let Some(variable_id) = self
             .matrix(cx)
             .variable(owner_id, name)

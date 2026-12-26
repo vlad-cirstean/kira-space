@@ -7,7 +7,9 @@ use kira_ui::layout::{column, row};
 use kira_ui::scale::{Space, Width};
 use std::time::Duration;
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Styled as _, Window, div};
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, Window, div,
+};
 use kira_core::clock::{Clock, time_zones};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::picker_labels;
