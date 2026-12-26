@@ -15,7 +15,7 @@ use gpui_base::{TextSelection, TextSelectionContentKey, TextSelectionEvent, Text
 
 use super::{
     DiffAnnotation, DiffConflictResolution, DiffFile, DiffFileStatus, DiffInlineUnit,
-    DiffLinePosition, DiffLineRange, DiffMode, DiffSide,
+    DiffLinePosition, DiffLineRange, DiffMode, DiffSide, OverviewCache,
     conflict::ConflictPart,
     presentation::{
         DiffSyntaxHighlighter, FilePresentation, PresentationOptions, SyntaxHighlighters,
@@ -236,6 +236,7 @@ pub struct DiffState {
     focus: FocusHandle,
     selection: TextSelectionHandle,
     geometry: Rc<RefCell<SelectionGeometry>>,
+    overview: Rc<RefCell<Option<OverviewCache>>>,
     selected_lines: Option<DiffLineRange>,
     selection_anchor: Option<DiffLinePosition>,
     selection_cursor: Option<DiffLinePosition>,
@@ -397,6 +398,7 @@ impl DiffState {
             focus,
             selection,
             geometry,
+            overview: Rc::default(),
             selected_lines: None,
             selection_anchor: None,
             selection_cursor: None,
@@ -625,6 +627,10 @@ impl DiffState {
     pub(crate) fn selection(&self) -> &TextSelectionHandle {
         &self.selection
     }
+    pub(crate) fn overview(&self) -> &Rc<RefCell<Option<OverviewCache>>> {
+        &self.overview
+    }
+
     pub(crate) fn geometry(&self) -> &Rc<RefCell<SelectionGeometry>> {
         &self.geometry
     }
@@ -1664,6 +1670,7 @@ impl DiffState {
                 .splice(prefix..old.len() - suffix, rows.len() - prefix - suffix);
         }
         self.rows = Rc::new(rows);
+        self.overview.replace(None);
         self.apply_row_height_hint();
     }
 
