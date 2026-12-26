@@ -4,6 +4,7 @@ use super::common::figure;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_core::view::refresh::refresh_action;
 use kira_i18n::message::Message;
 use kira_ui::controls::data_text;
 use kira_ui::controls::flush_detail_section;
@@ -151,10 +152,7 @@ impl OverviewView {
             running,
             cx,
         );
-        let refresh = action_button("docker-overview-refresh")
-            .icon("refresh")
-            .label(t(cx, common::ACTION_REFRESH_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
+        let refresh = refresh_action("docker-overview-refresh", cx)
             .pending(self.store.read(cx).refreshing(cx))
             .on_press(|_, cx| Docker::reread(cx));
         detail_header(

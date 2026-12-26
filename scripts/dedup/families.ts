@@ -402,6 +402,17 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bconfig_pane::(?:error_at|error_for|unclaimed)\b/ },
   },
   {
+    id: 'gpui-dialog-layer',
+    // A dialog's place in the overlay stack is its `DialogHost`'s.
+    rs: {
+      body: /\bLayerSlot::default\(/,
+      // The owner, then the overlays that are no one-model dialog host.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/|kira-shell\/src\/(?:settings|prompts)\/mod\.rs$|kira-data\/src\/objects\.rs$|kira-git\/src\/(?:view|repo_list)\.rs$|kira-ops\/src\/docker\/host\.rs$|kira-ade\/src\/plan\.rs$)/,
+    },
+    lib: { rs: /\b(?:DialogHost::new|follow_host)\(/ },
+  },
+  {
     id: 'gpui-submit-chord',
     // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
     rs: {

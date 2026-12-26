@@ -22,6 +22,7 @@ use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::capped::CappedList;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::text::t;
+use kira_core::view::dialog_host::DialogView;
 use kira_core::view::dialog_host::{framed, submit_footer_without_chip, submits};
 use kira_i18n::messages::catalog::{common, studio, workbench};
 use kira_query::client;
@@ -40,7 +41,7 @@ use kira_wire::bridge::{
 };
 use kira_wire::model::TreeVisibility;
 
-use crate::dialogs::{Dialogs, Layered, guarded};
+use crate::dialogs::{Dialogs, guarded};
 use crate::filter_tree::{Blocked, Check, NodeRow, Source, toggle_kind, toggle_node};
 use crate::paint::{colours, icon, mark, text};
 use crate::row::group_label;
@@ -525,9 +526,9 @@ impl FiltersDialog {
     }
 }
 
-impl Layered for FiltersDialog {
-    fn top(&mut self) -> &mut bool {
-        &mut self.top
+impl DialogView for FiltersDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
     }
 }
 

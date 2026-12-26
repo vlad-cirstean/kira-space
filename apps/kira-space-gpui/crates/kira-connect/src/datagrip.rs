@@ -2,6 +2,7 @@
 //! ones. Nothing is written before Import, and no password is read here.
 
 use kira_core::folder::choose_folder;
+use kira_core::view::dialog_host::DialogView;
 use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
@@ -40,7 +41,6 @@ use kira_wire::bridge::{
 };
 use kira_wire::datagrip::{PasswordOutlook, Preview, PreviewRow, Report, ReportRow};
 
-use crate::dialogs::Layered;
 use crate::paint::{colours, icon, mark, text};
 
 /// The label of a reason code, which a report row and a preview row share.
@@ -553,9 +553,9 @@ impl DatagripImport {
     }
 }
 
-impl Layered for DatagripImport {
-    fn top(&mut self) -> &mut bool {
-        &mut self.top
+impl DialogView for DatagripImport {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
     }
 }
 

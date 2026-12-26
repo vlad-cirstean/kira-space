@@ -6,6 +6,7 @@ use std::rc::Rc;
 use gpui::{AppContext as _, Context, Entity, IntoElement, Render, Subscription, Window};
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::text::t;
+use kira_core::view::dialog_host::DialogView;
 use kira_core::view::dialog_host::framed;
 use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::studio;
@@ -17,7 +18,7 @@ use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{CONNECTIONS_SERVICE_UPDATE_CREDENTIALS, ConnectionsCredentialsArgs};
 
-use crate::dialogs::{Dialogs, Layered};
+use crate::dialogs::Dialogs;
 use crate::paste_panel::{Apply, PastePanel};
 
 pub(crate) struct CredentialsDialog {
@@ -81,9 +82,9 @@ impl CredentialsDialog {
     }
 }
 
-impl Layered for CredentialsDialog {
-    fn top(&mut self) -> &mut bool {
-        &mut self.top
+impl DialogView for CredentialsDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
     }
 }
 
