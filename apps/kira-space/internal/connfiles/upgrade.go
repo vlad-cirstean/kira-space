@@ -114,7 +114,8 @@ func (l *Loader) pendingHolds() ([]string, error) {
 }
 
 // DismissHold keeps connection id closed and ends its notice: a held connection gets MCP off in
-// its file, a query hold that reached the file is cleared.
+// its file, a query hold that reached the file is cleared. A pending one is written to the file
+// first, so a file that cannot be written is reported instead of the notice coming back.
 func (l *Loader) DismissHold(id string) error {
 	rec, ok := l.RecordOf(id)
 	if !ok {
@@ -124,6 +125,17 @@ func (l *Loader) DismissHold(id string) error {
 		return l.Patch(id, configfs.NodeSet{Path: []string{"mcp", "enabled"}, Value: false})
 	}
 	c := kiraschema.Connections
+	var hold int
+	sb := l.o.Dialect.Select(c.MCPQueriesHold).From(c.Table)
+	sb.Where(sb.Equal(c.ID, id))
+	if err := sqlb.QueryRow(l.o.DB, sb).Scan(&hold); err != nil {
+		return fmt.Errorf("connfiles: read hold: %w", err)
+	}
+	if hold == holdPending {
+		if err := l.Patch(id, heldSets(rec.File)...); err != nil {
+			return err
+		}
+	}
 	ub := l.o.Dialect.Update(c.Table)
 	ub.Set(ub.Assign(c.MCPQueriesHold, holdNone)).Where(ub.Equal(c.ID, id), ub.Equal(c.MCPQueriesHold, holdNotice))
 	if _, err := sqlb.Exec(l.o.DB, ub); err != nil {

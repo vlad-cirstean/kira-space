@@ -7,7 +7,6 @@ use kira_studio::sql::{SqlDialect, quote_ident, quote_literal};
 
 use super::DataView;
 
-/// Path kinds that are part of a table's name in a statement.
 pub(super) struct Writer(pub(super) Option<SqlDialect>);
 
 impl SqlWriter for Writer {

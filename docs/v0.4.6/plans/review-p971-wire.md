@@ -58,6 +58,7 @@
 - Scenario: connection file is invalid or read-only, so hold stays pending. User presses keep closed. Call returns
   success, no row changes, next `syncNotices` opens the notice again.
 - Fix: return an error that names the file problem when row is pending, or store dismissal beside pending state.
+- Status: fixed. Keep closed writes a pending hold to the file first and returns the file error.
 
 ### L2. Masked browse describes the table twice
 
@@ -67,6 +68,7 @@
   remote server every page pays both.
 - Fix: refresh only in `executeBrowse`; planning call takes cached entry. Preview comparison there already catches a
   difference. Alternatively skip second read when no approval wait took place.
+- Status: left. `browse.go` is under `dbmcp/`, owned by another writer.
 
 ### L3. Review commit list builds one row per loaded commit on each render
 
@@ -77,6 +79,7 @@
 - Scenario: review of a branch with thousands of loaded commits. Every hover, focus move or push that renders the view
   allocates all rows again.
 - Fix: hold rows in `Rc<Vec<ListRow>>`; rebuild when store or expansion changes.
+- Status: fixed. Rows are held until the review notifies.
 
 ### L4. Kept row of a list with uneven heights uses the wrong height
 
@@ -91,6 +94,7 @@
   elements with one id and one focus handle.
 - Same test stood in `review_commits.rs` before; now every uneven list has it.
 - Fix: compare `top - heights[index - 1]` with view height (first row: 0).
+- Status: fixed, with a unit test of `scrolled_out`.
 
 ### L5. Doc comments sit on the wrong item
 
@@ -99,6 +103,7 @@
   `apps/kira-space-gpui/crates/kira-data/src/grid/sql.rs:10`: "Path kinds that are part of a table's name" now heads
   `struct Writer`; list moved to `kira-studio/src/path.rs`.
 - Fix: move first comment back to `medium()`, delete second.
+- Status: fixed.
 
 ### L6. Primitives row names a function that does not exist
 
@@ -107,6 +112,7 @@
   (`kira-core/src/clock.rs:83,89`).
 - Scenario: reuse search for the cited name finds nothing, so next writer adds a second date helper.
 - Fix: name `Clock::iso_date` and `Clock::today` in the row.
+- Status: fixed.
 
 ### L7. Release of a held result does not check the query mode
 
@@ -117,6 +123,7 @@
 - Scenario: result of a `read` query waits for review. User sets `read` to deny, then releases the older card. Result
   goes to the agent. Release is explicit, so impact is small.
 - Fix: withhold when the mode is deny now, or correct the plan line.
+- Status: left. `tools.go` is under `dbmcp/`, owned by another writer.
 
 ### L8. MongoDB browse preview is not what a reader expects
 
@@ -126,6 +133,7 @@
 - Scenario: agent filters `name like a<b%`. Card shows `$like` and `a\u003cb%`; approver sees neither real operator nor
   real text.
 - Fix: show the regular expression that runs, or label it `like`; encode with `SetEscapeHTML(false)`.
+- Status: left. `browse_mongo.go` is under `dbmcp/`, owned by another writer.
 
 ## Duplication
 

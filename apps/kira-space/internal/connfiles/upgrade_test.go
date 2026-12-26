@@ -160,6 +160,10 @@ func TestUpgradeTurnsOffQueriesOnRestrictedConnections(t *testing.T) {
 	if got := row(t, r, "broken"); got.McpReadMode != "deny" || !got.McpQueriesHeld {
 		t.Fatalf("broken: %s held=%v", modes(got), got.McpQueriesHeld)
 	}
+	// Keep closed cannot reach the file yet, so it says so instead of claiming success.
+	if err := l.DismissHold("broken"); err == nil {
+		t.Fatal("broken: keep closed reported success")
+	}
 	fixed := "name: broken\n" + pgHead + "mcp:\n  enabled: true\n  read: allow\n  tables: [shop.public.orders]\n"
 	if err := os.WriteFile(filepath.Join(dir, "broken.yaml"), []byte(fixed), 0o600); err != nil {
 		t.Fatal(err)
