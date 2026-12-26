@@ -396,6 +396,10 @@ mod tests {
         let detected = Artifact {
             status: "merged".into(),
             source: "host".into(),
+            face: LinkFace {
+                secondary: "#9".into(),
+                ..LinkFace::default()
+            },
             ..art(
                 "changeRequest",
                 "",
@@ -408,8 +412,10 @@ mod tests {
         assert_eq!(main.len(), 1);
         assert_eq!(main[0].origin, Origin::Host);
         assert_eq!(main[0].status, "merged");
+        assert_eq!(main[0].face.secondary, "#9");
         let before_load = link_sections(&task, &[], &[]);
         assert_eq!(before_load[0].main[0].label, "repo!9");
+        assert_eq!(before_load[0].main[0].face.primary, "repo!9");
     }
 
     #[test]
@@ -436,5 +442,32 @@ mod tests {
         };
         let under_slot = link_sections(&slot, &[found], &[]);
         assert!(under_slot.iter().all(|s| s.related.is_empty()));
+    }
+
+    #[test]
+    fn detected_rows_are_main_and_found_rows_never_are() {
+        let detected = |kind: &str, title: &str| Artifact {
+            source: "git".into(),
+            ..art(kind, "", title, "")
+        };
+        let found = Artifact {
+            source: "notes".into(),
+            found_in: vec![Default::default()],
+            ..art("doc", "", "Spec", "https://d.test/spec")
+        };
+        let rows = [
+            detected("branch", "feat/x"),
+            detected("deployment", "prod"),
+            art("doc", "d", "Doc", ""),
+            found,
+        ];
+        let sections = link_sections(&Task::default(), &rows, &[]);
+        assert_eq!(labels(&sections, "branch", Tier::Main), ["feat/x"]);
+        assert_eq!(labels(&sections, "deployment", Tier::Main), ["prod"]);
+        assert!(labels(&sections, "docs", Tier::Main).is_empty());
+        assert_eq!(labels(&sections, "docs", Tier::Related), ["Doc", "Spec"]);
+        let spec = &sections.iter().find(|s| s.id == "docs").unwrap().related[1];
+        assert_eq!(spec.origin, Origin::Found);
+        assert_eq!(spec.found_in.len(), 1);
     }
 }

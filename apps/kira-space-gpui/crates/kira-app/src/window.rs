@@ -222,6 +222,12 @@ fn bounds(window: &Window, cx: &App) -> Bounds<Pixels> {
     geometry::global(window.bounds(), origin)
 }
 
+/// Reports where the window is now.
+fn report_moved(key: &str, window: &Window, cx: &mut App) {
+    let bounds = Some(reported(bounds(window, cx)));
+    report(key, WindowEvent::BOUNDS, bounds, cx);
+}
+
 /// Reports the window as open with where it is. A window still opening has nothing to say yet.
 fn report_opened(key: &str, cx: &mut App) {
     let bounds = Registry::handle(key, cx).and_then(|handle| {
@@ -581,14 +587,13 @@ impl Shell {
         });
         subscriptions.push({
             let key = key.clone();
-            cx.observe_window_bounds(window, move |_, window, cx| {
-                report(
-                    &key,
-                    WindowEvent::BOUNDS,
-                    Some(reported(bounds(window, cx))),
-                    cx,
-                );
-            })
+            cx.observe_window_bounds(window, move |_, window, cx| report_moved(&key, window, cx))
+        });
+        // On macOS a jump to another display calls the bounds observers before `window.display`
+        // follows.
+        subscriptions.push({
+            let key = key.clone();
+            cx.observe_window_display(window, move |_, window, cx| report_moved(&key, window, cx))
         });
         subscriptions.push({
             let key = key.clone();
