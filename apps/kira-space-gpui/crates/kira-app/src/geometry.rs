@@ -27,6 +27,22 @@ pub(crate) struct Screen {
     pub(crate) visible: Bounds<Pixels>,
 }
 
+impl Screen {
+    /// A screen whose `visible` part is measured from its own corner, at `origin`.
+    pub(crate) fn new(id: DisplayId, origin: Point<Pixels>, visible: Bounds<Pixels>) -> Self {
+        Self {
+            id,
+            origin,
+            visible: global(visible, origin),
+        }
+    }
+}
+
+/// `local`, measured from a screen's corner at `origin`, in the shared space.
+pub(crate) fn global(local: Bounds<Pixels>, origin: Point<Pixels>) -> Bounds<Pixels> {
+    Bounds::new(local.origin + origin, local.size)
+}
+
 /// The screen and the rectangle to open a window with, the rectangle in GPUI's terms.
 /// `stored` is what the backend keeps for it; `focused` is the window in front, if any.
 pub(crate) fn place(
@@ -194,6 +210,27 @@ mod tests {
                 Bounds::new(bounds.origin + s.origin, bounds.size)
             }),
         )
+    }
+
+    #[test]
+    fn a_screen_left_of_and_above_the_primary_places_and_reads_back_a_window() {
+        let above = point(px(-1920.), px(-1080.));
+        let screens = [
+            Screen::new(
+                DisplayId::new(1),
+                Point::default(),
+                rect(0., 25., 1440., 875.),
+            ),
+            Screen::new(DisplayId::new(2), above, rect(0., 0., 1920., 1080.)),
+        ];
+        assert_eq!(screens[1].visible, rect(-1920., -1080., 1920., 1080.));
+        let stored = rect(-1800., -900., 1200., 700.);
+        let (id, local) = place(&WindowKind::NORMAL, Some(stored), None, &screens);
+        assert_eq!(
+            (id, local),
+            (Some(DisplayId::new(2)), rect(120., 180., 1200., 700.))
+        );
+        assert_eq!(global(local, above), stored);
     }
 
     #[test]

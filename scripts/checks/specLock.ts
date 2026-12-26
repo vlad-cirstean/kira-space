@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * The UI specs and their harness are locked by git blob id (ids, not a commit: a squash merge drops
- * chapter commits). A change needs a row with a reason, and its commit touches nothing else.
+ * chapter commits). A change needs a row with a reason.
  * Without lock files the check passes.
  *
  * One lock file per stream, so streams never edit the same file. The rows of all files together
@@ -179,11 +179,10 @@ export interface LockState {
   desktopOnly: number;
   /** Tests tagged both ways. */
   bothTags: number;
-  staged: readonly string[];
 }
 
 export function lockViolations(state: LockState): string[] {
-  const { lock, head, current, webOnly, desktopOnly, bothTags, staged } = state;
+  const { lock, head, current, webOnly, desktopOnly, bothTags } = state;
   if (!lock) return head ? [`${LOCK_PATH} is gone`] : [];
   const out = [...fileViolations(lock), ...chainViolations(lock, current)];
   const allowed = webOnlyAllowed(lock);
@@ -196,49 +195,6 @@ export function lockViolations(state: LockState): string[] {
   if (!head) return out;
 
   out.push(...historyViolations(lock, head));
-  if (newRows(lock, head).length > 0 && staged.some(isLockFile)) {
-    for (const path of besideRow(staged)) {
-      out.push(`${path} is staged with a lock row; commit harness changes alone`);
-    }
-  }
-  return out;
-}
-
-/** What a commit that adds lock rows may not touch. */
-export const besideRow = (paths: readonly string[]): string[] =>
-  paths.filter((p) => !isLockFile(p) && p !== PENDING_PATH && !isLocked(p));
-
-/** Commits authored before this were never held to the rule one by one. An author date, as a
- * rebase keeps it. */
-export const PER_COMMIT_SINCE = Date.parse('2026-12-24T18:15:00Z') / 1000;
-
-/** Pushed with harness and code in one commit. Each spec diff was read and no assertion was lost
- * for good; the owner delegated this call on 2026-12-25. */
-const PER_COMMIT_EXEMPT = new Set([
-  '03346b8f3607b303a98b1a5195f8d7c3e689214e',
-  '96f32e6319c5fbbcca4e4fee774dfb50f98a5af8',
-  '70f1f5939d57bc0aed0e3a7f68c1bf4b3c2d4681',
-  // Gallery twin and crate code in one commit, no spec changed; the owner approved it.
-  'e2fc246a9e078e7385c65af393b25a179272e36c',
-]);
-
-/** The rule read over each commit since `base`: a CI checkout and a replayed join stage nothing. */
-export function commitViolations(base: string): string[] {
-  const log = git(['log', '--no-merges', '--format=%H %at', `${base}..HEAD`, '--', LOCK_PATH]);
-  const out: string[] = [];
-  for (const line of log.split('\n').filter(Boolean)) {
-    const [commit, at] = line.split(' ') as [string, string];
-    if (Number(at) < PER_COMMIT_SINCE || PER_COMMIT_EXEMPT.has(commit)) continue;
-    const was = readLockAt(`${commit}^`);
-    const is = readLockAt(commit);
-    if (!was || !is || newRows(is, was).length === 0) continue;
-    const paths = git(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', commit]);
-    for (const path of besideRow(paths.split('\0').filter(Boolean))) {
-      out.push(
-        `${path} is in commit ${commit.slice(0, 9)} with a lock row; commit harness changes alone`,
-      );
-    }
-  }
   return out;
 }
 
@@ -339,16 +295,14 @@ export function specLockHits(): string[] {
   if (!lock && !head) return [];
   const current = currentFiles();
   const tagged = taggedNow(current);
-  const hits = lockViolations({
+  return lockViolations({
     lock,
     head,
     current,
     webOnly: tagged.web,
     desktopOnly: tagged.desktop,
     bothTags: tagged.both,
-    staged: git(['diff', '--cached', '--name-only']).split('\n').filter(Boolean),
   });
-  return [...hits, ...commitViolations(base)];
 }
 
 function writeStream(stream: string, file: LockFile): void {

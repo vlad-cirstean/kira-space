@@ -22,17 +22,12 @@ use macos as platform;
 /// The twin of `macos.rs`: GPUI's own calls do here.
 #[cfg(not(target_os = "macos"))]
 mod platform {
-    use gpui::{App, Bounds, Pixels, Point, Window};
-
-    use crate::geometry::Screen;
+    use gpui::{App, DisplayId, Pixels, Point, Window};
 
     /// The desktop's notification service takes a note from any process.
     pub(crate) fn notifies() -> bool {
         true
     }
-
-    /// Linux draws no native menu, so nothing asks for this.
-    pub(crate) fn about(_: &mut App) {}
 
     /// GPUI has no hide for one window.
     pub(crate) fn hide(window: &mut Window, _: &mut App) {
@@ -43,22 +38,8 @@ mod platform {
     }
 
     /// Window positions are global here, so no screen has an origin of its own.
-    pub(crate) fn screens(cx: &App) -> Vec<Screen> {
-        let primary = cx.primary_display().map(|display| display.id());
-        let mut displays = cx.displays();
-        displays.sort_by_key(|display| Some(display.id()) != primary);
-        displays
-            .iter()
-            .map(|display| Screen {
-                id: display.id(),
-                origin: Point::default(),
-                visible: display.visible_bounds(),
-            })
-            .collect()
-    }
-
-    pub(crate) fn bounds(window: &Window) -> Bounds<Pixels> {
-        window.bounds()
+    pub(crate) fn display_origin(_: DisplayId) -> Point<Pixels> {
+        Point::default()
     }
 }
 
@@ -105,14 +86,4 @@ fn carry_agent_tasks(cx: &mut App) {
     .detach();
     cx.observe_global::<BoardTasks>(|cx| AgentTasks::set_shown(BoardTasks::shown(cx), cx))
         .detach();
-}
-
-/// Asks `may` before macOS ends the app on its own, from the Dock or at logout; `false` holds it,
-/// and `may` has then asked the backend to quit. Call before the app runs. Elsewhere nothing
-/// ends the app behind the backend's back.
-pub fn hold_terminate(may: impl Fn() -> bool + Send + Sync + 'static) {
-    #[cfg(target_os = "macos")]
-    macos::hold_terminate(Box::new(may));
-    #[cfg(not(target_os = "macos"))]
-    drop(may);
 }

@@ -28,15 +28,6 @@ Fix if cheap:
 
 - `runs-panel.png`. "RUNNING 0" count sits beside its label; web right-aligns it.
 
-### ADE sessions menu
-
-Fix:
-
-3. `ade-sessions-menu.png`. Filter is a bordered input without search icon; web is a borderless
-   row with one. Session tabs have no gap or padding, run together and do not truncate names.
-   "Sessions 6" trigger has no button background. "Stopped 2" header is much smaller and muted.
-   Likely `kira-ade/src/sessions.rs` (`strip`), `kira-ade/src/sessions_menu.rs`.
-
 ### ADE plan
 
 Fix:

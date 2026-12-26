@@ -147,6 +147,14 @@ impl PlanView {
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
             .name(label)
+            .expanded(
+                self.panel
+                    .sessions
+                    .menu
+                    .open
+                    .as_ref()
+                    .is_some_and(|open| open.task == task_id),
+            )
             .content(content)
             .focus_handle(&focus)
             .on_press(move |_, cx| {

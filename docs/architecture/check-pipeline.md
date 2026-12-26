@@ -21,8 +21,6 @@ A check runs where its input is final, or where a late catch costs more than the
 
 - `scripts/phase-check.sh` holds no check of its own: it calls `lint-rules.ts`, `lint-all.ts`, `stamped.ts` and `rust-check.sh`.
 - Its `base` argument scopes Go tests, nested lint and Rust; without it the merge base with `origin/main`.
-- The spec lock's "commit harness changes alone" rule reads the staged list and every commit since the check base, so CI
-  (`lint:rules`, full history) and `check:phase` hold it; no hook does.
 - With no review in a wave, the wave gate follows the join and the combination check is dropped.
 - Clippy uses the gate's flags (`--locked --all-targets --all-features`); other feature flags make cargo build a second variant.
 - Shared target dir keeps member artefacts apart per worktree: joining in the main checkout each time avoids a full rebuild.

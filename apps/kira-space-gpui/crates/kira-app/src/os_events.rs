@@ -82,6 +82,18 @@ pub fn show_notification(note: Notification, cx: &mut App) -> bool {
     true
 }
 
+/// Whether `exe` is the program of an app bundle, `<name>.app/Contents/MacOS/<exe>`.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn in_app_bundle(exe: &std::path::Path) -> bool {
+    exe.parent().is_some_and(|dir| {
+        let bundle = dir.ancestors().nth(2);
+        dir.ends_with("Contents/MacOS")
+            && bundle
+                .and_then(|b| b.extension())
+                .is_some_and(|e| e == "app")
+    })
+}
+
 /// The paths of the `file://` URLs; other URLs name nothing to open.
 fn file_paths(urls: &[String]) -> Vec<String> {
     urls.iter()
@@ -95,6 +107,19 @@ fn file_paths(urls: &[String]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_bundled_program_is_in_an_app_bundle() {
+        let bundled = |exe: &str| in_app_bundle(exe.as_ref());
+        assert!(bundled(
+            "/Applications/Kira Space.app/Contents/MacOS/kira-space"
+        ));
+        assert!(!bundled("/work/target/release/kira-space"));
+        assert!(!bundled("/work/Contents/MacOS/kira-space"));
+        assert!(!bundled(
+            "/Applications/Kira Space.app/Contents/Resources/kira-space"
+        ));
+    }
 
     #[test]
     fn only_file_urls_become_paths() {
