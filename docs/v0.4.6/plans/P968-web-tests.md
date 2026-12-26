@@ -188,7 +188,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 
 ## 2. Unit specs (5.6)
 
-@UNITCOUNT@. `scripts/`, `site/`, `tests/mobile` and `tests/twins` specs are tooling or phone and are
+184 specs under `tests/unit` and the packages. `scripts/`, `site/`, `tests/mobile` and `tests/twins` specs are tooling or phone and are
 not listed.
 
 "Module stays" means reached from `frontend/mobile` or `tests/mobile` imports (checked by import
@@ -339,12 +339,12 @@ test" are parser-like and recommended for P966.
 | `git-core/src/graph/displayOrder.spec.ts` | kira-git-state `graph/display_order_tests.rs` `interleaving_siblings_become_contiguous`, `a_fork_parent_loaded_later_gives_the_one_page_order`, `random_children_first_dags_stay_a_permutation_with_parents_below` |
 | `git-core/src/graph/lanes.spec.ts` | kira-git-state `graph/lanes_tests.rs` `a_merge_in_converges_in_one_pass_and_across_pages`, `a_branch_out_edge_that_converges_keeps_its_run_lane` |
 | `git-core/src/graph/rowPlan.spec.ts` | kira-git-state `graph/row_plan_tests.rs` `a_shared_ancestor_lands_in_the_first_tip_group_whatever_the_paging`, `a_long_branch_collapses_to_its_tip_and_a_placeholder`, `each_run_of_a_branch_collapses_on_its_own` |
-| `git-core/src/model/diff.spec.ts` | kira-git-state `diff.rs` `lines_map_inside_and_outside_the_hunks` (partial: no between-hunks, added-file or deleted-file case; port those) |
+| `git-core/src/model/diff.spec.ts` | kira-git-state `diff.rs` `lines_map_inside_and_outside_the_hunks`, `shifts_follow_the_hunk_before_and_stay_on_the_file` |
 | `git-core/src/model/operation.spec.ts` | kira-git-state `operation.rs` `a_half_done_operation_gates_moves_and_is_named` |
 | `git-core/src/model/reviewRanges.spec.ts` | kira-git-state `review_ranges.rs` `ranges_merge_clamp_and_cover`, `selections_and_hunks_give_their_lines` |
 | `git-core/src/model/status.spec.ts` | none |
 | `git-core/src/model/tag.spec.ts` | none |
-| `git-core/src/preflight/tag.spec.ts` | none (`ref_name.rs` `validate_ref_name` has no test: add one) |
+| `git-core/src/preflight/tag.spec.ts` | kira-git-state `ref_name.rs` `only_the_three_forms_git_cannot_judge_are_refused` (`classifyTagCreate` verdicts: none) |
 | `git-core/src/search/matcher.spec.ts` | kira-git-state `search_tests.rs` `toggles_decide_which_subjects_match`, `fields_and_the_sha_prefix`, `refs_match_names_annotations_and_change_requests` |
 | `git-core/src/search/query.spec.ts` | kira-git-state `search_tests.rs` `toggles_decide_which_subjects_match`, `fields_and_the_sha_prefix`, `refs_match_names_annotations_and_change_requests` |
 | `git-core/src/settings/schema.spec.ts` | none (Go `TestRepoSettings_GetSetRoundTrip` holds storage, not coercion) |
