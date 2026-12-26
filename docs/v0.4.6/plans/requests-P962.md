@@ -813,7 +813,8 @@ Stays open:
 - `grid-commit-in-flight` dock edit, `proof-task-band`, `color-rails`, `host-offline`, notes and `contenteditable`, `webPage`
   and other driver gaps: each still has a key in `gpui-pending.json`. Owner: P966.
 - `console-large-result` huge cells is load-sensitive (393 ms of 500 ms at load 4 to 11, 578 ms in one earlier run at load 8).
-- `ConfirmDialog` teardown leak report: not reproduced or disproved here.
+- `ConfirmDialog` teardown leak report: dropped. 60 of 60 confirm runs of `copy-wording` report no leak (load 9.5 to 5.4), also
+  with the report-time teardown and with no clock advance after window removal; the harness leak case still fails a test.
 
 ## Lane ADE: repo settings, title bar, git cases
 
