@@ -131,7 +131,14 @@
       "old": "0deb1d1da372d4d4ab2577f98e763fcaf7622167",
       "new": "bc2b16780c4d601b3eff4d31c0ac1f1206ff3292",
       "reason": "Proof window delete failure message"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts",
+      "old": "34acdeac034516489e08d2c1266a6adc1a62c0ac",
+      "new": "3d46acbbdb33a8e2b456fdbb869a6ab657bc8ad0",
+      "reason": "Window focus never polls runs on GPUI too"
     }
   ],
-  "desktopAdded": 1
+  "desktopAdded": 1,
+  "webOnlyDropped": 1
 }
