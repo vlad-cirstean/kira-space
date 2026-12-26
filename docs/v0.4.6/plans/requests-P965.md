@@ -589,7 +589,7 @@ Low (all Open):
 - Filters preview counts not bold.
 - Warning alert lines 18 apart, web 16.5 (`settings-Mobile`). `kira-ui` `alert`.
 - "Read masked data" label sits about 3 low.
-- Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high.
+- Hosts empty state not centred in the free height. Prompts "No prompts" about 5 high. Fixed.
 - Approvals temporary variable rows about 5 low, OTP label column wider, "Available for 60 min"
   indented. Fixed.
 
