@@ -29,6 +29,24 @@
       "old": "7871b1973ad466c45e177b1fc1803515db053ffb",
       "new": "006ce2a31bb9afdfc21b1ce294f684aaa4260688",
       "reason": "panel head menu case opens by right click in the browser, as dispatchEvent needs none"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-agent-port.spec.ts",
+      "old": "a10e06c4835294aca81feb600348aed0a6c5fffd",
+      "new": "bcfc484a215a25ab7aedad32cb56530ac89c2e9f",
+      "reason": "GPUI submits the hosts, agent and import dialogs with Mod+Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts",
+      "old": "6ac6f487922f4574fecce78ee8dd7907db187ee8",
+      "new": "f591449722cf9db0c620b39fe0efdac33c317c85",
+      "reason": "GPUI submits the hosts, agent and import dialogs with Mod+Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-launch.spec.ts",
+      "old": "0c0e2dce75ad8292b717c37ddd7c575fd0ce4ad1",
+      "new": "596b79aaafdd1345778b3928405eff09c28c02b5",
+      "reason": "GPUI submits the hosts, agent and import dialogs with Mod+Enter"
     }
   ]
 }

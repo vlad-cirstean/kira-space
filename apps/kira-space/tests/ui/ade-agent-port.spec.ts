@@ -1,3 +1,4 @@
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, scroll, settle, test, type UiLocator } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { contract } from './support/contract';
@@ -147,7 +148,9 @@ test('Import lists the items with states, secrets as dots, and sends the picked 
   await reveal(dialog, 'context');
   await check('context').click();
   await dialog.locator(t('ade-port-mode-context')).selectOption('append');
-  await dialog.locator(t('ade-port-apply')).click();
+  // Mod+Enter is the GPUI dialog's own; the web one has no chord.
+  if (otherDriver(page)) await page.keyboard.press('Control+Enter');
+  else await dialog.locator(t('ade-port-apply')).click();
   await dialog.locator(t('ade-port-result')).waitFor();
   const sent = calls(control, IPC.agentPortImportApply);
   expect(sent).toHaveLength(1);
