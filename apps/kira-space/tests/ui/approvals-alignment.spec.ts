@@ -9,11 +9,21 @@ import {
   test,
   type UiLocator,
   type UiPage,
-  webEval,
-  webEvalAll,
 } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
-import { box, left, near, right, TOL } from './support/approvalGeometry';
+import {
+  baseline,
+  box,
+  detailColumns,
+  expectFlushEditor,
+  expectTabularDigits,
+  firstParagraph,
+  headerCells,
+  left,
+  near,
+  right,
+  TOL,
+} from './support/approvalGeometry';
 import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -27,38 +37,6 @@ const midY = async (l: UiLocator) => {
   const b = await box(l);
   return b.y + b.height / 2;
 };
-// The alphabetic baseline of an element's first text line, measured with a zero-size inline-block
-// probe.
-async function baseline(l: UiLocator): Promise<number> {
-  return webEval(l, (el) => {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let text: Text | null = null;
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if ((n.textContent ?? '').trim() !== '') {
-        text = n as Text;
-        break;
-      }
-    }
-    if (!text) throw new Error('no text to measure');
-    const parent = text.parentNode as Node;
-    const start = (text.textContent ?? '').search(/\S/);
-    const first = start > 0 ? text.splitText(start) : text;
-    const rest = first.splitText(1);
-    const wrap = document.createElement('span');
-    parent.insertBefore(wrap, first);
-    wrap.appendChild(first);
-    const probe = document.createElement('span');
-    probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
-    wrap.appendChild(probe);
-    const y = probe.getBoundingClientRect().top;
-    parent.insertBefore(first, wrap);
-    wrap.remove();
-    first.textContent = (first.textContent ?? '') + (rest.textContent ?? '');
-    rest.remove();
-    return y;
-  });
-}
-
 const ORIGIN = {
   client: 'Claude Code 2.1.318',
   cwd: '~/shop',
@@ -491,10 +469,9 @@ async function checkItem(
     const toggle = item.locator(t('approval-details-toggle'));
     if (await toggle.count()) {
       await toggle.click();
-      const details = item.locator(`${t('approval-details-section')} ${t('approval-details')}`);
-      // The list's own children alternate term and definition; nested lists stay out.
-      const dts = details.locator(':scope > :nth-child(2n+1)');
-      const dds = details.locator(':scope > :nth-child(2n)');
+      const { terms: dts, definitions: dds } = detailColumns(
+        item.locator(t('approval-details-section')),
+      );
       for (let i = 0; i < (await dts.count()); i++) {
         const dt = dts.nth(i);
         near(await left(dt), await left(dts.first()), `${kind} dt ${i} x`);
@@ -514,7 +491,7 @@ async function checkItem(
 studioTest.describe('approval dialog alignment (Studio)', () => {
   studioTest.use({ viewport: { width: 1400, height: 900 } });
 
-  studioTest('every Studio kind lines up', { tag: '@web' }, async ({ relaunch }) => {
+  studioTest('every Studio kind lines up', async ({ relaunch }) => {
     const items = studioItems();
     const { window: page } = await relaunch({
       control: [
@@ -566,16 +543,10 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     }
     // A11: flush editor
     async function checkFlush(it: UiLocator) {
-      const colours = await webEvalAll(
+      await expectFlushEditor(
         it.locator(`${part('editor')}, ${part('editor-background')}`),
-        (els) => els.map((e) => `${e.className}=${getComputedStyle(e).backgroundColor}`),
+        it.locator(`${part('editor')} ${part('editor-margin-area')}`).first(),
       );
-      expect(
-        colours.filter((c) => !c.endsWith('=rgba(0, 0, 0, 0)')),
-        'opaque editor layers',
-      ).toEqual([]);
-      const margin = it.locator(`${part('editor')} ${part('editor-margin-area')}`).first();
-      if (await margin.count()) expect((await box(margin)).width).toBeLessThanOrEqual(TOL);
     }
 
     await show(page, byId('db.query:1'));
@@ -607,7 +578,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     await show(page, byId('db.response:4'));
     const resp = item('db.response:4');
     near(
-      await left(resp.locator(t('db-mcp-preview-column')).first()),
+      await left(headerCells(resp).first()),
       indent + 24,
       'table first column x (after the chevron column)',
     );
@@ -634,7 +605,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     await show(page, byId('db.query:1'));
     // A7: countdown width stays put across ticks
     const cd = item('db.query:1').locator(t('approval-countdown'));
-    expect(await style(cd, 'font-variant-numeric')).toContain('tabular-nums');
+    await expectTabularDigits(cd);
     const w1 = (await box(cd)).width;
     await settle(page, 'the countdown ticks at least once', 1200);
     near((await box(cd)).width, w1, 'countdown width across ticks');
@@ -644,7 +615,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
 test.describe('approval dialog alignment (Space)', () => {
   test.use({ viewport: { width: 1400, height: 900 } });
 
-  test('task requests line up', { tag: '@web' }, async ({ relaunch }) => {
+  test('task requests line up', async ({ relaunch }) => {
     const [create] = contract<ApprovalItem[]>(
       'ade-orchestrator',
       'ApprovalsService.List#taskCreate',
@@ -659,7 +630,7 @@ test.describe('approval dialog alignment (Space)', () => {
 
     const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
     const indent = titleX + 13;
-    const brief = dialog.locator(t('ade-task-create-brief')).getByRole('paragraph').first();
+    const brief = firstParagraph(dialog.locator(t('ade-task-create-brief')));
     near(await left(brief), indent, 'brief x');
   });
 });

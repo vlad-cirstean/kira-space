@@ -59,7 +59,62 @@
       "old": "ff3602fed16f024b3f44bd614915fa6e36c646de",
       "new": "ebd61de35bf9d500ed67293e06cf7d5228385daa",
       "reason": "P968: GPUI holds the last-said, shell bar, task card, task step, task title, proof text and log selection specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-retention.spec.ts",
+      "old": "6b0926613c5572cf410b12dac0d2f813489f542a",
+      "new": "d98e9d73193454b77a98c4cdee2b0b900937141e",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-panel.spec.ts",
+      "old": "59090663f618a1ac836927bdbeca9361176e1c0c",
+      "new": "44265da9f7db47c4a965c1e633bc833635aea81d",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts",
+      "old": "38e2be918a9513ba6f893d8a0d534468246b2d6e",
+      "new": "4a76cb79d82f27d76c797d5621d236a6e0c113f4",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/approvals-alignment.spec.ts",
+      "old": "4a0f64486d8bca97c51c7904b57deb11d676bb2e",
+      "new": "1ed768b8c96306f7c63cb993abfd0461da28fa5b",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/docker-logs-copy.spec.ts",
+      "old": "f09edda94fcde547f3d45c9d5b289cafcc7fd462",
+      "new": "80c2db87a7753b487598640ca0f490226e804232",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/approvalGeometry.ts",
+      "old": "aa677f8189410e5b037a1bdd7ef5ca1880d3d9a3",
+      "new": "29a6f54e4cdb11a91ca227f8d1a644a681965e7a",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/logSpecs.ts",
+      "old": "2bc62ecbcb0fd7a452b4c1ccb2f50bb0f54096ad",
+      "new": "552f98477580e1bf79682e191e5d04efccfa5b67",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/taskKey.ts",
+      "old": "ad7e0f6b9106328baf91edaff1f36defc1230b53",
+      "new": "6697336824be1112e69c2c1b94a7122ef2876aaf",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "ebd61de35bf9d500ed67293e06cf7d5228385daa",
+      "new": "3cb70922731d7793502a8afbe33fd9372bd5f03e",
+      "reason": "P968: GPUI holds retention, main tab row, plan head key, approval alignment and docker log copy specs"
     }
   ],
-  "webOnlyDropped": 9
+  "webOnlyDropped": 14,
+  "desktopAdded": 1
 }

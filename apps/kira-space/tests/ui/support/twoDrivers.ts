@@ -283,3 +283,14 @@ export async function expectDescribes(
 export async function expectGridBar(bar: UiLocator): Promise<void> {
   await onWeb(bar.page(), () => expect(bar).toHaveCSS('display', 'grid'));
 }
+
+/** Whether `row` is drawn at its minimum height. GPUI states no minimum, so there it is the
+ * comfortable row height. */
+export async function expectAtRowHeight(row: UiLocator): Promise<void> {
+  let min = Number.parseFloat(token('--kira-row-height'));
+  await onWeb(row.page(), async () => {
+    min = Number.parseFloat(await style(row, 'min-height'));
+  });
+  const height = (await row.boundingBox())?.height ?? Number.NaN;
+  expect(Math.round(height)).toBe(Math.round(min));
+}

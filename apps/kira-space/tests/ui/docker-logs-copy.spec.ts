@@ -1,6 +1,7 @@
-import { expect, scroll, studioTest as test, webEval } from './fixtures';
+import { expect, scroll, studioTest as test } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { openContainer, openDocker, setupDocker } from './studio/support/dockerFixture';
+import { copyRows, logContentHeight } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
 
 const TOTAL = 20_050;
@@ -9,9 +10,9 @@ const BATCH = 5_000;
 
 // J-DKR-015: the viewer keeps the newest 20,000 lines of a live follow; a copy carries exactly the
 // selected rows' text.
-test('docker logs: a live follow keeps the newest 20000 lines and a selection copies exactly', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('docker logs: a live follow keeps the newest 20000 lines and a selection copies exactly', async ({
+  relaunch,
+}) => {
   const { page, docker } = await setupDocker(relaunch);
   await openDocker(page);
   await openContainer(page, 'solo', 'logs');
@@ -33,40 +34,12 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
   await scroll(scroller).to({ top: 0 });
   await expect(rows.first()).toHaveAttribute('data-index', '0');
   await expect(rows.first()).toHaveText(`line ${TOTAL - CAP + 1}`);
-  const total = await scroll(page.locator('[data-testid="docker-log"] > *').last())
-    .read()
-    .then((s) => s.clientHeight);
-  expect(total).toBe(CAP * 18);
+  const rowHeight = (await rows.first().boundingBox())?.height ?? 0;
+  expect(await logContentHeight(scroller)).toBe(CAP * rowHeight);
 
   const want = Array.from({ length: 5 }, (_, i) => `line ${TOTAL - CAP + 1 + i}`);
   await expect(rows.nth(4)).toHaveText(want[4] ?? '');
-  await webEval(page, () => {
-    const els = document.querySelectorAll('[data-testid="docker-log-line"]');
-    const range = document.createRange();
-    range.setStartBefore(els[0] as Element);
-    range.setEndAfter(els[4] as Element);
-    const sel = window.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(range);
-  });
-  // WebKit refuses an ungestured clipboard read, so record the text the copy handler stores.
-  await webEval(page, () => {
-    const w = window as unknown as { __copied: string[] };
-    w.__copied = [];
-    const orig = DataTransfer.prototype.setData;
-    DataTransfer.prototype.setData = function (format: string, data: string) {
-      if (format === 'text/plain') w.__copied.push(data);
-      return orig.call(this, format, data);
-    };
-  });
-  await page.keyboard.press('ControlOrMeta+C');
-  await expect
-    .poll(() => webEval(page, () => (window as unknown as { __copied: string[] }).__copied.length))
-    .toBe(1);
-  const copied = await webEval(
-    page,
-    () => (window as unknown as { __copied: string[] }).__copied[0] ?? '',
-  );
+  const copied = await copyRows(page, rows, 0, 4);
   expect(copied.trim().split(/\r?\n/)).toEqual(want);
 });
 

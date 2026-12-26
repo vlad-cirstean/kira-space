@@ -465,9 +465,7 @@ for (const [name, width, height, open] of [
     expect(await boxes()).toEqual(before);
   });
 
-  test(`a plan head keeps its key whole beside the title (${name})`, { tag: '@web' }, async ({
-    relaunch,
-  }) => {
+  test(`a plan head keeps its key whole beside the title (${name})`, async ({ relaunch }) => {
     const page = await openColumns(relaunch, width, height, open);
     const longGeo = await keyGeometry(
       page.locator(head('T_cart')),
