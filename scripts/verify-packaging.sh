@@ -237,9 +237,9 @@ fi
 
 PACKAGE_SCRIPT="$(sed -n 's/^[[:space:]]*"package": *"\(.*\)",\{0,1\}$/\1/p' package.json | head -1)"
 case "$PACKAGE_SCRIPT" in
-  # The shipped artifact is the .dmg, so the script must run the task that builds one.
-  *"wails3 task darwin:package:dmg"*) ;;
-  *) fail "package script changed" "package.json's 'package' script no longer runs 'wails3 task darwin:package:dmg' — this check needs updating along with it" ;;
+  # The shipped artifact is the .dmg, so the script must run what builds one.
+  *"scripts/package-app.sh"*) ;;
+  *) fail "package script changed" "package.json's 'package' script no longer runs scripts/package-app.sh — this check needs updating along with it" ;;
 esac
 # The GPUI bundle outlives the Wails toolchain, so its script must not call it.
 if grep -v '^[[:space:]]*#' scripts/package-app.sh | grep -q 'wails3'; then
@@ -320,8 +320,12 @@ check_bundle() {
       fail "wrong binary format" "$_bin is not macho-arm64"
   done
   if command -v codesign >/dev/null 2>&1; then
-    codesign -dv "$_backend" 2>&1 | grep -qx "Identifier=$_id.backend" ||
-      fail "backend not signed" "$_backend is not signed as $_id.backend"
+    codesign -dv --verbose=2 "$_backend" 2>&1 | grep -q 'Signature=adhoc' ||
+      fail "backend not signed" "$_backend has no ad-hoc signature"
+    # Without it the hardened runtime drops the SQL parser to wazero's interpreter.
+    codesign -d --entitlements - "$_backend" 2>&1 |
+      grep -q 'com.apple.security.cs.allow-unsigned-executable-memory' ||
+      fail "backend entitlement missing" "$_backend lacks allow-unsigned-executable-memory (build/darwin/entitlements.plist)"
   else
     note "skipped the backend signature — codesign not available on this runner"
   fi
@@ -432,8 +436,8 @@ if [ ! -f "$DMG" ]; then
 elif ! command -v codesign >/dev/null 2>&1; then
   note "skipped A4/N3 — codesign not available on this runner"
 else
-  # A4: the image carries its own ad-hoc signature (scripts/sign-bundle.sh), as A1 asserts for the
-  # bundle; no --deep, a disk image is a flat file.
+  # A4: the image carries its own ad-hoc signature, as A1 asserts for the bundle; no --deep, a disk
+  # image is a flat file.
   if ! codesign -dv --verbose=2 "$DMG" 2>&1 | grep -q 'Signature=adhoc'; then
     fail "dmg signature not ad-hoc" "codesign on \"$DMG\" did not report Signature=adhoc"
   fi

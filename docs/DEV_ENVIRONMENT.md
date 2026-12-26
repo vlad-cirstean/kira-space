@@ -1196,8 +1196,9 @@ KIRA_SPACE_HOME=/path/to/scratch "$target/kira-app"
 - Real-window specs: below. Spec typecheck: `bun run typecheck:gpui`.
 - Performance: `sh scripts/bench-gpui.sh [subject...]` runs `kira-bench` under Xvfb and judges medians against
   `apps/kira-space-gpui/bench/limits.json`.
-- Packaging: `scripts/package-app.sh` (macOS arm64 app, signature, DMG); `--stage` builds the same tree on any OS,
-  unsigned, then `scripts/package-smoke.sh` starts it.
+- Packaging: `scripts/package-app.sh` (macOS arm64 app, signature, DMG); `--stage` builds the same tree on any OS
+  (unsigned off macOS), then `scripts/package-smoke.sh` starts it. The first run builds the pinned `cargo-packager`
+  under `.tools/` (`scripts/install-cargo-packager.sh`).
 
 Run cargo only through `scripts/cargo.sh` (from any directory of the worktree): `scripts/cargo.sh check -p <crate>`,
 `scripts/cargo.sh lint --workspace --all-targets` for clippy, `scripts/cargo.sh test -p <crate>`. All worktrees share

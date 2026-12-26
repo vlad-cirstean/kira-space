@@ -76,6 +76,8 @@ jobs:
       - run: sh scripts/cargo.sh fetch --locked
       - if: matrix.job == 'rust'
         run: sh scripts/install-cargo-shear.sh
+      - if: startsWith(matrix.job, 'app-')
+        run: sh scripts/install-cargo-packager.sh
 
   # Mirrors the Go build cache of pr.yml `rust (Linux)`.
   go-rust:
