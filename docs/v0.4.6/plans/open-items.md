@@ -62,9 +62,6 @@ Mid-chapter review nits left as they are:
 - `kira-ade/src/repos.rs` controls stay enabled while a write is pending. A refused press now sends no call, so
   page and backend agree; disabling would drop the same press.
 - A concealed textarea hides its caret and selection: stated in `docs/architecture/known-open-items.md`.
-- GPUI No repository panel has no folder-list error or Retry (web `NoRepositoryPanel.vue`): it takes the folder from
-  the window's repository list, not from a load of its own, and the graph view exists only for a listed record, so
-  the state is unreachable. A failed pick does show its error.
 
 A config file write (or the form step's problem) that fails after its dialog closed is only logged, as in the web app.
 

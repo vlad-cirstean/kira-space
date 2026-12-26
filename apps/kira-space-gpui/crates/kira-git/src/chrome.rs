@@ -7,10 +7,13 @@ use kira_core::text::{picker_labels, t};
 use kira_core::view::hue;
 use kira_git_state::operation::describe_in_progress;
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::git;
+use kira_i18n::messages::catalog::{common, git};
 use kira_ui::scale::IconSize;
 use kira_ui::{
-    controls::{BadgeVariant, badge, empty_state, error_alert},
+    controls::{
+        BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state, error_alert,
+        muted_sm,
+    },
     icon::icon,
     mark::{mark, text},
     panel::{Toolbar, toolbar},
@@ -22,7 +25,7 @@ use kira_wire::gitrpc::RepoOpenResult;
 use kira_wire::model::CodeRepo;
 
 use crate::refs_popover::track_text;
-use crate::view::RepoGraphView;
+use crate::view::{RepoGraphView, press};
 
 fn blocked_copy(status: &GitStatus, cx: &gpui::App) -> (String, String) {
     match status.kind.as_str() {
@@ -87,7 +90,11 @@ impl RepoGraphView {
     }
 
     /// Git cannot be used, or the folder is no repository.
-    pub(crate) fn blocked_panel(&self, opened: &RepoOpenResult, cx: &Context<Self>) -> AnyElement {
+    pub(crate) fn blocked_panel(
+        &mut self,
+        opened: &RepoOpenResult,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         match opened.git.as_ref().filter(|git| git.kind != "ok") {
             Some(status) => self.unusable_panel(status, cx),
             None => self.no_repository(None, cx),
@@ -96,13 +103,34 @@ impl RepoGraphView {
 
     /// Offers the workspace's folder to open again, as it may have become a repository since.
     /// `open_error` is why the last pick failed.
-    pub(crate) fn no_repository(&self, open_error: Option<&str>, cx: &Context<Self>) -> AnyElement {
+    pub(crate) fn no_repository(
+        &mut self,
+        open_error: Option<&str>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.read_folders_once(cx);
         let panel = empty_state(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[]))
             .icon("source-control")
             .fill(true);
-        let panel = match self.repo_record(cx) {
-            Some(repo) => panel.child(self.folder_picker(repo, cx)),
-            None => panel.description(t(cx, git::NO_REPOSITORY_NOT_REPOSITORY_DESCRIPTION, &[])),
+        let failed = self.folders.error().map(|error| {
+            let args = [("error", Arg::from(error))];
+            t(cx, git::NO_REPOSITORY_REFRESH_ERROR_ERROR, &args)
+        });
+        let panel = match (self.repo_record(cx), failed) {
+            (Some(repo), _) => panel.child(self.folder_picker(repo, cx)),
+            (None, Some(failed)) => panel
+                .child(mark("no-repository-refresh-error", muted_sm(failed)))
+                .child(
+                    action_button("no-repository-retry")
+                        .variant(ButtonVariant::Toolbar)
+                        .size(ButtonSize::Kira)
+                        .icon("refresh")
+                        .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
+                        .on_press(press(cx, |this, _, cx| this.read_folders(cx))),
+                ),
+            (None, None) => {
+                panel.description(t(cx, git::NO_REPOSITORY_NOT_REPOSITORY_DESCRIPTION, &[]))
+            }
         };
         let said = open_error.map(|error| {
             t(

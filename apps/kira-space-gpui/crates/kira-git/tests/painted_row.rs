@@ -1,46 +1,22 @@
 //! A new plan can land between a frame and the next pointer press. The press still selects the
 //! commit that frame shows.
 
-use std::cell::RefCell;
-use std::rc::Rc;
-use std::sync::Arc;
+mod support;
 
 use flatbuffers::FlatBufferBuilder;
 use gpui::{
-    AppContext as _, Bounds, Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
-    ParentElement as _, Pixels, PlatformInput, Render, Styled as _, TestAppContext,
-    UpdateGlobal as _, VisualTestContext, div,
+    Bounds, Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput,
+    TestAppContext, VisualTestContext,
 };
-use kira_backend::Backend;
 use kira_backend::fake::{Fake, FakeStream};
-use kira_core::behaviour::view_state::KeptState;
-use kira_core::clock::Clock;
-use kira_core::commands::Commands;
-use kira_core::layout::LayoutStore;
-use kira_core::mode::ModeStore;
-use kira_core::persisted::{MemoryStorage, Persisted};
-use kira_core::repos::CodeRepos;
-use kira_core::settings::SettingsStore;
-use kira_core::slices::{Slice as _, SliceWindow};
-use kira_core::stores::Shared;
-use kira_core::tabs::access::TabStores;
-use kira_core::tabs::kinds::REPO_GRAPH;
-use kira_core::tabs::store::TabsStore;
-use kira_core::view::overlays::OverlayRegistry;
-use kira_core::view::window_boot::WindowStores;
-use kira_core::windows::{FlushWiring, WindowIdentity, WindowRole};
-use kira_core::workspace::WorkspaceStore;
-use kira_git::GitSlice;
-use kira_git_state::session::{GitSession, GitSessions, SessionRelease};
-use kira_query::{client, hub};
+use kira_git_state::session::GitSession;
 use kira_ui::mark::record::{self, Child, Node};
-use kira_wire::model::{CodeRepo, TabRecord};
 use kira_wire::{
     Empty, bridge, gitclient, gitrpc, gitsession, gitwire_generated::gitwire, porcelain,
 };
 use serde_json::{Value, json};
+use support::REPO;
 
-const REPO: &str = "r";
 /// Rows 0..8 are the branch `side`, rows 8..20 the head branch; each is one line of history.
 const ROWS: u32 = 20;
 const FORK: u32 = 8;
@@ -189,19 +165,6 @@ fn answer(fake: &Fake) {
     });
 }
 
-/// The graph tab with its frame recorded, so the test reads where each row was painted.
-struct Host(gpui::AnyView);
-
-impl Render for Host {
-    fn render(
-        &mut self,
-        _: &mut gpui::Window,
-        _: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
-        record::frame(div().size_full().child(self.0.clone()))
-    }
-}
-
 struct Opened<'a> {
     session: Entity<GitSession>,
     cx: &'a mut VisualTestContext,
@@ -210,74 +173,7 @@ struct Opened<'a> {
 fn open(cx: &mut TestAppContext) -> Opened<'_> {
     let fake = Fake::new();
     answer(&fake);
-    cx.update(|cx| {
-        gpui_component::init(cx);
-        Clock::install_system(cx);
-        Persisted::set_global(
-            cx,
-            Persisted(Rc::new(MemoryStorage::new(Default::default()))),
-        );
-        let backend: Arc<dyn Backend> = fake.clone();
-        client::install(backend.clone(), cx);
-        hub::install(backend.events(), cx);
-        SettingsStore::install(cx);
-        FlushWiring::install(cx);
-        TabStores::install(cx);
-        Commands::install(cx);
-        OverlayRegistry::install(cx);
-        cx.set_global(KeptState::default());
-        let repos = cx.new(|_| {
-            let mut repos = CodeRepos::default();
-            repos.records = vec![CodeRepo {
-                id: REPO.into(),
-                name: REPO.into(),
-                root: "/r".into(),
-                ..Default::default()
-            }];
-            repos
-        });
-        Shared::install(repos, cx);
-    });
-    let made = Rc::new(RefCell::new(None));
-    let out = made.clone();
-    let (_, cx) = cx.add_window_view(move |window, cx| {
-        let identity = WindowIdentity::new("w1", WindowRole::Main);
-        let mode = cx.new(|cx| ModeStore::new("w1", cx));
-        let layout = cx.new(LayoutStore::new);
-        let tabs = cx.new(|cx| TabsStore::new(identity.clone(), GitSlice.tab_kinds(), cx));
-        let workspace = cx.new(|cx| {
-            let release = Rc::new(SessionRelease);
-            WorkspaceStore::new(identity, tabs.clone(), mode.clone(), release, cx)
-        });
-        let win = SliceWindow {
-            key: "w1".into(),
-            stores: WindowStores {
-                mode,
-                layout,
-                tabs,
-                workspace,
-            },
-        };
-        let tab = TabRecord {
-            id: "graph".into(),
-            connection_id: None,
-            path: "/r".into(),
-            kind: REPO_GRAPH.to_owned(),
-            state: json!({}),
-            order: 0,
-            active: true,
-            workspace_id: Some(REPO.into()),
-        };
-        let Some(view) = GitSlice.tab_view(&tab, &win, window, cx) else {
-            panic!("no graph tab");
-        };
-        *out.borrow_mut() = Some(GitSessions::of("w1", REPO, "/r", cx));
-        Host(view)
-    });
-    let Some(session) = made.borrow_mut().take() else {
-        panic!("no session");
-    };
-    cx.run_until_parked();
+    let (session, cx) = support::mount(&fake, cx);
     let Ok(stream) = fake.streams().try_recv() else {
         panic!("no graph stream");
     };
