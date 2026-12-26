@@ -822,7 +822,7 @@ impl CopyDialog {
     /// Finds each masked secret's variable, then asks the backend for one after another. The
     /// environment's row wins over the collection's, as the send does.
     fn show_secrets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.hide_secrets();
+        self.queue.clear();
         self.error = None;
         let scopes = [
             (
@@ -872,6 +872,16 @@ impl CopyDialog {
         if let Some(id) = self.queue.pop_front() {
             reveal(self, VariableKey::Variable(id), window, cx);
         }
+    }
+
+    /// The rows are being read, or a secret's gate is still open.
+    fn revealing(&self) -> bool {
+        self.listing.pending()
+            || !self.queue.is_empty()
+            || self
+                .ids
+                .iter()
+                .any(|(_, id)| self.revealed.is_pending(&VariableKey::Variable(id.clone())))
     }
 
     fn hide_secrets(&mut self) {
@@ -926,29 +936,38 @@ impl Render for CopyDialog {
                 "copy-as-curl-strip",
                 div().child(alert(variant).child(text(strip))),
             ));
-            let this = cx.weak_entity();
-            let (id, message) = if any_shown {
-                ("copy-as-curl-hide", studio::API_COPY_AS_CURL_HIDE_LABEL)
-            } else {
-                ("copy-as-curl-reveal", studio::API_COPY_AS_CURL_REVEAL_LABEL)
-            };
-            let label = t(cx, message, &[]);
-            view = view.body(
-                action_button(id)
-                    .label(label)
-                    .variant(ButtonVariant::Link)
-                    .on_press(move |window, cx| {
-                        this.update(cx, |this, cx| {
-                            if any_shown {
+            let mut actions = row(Space::S3);
+            if any_shown {
+                let this = cx.weak_entity();
+                let label = t(cx, studio::API_COPY_AS_CURL_HIDE_LABEL, &[]);
+                actions = actions.child(
+                    action_button("copy-as-curl-hide")
+                        .label(label)
+                        .variant(ButtonVariant::Link)
+                        .on_press(move |_, cx| {
+                            this.update(cx, |this, cx| {
                                 this.hide_secrets();
                                 cx.notify();
-                            } else {
-                                this.show_secrets(window, cx);
-                            }
-                        })
-                        .ok();
-                    }),
-            );
+                            })
+                            .ok();
+                        }),
+                );
+            }
+            if !masked.is_empty() {
+                let this = cx.weak_entity();
+                let label = t(cx, studio::API_COPY_AS_CURL_REVEAL_LABEL, &[]);
+                actions = actions.child(
+                    action_button("copy-as-curl-reveal")
+                        .label(label)
+                        .variant(ButtonVariant::Link)
+                        .pending(self.revealing())
+                        .on_press(move |window, cx| {
+                            this.update(cx, |this, cx| this.show_secrets(window, cx))
+                                .ok();
+                        }),
+                );
+            }
+            view = view.body(actions);
         }
         if !self.generated.is_empty() {
             let note = t(cx, studio::API_CURL_DYNAMIC_VALUES_HINT, &[]);

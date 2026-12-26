@@ -593,9 +593,9 @@ fn setting_or_clearing_a_syntax_highlighter_prepares_the_files_again(cx: &mut Te
             let presentation = state.presentations()[0]
                 .as_ref()
                 .expect("the file is prepared");
-            let line = &file.lines(DiffSide::Modified)[0];
+            let line = file.line(DiffSide::Modified, 0);
             presentation
-                .syntax_highlights(line, DiffSide::Modified, 0, &KeywordTheme)
+                .syntax_highlights(&line, DiffSide::Modified, 0, &KeywordTheme)
                 .into_iter()
                 .map(|(_, style)| style)
                 .collect::<Vec<_>>()

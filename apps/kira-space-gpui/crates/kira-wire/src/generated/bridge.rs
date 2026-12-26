@@ -217,13 +217,23 @@ pub struct ApiConfigView {
     pub storage: secrets::Status,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
 pub struct ApiSecretArgs {
     pub name: String,
     pub value: String,
     pub owner: String,
+}
+
+impl std::fmt::Debug for ApiSecretArgs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ApiSecretArgs")
+            .field("name", &self.name)
+            .field("value", &"..")
+            .field("owner", &self.owner)
+            .finish()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -861,13 +871,23 @@ pub struct ConnectionSaveFileArgs {
     pub base_hash: String,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
 pub struct ConnectionSecretArgs {
     pub kind: String,
     pub name: String,
     pub value: String,
+}
+
+impl std::fmt::Debug for ConnectionSecretArgs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ConnectionSecretArgs")
+            .field("kind", &self.kind)
+            .field("name", &self.name)
+            .field("value", &"..")
+            .finish()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -888,13 +908,23 @@ pub struct ConnectionFiltersChangedEvent {
     pub visibility: model::TreeVisibility,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
 pub struct ConnectionsCredentialsArgs {
     pub id: String,
     pub username: Option<String>,
     pub password: Option<String>,
+}
+
+impl std::fmt::Debug for ConnectionsCredentialsArgs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ConnectionsCredentialsArgs")
+            .field("id", &self.id)
+            .field("username", &self.username)
+            .field("password", &self.password.as_ref().map(|_| ".."))
+            .finish()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1244,13 +1274,22 @@ pub struct GitCredentialPrompt {
     pub masked: bool,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
 pub struct GitCredentialProvideArgs {
     #[serde(rename = "requestId")]
     pub request_id: String,
     pub secret: Option<String>,
+}
+
+impl std::fmt::Debug for GitCredentialProvideArgs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("GitCredentialProvideArgs")
+            .field("request_id", &self.request_id)
+            .field("secret", &self.secret.as_ref().map(|_| ".."))
+            .finish()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -2049,7 +2088,7 @@ pub struct KeptRevealArgs {
     pub confirmed: bool,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct KeptReveal {
     #[serde(deserialize_with = "crate::required")]
@@ -2057,6 +2096,16 @@ pub struct KeptReveal {
     #[serde(deserialize_with = "crate::required")]
     pub error: Option<String>,
     pub outcome: String,
+}
+
+impl std::fmt::Debug for KeptReveal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("KeptReveal")
+            .field("value", &self.value.as_ref().map(|_| ".."))
+            .field("error", &self.error)
+            .field("outcome", &self.outcome)
+            .finish()
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

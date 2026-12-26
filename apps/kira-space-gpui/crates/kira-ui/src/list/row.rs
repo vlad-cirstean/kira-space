@@ -383,9 +383,17 @@ impl RenderOnce for ItemRow {
                 None => match band {
                     Some((rest, over)) => {
                         let rest = if selected { over } else { rest };
-                        el.focus_ring()
+                        let el = el
+                            .focus_ring()
                             .bg(rest.hsla())
-                            .hover(move |el| el.bg(over.hsla()))
+                            .hover(move |el| el.bg(over.hsla()));
+                        // A band takes the place of the neutral selected fill, so a ring says it.
+                        el.when(selected, |el| {
+                            el.px(self.inset.px() - px(HAIRLINE))
+                                .border(px(HAIRLINE))
+                                .border_color(colours::FG.hsla())
+                                .round(Radius::Sm)
+                        })
                     }
                     None if selected => el.focus_ring().bg(colours::SELECT.hsla()),
                     None if disabled => el.focus_ring(),

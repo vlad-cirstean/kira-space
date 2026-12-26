@@ -1,6 +1,7 @@
 //! What the panel asks of the backend. Every write re-lists, so the tree cannot drift.
 
 use kira_core::behaviour::action::held;
+use kira_core::behaviour::answer::answered;
 use std::collections::{HashMap, HashSet};
 
 use gpui::{App, Context, Entity};
@@ -74,16 +75,9 @@ impl CollectionsPanel {
         failed: fn(&CallError, &App) -> String,
         done: impl FnOnce(&mut Self, R, &mut Context<Self>) + 'static,
     ) {
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(value) => done(this, value, cx),
-                    Err(error) => this.set_error(Some(failed(&error, cx))),
-                }
-                cx.notify();
-            })
-            .ok();
+        answered(call.wait(), cx, move |this, result, cx| match result {
+            Ok(value) => done(this, value, cx),
+            Err(error) => this.set_error(Some(failed(&error, cx))),
         })
         .detach();
     }
@@ -338,27 +332,22 @@ impl CollectionsPanel {
         + 'static,
         cx: &mut Context<Self>,
     ) {
-        cx.spawn(async move |this, cx| {
-            let loaded = call.wait().await;
-            this.update(cx, |this, cx| {
-                // Another open of the same row may have landed while this one loaded.
-                if tabs::activate_bound(&this.tabs, kind, &id, cx) {
-                    return;
+        answered(call.wait(), cx, move |this, loaded, cx| {
+            // Another open of the same row may have landed while this one loaded.
+            if tabs::activate_bound(&this.tabs, kind, &id, cx) {
+                return;
+            }
+            let opened = match loaded {
+                Ok(saved) => bind(&this.tabs, &id, &name, Some(saved), cx),
+                Err(CallError::Remote(error)) if error.code == "E_NOT_FOUND" => {
+                    bind(&this.tabs, &id, &name, None, cx)
                 }
-                let opened = match loaded {
-                    Ok(saved) => bind(&this.tabs, &id, &name, Some(saved), cx),
-                    Err(CallError::Remote(error)) if error.code == "E_NOT_FOUND" => {
-                        bind(&this.tabs, &id, &name, None, cx)
-                    }
-                    Err(error) => return this.fail(&error, cx),
-                };
-                match opened {
-                    Ok(()) => this.set_error(None),
-                    Err(error) => this.set_error(Some(error.to_string())),
-                }
-                cx.notify();
-            })
-            .ok();
+                Err(error) => return this.fail(&error, cx),
+            };
+            match opened {
+                Ok(()) => this.set_error(None),
+                Err(error) => this.set_error(Some(error.to_string())),
+            }
         })
         .detach();
     }

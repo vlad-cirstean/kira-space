@@ -62,12 +62,17 @@ pub fn pressable(
 /// `child` in a box of its own, that box written to `held` as drawn: where a menu opened under it
 /// goes.
 pub fn measured(held: Rc<Cell<Bounds<Pixels>>>, child: impl IntoElement) -> Div {
-    let watch = canvas(move |bounds, _, _| held.set(bounds), |_, (), _, _| {})
+    div().relative().child(child).child(bounds_probe(held))
+}
+
+/// [`measured`] for a box that can't be wrapped: a child that keeps `held` on the bounds of its
+/// positioned parent.
+pub fn bounds_probe(held: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement {
+    canvas(move |bounds, _, _| held.set(bounds), |_, (), _, _| {})
         .absolute()
         .top_0()
         .left_0()
-        .size_full();
-    div().relative().child(child).child(watch)
+        .size_full()
 }
 
 /// A value shown as quiet data text that a press turns into its editor.

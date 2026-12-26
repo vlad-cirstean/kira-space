@@ -19,7 +19,7 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{
-    AlertVariant, ButtonVariant, InlineKind, action_button, alert, empty_state, inline_state,
+    AlertVariant, ButtonVariant, InlineKind, action_button, empty_state, inline_state,
 };
 use kira_ui::controls::{hint, inked, muted, muted_sm};
 use kira_ui::forms::{ToggleVariant, search_field};
@@ -38,6 +38,7 @@ use super::pane::segmented;
 use super::raw::Raw;
 use super::status::status_chip;
 use super::view::HttpView;
+use crate::request::strip;
 use crate::request::{Find, FindHost, HistoryHost as _, RequestView as _, Side, filter_input};
 
 /// Bodies up to this are formatted in place, as the web's `INLINE_CHARS`.
@@ -395,12 +396,7 @@ impl HttpView {
                     studio::HTTP_RESPONSE_TRUNCATED_DESCRIPTION,
                     &[("size", size.into())],
                 );
-                column = column.child(
-                    alert(AlertVariant::Warn)
-                        .strip(true)
-                        .testid("http-body-truncated")
-                        .child(text(note)),
-                );
+                column = column.child(strip("http-body-truncated", AlertVariant::Warn, note));
             }
             if !response.redirects.is_empty() {
                 let args = [
@@ -427,12 +423,6 @@ impl HttpView {
     fn history_notes(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(snapshot) = &self.response.history.viewing else {
             return Vec::new();
-        };
-        let strip = |testid: &'static str, variant: AlertVariant, message: String| {
-            alert(variant)
-                .strip(true)
-                .testid(testid)
-                .child(text(message))
         };
         let note = |testid, variant, message| strip(testid, variant, message).into_any_element();
         let time = format::clock_time(history_at(&snapshot.entry.sent_at), &Clock::zone(cx))

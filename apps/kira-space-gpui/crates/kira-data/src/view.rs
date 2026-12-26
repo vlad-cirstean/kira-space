@@ -73,7 +73,7 @@ pub(crate) fn outliving<V: 'static, G: FnOnce(EntityId, &mut App) + 'static>(
 pub(crate) fn write_in<V: 'static>(
     action: &mut AsyncAction,
     select: fn(&mut V) -> &mut AsyncAction,
-    reply: Task<Result<i64, EngineError>>,
+    send: impl FnOnce(&mut Context<V>) -> Task<Result<i64, EngineError>>,
     gone: impl FnOnce(EntityId, &mut App) + 'static,
     window: &mut Window,
     cx: &mut Context<V>,
@@ -83,7 +83,10 @@ pub(crate) fn write_in<V: 'static>(
         window,
         cx,
         select,
-        |cx| outliving(reply, cx, gone),
+        |cx| {
+            let reply = send(cx);
+            outliving(reply, cx, gone)
+        },
         move |reply, view, window, cx| done(view, reply, window, cx),
     );
 }

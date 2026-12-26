@@ -16,7 +16,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_ui::{IconSize, Space};
 use kira_wire::proof::ViewState;
 
-use super::super::step::INVALID;
+use super::super::step::{DocsOpen, INVALID};
 use super::super::{page, saved};
 use super::canvas::Rect;
 use super::frame::{Pen, Step, side};
@@ -39,7 +39,16 @@ pub(super) fn draw(pen: &mut Pen, at: Rect, step: &Step) {
         },
         "image" => image(pen, at, data),
         "document" => match page::documents(data) {
-            Some(page) => documents(pen, at, &doc_list::docs_of(&page), saved),
+            Some(page) => {
+                let docs = doc_list::docs_of(&page);
+                documents(
+                    pen,
+                    at,
+                    &docs,
+                    saved,
+                    &step.docs.clone().unwrap_or_default(),
+                );
+            }
             None => invalid(pen),
         },
         "keyvalue" => match page::entries(data) {
@@ -189,12 +198,10 @@ fn ruled(pen: &mut Pen, at: Rect, line: Hsla) {
 fn grid_cell(pen: &mut Pen, cell: Rect, source: &PageSource, at: kira_grid::Pos) {
     let value = source.cell(at.row, at.column);
     let kind = source.kind(at.column);
-    let colour = match kind {
-        _ if value.null => colours::FG_SUBTLE,
-        ColumnKind::Number => colours::SYNTAX_NUMBER,
-        ColumnKind::Boolean => colours::SYNTAX_KEYWORD,
-        ColumnKind::Temporal => colours::SYNTAX_CONTROL,
-        ColumnKind::Text => colours::FG,
+    let colour = if value.null {
+        colours::FG_SUBTLE
+    } else {
+        kind.ink()
     };
     let shown = if value.null {
         "NULL".to_owned()
@@ -261,7 +268,7 @@ fn key_values(pen: &mut Pen, at: Rect, entries: &[(String, String)], saved: &Vie
     }
 }
 
-fn documents(pen: &mut Pen, at: Rect, docs: &[doc_list::Doc], saved: &ViewState) {
+fn documents(pen: &mut Pen, at: Rect, docs: &[doc_list::Doc], saved: &ViewState, open: &DocsOpen) {
     if docs.is_empty() {
         let words = pen.words.t(studio::COMMON_NO_ROWS_EMPTY, &[]);
         pen.state(at, "table", &words);
@@ -272,26 +279,39 @@ fn documents(pen: &mut Pen, at: Rect, docs: &[doc_list::Doc], saved: &ViewState)
     let inset = Rect::new(at.x + pad, at.y, at.w - 2.0 * pad, at.h);
     let mono = pen.mono(f32::from(TextSize::Sm.size()));
     let chosen = saved.selected_row.and_then(|row| usize::try_from(row).ok());
-    let closed = HashSet::new();
+    let unfolded = HashSet::new();
     let mut y = at.y + pad - saved.result_scroll_top as f32;
     for (index, doc) in docs.iter().enumerate() {
         if y >= at.bottom() {
             break;
         }
-        let lines = doc.root().map(|root| document::lines(root, &closed, true));
-        let body = lines
-            .as_ref()
-            .map_or(head, |l| l.len() as f32 * line + lengths::S_4);
+        let shut = open.closed.contains(&doc.id);
+        let folded = open.folded.get(&index).unwrap_or(&unfolded);
+        let lines = doc
+            .root()
+            .filter(|_| !shut)
+            .map(|root| document::lines(root, folded, true));
+        let body = match &lines {
+            _ if shut => 0.0,
+            Some(lines) => lines.len() as f32 * line + lengths::S_4,
+            None => head,
+        };
         if y + head + body > at.y {
             let row = Rect::new(inset.x, y, inset.w, head);
-            pen.canvas.rect(row, colours::SELECT.hsla());
+            if !shut {
+                pen.canvas.rect(row, colours::SELECT.hsla());
+            }
             if chosen == Some(index) {
                 pen.canvas.outline(row, 0.0, colours::SELECT_EDGE.hsla());
             }
             let mark = side(IconSize::Sm);
             let glyph = Rect::new(row.x + pad, y + (head - mark) / 2.0, mark, mark);
-            pen.canvas
-                .icon(glyph, "chevron-down", colours::FG_MUTED.hsla());
+            let twisty = if shut {
+                "chevron-right"
+            } else {
+                "chevron-down"
+            };
+            pen.canvas.icon(glyph, twisty, colours::FG_MUTED.hsla());
             let gap = f32::from(Space::S3.px());
             let mut x = glyph.right() + gap;
             let font = pen.mono(pen.size);
@@ -314,6 +334,7 @@ fn documents(pen: &mut Pen, at: Rect, docs: &[doc_list::Doc], saved: &ViewState)
             let tree = Rect::new(inset.x, y + head, inset.w, body);
             pen.canvas.rect(tree, colours::BG_ELEVATED.hsla());
             match &lines {
+                _ if shut => {}
                 Some(lines) => {
                     let skip = ((at.y - tree.y - lengths::S_2) / line).floor().max(0.0) as usize;
                     for (n, item) in lines.iter().enumerate().skip(skip) {

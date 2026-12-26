@@ -421,7 +421,7 @@ impl Render for RepoFile {
         ));
         mark(
             "repo-file",
-            column(Space::S3).max_w(px(FORM_MAX_W)).children(out),
+            column(Space::S5).max_w(px(FORM_MAX_W)).children(out),
         )
         .into_any_element()
     }

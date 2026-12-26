@@ -14,6 +14,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, Paste as PasteAction, TextareaState};
 use kira_core::text::t;
+use kira_core::work::git_credential::Secret;
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -35,7 +36,7 @@ const BULLETS: &str = "••••••••";
 const ALLOWED: [Field; 2] = [Field::Username, Field::Password];
 
 /// The username and password chosen, once.
-pub(crate) type Apply = Rc<dyn Fn(Option<String>, Option<String>, &mut App)>;
+pub(crate) type Apply = Rc<dyn Fn(Option<String>, Option<Secret>, &mut App)>;
 
 fn field_label(field: Field) -> Message {
     match field {
@@ -177,6 +178,7 @@ impl PastePanel {
         // The password was taken out; a retry reads the text again, keeping the choices.
         self.reread(cx);
         let [username, password] = values;
+        let password = password.map(Secret::from);
         let apply = self.apply.clone();
         cx.defer(move |cx| apply(username, password, cx));
     }
@@ -374,7 +376,7 @@ impl Render for PastePanel {
             if read.too_long {
                 view = view.child(mark(
                     "paste-credentials-too-long",
-                    alert(AlertVariant::Info).child(text(t(
+                    alert(AlertVariant::Warn).child(text(t(
                         cx,
                         studio::PROJECT_CREDENTIAL_PASTE_TOO_LONG_ERROR,
                         &[],

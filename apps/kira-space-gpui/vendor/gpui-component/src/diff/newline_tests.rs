@@ -39,7 +39,7 @@ fn missing_files_and_blank_lines_have_no_false_counterparts() {
         ("\n", "", DiffSide::Original),
     ] {
         let document = fixture::modified("a.txt", original, modified);
-        let line = &document.lines(side)[0];
+        let line = document.line(side, 0);
         assert!(line.text().is_empty());
         assert_eq!(line.counterpart(), None);
         assert!(!has_line_ending_change(
