@@ -597,7 +597,7 @@ pub const PROOF_QUERY_MAX_H: f32 = 240.0;
 pub const PROOF_QUERY_LINE: f32 = 18.0;
 
 /// A number field of the repository settings.
-pub const SETTING_FIELD_W: f32 = 128.0;
+pub const SETTING_FIELD_W: f32 = 96.0;
 
 /// The most of the review pane a list takes while another shares it.
 pub const FILES_SHARE: f32 = 0.4;
