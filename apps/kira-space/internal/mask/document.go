@@ -101,8 +101,8 @@ func (s Set) maskFields(doc bson.D, path []string) bson.D {
 	return out
 }
 
-// matchKey extends path by key, split at its own dots, and folds every rule that matches a segment's
-// name or the path up to it.
+// matchKey extends path by key, split at its own dots, and folds every rule that matches a
+// segment's name or the path up to it.
 func (s Set) matchKey(path []string, key string) (child []string, rule Rule, matched bool) {
 	child = path[:len(path):len(path)]
 	add := func(name string) {

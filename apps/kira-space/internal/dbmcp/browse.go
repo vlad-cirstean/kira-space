@@ -200,7 +200,8 @@ type browsePlan struct {
 	// stable means the order ends in the table's key, so pages cannot overlap.
 	stable     bool
 	pagingNote string
-	// noImplicitOrder stops the adapter adding an order of its own, which could sort by a masked column.
+	// noImplicitOrder stops the adapter adding an order of its own, which could sort by a masked
+	// column.
 	noImplicitOrder bool
 }
 
@@ -657,7 +658,8 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string, refresh bool) (model.ObjectMeta, error) {
 	mongo := summary.Kind == "mongodb"
 	var meta model.ObjectMeta
-	// A MongoDB browse needs no columns, and Describe fails on a view; only the tree node marks one.
+	// A MongoDB browse needs no columns, and Describe fails on a view; only the tree node marks
+	// one.
 	if !mongo {
 		desc, err := s.cfg.Tree.Describe(ctx, summary.ID, path, refresh, nil)
 		if err != nil {

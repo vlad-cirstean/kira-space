@@ -808,12 +808,12 @@ var DbmcpInstructions = define(Entry{
 	TitleKey:   "llmPrompts.entry.dbmcpInstructions.title",
 	PurposeKey: "llmPrompts.entry.dbmcpInstructions.description",
 	UsedByKey:  "llmPrompts.entry.dbmcpInstructions.usedBy.body",
-	Default:    "Kira Studio. Start with `list`. Table limits and masks cover browsing only. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`. `run_query` and `exec` take the same jq `select` and `keep`; SQL cells are text, use `tonumber`.",
+	Default:    "Kira Studio. Start with `list`. Table limits and masks: browsing only. Calls may wait up to 10 minutes for approval. The user may hold results for review; a withheld result is an error saying what ran: never repeat that call. Temporary variables pass values between calls unseen by you: later calls use {{plain.name}} or {{secret.name}} in `exec`, `params` in `run_query`. `run_query` and `exec` share jq `select` and `keep`; SQL cells are text, use `tonumber`.",
 }, NoVars{})
 
 var DbmcpToolList = define(Entry{
 	ID: "dbmcp.tool.list", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "list",
-	Default: "Lists what the user exposed and what each allows: connections (databases), environments (HTTP variables), scripts, temp variables. Table limits: browsing only.",
+	Default: "Exposed databases (connections), HTTP environments, scripts, temp variables, and permissions. Table limits: browsing only.",
 }, NoVars{})
 
 var _ = arg(DbmcpToolList.id, "what", studioApp, NextCall, `Sections to return. Omit for all.`, NoVars{})
@@ -832,7 +832,7 @@ var (
 
 var DbmcpToolBrowseTable = define(Entry{
 	ID: "dbmcp.tool.browse_table", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "browse_table",
-	Default: "Read a table, view or MongoDB collection without SQL: rows, count or pages. Use for every plain read. Limits and masks apply here.",
+	Default: "Read a table, view or Mongo collection (dotted fields) without SQL. Limits and masks apply.",
 }, NoVars{})
 
 var (
@@ -840,12 +840,12 @@ var (
 	_ = arg(DbmcpToolBrowseTable.id, "path", studioApp, NextCall, `From describe.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "columns", studioApp, NextCall, `Omit for all.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "filters", studioApp, NextCall, `All must hold. At most 20.`, NoVars{})
-	_ = arg(DbmcpToolBrowseTable.id, "filters.column", studioApp, NextCall, `MongoDB: dotted path.`, NoVars{})
+	_ = arg(DbmcpToolBrowseTable.id, "filters.column", studioApp, NextCall, `Column/path.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "filters.op", studioApp, NextCall, `like: % and _ are wildcards. in: values, up to 50.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "filters.value", studioApp, NextCall, `Not for in, isNull, notNull.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "filters.values", studioApp, NextCall, `For in.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "order", studioApp, NextCall, `At most 5. The key is appended for stable pages.`, NoVars{})
-	_ = arg(DbmcpToolBrowseTable.id, "order.column", studioApp, NextCall, `Column name.`, NoVars{})
+	_ = arg(DbmcpToolBrowseTable.id, "order.column", studioApp, NextCall, `Column/path.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "order.direction", studioApp, NextCall, `asc or desc.`, NoVars{})
 	_ = arg(DbmcpToolBrowseTable.id, "limit", studioApp, NextCall, `Page size, 1-{{.Max}}, default {{.Default}}.`, LimitVars{Default: 50, Max: 100})
 	_ = arg(DbmcpToolBrowseTable.id, "offset", studioApp, NextCall, `Previous nextOffset.`, NoVars{})
@@ -858,7 +858,7 @@ var (
 
 var DbmcpToolRunQuery = define(Entry{
 	ID: "dbmcp.tool.run_query", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "run_query",
-	Default: "One statement for joins, grouped aggregates or expressions; plain reads go to browse_table. Declare the least mode that fits; a stronger statement is refused with the mode to use. Rows stop at maxRows; truncated says so. No table limits or masking.",
+	Default: "One statement for joins, aggregates or expressions; plain reads go to browse_table. Declare the least mode that fits; a stronger statement is refused, naming the mode. maxRows cuts set truncated. No table limits or masks",
 }, NoVars{})
 
 var (
