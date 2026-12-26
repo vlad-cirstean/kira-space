@@ -14,7 +14,7 @@ import {
 } from '../../ui/studio/support/dockerFixture';
 import { typeInto } from '../../ui/studio/support/editor';
 import { connectionSummary } from '../../ui/studio/support/engineFixture';
-import { gutterCell } from '../../ui/studio/support/grid';
+import { gridCell, gutterCell } from '../../ui/studio/support/grid';
 import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import { IPC } from '../../ui/support/ipcChannels';
 import { emitWailsEvent } from '../../ui/support/mockRuntime';
@@ -56,6 +56,8 @@ async function connectAndExpand(page: Page): Promise<void> {
 test('studio data grid', async ({ relaunch, consoleErrors }) => {
   const { window: page } = await relaunch({
     ...CAPTURE_LAUNCH,
+    // Off UTC, so the cell editor's local and UTC readings differ.
+    timezoneId: 'Europe/Berlin',
     control: CONTROL,
     stream: ACME.port,
   });
@@ -67,7 +69,9 @@ test('studio data grid', async ({ relaunch, consoleErrors }) => {
   const rows = page.locator('[data-testid="grid-row"]');
   await expect(rows.first()).toBeVisible({ timeout: 15_000 });
   await expect(grid).toContainText('Alice Morgan');
-  await rows.nth(2).click();
+  // A timestamp cell, so the cell editor shows its date readings and picker.
+  await gridCell(page, 2, 'created_at').click();
+  await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
 
   await shoot(page, 'studio-data-grid', consoleErrors);
 
