@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -27,7 +28,26 @@ func (s *Server) maskStateFor(ctx context.Context, summary model.ConnectionSumma
 	if w.Incomplete != "" {
 		return maskset{Set: rules}, reviewRefusal(summary, w.Incomplete), nil
 	}
-	return maskset{Set: rules, withheld: w.Names}, nil, nil
+	return maskset{Set: rules, withheld: w.Names, review: w}, nil, nil
+}
+
+// coverColumns checks the connection again when the table holds a column the cached check never
+// saw: one added outside MCP would otherwise be read unreviewed until the cache expired.
+func (s *Server) coverColumns(ctx context.Context, summary model.ConnectionSummary, meta model.ObjectMeta, path string, set maskset) (maskset, *mcp.CallToolResult, error) {
+	p, err := model.DecodePath(summary.ID, path)
+	if err != nil {
+		return set, nil, nil
+	}
+	ref, ok := tableref.FromPath(summary.Kind, p.Segments)
+	names := make([]string, len(meta.Columns))
+	for i, c := range meta.Columns {
+		names[i] = c.Name
+	}
+	if !ok || set.review.Covers(summary.Kind, ref, names) {
+		return set, nil, nil
+	}
+	s.cfg.ColumnReview.MarkStale(summary.ID)
+	return s.maskStateFor(ctx, summary)
 }
 
 // maskedConnection reports whether driver errors stay value-free (rules or withheld columns); a

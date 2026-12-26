@@ -18,22 +18,22 @@
       },
       "payload": {
         "alreadyRan": false,
-        "bytes": 159,
+        "bytes": 249,
         "connectionId": "<id:2>",
         "filtered": false,
         "host": "",
         "isError": false,
-        "mode": "read",
-        "path": "/data/mcp.db",
+        "mode": "masked",
+        "path": "main / notes",
         "rawBytes": 0,
         "requested": false,
-        "statement": "select id, body from notes order by id"
+        "statement": "SELECT \"id\", \"body\" FROM \"notes\" ORDER BY \"id\" ASC LIMIT 50 OFFSET 0"
       },
       "reason": "preview",
       "target": {
         "color": "teal",
         "kind": "sqlite",
-        "location": "/data/mcp.db",
+        "location": "main / notes",
         "name": "notes db",
         "readOnly": false
       }
@@ -44,7 +44,7 @@
     "keep": [],
     "raw": "",
     "requestId": "<id:1>",
-    "text": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"[redacted]\"],[\"2\",\"[redacted]\"]],\"rowCount\":2}"
+    "text": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"[redacted]\"],[\"2\",\"[redacted]\"]],\"rowCount\":2,\"offset\":0,\"hasMore\":false,\"order\":[{\"column\":\"id\",\"direction\":\"asc\"}],\"stableOrder\":true}"
   },
   "args:ApprovalsService.Answer": {
     "approve": true,

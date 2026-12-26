@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -37,6 +38,22 @@ type Withheld struct {
 	// Incomplete is non-empty when columns could not be checked in full (over a cap or failed): the
 	// gate refuses.
 	Incomplete string
+	// live is what the check saw, so Covers answers for the same check as Names.
+	live []LiveColumn
+}
+
+// Covers reports whether the check saw each of columns on ref; true where review is off.
+func (w Withheld) Covers(kind string, ref tableref.Ref, columns []string) bool {
+	if !w.On {
+		return true
+	}
+	table, seen := tableref.Key(kind, ref), map[string]bool{}
+	for _, c := range w.live {
+		if tableref.Key(kind, c.Ref.Ref) == table {
+			seen[c.Ref.Column] = true
+		}
+	}
+	return !slices.ContainsFunc(columns, func(c string) bool { return !seen[c] })
 }
 
 // ListedColumn is one live column for the Privacy tab.
@@ -92,7 +109,7 @@ type entry struct {
 }
 
 func (e *entry) withheld() Withheld {
-	return Withheld{On: true, Names: e.eval.Names, Pending: e.eval.Pending, Incomplete: e.incomplete}
+	return Withheld{On: true, Names: e.eval.Names, Pending: e.eval.Pending, Incomplete: e.incomplete, live: e.live}
 }
 
 type runner struct {
