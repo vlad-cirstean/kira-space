@@ -229,7 +229,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}
 	adapters.MarkNested(target.Columns, typeClassFor)
 	return model.ObjectMeta{
-		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
+		Path: model.EncodePath(path.Segments), Kind: kindForEngine(target.Engine), Name: objectSegment.Name,
 		QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: target.Columns,
 		// A MergeTree PRIMARY KEY is a sparse index, not uniqueness: ObjectMeta.PrimaryKey stays
 		// nil.

@@ -668,27 +668,29 @@ func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh bro
 // review passes refresh: a cached entry may lack new columns and the nested flags, or call a table
 // what is now a view.
 func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionSummary, path string, refresh bool) (model.ObjectMeta, error) {
-	mongo := summary.Kind == "mongodb"
-	var meta model.ObjectMeta
+	p, err := model.DecodePath(summary.ID, path)
+	if err != nil || len(p.Segments) == 0 {
+		return model.ObjectMeta{}, adapters.Contract("browse_table needs a table path from describe", err)
+	}
+	name := p.Segments[len(p.Segments)-1].Name
+	notListed := adapters.New(adapters.CodeNotFound, "table "+name+" is not listed under its schema", nil)
 	// A MongoDB browse needs no columns, and Describe fails on a view; only the tree node marks
 	// one.
-	if !mongo {
+	if summary.Kind != "mongodb" {
 		desc, err := s.cfg.Tree.Describe(ctx, summary.ID, path, refresh, nil)
 		if err != nil {
 			return model.ObjectMeta{}, err
 		}
-		meta = desc.Meta
+		if !tableref.IsRelationKind(desc.Meta.Kind) {
+			return desc.Meta, notListed
+		}
+		return desc.Meta, nil
 	}
-	p, err := model.DecodePath(summary.ID, path)
-	if err != nil || len(p.Segments) == 0 {
-		return meta, adapters.Contract("browse_table needs a table path from describe", err)
-	}
-	parent := model.EncodePath(p.Segments[:len(p.Segments)-1])
-	name := p.Segments[len(p.Segments)-1].Name
-	children, err := s.cfg.Tree.Children(ctx, summary.ID, parent, refresh)
+	children, err := s.cfg.Tree.Children(ctx, summary.ID, model.EncodePath(p.Segments[:len(p.Segments)-1]), refresh)
 	if err != nil {
-		return meta, err
+		return model.ObjectMeta{}, err
 	}
+	var meta model.ObjectMeta
 	for _, n := range children.Nodes {
 		if n.Name == name && tableref.IsRelationKind(n.Kind) {
 			meta.Kind = n.Kind
@@ -698,7 +700,7 @@ func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionS
 			return meta, nil
 		}
 	}
-	return meta, adapters.New(adapters.CodeNotFound, "table "+name+" is not listed under its schema", nil)
+	return meta, notListed
 }
 
 // planBrowseCall runs the call's one EXPLAIN when plans are checked and the engine estimates rows
