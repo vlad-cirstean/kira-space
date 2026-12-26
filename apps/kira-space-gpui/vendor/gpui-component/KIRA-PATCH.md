@@ -70,3 +70,6 @@ thread. A release before they are gone left about 160 MB of a 5 MB diff's trees 
 
 `src/diff/mod.rs`: with soft wrap, a split row's shorter side is hatched down to the other's height, and the ruler
 places rows by proportion once the list scrolls.
+
+`src/diff/mod.rs`: a split diff with `DiffLook` folds each side in a row of its own, its control in the gutter, and
+hatches the side opposite a card.
