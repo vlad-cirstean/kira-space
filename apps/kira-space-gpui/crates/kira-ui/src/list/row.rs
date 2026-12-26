@@ -96,6 +96,7 @@ pub struct ItemRow {
     group: Option<SharedString>,
     expanded: Option<bool>,
     body: Option<AnyElement>,
+    overlay: Option<AnyElement>,
     check: Option<(Toggled, OnCheck)>,
     menu: Option<MenuAt>,
     on_press: Option<Press>,
@@ -126,6 +127,7 @@ pub fn list_row(testid: impl Into<SharedString>, title: impl Into<SharedString>)
         group: None,
         expanded: None,
         body: None,
+        overlay: None,
         check: None,
         menu: None,
         on_press: None,
@@ -214,6 +216,14 @@ impl ItemRow {
     #[must_use]
     pub fn body(mut self, body: impl IntoElement) -> Self {
         self.body = Some(body.into_any_element());
+        self
+    }
+
+    /// Drawn last, over the row: an element the caller places absolutely, such as buttons that
+    /// show on hover. It keeps its own presses.
+    #[must_use]
+    pub fn overlay(mut self, overlay: impl IntoElement) -> Self {
+        self.overlay = Some(overlay.into_any_element());
         self
     }
 
@@ -400,6 +410,7 @@ impl RenderOnce for ItemRow {
                 let actions = self.actions.into_iter().map(row_action);
                 el.child(row(Space::S2).flex_none().children(actions))
             })
+            .children(self.overlay)
             .when_some(self.menu, |el, open| el.row_menu(&focus, open));
         let mut marked = mark(self.testid, line).focus(&focus);
         if role.is_some() || look.is_none() {
