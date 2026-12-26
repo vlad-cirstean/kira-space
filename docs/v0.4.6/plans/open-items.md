@@ -45,16 +45,9 @@ singing and custom dmg either way". Done (`scripts/package-app.sh`, `release.yml
    - Decided 2026-12-26, taken off the list: `graph-blank-rows` "relayout that races a scroll and a click". The case
      drove the browser's layout worker, which GPUI has none of, so the spec case and its probe are deleted.
      `kira-git/tests/painted_row.rs` holds rows painted and the click on its row across a publish, scroll included.
-3. **Look coverage** (`apps/kira-space/tests/visual`, mocks, `specs/look`), no picture on either side (`?`):
-   - Truncated result, Mongo and Redis consoles, set Redis key, file and diff editor.
-   - Git search and rebase dialogs.
-   - ADE review commits tab, board narrow, session header, launch dialog.
-   - Context menus (git row menus are pictured), drag, hover, terminal selection, search and scrollback.
-   - DataGrip import report (only the preview is pictured).
+3. **Look coverage**: states compared by eye and fixed (`P965.md`). Still without a picture: drag.
    - Pictured, kept different: the Redis value editor is a textarea (web one-line input drops newlines); submit
-     buttons show their Mod+Enter keys.
-   - Seen by picture, not fixed: in the create worktree state the web shows the commit detail loading beside the
-     dialog, GPUI leaves it empty (selection logic, not look); key/value rows are 12 px narrower than the web's.
+     buttons show their Mod+Enter keys; key/value rows are 12 px narrower than the web's.
 
 Mid-chapter duplication review, left open:
 
