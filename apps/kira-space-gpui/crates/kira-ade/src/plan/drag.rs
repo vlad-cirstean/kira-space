@@ -257,16 +257,19 @@ impl PlanView {
             .children(bands)
     }
 
-    /// A band's cards, with the drop slot where the dragged one would land.
-    pub(super) fn band_cards(
+    /// A band's rows under its head, as one drop list: `around` holds what stands before and after
+    /// the cards, and the drop slot shows where the dragged card would land.
+    pub(super) fn band_drop(
         &self,
         band: &BandModel,
         slot: Option<&DropTarget>,
+        around: [Vec<AnyElement>; 2],
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let placeholder = || mark("ade-drop-slot", drop_slot(DROP_SLOT_H)).into_any_element();
+        let [mut children, after] = around;
+        let before = children.len();
         let mut ids = Vec::new();
-        let mut children = Vec::new();
         for card in &band.cards {
             if matches!(slot, Some(DropTarget::Card(id)) if *id == card.task_id) {
                 ids.push(None);
@@ -279,18 +282,18 @@ impl PlanView {
             ids.push(None);
             children.push(placeholder());
         }
-        let skipped = usize::from(band.weekend);
+        // The hatch is the first child; neither it nor what stands before the cards is one.
+        let skipped = usize::from(band.weekend) + before;
         let geometry = self.drag.geometry.clone();
         let key = band.key;
         let empty = band.cards.is_empty() && band.spans.is_empty() && band.history.is_empty();
-        let list = column(Space::S2)
+        let list = column(Space::S4)
             .min_h(px(DRAG_END_H))
             .when(!empty, |el| el.pb(Space::S3.px()))
             .relative()
             .children(band.weekend.then(|| kira_ui::hatch(colours::BORDER.hsla())))
             .when(band.weekend && empty, |el| el.min_h(Height::Row.px()))
             .on_children_prepainted(move |bounds, _, _| {
-                // The hatch is the first child and no card.
                 let cards = ids
                     .iter()
                     .cloned()
@@ -298,7 +301,8 @@ impl PlanView {
                     .collect();
                 geometry.borrow_mut().cards.insert(key, cards);
             })
-            .children(children);
+            .children(children)
+            .children(after);
         mark("ade-band-drop", list)
     }
 }

@@ -1,6 +1,6 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
-use kira_ui::controls::filled_mark;
+use kira_ui::controls::{filled_mark, inked_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{
     CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, HAIRLINE, Height, IconSize,
@@ -547,7 +547,7 @@ pub(super) fn pr_glyph(
         .aria_label(SharedString::from(pr.title.clone()))
         .text_color(tone_colour(look.tone).hsla())
         .delayed_tooltip(pr_tip::builder(&pr.tip))
-        .child(icon(look.icon))
+        .child(icon(look.icon).sized(IconSize::Sm))
         .children(checks_dot);
     let mut glyph = mark(testid, body)
         .focus(focus)
@@ -928,12 +928,15 @@ fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
     let (glyph, urgent) = (tag_glyph(&row.tag), is_urgent(&row.tag));
     let mark_glyph = icon(glyph).sized(IconSize::Sm);
     // An urgent state fills its circle; the rest only colour the glyph.
+    let ink = if urgent {
+        colours::BG_CHROME
+    } else {
+        tone_colour(row.tag.tone())
+    };
     let body = if urgent {
         filled_mark(px(TAG_CELL_W), solid_colour(row.tag.tone())).child(mark_glyph)
     } else {
-        div()
-            .flex_none()
-            .child(mark_glyph.ink(tone_colour(row.tag.tone()).hsla()))
+        div().flex_none().child(mark_glyph)
     };
     let body = body
         .id(SharedString::from(format!("ade-tag-{}", row.id)))
@@ -947,7 +950,8 @@ fn tag_mark(row: &BranchLine, cx: &App) -> gpui::AnyElement {
     if urgent {
         tag = tag.data("urgent", "true");
     }
-    tag.into_any_element()
+    // The mark reads its ink from outside itself.
+    inked_of(ink, tag).into_any_element()
 }
 
 pub(super) fn draw(
@@ -1014,8 +1018,10 @@ pub(super) fn draw(
                 .flex()
                 .flex_row()
                 .justify_end()
-                .pl(px(LEAD_INDENT))
-                .gap_by(Space::S3)
+                .ml(px(LEAD_INDENT))
+                .h(Leading::L18.px())
+                .items_center()
+                .gap_by(Space::S2)
                 .children(landed_chips(row)),
         )
     });
@@ -1049,7 +1055,7 @@ pub(super) fn draw(
         ))
         .body(mark(
             "ade-branch-grid",
-            kira_ui::column(Space::S0)
+            kira_ui::column(Space::S1)
                 .flex_1()
                 .min_w_0()
                 .child(main)

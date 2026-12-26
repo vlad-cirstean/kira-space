@@ -75,6 +75,8 @@ pub enum ButtonSize {
     Kira,
     /// `Kira` with the web's `px-1.5`, for a narrow pane's header.
     KiraSnug,
+    /// `KiraSnug` as tall as a row: the web's `h-row gap-1 px-1.5`.
+    KiraRow,
     KiraLg,
     KiraIcon,
     Status,
@@ -95,7 +97,7 @@ impl ButtonSize {
     pub fn name(self) -> &'static str {
         match self {
             Self::IconSm => "icon-sm",
-            Self::Kira | Self::KiraSnug => "kira",
+            Self::Kira | Self::KiraSnug | Self::KiraRow => "kira",
             Self::KiraLg => "kira-lg",
             Self::KiraIcon => "kira-icon",
             Self::Status => "status",
@@ -379,7 +381,6 @@ impl ActionButton {
         self
     }
 
-    /// What the button draws after its icon and label. The caller names the button then.
     /// Small words in the regular weight, for a link beside a heading.
     #[must_use]
     pub fn small_text(mut self) -> Self {
@@ -387,6 +388,7 @@ impl ActionButton {
         self
     }
 
+    /// What the button draws after its icon and label. The caller names the button then.
     #[must_use]
     pub fn content(mut self, content: impl IntoElement) -> Self {
         self.content = Some(content.into_any_element());
@@ -551,6 +553,10 @@ impl RenderOnce for ActionButton {
             ButtonSize::KiraSnug => el
                 .h(px(lengths::CONTROL_H))
                 .gap(px(lengths::S_3))
+                .px(px(lengths::S_3)),
+            ButtonSize::KiraRow => el
+                .h(px(lengths::ROW_HEIGHT))
+                .gap(px(lengths::S_2))
                 .px(px(lengths::S_3)),
             ButtonSize::KiraLg => el
                 .h(px(lengths::CONTROL_H_LG))

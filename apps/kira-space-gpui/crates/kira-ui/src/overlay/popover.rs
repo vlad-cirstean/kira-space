@@ -6,9 +6,8 @@
 //! by a right click or a cell has no trigger to give it.
 
 use gpui::{
-    Anchor, AnyElement, App, Div, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Pixels, Point, RenderOnce, SharedString, Styled as _, Window, anchored,
-    deferred, div, px,
+    Anchor, AnyElement, App, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
+    Pixels, Point, RenderOnce, SharedString, Styled as _, Window, anchored, deferred, div, px,
 };
 
 use crate::mark::mark;
@@ -16,25 +15,14 @@ use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
 use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
+use crate::scale::SURFACE_PAD;
 use crate::setters::setters;
 use crate::style::KiraStyle as _;
 use crate::style::TextSize;
-use crate::tokens::{colours, lengths, numbers};
+use crate::tokens::{lengths, numbers};
 
 const WIDTH: f32 = 288.0;
 const GAP: f32 = 4.0;
-
-/// The actions under a flush popover's body, ruled off and at the end of the line.
-pub fn popover_footer() -> Div {
-    div()
-        .flex()
-        .justify_end()
-        .gap(px(lengths::S_2))
-        .px(px(lengths::S_3))
-        .py(px(lengths::S_2))
-        .border_t_1()
-        .border_color(colours::BORDER.hsla())
-}
 
 #[derive(IntoElement)]
 pub struct PointPopover {
@@ -149,7 +137,7 @@ trait Flush: gpui::Styled + Sized {
         if flush {
             self.overflow_hidden()
         } else {
-            self.p(px(lengths::S_3)).gap(px(lengths::S_3))
+            self.p(px(SURFACE_PAD)).gap(px(SURFACE_PAD))
         }
     }
 }

@@ -156,6 +156,7 @@ test('Change base on a created branch refetches the preview with onto and runs R
   ] as never);
   await page.locator(row('b_notif')).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Change base' }).click();
+  await expect(page.locator(t('ade-base-picker'))).toHaveText('main');
   await page.locator(t('ade-base-picker')).click();
   await page.locator(t('ade-base-picker-option-develop')).click();
   await expect

@@ -14,7 +14,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, TextareaState};
 use kira_ade_state::activity::short_id;
 use kira_ade_state::board::graph::BranchGraph;
-use kira_ade_state::board::rebase::Act;
+use kira_ade_state::board::rebase::{Act, base_name};
 use kira_ade_state::dialog::{
     self as rules, Answers, Kind, NEW_SESSION, Prompts, RepoFacts, Spec, blockers, busy, no_op,
 };
@@ -27,7 +27,7 @@ use kira_query::{client::Keep, key::Key, query::Query};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge};
 use kira_ui::forms::{ToggleItem, field, form_checkbox, form_textarea, toggle_group};
 use kira_ui::overlay::{DialogSize, tooltip_card};
-use kira_ui::picker::{PickerGroup, PickerOption, combobox, picker_popover};
+use kira_ui::picker::{PickerGroup, PickerOption, branch_popover, combobox};
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
     BaseChoice, Board, BranchRisk, OntoArgs, RebasePreview, RepoBranches, RepoBranchesArgs,
@@ -417,7 +417,15 @@ impl PlanView {
             body = body.child(self.busy_alert(&busy_rows, overridden, cx));
         }
         if matches!(spec.kind, Kind::ChangeBase { .. }) {
-            body = body.child(self.base_field(cx));
+            let current = graph.by_branch.get(spec.branch_id.as_str()).map(|b| {
+                let repo = facts
+                    .board
+                    .repos
+                    .iter()
+                    .find(|r| r.code_repo_id == b.code_repo_id);
+                base_name(b, &graph, repo.map_or("", |r| r.main_name.as_str()))
+            });
+            body = body.child(self.base_field(current.unwrap_or_default(), cx));
         }
         for blocker in blockers(&spec.kind, preview) {
             let line = alert(AlertVariant::Warn).child(text(blocker.text.clone()));
@@ -687,7 +695,7 @@ impl PlanView {
         mark("ade-dialog-target", row).into_any_element()
     }
 
-    fn base_field(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn base_field(&self, current: String, cx: &mut Context<Self>) -> AnyElement {
         let Some(asking) = self.asking.as_deref() else {
             return div().into_any_element();
         };
@@ -707,9 +715,9 @@ impl PlanView {
         let options = Rc::new(options.into_iter().map(|(o, _)| o).collect::<Vec<_>>());
         let labels = combobox_labels(cx);
         let view = cx.entity();
-        let picker = picker_popover(
+        let picker = branch_popover(
             "ade-base-picker",
-            chosen.unwrap_or_else(|| label.clone()),
+            chosen.unwrap_or(current),
             move |close, _, _| {
                 let (close, view, choices) = (close.clone(), view.clone(), choices.clone());
                 combobox("ade-base-picker", options.clone(), labels.clone())
@@ -725,10 +733,7 @@ impl PlanView {
                     .into_any_element()
             },
         );
-        row(Space::S4)
-            .child(text(label))
-            .child(picker)
-            .into_any_element()
+        field(label).child(picker).into_any_element()
     }
 
     /// A new base starts from its own template again.

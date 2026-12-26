@@ -8,6 +8,7 @@ use gpui::{
     RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 
+use super::quiet::single_line;
 use super::{MenuAt, Press, clipped, focus_for, measured, pressable};
 use crate::icon::icon;
 use crate::mark::{mark, text};
@@ -78,7 +79,7 @@ pub fn row_error(message: impl Into<SharedString>) -> Div {
         .truncate()
         .text_right()
         .text_color(colours::ERROR.hsla())
-        .child(text(message.into()))
+        .child(text(single_line(message.into())))
 }
 
 /// The whole text of an error, wrapped, in the data font.

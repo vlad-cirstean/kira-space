@@ -13,7 +13,7 @@ use kira_ui::{
     controls::{BadgeVariant, badge, empty_state},
     icon::icon,
     mark::{mark, text},
-    panel::toolbar,
+    panel::{Toolbar, toolbar},
     picker::{ProjectItem, inline_picker, project_options, project_picker},
     tokens::colours,
 };
@@ -134,28 +134,7 @@ impl RepoGraphView {
 
     pub(crate) fn head_bar(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let repo = self.repo_record(cx)?;
-        let parent = repo
-            .root
-            .trim_end_matches('/')
-            .rsplit('/')
-            .nth(1)
-            .map(|dir| format!("{dir}/"));
-        let dir = parent.unwrap_or_default();
-        let subtle = HighlightStyle {
-            color: Some(colours::FG_SUBTLE.hsla()),
-            ..HighlightStyle::default()
-        };
-        let name = div()
-            .min_w_0()
-            .truncate()
-            .child(text(format!("{dir}{}", repo.name)).highlights([(0..dir.len(), subtle)]));
-        let mut bar = toolbar()
-            .child(
-                icon("source-control")
-                    .sized(IconSize::Sm)
-                    .ink(colours::FG_MUTED.hsla()),
-            )
-            .child(mark("git-view-head-name", name));
+        let mut bar = head_name(&repo);
         let session = self.session.read(cx);
         let refs = session.refs.read(cx);
         if let Some(head) = refs.head() {
@@ -189,11 +168,45 @@ impl RepoGraphView {
                     .label(t(cx, message, &params)),
             );
         }
-        let bar = bar.band(hue::band(&repo.color).map(|(rest, _)| rest.hsla()));
-        Some(
-            mark("git-view-head", bar)
-                .data("hue", hue::resolved(&repo.color).to_owned())
-                .into_any_element(),
-        )
+        Some(head_banded(bar, &repo))
     }
+}
+
+/// The view head's start: the repository's parent folder, dimmed, and its name.
+fn head_name(repo: &CodeRepo) -> Toolbar {
+    let parent = repo
+        .root
+        .trim_end_matches('/')
+        .rsplit('/')
+        .nth(1)
+        .map(|dir| format!("{dir}/"));
+    let dir = parent.unwrap_or_default();
+    let subtle = HighlightStyle {
+        color: Some(colours::FG_SUBTLE.hsla()),
+        ..HighlightStyle::default()
+    };
+    let name = div()
+        .min_w_0()
+        .truncate()
+        .child(text(format!("{dir}{}", repo.name)).highlights([(0..dir.len(), subtle)]));
+    toolbar()
+        .child(
+            icon("source-control")
+                .sized(IconSize::Sm)
+                .ink(colours::FG_MUTED.hsla()),
+        )
+        .child(mark("git-view-head-name", name))
+}
+
+/// The view head in the repository's colour.
+fn head_banded(bar: Toolbar, repo: &CodeRepo) -> AnyElement {
+    let bar = bar.band(hue::band(&repo.color).map(|(rest, _)| rest.hsla()));
+    mark("git-view-head", bar)
+        .data("hue", hue::resolved(&repo.color).to_owned())
+        .into_any_element()
+}
+
+/// The view head of a view that shows no branch of its own.
+pub(crate) fn repo_head(repo: &CodeRepo) -> AnyElement {
+    head_banded(head_name(repo), repo)
 }

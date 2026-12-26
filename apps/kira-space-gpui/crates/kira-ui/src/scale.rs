@@ -205,6 +205,9 @@ pub const ELBOW_LINE: f32 = 2.0;
 pub const POPOVER_EDGE: f32 = 8.0;
 pub const POPOVER_PAD: f32 = 12.0;
 
+/// The padding and gap of a popover surface: the web's `p-2.5 gap-2.5`.
+pub const SURFACE_PAD: f32 = 10.0;
+
 /// The Add popover: `w-120`.
 pub const ADD_POPOVER_W: f32 = 480.0;
 
@@ -389,6 +392,13 @@ pub const GRID_LINE: f32 = 1.32;
 /// The room a diff keeps beside its hover card, its `+`/`-` column and the inset of a fold row.
 pub const DIFF_CARD_ROOM: f32 = 216.0;
 pub const DIFF_SIGN_W: f32 = 10.0;
+/// One lane of the diff's change ruler, Monaco's.
+pub const DIFF_RULER_LANE_W: f32 = 15.0;
+/// Monaco's completion menu: its width, and the rows it shows before it scrolls.
+pub const SUGGEST_W: f32 = 430.0;
+pub const SUGGEST_ROWS: usize = 12;
+/// Monaco's suggest row: the editor font size times its line height.
+pub const SUGGEST_ROW_H: f32 = 18.0;
 pub const DIFF_FOLD_INSET: f32 = 32.0;
 /// The editor: the gap before inline blame, after the gutter, and inside the number column.
 pub const BLAME_GAP: f32 = 24.0;

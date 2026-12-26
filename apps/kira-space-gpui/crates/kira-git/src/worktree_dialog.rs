@@ -21,10 +21,12 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, error_alert,
 };
-use kira_ui::forms::{ToggleItem, ToggleSize, field, field_legend, form_input, toggle_group};
+use kira_ui::forms::{
+    ToggleItem, ToggleSize, ToggleVariant, field, field_legend, form_input, toggle_group,
+};
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::DialogSize;
-use kira_ui::picker::{PickerOption, picker_popover};
+use kira_ui::picker::{PickerOption, branch_popover};
 use kira_wire::gitpreflight::{WorktreeAddBlocker, WorktreeAddPreflight};
 use kira_wire::gitrpc::PreflightWorktreeAddParams;
 use kira_wire::gitsession::OpRequest;
@@ -276,7 +278,7 @@ impl WorktreeDialog {
             value.to_owned()
         };
         let this = cx.entity().downgrade();
-        picker_popover(testid, trigger, move |close, _, _| {
+        branch_popover(testid, trigger, move |close, _, _| {
             let picked = {
                 let (close, this) = (close.clone(), this.clone());
                 Rc::new(
@@ -414,6 +416,7 @@ impl Render for WorktreeDialog {
         let this = cx.entity().downgrade();
         let mode = toggle_group("worktree-mode", items, vec![self.mode.into()])
             .size(ToggleSize::KiraLg)
+            .variant(ToggleVariant::Outline)
             .on_change(move |chosen, _, cx| {
                 // Pressing the pressed one keeps it.
                 let Some(mode) = [EXISTING, NEW, DETACH]

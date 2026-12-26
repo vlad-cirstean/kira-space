@@ -13,9 +13,10 @@ use gpui::{
 };
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighlighter};
 use gpui_component::input::{
-    EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent, InputHighlighterFactory,
-    PopoverPart, RangeDecoration, RangeDecorationCollection, RangeDecorationStyle, Redo, Rope,
-    RopeExt as _, ShowCompletions, highlight_characters, set_popover_decorator,
+    CompletionLook, EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent,
+    InputHighlighterFactory, PopoverPart, RangeDecoration, RangeDecorationCollection,
+    RangeDecorationStyle, Redo, Rope, RopeExt as _, ShowCompletions, highlight_characters,
+    set_completion_look, set_popover_decorator,
 };
 use gpui_component::{ActiveTheme as _, Sizable as _, Size};
 use kira_ui::controls::DATA_FONT;
@@ -25,7 +26,8 @@ use kira_ui::search_match;
 use kira_ui::style::unpainted;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
-use kira_ui::tokens::lengths;
+use kira_ui::tokens::{lengths, monaco as monaco_ink};
+use lsp_types::CompletionItemKind;
 
 use crate::edit::{self, Edit};
 use crate::find::{FindQuery, Walk};
@@ -133,6 +135,21 @@ fn read_as(element: AnyElement, texts: impl IntoIterator<Item = SharedString>) -
     }))
 }
 
+/// Monaco's glyph of a completion kind, in its colour.
+fn kind_icon(kind: Option<CompletionItemKind>) -> AnyElement {
+    let (name, ink) = match kind {
+        Some(CompletionItemKind::VARIABLE) => ("symbol-variable", monaco_ink::SYMBOL_VARIABLE),
+        Some(CompletionItemKind::METHOD | CompletionItemKind::FUNCTION) => {
+            ("symbol-method", monaco_ink::SYMBOL_METHOD)
+        }
+        Some(CompletionItemKind::CLASS) => ("symbol-class", monaco_ink::SYMBOL_CLASS),
+        Some(CompletionItemKind::KEYWORD) => ("symbol-keyword", colours::FG),
+        Some(CompletionItemKind::PROPERTY) => ("symbol-property", colours::FG),
+        _ => ("symbol-key", colours::FG),
+    };
+    kira_ui::icon::icon(name).ink(ink.hsla()).into_any_element()
+}
+
 /// The marks of the library's completion menu and hover card.
 fn mark_popover(part: PopoverPart, element: AnyElement) -> AnyElement {
     match part {
@@ -162,9 +179,18 @@ pub(crate) fn init(cx: &mut App) {
         return;
     }
     cx.set_global(Keys);
-    highlight::register_sql();
     highlight::register_json();
     set_popover_decorator(cx, Rc::new(mark_popover));
+    set_completion_look(
+        cx,
+        CompletionLook {
+            width: px(scale::SUGGEST_W),
+            // The editor's line, as Monaco's rows are.
+            row_height: px(scale::SUGGEST_ROW_H),
+            rows: scale::SUGGEST_ROWS,
+            icon: kind_icon,
+        },
+    );
     let context = Some("KiraEditor > Input");
     let [find, comment, next, redo] = MAIN_KEYS;
     cx.bind_keys([

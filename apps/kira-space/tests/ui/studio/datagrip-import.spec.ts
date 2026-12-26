@@ -1,11 +1,12 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
-import type { DataGripPreview, DataGripReport } from '@shared/domain/datagrip';
+import type { DataGripReport } from '@shared/domain/datagrip';
 import type { SecretStorageStatus } from '@shared/domain/secrets';
 import { CHANNEL } from '@shared/protocol/events';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { PREVIEW, PROJECT_DIR } from './support/datagripFixture';
 import { connectionSummary } from './support/engineFixture';
 
 // The DataGrip import is a menu-bar command, so these specs drive the channel the menu item emits.
@@ -16,58 +17,6 @@ async function importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promi
 const EXISTING: ConnectionSummary = {
   ...connectionSummary('postgres', 5432, 'orders', 'app', 'conn-existing', 'orders-db', 'cyan'),
   host: 'db.example.internal',
-};
-
-const PROJECT_DIR = '/Users/dev/orders-service';
-
-const PREVIEW: DataGripPreview = {
-  projectDir: PROJECT_DIR,
-  rows: [
-    {
-      uuid: 'uuid-pg',
-      name: 'pg-main',
-      importable: true,
-      kind: 'postgres',
-      host: 'pg.example.internal',
-      port: 5432,
-      database: 'appdb',
-      username: 'app',
-      passwordOutlook: 'will-attempt',
-      warnings: [],
-    },
-    {
-      uuid: 'uuid-oracle',
-      name: 'legacy-oracle',
-      importable: false,
-      skipReason: 'unsupported-engine',
-      skipDetail: 'oracle',
-      warnings: [],
-    },
-    {
-      uuid: 'uuid-not-saved',
-      name: 'ci-db',
-      importable: true,
-      kind: 'mysql',
-      host: 'ci.example.internal',
-      port: 3306,
-      database: 'ci',
-      username: 'ci',
-      passwordOutlook: 'not-saved',
-      warnings: [],
-    },
-    {
-      uuid: 'uuid-dup',
-      name: 'orders-db',
-      importable: true,
-      kind: 'postgres',
-      host: 'db.example.internal',
-      port: 5432,
-      database: 'orders',
-      username: 'app',
-      passwordOutlook: 'will-attempt',
-      warnings: [],
-    },
-  ],
 };
 
 const REPORT: DataGripReport = {

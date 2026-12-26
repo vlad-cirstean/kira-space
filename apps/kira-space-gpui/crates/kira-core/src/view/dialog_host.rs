@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Context, Empty, Entity, InteractiveElement as _,
-    IntoElement, KeyDownEvent, KeyUpEvent, Modifiers, ModifiersChangedEvent, ParentElement as _,
-    Render, RenderOnce, SharedString, Styled as _, Subscription, WeakEntity, Window, div,
+    IntoElement, KeyDownEvent, Modifiers, ParentElement as _, Render, RenderOnce, SharedString,
+    Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::dialog::Confirm;
 use gpui_component::input::Enter;
@@ -18,6 +18,7 @@ use crate::shortcuts::{ShortcutId, chord};
 use crate::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_ui::controls::{ActionButton, ButtonSize, ButtonVariant, action_button};
+use kira_ui::overlay::chord_latch::{take_action, take_key};
 use kira_ui::overlay::{Dialog, dialog};
 
 /// A dialog with the shared close button label.
@@ -138,7 +139,8 @@ pub fn run_later<V: 'static>(
 
 type Submit = Rc<dyn Fn(&mut Window, &mut App)>;
 
-/// A dialog that Mod+Enter submits, whatever holds the focus. A held chord submits once.
+/// A dialog that Mod+Enter submits, whatever holds the focus. A held chord submits once. Below the
+/// top layer it lets the chord through to the dialog above, which is its child in dispatch order.
 #[derive(IntoElement)]
 pub struct Submits {
     surface: Dialog,
@@ -172,72 +174,50 @@ pub fn submits<V: 'static>(
 }
 
 impl RenderOnce for Submits {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let save_chord = self.save_chord;
-        // The chord answered and not yet released. It lives as long as the dialog is drawn.
-        let spent = window.use_keyed_state("dialog-submit", cx, |_, _| false);
-        let (on_key, on_enter, on_confirm, on_up, on_modifiers) = (
-            (spent.clone(), self.submit.clone()),
-            (spent.clone(), self.submit.clone()),
-            (spent.clone(), self.submit),
-            spent.clone(),
-            spent,
-        );
+        let top = self.surface.on_top();
+        let (on_key, on_enter, on_confirm) =
+            (self.submit.clone(), self.submit.clone(), self.submit);
         div()
             .absolute()
             .inset_0()
             // Before the focused element, so a button or a field does not take the chord first.
             .capture_key_down(move |event: &KeyDownEvent, window, cx| {
                 let key = &event.keystroke;
-                if key.modifiers != Modifiers::secondary_key(cx)
+                if !top
+                    || key.modifiers != Modifiers::secondary_key(cx)
                     || !(key.key == "enter" || save_chord && key.key == "s")
                 {
                     return;
                 }
                 cx.stop_propagation();
-                let (spent, submit) = &on_key;
-                // X11 sends a repeat as a new press without `is_held`, and no release before it.
-                if event.is_held || *spent.read(cx) {
-                    return;
+                if take_key(event.is_held, cx) {
+                    on_key(window, cx);
                 }
-                // macOS sends no release while Cmd is down, and marks its repeats.
-                spent.update(cx, |spent, _| *spent = !cfg!(target_os = "macos"));
-                submit(window, cx);
             })
             // A text field and a select bind the chord to their own action, which runs before any
-            // key listener. The action does not say whether the key is held.
+            // key listener.
             .capture_action(move |enter: &Enter, window, cx| {
-                if enter.secondary {
+                if top && enter.secondary {
                     submit_action(&on_enter, window, cx);
                 }
             })
             .capture_action(move |confirm: &Confirm, window, cx| {
-                if confirm.secondary {
+                if top && confirm.secondary {
                     submit_action(&on_confirm, window, cx);
-                }
-            })
-            .on_key_up(move |event: &KeyUpEvent, _, cx| {
-                if matches!(event.keystroke.key.as_str(), "enter" | "s") {
-                    on_up.update(cx, |spent, _| *spent = false);
-                }
-            })
-            .on_modifiers_changed(move |event: &ModifiersChangedEvent, _, cx| {
-                if !event.modifiers.secondary(cx) {
-                    on_modifiers.update(cx, |spent, _| *spent = false);
                 }
             })
             .child(self.surface)
     }
 }
 
-/// Submits for an action that carries the chord, once until the key is released.
-fn submit_action((spent, submit): &(Entity<bool>, Submit), window: &mut Window, cx: &mut App) {
+/// Submits for an action that carries the chord.
+fn submit_action(submit: &Submit, window: &mut Window, cx: &mut App) {
     cx.stop_propagation();
-    if *spent.read(cx) {
-        return;
+    if take_action(cx) {
+        submit(window, cx);
     }
-    spent.update(cx, |spent, _| *spent = true);
-    submit(window, cx);
 }
 
 /// A dialog footer's main button, without a chord. One that [`submits`] takes [`SubmitFooter`].
@@ -371,12 +351,13 @@ impl SaveFooter {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Keystroke, TestAppContext};
+    use gpui::{FocusHandle, KeyUpEvent, Keystroke, TestAppContext, VisualTestContext, px};
     use gpui_component::input::{Input, InputState};
     use gpui_component::select::{Select, SelectState};
 
     use super::*;
     use crate::clock::Clock;
+    use crate::view::chord::chorded;
 
     struct Form {
         input: Entity<InputState>,
@@ -392,6 +373,123 @@ mod tests {
         }
     }
 
+    /// A window as the app opens one, so a release is seen.
+    fn rooted<V: Render>(
+        cx: &mut TestAppContext,
+        build: impl FnOnce(&mut Window, &mut Context<V>) -> V,
+    ) -> (Entity<V>, &mut VisualTestContext) {
+        let mut built = None;
+        let (_, cx) = cx.add_window_view(|window, cx| {
+            let view = cx.new(|cx| build(window, cx));
+            built = Some(view.clone());
+            kira_ui::theme::window_root(view, window, cx)
+        });
+        cx.run_until_parked();
+        (built.expect("the window built its view"), cx)
+    }
+
+    fn setup(cx: &mut TestAppContext) -> &'static str {
+        cx.update(|cx| {
+            cx.set_reduce_motion(true);
+            gpui_component::init(cx);
+            Clock::install_fixed(0, cx);
+        });
+        if cfg!(target_os = "macos") {
+            "cmd-enter"
+        } else {
+            "ctrl-enter"
+        }
+    }
+
+    /// A dialog opened inside another, as a secret's value dialog is.
+    struct Nested {
+        input: Entity<InputState>,
+        outer: usize,
+        inner: usize,
+    }
+
+    impl Render for Nested {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let inner = framed("inner", "Inner", cx)
+                .initial_focus(&gpui::Focusable::focus_handle(self.input.read(cx), cx))
+                .body(Input::new(&self.input));
+            let inner = submits(inner, |this: &mut Self, _, _| this.inner += 1, cx);
+            let outer = framed("outer", "Outer", cx).top(false).body(inner);
+            submits(outer, |this: &mut Self, _, _| this.outer += 1, cx).or_save_chord()
+        }
+    }
+
+    #[gpui::test]
+    fn mod_enter_in_a_nested_dialog_submits_the_top_one_alone(cx: &mut TestAppContext) {
+        let keys = setup(cx);
+        let (nested, cx) = rooted(cx, |window, cx| Nested {
+            input: cx.new(|cx| InputState::new(window, cx)),
+            outer: 0,
+            inner: 0,
+        });
+        cx.simulate_keystrokes(keys);
+        assert_eq!(nested.read_with(cx, |n, _| (n.outer, n.inner)), (0, 1));
+    }
+
+    /// A submit puts a prompt in the dialog's place; the held chord must not answer it.
+    struct Handover {
+        input: Entity<InputState>,
+        submitted: bool,
+        answered: usize,
+        focus: FocusHandle,
+    }
+
+    impl Render for Handover {
+        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            if self.submitted {
+                self.focus.focus(window, cx);
+                let view = cx.weak_entity();
+                let prompt = div().size(px(10.)).track_focus(&self.focus);
+                return chorded(prompt, move |_, _, cx| {
+                    view.update(cx, |this, _| this.answered += 1).ok();
+                })
+                .into_any_element();
+            }
+            let surface = framed("form", "Form", cx)
+                .initial_focus(&gpui::Focusable::focus_handle(self.input.read(cx), cx))
+                .body(Input::new(&self.input));
+            let submit = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
+                this.submitted = true;
+                cx.notify();
+            };
+            submits(surface, submit, cx).into_any_element()
+        }
+    }
+
+    #[gpui::test]
+    fn a_held_chord_that_submits_does_not_answer_the_prompt_behind(cx: &mut TestAppContext) {
+        let keys = setup(cx);
+        let (view, cx) = rooted(cx, |window, cx| Handover {
+            input: cx.new(|cx| InputState::new(window, cx)),
+            submitted: false,
+            answered: 0,
+            focus: cx.focus_handle(),
+        });
+        let press = KeyDownEvent {
+            keystroke: Keystroke::parse(keys).unwrap(),
+            is_held: false,
+            prefer_character_input: false,
+        };
+
+        cx.simulate_keystrokes(keys);
+        cx.run_until_parked();
+        assert!(view.read_with(cx, |v, _| v.submitted));
+        // X11: the repeat is a new press with no release before it.
+        cx.simulate_event(press.clone());
+        assert_eq!(view.read_with(cx, |v, _| v.answered), 0);
+
+        cx.simulate_event(KeyUpEvent {
+            keystroke: press.keystroke.clone(),
+        });
+        cx.simulate_event(press);
+        assert_eq!(view.read_with(cx, |v, _| v.answered), 1);
+    }
+
     /// The text field takes Mod+Enter as its own action, so the dialog must catch it there too.
     #[gpui::test]
     fn mod_enter_submits_from_a_text_field_once_until_released(cx: &mut TestAppContext) {
@@ -400,11 +498,10 @@ mod tests {
             gpui_component::init(cx);
             Clock::install_fixed(0, cx);
         });
-        let (form, cx) = cx.add_window_view(|window, cx| Form {
+        let (form, cx) = rooted(cx, |window, cx| Form {
             input: cx.new(|cx| InputState::new(window, cx)),
             submitted: 0,
         });
-        cx.run_until_parked();
         let keys = if cfg!(target_os = "macos") {
             "cmd-enter"
         } else {

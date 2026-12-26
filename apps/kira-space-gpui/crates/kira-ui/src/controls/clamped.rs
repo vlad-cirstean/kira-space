@@ -13,6 +13,7 @@ use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::colours;
 
+use super::measured_flag::keep_measured;
 use super::{Press, focus_for, pressable};
 
 type OnToggle = Box<dyn Fn(&mut Window, &mut App)>;
@@ -69,13 +70,9 @@ impl RenderOnce for Clamped {
         let measured = div()
             .flex()
             .flex_col()
-            .on_children_prepainted(move |bounds, window, cx| {
+            .on_children_prepainted(move |bounds, _, cx| {
                 let height: f32 = bounds.iter().map(|b| f32::from(b.size.height)).sum();
-                let now = height > limit + 1.;
-                if now != *tall.read(cx) {
-                    tall.update(cx, |tall, _| *tall = now);
-                    window.refresh();
-                }
+                keep_measured(&tall, height > limit + 1., cx);
             })
             .child(div().flex_shrink_0().child(self.content));
         let inner = div()

@@ -2,10 +2,12 @@
 
 use std::rc::Rc;
 
-use gpui::{Div, ParentElement as _, SharedString, Styled as _, div, px};
+use gpui::{AnyElement, App, Div, ParentElement as _, SharedString, Styled as _, Window, div, px};
 
 use super::combobox::{Combobox, ComboboxLabels, combobox};
+use super::popover::{PickerClose, PickerPopover, picker_popover};
 use super::rank::{PickerGroup, PickerOption};
+use crate::forms::InputSize;
 use crate::scale::{INLINE_PICKER_H, INLINE_PICKER_MAX_W};
 
 #[derive(Clone, Debug)]
@@ -66,6 +68,18 @@ pub fn branch_options(branches: &[BranchItem]) -> Rc<Vec<PickerOption>> {
         })
         .collect();
     Rc::new(options)
+}
+
+/// The trigger of every branch picker: the branch icon, at a form control's height. A toolbar
+/// sets `.size(InputSize::Kira)`.
+pub fn branch_popover(
+    testid: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    body: impl Fn(&PickerClose, &mut Window, &mut App) -> AnyElement + 'static,
+) -> PickerPopover {
+    picker_popover(testid, label, body)
+        .icon("git-branch")
+        .size(InputSize::KiraLg)
 }
 
 /// Branches in a local and a remote group, the current one leading. The caller adds

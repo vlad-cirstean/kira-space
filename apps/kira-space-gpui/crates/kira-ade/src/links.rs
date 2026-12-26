@@ -1,6 +1,8 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::{Tone, clipped, inked_of, note, subtle, toned_of};
+use kira_ui::controls::{
+    Tone, clipped, icon_button, inked_of, note, sized_of, subtle, tint, toned_of,
+};
 use kira_ui::forms::section_heading;
 use kira_ui::mark::caps;
 use kira_ui::scale::{
@@ -30,12 +32,9 @@ use kira_i18n::format::date_time;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
-use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, InlineKind, action_button, badge, copy_button,
-    inline_state, skeleton,
-};
+use kira_ui::controls::{BadgeVariant, InlineKind, badge, copy_button, inline_state, skeleton};
 use kira_ui::controls::{DATA_FONT, LinkLook, Press, is_popup_key, link_words};
-use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, form_input, toggle_group};
+use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, toggle_group};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::nav::{Step, step};
 use kira_ui::overlay::point_popover;
@@ -190,6 +189,18 @@ fn kind_glyph(kind: &str) -> &'static str {
     }
 }
 
+fn kind_label(kind: &str, cx: &App) -> String {
+    let key = match kind {
+        "changeRequest" => common::GIT_HOST_CHANGE_REQUEST_LABEL,
+        "issue" => space::ADE_TASK_TAB_ISSUE_LABEL,
+        "branch" => common::FIELD_BRANCH_LABEL,
+        "deployment" => space::ADE_ARTIFACTS_KIND_DEPLOYMENT_LABEL,
+        "doc" => space::ADE_ARTIFACTS_KIND_DOC_LABEL,
+        _ => space::ADE_ARTIFACTS_KIND_LINK_LABEL,
+    };
+    t(cx, key, &[])
+}
+
 /// The words and badge of an artifact status.
 pub(crate) fn status_face(status: &str, cx: &App) -> (String, Tone) {
     let (label, tone) = match status {
@@ -341,15 +352,15 @@ impl PlanView {
             .collect()
     }
 
-    fn open_card(&mut self, key: &str, at: Option<Point<Pixels>>, cx: &mut Context<Self>) {
-        let at = at.unwrap_or_else(|| {
-            self.panel
-                .links
-                .bounds
-                .borrow()
-                .get(key)
-                .map_or_else(Point::default, |b| b.bottom_left())
-        });
+    /// Hangs the card from its link's row, however it was asked for.
+    fn open_card(&mut self, key: &str, cx: &mut Context<Self>) {
+        let at = self
+            .panel
+            .links
+            .bounds
+            .borrow()
+            .get(key)
+            .map_or_else(Point::default, |b| b.bottom_left());
         self.panel.links.card = Some((key.to_owned(), at));
         self.panel.links.editing = None;
         cx.notify();
@@ -372,7 +383,7 @@ impl PlanView {
             return;
         };
         if item.url.is_empty() {
-            self.open_card(key, None, cx);
+            self.open_card(key, cx);
         } else {
             external::open_url(&item.url, cx);
         }
@@ -404,7 +415,7 @@ impl PlanView {
         let changes = !self.panel.links.archived;
         let target = match stroke.key.as_str() {
             _ if is_popup_key(stroke) => {
-                self.open_card(&key, None, cx);
+                self.open_card(&key, cx);
                 None
             }
             key if Step::of_key(key).is_some() => {
@@ -415,11 +426,11 @@ impl PlanView {
                 None
             }
             "space" => {
-                self.open_card(&key, None, cx);
+                self.open_card(&key, cx);
                 None
             }
             "f2" if changes && editable(&item) => {
-                self.open_card(&key, None, cx);
+                self.open_card(&key, cx);
                 self.edit_link(&item, window, cx);
                 None
             }
@@ -709,11 +720,8 @@ impl PlanView {
         let title = t(cx, space::ADE_DETAILS_LINKS_TITLE, &[]);
         let add_at = links.add_at.clone();
         let open = view.clone();
-        let add = action_button("ade-links-add")
-            .icon("add")
-            .name(t(cx, space::ADE_DETAILS_ADD_LINE_ARIA, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::IconSm)
+        let label = t(cx, space::ADE_DETAILS_ADD_LINE_ARIA, &[]);
+        let add = icon_button("ade-links-add", "add", label)
             .on_press(move |window, cx| open.update(cx, |this, cx| this.open_link_add(window, cx)));
         let anchor = canvas(
             move |bounds, _, _| *add_at.borrow_mut() = bounds.bottom_left(),
@@ -790,12 +798,12 @@ impl PlanView {
             });
         mark(
             "ade-links",
-            column(Space::S2)
+            column(Space::S1)
                 .child(head)
                 .children(gaps)
                 .children(failed)
                 .children(hint)
-                .child(mark("ade-links-flow", flow))
+                .child(mark("ade-links-flow", flow.mt(Space::S2.px())))
                 .children(pending)
                 .children(query_error)
                 .children(empty)
@@ -881,14 +889,13 @@ impl PlanView {
         let boxes: Vec<AnyElement> = items
             .chunks(size.max(1))
             .map(|chunk| {
-                let head = row(Space::S2)
-                    .tall(Height::Control)
+                let head = row(Space::S3)
                     .mb(Space::S2.px())
                     .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
                     .line_height(Leading::L18.px())
                     .text_color(colours::FG_SUBTLE.hsla())
-                    .child(icon(glyph))
+                    .child(icon(glyph).ink(colours::FG_MUTED.hsla()))
                     .child(div().min_w_0().truncate().child(caps(title.clone())));
                 let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
                     let rows: Vec<AnyElement> = chunk
@@ -912,7 +919,7 @@ impl PlanView {
                     } else {
                         mark(
                             "ade-links-related",
-                            block.border_color(colours::BG.hsla()).children(rows),
+                            block.border_color(tint(colours::BG, 0.0)).children(rows),
                         )
                         .into_any_element()
                     })
@@ -1006,13 +1013,13 @@ impl PlanView {
                 hover: Some(colours::BG_ELEVATED.hsla()),
                 focus: Some(colours::BG_ELEVATED.hsla()),
                 radius: Some(Radius::Sm),
-                pad_y: Some(Space::S1),
+                pad_y: Some(Space::S2),
                 ..RowLook::default()
             })
             .expanded(open)
-            .row_menu(move |at, _, cx| {
+            .row_menu(move |_, _, cx| {
                 menu_view
-                    .update(cx, |this, cx| this.open_card(&menu, Some(at), cx))
+                    .update(cx, |this, cx| this.open_card(&menu, cx))
                     .ok();
             })
             .on_press(move |_, cx| {
@@ -1022,8 +1029,8 @@ impl PlanView {
                 })
                 .ok();
             })
-            // Set where the row's content starts: the card popover hangs from these bounds.
-            .leading(anchor.top(Space::S1.px()).left(Space::S4.px()))
+            // The card popover hangs from the row's own box, not its padded content.
+            .leading(anchor.top_0().left_0())
             .body(lines)
             .data("tier", if main { "main" } else { "related" })
             .data("category", item.category.clone())
@@ -1087,6 +1094,7 @@ impl PlanView {
         let view = cx.entity();
         Some(
             point_popover("ade-links-card", *at)
+                .width(f32::from(Width::W80.px()))
                 .on_close(move |window, cx| {
                     view.update(cx, |this, cx| this.close_card(true, window, cx));
                 })
@@ -1096,7 +1104,7 @@ impl PlanView {
     }
 
     fn card_body(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
-        let body = column(Space::S2);
+        let body = column(Space::S3);
         if let Some(edit) = &self.panel.links.editing {
             return body.child(edit.clone());
         }
@@ -1156,18 +1164,20 @@ impl PlanView {
         });
         let changes = !self.panel.links.archived;
         let kinds = (changes && editable(item) && item.origin == Origin::Stored).then(|| {
-            let items = KINDS
+            let items: Vec<_> = KINDS
                 .into_iter()
                 .map(|kind| ToggleItem {
                     value: kind.into(),
-                    label: SharedString::default(),
+                    label: kind_label(kind, cx).into(),
                     icon: Some(kind_glyph(kind).into()),
                 })
                 .collect();
             let view = cx.entity();
             let picked = item.clone();
             toggle_group("ade-links-card-kind", items, vec![item.kind.clone().into()])
-                .size(ToggleSize::Sm)
+                .variant(ToggleVariant::Outline)
+                .size(ToggleSize::Kira)
+                .icon_only()
                 .on_change(move |selected, _, cx| {
                     let kind = selected
                         .first()
@@ -1197,24 +1207,20 @@ impl PlanView {
                 .children(status),
         )
         .children((!url.is_empty()).then(|| {
-            mark(
-                "ade-links-card-url",
-                kira_ui::controls::subtle(url).truncate(),
-            )
+            let url = kira_ui::controls::subtle(url)
+                .text_scale(TextSize::Sm)
+                .font_data();
+            mark("ade-links-card-url", url.truncate())
         }))
-        .child(inked_of(colours::FG_SUBTLE, facts))
+        .child(sized_of(TextSize::Sm, inked_of(colours::FG_MUTED, facts)))
         .children(found)
-        .children(kinds)
+        .children(kinds.map(|kinds| row(Space::S0).child(kinds)))
         .child(self.card_actions(item, cx))
     }
 
     fn card_actions(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
         let button = |testid: &'static str, glyph: &'static str, label: String| {
-            action_button(testid)
-                .icon(glyph)
-                .name(label)
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::IconSm)
+            icon_button(testid, glyph, label)
         };
         let act = |run: fn(&mut Self, &LinkItem, &mut Window, &mut Context<Self>),
                    cx: &mut Context<Self>| {

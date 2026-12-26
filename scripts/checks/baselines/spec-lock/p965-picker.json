@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-commit-detail.spec.ts",
+      "old": "c3c861e082f9fe4a259324062b6b65bce4b2b8b1",
+      "new": "7c27fe5b56d32a1ec577c23d72e4a1f6c3ddc98e",
+      "reason": "assert a commit row's right click loads its detail, ref badge included"
+    }
+  ]
+}
