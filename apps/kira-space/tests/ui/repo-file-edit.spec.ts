@@ -1,3 +1,5 @@
+import { codeEditorText } from '@workbench/testing/ui/codeEditor';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
 import {
   expect,
   filesTest,
@@ -307,4 +309,80 @@ filesTest('a local file has no Edit button', async ({ relaunch }) => {
   });
   await expect(page.locator('[data-testid="local-file-editor"]')).toBeVisible();
   await expect(page.locator('[data-testid="repo-file-edit"]')).toHaveCount(0);
+});
+
+const editorText = (page: UiPage) =>
+  codeEditorText(page.locator('[data-testid="repo-file-editor"]'));
+// The web pages report macOS, so Monaco takes Cmd there; GPUI takes the host's modifier.
+const mod = (page: UiPage) => (otherDriver(page) ? 'ControlOrMeta' : 'Meta');
+const replaceChord = (page: UiPage) =>
+  otherDriver(page) && process.platform !== 'darwin' ? 'Control+h' : 'Meta+Alt+f';
+
+filesTest('replace writes one match, then all of them as one undo step', async ({ relaunch }) => {
+  const { window: page } = await openFile(relaunch, editSnap(base));
+  await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
+  await page.keyboard.press(replaceChord(page));
+  await expect(page.locator(part('find-replace-input'))).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await startEditing(page);
+  await page.keyboard.type('zz zz zz');
+  await page.keyboard.press(replaceChord(page));
+  await page.locator(part('find-input')).fill('zz');
+  await page.locator(part('find-replace-input')).fill('b');
+  await page.locator(part('find-replace-one')).click();
+  await expect.poll(() => editorText(page)).toBe(`${base.text}b zz zz`);
+  await page.locator(part('find-replace-all')).click();
+  await expect.poll(() => editorText(page)).toBe(`${base.text}b b b`);
+
+  await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
+  await page.keyboard.press(`${mod(page)}+z`);
+  await expect.poll(() => editorText(page)).toBe(`${base.text}b zz zz`);
+});
+
+filesTest('Tab indents by 4 where the text shows no indent of its own', async ({ relaunch }) => {
+  const { window: page } = await openFile(relaunch, editSnap(base));
+  await startEditing(page);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('x');
+  await expect.poll(() => editorText(page)).toBe(`${base.text}    x`);
+});
+
+filesTest('delete line, cut line, F3 and a bracket over a selection', async ({ relaunch }) => {
+  const { window: page } = await openFile(relaunch, editSnap(base));
+  await startEditing(page);
+  await page.keyboard.type('one\ntwo');
+  await page.keyboard.press(`${mod(page)}+Shift+K`);
+  await expect.poll(() => editorText(page)).toBe(`${base.text}one`);
+
+  // Cut with nothing selected takes the caret's line.
+  await page.keyboard.press('ControlOrMeta+x');
+  await expect.poll(() => editorText(page)).toBe(base.text.trimEnd());
+  await page.keyboard.press('ControlOrMeta+v');
+  // It goes back as a line, above the caret's, wherever in that line the caret is.
+  await expect.poll(() => editorText(page)).toBe(`one\n${base.text.trimEnd()}`);
+
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('\nzz zz');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('F3');
+  await page.keyboard.type('(');
+  await expect.poll(() => editorText(page)).toBe(`one\n${base.text.trimEnd()}\nzz (`);
+});
+
+filesTest('Cut with nothing selected in a field keeps the clipboard', async ({ relaunch }) => {
+  const { window: page } = await openFile(relaunch, editSnap(base));
+  await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
+  await page.keyboard.press(`${mod(page)}+f`);
+  const find = page.locator(part('find-input'));
+  await find.fill('kept');
+  await find.press('ControlOrMeta+a');
+  await find.press('ControlOrMeta+c');
+  await find.press('End');
+  await find.press('ControlOrMeta+x');
+  await find.fill('');
+  await find.press('ControlOrMeta+v');
+  await expect(find).toHaveValue('kept');
 });

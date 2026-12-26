@@ -3103,6 +3103,12 @@
       "reopen": {
         "label": "Reopen"
       },
+      "replace": {
+        "label": "Replace"
+      },
+      "replaceAll": {
+        "label": "Replace all"
+      },
       "reset": {
         "label": "Reset"
       },
@@ -3180,6 +3186,9 @@
       },
       "takeOver": {
         "label": "Take over"
+      },
+      "toggleReplace": {
+        "label": "Toggle replace"
       }
     },
     "activity": {
@@ -8793,9 +8802,6 @@
         },
         "mode": {
           "aria": "How to add the context"
-        },
-        "replace": {
-          "status": "Replace"
         },
         "retry": {
           "label": "Preview again"

@@ -14,15 +14,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, IntoElement,
-    ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
+    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::ade_pages::{RepoFileRef, RepoFileView};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
-use kira_core::shortcuts::{ShortcutId, chord};
+use kira_core::shortcuts::{Scope, ShortcutId, chord};
 use kira_core::text::t;
 use kira_editor::Editor;
 use kira_i18n::messages::catalog::{common, space};
@@ -111,7 +111,8 @@ pub(crate) struct RepoFile {
     params: HashMap<String, refs::Params>,
     /// A service row with no script yet: the file never holds `script: ""`.
     blank_service: bool,
-    save_key: Option<Registration>,
+    /// The save chord and the submit one, which the web's pane answers alike.
+    save_keys: Option<[Registration; 2]>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -150,7 +151,7 @@ impl RepoFile {
             pickers: HashMap::new(),
             params: HashMap::new(),
             blank_service: false,
-            save_key: None,
+            save_keys: None,
             _subscriptions: subscriptions,
         }
     }
@@ -366,7 +367,18 @@ impl ConfigFormHost for RepoFile {
 
 impl Render for RepoFile {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.save_key = Some(Commands::on_save(window, cx, Self::save));
+        let submit = cx.weak_entity();
+        self.save_keys = Some([
+            Commands::on_save(window, cx, Self::save),
+            Commands::register(
+                window,
+                ShortcutId::FormSubmit,
+                move |_, cx| {
+                    submit.update(cx, Self::save).ok();
+                },
+                cx,
+            ),
+        ]);
         let Some(view) = self.view(cx) else {
             return div().into_any_element();
         };
@@ -417,7 +429,10 @@ impl Render for RepoFile {
         out.extend(config_pane::failure(self, "repo-file", cx));
         mark(
             "repo-file",
-            column(Space::S5).max_w(px(FORM_MAX_W)).children(out),
+            column(Space::S5)
+                .max_w(px(FORM_MAX_W))
+                .key_context(Scope::Form.key_context().unwrap_or_default())
+                .children(out),
         )
         .into_any_element()
     }

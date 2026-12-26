@@ -349,3 +349,22 @@ test('the kept graph and detail pane stay the same DOM nodes until the workspace
   await expect(toggle).toHaveCount(0);
   await expect.poll(top).toBe(0);
 });
+
+test('a hover over the inline blame names the author and the date', async ({ relaunch }) => {
+  const page = await boot(relaunch, {
+    'blame.line': {
+      sha: manyRowShas(250),
+      author: 'Fake Author',
+      summary: 'Row 250',
+      authorTimeSeconds: 1_700_000_000,
+    },
+  });
+  await repoTab(page, 'repo-file').click();
+  const editor = page.locator('[data-testid="repo-file-editor"]');
+  await editor.locator(part('editor-lines')).click();
+  await expect(editor.locator(part('editor-blame'))).toContainText('Fake Author');
+  await editor.locator(part('editor-blame-hit')).hover();
+  await expect(page.locator(part('editor-blame-card'))).toContainText(
+    'Fake Author, 2023-11-14 22:13',
+  );
+});

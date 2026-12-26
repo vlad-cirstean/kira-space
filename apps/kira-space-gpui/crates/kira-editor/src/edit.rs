@@ -117,6 +117,179 @@ pub(crate) fn move_lines(text: &str, selection: Range<usize>, up: bool) -> Optio
     }
 }
 
+/// The start and the end, line feed included, of the lines `selection` touches.
+fn line_block(text: &str, selection: &Range<usize>) -> (Range<usize>, usize) {
+    let block = lines(text, selection);
+    let after = (block.end + 1).min(text.len());
+    (block, after)
+}
+
+/// What Copy and Cut take with nothing selected: the caret lines, each with its line feed.
+pub(crate) fn line_text(text: &str, carets: &[usize]) -> String {
+    let mut starts: Vec<usize> = carets.iter().map(|&at| line_start(text, at)).collect();
+    starts.sort_unstable();
+    starts.dedup();
+    starts
+        .into_iter()
+        .map(|at| format!("{}\n", &text[at..line_end(text, at)]))
+        .collect()
+}
+
+/// Puts whole `lines` above the caret's line; the caret stays on its text.
+pub(crate) fn paste_lines(text: &str, caret: usize, lines: String) -> Edit {
+    let at = line_start(text, caret);
+    let moved = caret + lines.len();
+    Edit {
+        range: at..at,
+        text: lines,
+        select: moved..moved,
+    }
+}
+
+/// Drops the selected lines; the caret keeps its column on the line that takes their place.
+pub(crate) fn delete_lines(text: &str, selection: Range<usize>) -> Option<Edit> {
+    if text.is_empty() {
+        return None;
+    }
+    let (block, after) = line_block(text, &selection);
+    let range = match after == block.end {
+        // The last line takes the line feed before it along.
+        true => block.start.saturating_sub(1)..after,
+        false => block.start..after,
+    };
+    let column = selection.start - block.start;
+    // The line that takes the place: the one above the last line, else the one below. `from` is
+    // where it is read, `caret` where it ends up.
+    let (from, caret) = match after == block.end {
+        true => (line_start(text, range.start), line_start(text, range.start)),
+        false => (after, range.start),
+    };
+    let kept = line_end(text, from) - from;
+    let at = caret + floor_boundary(&text[from..], column.min(kept));
+    Some(Edit {
+        range,
+        text: String::new(),
+        select: at..at,
+    })
+}
+
+fn floor_boundary(text: &str, mut at: usize) -> usize {
+    at = at.min(text.len());
+    while !text.is_char_boundary(at) {
+        at -= 1;
+    }
+    at
+}
+
+/// Copies the selected lines above or below themselves; the selection follows the copy below.
+pub(crate) fn duplicate_lines(text: &str, selection: Range<usize>, down: bool) -> Option<Edit> {
+    let block = lines(text, &selection);
+    let by = if down { block.len() + 1 } else { 0 };
+    let held = &text[block.clone()];
+    Some(Edit {
+        text: format!("{held}\n{held}"),
+        select: selection.start + by..selection.end + by,
+        range: block,
+    })
+}
+
+/// The indentation a text uses, as Monaco guesses it: tabs, else the step most lines move by.
+/// `None` where no line is indented.
+pub(crate) fn detect_indent(text: &str) -> Option<(usize, bool)> {
+    const SIZES: [usize; 7] = [2, 4, 6, 8, 3, 5, 7];
+    let (mut tabbed, mut spaced, mut previous) = (0, 0, 0);
+    let mut steps = [0usize; 9];
+    for line in text.lines().take(10_000) {
+        let indent = line.len() - line.trim_start_matches([' ', '\t']).len();
+        if indent == line.len() {
+            continue;
+        }
+        if line.starts_with('\t') {
+            tabbed += 1;
+            continue;
+        }
+        // One space is alignment, such as a block comment's stars.
+        if indent > 1 {
+            spaced += 1;
+        }
+        let step = indent.abs_diff(previous);
+        if step < steps.len() {
+            steps[step] += 1;
+        }
+        previous = indent;
+    }
+    if tabbed > spaced {
+        return Some((4, true));
+    }
+    let mut best = None;
+    for size in SIZES {
+        if steps[size] > best.map_or(0, |b| steps[b]) {
+            best = Some(size);
+        }
+    }
+    best.map(|size| (size, false))
+}
+
+/// The bracket at or before `caret` and the one that closes it.
+pub(crate) fn bracket_pair(text: &str, caret: usize) -> Option<[usize; 2]> {
+    const PAIRS: [(u8, u8); 3] = [(b'(', b')'), (b'[', b']'), (b'{', b'}')];
+    const SCAN: usize = 100_000;
+    let bytes = text.as_bytes();
+    [caret.checked_sub(1), Some(caret)]
+        .into_iter()
+        .flatten()
+        .filter(|&at| at < bytes.len())
+        .find_map(|at| {
+            let here = bytes[at];
+            let (open, close, forward) = PAIRS.iter().find_map(|&(o, c)| {
+                (here == o)
+                    .then_some((o, c, true))
+                    .or_else(|| (here == c).then_some((o, c, false)))
+            })?;
+            let mut depth = 0usize;
+            let mut step = |i: usize| {
+                let b = bytes[i];
+                if b == if forward { open } else { close } {
+                    depth += 1;
+                } else if b == if forward { close } else { open } {
+                    depth -= 1;
+                }
+                depth == 0
+            };
+            let other = match forward {
+                true => (at..bytes.len().min(at + SCAN)).find(|&i| step(i)),
+                false => (at.saturating_sub(SCAN)..=at).rev().find(|&i| step(i)),
+            }?;
+            Some([at.min(other), at.max(other)])
+        })
+}
+
+/// The other places the selection shows, or the places of the word at an empty one.
+pub(crate) fn occurrences(text: &str, selection: &Range<usize>) -> Vec<Range<usize>> {
+    const MOST: usize = 500;
+    let word = selection.is_empty();
+    let Some(held) = (match word {
+        true => word_at(text, selection.start),
+        false => Some(selection.clone()),
+    }) else {
+        return Vec::new();
+    };
+    let needle = &text[held];
+    if needle.trim().is_empty() || needle.len() > 200 || needle.contains('\n') {
+        return Vec::new();
+    }
+    let bounded = |at: usize, end: usize| {
+        !text[..at].chars().next_back().is_some_and(is_word)
+            && !text[end..].chars().next().is_some_and(is_word)
+    };
+    text.match_indices(needle)
+        .map(|(at, _)| at..at + needle.len())
+        .filter(|m| !word || bounded(m.start, m.end))
+        .filter(|m| word || *m != *selection)
+        .take(MOST)
+        .collect()
+}
+
 fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
@@ -204,5 +377,39 @@ mod tests {
             next_occurrence(text, &(9..11), std::slice::from_ref(&(9..11))),
             Some(0..2)
         );
+    }
+
+    #[test]
+    fn delete_and_duplicate_keep_the_caret() {
+        let apply = |text: &str, edit: Edit| {
+            let mut out = text.to_owned();
+            out.replace_range(edit.range, &edit.text);
+            (out, edit.select)
+        };
+        let text = "ab\ncdé\nef";
+        let gone = |range| apply(text, delete_lines(text, range).unwrap());
+        assert_eq!(gone(4..4), ("ab\nef".to_owned(), 4..4));
+        assert_eq!(gone(10..10), ("ab\ncdé".to_owned(), 5..5));
+        assert_eq!(gone(1..1), ("cdé\nef".to_owned(), 1..1));
+        let twice = |down| apply(text, duplicate_lines(text, 1..1, down).unwrap());
+        assert_eq!(twice(true), ("ab\nab\ncdé\nef".to_owned(), 4..4));
+        assert_eq!(twice(false).1, 1..1);
+        assert_eq!(line_text(text, &[1, 2, 9]), "ab\nef\n");
+    }
+
+    #[test]
+    fn indentation_and_marks_are_read_from_the_text() {
+        assert_eq!(detect_indent("a:\n\tb\n\t\tc\n  d"), Some((4, true)));
+        assert_eq!(
+            detect_indent("a {\n    b {\n        c\n    }\n}"),
+            Some((4, false))
+        );
+        assert_eq!(detect_indent("a\n  b\n    c\n  d"), Some((2, false)));
+        assert_eq!(detect_indent("/*\n * a\n */"), None);
+        assert_eq!(bracket_pair("f(a[1], {})", 2), Some([1, 10]));
+        assert_eq!(bracket_pair("f(a[1], {})", 11), Some([1, 10]));
+        assert_eq!(bracket_pair("(", 0), None);
+        assert_eq!(occurrences("id id2 id", &(0..0)), vec![0..2, 7..9]);
+        assert_eq!(occurrences("id id2 id", &(0..2)), vec![3..5, 7..9]);
     }
 }

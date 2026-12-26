@@ -2,15 +2,19 @@
 
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Subscription, Window, div,
+    KeyDownEvent, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_i18n::messages::catalog::workbench;
+use kira_ui::controls::tool_button;
+use kira_ui::forms::form_input;
 use kira_ui::mark::mark;
-use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar};
+use kira_ui::panel::{FindLabels, FindOption, FindOptions, find_bar, find_row};
+use kira_ui::scale::FIND_FIELD_W;
 
 use crate::FindQuery;
 
@@ -22,6 +26,8 @@ pub(crate) enum PanelEvent {
     Query,
     Next,
     Previous,
+    Replace,
+    ReplaceAll,
     Close,
 }
 
@@ -29,6 +35,12 @@ pub(crate) struct FindPanel {
     input: Entity<InputState>,
     query: FindQuery,
     counter: SharedString,
+    none: bool,
+    /// The host's text can be written.
+    replaceable: bool,
+    /// The replace row is shown.
+    replacing: bool,
+    with: Entity<InputState>,
     _changes: Subscription,
 }
 
@@ -43,8 +55,14 @@ impl FindPanel {
                 cx.emit(PanelEvent::Query);
             }
         });
+        let hint = t(cx, common::ACTION_REPLACE_LABEL, &[]);
+        let with = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
         Self {
             input,
+            none: true,
+            replaceable: false,
+            replacing: false,
+            with,
             query: FindQuery::default(),
             counter: SharedString::default(),
             _changes: changes,
@@ -55,20 +73,40 @@ impl FindPanel {
         self.query.clone()
     }
 
-    /// Focuses the input, filled with a one line selection.
-    pub(crate) fn open(&mut self, selected: &str, window: &mut Window, cx: &mut Context<Self>) {
+    /// Focuses the input, filled with a one line selection. With `replace` the replace row opens,
+    /// and takes the focus once there is something to find.
+    pub(crate) fn open(
+        &mut self,
+        selected: &str,
+        replaceable: bool,
+        replace: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.replaceable = replaceable;
+        self.replacing = replaceable && (self.replacing || replace);
         if !selected.is_empty() && !selected.contains('\n') {
             self.query.text = selected.to_owned();
             let value = self.query.text.clone();
             self.input
                 .update(cx, |input, cx| input.set_value(value, window, cx));
         }
-        self.input.update(cx, |input, cx| input.focus(window, cx));
+        let field = match self.replacing && replace && !self.query.text.is_empty() {
+            true => &self.with,
+            false => &self.input,
+        };
+        field.update(cx, |input, cx| input.focus(window, cx));
         cx.emit(PanelEvent::Query);
     }
 
-    pub(crate) fn set_counter(&mut self, counter: String, cx: &mut Context<Self>) {
+    /// The text the replace row writes.
+    pub(crate) fn replacement(&self, cx: &App) -> String {
+        self.with.read(cx).value().to_string()
+    }
+
+    pub(crate) fn set_counter(&mut self, counter: String, none: bool, cx: &mut Context<Self>) {
         self.counter = counter.into();
+        self.none = none;
         cx.notify();
     }
 
@@ -100,6 +138,58 @@ pub fn find_labels(close: Message, cx: &App) -> FindLabels {
     )
 }
 
+impl FindPanel {
+    /// The field, replace one and replace all. Enter replaces, with Cmd/Ctrl+Alt all.
+    fn replace_row(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let view = cx.entity().downgrade();
+        let send = move |event: PanelEvent| {
+            let view = view.clone();
+            move |_: &mut Window, cx: &mut App| {
+                view.update(cx, |_, cx| cx.emit(event)).ok();
+            }
+        };
+        let (one, all, close) = (
+            send(PanelEvent::Replace),
+            send(PanelEvent::ReplaceAll),
+            send(PanelEvent::Close),
+        );
+        let (by_key, all_by_key) = (one.clone(), all.clone());
+        let label = t(cx, common::ACTION_REPLACE_LABEL, &[]);
+        mark(
+            "editor-find-replace-bar",
+            find_row()
+                .capture_key_down(move |event: &KeyDownEvent, window, cx| {
+                    let keys = &event.keystroke;
+                    let modified = keys.modifiers.secondary(cx) && keys.modifiers.alt;
+                    match keys.key.as_str() {
+                        "enter" if modified => all_by_key(window, cx),
+                        "enter" if !keys.modifiers.modified() => by_key(window, cx),
+                        "escape" => close(window, cx),
+                        _ => return,
+                    }
+                    cx.stop_propagation();
+                })
+                .child(div().flex_none().w(px(FIND_FIELD_W)).child(
+                    form_input("editor-find-replace-input", &self.with).label(label.clone()),
+                ))
+                .child(
+                    tool_button("editor-find-replace-one", "replace", label)
+                        .disabled(self.none)
+                        .on_press(one),
+                )
+                .child(
+                    tool_button(
+                        "editor-find-replace-all",
+                        "replace-all",
+                        t(cx, common::ACTION_REPLACE_ALL_LABEL, &[]),
+                    )
+                    .disabled(self.none)
+                    .on_press(all),
+                ),
+        )
+    }
+}
+
 impl Render for FindPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let labels = find_labels(common::ACTION_CLOSE_LABEL, cx);
@@ -108,6 +198,24 @@ impl Render for FindPanel {
             whole_word: self.query.whole_word,
             regex: self.query.regex,
         };
+        let replace_row = self.replacing.then(|| self.replace_row(cx));
+        let toggle = self.replaceable.then(|| {
+            let view = cx.entity().downgrade();
+            let icon = match self.replacing {
+                true => "chevron-down",
+                false => "chevron-right",
+            };
+            let label = t(cx, common::ACTION_TOGGLE_REPLACE_LABEL, &[]);
+            tool_button("editor-find-replace-toggle", icon, label)
+                .pressed(self.replacing)
+                .on_press(move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.replacing = !this.replacing;
+                        cx.notify();
+                    })
+                    .ok();
+                })
+        });
         let send = |event: PanelEvent| {
             let panel = cx.entity().downgrade();
             move |_: &mut Window, cx: &mut App| {
@@ -116,14 +224,18 @@ impl Render for FindPanel {
         };
         let panel = cx.entity().downgrade();
         let bar = find_bar("editor-find", &self.input, self.counter.clone(), labels)
+            .invalid(self.query.invalid())
+            .no_matches(self.none)
             .options(options, move |option, _, cx| {
                 panel.update(cx, |this, cx| this.toggle(option, cx)).ok();
             })
             .on_next(send(PanelEvent::Next))
             .on_previous(send(PanelEvent::Previous))
             .on_close(send(PanelEvent::Close));
+        let bar = bar.when_some(toggle, |bar, toggle| bar.child(toggle));
         // Built only while open.
-        mark("find-widget", div().key_context(CONTEXT).child(bar)).data("visible", "true")
+        let widget = div().key_context(CONTEXT).child(bar).children(replace_row);
+        mark("find-widget", widget).data("visible", "true")
     }
 }
 
@@ -133,6 +245,11 @@ pub(crate) trait FindHost: Sized + 'static {
     fn query_changed(&mut self, query: FindQuery, cx: &mut Context<Self>);
     fn step(&mut self, forward: bool, cx: &mut Context<Self>);
     fn counter(&self) -> String;
+    /// Whether nothing matches.
+    fn none(&self) -> bool;
+    fn replaceable(&self) -> bool;
+    /// Writes `with` over the current match, or over `all` of them.
+    fn replace(&mut self, with: &str, all: bool, window: &mut Window, cx: &mut Context<Self>);
     /// Drops the marks and takes the focus back.
     fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>);
 }
@@ -141,6 +258,7 @@ pub(crate) trait FindHost: Sized + 'static {
 pub(crate) fn open_panel<H: FindHost>(
     host: &mut H,
     selected: &str,
+    replace: bool,
     window: &mut Window,
     cx: &mut Context<H>,
 ) {
@@ -153,7 +271,10 @@ pub(crate) fn open_panel<H: FindHost>(
             panel
         }
     };
-    panel.update(cx, |panel, cx| panel.open(selected, window, cx));
+    let replaceable = host.replaceable();
+    panel.update(cx, |panel, cx| {
+        panel.open(selected, replaceable, replace, window, cx)
+    });
     cx.notify();
 }
 
@@ -171,19 +292,23 @@ fn on_panel<H: FindHost>(
         }
         PanelEvent::Next => host.step(true, cx),
         PanelEvent::Previous => host.step(false, cx),
+        PanelEvent::Replace | PanelEvent::ReplaceAll => {
+            let with = panel.read(cx).replacement(cx);
+            host.replace(&with, *event == PanelEvent::ReplaceAll, window, cx);
+        }
         PanelEvent::Close => {
             *host.slot() = None;
             return host.closed(window, cx);
         }
     }
-    let counter = host.counter();
-    panel.update(cx, |panel, cx| panel.set_counter(counter, cx));
+    let (counter, none) = (host.counter(), host.none());
+    panel.update(cx, |panel, cx| panel.set_counter(counter, none, cx));
 }
 
 /// Hosts the panel in `$view`, which holds a `panel` and a `walk` and has `find`, `reveal` and
 /// `clear_find`. `$query` searches and `$focus` takes the keys back.
 macro_rules! find_host {
-    ($view:ty, $query:expr, $focus:expr) => {
+    ($view:ty, $query:expr, $focus:expr, $replaceable:expr, $replace:expr) => {
         impl $view {
             /// Selects the next or previous match, wrapping.
             pub fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
@@ -213,6 +338,26 @@ macro_rules! find_host {
 
             fn counter(&self) -> String {
                 self.find_counter()
+            }
+
+            fn none(&self) -> bool {
+                self.walk.matches.is_empty()
+            }
+
+            fn replaceable(&self) -> bool {
+                let replaceable: fn(&Self) -> bool = $replaceable;
+                replaceable(self)
+            }
+
+            fn replace(
+                &mut self,
+                with: &str,
+                all: bool,
+                window: &mut Window,
+                cx: &mut Context<Self>,
+            ) {
+                let replace: fn(&mut Self, &str, bool, &mut Window, &mut Context<Self>) = $replace;
+                replace(self, with, all, window, cx);
             }
 
             fn closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {

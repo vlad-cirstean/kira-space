@@ -170,7 +170,7 @@ const stateVariant = { new: 'ok', same: 'default', conflict: 'warn', skipped: 'd
                 <option v-for="m in item.modes" :key="m" :value="m">{{
                   m === 'append'
                     ? t('space.ade.port.append.status')
-                    : t('space.ade.port.replace.status')
+                    : t('common.action.replace.label')
                 }}</option>
               </NativeSelect>
               <Badge :variant="stateVariant[item.state]" data-testid="ade-port-state">{{

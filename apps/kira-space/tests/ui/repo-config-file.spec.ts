@@ -3,7 +3,8 @@ import {
   expectHighlighted,
   replaceCodeEditorText,
 } from '@workbench/testing/ui/codeEditor';
-import { expect, test } from './fixtures';
+import { otherDriver } from '@workbench/testing/ui/driver/web';
+import { expect, part, test } from './fixtures';
 import { openAdeRepos, type openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -181,4 +182,22 @@ test('contract: a repo with a file error shows a dot, and unbound files list und
   await expect
     .poll(() => calls(control, IPC.repoConfigFile).map((e) => e.args))
     .toContainEqual({ path: dup.path, file: dup.file });
+});
+
+test('the file editor closes a bracket, and the submit chord saves', async ({ relaunch }) => {
+  const fx = saved();
+  const { window: page, control } = await open(relaunch, [
+    { channel: IPC.repoConfigFile, response: fx },
+  ]);
+  const editor = page.locator(t('repo-file-text'));
+  await expect.poll(() => codeEditorText(editor)).toBe(fx.text);
+  // The grammar loads late; its bracket pairs come with it.
+  await expectHighlighted(editor, 'yaml');
+  await editor.locator(part('editor-lines')).click();
+  await page.keyboard.press(otherDriver(page) ? 'ControlOrMeta+End' : 'Meta+ArrowDown');
+  await page.keyboard.type('[');
+  await expect.poll(() => codeEditorText(editor)).toBe(`${fx.text}[]`);
+  // The web pages report macOS, so Monaco takes Cmd there.
+  await page.keyboard.press(`${otherDriver(page) ? 'ControlOrMeta' : 'Meta'}+Enter`);
+  await expect.poll(() => calls(control, IPC.repoConfigSaveFile)).toHaveLength(1);
 });
