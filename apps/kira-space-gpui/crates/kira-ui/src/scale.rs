@@ -343,6 +343,8 @@ pub const DETAIL_INDENT: f32 = 52.0;
 /// `max-h-28`, `max-h-72`, `max-h-80`: boxes that scroll past their height.
 pub const SHORT_MAX_H: f32 = 112.0;
 pub const BODY_MAX_H: f32 = 288.0;
+/// A dialog's YAML editor: the web's Monaco host rests at its minimum, `min-h-40`.
+pub const CONFIG_YAML_H: f32 = 160.0;
 /// Also `h-80`, the editor of a prompt.
 pub const LIST_MAX_H: f32 = 320.0;
 /// `h-64`: the schema of a prompt.
