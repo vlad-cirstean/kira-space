@@ -194,3 +194,20 @@ Fix with E1. **Fixed.**
 One fixer, 21 small items. Order: G1 with G2 and G7 (`grid/edit.rs`), G3 to G6, G8, G9, then R1 with R2
 (`badges.rs`), R3, then E2 (vendored, own commit), E3, E4, E5, E8. E1 and E7 wait for the owner's word on
 replace. R4 and E6 may stay.
+
+## Timing specs after the grid fixes
+
+Some `console-large-result` and `slick-grid` select-all specs failed under parallel load. No record
+names which, so all 12 candidates ran, each alone (`--workers=1 --trace off`, under
+`build-gate.sh batch`, load 1.7 to 2.2 on 4 cores). All passed.
+
+- `console-large-result`, 9 of 9: document console arrival and remount; document console page lands
+  unmounted; tabular console arrival, scroll and remount; tabular console pages land unmounted; data
+  grid huge cells; key/value huge values; stream huge bodies; held console run cancels on Stop;
+  documents tab 10,000-document page.
+- `slick-grid`, 3 of 3: select-all with 10,000 search matches; select-all wide and tall; select-all
+  under a row filter.
+
+Largest freeze gap against the 500 ms budget: 280 ms (tabular arrival). Select-all peaked at 83 ms
+against 150 ms. Both files also passed twice together with 4 workers (26 of 26). No time limit
+changed.
