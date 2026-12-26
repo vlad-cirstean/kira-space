@@ -414,11 +414,8 @@ impl RepoGraphView {
                 .collect::<Vec<_>>();
             let shown = graph_shown(&workspace, &tabs, &code_repo_id, &tab_id, cx);
             graph.update(cx, |graph, cx| graph.set_suspended(!shown, cx));
-            // The backend starts focused, so only a view that starts unwatched has to say so.
             let app_focused = window.is_window_active() && window.is_visible() && shown;
-            if !app_focused {
-                requests.update(cx, |requests, cx| requests.sync_focus(false, cx));
-            }
+            requests.update(cx, |requests, cx| requests.start_focus(app_focused, cx));
             let mut this = Self {
                 workspace,
                 tab_id,
