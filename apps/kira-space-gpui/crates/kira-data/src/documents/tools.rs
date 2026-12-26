@@ -1,5 +1,6 @@
 //! The head, toolbar and find row of a document tab.
 
+use kira_core::view::refresh::view_refresh_button;
 use kira_ui::controls::tool_button;
 use kira_ui::panel::toolbar;
 use kira_ui::style::KiraStyle as _;
@@ -24,7 +25,7 @@ use kira_wire::model::SortSpec;
 use crate::doc_list::DocList as _;
 use crate::documents::DocumentView;
 use crate::filter_history::{self, HistoryHost as _, clear_filters_button, history_button};
-use crate::paged::{PageHost as _, count_button, press, refresh_button, stop_button, toggle_find};
+use crate::paged::{PageHost as _, count_button, press, stop_button, toggle_find};
 use crate::pager::{self, Paged as _};
 use crate::view::word_start;
 use crate::view::{self, node_kind_label, say, say_with};
@@ -247,7 +248,8 @@ impl DocumentView {
             .wrap()
             .testid("document-toolbar")
             .child(
-                refresh_button("document-refresh", loading, cx)
+                view_refresh_button("document-refresh", cx)
+                    .disabled(loading)
                     .on_press(press(cx, |view: &mut DocumentView, _, cx| view.refresh(cx))),
             )
             .child(stop_button("document-stop", loading, cx))

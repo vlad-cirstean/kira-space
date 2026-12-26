@@ -211,6 +211,9 @@ Data views share `data/paged.rs:505,513`. Others draw the same tool button with 
 Owner: `kira-core` view, moved from `data/paged.rs`. Size: about 30 lines. Guard: none, the label and
 tip differ by site.
 
+State: fixed. `refresh_button`, `view_refresh_button` and `refresh_action` in
+`core/view/refresh.rs`. `ops/docker/common.rs` keeps its own button: its words differ.
+
 ### 13. Error line of a form
 
 `field_error` (`ui/forms/input.rs:1286`) is written again at `ops/automations/form_parts.rs:190` and

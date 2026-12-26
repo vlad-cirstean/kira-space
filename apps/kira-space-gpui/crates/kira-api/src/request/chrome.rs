@@ -1,5 +1,6 @@
 //! The widgets every request view draws the same way: its head, its bars, its menus and its frame.
 
+use kira_core::view::refresh::view_refresh_button;
 use kira_ui::IconSize;
 use kira_ui::Space;
 use kira_ui::controls::clipped;
@@ -330,12 +331,9 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         cx: &mut Context<Self>,
     ) -> [ActionButton; 2] {
         let view = cx.weak_entity();
-        let refresh = t(cx, common::ACTION_REFRESH_LABEL, &[]);
         let halt = t(cx, common::ACTION_STOP_LABEL, &[]);
         [
-            tool_button(ids.0, "refresh", refresh.clone())
-                .tooltip(tooltip_card(refresh).shortcut(chord(ShortcutId::ViewRefresh, cx)))
-                .on_press(pressed(view.clone(), run)),
+            view_refresh_button(ids.0, cx).on_press(pressed(view.clone(), run)),
             tool_button(ids.1, "debug-stop", halt)
                 .disabled(!running)
                 .on_press(pressed(view, stop)),
