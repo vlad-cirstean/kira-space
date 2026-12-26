@@ -135,26 +135,26 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/font-roles.spec.ts`:61 | font-roles — data surfaces render in the data font, not the interface font (F6) | port (upper) | data surfaces use the data font |
 | `studio/font-roles.spec.ts`:89 | font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3) | port (upper) | chrome uses the interface font, which differs from the data font |
 | `studio/http-request.spec.ts`:635 | Http request — a grow field wraps its textarea and overlay onto the same lines | port (upper) | grow field wraps long text without caret or highlight drifting |
-| `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | port (bottom) | deleting a connection drops its tabs and their stored state (tree half: `leaks.spec.ts` — deleting a connection takes its row out of the tree and leaves the other) |
+| `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | ported | `studio/leaks.spec.ts` deleting a connection drops its tabs and their stored state @desktop (found and fixed: GPUI kept them) |
 | `studio/mode-switch.spec.ts`:316 | a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438) | ported | `studio/mode-switch.spec.ts` a mode tab’s icon is 16px and centred in its tab @desktop (web ink bounds are web only) |
 | `studio/perf.spec.ts`:41 | perf tripwires — scroll frame time, DOM cell bound, retained bytes | bench | `grid` `draw_p50_ms` <= 16, `rss_mib` <= 260, 100k and 1M rows within 1 ms |
 | `studio/proof-grid-lines.spec.ts`:39 | table cells draw grid lines | ported | `studio/proof-grid-lines.spec.ts` table cells draw grid lines in the grid line colour @desktop |
 | `studio/proof-grid-lines.spec.ts`:55 | key-value rows draw lines | ported | same spec, key-value rows are ruled @desktop (found rows ruled in the border colour, fixed) |
 | `studio/proof-grid-lines.spec.ts`:72 | document rows draw lines | ported | same spec, document rows are ruled @desktop (same fix) |
-| `studio/proof-image.spec.ts`:29 | contract: an image step draws each stored format | port (bottom) | image step draws each stored format |
-| `studio/proof-image.spec.ts`:50 | contract: an image step fits the window | port (bottom) | image step fits the window |
+| `studio/proof-image.spec.ts`:29 | contract: an image step draws each stored format | ported | `studio/proof-image.spec.ts` each stored format decodes and is drawn under its description @desktop |
+| `studio/proof-image.spec.ts`:50 | contract: an image step fits the window | ported | `studio/proof-image.spec.ts` a tall picture stays inside the window at its full height @desktop |
 | `studio/proof-image.spec.ts`:99 | contract: saving writes a PNG of the image step | ported | `studio/proof-image.spec.ts` contract: an image step saves a PNG @desktop |
 | `studio/proof-markdown.spec.ts`:129 | contract: the drawn svg holds no script, image or outside link | rust | kira-markdown `render.rs` `an_svg_reaching_outside_is_refused`; `source.rs` `nothing_that_loads_or_leaves_survives` |
 | `studio/proof-markdown.spec.ts`:151 | contract: a remote image node is never fetched | rust | kira-markdown `source.rs` `nothing_that_loads_or_leaves_survives`; `render.rs` `a_diagram_cannot_load_files_or_override_the_theme` |
-| `studio/proof-markdown.spec.ts`:258 | contract: the copied screenshot holds the markdown | port (bottom) | copied screenshot holds the markdown |
+| `studio/proof-markdown.spec.ts`:258 | contract: the copied screenshot holds the markdown | rust | `kira-data` `proof::shot::frame` `a_markdown_step_is_drawn_with_its_table` (GPUI redraws the picture from state; a spec cannot read a clipboard image) |
 | `studio/proof-window.spec.ts`:55 | the explanation and summary show in full at the larger size | ported | the same test runs on GPUI |
-| `studio/proof-window.spec.ts`:178 | proof text selects | port (bottom) | proof text selects |
-| `studio/proof-window.spec.ts`:190 | proof document text selects | port (bottom) | proof document text selects |
-| `studio/proof-window.spec.ts`:332 | a restored result scroll renders at rest, not as a fling | port (bottom) | restored result scroll renders at rest, not as a fling |
-| `studio/proof-window.spec.ts`:373 | the copied screenshot matches the screen, scroll and highlight included | port (bottom) | copied screenshot matches the screen, scroll and highlight included |
-| `studio/proof-window.spec.ts`:415 | the copied screenshot includes an open cell editor | port (bottom) | copied screenshot includes an open cell editor |
+| `studio/proof-window.spec.ts`:178 | proof text selects | ported | `studio/proof-window.spec.ts` proof header and step text select @desktop (fixed: they did not) |
+| `studio/proof-window.spec.ts`:190 | proof document text selects | ported | `studio/proof-window.spec.ts` proof document values select @desktop (fixed: they did not) |
+| `studio/proof-window.spec.ts`:332 | a restored result scroll renders at rest, not as a fling | ported | `studio/proof-window.spec.ts` a restored result scroll returns with its rows drawn @desktop; the fling half is the web list's velocity runway, which the GPUI grid has not |
+| `studio/proof-window.spec.ts`:373 | the copied screenshot matches the screen, scroll and highlight included | rust | `kira-data` `proof::shot::frame` `the_scroll_and_the_selected_cell_are_drawn` (GPUI redraws the picture from state, so there is no screen to compare pixels with) |
+| `studio/proof-window.spec.ts`:415 | the copied screenshot includes an open cell editor | rust | `kira-data` `proof::shot::frame` `an_open_cell_editor_is_drawn_under_the_result` |
 | `studio/proof-window.spec.ts`:440 | save screenshots writes every tab into a new Desktop folder with no picker | ported | the same test runs on GPUI |
-| `studio/proof-window.spec.ts`:489 | the menu shows and changes the save location | port (bottom) | menu shows and changes the save location |
+| `studio/proof-window.spec.ts`:489 | the menu shows and changes the save location | ported | `studio/proof-window.spec.ts` the menu shows and changes where screenshots go @desktop (fixed: the path drew in capitals) |
 | `studio/scroll-trace.spec.ts`:35 | __kiraScrollTrace — inert until start(), documented shape on stop() | browser | `__kiraScrollTrace` is a hook of the web renderer; GPUI has no such global. |
 | `studio/slick-grid-layers.spec.ts`:68 | P848 — fast scroll mounts grid rows without compositor layers | browser | The claim is about WebKit compositor layers, which GPUI does not have. |
 | `studio/slick-grid-layers.spec.ts`:132 | P859 — sideways and diagonal scroll restyle the gutter, not the grid | browser | The claim is about browser restyle work on a gutter, which GPUI does not do. |
@@ -164,26 +164,26 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/slick-grid.spec.ts`:375 | P22 postscript — a scroll event anywhere in the document after grid teardown never throws | browser | GPUI grid registers no document-wide listener; its subscriptions drop with the view. |
 | `studio/slick-grid.spec.ts`:404 | P22 postscript follow-up — grid teardown actually removes the document scroll listener, not just avoids throwing | bench | `growth` `survivors` 0 (grid views dropped) |
 | `studio/slick-grid.spec.ts`:505 | P22 iter2-onset — a fresh gesture sizes its runway from that gesture, not from before it | bench | `grid` `draw_p50_ms` <= 16; runway sizing is SlickGrid internal |
-| `studio/slick-grid.spec.ts`:566 | P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide and tall | port (bottom) | select-all stays within 150 ms, wide and tall (bench has no select-all case) |
-| `studio/slick-grid.spec.ts`:622 | P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 10 000 search matches active | port (bottom) | select-all stays within 150 ms with 10000 search matches (bench has no case) |
+| `studio/slick-grid.spec.ts`:566 | P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide and tall | ported | `studio/slick-grid.spec.ts` select-all completes within 150 ms, wide and tall @desktop |
+| `studio/slick-grid.spec.ts`:622 | P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 10 000 search matches active | ported | `studio/slick-grid.spec.ts` select-all works with 10 000 search matches, counted with digit grouping @desktop, now timed at 150 ms |
 | `studio/slick-grid.spec.ts`:733 | P22 Pass B C9 — the pacing invariant holds with N staged insert rows on screen | bench | `grid` `draw_p50_ms` <= 16; add an insert-rows case only if owner wants it |
 | `studio/slick-grid.spec.ts`:811 | P182 — the gutter moves with the rows in the same task as a scrollTop write and stays pinned when scrolled right | browser | GPUI draws gutter and rows from one scroll offset in one frame, so they cannot move in different tasks. |
-| `studio/slick-grid.spec.ts`:983 | P22 Pass B follow-up — a column-resize drag does not force a full grid rebuild (finding 5) | port (bottom) | column resize drag keeps grid state (selection, scroll, open editor) |
-| `studio/slick-grid.spec.ts`:1184 | P16 D3/D4 — a column min-width knows what its header renders, and overscroll agrees on all four edges | port (bottom) | column min width fits its header and overscroll is the same on all edges |
+| `studio/slick-grid.spec.ts`:983 | P22 Pass B follow-up — a column-resize drag does not force a full grid rebuild (finding 5) | ported | `studio/slick-grid.spec.ts` a column-resize drag keeps the scroll, the selection and the open editor @desktop |
+| `studio/slick-grid.spec.ts`:1184 | P16 D3/D4 — a column min-width knows what its header renders, and overscroll agrees on all four edges | ported | `studio/slick-grid.spec.ts` a column min width fits its header, and no edge scrolls past its end @desktop |
 | `studio/slick-grid.spec.ts`:1280 | P182 — header columns move with the body in the same task as a scrollLeft write, with no JS sync | browser | GPUI draws header and body from one scroll offset in one frame, so no sync can lag. |
 | `studio/slick-grid.spec.ts`:1329 | P848 — fast vertical scroll keeps the viewport covered and the gutter pinned without sticky | bench | `grid` `draw_p50_ms` <= 16; rows are laid out for the viewport each frame |
-| `studio/sqs-poll-visibility.spec.ts`:104 | moving window focus never polls | port (bottom) | moving window focus never polls (poll costs messages; no stream view observes activation today, no test) |
+| `studio/sqs-poll-visibility.spec.ts`:104 | moving window focus never polls | ported | same test: moving window focus never polls |
 | `studio/tabs.spec.ts`:164 | the overflowing tab strip does not hide its overflow | covered | `studio/tabs.spec.ts` — the tab strip scrolls once tabs overflow it (P31 D6/D7) |
 | `studio/tooltips.spec.ts`:242 | tooltips — flips below the trigger when there is no room above | ported | `studio/tooltips.spec.ts` a title bar trigger opens its tooltip below @desktop |
 | `studio/tooltips.spec.ts`:273 | tooltips — shifts back on-screen near a horizontal viewport edge | ported | same test: the last title bar button's tooltip stays inside the window |
 | `studio/workbench.spec.ts`:5 | the workbench is inset from the window edge on two sides, none from the title bar (P31 D8) | ported | `studio/workbench.spec.ts` the workbench is inset from the window edge on the sides and bottom only @desktop |
 | `studio/workbench.spec.ts`:28 | the scrollbar corner is not left at Chromium's opaque-white default (P42 F17) | browser | The claim is about Chromium/WebKit's scrollbar-corner pseudo-element, which GPUI does not have. |
-| `terminal-links.spec.ts`:20 | container resizes that keep the grid send no resize; a real change sends one | port (bottom) | container resize that keeps the grid sends no resize; a real change sends one (`redraws_do_not_restart_the_resize_wait` does not assert this) |
+| `terminal-links.spec.ts`:20 | container resizes that keep the grid send no resize; a real change sends one | ported | `terminal-links.spec.ts` window resizes that keep the grid send no resize; a real change sends one @desktop |
 | `terminal-paste.spec.ts`:8 | a native paste carrying ESC reaches the pty without it | covered | `apps/kira-space-gpui/specs/terminal.spec.ts` — paste with and without bracketed mode strips control characters |
-| `ui-leftovers.spec.ts`:513 | right-click on a KeyValue row selects it before the menu shows | port (bottom) | right click on a key-value row selects it before the menu shows |
-| `ui-leftovers.spec.ts`:682 | a tooltip layer sits above TextPromptDialog | port (bottom) | tooltip draws above the text prompt dialog |
-| `ui-leftovers.spec.ts`:711 | tree rows and toolbar buttons use the default cursor; a link button uses pointer | port (bottom) | tree rows and toolbar buttons use the default cursor; link button uses pointer |
-| `window-chrome.spec.ts`:81 | the title bar title sits inside the drag region, clear of the window controls | port (bottom) | title sits in the drag region, clear of window controls |
+| `ui-leftovers.spec.ts`:513 | right-click on a KeyValue row selects it before the menu shows | ported | `ui-leftovers.spec.ts` a right click on a KeyValue row selects it as the menu shows @desktop (fixed: it did not) |
+| `ui-leftovers.spec.ts`:682 | a tooltip layer sits above TextPromptDialog | browser | GPUI paints a native tooltip after every deferred layer, the dialog included, so a tooltip cannot sit under it |
+| `ui-leftovers.spec.ts`:711 | tree rows and toolbar buttons use the default cursor; a link button uses pointer | ported | same test (fixed: every enabled GPUI button, menu row and tab took the pointing hand) |
+| `window-chrome.spec.ts`:81 | the title bar title sits inside the drag region, clear of the window controls | ported | `window-chrome.spec.ts` the title bar title sits inside the drag region, clear of the window controls @desktop |
 | `window-chrome.spec.ts`:230 | the metrics readout takes the interface font and its tooltip the elevated ground | ported | the same test runs on GPUI |
 
 ## 2. Unit specs (5.6)

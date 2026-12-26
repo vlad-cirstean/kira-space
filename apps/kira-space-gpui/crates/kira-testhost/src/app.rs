@@ -480,6 +480,7 @@ impl ViewContext {
                 let text = self.with_window(TextSelection::selected_text)?;
                 Ok(Some(json!({ "text": text })))
             }
+            Command::Cursor {} => Ok(Some(json!({ "cursor": self.cursor()? }))),
             Command::Blur {} => {
                 self.with_window(|window, cx| window.blur(cx))?;
                 self.settle()?;
@@ -643,6 +644,23 @@ impl ViewContext {
             self.streams.remove(at);
         }
         Ok(None)
+    }
+
+    fn cursor(&mut self) -> Result<String, Error> {
+        let id = self.window.window_id().as_u64();
+        let state = self.cx.update(|app| app.debug_state());
+        let style = state["windows"]
+            .as_array()
+            .and_then(|all| all.iter().find(|w| w["id"].as_u64() == Some(id)))
+            .map(|w| w["cursor_style"].clone())
+            .ok_or_else(|| Error::bad("no window state"))?;
+        Ok(match style.as_str() {
+            // No element under the mouse asks for one.
+            None | Some("Arrow") => "default".to_owned(),
+            Some("PointingHand") => "pointer".to_owned(),
+            Some("IBeam") => "text".to_owned(),
+            Some(other) => other.to_owned(),
+        })
     }
 
     /// Writes a PNG of the whole window, at the window's scale.

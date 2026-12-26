@@ -78,6 +78,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 | `emit` | `channel`, `payload`, `window?`, `focused?` (`Event` of `kira-backend`) | none |
 | `stream` | `stream`, then `data` (base64) or `close: true` | none |
 | `clock` | `advance` (ms), or `next: true` (jump to the next timer) | `advance`: none. `next`: `{ "advanced": ms }`, `null` with no pending timer |
+| `cursor` | | `{ "cursor": string }`: the pointer asked for where the mouse is, by CSS name. The driver answers `style(x, 'cursor')` with it, after a hover |
 | `holdwork` | | none: work started through `kira_core::background` from now on does not start (`holdWork` of `driver/web.ts`; no-op on web) |
 | `clipboard` | `text?` | without `text`: `{ "text": string or null }`; with it: writes |
 | `screenshot` | `path` | `{ "width", "height" }`; writes a PNG of the window, needs `pixels` at `open` |

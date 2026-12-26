@@ -8,7 +8,8 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, SplitButton, action_button, alert, split_button,
 };
-use kira_ui::overlay::tooltip_card;
+use kira_ui::overlay::{NoteLine, tooltip_card};
+use kira_ui::tokens::colours;
 use kira_ui::{IconSize, mark, text};
 
 use super::run::{Mode, Outcome, ShotRun, Source, copied_words, saved_words};
@@ -62,18 +63,25 @@ fn menu(run: &Entity<ShotRun>, read: &Read, window: &mut Window, cx: &mut App) {
         ));
     }
     items.push(MenuItem::Separator);
-    let mut words = say(studio::API_SAVE_REQUEST_TARGET_LABEL, cx).to_string();
+    let line = |text: gpui::SharedString, colour| NoteLine { text, colour };
+    let mut lines = vec![line(
+        say(studio::API_SAVE_REQUEST_TARGET_LABEL, cx),
+        colours::FG_MUTED,
+    )];
     if let Some(location) = &location {
-        words = format!("{words}: {}", location.path);
+        lines.push(line(location.path.clone().into(), colours::FG));
         if !location.custom {
             let option = say(common::STATE_DEFAULT_OPTION, cx);
-            words = format!("{words} {option}");
+            lines.push(line(option, colours::FG_MUTED));
         } else if !location.exists {
             let missing = say(studio::PROOF_SHOT_LOCATION_MISSING_STATUS, cx);
-            words = format!("{words} {missing}");
+            lines.push(line(missing, colours::ERROR));
         }
     }
-    items.push(MenuItem::Label(words.into()));
+    items.push(MenuItem::Note {
+        testid: "proof-shot-location".into(),
+        lines,
+    });
     let choose = run.clone();
     items.push(MenuItem::item(
         entry(

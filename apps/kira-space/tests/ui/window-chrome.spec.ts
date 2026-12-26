@@ -1,5 +1,5 @@
 import type { AppMetricsSample } from '@shared/protocol/events';
-import { expect, part, scroll, style, test } from './fixtures';
+import { expect, insideAt, part, scroll, style, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { expectOn } from './support/toggleGroup';
@@ -90,6 +90,30 @@ test('the title bar title sits inside the drag region, clear of the window contr
   expect(inset).toBe(84);
   expect(offset).toBe(inset);
   expect((await style(title, '--wails-draggable')).trim()).toBe('drag');
+});
+
+// The desktop bar drags its window by the press on itself, so the title sits in it, uncovered.
+test('the title bar title sits inside the drag region, clear of the window controls @desktop', async ({
+  relaunch,
+}) => {
+  const { window } = await relaunch();
+  const title = window.locator('[data-testid="titlebar-app-title"]');
+  const bar = window.locator('[data-testid="titlebar"]');
+  await expect(title).toBeVisible();
+  const titleBox = (await title.boundingBox())!;
+  const barBox = (await bar.boundingBox())!;
+  expect(titleBox.x - barBox.x).toBe(84);
+  expect(titleBox.y).toBeGreaterThanOrEqual(barBox.y);
+  expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(barBox.y + barBox.height);
+  // Nothing that takes a press of its own stands over the title.
+  for (const control of ['mode-tab', 'toggle-project-panel']) {
+    const at = (await window.locator(`[data-testid="${control}"]`).first().boundingBox())!;
+    expect(at.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+  }
+  const middle = titleBox.y + titleBox.height / 2;
+  for (const x of [titleBox.x + 1, titleBox.x + titleBox.width - 1]) {
+    expect(await insideAt(window, x, middle, 'titlebar')).toBe(true);
+  }
 });
 
 test('the title bar shows Kira Space first, clear of the switcher and the actions', async ({
