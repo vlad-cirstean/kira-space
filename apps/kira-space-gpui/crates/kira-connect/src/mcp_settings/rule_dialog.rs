@@ -5,7 +5,7 @@ use gpui::{
     Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::action::{AsyncAction, held};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -15,7 +15,6 @@ use kira_core::view::dialog_host::{
 };
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_query::client;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
@@ -26,7 +25,7 @@ use kira_ui::forms::{
 };
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
-use kira_wire::bridge::{ExecTool, SETTINGS_SERVICE_SET, SettingsSetArgs};
+use kira_wire::bridge::ExecTool;
 use kira_wire::execcmd::Action;
 use kira_wire::execrules::Rule;
 use kira_wire::model::{DbMcpPatch, SettingsPatch};
@@ -252,14 +251,7 @@ impl RuleDialog {
         self.saving.run(
             cx,
             |this: &mut Self| &mut this.saving,
-            move |cx| {
-                let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
-                held(cx, call.wait(), |result, cx| {
-                    if let Ok(settings) = result {
-                        SettingsStore::apply(settings.clone(), cx);
-                    }
-                })
-            },
+            move |cx| SettingsStore::send(patch, cx),
             move |_, _, cx| {
                 run_later(owner, handle, cx, |host, window, cx| host.close(window, cx));
             },

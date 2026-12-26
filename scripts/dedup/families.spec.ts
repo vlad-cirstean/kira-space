@@ -34,6 +34,12 @@ describe('Rust families', () => {
   const rows: [string, string, string[]][] = [
     [
       'a.rs',
+      'fn save() {\n    cx.spawn(async move |this, _| this.saving = false);\n}',
+      ['gpui-hand-pending:save'],
+    ],
+    ['a.rs', 'fn reset() {\n    this.saving = false;\n}', []],
+    [
+      'a.rs',
       'fn boxed() {\n    div().p_2().rounded_sm().border_1().child(x);\n}',
       ['gpui-card:boxed'],
     ],

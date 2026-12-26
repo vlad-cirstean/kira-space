@@ -26,7 +26,7 @@ use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
     AGENT_SERVICE_INFO, DB_MCP_SERVICE_INSTALL_AGENT, DB_MCP_SERVICE_REGENERATE,
     DB_MCP_SERVICE_SET_ENABLED, DB_MCP_SERVICE_STATUS, DbMcpInstallResult, DbMcpSetEnabledArgs,
-    DbMcpStatus, SETTINGS_SERVICE_SET, SettingsSetArgs,
+    DbMcpStatus,
 };
 use kira_wire::model::{DbMcpPatch, DbMcpSettings, SettingsPatch};
 
@@ -153,14 +153,7 @@ impl ServerPane {
         self.acting.run(
             cx,
             |this: &mut Self| &mut this.acting,
-            move |cx| {
-                let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
-                held(cx, call.wait(), |result, cx| {
-                    if let Ok(settings) = result {
-                        SettingsStore::apply(settings.clone(), cx);
-                    }
-                })
-            },
+            move |cx| SettingsStore::send(patch, cx),
             |_, _, _| {},
         );
     }

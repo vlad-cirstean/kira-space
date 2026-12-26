@@ -430,7 +430,7 @@ impl SaveDialog {
                             done.try_send(true).ok();
                         }
                     }
-                    // A dialog still up can save again. Else `done` drops, which reads as not saved.
+                    // A dialog still up can save again. Else `done` drops, read as not saved.
                     Err(_) => {
                         this.update(cx, |this, _| this.save.done = done).ok();
                     }

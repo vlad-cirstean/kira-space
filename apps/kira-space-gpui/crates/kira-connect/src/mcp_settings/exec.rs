@@ -6,7 +6,7 @@ use gpui::{
     ParentElement as _, Render, Role, SharedString, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::announce::announce;
-use kira_core::behaviour::action::{AsyncAction, held};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::DialogHost;
@@ -29,10 +29,7 @@ use kira_ui::forms::{ToggleItem, field, form_switch, toggle_group};
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::HAIRLINE;
 use kira_ui::tokens::colours;
-use kira_wire::bridge::{
-    DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult, SETTINGS_SERVICE_SET,
-    SettingsSetArgs,
-};
+use kira_wire::bridge::{DB_MCP_SERVICE_EXEC_TOOLS, ExecTool, ExecToolsArgs, ExecToolsResult};
 use kira_wire::execcmd::{Action, ReviewClasses};
 use kira_wire::execrules::Rule;
 use kira_wire::model::{DbMcpPatch, DbMcpSettings, SettingsPatch};
@@ -115,14 +112,7 @@ impl ExecPane {
         self.writing.run(
             cx,
             |this: &mut Self| &mut this.writing,
-            move |cx| {
-                let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
-                held(cx, call.wait(), |result, cx| {
-                    if let Ok(settings) = result {
-                        SettingsStore::apply(settings.clone(), cx);
-                    }
-                })
-            },
+            move |cx| SettingsStore::send(patch, cx),
             |_, _, _| {},
         );
     }

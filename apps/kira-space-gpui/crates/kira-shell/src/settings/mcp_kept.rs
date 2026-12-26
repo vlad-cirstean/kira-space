@@ -29,7 +29,6 @@ use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{
     KEPT_VARS_SERVICE_CLEAR_ALL, KEPT_VARS_SERVICE_LIST, KeptEntryView, KeptList,
-    SETTINGS_SERVICE_SET, SettingsSetArgs,
 };
 use kira_wire::model::{DbMcpPatch, SettingsPatch};
 
@@ -102,14 +101,7 @@ impl KeptPane {
         self.retention.run_latest(
             cx,
             |this: &mut Self| &mut this.retention,
-            move |cx| {
-                let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
-                held(cx, call.wait(), |result, cx| {
-                    if let Ok(settings) = result {
-                        SettingsStore::apply(settings.clone(), cx);
-                    }
-                })
-            },
+            move |cx| SettingsStore::send(patch, cx),
             |_, _, _| {},
         );
     }

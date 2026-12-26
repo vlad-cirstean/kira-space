@@ -14,6 +14,7 @@ use kira_wire::model::{
     SettingsPatch,
 };
 
+use crate::behaviour::action::held;
 use crate::behaviour::ordered::OrderedWrites;
 use crate::log;
 
@@ -200,6 +201,21 @@ impl SettingsStore {
     pub fn apply(settings: Settings, cx: &mut App) {
         let live = cx.global::<Self>().live.clone();
         live.set(settings, cx);
+    }
+
+    /// Writes `patch` now and takes the answer in, whoever still waits. For a view that shows the
+    /// write's pending and failure itself; else [`Self::patch`].
+    pub fn send(
+        patch: SettingsPatch,
+        cx: &mut App,
+    ) -> impl Future<Output = Result<Settings, CallError>> + use<> {
+        let args = (SettingsSetArgs { patch },);
+        let call = kira_query::client::call(bridge::SETTINGS_SERVICE_SET, args, cx);
+        held(cx, call.wait(), |result, cx| {
+            if let Ok(settings) = result {
+                Self::apply(settings.clone(), cx);
+            }
+        })
     }
 
     /// Writes `patch`, after the writes before it.

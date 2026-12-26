@@ -71,6 +71,18 @@ fn asks(
     .error(act.error().or(read.error()).unwrap_or_default().to_owned())
 }
 
+/// Starts a prompt's read; `keep` takes the answer.
+fn follow_read<V: 'static, T: serde::de::DeserializeOwned + 'static>(
+    read: &mut AsyncAction,
+    call: kira_query::client::Call<T>,
+    select: fn(&mut V) -> &mut AsyncAction,
+    keep: fn(&mut V, T),
+    cx: &mut Context<V>,
+) {
+    let done = move |value, view: &mut V, _: &mut Context<V>| keep(view, value);
+    read.run(cx, select, move |_| call.wait(), done);
+}
+
 /// A button's press: makes its call and follows it in the prompt.
 fn press<V: 'static>(
     act: fn(&mut V) -> &mut AsyncAction,
@@ -109,11 +121,12 @@ impl QuitPrompt {
             read: AsyncAction::default(),
             act: AsyncAction::default(),
         };
-        this.read.run(
-            cx,
+        follow_read(
+            &mut this.read,
+            call,
             |v: &mut Self| &mut v.read,
-            move |_| call.wait(),
-            |status, v, _| v.status = Some(status),
+            |v, status| v.status = Some(status),
+            cx,
         );
         this
     }
@@ -199,11 +212,12 @@ impl StopWorkPrompt {
             read: AsyncAction::default(),
             act: AsyncAction::default(),
         };
-        this.read.run(
-            cx,
+        follow_read(
+            &mut this.read,
+            call,
             |v: &mut Self| &mut v.read,
-            move |_| call.wait(),
-            |live, v, _| v.live = Some(live),
+            |v, live| v.live = Some(live),
+            cx,
         );
         this
     }
