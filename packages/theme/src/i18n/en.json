@@ -6696,7 +6696,7 @@
         "description": "The value used when the argument is left out."
       },
       "doneWhen": {
-        "description": "The “Done when:” lines of the step in the picked playbook."
+        "description": "The lines of the picked playbook that say when the step is done."
       },
       "draft": {
         "description": "The path of the step’s handover draft."
@@ -6732,7 +6732,7 @@
         "description": "The Jira link. Empty when the task has none."
       },
       "kind": {
-        "description": "“review” or “parked” when a note for that kind of task applies. Empty otherwise."
+        "description": "Set for a review task or a parked task, which have their own note. Empty otherwise."
       },
       "max": {
         "description": "The upper bound of the argument."
@@ -6819,7 +6819,7 @@
         "description": "The branches to rebase, root first, each with its worktree and parent."
       },
       "step": {
-        "description": "The step name."
+        "description": "The name of the step."
       },
       "stepCount": {
         "description": "The number of steps in the workflow."
