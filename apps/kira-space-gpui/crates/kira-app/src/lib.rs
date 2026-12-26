@@ -31,9 +31,6 @@ mod platform {
         true
     }
 
-    /// Linux draws no native menu, so nothing asks for this.
-    pub(crate) fn about(_: &mut App) {}
-
     /// GPUI has no hide for one window.
     pub(crate) fn hide(window: &mut Window, _: &mut App) {
         // GPUI's test platform cannot minimise.
