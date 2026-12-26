@@ -725,8 +725,8 @@ underline.
 
 Not `kira-api`:
 
-- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`. Owner
-  decision. Fixed (`d536fd77c8`).
+- `kira-ui` `module_start`: centred, web pins it to the top (API start). See `workbench-shell`. Fixed
+  (`d536fd77c8`).
 
 ## P965 Part 2 audit, `kira-api` (seams still missing)
 
