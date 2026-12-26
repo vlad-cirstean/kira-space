@@ -2,8 +2,8 @@
 //! Alt+Down move the focused row within its shelf.
 
 use kira_ui::column;
-use kira_ui::controls::icon_button;
 use kira_ui::controls::subtle;
+use kira_ui::controls::{bounds_probe, icon_button};
 use kira_ui::controls::{error_alert, focus_for, reorder_step};
 use kira_ui::forms::section_heading;
 use kira_ui::list::{RowLook, list_row, row_action};
@@ -287,6 +287,7 @@ impl PlanView {
         // the list's width: a block wrapper shapes the facts cut to a passing one.
         div()
             .id(SharedString::from(format!("ade-shelf-drag-{task_id}")))
+            .relative()
             .flex()
             .flex_col()
             .cursor_grab()
@@ -302,6 +303,7 @@ impl PlanView {
             }))
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
             .child(row)
+            .child(bounds_probe(self.head_anchor(&task_id)))
     }
 
     fn shelf(

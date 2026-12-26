@@ -34,7 +34,8 @@ use crate::choice::choice;
 
 use super::RepoFile;
 use super::refs::{Choices, Place, Target};
-use crate::automations::{BoxHost, error_line, list_at, put, strings, text_at};
+use crate::automations::{error_line, list_at, put, strings, text_at};
+use kira_ui::forms::BoxHost;
 
 const SETUP_EXAMPLE: &str = "pnpm install";
 const VERSION_EXAMPLE: &str = "curl -s https://staging.example.com/version";
@@ -49,7 +50,7 @@ pub(super) struct Mode {
 }
 
 impl BoxHost for RepoFile {
-    fn boxes(&mut self) -> &mut crate::automations::Boxes<Self> {
+    fn boxes(&mut self) -> &mut kira_ui::forms::Boxes<Self> {
         &mut self.boxes
     }
 }

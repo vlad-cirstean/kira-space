@@ -39,11 +39,11 @@ use kira_wire::scriptruns::ResolveDirArgs;
 use crate::choice::choice;
 
 use super::file_dialog::FileDialog;
-use super::form_parts::BoxHost as _;
 use super::form_parts::error_line;
 use super::preview::plain_var_chip;
 use super::run_model::{flag_at, is_smart, list_at, strings, text_at};
 use super::vars::{Param, ScriptSource, ScriptVars};
+use kira_ui::forms::BoxHost as _;
 
 /// The rows of the command box.
 const COMMAND_ROWS: usize = 8;

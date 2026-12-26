@@ -9,6 +9,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::choice::choice;
 use kira_core::view::dialog_host::run_later;
 use kira_core::view::dialog_host::{
     DialogHost, DialogView, discard_and_close, framed, submit_footer_without_chip, submits,
@@ -19,10 +20,7 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::hint as hint_line;
-use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleVariant, field, form_checkbox, form_input, single_pick,
-    tags_input,
-};
+use kira_ui::forms::{ToggleItem, field, form_checkbox, form_input, tags_input};
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
 use kira_wire::bridge::ExecTool;
@@ -358,22 +356,17 @@ impl Render for RuleDialog {
         let tool = [("tool", self.tool.label.clone().into())];
         let title = t(cx, studio::SETTINGS_EXEC_RULE_DIALOG_TITLE, &tool);
         let owner = self.owner.clone();
-        let weak = cx.weak_entity();
         let items: Vec<ToggleItem> = action_items(cx);
-        let actions = single_pick(
+        let actions = choice(
             "exec-rule-action",
             items,
             self.draft.action.clone(),
-            move |value, _, cx| {
-                weak.update(cx, |this, cx| {
-                    this.draft.action = value.to_string();
-                    cx.notify();
-                })
-                .ok();
+            cx,
+            |this: &mut Self, value, cx| {
+                this.draft.action = value.to_string();
+                cx.notify();
             },
-        )
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg);
+        );
         let verbs = self.tool.verbs.clone();
         let effects = self.tool.effects.clone();
         let (verb_pick, effect_pick) = (self.draft.verbs.clone(), self.draft.effects.clone());

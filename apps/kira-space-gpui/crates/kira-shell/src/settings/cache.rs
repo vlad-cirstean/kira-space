@@ -15,6 +15,7 @@ use kira_studio::engine::{self, EngineError};
 use kira_studio::frame::{self, CacheStats, Frame, Payload};
 use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::sync_value;
 use kira_ui::forms::{field, form_input};
 use kira_ui::row;
 use kira_ui::scale::Space;
@@ -157,9 +158,7 @@ fn readout(
     window: &mut Window,
     cx: &mut Context<CachePane>,
 ) -> AnyElement {
-    if input.read(cx).value() != value.as_str() {
-        input.update(cx, |input, cx| input.set_value(value, window, cx));
-    }
+    sync_value(input, &value, window, cx);
     field(label.clone())
         .child(
             form_input(testid, input)

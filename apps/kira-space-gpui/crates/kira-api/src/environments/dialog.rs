@@ -2,6 +2,7 @@
 //! one draft. The draft text is the only saved state: the form sends node edits and takes the new
 //! text back, so comments and key order stay.
 
+use kira_core::view::choice::choice;
 use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::Width;
@@ -33,8 +34,8 @@ use kira_query::query::Query;
 use kira_studio::environments::file_form;
 use kira_ui::Fit;
 use kira_ui::forms::{
-    Field, ToggleItem, ToggleSize, ToggleVariant, field, field_error, field_legend, form_checkbox,
-    form_input, single_pick, tags_input,
+    BoxHost, Boxes, Field, ToggleItem, field, field_error, field_legend, form_checkbox, form_input,
+    tags_input,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -91,11 +92,8 @@ pub(crate) struct FileDialog {
     draft: GuardedDraft<String>,
     form: ConfigForm,
     editor: Entity<Editor>,
-    name: Entity<InputState>,
-    description: Entity<InputState>,
-    /// What each form input last showed or sent. A draw can run before the typed change is heard,
-    /// so an input is only rewritten when the model moved away from this.
-    shown: HashMap<String, String>,
+    /// The name and description boxes.
+    boxes: Boxes<Self>,
     hosts: HashMap<String, (Entity<InputState>, Subscription)>,
     reread: Debounce<Self>,
     apply: Debounce<Self>,
@@ -109,6 +107,12 @@ fn text_of(value: &Value) -> String {
     value.as_str().unwrap_or_default().to_owned()
 }
 
+impl BoxHost for FileDialog {
+    fn boxes(&mut self) -> &mut Boxes<Self> {
+        &mut self.boxes
+    }
+}
+
 impl FileDialog {
     fn new(
         file: String,
@@ -117,8 +121,6 @@ impl FileDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let name = cx.new(|cx| InputState::new(window, cx));
-        let description = cx.new(|cx| InputState::new(window, cx));
         let (editor, stored) = config_pane::sources(
             workbench::ENVIRONMENTS_FILE_EDITOR_FILE_ARIA,
             bridge::API_CONFIG_SERVICE_FILE,
@@ -134,18 +136,6 @@ impl FileDialog {
             window,
             cx,
         ));
-        subscriptions.push(cx.subscribe(&name, |this, input, event, cx| {
-            if matches!(event, InputEvent::Change) {
-                let value = input.read(cx).value().to_string();
-                this.set_model("name", json!(value), cx);
-            }
-        }));
-        subscriptions.push(cx.subscribe(&description, |this, input, event, cx| {
-            if matches!(event, InputEvent::Change) {
-                let value = input.read(cx).value().to_string();
-                this.set_model("description", json!(value), cx);
-            }
-        }));
         Self {
             file,
             wanted,
@@ -154,9 +144,7 @@ impl FileDialog {
             draft: GuardedDraft::new(String::new()),
             form: ConfigForm::default(),
             editor,
-            name,
-            description,
-            shown: HashMap::new(),
+            boxes: Boxes::default(),
             hosts: HashMap::new(),
             reread: Debounce::new(DECODE_DELAY),
             apply: Debounce::new(APPLY_DELAY),
@@ -190,7 +178,6 @@ impl FileDialog {
     }
 
     fn set_model(&mut self, key: &str, value: Value, cx: &mut Context<Self>) {
-        self.shown.insert(key.to_owned(), text_of(&value));
         let Some(map) = self.form.model.as_object_mut() else {
             return;
         };
@@ -345,17 +332,26 @@ impl FileDialog {
         }
     }
 
+    /// The box showing the model's `key` and writing it.
+    fn model_box(
+        &mut self,
+        testid: &str,
+        key: &'static str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
+        let value = text_of(&self.form.model[key]);
+        let typed = Box::new(
+            move |this: &mut Self, value: String, cx: &mut Context<Self>| {
+                this.set_model(key, json!(value), cx);
+            },
+        );
+        self.line(testid, &value, typed, window, cx)
+    }
+
     fn environment_form(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        for (input, key) in [
-            (self.name.clone(), "name"),
-            (self.description.clone(), "description"),
-        ] {
-            let value = text_of(&self.form.model[key]);
-            if self.shown.get(key) != Some(&value) {
-                self.shown.insert(key.to_owned(), value.clone());
-                input.update(cx, |input, cx| input.set_value(value, window, cx));
-            }
-        }
+        let name = self.model_box("api-environment-name", "name", window, cx);
+        let description = self.model_box("api-environment-description", "description", window, cx);
         let colour = match self.form.model["color"].as_str() {
             Some(c) if !c.is_empty() => c.to_owned(),
             _ => "none".to_owned(),
@@ -382,7 +378,7 @@ impl FileDialog {
             .child(
                 self.field(
                     name_label.clone(),
-                    form_input("api-environment-name", &self.name).label(name_label),
+                    form_input("api-environment-name", &name).label(name_label),
                     Some("/name"),
                 )
                 .fit(Fit::Grow),
@@ -390,7 +386,7 @@ impl FileDialog {
             .child(
                 self.field(
                     description_label.clone(),
-                    form_input("api-environment-description", &self.description)
+                    form_input("api-environment-description", &description)
                         .label(description_label),
                     Some("/description"),
                 )
@@ -428,13 +424,10 @@ impl FileDialog {
             .filter(|v| !v.is_empty())
             .unwrap_or("inherit")
             .to_owned();
-        let view = cx.entity();
         let id = format!("api-agent-review-{class}");
-        let group = single_pick(id, items, chosen, move |value, _, cx| {
-            view.update(cx, |this, cx| this.set_review(class, &value, cx));
-        })
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg);
+        let group = choice(id, items, chosen, cx, move |this: &mut Self, value, cx| {
+            this.set_review(class, &value, cx);
+        });
         let label = if class == "read" {
             workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_READ_LABEL
         } else {

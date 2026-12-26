@@ -2,6 +2,7 @@
 //! number field that blocks Save while its text is wrong, and a row of choices.
 
 use crate::field_error;
+use kira_core::view::choice::framed_pick;
 use kira_ui::column;
 use kira_ui::controls::field_help;
 use kira_ui::controls::muted_label;
@@ -20,7 +21,7 @@ use kira_core::text::{t, toggle_items};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
-use kira_ui::forms::{ToggleSize, ToggleVariant, field, form_switch, number_stepper, single_pick};
+use kira_ui::forms::{field, form_switch, number_stepper};
 use kira_ui::mark::mark;
 use kira_wire::agentsvc::Info;
 use kira_wire::model::SettingsPatch;
@@ -211,15 +212,16 @@ pub(crate) fn choice(
 ) -> gpui::Div {
     let items = toggle_items(values, cx);
     let values: Vec<&'static str> = values.iter().map(|(value, _)| *value).collect();
-    row(Space::S0).child(
-        single_pick(testid, items, selected.to_owned(), move |chosen, _, cx| {
+    row(Space::S0).child(framed_pick(
+        testid,
+        items,
+        selected.to_owned(),
+        move |chosen, _, cx| {
             if let Some(value) = values.iter().find(|v| chosen == **v) {
                 pick(value, cx);
             }
-        })
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg),
-    )
+        },
+    ))
 }
 
 /// Why a whole-number field's text cannot be saved, `None` when it can.

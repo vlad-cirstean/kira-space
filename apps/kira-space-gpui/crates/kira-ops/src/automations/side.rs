@@ -17,8 +17,8 @@ use kira_ui::scale::SCRIPT_ROW_EXTRA;
 use kira_ui::scale::SCRIPT_ROW_LINE;
 use kira_ui::scale::SPINNER;
 use kira_ui::scale::Space;
+use kira_ui::timer::each_second;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -1450,10 +1450,7 @@ impl Render for SidePanel {
             .runs()
             .iter()
             .any(kira_core::runs::is_live);
-        if live != self.tick.is_some() {
-            self.tick =
-                live.then(|| Interval::new(Duration::from_secs(1), cx, |_, cx| cx.notify()));
-        }
+        each_second(&mut self.tick, live, cx);
         let title = t(cx, common::MODULE_AUTOMATIONS_LABEL, &[]);
         let search = self.search.button(cx).on_press({
             let panel = cx.weak_entity();

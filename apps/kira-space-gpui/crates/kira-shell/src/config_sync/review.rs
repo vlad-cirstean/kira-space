@@ -33,7 +33,7 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
-use kira_query::key::{Key, Prefix};
+use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, empty_state, error_alert,
@@ -107,9 +107,7 @@ fn close(cx: &App) {
 
 impl ReviewWindow {
     pub(crate) fn new(_: &mut Window, cx: &mut Context<Self>) -> Self {
-        let preview = Key::new(CONFIG_SYNC_SERVICE_PREVIEW, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::WhileOpen, cx));
+        let preview = Query::open(CONFIG_SYNC_SERVICE_PREVIEW, &[(); 0], Keep::WhileOpen, cx);
         let _subscriptions = preview.iter().map(|q| q.observe(cx)).collect();
         Self {
             preview,

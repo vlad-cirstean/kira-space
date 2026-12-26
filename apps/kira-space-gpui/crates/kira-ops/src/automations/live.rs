@@ -9,7 +9,7 @@ use kira_ui::layout::{grow, row};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::scale::RUNS_MAX_SHARE;
 use kira_ui::scale::Space;
-use std::time::Duration;
+use kira_ui::timer::each_second;
 
 use gpui::{
     AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
@@ -147,10 +147,7 @@ impl Render for LiveRuns {
             .cloned()
             .collect();
         let running = rows.iter().any(|r| r.state == "running");
-        if running != self.tick.is_some() {
-            self.tick =
-                running.then(|| Interval::new(Duration::from_secs(1), cx, |_, cx| cx.notify()));
-        }
+        each_second(&mut self.tick, running, cx);
         let now = Clock::now(cx).as_millisecond();
         let label = t(cx, common::STATE_RUNNING_STATUS, &[]);
         let count = div()
