@@ -2,7 +2,7 @@
 
 use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::inked;
-use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space};
+use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space, Width};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -536,10 +536,10 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     let session = &row.session;
     let muted = colours::FG_MUTED;
     let warn = session.state == "running" && row.kind == ActivityKind::Input;
-    let head = kira_ui::row(Space::S2)
+    let head = kira_ui::row(Space::S3)
         .child(activity_icon(row.kind))
         .child(data_of(clipped(row.name.clone())).flex_1())
-        .child(kira_ui::controls::muted(row.ago.clone()).flex_none());
+        .child(kira_ui::controls::hint(row.ago.clone()).flex_none());
     let more_view = view.clone();
     let id = session.id.clone();
     let more = action_button(SharedString::from("ade-sessions-row-more"))
@@ -559,7 +559,8 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .child(more);
     let state_ink = if warn { colours::WARN } else { muted };
-    let meta = kira_ui::row(Space::S2)
+    let meta = kira_ui::row(Space::S3)
+        .text_scale(TextSize::Sm)
         .child(mark(
             "ade-sessions-row-state",
             inked(state_ink, row.state.clone()).flex_none(),
@@ -588,19 +589,23 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
                 "ade-sessions-row-hint",
                 inked(muted, row.hint.clone()).flex_none(),
             )
-        }))
-        .child(if active {
-            kept
-        } else {
-            revealed(kept, "ade-sessions-row")
-        });
+        }));
+    let kept = if active {
+        kept.into_any_element()
+    } else {
+        revealed(kept, "ade-sessions-row").into_any_element()
+    };
     let said =
         crate::plan::said::said_box("ade-session-last-said", &session.last_message, false, cx);
-    kira_ui::column(Space::S0)
+    // The trailing column is kept free for the menu button, as the web's `pr-16` and check mark.
+    kira_ui::column(Space::S1)
         .group("ade-sessions-row")
-        .text_scale(TextSize::Sm)
+        .relative()
+        .pl(Space::S2.px())
+        .pr(Width::W20.px())
         .child(head)
         .child(meta)
-        .child(said)
+        .child(div().text_scale(TextSize::Sm).child(said))
+        .child(div().absolute().top_0().right(Space::S5.px()).child(kept))
         .into_any_element()
 }

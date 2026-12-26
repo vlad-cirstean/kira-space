@@ -335,6 +335,7 @@ impl PlanView {
                 .icon("close")
                 .name(t(cx, space::ADE_ESTIMATE_CLEAR_TOOLTIP, &[]))
                 .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::KiraIcon)
                 .on_press(move |window, cx| {
                     view.update(cx, |this, cx| {
                         if let Some(open) = this.estimate_of(slot) {

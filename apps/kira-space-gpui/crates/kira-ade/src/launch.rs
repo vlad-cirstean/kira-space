@@ -123,7 +123,7 @@ impl PlanView {
         };
         action_button("ade-task-launch")
             .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+            .size(ButtonSize::KiraIcon)
             .name(label.clone())
             .icon("add")
             .tooltip(tooltip_card(label))

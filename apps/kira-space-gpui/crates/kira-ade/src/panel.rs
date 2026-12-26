@@ -279,8 +279,13 @@ impl PlanView {
         });
         let fields = column(Space::S4)
             .child(
-                row(t(cx, common::FIELD_STEP_LABEL, &[]))
-                    .child(mark("ade-main-step", div().truncate().child(text(step)))),
+                row(t(cx, common::FIELD_STEP_LABEL, &[])).child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .control_height_lg()
+                        .child(mark("ade-main-step", div().truncate().child(text(step)))),
+                ),
             )
             .children(self.panel.waiting.clone().map(|waiting| {
                 row(t(cx, space::ADE_WAITING_ON_LABEL, &[])).child(div().flex().child(waiting))
