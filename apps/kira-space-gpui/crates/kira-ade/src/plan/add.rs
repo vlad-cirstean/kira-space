@@ -888,10 +888,16 @@ pub(super) fn candidate_options(
             } else {
                 b.upstream.clone()
             };
+            let worktree = if b.worktree {
+                t(cx, space::ADE_ADD_WORKTREE_STATUS, &[])
+            } else {
+                String::new()
+            };
             let detail = [
                 if several { repo.clone() } else { String::new() },
                 source,
                 author,
+                worktree,
                 format::relative(&translator, b.last_commit_at, now),
             ]
             .into_iter()
@@ -901,7 +907,11 @@ pub(super) fn candidate_options(
             let mut option = PickerOption::new(value, b.name.clone())
                 .detail(detail)
                 .current(b.current);
-            option.keywords = vec![repo.into(), b.author.clone().into()];
+            option.keywords = vec![
+                repo.into(),
+                b.author.clone().into(),
+                b.upstream.clone().into(),
+            ];
             if several {
                 option = option.group(b.code_repo_id.clone());
             }

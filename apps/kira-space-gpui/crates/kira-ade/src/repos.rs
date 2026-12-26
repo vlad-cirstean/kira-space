@@ -39,7 +39,7 @@ use kira_query::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, Hue, action_button, badge};
 use kira_ui::forms::form_switch;
 use kira_ui::list::{ListHandle, ListRow, list_row, virtual_list};
-use kira_ui::overlay::tooltip_card;
+use kira_ui::overlay::{DelayedTooltip as _, tooltip::tooltip, tooltip_card};
 use kira_ui::panel::panel;
 use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::tokens::colours;
@@ -835,7 +835,8 @@ impl ReposPage {
                 };
                 let watch = {
                     let (page, path) = (cx.weak_entity(), folder.path.clone());
-                    form_switch(
+                    let tip = t(cx, space::ADE_REPOS_FOLDER_WATCH_TOOLTIP, &[]);
+                    let switch = form_switch(
                         "ade-repos-folder-watch",
                         t(cx, space::ADE_REPOS_FOLDER_WATCH_LABEL, &[]),
                     )
@@ -860,7 +861,12 @@ impl ReposPage {
                             );
                         })
                         .ok();
-                    })
+                    });
+                    div()
+                        .id(SharedString::from(format!("watch-tip-{}", folder.path)))
+                        .flex_none()
+                        .delayed_tooltip(tooltip(tip, None))
+                        .child(switch)
                 };
                 let hide = {
                     let (page, path, hidden) =

@@ -532,7 +532,7 @@ fn tag_tip(tag: &Tag, cx: &App) -> String {
         Tag::CheckFailed { reason } if !reason.is_empty() => reason.clone(),
         Tag::CheckFailed { .. } => t(cx, s::ADE_BOARD_BRANCH_TAG_CHECK_FAILED_LABEL, &[]),
         Tag::Clean => t(cx, s::ADE_BOARD_BRANCH_TAG_CLEAN_TOOLTIP, &[]),
-        Tag::NotCreated => tag_label(tag, cx),
+        Tag::NotCreated => t(cx, s::ADE_BOARD_BRANCH_TAG_NOT_CREATED_TOOLTIP, &[]),
     }
 }
 

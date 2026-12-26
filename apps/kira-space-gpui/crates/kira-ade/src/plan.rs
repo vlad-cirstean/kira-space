@@ -101,7 +101,7 @@ use kira_query::{
 };
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, Press, action_button, clipped, empty_state, inked, inked_medium,
-    sized, subtle,
+    pointer_menu, sized, subtle,
 };
 use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -1032,6 +1032,8 @@ impl PlanView {
             .when(band.key != LATER, |el| el.child(day::day_bar(band.today)))
             .child(head)
             .child(drop);
+        let open = self.day_menu_opener(band, cx);
+        let body = pointer_menu(body, move |at, window, cx| open(at, window, cx));
         let key = if band.key == LATER {
             LATER.to_string()
         } else {

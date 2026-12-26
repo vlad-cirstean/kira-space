@@ -1078,9 +1078,11 @@ impl PlanView {
         };
         if e.kind == "artifact" && !e.url.is_empty() {
             let url = e.url.clone();
+            let label = keyed("space.ade.details.openExternal.tooltip", cx);
             let button = action_button("ade-details-open")
                 .icon("link-external")
-                .name(keyed("space.ade.details.openExternal.tooltip", cx))
+                .name(label.clone())
+                .tooltip(kira_ui::overlay::tooltip_card(label))
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::IconSm)
                 .on_press(move |_, cx| {

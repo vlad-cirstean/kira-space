@@ -34,6 +34,7 @@ use kira_query::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark;
 use kira_ui::overlay::popover::point_popover;
+use kira_ui::overlay::{DelayedTooltip as _, tooltip::tooltip};
 use kira_ui::picker::{combobox, picker_popover, project_options, project_picker};
 use kira_wire::adewire::{
     AddTaskRepoArgs, Branch, CandidateBranchesArgs, CandidateBranchesResult, RemoveTaskRowArgs,
@@ -128,12 +129,13 @@ impl PlanView {
     fn branch_heading(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
         let projects = self.repo_projects(&card.task_id, cx);
         let add_repo = (!projects.is_empty()).then(|| {
+            let tip = t(cx, space::ADE_TASK_TAB_ADD_REPO_TOOLTIP, &[]);
             let options = project_options(&projects);
             let labels = combobox_labels(cx);
             let view = cx.entity();
             let task_id = card.task_id.clone();
             let label = t(cx, space::ADE_TASK_TAB_ADD_REPO_OPTION, &[]);
-            picker_popover("ade-add-repo", label.clone(), move |close, _, _| {
+            let picker = picker_popover("ade-add-repo", label.clone(), move |close, _, _| {
                 let (view, close, task_id) = (view.clone(), close.clone(), task_id.clone());
                 let picker = project_picker("ade-add-repo", options.clone(), labels.clone())
                     .placeholder(label.clone())
@@ -143,7 +145,11 @@ impl PlanView {
                         view.update(cx, |this, cx| this.add_repo_to(task_id.clone(), repo, cx));
                     });
                 div().h(Extent::H60.px()).child(picker).into_any_element()
-            })
+            });
+            div()
+                .id("ade-add-repo-tip")
+                .delayed_tooltip(tooltip(tip, None))
+                .child(picker)
         });
         let view = cx.entity();
         let (task_id, title) = (card.task_id.clone(), card.title.clone());
