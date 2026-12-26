@@ -25,6 +25,9 @@
   This order predates the base.
 - Fix: keep checked column set per table in review entry. In browse, a described column missing from it forces one new
   check, or is withheld. Call `MarkStale` for every executed non-read call, before the error return.
+- Status: fixed in 86bd45c2c4. A browse checks again when the table holds a column the last check never saw; `MarkStale`
+  runs before the error return. Tests: `TestDbMcpColumnReviewNewColumnWithinFreshness`,
+  `TestRunQueryMarksColumnCheckStaleAfterFailedWrite`.
 
 ### M2. Order by `_id` leaks order of a masked field inside a compound `_id`
 
@@ -36,6 +39,8 @@
   ascending or descending. Values come back masked but in `email` order; paging shows each row's rank.
 - Fix: with any plain rule, treat `_id` as masked for order unless known scalar. Simplest: use existing
   `noImplicitOrder` path and paging note, and refuse explicit `_id` order.
+- Status: fixed in 82f7cce56b. A plain mask rule treats `_id` as masked for order. Test:
+  `TestPlanBrowseMongoIDOrderUnderPlainRule`.
 
 ### M3. No client shows the `mcp-held` prompt
 

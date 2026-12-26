@@ -126,33 +126,36 @@ func TestDbMcpColumnReview(t *testing.T) {
 	if w := f.columnReview(t, sess); len(w) != 1 || w[0] != "notes.secret" {
 		t.Fatalf("withheldColumns = %v, want [notes.secret]", w)
 	}
-	r := runQuery(t, sess, f.connID, "select * from notes")
+	r := browseTableOf(t, sess, f.connID, "notes", nil)
 	cols, w := f.resultColumns(t, r)
 	if r.IsError || len(cols) != 2 || len(w) != 1 || w[0] != "secret" || strings.Contains(text(r), hush) {
-		t.Fatalf("select * = %q, want secret dropped and named", text(r))
+		t.Fatalf("browse_table = %q, want secret dropped and named", text(r))
 	}
-	for _, stmt := range []string{
-		"select secret as s from notes",
-		"select upper(secret) from notes",
-		"select id from notes where secret = 'x'",
-		"select id from notes order by secret",
+	for _, args := range []map[string]any{
+		{"columns": []any{"secret"}},
+		{"filters": []any{map[string]any{"column": "secret", "op": "eq", "value": "x"}}},
+		{"order": []any{map[string]any{"column": "secret", "direction": "asc"}}},
 	} {
-		r := runQuery(t, sess, f.connID, stmt)
-		if !r.IsError || !strings.Contains(text(r), "secret") || strings.Contains(text(r), hush) {
-			t.Fatalf("%q = %q (error %v), want a refusal naming secret and no value", stmt, text(r), r.IsError)
+		r := browseTableOf(t, sess, f.connID, "notes", args)
+		if !r.IsError || !strings.Contains(text(r), "withheld") && !strings.Contains(text(r), "secret") || strings.Contains(text(r), hush) {
+			t.Fatalf("browse_table %v = %q (error %v), want a refusal and no value", args, text(r), r.IsError)
 		}
 	}
 	if n := f.queueLen(t); n != 0 {
-		t.Fatalf("a refused statement queued %d approvals", n)
+		t.Fatalf("a refused browse queued %d approvals", n)
+	}
+	// Column review does not reach a custom query.
+	if r := runQuery(t, sess, f.connID, "select secret from notes"); r.IsError || !strings.Contains(text(r), hush) {
+		t.Fatalf("run_query = %q, want the real value", text(r))
 	}
 
 	// A mask rule covers the column: not pending, prompt closed, value masked.
 	f.maskColumn(t, "notes", "secret")
 	f.app.W.Deps.MaskReview.Wait()
 	testx.WaitUntil(t, 5*time.Second, func() bool { return !f.maskingPrompt(t) })
-	r = runQuery(t, sess, f.connID, "select * from notes")
+	r = browseTableOf(t, sess, f.connID, "notes", nil)
 	if cols, w := f.resultColumns(t, r); len(cols) != 3 || len(w) != 0 || strings.Contains(text(r), hush) {
-		t.Fatalf("select * with a rule = %q, want secret returned masked", text(r))
+		t.Fatalf("browse_table with a rule = %q, want secret returned masked", text(r))
 	}
 
 	// Without the rule it is pending again; confirming all reviews it.
@@ -189,21 +192,27 @@ func TestDbMcpColumnReviewNewColumnWithinFreshness(t *testing.T) {
 	sess := f.session(t)
 	const leak = "leak-value"
 	f.setReviewed(t, "notes.id", "notes.body")
-	if cols, w := f.resultColumns(t, runQuery(t, sess, f.connID, "select * from notes")); len(cols) != 2 || len(w) != 0 {
-		t.Fatalf("select * all reviewed = %v withheld %v", cols, w)
+	// Primes the cached column check.
+	if cols, w := f.resultColumns(t, browseTableOf(t, sess, f.connID, "notes", nil)); len(cols) != 2 || len(w) != 0 {
+		t.Fatalf("browse_table all reviewed = %v withheld %v", cols, w)
 	}
 
 	f.execSQL(t, "alter table notes add column secret text", "update notes set secret = '"+leak+"'")
-	r := runQuery(t, sess, f.connID, "select * from notes")
+	r := browseTableOf(t, sess, f.connID, "notes", nil)
 	if cols, w := f.resultColumns(t, r); r.IsError || len(cols) != 2 || len(w) != 1 || w[0] != "secret" || strings.Contains(text(r), leak) {
-		t.Fatalf("select * after an out-of-band column = %q, want secret withheld", text(r))
+		t.Fatalf("browse_table after an out-of-band column = %q, want secret withheld", text(r))
 	}
 
 	// A new table whose column shares a reviewed column's name.
 	f.execSQL(t, "create table other (id integer)", "alter table other add column body text", "insert into other (id, body) values (1, '"+leak+"')")
-	r = runQuery(t, sess, f.connID, "select body from other")
-	if _, w := f.resultColumns(t, r); r.IsError || len(w) != 1 || w[0] != "body" || strings.Contains(text(r), leak) {
-		t.Fatalf("select body from other = %q, want the unreviewed body withheld", text(r))
+	// A browse finds only tables the cached tree lists.
+	main := model.EncodePath([]model.PathSegment{{Kind: "database", Name: "main"}})
+	if d := callTool(t, sess, "describe", map[string]any{"connectionId": f.connID, "path": main, "refresh": true}); d.IsError {
+		t.Fatalf("describe = %s", text(d))
+	}
+	r = browseTableOf(t, sess, f.connID, "other", nil)
+	if !r.IsError || !strings.Contains(text(r), "withheld until the user reviews") || strings.Contains(text(r), leak) {
+		t.Fatalf("browse_table other = %q, want every unreviewed column withheld", text(r))
 	}
 }
 
@@ -252,12 +261,16 @@ func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	if f.maskingPrompt(t) {
 		t.Fatal("masking prompt open although every column is covered")
 	}
-	for _, stmt := range []string{"select * from notes", "select secret from other"} {
-		r := runQuery(t, sess, f.connID, stmt)
+	for _, table := range []string{"notes", "other"} {
+		r := browseTableOf(t, sess, f.connID, table, nil)
 		cols, w := f.resultColumns(t, r)
 		if r.IsError || len(w) != 0 || strings.Contains(text(r), local) || !slices.Contains(cols, "secret") {
-			t.Fatalf("%q = %q withheld %v, want secret returned masked", stmt, text(r), w)
+			t.Fatalf("browse_table %s = %q withheld %v, want secret returned masked", table, text(r), w)
 		}
+	}
+	// A custom query is not masked.
+	if r := runQuery(t, sess, f.connID, "select secret from other"); r.IsError || !strings.Contains(text(r), local) {
+		t.Fatalf("run_query = %q, want the real value", text(r))
 	}
 
 	listing, err := f.app.W.MaskRules.ReviewColumns(bridge.MaskReviewColumnsArgs{ID: f.connID})

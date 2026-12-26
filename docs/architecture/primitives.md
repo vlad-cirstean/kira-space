@@ -196,6 +196,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | MCP access rules of a connection (GPUI) | `apps/kira-space-gpui/crates/kira-studio/src/connections/mcp.rs` | - | What a connection kind allows an agent: enforcement words, row check, which kinds have write consoles or browse |
 | Which connection kinds have data masking | `apps/kira-space/internal/mask` | - | Any "can this kind be masked" test in Go: `mask.Applies` (column review is narrower: `maskreview.Applies`); never a second kind list |
 | Document masking (nested fields) | `apps/kira-space/internal/mask` | - | Any EJSON document an agent sees: `mask.Set.Document`, `Set.DocumentID`; a failed call means withhold, never the raw text |
+| Dotted MongoDB field path check | `apps/kira-space/internal/adapters` | - | Any field path taken from a user or agent: `adapters.CheckFieldPath` |
 | Structured filter conditions, per engine | `apps/kira-space/internal/adapters` | - | Any engine taking `model.Condition`: validate with `CheckCondition`, then `BuildConditionsSQL` or build the engine's own filter; values bind, never text |
 | Columns that hold values inside themselves | `apps/kira-space/internal/adapters` | - | A SQL adapter's `Describe`: `MarkNested` plus the engine's own type lookup sets `ColumnMeta.Nested`; never a second type list |
 | Column mask review model (GPUI) | `apps/kira-space-gpui/crates/kira-studio/src/mask/review.rs` | - | Which columns await a masking review and what each decision means |
