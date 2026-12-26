@@ -1135,6 +1135,7 @@ impl Render for RefsPopover {
         let params = [("tab", Arg::from(title.as_str()))];
         let region = t(cx, git::PICKER_REGION_ARIA, &params);
         let root = column(Space::S2)
+            .pt(Space::S2.px())
             .id("refs-popover")
             .w_full()
             .min_h_0()

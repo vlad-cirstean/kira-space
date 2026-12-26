@@ -43,6 +43,7 @@ pub struct PickerPopover {
     detail: Option<SharedString>,
     body: Body,
     width: f32,
+    flush: bool,
     disabled: bool,
     max_height: Option<Height>,
     size: InputSize,
@@ -64,6 +65,7 @@ pub fn picker_popover(
         detail: None,
         body: Rc::new(body),
         width: 320.0,
+        flush: false,
         disabled: false,
         max_height: None,
         size: InputSize::Kira,
@@ -79,6 +81,13 @@ impl PickerPopover {
     #[must_use]
     pub fn width(mut self, width: f32) -> Self {
         self.width = width;
+        self
+    }
+
+    /// The body reaches the popup's edges, as the web's `flush` content: it pads its own parts.
+    #[must_use]
+    pub fn flush(mut self) -> Self {
+        self.flush = true;
         self
     }
 
@@ -168,6 +177,8 @@ impl RenderOnce for PickerPopover {
         };
         let body = self.body;
         let width = self.width;
+        let pad = if self.flush { 0.0 } else { POPOVER_PAD };
+        let flush = self.flush;
         let max_height = self.max_height;
         // The trigger's box as last drawn: the room under it bounds a `max_height` popup.
         let anchored = window.use_keyed_state(
@@ -224,20 +235,20 @@ impl RenderOnce for PickerPopover {
                 Anchor::TopLeft
             })
             .trigger(trigger)
+            .when(flush, |popover| popover.p_0())
             .open(open)
             .on_open_change(move |open, window, cx| set(*open, window, cx))
             .content(move |_, window, cx| {
                 // Never past the window: the popover keeps `POPOVER_EDGE` off each side and
                 // pads its surface by `POPOVER_PAD`.
                 let viewport = window.viewport_size();
-                let room = viewport.width - px((POPOVER_EDGE + POPOVER_PAD) * 2.0);
+                let room = viewport.width - px((POPOVER_EDGE + pad) * 2.0);
                 let popup = div()
                     .w(px(width).min(room))
                     .map(|popup| match max_height {
                         Some(height) => {
                             let above = anchored.get().bottom() + window.rem_size() * 0.25;
-                            let below =
-                                viewport.height - above - px(POPOVER_EDGE + POPOVER_PAD * 2.0);
+                            let below = viewport.height - above - px(POPOVER_EDGE + pad * 2.0);
                             popup.flex().flex_col().max_h(height.px().min(below))
                         }
                         None => popup.h(px(lengths::ROW_HEIGHT * 10.0)),
