@@ -70,7 +70,7 @@ until removal: the rich toolbar goes with the web UI.
 | `repo-config-form.spec.ts`:62 | the YAML tab stays highlighted after a form edit | ported | the same test runs on GPUI |
 | `repo-file-tree.spec.ts`:33 | a double click event opens a pinned diff tab | covered | `repo-file-tree.spec.ts` — a double click on a preview tab keeps it open |
 | `repo-file-tree.spec.ts`:42 | the status letter is smaller than its row | port | status letter is smaller than its row text (`style` reads `font-size`) |
-| `repo-floating-geometry.spec.ts`:15 | a tooltip flips above a trigger with no room below | port | tooltip flips above a trigger with no room below |
+| `repo-floating-geometry.spec.ts`:15 | a tooltip flips above a trigger with no room below | ported | `studio/tooltips.spec.ts` a status bar trigger opens its tooltip above @desktop |
 | `repo-graph-branch-order.spec.ts`:129 | sibling branches that interleave render contiguously, each with a real edge to the fork | rust | kira-git-state `graph/display_order_tests.rs` `interleaving_siblings_become_contiguous`; `graph/layout_store_tests.rs` `every_row_gets_exactly_the_edges_that_cross_it` |
 | `repo-graph-change-request-index.spec.ts`:140 | a quick blur and focus sends one sync request | port | quick window blur and focus sends one sync request (`kira-git/src/view.rs` debounces activation, no test) |
 | `repo-graph-columns.spec.ts`:87 | the date column fits its widest rendering | port | date column fits its widest rendering |
@@ -138,9 +138,9 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/leaks.spec.ts`:188 | leak sweep — tab/store symmetry, connection delete purges the tree | port | deleting a connection drops its tabs and their stored state (tree half: `leaks.spec.ts` — deleting a connection takes its row out of the tree and leaves the other) |
 | `studio/mode-switch.spec.ts`:316 | a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438) | port | mode tab icon draws at its design size, centred |
 | `studio/perf.spec.ts`:41 | perf tripwires — scroll frame time, DOM cell bound, retained bytes | bench | `grid` `draw_p50_ms` <= 16, `rss_mib` <= 260, 100k and 1M rows within 1 ms |
-| `studio/proof-grid-lines.spec.ts`:39 | table cells draw grid lines | port | proof table cells draw grid lines |
-| `studio/proof-grid-lines.spec.ts`:55 | key-value rows draw lines | port | proof key-value rows draw lines |
-| `studio/proof-grid-lines.spec.ts`:72 | document rows draw lines | port | proof document rows draw lines |
+| `studio/proof-grid-lines.spec.ts`:39 | table cells draw grid lines | ported | `studio/proof-grid-lines.spec.ts` table cells draw grid lines in the grid line colour @desktop |
+| `studio/proof-grid-lines.spec.ts`:55 | key-value rows draw lines | ported | same spec, key-value rows are ruled @desktop (found rows ruled in the border colour, fixed) |
+| `studio/proof-grid-lines.spec.ts`:72 | document rows draw lines | ported | same spec, document rows are ruled @desktop (same fix) |
 | `studio/proof-image.spec.ts`:29 | contract: an image step draws each stored format | port | image step draws each stored format |
 | `studio/proof-image.spec.ts`:50 | contract: an image step fits the window | port | image step fits the window |
 | `studio/proof-image.spec.ts`:99 | contract: saving writes a PNG of the image step | port | saving writes a PNG of the image step |
@@ -174,8 +174,8 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/slick-grid.spec.ts`:1329 | P848 — fast vertical scroll keeps the viewport covered and the gutter pinned without sticky | bench | `grid` `draw_p50_ms` <= 16; rows are laid out for the viewport each frame |
 | `studio/sqs-poll-visibility.spec.ts`:104 | moving window focus never polls | port | moving window focus never polls (poll costs messages; no stream view observes activation today, no test) |
 | `studio/tabs.spec.ts`:164 | the overflowing tab strip does not hide its overflow | covered | `studio/tabs.spec.ts` — the tab strip scrolls once tabs overflow it (P31 D6/D7) |
-| `studio/tooltips.spec.ts`:242 | tooltips — flips below the trigger when there is no room above | port | tooltip flips below the trigger with no room above |
-| `studio/tooltips.spec.ts`:273 | tooltips — shifts back on-screen near a horizontal viewport edge | port | tooltip shifts back on-screen near a horizontal edge |
+| `studio/tooltips.spec.ts`:242 | tooltips — flips below the trigger when there is no room above | ported | `studio/tooltips.spec.ts` a title bar trigger opens its tooltip below @desktop |
+| `studio/tooltips.spec.ts`:273 | tooltips — shifts back on-screen near a horizontal viewport edge | ported | same test: the last title bar button's tooltip stays inside the window |
 | `studio/workbench.spec.ts`:5 | the workbench is inset from the window edge on two sides, none from the title bar (P31 D8) | port | workbench is inset from two window edges, none from the title bar |
 | `studio/workbench.spec.ts`:28 | the scrollbar corner is not left at Chromium's opaque-white default (P42 F17) | browser | The claim is about Chromium/WebKit's scrollbar-corner pseudo-element, which GPUI does not have. |
 | `terminal-links.spec.ts`:20 | container resizes that keep the grid send no resize; a real change sends one | port | container resize that keeps the grid sends no resize; a real change sends one (`redraws_do_not_restart_the_resize_wait` does not assert this) |

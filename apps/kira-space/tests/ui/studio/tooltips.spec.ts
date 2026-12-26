@@ -366,3 +366,33 @@ test('tooltips — column header separates explanation from comment', async ({
 
   expect(consoleErrors).toEqual([]);
 });
+
+test('tooltips — a title bar trigger opens its tooltip below, inside the window @desktop', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
+  // The last title bar button: no room above, and little to its right.
+  const trigger = page.locator('[data-testid="new-window"]');
+  await trigger.hover();
+  const tip = tooltipContent(page);
+  await expect(tip).toBeVisible({ timeout: 3_000 });
+  const [tipBox, triggerBox] = await Promise.all([tip.boundingBox(), trigger.boundingBox()]);
+  if (!tipBox || !triggerBox) throw new Error('tooltip or trigger has no box');
+  expect(tipBox.y).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height - 1);
+  expect(tipBox.x).toBeGreaterThanOrEqual(0);
+  expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+});
+
+test('tooltips — a status bar trigger opens its tooltip above, inside the window @desktop', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
+  const trigger = page.locator('[data-testid="status-environment"]');
+  await trigger.hover();
+  const tip = tooltipContent(page);
+  await expect(tip).toBeVisible({ timeout: 3_000 });
+  const [tipBox, triggerBox] = await Promise.all([tip.boundingBox(), trigger.boundingBox()]);
+  if (!tipBox || !triggerBox) throw new Error('tooltip or trigger has no box');
+  expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(triggerBox.y + 1);
+  expect(tipBox.x).toBeGreaterThanOrEqual(0);
+});
