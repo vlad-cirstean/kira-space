@@ -126,3 +126,24 @@ test('contract: saving writes a PNG of the image step', { tag: '@web' }, async (
   expect(args.pngBase64.startsWith('iVBORw0KGgo')).toBe(true);
   expect(pngHeight(args.pngBase64)).toBeGreaterThan(0);
 });
+
+// GPUI marks no image element, so the step's ready state stands for the decoded picture.
+test('contract: an image step saves a PNG @desktop', async ({ relaunch, uiServer }) => {
+  const { window: page, control } = await relaunch({
+    control: imageControl([{ channel: IPC.proofOpenShotFolder, response: shotFolder() }]),
+  });
+  await openProofWindow(page, uiServer.url);
+  await stepReady(page);
+  await expect(region(page)).toBeVisible();
+
+  await page.locator('[data-testid="proof-shot"]').click();
+  await expect
+    .poll(() => control.log().filter((c) => c.channel === IPC.proofSavePngTo).length, {
+      timeout: 60_000,
+    })
+    .toBeGreaterThanOrEqual(1);
+  const args = control.log().find((c) => c.channel === IPC.proofSavePngTo)?.args as Json;
+  expect(args.filename).toMatch(/^01-Login-form/);
+  expect(args.pngBase64.startsWith('iVBORw0KGgo')).toBe(true);
+  expect(pngHeight(args.pngBase64)).toBeGreaterThan(0);
+});
