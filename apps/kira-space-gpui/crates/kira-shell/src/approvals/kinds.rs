@@ -23,7 +23,6 @@ use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -37,10 +36,9 @@ use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdic
 use kira_core::clock::Clock;
 use kira_core::dialogs::confirm::Question;
 use kira_core::text::t;
-use kira_core::timer::Debounce;
 use kira_core::view::approval::{boxed, detail_row};
-use kira_core::view::confirm::ask_view;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
+use kira_core::view::reveal::{Ask, KEPT_GRACE, Revealed, Reveals, reply, reveal};
 use kira_core::windows::Windows;
 use kira_editor::{EditorLanguage, FittedCode, Tints};
 use kira_i18n::Arg;
@@ -93,8 +91,6 @@ const ENGINES: [&str; 10] = [
     "s3",
 ];
 const MAX_PLAN_ISSUES: usize = 2;
-/// A revealed secret hides itself again.
-const REVEAL_GRACE: Duration = Duration::from_secs(60);
 /// The temporary variables pane of the settings dialog.
 const KEPT_SECTION: &str = "Studio MCP variables";
 
@@ -1713,15 +1709,59 @@ pub(crate) struct KeptRow {
     testid: String,
     remove: Remove,
     removing: bool,
-    revealed: Option<String>,
+    revealed: Revealed<Self>,
     refusal: Option<String>,
-    revealing: bool,
-    /// Drops the answer of a reveal asked before the last hide.
-    asked: u64,
-    grace: Debounce<KeptRow>,
     open: bool,
     full: Option<Result<String, CallError>>,
     full_code: Option<FittedCode>,
+}
+
+impl Reveals for KeptRow {
+    type Key = ();
+
+    fn revealed(&mut self) -> &mut Revealed<Self> {
+        &mut self.revealed
+    }
+
+    fn ask(&self, (): &(), cx: &App) -> Ask {
+        let question = Question::plain(
+            t(cx, workbench::ENVIRONMENTS_REVEAL_REVEAL_CONFIRM_TITLE, &[]),
+            t(cx, studio::KEPT_REVEAL_BODY, &[]),
+            t(cx, common::ACTION_SHOW_LABEL, &[]),
+        );
+        let failed = t(cx, workbench::ENVIRONMENTS_REVEAL_FAILED_ERROR, &[]);
+        let staged = match &self.remove {
+            Remove::Staged { request_id } => Some(request_id.clone()),
+            _ => None,
+        };
+        let (id, name) = (self.u.id.clone(), self.u.name.clone());
+        Ask::new(question, failed, move |confirmed, cx| {
+            let call = match &staged {
+                Some(request_id) => client::call(
+                    KEPT_VARS_SERVICE_REVEAL_STAGED,
+                    (KeptRevealStagedArgs {
+                        request_id: request_id.clone(),
+                        name: name.clone(),
+                        confirmed,
+                    },),
+                    cx,
+                ),
+                None => client::call(
+                    KEPT_VARS_SERVICE_REVEAL,
+                    (KeptRevealArgs {
+                        id: id.clone(),
+                        confirmed,
+                    },),
+                    cx,
+                ),
+            };
+            reply(call, cx)
+        })
+    }
+
+    fn failed(&mut self, (): &(), message: String) {
+        self.refusal = Some(message);
+    }
 }
 
 impl KeptRow {
@@ -1755,94 +1795,12 @@ impl KeptRow {
             testid,
             remove,
             removing: false,
-            revealed: None,
+            revealed: Revealed::new(KEPT_GRACE),
             refusal: None,
-            revealing: false,
-            asked: 0,
-            grace: Debounce::new(REVEAL_GRACE),
             open: false,
             full: None,
             full_code: None,
         }
-    }
-
-    fn hide(&mut self, cx: &mut Context<Self>) {
-        self.asked += 1;
-        self.revealed = None;
-        self.revealing = false;
-        self.grace.cancel();
-        cx.notify();
-    }
-
-    fn reveal(&mut self, confirmed: bool, window: &mut Window, cx: &mut Context<Self>) {
-        self.asked += 1;
-        self.refusal = None;
-        self.revealing = true;
-        let asked = self.asked;
-        let call = match &self.remove {
-            Remove::Staged { request_id } => client::call(
-                KEPT_VARS_SERVICE_REVEAL_STAGED,
-                (KeptRevealStagedArgs {
-                    request_id: request_id.clone(),
-                    name: self.u.name.clone(),
-                    confirmed,
-                },),
-                cx,
-            ),
-            _ => client::call(
-                KEPT_VARS_SERVICE_REVEAL,
-                (KeptRevealArgs {
-                    id: self.u.id.clone(),
-                    confirmed,
-                },),
-                cx,
-            ),
-        };
-        cx.spawn_in(window, async move |this, cx| {
-            let answer = call.wait().await;
-            this.update_in(cx, |this, window, cx| {
-                if this.asked != asked {
-                    return;
-                }
-                this.revealing = false;
-                match answer {
-                    Err(error) => this.refusal = Some(error_text(&error)),
-                    Ok(answer) => match answer.outcome.as_str() {
-                        "revealed" => {
-                            if let Some(value) = answer.value {
-                                this.show(value, cx);
-                            }
-                        }
-                        "cancelled" => {}
-                        "confirmation-required" if !confirmed => this.confirm(window, cx),
-                        _ => {
-                            let failed = workbench::ENVIRONMENTS_REVEAL_FAILED_ERROR;
-                            this.refusal = Some(answer.error.unwrap_or_else(|| t(cx, failed, &[])));
-                        }
-                    },
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
-    }
-
-    fn show(&mut self, value: String, cx: &mut Context<Self>) {
-        self.revealed = Some(value);
-        self.grace.call(cx, |this, cx| this.hide(cx));
-    }
-
-    fn confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let question = Question::plain(
-            t(cx, workbench::ENVIRONMENTS_REVEAL_REVEAL_CONFIRM_TITLE, &[]),
-            t(cx, studio::KEPT_REVEAL_BODY, &[]),
-            t(cx, common::ACTION_SHOW_LABEL, &[]),
-        );
-        ask_view(question, window, cx, |this, window, cx| {
-            this.reveal(true, window, cx);
-        });
     }
 
     /// The stored value of a row whose preview is cut.
@@ -1887,8 +1845,8 @@ impl KeptRow {
             announce(done, cx);
         };
         if self.u.secret {
-            if let Some(value) = self.revealed.clone() {
-                copy(value, cx);
+            if let Some(value) = self.revealed.get(&()) {
+                copy(value.to_owned(), cx);
             }
         } else if !self.u.preview_truncated {
             copy(plain_text(&self.u.preview), cx);
@@ -1974,14 +1932,15 @@ impl KeptRow {
             )
         };
         if self.u.secret {
-            row = row.child(match &self.revealed {
-                Some(value) => data("kept-value-revealed", value.clone()),
+            let value = self.revealed.get(&()).map(str::to_owned);
+            let shown = value.is_some();
+            row = row.child(match value {
+                Some(value) => data("kept-value-revealed", value),
                 None => data("kept-value-secret", "••••••••".into()),
             });
-            if self.revealed.is_some() {
+            if shown {
                 row = row.child(copy(self, cx));
             }
-            let shown = self.revealed.is_some();
             let (icon, label) = if shown {
                 ("eye-closed", common::HIDE_VALUE_LABEL)
             } else {
@@ -1994,14 +1953,16 @@ impl KeptRow {
                     label,
                     cx,
                     |this, window, cx| {
-                        if this.revealed.is_some() {
-                            this.hide(cx);
+                        if this.revealed.get(&()).is_some() {
+                            this.revealed.forget(&());
+                            cx.notify();
                         } else {
-                            this.reveal(false, window, cx);
+                            this.refusal = None;
+                            reveal(this, (), window, cx);
                         }
                     },
                 )
-                .disabled(self.revealing)
+                .disabled(self.revealed.is_pending(&()))
                 .pressed(shown);
             return row.child(eye);
         }
