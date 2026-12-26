@@ -10,6 +10,7 @@
 //! element that opened the layer (`FocusReturn`).
 
 pub mod autocomplete;
+pub mod chord_latch;
 mod chrome;
 pub mod confirm;
 pub mod dialog;

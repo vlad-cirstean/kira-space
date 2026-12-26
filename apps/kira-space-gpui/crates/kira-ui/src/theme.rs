@@ -2,12 +2,13 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyView, App, Context, SharedString, Styled as _, Window, relative};
+use gpui::{AnyView, App, AppContext as _, Context, SharedString, Styled as _, Window, relative};
 use gpui_component::Root;
 use gpui_component::highlighter::HighlightThemeStyle;
 use gpui_component::theme::{Theme, ThemeConfig, ThemeMode};
 use serde_json::json;
 
+use crate::overlay::chord_latch::ReleaseWatch;
 use crate::scale::BODY_LINE;
 use crate::style::Density;
 use crate::tokens::{Colour, colours, lengths, monaco};
@@ -24,7 +25,9 @@ fn hex(colour: Colour) -> Option<SharedString> {
 /// The root of a window holding `view`. Text takes the web's line height, not gpui's golden ratio,
 /// in the view and in every layer over it.
 pub fn window_root(view: impl Into<AnyView>, window: &mut Window, cx: &mut Context<Root>) -> Root {
-    Root::new(view, window, cx).line_height(relative(BODY_LINE))
+    let view = view.into();
+    let watched = cx.new(|_| ReleaseWatch(view));
+    Root::new(watched, window, cx).line_height(relative(BODY_LINE))
 }
 
 /// The dark theme config with the token sizes, before fonts and colours.

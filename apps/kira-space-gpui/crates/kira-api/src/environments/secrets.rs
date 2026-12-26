@@ -13,6 +13,7 @@ use kira_core::view::config_secrets::{
     SecretEntry, secret_delete_button, secret_set_button, secret_value_input, storage_off,
 };
 use kira_core::view::dialog_host::submits;
+use kira_core::view::layers::{HostLayers, LayerSlot};
 use kira_core::work::git_credential::Secret;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::client::{self, Keep};
@@ -45,6 +46,9 @@ pub(super) struct SecretsSection {
     saving: AsyncAction,
     /// A failed delete.
     error: Option<String>,
+    /// The entry dialog's place among the overlays: the dialog around it is then not the top one.
+    slot: LayerSlot,
+    layers: HostLayers,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -64,6 +68,10 @@ impl SecretsSection {
         let mut subscriptions: Vec<Subscription> =
             config.as_ref().map(|q| q.observe(cx)).into_iter().collect();
         subscriptions.push(typed);
+        cx.on_release_in(window, |this: &mut Self, window, cx| {
+            this.layers.sync(&mut this.slot, false, window, cx);
+        })
+        .detach();
         Self {
             config,
             target: None,
@@ -71,6 +79,8 @@ impl SecretsSection {
             visible: false,
             saving: AsyncAction::default(),
             error: None,
+            slot: LayerSlot::default(),
+            layers: HostLayers::of(window, cx),
             _subscriptions: subscriptions,
         }
     }
@@ -82,6 +92,7 @@ impl SecretsSection {
         self.saving.reset();
         self.error = None;
         self.clear(window, cx);
+        self.layers.sync(&mut self.slot, true, window, cx);
         let focus = self.value.clone();
         window.defer(cx, move |window, cx| {
             focus.update(cx, |state, cx| state.focus(window, cx));
@@ -100,6 +111,7 @@ impl SecretsSection {
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.target = None;
         self.clear(window, cx);
+        self.layers.sync(&mut self.slot, false, window, cx);
         cx.notify();
     }
 
@@ -162,7 +174,8 @@ impl SecretsSection {
             blocked: self.saving.pending(),
             pending: false,
         }
-        .dialog(|this| &mut this.visible, Self::close, Self::submit, cx);
+        .dialog(|this| &mut this.visible, Self::close, Self::submit, cx)
+        .top(self.layers.is_top(&self.slot, cx));
         submits(dialog, Self::submit, cx)
     }
 }
@@ -183,7 +196,9 @@ impl Render for SecretsSection {
         };
         let mut section = div().flex().flex_col().gap_by(Space::S2);
         if rows.is_empty() {
-            return section.into_any_element();
+            // An open entry dialog keeps its layer, so it stays drawn.
+            let entry = self.target.clone().map(|t| self.set_dialog(&t, cx));
+            return section.children(entry).into_any_element();
         }
         let available = storage.as_ref().is_some_and(|s| s.available);
         section = section
