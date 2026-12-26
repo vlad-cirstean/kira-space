@@ -24,9 +24,9 @@ const main = (page: UiPage, id = SESSION) =>
     .locator(`${t('ade-main-session')}[data-session-id="${id}"]`)
     .locator(t('ade-main-last-said'));
 
-test('the Main tab box is two lines for short, long, empty and placeholder text', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the Main tab box is two lines for short, long, empty and placeholder text', async ({
+  relaunch,
+}) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: sessionsWithReply('ok') },
   ]);

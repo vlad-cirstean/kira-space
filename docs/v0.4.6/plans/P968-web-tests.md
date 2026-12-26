@@ -15,6 +15,7 @@ Verdicts:
 - `port`: claim matters and nothing holds it. Goes to P966 and blocks the gate. A claim the owner
   chooses to drop instead needs the owner's word.
 - `browser`: GPUI cannot have the defect.
+- `ported`: was `port`; the named test now runs on GPUI.
 
 No look dump is committed yet (packet A2), so none is cited. Once A2 lands, style rows among `port`
 (radius, border, padding, font) may move to `covered` by a named dump.
@@ -26,7 +27,7 @@ until removal: the rich toolbar goes with the web UI.
 
 | Test (`apps/kira-space/tests/ui/`) | Claim in title | Verdict | Evidence or claim to port |
 |---|---|---|---|
-| `ade-v2-last-said-layout.spec.ts`:27 | the Main tab box is two lines for short, long, empty and placeholder text | port | Main tab box stays two lines for short, long, empty and placeholder text |
+| `ade-v2-last-said-layout.spec.ts`:27 | the Main tab box is two lines for short, long, empty and placeholder text | ported | the same test runs on GPUI |
 | `ade-v2-last-said-layout.spec.ts`:71 | the plan card clamps at two lines and keeps its height | port | plan card clamps at two lines and keeps its height |
 | `ade-v2-last-said.spec.ts`:89 | the reply is phrasing content, named apart from the tab button | port | reply is named apart from the tab button (GPUI: its own accessible name); the DOM element-kind half is web only |
 | `ade-v2-notes.spec.ts`:322 | a note entry is padded 6px | port | note entry padding 6px (`style` reads `padding-left`) |
@@ -65,15 +66,15 @@ until removal: the rich toolbar goes with the web UI.
 | `operations.spec.ts`:342 | each copy action writes the clipboard once | port | each copy action writes the clipboard once |
 | `panel-resize.spec.ts`:80 | project panel handle: a release the splitter never sees still ends the drag | port | a release the splitter never sees still ends the drag (release outside the window) |
 | `repo-commit-meta.spec.ts`:78 | the expanded commit body sits in a pane that scrolls | port | long commit body scrolls in its pane |
-| `repo-config-file.spec.ts`:47 | the file text is highlighted as YAML | port | config file text is highlighted as YAML |
-| `repo-config-form.spec.ts`:62 | the YAML tab stays highlighted after a form edit | port | YAML tab stays highlighted after a form edit |
+| `repo-config-file.spec.ts`:47 | the file text is highlighted as YAML | ported | the same test runs on GPUI |
+| `repo-config-form.spec.ts`:62 | the YAML tab stays highlighted after a form edit | ported | the same test runs on GPUI |
 | `repo-file-tree.spec.ts`:33 | a double click event opens a pinned diff tab | covered | `repo-file-tree.spec.ts` — a double click on a preview tab keeps it open |
 | `repo-file-tree.spec.ts`:42 | the status letter is smaller than its row | port | status letter is smaller than its row text (`style` reads `font-size`) |
 | `repo-floating-geometry.spec.ts`:15 | a tooltip flips above a trigger with no room below | port | tooltip flips above a trigger with no room below |
 | `repo-graph-branch-order.spec.ts`:129 | sibling branches that interleave render contiguously, each with a real edge to the fork | rust | kira-git-state `graph/display_order_tests.rs` `interleaving_siblings_become_contiguous`; `graph/layout_store_tests.rs` `every_row_gets_exactly_the_edges_that_cross_it` |
 | `repo-graph-change-request-index.spec.ts`:140 | a quick blur and focus sends one sync request | port | quick window blur and focus sends one sync request (`kira-git/src/view.rs` debounces activation, no test) |
 | `repo-graph-columns.spec.ts`:87 | the date column fits its widest rendering | port | date column fits its widest rendering |
-| `repo-graph-columns.spec.ts`:145 | Git graph font size scales grid text | port | Git graph font size setting scales grid text |
+| `repo-graph-columns.spec.ts`:145 | Git graph font size scales grid text | ported | the same test runs on GPUI |
 | `repo-graph-columns.spec.ts`:186 | every cell shows a pointer cursor | port | every commit cell shows a pointer cursor |
 | `repo-graph-columns.spec.ts`:276 | a second chunk at the same lane count keeps the header columns | port | second chunk at the same lane count keeps header column widths |
 | `repo-graph-keep-state.spec.ts`:291 | the kept graph and detail pane stay the same DOM nodes until the workspace closes | port | kept graph and detail pane keep scroll, selection and expansion until the workspace closes |
@@ -105,7 +106,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/api-field-caret.spec.ts`:137 | ${kind.name}: native control owns glyphs and caret | browser | GPUI fields draw glyphs and caret in one element; there is no native control under a painted overlay to drift from it. |
 | `studio/api-field-caret.spec.ts`:149 | grpc-target and grpc-metadata-value: native control owns glyphs and caret | browser | GPUI fields draw glyphs and caret in one element; there is no native control under a painted overlay to drift from it. |
 | `studio/api-field-caret.spec.ts`:162 | multi-line cell keeps native Up/Down; one-line cell still steps rows | port | Up/Down moves the caret in a multi-line cell and steps rows in a one-line cell |
-| `studio/api-ui-consistency.spec.ts`:156 | a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3) | port | disabled Call button dims by opacity (`style` reads `opacity`) |
+| `studio/api-ui-consistency.spec.ts`:156 | a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3) | ported | the same test runs on GPUI |
 | `studio/api-ui-consistency.spec.ts`:419 | the request body: a resolved {{variable}} has a colour of its own | port | resolved {{variable}} in the request body has its own colour |
 | `studio/api-ui-consistency.spec.ts`:456 | the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7) | port | {{variable}} hover card is not clipped by the editor pane |
 | `studio/api-ui-consistency.spec.ts`:602 | a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9) | port | placeholder is muted and elapsed caption is secondary text, never disabled |
@@ -123,10 +124,10 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/control-sizing.spec.ts`:287 | the InputGroup default box renders the shared 1px focus ring, not the old halo (P122) | port | InputGroup box shows the 1px focus ring |
 | `studio/control-sizing.spec.ts`:303 | a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122) | port | Button shows the 1px focus ring on keyboard focus |
 | `studio/control-sizing.spec.ts`:313 | a raw <button> with no outline utility renders the shared 1px focus ring (P122) | port | plain button shows the 1px focus ring |
-| `studio/control-sizing.spec.ts`:326 | the page-size picker renders as one connected segmented row (P121 S23, P262) | port | page-size picker is one connected segmented row |
+| `studio/control-sizing.spec.ts`:326 | the page-size picker renders as one connected segmented row (P121 S23, P262) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:362 | the HTTP request pane toggle items are rounded (P121 S14) | port | HTTP request pane toggles are rounded |
 | `studio/control-sizing.spec.ts`:374 | the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4) | port | row-density toggle group: connected outline, 4px outer corners |
-| `studio/control-sizing.spec.ts`:453 | console result tabs use the tab-strip type size (P121 T4) | port | console result tabs use the tab-strip type size |
+| `studio/control-sizing.spec.ts`:453 | console result tabs use the tab-strip type size (P121 T4) | ported | the same test runs on GPUI |
 | `studio/control-sizing.spec.ts`:483 | the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123) | port | chrome type scale sizes on their roles |
 | `studio/control-sizing.spec.ts`:520 | the SQL grid still tracks Data font size after the chrome scale lands (P123) | port | SQL grid tracks the Data font size |
 | `studio/dbmcp-approval.spec.ts`:290 | a long statement wraps inside its editor | port | long statement wraps inside its editor |
