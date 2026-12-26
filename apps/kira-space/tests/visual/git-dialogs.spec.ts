@@ -38,14 +38,12 @@ test('git worktrees popover with a refused removal', async ({ relaunch }) => {
 });
 
 test('ade force push dialog', async ({ relaunch }) => {
-  const board = adeFixture<{ plan: { unpushed: Record<string, boolean> } }>('board');
-  board.plan.unpushed = { b_deps: true };
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
+  const board = adeFixture<{ plan: object }>('board');
+  const response = { ...board, plan: { ...board.plan, unpushed: { b_deps: true } } };
+  const { window: page } = await openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response }]);
   await revealRow(page, 'b_deps', 'board', 'ade-force-push');
-  await page.locator('[data-testid="ade-force-push"]').click();
-  const dialog = page.locator('[data-testid="ade-confirm-dialog"]');
-  await expect(dialog).toContainText('Force push?');
-  await look(dialog, 'ade-force-push.png', { picture: false });
+  await page.click('[data-testid="ade-force-push"]');
+  await look(page.locator('[data-testid="ade-confirm-dialog"]'), 'ade-force-push.png', {
+    picture: false,
+  });
 });

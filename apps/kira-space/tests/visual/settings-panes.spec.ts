@@ -44,13 +44,9 @@ test('settings: About', async ({ relaunch }) => {
     'settings-about',
     'AppService.Info#about',
   );
+  const info = { ...about, go: 'go1.0', wails: 'v3.0.0', kiraHome: '/home/u/.kira-space' };
   const { window: page } = await relaunch({
-    control: [
-      {
-        channel: IPC.appInfo,
-        response: { ...about, go: 'go1.0', wails: 'v3.0.0', kiraHome: '/home/u/.kira-space' },
-      },
-    ],
+    control: [{ channel: IPC.appInfo, response: info }],
   });
   await openPane(page, 'About');
   await expect(page.locator(t('settings-about-version'))).toHaveText(about.appVersion);
