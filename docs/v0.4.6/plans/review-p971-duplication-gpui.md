@@ -237,6 +237,8 @@ empty line, error and add button.
 Owner: `kira-ui` controls for the button, one section helper inside `form.rs`. Size: about 40 lines.
 Guard: none.
 
+State: fixed. `remove_button` in `kira-ui` controls; `list_section` in `ops/repo_file/form.rs`.
+
 ### 15. Reload and save of an ADE file pane
 
 - `ade/agents.rs:564` and `ade/workflows.rs:183`, both `reload`: read again, then either clear the
