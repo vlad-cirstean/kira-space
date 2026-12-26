@@ -5,6 +5,7 @@ import { gitStreamParams } from './support/gitStreamMock';
 import {
   COMMIT_DETAIL,
   openPortGraph,
+  PICKER_RESULTS,
   rootRow,
   SHA_A,
   SHA_B,
@@ -113,3 +114,28 @@ test('contract: the commit sha button copies the full 40-character sha', async (
   await page.locator('[data-testid="commit-meta-sha"]').click();
   await expect.poll(() => lastClipboardWrite(page)).toBe(detail.sha);
 });
+
+// The web selects a row on any right click, its ref badges included.
+for (const [name, target, mode] of [
+  ['message', '[data-testid="message-subject"]', 'detach'],
+  ['branch badge', '[data-ref-kind="branch"][data-ref-name="feature-auth"]', 'existingBranch'],
+] as const) {
+  test(`create worktree from a commit's ${name} loads that commit's detail`, async ({
+    relaunch,
+  }) => {
+    const decoration = [{ kind: 'branch', name: 'feature-auth', isHead: false, index: 0 }] as const;
+    const page = await openPortGraph(relaunch, {
+      chunks: singleRowChunks([rootRow(SHA_A, 'A commit', { decoration: [...decoration] })]),
+      results: PICKER_RESULTS,
+    });
+    await page
+      .locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"] ${target}`)
+      .click({ button: 'right' });
+    await page.locator('[data-testid="menu-item-createWorktreeHere"]').click();
+    await expect(page.locator(`[data-testid="worktree-mode-${mode}"]`)).toBeVisible();
+    await expect
+      .poll(async () => (await gitStreamParams(page, 'commit.detail')).at(-1))
+      .toMatchObject({ sha: SHA_A });
+    await expect(page.locator('[data-testid="detail-region"]').getByText('Loading')).toBeVisible();
+  });
+}
