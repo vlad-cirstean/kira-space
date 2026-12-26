@@ -47,10 +47,10 @@ pub fn listed<V: 'static, T: 'static, E: Display + 'static>(
     cx: &mut Context<V>,
     scope: &'static str,
     failed: &'static str,
-    apply: impl FnOnce(&mut V, T) + 'static,
+    apply: impl FnOnce(&mut V, T, &mut Context<V>) + 'static,
 ) -> Task<()> {
-    answered(reply, cx, move |this, answer, _| match answer {
-        Ok(read) => apply(this, read),
+    answered(reply, cx, move |this, answer, cx| match answer {
+        Ok(read) => apply(this, read, cx),
         Err(error) => log::warn(scope, failed, Some(&error)),
     })
 }

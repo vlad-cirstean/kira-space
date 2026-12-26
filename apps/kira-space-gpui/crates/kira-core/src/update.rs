@@ -14,6 +14,7 @@ use kira_wire::bridge::{
 use kira_wire::prompts::{IdArgs, Kind, RaiseArgs};
 
 use crate::behaviour::action::AsyncAction;
+use crate::behaviour::answer::listed;
 use crate::log;
 use crate::persisted::Persisted;
 
@@ -133,16 +134,10 @@ impl AppUpdate {
     /// Reads the status once; the caller polls hourly.
     pub fn refresh_status(&mut self, cx: &mut Context<Self>) {
         let call = client::call(kira_wire::bridge::UPDATE_SERVICE_STATUS, [], cx);
-        cx.spawn(async move |this, cx| match call.wait().await {
-            Ok(status) => {
-                this.update(cx, |this, cx| {
-                    this.set_status(status);
-                    this.apply_popup(cx);
-                    cx.notify();
-                })
-                .ok();
-            }
-            Err(error) => log::warn("appUpdate", "status poll failed", Some(&error)),
+        let (scope, failed) = ("appUpdate", "status poll failed");
+        listed(call.wait(), cx, scope, failed, |this, status, cx| {
+            this.set_status(status);
+            this.apply_popup(cx);
         })
         .detach();
     }
@@ -315,15 +310,9 @@ pub struct AppInfoState {
 impl AppInfoState {
     pub fn load(&mut self, cx: &mut Context<Self>) {
         let call = client::call(APP_SERVICE_INFO, [], cx);
-        cx.spawn(async move |this, cx| match call.wait().await {
-            Ok(info) => {
-                this.update(cx, |this, cx| {
-                    this.info = Some(info);
-                    cx.notify();
-                })
-                .ok();
-            }
-            Err(error) => log::warn("appInfo", "cannot load app info", Some(&error)),
+        let (scope, failed) = ("appInfo", "cannot load app info");
+        listed(call.wait(), cx, scope, failed, |this, info, _| {
+            this.info = Some(info);
         })
         .detach();
     }

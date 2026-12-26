@@ -119,7 +119,7 @@ impl Refs {
             cx,
             "gitRefs",
             "refs.list failed",
-            |this: &mut Self, listed| {
+            |this: &mut Self, listed, _| {
                 this.head = Some(listed.head.clone());
                 this.listed = Rc::new(listed);
             },
