@@ -2,6 +2,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, settle, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
+import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import {
@@ -108,4 +109,22 @@ test('a tab closed while its read is out reopens and reads again', async ({
   await expect(page.locator('[data-testid="definition-refresh"]')).toBeEnabled();
   await expect(page.locator('[data-testid="definition-error"]')).toHaveCount(0);
   expect(consoleErrors).toEqual([]);
+});
+
+test('Copy name on a column copies it and announces it', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: [...base, read(false, ok)],
+    stream: FIXTURE.port,
+  });
+  await connectAndExpand(page, 'Definition States', 'blue');
+  const view = await openDefinition(page);
+  await installClipboardSpy(page);
+  const column = view
+    .locator('[data-testid="definition-columns"]')
+    .locator('[data-testid="definition-row"]')
+    .filter({ hasText: 'order_id' });
+  await column.click({ button: 'right' });
+  await page.click('[data-testid="menu-item-copy-name"]');
+  await expect.poll(() => lastClipboardWrite(page)).toBe('order_id');
+  await expect(page.locator('[data-testid="app-live-region"]')).toHaveText('Copied name');
 });
