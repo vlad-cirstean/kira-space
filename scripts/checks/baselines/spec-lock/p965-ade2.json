@@ -23,6 +23,12 @@
       "old": "5bed3b19d9c13cb5adf6ec26a989941218e0ab3e",
       "new": "f2b94943ae20b16651d88944cc902c0ed982c439",
       "reason": "one PR glyph case for click and keyboard, so it repeats nothing"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-menu.spec.ts",
+      "old": "7871b1973ad466c45e177b1fc1803515db053ffb",
+      "new": "006ce2a31bb9afdfc21b1ce294f684aaa4260688",
+      "reason": "panel head menu case opens by right click in the browser, as dispatchEvent needs none"
     }
   ]
 }

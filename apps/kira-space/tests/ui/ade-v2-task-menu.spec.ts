@@ -136,8 +136,8 @@ test('the panel head opens the task menu from a focused control', async ({ relau
   const { window: page } = await openPlan(relaunch);
   await selectTask(page, 'T_cart');
   const title = page.locator(t('ade-panel-title'));
-  // A browser turns the menu keys into `contextmenu` itself; a synthetic press does not.
+  // A browser turns the menu keys into its right-click event itself; a synthetic press does not.
   if (otherDriver(page)) await title.press('Shift+F10');
-  else await title.dispatchEvent('contextmenu');
+  else await title.click({ button: 'right' });
   await expect(page.locator(item('ade-task-archive'))).toBeVisible();
 });
