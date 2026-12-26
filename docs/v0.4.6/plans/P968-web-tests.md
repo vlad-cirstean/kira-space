@@ -22,8 +22,8 @@ No look dump is committed yet (packet A2), so none is cited. Once A2 lands, styl
 
 Web-only branches that go with the web driver and have no row: `ade-v2-notes` `expectToolbar` web
 branch, `rich-editor` choice in the Add popover, `aria-roledescription` choice in
-`ade-v2-proof-chain`. `ui-leftovers` "the notes toolbar toggles expose aria-pressed" stays pending
-until removal: the rich toolbar goes with the web UI.
+`ade-v2-proof-chain`. `ui-leftovers` "the notes toolbar toggles expose aria-pressed" is dropped: no formatting
+toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 
 | Test (`apps/kira-space/tests/ui/`) | Claim in title | Verdict | Evidence or claim to port |
 |---|---|---|---|
@@ -240,7 +240,7 @@ test" are parser-like and recommended for P966.
 | `unit/studio/api-variables-delete-eviction.spec.ts` | none |
 | `unit/studio/api-variables-ensure-load-race.spec.ts` | kira-query `acceptance.rs` `two_views_share_one_call`, `invalidate_during_a_call_discards_the_old_answer`, `an_event_before_the_snapshot_wins` |
 | `unit/studio/api-variables-reveal-grace-expiry.spec.ts` | kira-core `view/reveal.rs` `an_answer_to_a_forgotten_key_is_dropped`, `a_yes_after_the_key_moved_on_calls_nothing`, `a_value_is_held_for_the_whole_grace_and_no_longer` |
-| `unit/studio/autocomplete-tokenizers.spec.ts` | none (header-name token; parser-like, add a test) |
+| `unit/studio/autocomplete-tokenizers.spec.ts` | `kira-api` `a_hyphenated_header_name_is_completed_as_one_word` (header-name token) |
 | `unit/studio/beautify-depth.spec.ts` | kira-studio `beautify/tests.rs` `corpus_matches_the_web_golden`, `extreme_nesting_is_refused` |
 | `unit/studio/beautify-lossless.spec.ts` | kira-studio `beautify/tests.rs` `corpus_matches_the_web_golden`, `extreme_nesting_is_refused` |
 | `unit/studio/bridge-port.spec.ts` | kira-backend `sidecar/tests.rs` `a_dropped_call_cancels_and_its_late_result_is_ignored`, `interleaved_chunks_reach_their_calls_and_events_come_before_the_result` |
@@ -307,7 +307,7 @@ test" are parser-like and recommended for P966.
 | `unit/studio/schema-columns-effective.spec.ts` | none |
 | `unit/studio/schema-ddl-cache.spec.ts` | kira-query `acceptance.rs` `two_views_share_one_call`, `invalidate_during_a_call_discards_the_old_answer`, `an_event_before_the_snapshot_wins` |
 | `unit/studio/sigma-count-refresh.spec.ts` | none |
-| `unit/studio/slick-data-source.spec.ts` | none (filtered and insert-row position mapping: add a test) |
+| `unit/studio/slick-data-source.spec.ts` | `kira-data` `filtered_and_inserted_rows_map_to_their_page_rows` (filtered and insert-row positions) |
 | `unit/studio/slick-selection.spec.ts` | kira-grid `view.rs` `keys_move_the_selection_and_the_view` (rows of a range or disjoint selection: none) |
 | `unit/studio/sql-cte-shadow.spec.ts` | none (CTE shadows a base table in diagnostics and hover) |
 | `unit/studio/sql-hover-no-reparse.spec.ts` | none: web cache, reactivity or worker cost |

@@ -27,8 +27,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
     "setup": "sh scripts/setup.sh",
-    "predev": "bun run setup",
-    "dev": "PATH=\"$PATH:$(go env GOPATH)/bin\" sh -c 'cd apps/kira-space && wails3 task dev'",
+    "dev": "sh scripts/dev.sh",
     "site:dev": "cd site && bun run dev",
     "site:shots:fill": "bun site/scripts/shots-fill.ts",
     "site:share-image": "bun site/scripts/share-image.ts",

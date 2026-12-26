@@ -1,4 +1,5 @@
 import { dragTab } from '@workbench/testing/ui/drag';
+import { center } from '@workbench/testing/ui/panelResize';
 import { defaultSettings } from '../support/appConstants';
 import { expect, part, settle, style, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
@@ -395,6 +396,36 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
     expect(params).toMatchObject({ repoId: REPO.repoId, path: 'c.ts' });
     expect(params).not.toHaveProperty('rev');
   }
+});
+
+test('a repo workspace: the split of a side-by-side diff drags, and a double click halves it', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+      DIFF_SNAP,
+      restoredRepoTabs(REPO.id, [{ kind: 'repo-diff', path: 'c.ts', active: true }]),
+    ],
+    gitStream: blameDiffStream([]),
+  });
+
+  const editor = '[data-testid="repo-diff-editor"]';
+  const modified = page.locator(`${editor} ${part('diff-modified')}`);
+  await expect(modified).toContainText('export const c = 2;');
+  const sash = page.locator(`${editor} ${part('diff-sash')}`);
+  const left = async () => (await modified.boundingBox())?.x ?? 0;
+  const halves = await left();
+
+  const from = await center(sash);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 120, from.y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.abs((await left()) - halves - 120)).toBeLessThan(3);
+
+  await sash.dblclick();
+  await expect.poll(async () => Math.abs((await left()) - halves)).toBeLessThan(3);
 });
 
 test('a repo workspace: a HEAD-vs-worktree diff reads again when its tab returns', async ({

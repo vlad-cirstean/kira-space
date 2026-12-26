@@ -1,46 +1,22 @@
 //! A new plan can land between a frame and the next pointer press. The press still selects the
 //! commit that frame shows.
 
-use std::cell::RefCell;
-use std::rc::Rc;
-use std::sync::Arc;
+mod support;
+
+use std::cmp::Ordering;
 
 use flatbuffers::FlatBufferBuilder;
 use gpui::{
-    AppContext as _, Bounds, Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
-    ParentElement as _, Pixels, PlatformInput, Render, Styled as _, TestAppContext,
-    UpdateGlobal as _, VisualTestContext, div,
+    Bounds, Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput,
+    Point, ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext, point, px, size,
 };
-use kira_backend::Backend;
 use kira_backend::fake::{Fake, FakeStream};
-use kira_core::behaviour::view_state::KeptState;
-use kira_core::clock::Clock;
-use kira_core::commands::Commands;
-use kira_core::layout::LayoutStore;
-use kira_core::mode::ModeStore;
-use kira_core::persisted::{MemoryStorage, Persisted};
-use kira_core::repos::CodeRepos;
-use kira_core::settings::SettingsStore;
-use kira_core::slices::{Slice as _, SliceWindow};
-use kira_core::stores::Shared;
-use kira_core::tabs::access::TabStores;
-use kira_core::tabs::kinds::REPO_GRAPH;
-use kira_core::tabs::store::TabsStore;
-use kira_core::view::overlays::OverlayRegistry;
-use kira_core::view::window_boot::WindowStores;
-use kira_core::windows::{FlushWiring, WindowIdentity, WindowRole};
-use kira_core::workspace::WorkspaceStore;
-use kira_git::GitSlice;
-use kira_git_state::session::{GitSession, GitSessions, SessionRelease};
-use kira_query::{client, hub};
+use kira_git_state::session::GitSession;
 use kira_ui::mark::record::{self, Child, Node};
-use kira_wire::model::{CodeRepo, TabRecord};
-use kira_wire::{
-    Empty, bridge, gitclient, gitrpc, gitsession, gitwire_generated::gitwire, porcelain,
-};
+use kira_wire::{bridge, gitclient, gitrpc, gitsession, gitwire_generated::gitwire, porcelain};
 use serde_json::{Value, json};
+use support::REPO;
 
-const REPO: &str = "r";
 /// Rows 0..8 are the branch `side`, rows 8..20 the head branch; each is one line of history.
 const ROWS: u32 = 20;
 const FORK: u32 = 8;
@@ -159,16 +135,7 @@ fn refs() -> gitsession::RefsResult {
 
 fn answer(fake: &Fake) {
     fake.on(bridge::GIT_SERVICE_REFS_LIST, |_| Ok(refs()));
-    fake.on(bridge::GIT_SERVICE_RESET_WINDOW, |_| Ok(Empty::default()));
-    fake.on(bridge::GIT_SERVICE_APP_INIT, |_| {
-        Ok(gitrpc::AppInitResult {
-            git: gitclient::GitStatus {
-                kind: "ok".into(),
-                ..Default::default()
-            },
-            ..Default::default()
-        })
-    });
+    support::answer_boot(fake);
     fake.on(bridge::GIT_SERVICE_REPO_OPEN, |_| {
         Ok(gitrpc::RepoOpenResult {
             kind: "ok".into(),
@@ -189,19 +156,6 @@ fn answer(fake: &Fake) {
     });
 }
 
-/// The graph tab with its frame recorded, so the test reads where each row was painted.
-struct Host(gpui::AnyView);
-
-impl Render for Host {
-    fn render(
-        &mut self,
-        _: &mut gpui::Window,
-        _: &mut gpui::Context<Self>,
-    ) -> impl gpui::IntoElement {
-        record::frame(div().size_full().child(self.0.clone()))
-    }
-}
-
 struct Opened<'a> {
     session: Entity<GitSession>,
     cx: &'a mut VisualTestContext,
@@ -210,74 +164,7 @@ struct Opened<'a> {
 fn open(cx: &mut TestAppContext) -> Opened<'_> {
     let fake = Fake::new();
     answer(&fake);
-    cx.update(|cx| {
-        gpui_component::init(cx);
-        Clock::install_system(cx);
-        Persisted::set_global(
-            cx,
-            Persisted(Rc::new(MemoryStorage::new(Default::default()))),
-        );
-        let backend: Arc<dyn Backend> = fake.clone();
-        client::install(backend.clone(), cx);
-        hub::install(backend.events(), cx);
-        SettingsStore::install(cx);
-        FlushWiring::install(cx);
-        TabStores::install(cx);
-        Commands::install(cx);
-        OverlayRegistry::install(cx);
-        cx.set_global(KeptState::default());
-        let repos = cx.new(|_| {
-            let mut repos = CodeRepos::default();
-            repos.records = vec![CodeRepo {
-                id: REPO.into(),
-                name: REPO.into(),
-                root: "/r".into(),
-                ..Default::default()
-            }];
-            repos
-        });
-        Shared::install(repos, cx);
-    });
-    let made = Rc::new(RefCell::new(None));
-    let out = made.clone();
-    let (_, cx) = cx.add_window_view(move |window, cx| {
-        let identity = WindowIdentity::new("w1", WindowRole::Main);
-        let mode = cx.new(|cx| ModeStore::new("w1", cx));
-        let layout = cx.new(LayoutStore::new);
-        let tabs = cx.new(|cx| TabsStore::new(identity.clone(), GitSlice.tab_kinds(), cx));
-        let workspace = cx.new(|cx| {
-            let release = Rc::new(SessionRelease);
-            WorkspaceStore::new(identity, tabs.clone(), mode.clone(), release, cx)
-        });
-        let win = SliceWindow {
-            key: "w1".into(),
-            stores: WindowStores {
-                mode,
-                layout,
-                tabs,
-                workspace,
-            },
-        };
-        let tab = TabRecord {
-            id: "graph".into(),
-            connection_id: None,
-            path: "/r".into(),
-            kind: REPO_GRAPH.to_owned(),
-            state: json!({}),
-            order: 0,
-            active: true,
-            workspace_id: Some(REPO.into()),
-        };
-        let Some(view) = GitSlice.tab_view(&tab, &win, window, cx) else {
-            panic!("no graph tab");
-        };
-        *out.borrow_mut() = Some(GitSessions::of("w1", REPO, "/r", cx));
-        Host(view)
-    });
-    let Some(session) = made.borrow_mut().take() else {
-        panic!("no session");
-    };
-    cx.run_until_parked();
+    let (session, cx) = support::mount(&fake, cx);
     let Ok(stream) = fake.streams().try_recv() else {
         panic!("no graph stream");
     };
@@ -344,6 +231,94 @@ fn key_of(opened: &mut Opened<'_>, commit: u32) -> String {
     })
 }
 
+/// Scrolls the list by `by`, as a wheel over `position` would.
+fn wheel(position: Point<Pixels>, by: Pixels) -> PlatformInput {
+    PlatformInput::Scroll(ScrollEvent {
+        position,
+        delta: ScrollDelta::Pixels(point(px(0.), by)),
+        ..Default::default()
+    })
+}
+
+fn down(position: Point<Pixels>) -> PlatformInput {
+    PlatformInput::MouseDown(MouseDownEvent {
+        button: MouseButton::Left,
+        position,
+        modifiers: Modifiers::none(),
+        click_count: 1,
+        first_mouse: false,
+    })
+}
+
+fn up(position: Point<Pixels>) -> PlatformInput {
+    PlatformInput::MouseUp(MouseUpEvent {
+        button: MouseButton::Left,
+        position,
+        modifiers: Modifiers::none(),
+        click_count: 1,
+    })
+}
+
+/// Every row slot inside the list's viewport holds a painted commit row with its subject and graph.
+fn assert_no_blank_rows() {
+    let tree = record::tree();
+    let Some(host) = support::find(&tree, "grid-host") else {
+        panic!("no grid host");
+    };
+    let mut drawn = Vec::new();
+    rows(&tree, &mut drawn);
+    let view = host.bounds;
+    drawn.retain(|(_, b)| b.bottom() > view.top() && b.top() < view.bottom());
+    drawn.sort_by(|a, b| a.1.top().partial_cmp(&b.1.top()).unwrap_or(Ordering::Equal));
+    let (Some(first), Some(last)) = (drawn.first(), drawn.last()) else {
+        panic!("no row painted");
+    };
+    assert!(
+        first.1.top() <= view.top() + px(1.),
+        "blank above: {drawn:?}"
+    );
+    assert!(
+        last.1.bottom() >= view.bottom() - px(1.),
+        "blank below: {drawn:?}"
+    );
+    for pair in drawn.windows(2) {
+        assert!(
+            pair[1].1.top() - pair[0].1.bottom() < px(1.),
+            "gap: {pair:?}"
+        );
+    }
+    let mut incomplete = Vec::new();
+    check_rows(&tree, &mut incomplete);
+    assert!(
+        incomplete.is_empty(),
+        "rows without text or graph: {incomplete:?}"
+    );
+}
+
+/// The painted commit rows that lack their subject or their graph.
+fn check_rows(children: &[Child], out: &mut Vec<String>) {
+    for child in children {
+        if let Child::Node(n) = child {
+            if n.testid == "grid-row" {
+                let sha = data(n, "sha");
+                let whole = support::find(&n.children, "message-subject").is_some()
+                    && support::find(&n.children, "graph-svg").is_some();
+                if !sha.is_empty() && !whole {
+                    out.push(sha);
+                }
+            }
+            check_rows(&n.children, out);
+        }
+    }
+}
+
+fn assert_selected(opened: &mut Opened<'_>, commit: u32) {
+    let selected = opened.session.read_with(opened.cx, |s, cx| {
+        s.detail.read(cx).sha().map(str::to_owned)
+    });
+    assert_eq!(selected, Some(hex(commit)));
+}
+
 /// Publishes a plan that moves the rows, and presses `commit` where the old frame shows it. With
 /// `release_at_once` the click completes before the next frame, as under a busy main thread.
 fn press_across_a_publish(cx: &mut TestAppContext, release_at_once: bool) {
@@ -355,22 +330,9 @@ fn press_across_a_publish(cx: &mut TestAppContext, release_at_once: bool) {
     let position = painted()[at].1.center();
     opened.cx.update(|window, cx| {
         graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&side), cx));
-        let down = MouseDownEvent {
-            button: MouseButton::Left,
-            position,
-            modifiers: Modifiers::none(),
-            click_count: 1,
-            first_mouse: false,
-        };
-        window.dispatch_event(PlatformInput::MouseDown(down), cx);
+        window.dispatch_event(down(position), cx);
         if release_at_once {
-            let up = MouseUpEvent {
-                button: MouseButton::Left,
-                position,
-                modifiers: Modifiers::none(),
-                click_count: 1,
-            };
-            window.dispatch_event(PlatformInput::MouseUp(up), cx);
+            window.dispatch_event(up(position), cx);
         }
     });
     opened.cx.run_until_parked();
@@ -381,10 +343,7 @@ fn press_across_a_publish(cx: &mut TestAppContext, release_at_once: bool) {
         opened.cx.run_until_parked();
     }
     assert_ne!(row_of(commit), at, "the publish moved the row");
-    let selected = opened.session.read_with(opened.cx, |s, cx| {
-        s.detail.read(cx).sha().map(str::to_owned)
-    });
-    assert_eq!(selected, Some(hex(commit)));
+    assert_selected(&mut opened, commit);
 }
 
 #[gpui::test]
@@ -395,4 +354,35 @@ async fn a_click_before_the_next_frame_selects_the_painted_commit(cx: &mut TestA
 #[gpui::test]
 async fn a_press_then_a_new_frame_selects_the_pressed_commit(cx: &mut TestAppContext) {
     press_across_a_publish(cx, false);
+}
+
+/// A list short enough to scroll: a scroll, a publish and a click all land before the next frame.
+#[gpui::test]
+async fn a_publish_racing_a_scroll_and_a_click_leaves_rows_painted(cx: &mut TestAppContext) {
+    let mut opened = open(cx);
+    opened.cx.simulate_resize(size(px(1000.), px(460.)));
+    opened.cx.run_until_parked();
+    let side = key_of(&mut opened, 0);
+    let graph = opened.session.read_with(opened.cx, |s, _| s.graph.clone());
+    let commit = FORK + 2;
+    let over = painted()[0].1.center();
+    let before = painted()[row_of(commit)].1.center().y;
+    opened
+        .cx
+        .update(|window, cx| window.dispatch_event(wheel(over, px(-60.)), cx));
+    opened.cx.run_until_parked();
+    let position = painted()[row_of(commit)].1.center();
+    assert!(position.y < before, "the list did not scroll");
+    assert_no_blank_rows();
+    opened.cx.update(|window, cx| {
+        graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&side), cx));
+        window.dispatch_event(wheel(position, px(20.)), cx);
+        window.dispatch_event(down(position), cx);
+        window.dispatch_event(up(position), cx);
+    });
+    opened.cx.run_until_parked();
+    assert_no_blank_rows();
+    let moved = painted()[row_of(commit)].1.center().y;
+    assert_ne!(moved, position.y, "the publish moved the row");
+    assert_selected(&mut opened, commit);
 }

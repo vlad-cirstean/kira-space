@@ -1,4 +1,4 @@
-import { expect, part, scroll, settle, test, type UiPage, webEval } from './fixtures';
+import { expect, part, scroll, settle, test, type UiPage } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import {
   gitStreamDelivered,
@@ -19,12 +19,6 @@ import {
   rewalkRows,
 } from './support/graphBranchHistoryFixture';
 import type { GraphStreamChunkFixture } from './support/graphStreamFixture';
-import {
-  armAfterLayout,
-  installLayoutWorkerProbe,
-  layoutReplies,
-  raceSubject,
-} from './support/layoutWorkerProbe';
 import { trackErrors } from './support/pageErrors';
 
 // Commits never go blank and the list never collapses to placeholders while the user scrolls,
@@ -47,13 +41,10 @@ interface OpenOptions {
   readonly refs?: unknown;
   readonly holdAfter?: number;
   readonly holdOpen?: number;
-  /** Browser only: counts layout worker replies. */
-  readonly probeLayout?: boolean;
 }
 
 async function openGraph(relaunch: Relaunch, options: OpenOptions): Promise<UiPage> {
   const { window: page } = await relaunch({ control: PORT_CONTROL });
-  if (options.probeLayout) await installLayoutWorkerProbe(page);
   await installGitStreamMock(
     page,
     PORT_REPO.repoId,
@@ -150,48 +141,11 @@ async function setScrollTop(p: UiPage, top: number | 'end'): Promise<void> {
   await frames(p);
 }
 
-async function scrollToCollapsedRow(p: UiPage): Promise<void> {
-  const collapsed = p.locator(`${GRID} [data-testid="graph-collapsed-row"]`);
-  const step = await scroll(p.locator(VIEWPORT))
-    .read()
-    .then((s) => s.clientHeight);
-  for (let top = 0; top < 40 * step; top += step) {
-    await setScrollTop(p, top);
-    if ((await collapsed.count()) > 0) return;
-  }
-  throw new Error('no collapsed row rendered in the first 40 viewports');
-}
-
 async function wheel(p: UiPage, steps: number, deltaY: number): Promise<void> {
   const box = (await p.locator(VIEWPORT).boundingBox())!;
   await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < steps; i++) await p.mouse.wheel(0, deltaY);
   await frames(p);
-}
-
-/** The subject of the selected row, scrolling the list until that row is rendered. */
-async function selectedSubject(p: UiPage): Promise<string | null> {
-  return webEval(p, async () => {
-    const viewport = document.querySelector<HTMLElement>(
-      '[data-testid="grid-host"] .slick-viewport-top.slick-viewport-left',
-    );
-    if (!viewport) return null;
-    const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
-    const find = () =>
-      document.querySelector(
-        '[data-testid="grid-host"] .slick-row[aria-selected="true"] [data-testid="message-subject"]',
-      )?.textContent ?? null;
-    const first = find();
-    if (first !== null) return first;
-    for (let top = 0; top <= viewport.scrollHeight; top += viewport.clientHeight) {
-      viewport.scrollTop = top;
-      await frame();
-      await frame();
-      const found = find();
-      if (found !== null) return found;
-    }
-    return null;
-  });
 }
 
 const refsRequests = async (p: UiPage) =>
@@ -314,41 +268,5 @@ test('a refresh keeps the list until the re-walked history lands', async ({ rela
   expect(after.rowCount).toBe(before.rowCount);
   expect(after.scrollTop).toBe(before.scrollTop);
   expect(await gridProblems(page)).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-// Races the browser's layout worker; GPUI lays the graph out in place.
-test('a relayout that races a scroll and a click leaves the rows painted and the click on its row', async ({
-  relaunch,
-}) => {
-  const page = await openGraph(relaunch, {
-    opens: [pageChunks(HISTORY, 0, PAGE_SIZE, false)],
-    probeLayout: true,
-  });
-  const errors = trackErrors(page);
-  const toggle = page.locator('[data-testid="graph-collapse-toggle"]');
-
-  async function race(depth: number, trigger: () => Promise<void>): Promise<void> {
-    const replies = await layoutReplies(page);
-    await armAfterLayout(page, depth, { scrollBy: -400 });
-    await trigger();
-    await expect.poll(() => layoutReplies(page)).toBeGreaterThan(replies);
-    await frames(page);
-    expect(await gridProblems(page), `depth ${depth}`).toEqual([]);
-    const clicked = await raceSubject(page);
-    expect(clicked, `depth ${depth}: the action found a commit row`).toEqual(expect.any(String));
-    expect(await selectedSubject(page), `depth ${depth}`).toBe(clicked);
-  }
-
-  for (const depth of [0, 1, 2, 3]) {
-    await scrollToCollapsedRow(page);
-    await race(depth, () =>
-      page.locator(`${GRID} [data-testid="graph-collapsed-row"]`).first().click(),
-    );
-    await setScrollTop(page, 3000);
-    await race(depth, () => toggle.click());
-    await setScrollTop(page, 3000);
-    await race(depth, () => toggle.click());
-  }
   expect(errors).toEqual([]);
 });

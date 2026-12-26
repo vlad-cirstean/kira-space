@@ -164,7 +164,7 @@ See [`docs/PACKAGING.md`](../../docs/PACKAGING.md) for bundle layout and the ver
 ## Development
 
 ```sh
-bun run dev   # from the repo root: installs deps, then `wails3 task dev`
+bun run dev   # from the repo root: installs deps, builds kira-backend and the app, runs it
 ```
 
 Run from the repo root. Shared scripts (`setup`, `lint`, `typecheck`, `test:go`) are in the root
@@ -172,7 +172,7 @@ Run from the repo root. Shared scripts (`setup`, `lint`, `typecheck`, `test:go`)
 
 | Script | What it does |
 |---|---|
-| `bun run dev` | `cd apps/kira-space && wails3 task dev`: native window, HMR |
+| `bun run dev` | `scripts/dev.sh`: debug build of backend and GPUI app, then run; no hot reload |
 | `bun run build` | Production Vue builds into `frontend/dist`, plus phone bundle `dist-mobile` |
 | `bun run build:mobile` | Phone bundle only |
 | `bun run typecheck:web` | `frontend/src`, `.vue` files included (`vue-tsc`) |

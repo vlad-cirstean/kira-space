@@ -2,6 +2,7 @@
 
 mod marks;
 mod probes;
+mod split;
 
 use kira_ui::scale::{DIFF_CARD_ROOM, DIFF_FOLD_INSET, DIFF_RULER_LANE_W, DIFF_SIGN_W};
 use std::borrow::Cow;
@@ -363,6 +364,9 @@ pub struct DiffView {
     hovered: Option<(DiffSide, usize)>,
     /// The height last drawn, which caps a card.
     height: Rc<Cell<Pixels>>,
+    /// The width last drawn, which bounds the split.
+    width: Rc<Cell<Pixels>>,
+    split: split::Split,
 }
 
 impl EventEmitter<DiffCaret> for DiffView {}
@@ -421,6 +425,8 @@ impl DiffView {
             marks: Rc::default(),
             hovered: None,
             height: Rc::default(),
+            width: Rc::default(),
+            split: split::Split::new(cx),
         };
         view.compare(cx);
         view
@@ -876,11 +882,14 @@ impl Render for DiffView {
             kira_ui::mark::painted(run);
         }
         let body = div().id("diff-editor").size_full().relative();
+        let ratio = self.split.ratio(self.width.get());
+        let grip = self.split_grip(cx);
         let probes = (kira_ui::mark::RECORDING && self.state.is_some()).then(|| {
             let sides = probes::Sides {
                 original: self.original.clone(),
                 modified: self.modified.clone(),
                 inline: self.inline,
+                split: ratio,
                 active: match self.caret {
                     Some(DiffCaret::Modified(line)) => Some(line),
                     _ => None,
@@ -909,6 +918,7 @@ impl Render for DiffView {
                 diff.font_family(self.face())
                     // As the web's editor, which has no file or hunk header.
                     .header_visible(false)
+                    .split_ratio(ratio)
                     // Monaco draws no box of its own.
                     .border_0()
                     .rounded_none()
@@ -947,17 +957,27 @@ impl Render for DiffView {
             // Two empty sides.
             None => body.child(div().child(self.modified.clone())),
         };
-        let height = self.height.clone();
+        let (height, width) = (self.height.clone(), self.width.clone());
         let measure = canvas(
-            move |bounds, _, _| height.set(bounds.size.height),
+            move |bounds, _, _| {
+                height.set(bounds.size.height);
+                width.set(bounds.size.width);
+            },
             |_, _, _, _| {},
         )
         .absolute()
         .size_full();
-        let body = body.child(measure).children(probes).on_mouse_down(
-            MouseButton::Right,
-            cx.listener(|this, event: &MouseDownEvent, _, cx| this.ask_menu(event.position, cx)),
-        );
+        let body = body
+            .child(measure)
+            .children(probes)
+            .children(grip)
+            .on_drag_move(cx.listener(Self::drag_split))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                    this.ask_menu(event.position, cx)
+                }),
+            );
         // The find bar sits inside the editor, as the web's widget does.
         let area = div()
             .size_full()

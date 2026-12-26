@@ -242,7 +242,7 @@ databases under rules you set. It is off by default and enabled from Settings â†
 Run from the repo root:
 
 ```sh
-bun run dev       # native window with hot reload (installs dependencies first)
+bun run dev       # build and run the app (installs dependencies first; no hot reload)
 bun run package   # build and ad-hoc sign the .app and .dmg
 ```
 

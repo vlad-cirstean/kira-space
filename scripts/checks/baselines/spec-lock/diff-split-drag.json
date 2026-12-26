@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "a8ac1653468dbc42efa2f1f579cf2f81157b019f",
+      "new": "06672a538b63b7af629ada6599db63e675af4782",
+      "reason": "new case and diff-sash part: the side-by-side split drags"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "c541feaccbedef34134ca5580f2c905cf5115bc4",
+      "new": "ebae465318890a5e23d88e75cab846a2ebb7c614",
+      "reason": "new case and diff-sash part: the side-by-side split drags"
+    }
+  ]
+}
