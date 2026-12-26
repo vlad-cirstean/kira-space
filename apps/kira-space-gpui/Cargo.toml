@@ -48,7 +48,12 @@ gpui-base = "=1.1.0"
 gpui-component = "=1.1.0"
 gpui-kit-assets = "=1.1.0"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSResponder", "NSView", "NSWindow"] }
+block2 = "0.6"
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSNotification", "NSOperation", "NSString"] }
+# The build gpui links: its executor, and the settings portal only.
+ashpd = { version = "0.13", default-features = false, features = ["async-io", "settings"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGDirectDisplay"] }
 raw-window-handle = "0.6"
 gpui_renderer_wgpu = "=0.3.0"

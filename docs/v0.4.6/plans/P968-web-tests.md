@@ -40,7 +40,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `ade-v2-plan.spec.ts`:794 | the branch tooltip list rows sit 2px apart | ported | the same test runs on GPUI |
 | `ade-v2-plan.spec.ts`:875 | a day's left bar has rounded ends | ported | the same test runs on GPUI |
 | `ade-v2-plan.spec.ts`:930 | no element draws a date gutter | ported | the same test runs on GPUI |
-| `ade-v2-pr-glyph.spec.ts`:135 | the pending dot pulses, and stops pulsing under reduced motion while staying visible | rust | kira-ui `controls::status` tests `a_pulsing_dot_animates`, `reduced_motion_stops_the_pulse`; a screenshot cannot hold motion. The app never reads the OS setting (see consistency:312) |
+| `ade-v2-pr-glyph.spec.ts`:135 | the pending dot pulses, and stops pulsing under reduced motion while staying visible | rust | kira-ui `controls::status` tests `a_pulsing_dot_animates`, `reduced_motion_stops_the_pulse`; a screenshot cannot hold motion. The app follows the OS setting (see consistency:312) |
 | `ade-v2-proof-chain.spec.ts`:177 | the markdown step does not hide its overflow | ported | the same test runs on GPUI |
 | `ade-v2-proof-chain.spec.ts`:184 | summary and step text select | ported | the same test runs on GPUI; found the text did not select, fixed |
 | `ade-v2-retention.spec.ts`:15 | leaving ADE collects the shell and a return adds no duplicate tree | ported | `ade-v2-retention.spec.ts` leaving ADE releases its views and a return adds no duplicate tree @desktop; the web test keeps the garbage-collector claim |
@@ -49,7 +49,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `ade-v2-task-row.spec.ts`:134 | a task card has a 1px edge in its colour (no left rail) and no outline | ported | the same test runs on GPUI |
 | `ade-v2-task-row.spec.ts`:464 | a plan head keeps its key whole beside the title (${name}) | ported | the same test runs on GPUI |
 | `ade-v2-task-step.spec.ts`:67 | a long step is cut to 20 characters and its tooltip holds the full name | ported | the same test runs on GPUI; found no 20ch cut and no details card for a step alone, fixed |
-| `ade-v2-task-title-line.spec.ts`:34 | a long task title stays inside the colour band at every width and font size | ported | the same test runs on GPUI for the geometry; a GPUI input cuts the title with no ellipsis (web keeps that assert) |
+| `ade-v2-task-title-line.spec.ts`:34 | a long task title stays inside the colour band at every width and font size | ported | the same test runs on GPUI for the geometry; a GPUI input cuts the title with no ellipsis: accepted, web-only (main session, 2026-12-26); web keeps that assert |
 | `agent-usage.spec.ts`:178 | the readout uses the interface font like the rest of the bar | ported | the same test runs on GPUI |
 | `approvals-alignment.spec.ts`:517 | every Studio kind lines up | ported | the same test runs on GPUI (first text line is its middle: GPUI states no baseline); fixed footer button gap and the deny chord chip id |
 | `approvals-alignment.spec.ts`:647 | task requests line up | ported | the same test runs on GPUI |
@@ -58,7 +58,7 @@ toolbar on GPUI, by the owner's decision (quote in `P968.md` 5.3).
 | `automations-mcp.spec.ts`:339 | an agent run's log text selects | ported | the same test runs on GPUI; found log lines did not drag-select, fixed (drag picks lines, Cmd/Ctrl+C copies) |
 | `capture.spec.ts`:119 | the selection covers the whole title on open | covered | `capture.spec.ts` — the title is focused and selected on open; a key replaces it |
 | `capture.spec.ts`:157 | the selection covers the whole title of a pushed item | covered | `capture.spec.ts` — a pushed item refocuses its title, and a key replaces it |
-| `consistency.spec.ts`:312 | reduced motion: dialogs skip animation, the loading Spinner keeps animate-spin | port | needs owner: the native app never reads the OS reduced-motion setting, and under gpui `set_reduce_motion` a spinner stops too, unlike the web |
+| `consistency.spec.ts`:312 | reduced motion: dialogs skip animation, the loading Spinner keeps animate-spin | rust | kira-ui tests `controls::spinner` `a_spinner_turns_under_reduced_motion`, `controls::status` `reduced_motion_stops_the_pulse`, `overlay::dialog` `a_dialog_opens_at_rest` (GPUI dialogs have no entrance); a screenshot cannot hold motion. `kira-app` follows the OS setting live (Linux: settings portal; macOS: accessibility display options, not run on Linux) |
 | `copy-icon-button.spec.ts`:65 | a rejected clipboard write puts the button in error tone | browser | a GPUI clipboard write cannot fail (`write_to_clipboard` returns nothing), so there is no rejection to show |
 | `docker-logs-copy.spec.ts`:12 | docker logs: a live follow keeps the newest 20000 lines and a selection copies exactly | ported | the same test runs on GPUI |
 | `focus-ring.spec.ts`:32 | settings dialog Input and Button focus rings never animate | browser | GPUI has no CSS transitions, so a focus ring cannot animate. |

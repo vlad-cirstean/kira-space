@@ -9,8 +9,8 @@ mod file;
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt as _, App, Global, Hsla, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, Styled as _, div, px, radians,
+    App, ElementId, Global, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    Styled as _, Window, div, px, radians,
 };
 use gpui_component::Icon;
 
@@ -34,6 +34,27 @@ impl Global for Still {}
 /// Draws every spinning icon at rest, for a host that waits for the last frame.
 pub fn hold_spinners(cx: &mut App) {
     cx.set_global(Still);
+}
+
+/// A spinner's glyph. Turned frame by frame, not by `with_animation`: reduced motion stops every
+/// GPUI animation, and the web keeps its spinners turning then.
+#[derive(IntoElement)]
+struct Turning {
+    glyph: Icon,
+    id: ElementId,
+}
+
+impl RenderOnce for Turning {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if cx.has_global::<Still>() {
+            return self.glyph;
+        }
+        let since = window.use_keyed_state(self.id, cx, |_, cx| cx.background_executor().now());
+        let turns = (cx.background_executor().now() - *since.read(cx)).div_duration_f32(TURN);
+        window.request_animation_frame();
+        self.glyph
+            .rotate(radians(turns.fract() * std::f32::consts::TAU))
+    }
 }
 
 /// Name and SVG of every codicon, sorted by name.
@@ -103,7 +124,7 @@ impl KiraIcon {
 }
 
 impl RenderOnce for KiraIcon {
-    fn render(self, _: &mut gpui::Window, _: &mut gpui::App) -> impl IntoElement {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let glyph = match codicon(&self.name) {
             Some(svg) => Icon::empty().data(svg),
             None => {
@@ -114,13 +135,8 @@ impl RenderOnce for KiraIcon {
         }
         .size(px(self.size));
         let drawn = if self.spinning {
-            glyph
-                .with_animation(
-                    SharedString::from(format!("spin-{}", self.name)),
-                    Animation::new(TURN).repeat(),
-                    |icon, t| icon.rotate(radians(t * std::f32::consts::TAU)),
-                )
-                .into_any_element()
+            let id = SharedString::from(format!("spin-{}", self.name)).into();
+            Turning { glyph, id }.into_any_element()
         } else {
             glyph.into_any_element()
         };

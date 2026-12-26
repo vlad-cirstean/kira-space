@@ -8,6 +8,8 @@ mod lifecycle;
 #[cfg(target_os = "macos")]
 mod macos;
 mod menu;
+#[cfg(not(target_os = "macos"))]
+mod motion;
 pub mod os_events;
 mod restart;
 pub mod shortcut;
@@ -23,6 +25,8 @@ use macos as platform;
 #[cfg(not(target_os = "macos"))]
 mod platform {
     use gpui::{App, DisplayId, Pixels, Point, Window};
+
+    pub(crate) use crate::motion::watch as watch_reduce_motion;
 
     /// The desktop's notification service takes a note from any process.
     pub(crate) fn notifies() -> bool {
