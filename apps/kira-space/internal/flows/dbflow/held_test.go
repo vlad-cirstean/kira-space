@@ -3,6 +3,8 @@ package dbflow
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -73,7 +75,25 @@ func TestConnectionHeldWithoutMasking(t *testing.T) {
 		}
 	}
 
-	if err := app.W.Connections.DismissMcpNotice(bridge.ConnectionsIDArgs{ID: keep.ID}); err != nil {
+	// The UI half: tests/ui/studio/connection-mcp-held.spec.ts.
+	const scenario = "connection-mcp-held"
+	list, err := app.W.Connections.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Contract(t, scenario, "ConnectionsService.List", list, flowharness.Mask("createdAt", "updatedAt"))
+	var notices []prompts.Routed
+	for _, p := range app.W.Prompts.List() {
+		if p.Kind == prompts.KindMcpHeld {
+			notices = append(notices, p)
+		}
+	}
+	slices.SortFunc(notices, func(a, b prompts.Routed) int { return strings.Compare(a.Ref, b.Ref) })
+	app.Contract(t, scenario, "PromptsService.List", notices, flowharness.Mask("createdAt"))
+
+	args := bridge.ConnectionsIDArgs{ID: keep.ID}
+	app.Contract(t, scenario, "args:ConnectionsService.DismissMcpNotice", args)
+	if err := app.W.Connections.DismissMcpNotice(args); err != nil {
 		t.Fatal(err)
 	}
 	closed(byFile("keep.yaml"))
