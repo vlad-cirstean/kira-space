@@ -492,3 +492,22 @@ export async function openPortGraphWithFile(
   });
   return page;
 }
+
+/** A graph of one commit whose worktree preflight allows a detached checkout. */
+export function openWorktreeAddGraph(relaunch: Parameters<typeof openPortGraph>[0]) {
+  return openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
+    results: {
+      ...PICKER_RESULTS,
+      'preflight.worktreeAdd': {
+        path: '/tmp/port-repo-worktree',
+        mode: 'detach',
+        branch: undefined,
+        blockers: [],
+        notes: [],
+        verdict: 'clean',
+        routes: [],
+      },
+    },
+  });
+}
