@@ -26,7 +26,7 @@ use kira_ui::forms::{
 };
 use kira_ui::mark::text;
 use kira_ui::overlay::dialog::DialogSize;
-use kira_ui::picker::{PickerOption, picker_popover};
+use kira_ui::picker::{PickerOption, branch_popover};
 use kira_wire::gitpreflight::{WorktreeAddBlocker, WorktreeAddPreflight};
 use kira_wire::gitrpc::PreflightWorktreeAddParams;
 use kira_wire::gitsession::OpRequest;
@@ -278,7 +278,7 @@ impl WorktreeDialog {
             value.to_owned()
         };
         let this = cx.entity().downgrade();
-        let popover = picker_popover(testid, trigger, move |close, _, _| {
+        branch_popover(testid, trigger, move |close, _, _| {
             let picked = {
                 let (close, this) = (close.clone(), this.clone());
                 Rc::new(
@@ -307,8 +307,7 @@ impl WorktreeDialog {
                 );
             }
             body.into_any_element()
-        });
-        popover.icon("git-branch")
+        })
     }
 
     fn verdict(&self, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
