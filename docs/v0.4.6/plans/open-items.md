@@ -57,7 +57,9 @@ Sets are file-disjoint unless said. B1 to B6 are crate sets.
    - Git search, worktree, force push and rebase dialogs, S3 upload.
    - ADE workflows, approvals, review commits tab, board narrow, session header, launch dialog.
    - Context menus, drag, hover, terminal selection, search and scrollback.
-9. **Look accepted rows** (`specs/look/accepted.ts`): some name no value or bound (`known-open-items.md`); needs a look run.
+9. **Look differences** (look run of 2026-12-26): every accepted row names a value or bound, and none is dead.
+   `specs/look/compare.ts` still fails with 11461 unaccepted differences over 138 states. The GPUI run of
+   `gallery.spec.ts` "controls" fails: `text no mark records: "No environment"`.
 
 ## C. Waiting on other work
 
