@@ -89,15 +89,6 @@ fn heap_mib() -> (f64, f64) {
     (f64::NAN, f64::NAN)
 }
 
-/// Hands freed heap back to the kernel, to tell what of the RSS it was.
-pub(crate) fn trim_heap() {
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    // SAFETY: releases only free pages; live allocations are untouched.
-    unsafe {
-        libc::malloc_trim(0);
-    }
-}
-
 pub(crate) fn footprint(subject: &str, case: &str) {
     let (used, free) = heap_mib();
     emit(subject, case, "rss_mib", rss_mib());

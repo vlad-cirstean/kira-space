@@ -21,6 +21,9 @@ serde_json.workspace = true
 unicode-normalization.workspace = true
 uuid.workspace = true
 
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc.workspace = true
+
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
 kira-backend = { workspace = true, features = ["fake"] }

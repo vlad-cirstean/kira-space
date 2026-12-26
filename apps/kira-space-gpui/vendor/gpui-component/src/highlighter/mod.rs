@@ -1,4 +1,14 @@
 mod language_name;
+
+/// Runs `after` once the syntax trees already handed to the background are freed: on that thread,
+/// or right here when this build or platform has none.
+pub fn after_tree_drops(after: impl FnOnce() + Send + 'static) {
+    #[cfg(feature = "tree-sitter")]
+    highlighter::queue_after_drops(after);
+    #[cfg(not(feature = "tree-sitter"))]
+    after();
+}
+
 pub use gpui_base::input::{
     Diagnostic, DiagnosticEntry, DiagnosticRelatedInformation, DiagnosticSet, DiagnosticSeverity,
     DiagnosticSummary, DiagnosticTag, RelatedInformation,

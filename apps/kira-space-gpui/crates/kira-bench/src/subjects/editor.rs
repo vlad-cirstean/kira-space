@@ -231,8 +231,9 @@ pub(super) fn diff(inline: bool, args: Args) {
         sample::scroll_motions(subject, "scroll ", window, cx, content).await?;
         sample::settle(cx).await?;
         sample::footprint(subject, "after scroll");
-        sample::trim_heap();
-        sample::footprint(subject, "after trim");
+        // The bench's own trim, not the app's: what it still returns here the app left behind.
+        kira_core::heap::release_now();
+        sample::footprint(subject, "after bench trim");
         Ok(())
     });
 }
