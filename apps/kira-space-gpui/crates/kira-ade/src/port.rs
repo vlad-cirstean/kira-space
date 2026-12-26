@@ -21,7 +21,7 @@ use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::{
-    DialogHost, DialogView, discard_and_close, framed, primary_button,
+    DialogHost, DialogView, discard_and_close, framed, primary_button, submits,
 };
 use kira_editor::{DiffView, EditorLanguage};
 use kira_i18n::Arg;
@@ -402,6 +402,21 @@ impl PortDialog {
             key,
             &[("agent", Arg::Text(self.provider.label.clone()))],
         )
+    }
+
+    /// Mod+Enter applies, as the footer's button does.
+    fn chorded(&self, shell: Dialog, something: bool, cx: &mut Context<Self>) -> AnyElement {
+        let ready = something && !self.busy();
+        submits(
+            shell,
+            move |this, _, cx| {
+                if ready {
+                    this.submit(cx);
+                }
+            },
+            cx,
+        )
+        .into_any_element()
     }
 
     /// The hint and the failure with its retry, above the body of the two preview dialogs.
@@ -902,9 +917,16 @@ impl DialogView for PortDialog {
 impl Render for PortDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match self.kind {
-            PortKind::Import => self.import_dialog(window, cx),
-            PortKind::Export => self.export_dialog(cx),
-            PortKind::Backups => self.backups_dialog(cx),
+            PortKind::Import => {
+                let shell = self.import_dialog(window, cx);
+                self.chorded(shell, !self.picked.is_empty(), cx)
+            }
+            PortKind::Export => {
+                let shell = self.export_dialog(cx);
+                let something = !self.roles.is_empty() || self.servers;
+                self.chorded(shell, something, cx)
+            }
+            PortKind::Backups => self.backups_dialog(cx).into_any_element(),
         }
     }
 }

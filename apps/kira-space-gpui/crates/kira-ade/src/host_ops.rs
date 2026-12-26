@@ -12,7 +12,7 @@ use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::column;
 use kira_ui::controls::badge;
-use kira_ui::controls::{Tone, sized_of, toned};
+use kira_ui::controls::sized_of;
 use kira_ui::scale::Space;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{mark, text};
@@ -80,7 +80,9 @@ impl PlanView {
                     ))
                 });
                 let reason = (!o.reason.is_empty()).then(|| {
-                    let body = toned(Tone::Error, o.reason.clone()).w_full();
+                    let body = div()
+                        .w_full()
+                        .children(kira_ui::forms::error_text([o.reason.clone()]));
                     mark("host-op-reason", body)
                 });
                 let row = kira_ui::row(Space::S0)

@@ -5,11 +5,11 @@ use std::rc::Rc;
 
 use gpui::{
     App, Bounds, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
-    KeyDownEvent, Keystroke, MouseButton, ParentElement as _, Pixels, Point, SharedString,
+    KeyDownEvent, Keystroke, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
     Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
 };
 
-use crate::mark::text;
+use crate::mark::{mark, text};
 use crate::style::{FocusRing as _, KiraStyle as _};
 use crate::tokens::colours;
 
@@ -201,4 +201,22 @@ mod tests {
         cx.update(|_, cx| assert_eq!(input.read(cx).value().as_ref(), "a b"));
         assert_eq!(count.get(), 0);
     }
+}
+
+/// Words that open something outside the app, in the accent, with the link role.
+pub fn link_words(
+    testid: &'static str,
+    key: impl Into<SharedString>,
+    words: impl Into<SharedString>,
+    focus: &FocusHandle,
+    press: Press,
+) -> impl IntoElement {
+    let words = words.into();
+    let link = pressable(key.into(), focus, false, Some(press))
+        .min_w_0()
+        .truncate()
+        .cursor_pointer()
+        .text_color(colours::ACCENT.hsla())
+        .child(text(words.clone()));
+    mark(testid, link).role(Role::Link, words).focus(focus)
 }

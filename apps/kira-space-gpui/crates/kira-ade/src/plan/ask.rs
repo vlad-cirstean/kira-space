@@ -19,7 +19,7 @@ use kira_ade_state::dialog::{
 };
 use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
-use kira_core::view::dialog_host::{framed, guarded, primary_button};
+use kira_core::view::dialog_host::{framed, guarded, primary_button, submits};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client::Keep, key::Key, query::Query};
@@ -504,8 +504,10 @@ impl PlanView {
         } else {
             SubmitTone::Primary
         };
+        let ready = !(blocked || disabled || asking.waiting_setup);
+        let sendable = ready && !asking.pending;
         let footer_send = primary_button("ade-dialog-send", send, tone)
-            .disabled(blocked || disabled || asking.waiting_setup)
+            .disabled(!ready)
             .pending(asking.pending)
             .focus_key("ade-dialog-send")
             .on_press(move |window, cx| {
@@ -542,6 +544,15 @@ impl PlanView {
                     .child(footer_send),
             );
         let shell = guarded(shell, |this, _, cx| this.close_asking(cx), cx);
+        let shell = submits(
+            shell,
+            move |this, window, cx| {
+                if sendable {
+                    this.send_asking(window, cx);
+                }
+            },
+            cx,
+        );
         Some(shell.into_any_element())
     }
 

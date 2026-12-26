@@ -3,7 +3,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::icon_button;
-use kira_ui::controls::{Press, Tone, error_alert, pressable, subtle, toned};
+use kira_ui::controls::{Press, Tone, error_alert, link_words, subtle, toned};
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{Extent, Height, IconSize, Space};
 use kira_ui::style::KiraStyle as _;
@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    Point, Role, SharedString, Styled as _, Subscription, Window, div,
+    Point, SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_ade_state::task_sessions::{TaskSessionState, lead_session_of, task_sessions_of};
 use kira_core::behaviour::action::AsyncAction;
@@ -32,10 +32,9 @@ use kira_query::{
     query::Query,
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::mark;
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{combobox, picker_popover, project_options, project_picker};
-use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
 use kira_wire::adewire::{
     AddTaskRepoArgs, Branch, CandidateBranchesArgs, CandidateBranchesResult, RemoveTaskRowArgs,
     SetBranchTempArgs, SetTaskBranchArgs, UpdateTaskRepoArgs,
@@ -254,15 +253,13 @@ impl PlanView {
             let open: Press = Rc::new(move |_, cx| {
                 external::open_url(&url, cx);
             });
-            let link = pressable(id, &focus, false, Some(open))
-                .min_w_0()
-                .truncate()
-                .cursor_pointer()
-                .text_color(colours::ACCENT.hsla())
-                .child(text(pr.title.clone()));
-            let link = mark("ade-task-branch-pr-link", link)
-                .role(Role::Link, pr.title.clone())
-                .focus(&focus);
+            let link = link_words(
+                "ade-task-branch-pr-link",
+                id,
+                pr.title.clone(),
+                &focus,
+                open,
+            );
             let base = (!pr.base_ref.is_empty()).then(|| {
                 let args = [("base", Arg::Text(pr.base_ref.clone()))];
                 let words = t(cx, space::ADE_MAIN_TAB_PR_BASE_LABEL, &args);
