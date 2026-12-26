@@ -31,15 +31,15 @@ until removal: the rich toolbar goes with the web UI.
 | `ade-v2-last-said-layout.spec.ts`:71 | the plan card clamps at two lines and keeps its height | port | plan card clamps at two lines and keeps its height |
 | `ade-v2-last-said.spec.ts`:89 | the reply is phrasing content, named apart from the tab button | port | reply is named apart from the tab button (GPUI: its own accessible name); the DOM element-kind half is web only |
 | `ade-v2-notes.spec.ts`:322 | a note entry is padded 6px | port | note entry padding 6px (`style` reads `padding-left`) |
-| `ade-v2-plan.spec.ts`:126 | weekend bands carry the hatched pattern; workdays do not | port | weekend bands are marked apart from workdays |
-| `ade-v2-plan.spec.ts`:244 | a long card title is cut to one line with an ellipsis | port | long card title is one line with an ellipsis |
-| `ade-v2-plan.spec.ts`:510 | a card is a 6px rounded box with a 1px edge in its task colour on the plan ground, 8px from its same-day neighbour | port | card radius 6px, 1px edge in task colour, 8px gap to same-day neighbour |
-| `ade-v2-plan.spec.ts`:593 | the open task is framed by its border colour alone, on cards and spans | port | open task is framed by border colour alone, on cards and spans |
-| `ade-v2-plan.spec.ts`:638 | pressing a card shows no ring, border or outline; keyboard focus still rings | port | press shows no ring; keyboard focus rings |
-| `ade-v2-plan.spec.ts`:711 | plan cards use colour only for the edge, head band, status, problems and the repo chip | port | card colour only on edge, head band, status, problems and repo chip |
-| `ade-v2-plan.spec.ts`:794 | the branch tooltip list rows sit 2px apart | port | branch tooltip list rows sit 2px apart |
-| `ade-v2-plan.spec.ts`:875 | a day's left bar has rounded ends | port | day's left bar has rounded ends |
-| `ade-v2-plan.spec.ts`:930 | no element draws a date gutter | port | no date gutter is drawn |
+| `ade-v2-plan.spec.ts`:126 | weekend bands carry the hatched pattern; workdays do not | ported | the same test runs on GPUI (hatch mark) |
+| `ade-v2-plan.spec.ts`:244 | a long card title is cut to one line with an ellipsis | ported | the same test runs on GPUI |
+| `ade-v2-plan.spec.ts`:510 | a card is a 6px rounded box with a 1px edge in its task colour on the plan ground, 8px from its same-day neighbour | ported | the same test runs on GPUI |
+| `ade-v2-plan.spec.ts`:593 | the open task is framed by its border colour alone, on cards and spans | ported | the same test runs on GPUI |
+| `ade-v2-plan.spec.ts`:638 | pressing a card shows no ring, border or outline; keyboard focus still rings | ported | `ade-v2-plan.spec.ts` — pressing a card shows no ring; keyboard focus rings @desktop (GPUI card head had no ring: fixed) |
+| `ade-v2-plan.spec.ts`:711 | plan cards use colour only for the edge, head band, status, problems and the repo chip | ported | `ade-v2-plan.spec.ts` — plan card colour is on the edge, head band, status, problems and repo chip only @desktop |
+| `ade-v2-plan.spec.ts`:794 | the branch tooltip list rows sit 2px apart | ported | the same test runs on GPUI |
+| `ade-v2-plan.spec.ts`:875 | a day's left bar has rounded ends | ported | the same test runs on GPUI |
+| `ade-v2-plan.spec.ts`:930 | no element draws a date gutter | ported | the same test runs on GPUI |
 | `ade-v2-pr-glyph.spec.ts`:135 | the pending dot pulses, and stops pulsing under reduced motion while staying visible | port | pending dot pulses; under reduced motion it stops and stays visible (`kira-ui/src/icon.rs` animates, no test) |
 | `ade-v2-proof-chain.spec.ts`:177 | the markdown step does not hide its overflow | port | long markdown step is not clipped |
 | `ade-v2-proof-chain.spec.ts`:184 | summary and step text select | port | summary and step text select (GPUI text does not select unless built to) |
