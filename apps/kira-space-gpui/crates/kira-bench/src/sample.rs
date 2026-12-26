@@ -212,6 +212,7 @@ pub(crate) async fn draws(
     let at = |q: f64| draws.value_at_quantile(q) as f64 / 1e6;
     emit(subject, case, "draw_p50_ms", at(0.5));
     emit(subject, case, "draw_p95_ms", at(0.95));
+    emit(subject, case, "draw_max_ms", draws.max() as f64 / 1e6);
     Ok(())
 }
 

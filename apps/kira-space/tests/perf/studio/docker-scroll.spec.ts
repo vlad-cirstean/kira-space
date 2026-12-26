@@ -6,29 +6,13 @@ import {
   RssSampler,
 } from '@workbench/testing/ui/perfProbe';
 import { studioTest as test } from '../../ui/fixtures';
-import { container, openDocker, setupDocker } from '../../ui/studio/support/dockerFixture';
+import { openDocker, setupDocker } from '../../ui/studio/support/dockerFixture';
+import { containerList } from '../support/dockerList';
 
 // Docker container list: NCONTAINERS (default 400), compose groups of 5 for the first 40%.
 
 const NCONTAINERS = Number(process.env.NCONTAINERS ?? 400);
-const ORIGINS = ['', 'devcontainer', 'testcontainers', 'kind'];
-const GROUPED = Math.floor(NCONTAINERS * 0.4);
-const list = Array.from({ length: NCONTAINERS }, (_, i) => {
-  const state = i % 3 === 2 ? 'exited' : 'running';
-  const id = `c-${String(i).padStart(4, '0')}`;
-  const name = `svc-${String(i).padStart(4, '0')}`;
-  if (i < GROUPED) {
-    const project = `proj-${String(Math.floor(i / 5)).padStart(3, '0')}`;
-    return container(id, name, state, {
-      composeProject: project,
-      composeService: `s${i % 5}`,
-      origin: 'compose',
-      originName: project,
-    });
-  }
-  const origin = ORIGINS[i % ORIGINS.length] ?? '';
-  return container(id, name, state, { origin, originName: origin ? 'x' : '' });
-});
+const list = containerList(NCONTAINERS);
 
 test('perf: docker container list', async ({ relaunch }, info) => {
   test.setTimeout(180_000);

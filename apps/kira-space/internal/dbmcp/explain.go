@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -65,57 +64,6 @@ func summaryOf(plan *queryplan.Plan, thresholdRows int) *planSummary {
 		OverThreshold:     plan.OverThreshold,
 		Issues:            plan.Issues,
 	}
-}
-
-// maskPlanForMaskedConnection blanks EXPLAIN condition values (MySQL/MariaDB
-// attached/index_condition, ClickHouse " condition") that name masking cannot see.
-func maskPlanForMaskedConnection(plan queryplan.Plan) queryplan.Plan {
-	plan.Raw = ""
-	plan.Root = maskPlanNode(plan.Root)
-	return plan
-}
-
-// planMetricLabels are metric labels known to hold no evaluated row data.
-var planMetricLabels = map[string]bool{
-	"filtered": true, "key": true, "key_length": true, "used_key_parts": true, "access_type": true,
-	"possible_keys": true, "used_columns": true,
-	"Join Type": true, "Index Name": true, "Scan Direction": true, "Parallel Aware": true,
-	"Async Capable": true, "Plan Width": true, "Strategy": true, "Parent Relationship": true,
-	"Alias": true, "Schema": true,
-}
-
-func planMetricCarriesNoRowData(label string) bool {
-	if planMetricLabels[label] || strings.HasPrefix(label, "cost_info.") ||
-		strings.HasPrefix(label, "rows") || strings.HasPrefix(label, "using_") {
-		return true
-	}
-	for _, suffix := range []string{" keys", " parts", " granules", " search"} {
-		if strings.HasSuffix(label, suffix) {
-			return true
-		}
-	}
-	return false
-}
-
-func maskPlanNode(n queryplan.Node) queryplan.Node {
-	n.Detail = ""
-	if len(n.Metrics) > 0 {
-		kept := make([]queryplan.Metric, 0, len(n.Metrics))
-		for _, m := range n.Metrics {
-			if planMetricCarriesNoRowData(m.Label) {
-				kept = append(kept, m)
-			}
-		}
-		n.Metrics = kept
-	}
-	if len(n.Children) > 0 {
-		children := make([]queryplan.Node, len(n.Children))
-		for i, c := range n.Children {
-			children[i] = maskPlanNode(c)
-		}
-		n.Children = children
-	}
-	return n
 }
 
 // assertComposedStatementsAreReads is defense in depth: composed EXPLAIN statements must all

@@ -30,6 +30,8 @@ linters:
             - "!$test"
             - "!**/apps/kira-space/internal/adapters/**"
             - "!**/internal/sqlitex/**"
+            # Uses the driver's bson codec alone, to walk a document; it opens no connection.
+            - "!**/apps/kira-space/internal/mask/document.go"
           deny:
             - pkg: github.com/jackc/pgx
               desc: DB drivers are imported only under internal/adapters (and sqlitex for SQLite).

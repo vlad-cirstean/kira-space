@@ -96,7 +96,7 @@ impl ReviewView {
             .as_ref()
             .map_or_else(Vec::new, |s| s.files.clone());
         let states = self.working.states();
-        let (filter, mode) = (self.filter.read(cx).value().to_string(), self.list_mode);
+        let (filter, mode) = (self.list_filter.clone(), self.list_mode);
         self.working.tree.update(cx, |tree, cx| {
             tree.embed(&filter, mode, cx);
             tree.set_files(&files, cx);
@@ -158,9 +158,7 @@ impl ReviewView {
     }
 
     pub(crate) fn can_step(&self, cx: &gpui::App) -> bool {
-        self.slots(cx)
-            .iter()
-            .any(|(.., state)| *state != Attention::Reviewed)
+        self.files_pane.tree.read(cx).any_unread() || self.working.tree.read(cx).any_unread()
     }
 
     /// Selects the next or previous file still to be read, wrapping.

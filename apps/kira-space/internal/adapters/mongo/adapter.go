@@ -288,9 +288,6 @@ func (a *Adapter) resolveCollectionTarget(path model.NodePath) (db *mongodriver.
 
 // Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
-	if err := adapters.RejectConditions("mongodb", req.Conditions); err != nil {
-		return nil, err
-	}
 	db, collection, err := a.resolveCollectionTarget(req.Path)
 	if err != nil {
 		return nil, err
@@ -298,6 +295,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	result, err := readPage(ctx, db, collection, readReq{
 		Projection: req.Projection, Filter: req.Filter, Sort: req.Sort,
 		PageSize: req.PageSize, Cursor: req.Cursor,
+		Conditions:      req.Conditions,
+		NoImplicitOrder: req.NoImplicitOrder,
 	}, op, a.trackerFor(op.OpID))
 	if err != nil {
 		return nil, err
@@ -307,14 +306,11 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 
 // Count returns a row count.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
-	if err := adapters.RejectConditions("mongodb", req.Conditions); err != nil {
-		return adapters.CountResult{}, err
-	}
 	db, collection, err := a.resolveCollectionTarget(req.Path)
 	if err != nil {
 		return adapters.CountResult{}, err
 	}
-	return countRows(ctx, db, collection, req.Filter, op, a.trackerFor(op.OpID))
+	return countRows(ctx, db, collection, req.Filter, req.Conditions, op, a.trackerFor(op.OpID))
 }
 
 // Preview renders the mutation without executing.

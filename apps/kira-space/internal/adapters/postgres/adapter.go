@@ -222,6 +222,10 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}
 	primaryKey := adapters.PrimaryKeyFromIndexes(indexes)
 	columns := adapters.MarkPrimaryKey(rawColumns, primaryKey)
+	adapters.MarkNested(columns, typeClassFor)
+	if err := markNestedTypes(ctx, exec, info.OID, columns); err != nil {
+		return model.ObjectMeta{}, err
+	}
 
 	return model.ObjectMeta{
 		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
@@ -309,7 +313,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	}
 	result, err := readPage(ctx, conn, op, a.trackerFor(op.OpID), target, readReq{
 		Projection: req.Projection, Filter: req.Filter, Sort: req.Sort, PageSize: req.PageSize, Cursor: req.Cursor,
-		Conditions: req.Conditions,
+		Conditions:      req.Conditions,
+		NoImplicitOrder: req.NoImplicitOrder,
 	})
 	if err != nil {
 		return nil, timeoutError(ctx, req.StatementTimeout, err)

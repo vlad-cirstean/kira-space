@@ -101,3 +101,12 @@ export async function openWidgets(page: Page): Promise<void> {
     timeout: 15_000,
   });
 }
+
+/** The stream of the whole collection on one 10,000-row page, after the default first page. */
+export function pagedDocsStream(docs: { ids: string[]; bodies: string[] }) {
+  return [
+    readSnapshot(100, docs, true),
+    readSnapshot(10000, docs, false),
+    ...FIXTURE.port.slice(1),
+  ];
+}

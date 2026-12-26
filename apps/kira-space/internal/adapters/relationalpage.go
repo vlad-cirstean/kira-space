@@ -17,6 +17,8 @@ type RelationalPageArgs struct {
 	ExtraTiebreaker []string
 	Sort            *model.SortSpec
 	CursorMode      string
+	// NoImplicitOrder is ReadRequest's: no tiebreaker, so no keyset either.
+	NoImplicitOrder bool
 	// ResolveHidden resolves a tiebreaker column outside target.Columns (sqlite's synthetic rowid);
 	// nil elsewhere.
 	ResolveHidden func(name string) (model.ColumnMeta, error)
@@ -53,7 +55,10 @@ func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 		return RelationalPagePlan{}, err
 	}
 
-	tiebreaker := selectTiebreaker(args.PrimaryKey, args.UniqueKeys, args.ExtraTiebreaker)
+	var tiebreaker []string
+	if !args.NoImplicitOrder {
+		tiebreaker = selectTiebreaker(args.PrimaryKey, args.UniqueKeys, args.ExtraTiebreaker)
+	}
 	order, err := ComputeEffectiveOrder(args.Sort, args.Columns, tiebreaker)
 	if err != nil {
 		return RelationalPagePlan{}, err
@@ -156,6 +161,16 @@ func (c *KeysetPageCollector) Finish(
 		return page.TabularPage{}, err
 	}
 	return builder.Finish(position), nil
+}
+
+// MarkNested flags columns whose values hold other values, which masking by column name cannot reach.
+func MarkNested(columns []model.ColumnMeta, typeClassFor func(string) page.TypeClass) {
+	for i := range columns {
+		switch typeClassFor(columns[i].DataType) {
+		case page.TypeClassJSON, page.TypeClassOther:
+			columns[i].Nested = true
+		}
+	}
 }
 
 // selectTiebreaker picks primary key, else first unique key, else the caller's extra (sqlite

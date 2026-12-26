@@ -322,10 +322,14 @@ check_bundle() {
   if command -v codesign >/dev/null 2>&1; then
     codesign -dv --verbose=2 "$_backend" 2>&1 | grep -q 'Signature=adhoc' ||
       fail "backend not signed" "$_backend has no ad-hoc signature"
-    # Without it the hardened runtime drops the SQL parser to wazero's interpreter.
-    codesign -d --entitlements - "$_backend" 2>&1 |
-      grep -q 'com.apple.security.cs.allow-unsigned-executable-memory' ||
-      fail "backend entitlement missing" "$_backend lacks allow-unsigned-executable-memory (build/darwin/entitlements.plist)"
+    # Nothing in the app generates machine code at run time.
+    for _bin in "$_app/Contents/MacOS/$_exe" "$_backend"; do
+      [ -f "$_bin" ] || continue
+      if codesign -d --entitlements - "$_bin" 2>&1 |
+        grep -q 'com.apple.security.cs.allow-unsigned-executable-memory'; then
+        fail "unwanted entitlement" "$_bin carries allow-unsigned-executable-memory"
+      fi
+    done
   else
     note "skipped the backend signature — codesign not available on this runner"
   fi

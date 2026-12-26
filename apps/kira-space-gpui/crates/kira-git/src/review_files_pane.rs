@@ -133,7 +133,7 @@ impl ReviewView {
             .iter()
             .map(|e| (e.change.path.clone(), attention(&e.review)))
             .collect();
-        let (filter, list_mode) = (self.filter.read(cx).value().to_string(), self.list_mode);
+        let (filter, list_mode) = (self.list_filter.clone(), self.list_mode);
         self.files_pane.tree.update(cx, |tree, cx| {
             tree.embed(&filter, list_mode, cx);
             tree.set_files(&changes, cx);

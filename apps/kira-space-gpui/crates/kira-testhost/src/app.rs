@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -152,6 +152,8 @@ pub(crate) struct ViewContext {
     sent: Option<Value>,
     /// The empty window that is active while the app's is not.
     away: Option<AnyWindowHandle>,
+    /// Time [`ViewContext::settle`] spent drawing clean windows again, which no real app does.
+    redrawn: Duration,
 }
 
 impl ViewContext {
@@ -234,6 +236,7 @@ impl ViewContext {
             targets: Vec::new(),
             sent: None,
             away: None,
+            redrawn: Duration::ZERO,
         })
     }
 
@@ -244,6 +247,7 @@ impl ViewContext {
             if self.cx.update(next_frame) > 0 {
                 continue;
             }
+            let began = Instant::now();
             self.cx.update(|app| {
                 for window in app.windows() {
                     window
@@ -254,6 +258,7 @@ impl ViewContext {
                         .ok();
                 }
             });
+            self.redrawn += began.elapsed();
             self.cx.run_until_parked();
             if self.cx.update(next_frame) == 0 {
                 return Ok(());
@@ -263,6 +268,11 @@ impl ViewContext {
             ErrorKind::Animating,
             format!("still animating after {MAX_FRAMES} frames"),
         ))
+    }
+
+    /// The forced draws since the last take.
+    pub(crate) fn take_redrawn(&mut self) -> Duration {
+        std::mem::take(&mut self.redrawn)
     }
 
     fn with_window<R>(&mut self, run: impl FnOnce(&mut Window, &mut App) -> R) -> Result<R, Error> {

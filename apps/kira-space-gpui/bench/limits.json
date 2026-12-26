@@ -1,6 +1,7 @@
 {
   "max": [
     { "subject": "grid", "metric": "draw_p50_ms", "max": 16 },
+    { "subject": "grid", "metric": "draw_max_ms", "max": 80 },
     { "subject": "grid", "metric": "rss_mib", "max": 260 },
     { "subject": "editor-small", "metric": "settled_ms", "max": 560 },
     { "subject": "editor-small", "metric": "rss_mib", "max": 265 },
