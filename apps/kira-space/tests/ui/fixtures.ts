@@ -145,7 +145,6 @@ export {
   insideAt,
   parentElement,
   screenshot,
-  selectedText,
   stampNode,
   storedItem,
   tagName,
