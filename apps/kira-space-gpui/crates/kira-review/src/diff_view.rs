@@ -13,7 +13,7 @@ use kira_core::commands::{Commands, Registration};
 use kira_core::persisted::Persisted;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
-use kira_core::text::t;
+use kira_core::text::{t, toggle_items};
 use kira_core::timer::Debounce;
 use kira_core::work::review_nav::{Arrival, Direction, Landing, ReviewNavigation};
 use kira_editor::{DiffCaret, DiffView, Editor, EditorOptions};
@@ -25,7 +25,7 @@ use kira_ui::controls::{
     ActionButton, AlertVariant, ButtonSize, ButtonVariant, TINT, Tone, action_button, alert, badge,
     empty_state, tint,
 };
-use kira_ui::forms::Tint;
+use kira_ui::forms::{Tint, ToggleGroup, ToggleSize, ToggleVariant, toggle_group};
 use kira_ui::mark::mark;
 use kira_ui::panel::toolbar;
 
@@ -416,28 +416,37 @@ impl DiffPane {
             .on_press(move |_, cx| pane.update(cx, |this, cx| this.step(forward, cx)))
     }
 
-    fn layout_button(&self, inline: bool, cx: &mut Context<Self>) -> ActionButton {
-        let (value, icon, message) = match inline {
-            true => (
-                INLINE,
-                "diff-single",
-                space::REPO_VIEW_DIFF_LAYOUT_INLINE_LABEL,
-            ),
-            false => (
-                "side-by-side",
-                "split-horizontal",
-                space::REPO_VIEW_DIFF_LAYOUT_SIDE_BY_SIDE_LABEL,
-            ),
-        };
+    /// The side by side or inline choice, one bordered pair.
+    fn layout_switch(&self, cx: &mut Context<Self>) -> ToggleGroup {
+        let mut items = toggle_items(
+            &[
+                (
+                    "side-by-side",
+                    space::REPO_VIEW_DIFF_LAYOUT_SIDE_BY_SIDE_LABEL,
+                ),
+                (INLINE, space::REPO_VIEW_DIFF_LAYOUT_INLINE_LABEL),
+            ],
+            cx,
+        );
+        for (item, icon) in items.iter_mut().zip(["split-horizontal", "diff-single"]) {
+            item.icon = Some(icon.into());
+        }
+        let picked = items[usize::from(inline_layout(cx))].value.clone();
         let pane = cx.entity();
-        action_button(format!("{}-layout-{value}", self.spec.prefix))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::KiraIcon)
-            .icon(icon)
-            .label(t(cx, message, &[]))
-            .pressed(inline_layout(cx) == inline)
-            .on_press(move |_, cx| {
-                let stored = if inline { INLINE } else { "sideBySide" };
+        // Not `icon_switch`: a press on the chosen layout must keep it.
+        toggle_group(format!("{}-layout", self.spec.prefix), items, vec![picked])
+            .icon_only()
+            .variant(ToggleVariant::Outline)
+            .size(ToggleSize::Kira)
+            .on_change(move |values, _, cx| {
+                let Some(value) = values.first() else {
+                    return;
+                };
+                let stored = if value == INLINE {
+                    INLINE
+                } else {
+                    "sideBySide"
+                };
                 if let Err(error) = Persisted::write(LAYOUT_KEY, &stored, cx) {
                     kira_core::log::warn("review", "diff layout not saved", Some(&error));
                 }
@@ -529,12 +538,7 @@ impl DiffPane {
             bar = bar.child(badge(format!("{prefix}-uncommitted")).label(label));
         }
         if steps && found && !deleted {
-            let buttons = div()
-                .flex()
-                .ml_auto()
-                .child(self.layout_button(false, cx))
-                .child(self.layout_button(true, cx));
-            bar = bar.child(buttons);
+            bar = bar.child(div().ml_auto().child(self.layout_switch(cx)));
         }
         Some(bar.into_any_element())
     }

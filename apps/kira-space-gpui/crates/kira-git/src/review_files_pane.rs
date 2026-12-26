@@ -190,7 +190,7 @@ impl ReviewView {
         let compare = icon_switch(
             "review-diff-mode",
             items,
-            ["diff-single", "diff-multiple"],
+            ["diff", "diff-multiple"],
             full,
             move |full, _, cx| {
                 let mode = if full {
