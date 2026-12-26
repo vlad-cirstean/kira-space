@@ -12,7 +12,10 @@ const t = (id: string) => `[data-testid="${id}"]`;
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
 
 type Status = { showToast: boolean; changes: number } & Record<string, unknown>;
-type Preview = { rows: { id: string; kind: string }[] } & Record<string, unknown>;
+type Preview = {
+  rows: { id: string; kind: string }[];
+  files: { file: string; after: string }[];
+} & Record<string, unknown>;
 
 const status = {
   ...contract<Status>('config-sync', 'ConfigSyncService.Status'),
@@ -164,7 +167,7 @@ const deactivateExtra = (page: UiPage) =>
 configSyncReviewTest(
   'the review diff follows the preview read again after Deactivate',
   async ({ relaunch }) => {
-    const files = (preview.files as { file: string; after: string }[]).map((f) =>
+    const files = preview.files.map((f) =>
       f.file === 'team.yaml' ? { ...f, after: 'name: team\nhost: other.example.com\n' } : f,
     );
     const { window: page } = await relaunch({
