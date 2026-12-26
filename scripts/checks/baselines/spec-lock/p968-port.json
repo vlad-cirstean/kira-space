@@ -35,7 +35,26 @@
       "old": "b19cea3817ec60a35cdea7288420550e85cb2857",
       "new": "683af6af783a51f6a65cdc711d048412384c8dad",
       "reason": "seven @web tests already pass on GPUI, untagged; no assertion changed"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "d9c4c71c0fa6336933a0e1424f5db2ef14539c2f",
+      "new": "98df6c05275f5866dabcd6a798a5955398b99f3a",
+      "reason": "plan card @web tests run on GPUI through driver-neutral reads (font family, corner radius, text overflow); two GPUI-only twins; web assertions unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "1c54e639b0c73aca269016080b80d9b2c6a9fb0c",
+      "new": "83b67504e38acdea1917c1cc7ea0d6a71718f47f",
+      "reason": "plan card @web tests run on GPUI through driver-neutral reads (font family, corner radius, text overflow); two GPUI-only twins; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": null,
+      "new": "5e192205c46402472e73200400177a0312a6a26e",
+      "reason": "plan card @web tests run on GPUI through driver-neutral reads (font family, corner radius, text overflow); two GPUI-only twins; web assertions unchanged"
     }
   ],
-  "webOnlyDropped": 7
+  "webOnlyDropped": 14,
+  "desktopAdded": 2
 }
