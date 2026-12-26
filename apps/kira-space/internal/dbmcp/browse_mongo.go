@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-const maskedIDPagingNote = "_id is masked, so pages have no order: documents can repeat or be skipped across pages"
+const maskedIDPagingNote = "_id may hold a masked field, so pages have no order: documents can repeat or be skipped across pages"
 
 // docRules checks dotted field paths: a MongoDB collection has no columns to check names against.
 type docRules struct {
@@ -78,8 +78,8 @@ func (r docRules) order(p *browsePlan, order []browseOrder) string {
 		case r.mk.Empty():
 		case o.Column != "_id":
 			return fmt.Sprintf("field %s on %s cannot be sorted on: a connection with masking sorts MongoDB documents by _id only.", o.Column, r.relation)
-		case r.mk.Holds("_id"):
-			return fmt.Sprintf("_id on %s is masked and cannot be sorted on; the order would reveal its values' order.", r.relation)
+		case r.idMayHoldMasked():
+			return fmt.Sprintf("_id on %s may hold a masked field and cannot be sorted on; the order would reveal its values' order.", r.relation)
 		}
 	}
 	if msg := checkPaths("order", paths); msg != "" {
@@ -89,9 +89,13 @@ func (r docRules) order(p *browsePlan, order []browseOrder) string {
 	return ""
 }
 
-// stabilize ends the order in _id, which is unique; a masked _id leaves the read unordered.
+// idMayHoldMasked: _id can be a document, and with no schema a plain rule may name a field in it.
+func (r docRules) idMayHoldMasked() bool { return r.mk.Holds("_id") || r.mk.HasPlain() }
+
+// stabilize ends the order in _id, which is unique; an _id that may be masked leaves the read
+// unordered.
 func (r docRules) stabilize(p *browsePlan) {
-	if r.mk.Holds("_id") {
+	if r.idMayHoldMasked() {
 		p.noImplicitOrder = true
 		p.pagingNote = maskedIDPagingNote
 		return
