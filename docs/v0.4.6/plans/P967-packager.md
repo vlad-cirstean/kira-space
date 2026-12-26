@@ -89,7 +89,7 @@ cargo-packager turns it on for every binary it signs, ad hoc included. Effect on
 Linux, 0.11.8 from crates.io with `--locked`, outside the repo. Dummy Go binaries for darwin arm64 and Linux, our real
 `Info.plist` and `icons.icns`, a fake `Assets.car`.
 
-- `.app` build: tree equals the layout in `P967.md`; runner checksums equal; all modes 755.
+- `.app` build: tree equals the layout in `P967.md`; runner checksums equal; every executable keeps mode 755.
 - Plist merge compared key by key. Build without our plist, to see its defaults.
 - `app` plus `dmg`, `dmg` alone, and `--target aarch64-apple-darwin`: DMG skipped with exit 0 each time.
 - Hook order. Failure with a missing binary.
