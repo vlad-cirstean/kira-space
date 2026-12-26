@@ -2,6 +2,7 @@
 
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::prompts::preview_text;
+use kira_core::view::choice::view_checkbox;
 use kira_ui::controls::{clipped, error_alert, subtle};
 use kira_ui::scale::Space;
 use kira_ui::{column, row};
@@ -26,7 +27,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client::Keep, key::Key, query::Query};
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge};
-use kira_ui::forms::{ToggleItem, field, form_checkbox, form_textarea, single_pick};
+use kira_ui::forms::{ToggleItem, field, form_textarea, single_pick};
 use kira_ui::overlay::{DialogSize, tooltip_card};
 use kira_ui::picker::{PickerGroup, PickerOption, branch_popover, combobox};
 use kira_ui::{mark, text};
@@ -424,17 +425,13 @@ impl PlanView {
             .iter()
             .any(|b| b.kind == "dirty")
         {
-            let view = cx.entity();
-            body = body.child(
-                form_checkbox(
-                    "ade-dialog-autostash",
-                    t(cx, space::ADE_AGENT_DIALOG_AUTOSTASH_LABEL, &[]),
-                )
-                .checked(asking.autostash)
-                .on_change(move |on, _, cx| {
-                    view.update(cx, |this, cx| this.switch_asking(Switch::Autostash, on, cx));
-                }),
-            );
+            body = body.child(view_checkbox(
+                "ade-dialog-autostash",
+                t(cx, space::ADE_AGENT_DIALOG_AUTOSTASH_LABEL, &[]),
+                asking.autostash,
+                cx,
+                |this: &mut Self, on, _, cx| this.switch_asking(Switch::Autostash, on, cx),
+            ));
         }
         if noop {
             let hint = t(cx, space::ADE_AGENT_DIALOG_NO_OP_HINT, &[]);
@@ -584,12 +581,13 @@ impl PlanView {
             ),
             _ => t(cx, space::ADE_AGENT_DIALOG_PUSH_REBASE_LABEL, &[]),
         };
-        let view = cx.entity();
-        let checkbox = form_checkbox("ade-dialog-push", label.clone())
-            .checked(asking.push)
-            .on_change(move |on, _, cx| {
-                view.update(cx, |this, cx| this.switch_asking(Switch::Push, on, cx));
-            });
+        let checkbox = view_checkbox(
+            "ade-dialog-push",
+            label.clone(),
+            asking.push,
+            cx,
+            |this: &mut Self, on, _, cx| this.switch_asking(Switch::Push, on, cx),
+        );
         let off = (!asking.push).then(|| subtle(t(cx, space::ADE_AGENT_DIALOG_PUSH_OFF_HINT, &[])));
         column(Space::S2)
             .child(mark("ade-dialog-push-label", div().child(checkbox)).data("text", label))

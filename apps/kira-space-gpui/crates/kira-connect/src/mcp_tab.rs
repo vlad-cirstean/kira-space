@@ -6,6 +6,7 @@ use gpui::{
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::choice::choice as choice_group;
+use kira_core::view::choice::view_checkbox;
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -20,7 +21,7 @@ use kira_ui::TextSize;
 use kira_ui::Width;
 use kira_ui::controls::{InlineKind, hint, hint_of, inline_state, muted_label_noted};
 use kira_ui::forms::{
-    ToggleItem, field, field_legend, form_checkbox, form_textarea, number_stepper, pair_wrapping,
+    ToggleItem, field, field_legend, form_textarea, number_stepper, pair_wrapping,
 };
 use kira_wire::Json;
 
@@ -177,20 +178,17 @@ impl FileDialog {
     }
 
     fn mcp_auto_explain(&self, kind: &str, enabled: bool, cx: &mut Context<Self>) -> AnyElement {
-        let this = cx.entity().downgrade();
-        form_checkbox(
+        view_checkbox(
             "connection-mcp-auto-explain",
             t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_PLAN_LABEL, &[]),
+            self.auto_explain(),
+            cx,
+            |this: &mut Self, on, _, cx| {
+                this.set_leaf(&["mcp", "auto_explain"], Some(on.into()), cx);
+            },
         )
         .field_label()
-        .checked(self.auto_explain())
         .disabled(!enabled || !explains(kind))
-        .on_change(move |on, _, cx| {
-            this.update(cx, |this, cx| {
-                this.set_leaf(&["mcp", "auto_explain"], Some(on.into()), cx);
-            })
-            .ok();
-        })
         .into_any_element()
     }
 
