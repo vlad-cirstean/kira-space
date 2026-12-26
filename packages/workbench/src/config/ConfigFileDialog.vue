@@ -102,6 +102,7 @@ function showYaml(): void {
   section.value = 'yaml' as S;
 }
 
+// Captured: a focused checkbox cancels Enter before it bubbles.
 const onSubmitKey = shortcutKeydown(['form.submit'], () => void props.draft.saveNow());
 </script>
 
@@ -112,7 +113,7 @@ const onSubmitKey = shortcutKeydown(['form.submit'], () => void props.draft.save
       fixed-height
       :dirty="draft.dirty.value"
       :data-testid="`${testidPrefix}-dialog`"
-      @keydown="onSubmitKey"
+      @keydown.capture="onSubmitKey"
     >
       <DialogHeader :close-testid="`${testidPrefix}-close`">
         <DialogTitle>{{ title }}</DialogTitle>

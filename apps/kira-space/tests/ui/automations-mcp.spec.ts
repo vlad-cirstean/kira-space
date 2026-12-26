@@ -256,7 +256,8 @@ test('Mod+Enter saves the run file from the dialog', async ({ relaunch }) => {
   await dialog(page).locator('[data-testid="run-file-tab-mcp"]').click();
   await dialog(page).locator('[data-testid="script-mcp-enabled"]').click();
   await expect(dialog(page).locator('[data-testid="run-file-save"]')).toBeEnabled();
-  await page.keyboard.press('ControlOrMeta+Enter');
+  // The web test build's user agent reads as a Mac; the GPUI driver takes Meta as the primary key.
+  await page.keyboard.press('Meta+Enter');
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.customScriptsSaveFile)?.args)
     .toEqual({ file: 'ship.yaml', text: form('mcp').text, baseHash: file('read').hash });
