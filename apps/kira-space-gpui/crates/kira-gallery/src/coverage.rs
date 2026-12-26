@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 38] = [
+const NOT_WIDGETS: [(&str, &str); 40] = [
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
@@ -80,6 +80,11 @@ const NOT_WIDGETS: [(&str, &str); 38] = [
     ("reorder_step", "reorder keys"),
     ("narrow", "suggestion filtering"),
     ("tooltip_below", "hover attachment under its trigger"),
+    ("on_reset", "double-click reset added to a grip"),
+    (
+        "drag_fill",
+        "drag paint of a grip, drawn through resize_grip",
+    ),
 ];
 
 /// Views that are structs with their own state, so no builder fn names them.
