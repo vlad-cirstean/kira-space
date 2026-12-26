@@ -517,7 +517,7 @@ impl Walk {
         let form_type = "application/x-www-form-urlencoded";
         match content_type {
             Some(kind) if !(kind == form_type && pairs) => {
-                if let Some(language) = code_language(&kind) {
+                if let Some(language) = crate::code_language(&kind, true) {
                     request.body_mode = "code".to_owned();
                     request.code_language = language.to_owned();
                     request.code = joined();
@@ -584,18 +584,6 @@ fn url_encoded_rows(pieces: &[Piece]) -> Vec<SavedField> {
         }
     }
     rows
-}
-
-fn code_language(content_type: &str) -> Option<&'static str> {
-    Some(match content_type {
-        "application/json" => "json",
-        "application/xml" | "text/xml" => "xml",
-        "text/html" => "html",
-        "application/javascript" | "text/javascript" => "javascript",
-        other if other.ends_with("+json") => "json",
-        other if other.ends_with("+xml") => "xml",
-        _ => return None,
-    })
 }
 
 /// What `-G --data-urlencode` puts on the query, as curl 8.5.0 does: space is `+`, hex is lower

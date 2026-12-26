@@ -264,6 +264,8 @@ State: fixed. `DraftPane::reload` is the one body over each pane's `reread`; bot
 
 ### 16. Body language from a content type
 
+State: fixed. One `code_language` in `kira-api`'s crate root; the raw edit passes `wide: false`.
+
 `api/curl.rs:589` and `api/raw_text.rs:122`, both `code_language`: two tables of one map. They differ on
 `+json`, `+xml`, `text/javascript`, letter case and parameters. A comment in `raw_text.rs` says its table
 is narrower.
