@@ -3901,6 +3901,7 @@ dependencies = [
  "kira-terminal",
  "kira-ui",
  "kira-wire",
+ "serde",
  "serde_json",
 ]
 

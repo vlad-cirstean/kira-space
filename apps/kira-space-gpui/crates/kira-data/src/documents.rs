@@ -577,13 +577,13 @@ impl Render for DocumentView {
             root = root.children(error_alert(testid, message).strip());
         }
         let body = if !view::connected(&self.connection_id, cx) && self.shown.is_none() {
-            let panel = view::disconnected_panel(
+            view::disconnected_pane(
+                "document-reconnect",
                 "document-reconnect-load",
                 self.chrome.reconnecting,
                 Self::reconnect,
                 cx,
-            );
-            mark("document-reconnect", div().size_full().child(panel)).into_any_element()
+            )
         } else {
             self.body_list(cx)
         };

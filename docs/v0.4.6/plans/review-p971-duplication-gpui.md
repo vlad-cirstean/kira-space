@@ -102,6 +102,9 @@ exception is `connect/file_dialog.rs`, owned by the finding 1 fixer.
 
 ### 4. Find state over an editor
 
+State: fixed. `FindField` (`kira-editor`) holds input and toggles for the three bars; the toggle
+match is `FindOption::flip`. Guard `gpui-find-option`.
+
 - Three holders of input, case, word and regex flags, and stepping over `kira_editor::FindQuery`:
   `editor/find_panel.rs:36`, `data/text_find.rs:14`, `api/request/find.rs:20`.
 - The option toggle match is written four times: `editor/find_panel.rs:78`, `data/text_find.rs:127`,
@@ -249,6 +252,9 @@ State: fixed. `remove_button` in `kira-ui` controls; `list_section` in `ops/repo
 Owner: a default `reload` in `ade/draft_editor.rs` `DraftPane` over one `reread` future, and
 `save_call`. Size: about 50 lines. Guard: none, two sites.
 
+State: fixed. `DraftPane::reload` is the one body over each pane's `reread`; both writes go through
+`save_call`.
+
 ### 16. Body language from a content type
 
 `api/curl.rs:589` and `api/raw_text.rs:122`, both `code_language`: two tables of one map. They differ on
@@ -265,6 +271,8 @@ Size: about 10 lines. Guard: none.
   `data/stream.rs:550`, `data/browse.rs:606`.
 
 Owner: `data/view.rs`. Size: about 20 lines. Guard: none.
+
+State: fixed. `reconnect_to_load!` and `disconnected_pane` in `data/view.rs`; `definition.rs` keeps its flex mark.
 
 ### 18. Dialog host of the connect crate
 

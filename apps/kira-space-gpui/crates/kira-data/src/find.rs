@@ -18,7 +18,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::TabularPage;
 use kira_studio::search::{Query, Scan};
 use kira_ui::controls::{ButtonVariant, action_button, empty_state, subtle};
-use kira_ui::panel::{FindOption, FindOptions, find_bar};
+use kira_ui::panel::{FindOptions, find_bar};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
@@ -384,11 +384,11 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
         .options(options, move |option, _, cx| {
             toggled.update(cx, |view, cx| {
                 let query = &mut view.find_mut().query;
-                match option {
-                    FindOption::MatchCase => query.match_case ^= true,
-                    FindOption::WholeWord => query.whole_word ^= true,
-                    FindOption::Regex => query.regex ^= true,
-                }
+                option.flip(
+                    &mut query.match_case,
+                    &mut query.whole_word,
+                    &mut query.regex,
+                );
                 research(view, cx);
             });
         })
