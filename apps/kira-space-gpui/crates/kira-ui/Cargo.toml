@@ -19,6 +19,10 @@ vte.workspace = true
 serde_json.workspace = true
 log = "0.4.35"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-app-kit = { workspace = true, features = ["NSApplication", "NSEvent"] }
+
 [build-dependencies]
 kira-css.workspace = true
 serde_json.workspace = true
