@@ -9,7 +9,8 @@ use gpui::{
     MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollEvent, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px, relative,
 };
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::style::font_size;
+use kira_ui::tokens::colours;
 use kira_ui::{Density, KiraStyle as _, TextSize, mark, text};
 
 use crate::clipboard::columns_to_tsv;
@@ -73,6 +74,8 @@ pub struct GridView {
     pub(crate) ruled: bool,
     pub(crate) source: Rc<dyn RowSource>,
     pub(crate) widths: Vec<f64>,
+    /// The font size `widths` were measured at.
+    measured_at: f32,
     /// Widths the user dragged, by column key: they outlive a reload.
     dragged: HashMap<SharedString, f64>,
     pub(crate) top: ScrollTop,
@@ -139,7 +142,7 @@ pub fn drawn(value: &str) -> SharedString {
 fn header_floor(source: &dyn RowSource, column: usize) -> f64 {
     let chars = source.columns()[column].title.chars().count();
     let info = source.header(column);
-    let name = chars as f64 * ADVANCE * f64::from(lengths::T_SM);
+    let name = chars as f64 * ADVANCE * f64::from(f32::from(TextSize::Sm.size()));
     layout::header_floor(name, info.sortable, info.key.is_some())
 }
 
@@ -151,7 +154,7 @@ fn floor_headers(widths: &mut [f64], source: &dyn RowSource) {
 }
 
 fn measured(source: &dyn RowSource) -> Vec<f64> {
-    let advance = ADVANCE * f64::from(lengths::T_MD);
+    let advance = ADVANCE * f64::from(f32::from(TextSize::Md.size()));
     let wide = |chars: usize| chars as f64 * advance;
     source
         .columns()
@@ -176,6 +179,7 @@ impl GridView {
             ruled: false,
             source,
             widths,
+            measured_at: font_size(),
             dragged: HashMap::new(),
             top: ScrollTop::default(),
             left: 0.0,
@@ -248,6 +252,22 @@ impl GridView {
         floor_headers(&mut self.widths, source.as_ref());
         self.source = source;
         cx.notify();
+    }
+
+    /// Measures again after the Appearance font size changed; dragged widths stay.
+    fn follow_font_size(&mut self) {
+        if self.measured_at.to_bits() == font_size().to_bits() {
+            return;
+        }
+        self.measured_at = font_size();
+        let mut widths = measured(self.source.as_ref());
+        for (width, column) in widths.iter_mut().zip(self.source.columns()) {
+            if let Some(dragged) = self.dragged.get(&column.key) {
+                *width = *dragged;
+            }
+        }
+        floor_headers(&mut widths, self.source.as_ref());
+        self.widths = widths;
     }
 
     /// Dragged widths win, then the width a column already settled at, so a reload does not
@@ -622,6 +642,7 @@ impl Focusable for GridView {
 
 impl Render for GridView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_font_size();
         let focus = self.focus_handle(cx);
         let rows = self.source.row_count();
         let height = row_height();
@@ -786,6 +807,26 @@ mod tests {
                 ..Cell::default()
             }
         }
+    }
+
+    /// A larger Appearance font widens measured columns and keeps the dragged one.
+    #[gpui::test]
+    fn a_font_change_measures_again(cx: &mut TestAppContext) {
+        let columns = ["a_long_column_name", "another_long_column"].map(|name| GridColumn {
+            key: name.into(),
+            title: name.into(),
+            type_name: "int4".into(),
+            tip: Default::default(),
+        });
+        let mut grid = GridView::new(Rc::new(Million(columns.to_vec())));
+        grid.restore_widths([(columns[1].key.clone(), 500.0)].into());
+        grid.follow_font_size();
+        let before = grid.widths.clone();
+
+        cx.update(|cx| kira_ui::theme::set_font_size(20.0, cx));
+        grid.follow_font_size();
+        assert!(grid.widths[0] > before[0]);
+        assert_eq!(grid.widths[1], 500.0);
     }
 
     /// Keys reach the far end of a large source, and the view follows the cursor there.

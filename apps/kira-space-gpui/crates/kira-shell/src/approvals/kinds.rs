@@ -10,6 +10,7 @@ use kira_ui::controls::clipped;
 use kira_ui::controls::data_of;
 use kira_ui::controls::data_text;
 use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
 use kira_ui::controls::subtle;
 use kira_ui::controls::tint;
 use kira_ui::controls::tool_button;
@@ -1704,7 +1705,11 @@ fn plain_text(json: &str) -> String {
 #[derive(Clone)]
 enum Remove {
     Clear(String),
-    Staged { request_id: String },
+    /// [`Remove::Clear`] from the settings list, where the web draws a trash, not a cross.
+    Listed(String),
+    Staged {
+        request_id: String,
+    },
     None,
 }
 
@@ -1774,7 +1779,7 @@ impl Reveals for KeptRow {
 impl KeptRow {
     /// A row of the settings list, whose cross clears the variable.
     pub(crate) fn listed(e: KeptEntryView) -> Self {
-        let remove = Remove::Clear(e.id.clone());
+        let remove = Remove::Listed(e.id.clone());
         let u = KeptUse {
             id: e.id,
             name: e.name,
@@ -1871,7 +1876,7 @@ impl KeptRow {
             return;
         }
         let call = match &self.remove {
-            Remove::Clear(id) => {
+            Remove::Clear(id) | Remove::Listed(id) => {
                 let ids = vec![id.clone()];
                 let call = client::call(KEPT_VARS_SERVICE_CLEAR, (KeptClearArgs { ids },), cx);
                 cx.spawn(async move |_, _| call.wait().await.map(|_| ()))
@@ -2034,10 +2039,11 @@ impl Render for KeptRow {
                 let time = format::compact_duration(&translator, left as f64, true);
                 t(cx, common::LEFT_STATUS, &[("time", time.into())])
             };
-            line = line.child(mark("kept-expiry", muted(words).flex_none()));
+            line = line.child(mark("kept-expiry", muted_sm(words).flex_none()));
         }
         let remove = match self.remove {
-            Remove::Clear(_) => Some(("clear", "trash", common::ACTION_DELETE_LABEL)),
+            Remove::Clear(_) => Some(("clear", "close", common::ACTION_DELETE_LABEL)),
+            Remove::Listed(_) => Some(("clear", "trash", common::ACTION_DELETE_LABEL)),
             Remove::Staged { .. } => Some(("drop", "close", common::ACTION_REMOVE_LABEL)),
             Remove::None => None,
         };
@@ -2170,14 +2176,13 @@ impl Render for KeptPanel {
             .size(ButtonSize::Inline)
             .small_text()
             .on_press(manage_kept);
-        let head = div()
-            .flex()
-            .justify_between()
-            .child(heading(t(cx, common::TEMPORARY_VARIABLES_LABEL, &[])))
-            .child(manage);
+        let head = section_heading(t(cx, common::TEMPORARY_VARIABLES_LABEL, &[]))
+            .flush()
+            .action(manage);
+        let rows = column(Space::S1).children(self.rows.clone());
         mark(
             format!("{}-kept-panel", self.prefix),
-            column(Space::S1).child(head).children(self.rows.clone()),
+            column(Space::S2).child(head).child(rows),
         )
     }
 }

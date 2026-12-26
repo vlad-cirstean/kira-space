@@ -880,10 +880,16 @@ Left:
   - temporary variables: no list card, rows 8 px low, cross for the web's trash, `screen-full` for
     `unfold`, intro 8 px high. The row is shared with the approval cards;
   - exec rules: verbs and effects wrapped under the targets; targets in the UI font; buttons 6 px larger.
-  Kept: a long URL target breaks at `/` first, where the web's `break-all` breaks at any character.
+  Fixed: a long URL target broke at `/` first; it now breaks at any character (`mark::break_anywhere`),
+  as the web's `break-all`.
 - Scrollbar gutter (`Thumbs::gutter`) and the preview's right edge (`Table::end_edge`): pictured, both
   as web.
-- Open: a cut connection name in the project tree has no ellipsis in GPUI (seen beside the dialog).
+- Fixed: a cut connection name in the project tree had no ellipsis; the name now shrinks, as the web's.
+- Approval cards, which share the temporary variable row, pictured (dialog, toast, API input, kubectl,
+  kept secret, result reviews). Fixed: trash for the web's cross (the settings list keeps its trash),
+  heading to row gap 2 px short, expiry text 1 px large.
+- Left on the approval cards: Raw command toggle 2 px short, gap under the request address and over
+  "Replace earlier values" 2 px off.
 - Other compare rows are mark placement: web marks the inner input of a number field, GPUI the framed box.
 
 ## Data-font key/value lists and the run file command box

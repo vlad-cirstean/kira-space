@@ -90,6 +90,11 @@ impl<T: 'static> Hydrated<T> {
         cx.observe(&self.live, move |view, _, cx| f(view, cx))
     }
 
+    /// Calls `f` on every change for the life of the hold, with no view.
+    pub fn watch(&self, cx: &mut App, mut f: impl FnMut(&mut App) + 'static) -> Subscription {
+        cx.observe(&self.live, move |_, cx| f(cx))
+    }
+
     /// Renders `V` again on every change.
     pub fn observe<V: 'static>(&self, cx: &mut Context<V>) -> Subscription {
         cx.observe(&self.live, |_, _, cx| cx.notify())

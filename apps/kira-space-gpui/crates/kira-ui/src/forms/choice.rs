@@ -271,7 +271,7 @@ impl gpui::RenderOnce for FormCheckbox {
         } else {
             div()
                 .text_scale(TextSize::Md)
-                .line_height(px(lengths::T_MD))
+                .line_height(TextSize::Md.size())
                 .when(!self.plain, |el| el.font_weight(FontWeight::MEDIUM))
                 .when(self.field_label, |el| {
                     el.text_color(colours::FG_MUTED.hsla())

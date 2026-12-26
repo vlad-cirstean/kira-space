@@ -275,6 +275,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'gpui-text-size',
+    rs: {
+      // A token is the size at the default font: text, its line and its measure take `TextSize`.
+      body: /(?:(?:text_size|line_height)\(\s*px\(\s*|f(?:32|64)::from\(\s*|\*\s*)lengths::T_/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$/,
+    },
+  },
+  {
     id: 'library-switch',
     // gpui-component's switch has no edge and a near-panel off track. Use `form_switch`.
     rs: { body: /\bSwitch::new\([\s\S]*?\.on_click\(/ },
