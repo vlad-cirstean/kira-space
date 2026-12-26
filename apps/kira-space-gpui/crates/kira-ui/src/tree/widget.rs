@@ -201,9 +201,7 @@ fn row_element(
         body = body.aria_expanded(row.expanded);
     }
     if selected {
-        body = body
-            .bg(colours::SELECT.hsla())
-            .text_color(colours::SELECT_TEXT.hsla());
+        body = body.bg(colours::SELECT.hsla());
     }
     if let Some(focus) = &focus {
         body = body.track_focus(focus);

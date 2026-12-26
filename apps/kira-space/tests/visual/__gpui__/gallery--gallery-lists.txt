@@ -102,7 +102,7 @@
         text "docs" {"x":339,"right":366.73,"cy":319,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
     "gallery-tree-selected-row" {"box":[313,333,298,28],"bg":"#36363c","painted":true}
       "tree-label" {"box":[339,338,72,18],"bg":"#36363c"}
-        text "README.md" {"x":339,"right":410.24,"cy":347,"runs":[[0,9,"#45454d",12,400,"ui"]]}
+        text "README.md" {"x":339,"right":410.24,"cy":347,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
   "gallery-Combobox, capped at 5 of 40" {"box":[624,254,300,18],"bg":"#1b1b1e"}
     text "Combobox, capped at 5 of 40" {"x":624,"right":793.84,"cy":263,"runs":[[0,27,"#d4d4d8",12,400,"ui"]]}
   "gallery-combobox" {"box":[625,277,298,218],"bg":"#1b1b1e"}
