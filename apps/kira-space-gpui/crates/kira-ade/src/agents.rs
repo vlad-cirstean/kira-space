@@ -2,7 +2,6 @@
 //! the settings reference, and what each provider receives.
 
 use kira_core::clock::Clock;
-use kira_core::shortcuts::{ShortcutId, hint};
 use kira_i18n::format::count;
 use kira_ui::controls::sized_of;
 use kira_ui::controls::{code_block, data_of, error_alert, subtle};
@@ -295,7 +294,6 @@ impl FilePane {
         self.doc
             .bar(prefix, cx)
             .can_save(self.can_save(cx))
-            .shortcut(hint(ShortcutId::FormSave, cx))
             .child(mark(format!("{prefix}-size"), size))
             .into_any_element()
     }

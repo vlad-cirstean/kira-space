@@ -22,6 +22,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
+use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::text::t;
 use kira_editor::Editor;
 use kira_i18n::messages::catalog::{common, space};
@@ -318,6 +319,7 @@ impl RepoFile {
         .dirty(self.draft.dirty())
         .saving(self.draft.saving())
         .can_save(self.can_save())
+        .shortcut(chord(ShortcutId::FormSave, cx))
         .on_save(move |_, cx| save.update(cx, |this, cx| this.save(cx)))
         .on_discard(move |window, cx| discard.update(cx, |this, cx| this.discard(window, cx)))
         .child(

@@ -5,8 +5,9 @@ use gpui::{
     Window, div, px,
 };
 
-use crate::controls::{ButtonSize, ButtonVariant, Press, action_button};
+use crate::controls::{ButtonSize, ButtonVariant, Chord, Press, action_button};
 use crate::mark::mark;
+use crate::overlay::tooltip::tooltip_card;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -18,7 +19,7 @@ pub struct SaveBar {
     can_save: Option<bool>,
     discard_label: SharedString,
     save_label: SharedString,
-    shortcut: Option<SharedString>,
+    shortcut: Option<Chord>,
     on_save: Option<Press>,
     on_discard: Option<Press>,
     start: Vec<AnyElement>,
@@ -64,9 +65,9 @@ impl SaveBar {
         self
     }
 
-    /// The chord that saves this form, shown on the Save button.
+    /// The chord that saves this form, shown in the Save button's tooltip.
     #[must_use]
-    pub fn shortcut(mut self, chord: impl Into<SharedString>) -> Self {
+    pub fn shortcut(mut self, chord: impl Into<Chord>) -> Self {
         self.shortcut = Some(chord.into());
         self
     }
@@ -110,7 +111,7 @@ impl RenderOnce for SaveBar {
             .disabled(!can_save)
             .pending(self.saving);
         if let Some(chord) = self.shortcut {
-            save = save.shortcut(chord);
+            save = save.tooltip(tooltip_card(String::new()).shortcut(chord));
         }
         if let Some(press) = self.on_save {
             save = save.on_press(move |w, c| press(w, c));
