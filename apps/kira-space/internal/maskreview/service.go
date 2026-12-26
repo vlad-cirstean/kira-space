@@ -124,6 +124,8 @@ type Service struct {
 	mu      sync.Mutex
 	entries map[string]*entry
 	gen     map[string]uint64
+	// marks counts MarkStale calls: a check that started before one stores a stale entry.
+	marks   map[string]uint64
 	running map[string]*runner
 	locks   map[string]*sync.Mutex
 	wg      sync.WaitGroup
@@ -140,7 +142,7 @@ func New(d Deps) *Service {
 	if d.MaxColumns <= 0 {
 		d.MaxColumns = DefaultMaxColumns
 	}
-	return &Service{d: d, entries: map[string]*entry{}, gen: map[string]uint64{}, running: map[string]*runner{}, locks: map[string]*sync.Mutex{}}
+	return &Service{d: d, entries: map[string]*entry{}, gen: map[string]uint64{}, marks: map[string]uint64{}, running: map[string]*runner{}, locks: map[string]*sync.Mutex{}}
 }
 
 type opts struct {
@@ -192,28 +194,53 @@ func (s *Service) For(ctx context.Context, summary model.ConnectionSummary) With
 	if !Applies(summary.Kind) || !summary.MaskReviewOn {
 		return Withheld{}
 	}
-	e := s.fresh(summary)
-	if e == nil {
-		m := s.lockFor(summary.ID)
-		m.Lock()
-		defer m.Unlock()
-		if e = s.fresh(summary); e == nil {
-			var err error
-			if e, err = s.check(ctx, summary, opts{columns: true}); err != nil {
-				return Withheld{On: true, Incomplete: failureReason(err)}
-			}
-			s.syncPrompt(summary, e)
-		}
+	if e := s.fresh(summary); e != nil {
+		return e.withheld()
 	}
+	m := s.lockFor(summary.ID)
+	m.Lock()
+	defer m.Unlock()
+	if e := s.fresh(summary); e != nil {
+		return e.withheld()
+	}
+	return s.inline(ctx, summary, opts{columns: true})
+}
+
+// Recheck is For past every cache, the database and schema listing included.
+func (s *Service) Recheck(ctx context.Context, summary model.ConnectionSummary) Withheld {
+	if !Applies(summary.Kind) || !summary.MaskReviewOn {
+		return Withheld{}
+	}
+	m := s.lockFor(summary.ID)
+	m.Lock()
+	defer m.Unlock()
+	return s.inline(ctx, summary, opts{columns: true, containers: true})
+}
+
+// inline is one gate check; the caller holds the connection's lock.
+func (s *Service) inline(ctx context.Context, summary model.ConnectionSummary, o opts) Withheld {
+	e, err := s.check(ctx, summary, o)
+	if err != nil {
+		return Withheld{On: true, Incomplete: failureReason(err)}
+	}
+	s.syncPrompt(summary, e)
 	return e.withheld()
 }
 
-func (s *Service) store(id string, startGen uint64, e *entry) {
+// stamp dates the state a check or re-evaluation starts from.
+type stamp struct{ gen, mark uint64 }
+
+func (s *Service) stampLocked(id string) stamp { return stamp{gen: s.gen[id], mark: s.marks[id]} }
+
+// store drops e if the connection changed since at, and keeps it stale if it was marked since.
+func (s *Service) store(id string, at stamp, e *entry) {
 	s.mu.Lock()
-	if s.gen[id] == startGen {
-		s.entries[id] = e
+	defer s.mu.Unlock()
+	if s.gen[id] != at.gen {
+		return
 	}
-	s.mu.Unlock()
+	e.stale = e.stale || s.marks[id] != at.mark
+	s.entries[id] = e
 }
 
 // failureReason names the failure class, never a driver message.
@@ -250,6 +277,7 @@ func (s *Service) PendingCount(id string) int {
 func (s *Service) MarkStale(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.marks[id]++
 	if e := s.entries[id]; e != nil {
 		e.stale = true
 	}
@@ -374,6 +402,11 @@ func (s *Service) FileChanged(id string) {
 	s.mu.Lock()
 	e := s.entries[id]
 	s.gen[id]++
+	at := s.stampLocked(id)
+	var next entry
+	if e != nil {
+		next = *e
+	}
 	s.mu.Unlock()
 	if !s.active(summary) {
 		s.Forget(id)
@@ -383,14 +416,11 @@ func (s *Service) FileChanged(id string) {
 		s.schedule(id, opts{})
 		return
 	}
-	next := *e
 	if err := s.evaluateInto(*summary, &next); err != nil {
 		s.MarkStale(id)
 		return
 	}
-	s.mu.Lock()
-	s.entries[id] = &next
-	s.mu.Unlock()
+	s.store(id, at, &next)
 	s.syncPrompt(*summary, &next)
 }
 
@@ -418,7 +448,7 @@ func (s *Service) check(ctx context.Context, summary model.ConnectionSummary, o 
 		return nil, fmt.Errorf("maskreview: table list: %w", err)
 	}
 	s.mu.Lock()
-	startGen := s.gen[summary.ID]
+	at := s.stampLocked(summary.ID)
 	s.mu.Unlock()
 
 	w := &walker{s: s, ctx: ctx, id: summary.ID, kind: summary.Kind, set: set, scope: newScope(summary.Kind, set), o: o}
@@ -429,7 +459,7 @@ func (s *Service) check(ctx context.Context, summary model.ConnectionSummary, o 
 	if err := s.evaluateInto(summary, e); err != nil {
 		return nil, err
 	}
-	s.store(summary.ID, startGen, e)
+	s.store(summary.ID, at, e)
 	return e, nil
 }
 

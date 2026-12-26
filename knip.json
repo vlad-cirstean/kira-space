@@ -35,7 +35,7 @@
         "scripts/demo-dbs/sqlite/seed.ts",
         "packages/db-fixtures/fixtures/*.ts",
         "packages/db-fixtures/support/*.ts",
-        "apps/kira-space/playwright{,.gpui,.perf}.config.ts",
+        "apps/kira-space/playwright{,.gpui,.gpui-perf,.perf}.config.ts",
         "apps/kira-space/tests/{e2e-real,ipc,mobile,perf,twins,ui,unit,visual}/**/*.spec.ts",
         "apps/kira-space/tests/screenshots/**/*.shot.ts",
         // Bundled by path by `perf/studio/parse-callers.spec.ts`.

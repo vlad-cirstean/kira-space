@@ -31,6 +31,10 @@
 - Fix: test `Covers` again after the check. Still uncovered: check once more with containers refreshed, then refuse or
   withhold the uncovered columns. Let `MarkStale` move a counter that `store` compares, so a check started earlier is
   stored as stale.
+- Fixed. `coverColumns` tests coverage after the check, rechecks past the container listing (`Recheck`), then refuses.
+  Refusal, not withholding: the release recheck compares whole mask states. A `marks` counter makes a check started
+  before `MarkStale` stale, `FileChanged` included. Tests: `TestCoverColumnsUnseenColumns`, `TestMarkStaleDuringCheck`.
+  A PostgreSQL foreign table is in no column listing, so under column review it now refuses instead of passing raw.
 
 ### M2. Masked MongoDB browse still reads system databases that copy other collections' values
 
@@ -45,6 +49,8 @@
   can miss too. Column review never lists these collections.
 - Fix: on a connection with masking or withheld fields, refuse databases `admin`, `local` and `config` too. Use one shared
   list with `catalog.go`.
+- Fixed. Masked browse refuses `admin`, `local` and `config` (`adapters.MongoSystemDatabase`, shared with the tree
+  listing). Test: `TestPlanBrowseMongoSystemDatabasesUnderMasking`.
 
 ## Low
 
@@ -56,6 +62,7 @@
 - Scenario: one mask rule or one withheld column, result review on. Agent browses with `count: true`, user approves the
   result. Agent gets "masking rules or column review changed". Each retry ends the same.
 - Fix: return `set` for a count.
+- Fixed. A count returns the mask state. Test: `TestDbMcpBrowseReviewCount`.
 
 ### L2. Release of a held browse result rechecks against old settings
 
@@ -66,6 +73,8 @@
 - Scenario: a browse result waits for the user. User turns column review on, or takes that table off the list, then
   approves. Result goes out as if nothing changed. User saw the text, so harm is small.
 - Fix: pass the new `summary` and check the path against its table list before release.
+- Fixed. Release checks the current table list, mask state and column coverage (`heldMaskState`). Test:
+  `TestDbMcpBrowseReviewSettingsChanged`.
 
 ### L3. SQL "base tables only" refusal trusts a cached kind
 
@@ -76,6 +85,8 @@
   `users` that selects `email AS contact`. Browse still sees a table, so the view refusal does not fire and `contact`
   shows raw. With column review on, `contact` is withheld as new; mask rules alone do not catch it.
 - Fix: refresh the listing for SQL as well when masking applies, or take the kind from the live describe.
+- Fixed. The relation kind is listed afresh under mask rules or column review, SQL included. Test:
+  `TestDbMcpBrowseTableBecameView`.
 
 ### L4. Connection dialog contradicts the closed modes while the file cannot be written
 
@@ -86,6 +97,8 @@
 - Scenario: restricted connection with `read: allow` in a file Kira cannot write. After the upgrade the dialog hides "query
   access is off" and shows that queries are not checked or masked. Access is denied, so nothing leaks.
 - Fix: when the record has `mcp_queries_held` and the form is unedited, show the held note and not the unrestricted note.
+- Fixed. With `mcp_queries_held` and an unedited form, the held note shows and the unrestricted note does not.
+  Compiled with clippy; no UI spec added or run.
 
 ## Duplication
 

@@ -14,18 +14,25 @@ impl FileDialog {
         !maskable(self.text_of(&["kind"])) && !self.rules().is_empty()
     }
 
-    /// Why the upgrade closed this connection to agents, wholly or for queries.
-    pub(crate) fn held_note(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let queries_held = self.connection_id(cx).is_some_and(|id| {
+    /// The stored query modes are deny. An unedited form can still show the file's old modes,
+    /// while the file cannot be written.
+    fn queries_held(&self, cx: &mut Context<Self>) -> bool {
+        let held = self.connection_id(cx).is_some_and(|id| {
             let connections = self.connections.read(cx);
             connections.record(&id).is_some_and(|r| r.mcp_queries_held)
         });
+        held && (!queries_on(&self.form.model) || !self.draft.dirty())
+    }
+
+    /// Why the upgrade closed this connection to agents, wholly or for queries.
+    pub(crate) fn held_note(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let queries_held = self.queries_held(cx);
         let (testid, body) = if self.unmaskable_rules() {
             (
                 "connection-mcp-held",
                 studio::PROJECT_CONNECTION_DIALOG_MCP_HELD_UNMASKED_BODY,
             )
-        } else if queries_held && !queries_on(&self.form.model) {
+        } else if queries_held {
             (
                 "connection-mcp-queries-held",
                 studio::PROJECT_CONNECTION_DIALOG_MCP_HELD_QUERIES_BODY,
@@ -42,7 +49,8 @@ impl FileDialog {
         let open = maskable(self.text_of(&["kind"]))
             && self.flag_of(&["mcp", "enabled"])
             && queries_on(form)
-            && restricted(form);
+            && restricted(form)
+            && !self.queries_held(cx);
         open.then(|| {
             let body = studio::PROJECT_CONNECTION_DIALOG_MCP_UNRESTRICTED_BODY;
             note("connection-mcp-unrestricted", t(cx, body, &[])).into_any_element()
