@@ -267,6 +267,7 @@ impl GridView {
                         event.modifiers.platform || event.modifiers.control,
                     );
                     grid.select(next, cx);
+                    grid.start_selecting(event.position, cx);
                 }),
             )
             .on_mouse_move(cx.listener(move |grid, event: &MouseMoveEvent, _, cx| {

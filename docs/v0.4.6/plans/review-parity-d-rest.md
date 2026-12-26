@@ -38,6 +38,7 @@ decision to drop it. The rest are small differences to fix or leave.
   the start.
 - Effect: open a cell with `42`, type `7`: web gives `7`, GPUI `742`.
 - Fix: `select_all` after focus, as `kira-ui/src/forms/inline_edit.rs:227`.
+- Fixed.
 
 ### G3 Medium: Refresh and commit jump to the top and drop the selection
 
@@ -48,6 +49,7 @@ decision to drop it. The rest are small differences to fix or leave.
   and `reload_after_mutation` (`grid/edit.rs:592`) both go through it.
 - Effect: commit an edit on row 400 and the grid shows row 1.
 - Fix: `replace_source` when page, filter and sort are unchanged. Keep `set_source` for another page.
+- Fixed. A read for the same page index, size, filter, sort and projection keeps scroll and selection.
 
 ### G4 Medium: Dragging a selection past the edge does not scroll
 
@@ -56,6 +58,7 @@ decision to drop it. The rest are small differences to fix or leave.
 - Effect: a drag selects only the rows in view. Shift+click still reaches further.
 - Known before as a gap to build (`P956.md:187`, `review-P961-e.md:16`), never as a decision to drop.
 - Fix: a timer while the button is down and the pointer is past the body's edge.
+- Fixed (`kira-grid/src/drag.rs`).
 
 ### Grid, Low
 
@@ -66,6 +69,12 @@ decision to drop it. The rest are small differences to fix or leave.
 | G7 | Untouched insert cells: blank inputs, all open at once, in web. GPUI draws italic NULL and opens one at a time | `SlickGridHost.vue` insert row | `grid/source.rs`, `grid/edit.rs` | Draw them blank. One open at a time is fine once G1 lands |
 | G8 | Cmd/Ctrl+D duplicates for any selection. With a column selected, every row of the page becomes a staged insert | `SlickGridHost.vue:1431`, row selection only | `kira-grid/src/view.rs:499`, `kira-data/src/grid.rs:526` | Ask for a row selection |
 | G9 | A column resize released outside the grid is not saved: the width stays on screen and is gone after reopening | SlickGrid binds the drag to the document | `kira-grid/src/view.rs:583,601`: `Resized` only on the grid's own mouse-up | Follow the pointer over the window, as `scrollbar.rs` does |
+
+G5 to G9 fixed.
+
+- G5: Tab follows web through the next row's gutter, which selects the row.
+- G7: untouched cells are blank; one still opens at a time.
+- G9: the resize press also redraws now, so the window listeners exist before the pointer leaves.
 
 ## Graph
 

@@ -17,6 +17,24 @@
       "old": "c3b89e8b290ca7e4bde3f4f6844bf500a5d2ceb0",
       "new": "e1d4c0b0849eb6fd3c7aee81ef13fbed722bde5a",
       "reason": "import the spec's page type from the fixtures it already uses"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-edit-keys.spec.ts",
+      "old": "e1d4c0b0849eb6fd3c7aee81ef13fbed722bde5a",
+      "new": "33f808b84756f6822f922fd09a285f525ead2306",
+      "reason": "grid findings: cell value selection, Tab in the grid, row-only duplicate, insert cells, refresh keeps selection"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-edit-keys.spec.ts",
+      "old": "33f808b84756f6822f922fd09a285f525ead2306",
+      "new": "75e42aed4524ad9618b7ab05683509c4237c8b93",
+      "reason": "move the host-specific insert Tab check into the support helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/compositePk.ts",
+      "old": "b5f79a04fe730c9afcab0f3fb6da1a07aad2ec8f",
+      "new": "b2d7779fb129a943342f25abf53af4237b8f3619",
+      "reason": "move the host-specific insert Tab check into the support helper"
     }
   ]
 }

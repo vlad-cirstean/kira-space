@@ -54,7 +54,10 @@ impl CellEditor {
                 .soft_wrap(false)
                 .default_value(value.to_owned())
         });
-        input.update(cx, |input, cx| input.focus(window, cx));
+        input.update(cx, |input, cx| {
+            input.focus(window, cx);
+            input.select_all(window, cx);
+        });
         let subscription = cx.subscribe(&input, |_, _, event, cx| {
             if matches!(
                 event,

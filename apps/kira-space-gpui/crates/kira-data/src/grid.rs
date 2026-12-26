@@ -129,6 +129,16 @@ fn widths_of(state: &Json) -> HashMap<SharedString, f64> {
         .collect()
 }
 
+/// What the loaded page was read for.
+#[derive(PartialEq)]
+struct Asked {
+    page_index: i64,
+    page_size: i64,
+    filter: Option<String>,
+    sort: Option<SortSpec>,
+    projection: Option<Vec<String>>,
+}
+
 pub(crate) struct DataView {
     tab_id: String,
     connection_id: String,
@@ -141,6 +151,7 @@ pub(crate) struct DataView {
     projection: Option<Vec<String>>,
     column_order: Vec<String>,
     state: PagedState,
+    asked: Option<Asked>,
     rows: Option<Rc<RowIndex>>,
     meta: Option<ObjectMeta>,
     pending: Pending,
@@ -258,6 +269,7 @@ impl DataView {
             projection: names(&tab.state, "projection"),
             column_order: names(&tab.state, "columnOrder").unwrap_or_default(),
             state: PagedState::default(),
+            asked: None,
             rows: None,
             meta: None,
             pending: Pending::default(),
@@ -304,12 +316,24 @@ impl DataView {
 
     fn show(&mut self, page: TabularPage, cx: &mut Context<Self>) {
         self.drop_editor(cx);
+        // The same page read again keeps the scroll and the selection.
+        let asked = Asked {
+            page_index: self.page_index,
+            page_size: self.page_size,
+            filter: self.filter.clone(),
+            sort: self.sort.clone(),
+            projection: self.projection.clone(),
+        };
+        let again = self.asked.as_ref() == Some(&asked);
+        self.asked = Some(asked);
         let key = self.meta.as_ref().map(|m| m.primary_key.as_slice());
         self.rows = Some(Rc::new(RowIndex::new(Rc::new(page), key)));
         // Another page's records: nothing to carry the selection over to.
-        self.shown = None;
+        if !again {
+            self.shown = None;
+        }
         find::rescan(self, cx);
-        self.redraw(false, cx);
+        self.redraw(again, cx);
         if self.meta.is_none() {
             self.describe(cx);
         }
