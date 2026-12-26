@@ -1,4 +1,4 @@
-gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for fifteen changes.
+gpui-component 1.1.0 (Apache-2.0, `LICENSE-APACHE`), unchanged but for sixteen changes.
 
 `src/input/popovers`: `set_popover_decorator` lets the app wrap the completion menu, its rows and the
 hover and diagnostic text, which the crate draws itself, so UI specs can mark them.
@@ -52,3 +52,6 @@ library's own highlighter.
 
 `src/diff/mod.rs`: a span highlight with a transparent fill keeps the fill under it, so a text colour alone does
 not erase a changed word's fill.
+
+`src/diff/mod.rs`: `Diff::line_span_highlights` asks the app for one line's span highlights as it draws
+the line. `span_highlights` takes the whole set and indexes it on every draw.
