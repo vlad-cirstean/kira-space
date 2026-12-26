@@ -182,6 +182,12 @@ setters!(Dialog {
 });
 
 impl Dialog {
+    /// What [`Self::top`] was told.
+    #[must_use]
+    pub fn on_top(&self) -> bool {
+        self.top
+    }
+
     /// The header's test id; unmarked without one.
     #[must_use]
     pub fn header_testid(mut self, id: impl Into<SharedString>) -> Self {
