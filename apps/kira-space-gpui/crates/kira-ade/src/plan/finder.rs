@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use gpui::{Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, div, point};
+use gpui::{Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, div};
 use kira_ade_state::board::calendar::iso_to_offset;
 use kira_core::clock::Clock;
 use kira_core::text::t;
@@ -11,7 +11,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{PickerOption, combobox};
-use kira_ui::scale::{Height, Width};
+use kira_ui::scale::Width;
 use kira_wire::adewire::HistoryEntry;
 
 use super::PlanView;

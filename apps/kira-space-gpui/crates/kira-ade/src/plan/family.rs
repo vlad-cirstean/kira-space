@@ -241,7 +241,7 @@ impl PlanView {
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Status)
             .align_start()
-            .on_press_at(move |bounds, window, cx| {
+            .on_press_at(move |bounds, _, cx| {
                 cx.stop_propagation();
                 let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {

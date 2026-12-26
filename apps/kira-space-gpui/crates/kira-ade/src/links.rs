@@ -1,9 +1,7 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
 use kira_ui::controls::clipped_tip;
-use kira_ui::controls::{
-    Tone, clipped, icon_button, inked_of, note, sized_of, subtle, tint, toned_of,
-};
+use kira_ui::controls::{Tone, icon_button, inked_of, note, sized_of, subtle, tint, toned_of};
 use kira_ui::forms::{field_error, section_heading};
 use kira_ui::mark::caps;
 use kira_ui::scale::{

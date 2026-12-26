@@ -2,7 +2,7 @@
 
 use gpui_component::v_flex;
 use kira_ui::ScrollThumbs as _;
-use kira_ui::controls::{Tone, toned};
+use kira_ui::controls::Tone;
 use kira_ui::controls::{clipped_tip, toned_of};
 use kira_ui::panel::toolbar;
 use kira_ui::scale::DIFF_EDITOR_SHARE;

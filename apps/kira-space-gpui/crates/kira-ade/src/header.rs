@@ -222,8 +222,7 @@ fn review_choices(card: &Card) -> Vec<Choice> {
 /// The only choice runs at once; several open a menu at `at`.
 fn pick(
     view: &Entity<PlanView>,
-    prefix: &'static str,
-    header: &str,
+    (prefix, header): (&'static str, &str),
     choices: &[Choice],
     run: Run,
     at: Point<Pixels>,
@@ -304,8 +303,7 @@ impl PlanView {
             let run: Run = |this, branch, window, cx| this.open_review(branch, window, cx);
             pick(
                 &view,
-                "ade-review-pick-",
-                &header,
+                ("ade-review-pick-", &header),
                 &choices,
                 run,
                 at,
@@ -328,6 +326,6 @@ fn pick_button(
     let view = cx.entity();
     button.on_press_at(move |bounds, window, cx| {
         let at = bounds.bottom_left();
-        pick(&view, prefix, &header, &choices, run, at, window, cx);
+        pick(&view, (prefix, &header), &choices, run, at, window, cx);
     })
 }

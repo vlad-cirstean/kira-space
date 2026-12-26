@@ -3,7 +3,6 @@
 
 use kira_core::folder::choose_folder;
 use kira_ui::controls::colour_dot;
-use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
 use kira_ui::controls::{clipped_tip, data_of};

@@ -144,7 +144,7 @@ impl PlanView {
             .size(ButtonSize::Inline)
             .name(name)
             .content(content)
-            .on_press_at(move |bounds, window, cx| {
+            .on_press_at(move |bounds, _, cx| {
                 let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
                     this.sandbox_ack.reset();

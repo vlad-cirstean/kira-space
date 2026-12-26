@@ -103,8 +103,7 @@ marks. Correct
   one-offs in `kira-ops/src/docker/common.rs:349` and `kira-shell/src/operations/toolbar.rs:191` to
   it. Add the `primitives.md` row and a `families.ts` family for `mouse_position()` in a press.
 - Fixer A: a menu hangs under its button's left edge. Review code by key on several choices hangs
-  under the card head, also when a branch row is focused (web: under the row). The blame menu key
-  hangs under the caret.
+  under the card head. The blame menu key hangs under the caret.
 
 ### D5 Async buttons turn grey with no spinner
 

@@ -16,7 +16,6 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::git;
 use kira_i18n::{Arg, format};
 use kira_ui::controls::Tone;
-use kira_ui::controls::clipped;
 use kira_ui::controls::clipped_tip;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;

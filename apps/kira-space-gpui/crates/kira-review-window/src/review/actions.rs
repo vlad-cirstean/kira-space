@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels,
-    Render, SharedString, Styled as _, Subscription, Window,
+    Point, Render, SharedString, Styled as _, Subscription, Window,
 };
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
