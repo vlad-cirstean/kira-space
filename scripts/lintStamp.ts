@@ -40,7 +40,7 @@ export interface Member {
   /** Git-ignored directories the member reads, hashed by content (generated bindings, bundles). */
   ignored?: string[];
   /** Compares with git history (spec lock and pending list): those files at the check base and
-   * the staged names join the stamp. */
+   * the base ids join the stamp. */
   history?: boolean;
 }
 
@@ -88,7 +88,7 @@ async function blobIds(paths: string[]): Promise<string[]> {
 
 const HISTORY_FILES = [LOCK_PATH, LEGACY_LOCK_PATH, PENDING_PATH];
 
-/** What the history rules read: the lock files at the check base and the staged names. */
+/** What the history rules read: the lock files at the check base. */
 function historyState(): string {
   const base = checkBase();
   const ids = HISTORY_FILES.map((f) => {
@@ -98,8 +98,7 @@ function historyState(): string {
       return 'none';
     }
   });
-  const staged = git(['diff', '--cached', '--name-only', '-z']);
-  return `${base ? ids.join(' ') : 'nobase'} ${createHash('sha256').update(staged).digest('hex')}`;
+  return base ? ids.join(' ') : 'nobase';
 }
 
 /** The lockfile and the sorted entry names of the install: stable across worktrees. */

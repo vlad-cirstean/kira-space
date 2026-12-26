@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "ec568ba401cc941b79d13d860eae28e24c0cb8d8",
+      "new": "776023ce38f3b773c3209868847287494cdd4c37",
+      "reason": "owner, 2026-12-26: drop the separate-commit rule and its exempt list; a row with a reason stays required"
+    }
+  ]
+}
