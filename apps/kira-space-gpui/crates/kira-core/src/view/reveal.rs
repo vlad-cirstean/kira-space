@@ -55,6 +55,8 @@ impl From<KeptReveal> for Answer {
 }
 
 pub type Reply = Task<Result<Answer, CallError>>;
+/// One call of the gate; the flag says the user already said yes.
+type CallGate = Rc<dyn Fn(bool, &mut App) -> Reply>;
 
 /// The reply of a bridge call whose result is an [`Answer`].
 pub fn reply<T: DeserializeOwned + Into<Answer> + 'static>(call: Call<T>, cx: &App) -> Reply {
@@ -64,7 +66,7 @@ pub fn reply<T: DeserializeOwned + Into<Answer> + 'static>(call: Call<T>, cx: &A
 /// How to reveal one secret: the call, what to ask when it wants a yes, and the text of a failure
 /// that brings none.
 pub struct Ask {
-    call: Rc<dyn Fn(bool, &mut App) -> Reply>,
+    call: CallGate,
     question: Question,
     failed: String,
 }
@@ -94,7 +96,7 @@ pub enum Outcome {
 type Done = Box<dyn FnOnce(Outcome, &mut App)>;
 
 struct Gate {
-    call: Rc<dyn Fn(bool, &mut App) -> Reply>,
+    call: CallGate,
     /// Taken once: a confirmed call never asks again.
     question: Option<Question>,
     failed: String,
@@ -355,8 +357,7 @@ mod tests {
     use gpui::{AppContext as _, Empty, Entity, TestAppContext, WindowHandle};
 
     use super::*;
-    use crate::persisted::{MemoryStorage, Persisted};
-    use crate::view::overlays::{OverlayRegistry, WindowOverlays};
+    use crate::view::overlays::{WindowOverlays, test_window};
 
     type Calls = Rc<RefCell<Vec<(bool, Sender<Answer>)>>>;
 
@@ -413,13 +414,7 @@ mod tests {
     }
 
     fn rig(cx: &mut TestAppContext) -> Rig {
-        cx.update(|cx| {
-            OverlayRegistry::install(cx);
-            cx.set_global(Persisted(Rc::new(MemoryStorage::new(Default::default()))));
-        });
-        let window = cx.add_window(|_, _| Empty);
-        let overlays = cx.update(WindowOverlays::new);
-        cx.update(|cx| OverlayRegistry::register(window.window_id(), overlays.clone(), cx));
+        let (window, overlays) = test_window(cx);
         let calls = Calls::default();
         let kept = calls.clone();
         let screen = cx.new(|_| Screen {
@@ -518,23 +513,16 @@ mod tests {
     fn a_value_is_held_for_the_whole_grace_and_no_longer(cx: &mut TestAppContext) {
         let rig = rig(cx);
         let tick = Duration::from_millis(1);
-        rig.reveal(cx);
-        rig.answer(0, "revealed", "word", cx);
-        cx.executor().advance_clock(GRACE - tick);
-        cx.run_until_parked();
-        assert_eq!(rig.held(cx).as_deref(), Some("word"));
-        cx.executor().advance_clock(tick);
-        cx.run_until_parked();
-        assert_eq!(rig.held(cx), None);
-
-        rig.reveal(cx);
-        rig.answer(1, "revealed", "word", cx);
-        cx.executor().advance_clock(GRACE - tick);
-        cx.run_until_parked();
-        assert_eq!(rig.held(cx).as_deref(), Some("word"));
-        cx.executor().advance_clock(tick);
-        cx.run_until_parked();
-        assert_eq!(rig.held(cx), None);
+        for round in 0..2 {
+            rig.reveal(cx);
+            rig.answer(round, "revealed", "word", cx);
+            cx.executor().advance_clock(GRACE - tick);
+            cx.run_until_parked();
+            assert_eq!(rig.held(cx).as_deref(), Some("word"));
+            cx.executor().advance_clock(tick);
+            cx.run_until_parked();
+            assert_eq!(rig.held(cx), None);
+        }
         rig.screen.read_with(cx, |s, _| assert_eq!(s.expired, 2));
     }
 }

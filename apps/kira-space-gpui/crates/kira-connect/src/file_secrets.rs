@@ -38,6 +38,53 @@ pub(crate) fn secret_name(reference: &str) -> Option<&str> {
         .filter(|name| !name.is_empty() && !name.contains('}'))
 }
 
+/// The reveal of one stored secret of a connection; `absent` stands for an answer without it.
+pub(crate) fn stored_secret_ask(
+    kind: SecretKind,
+    id: String,
+    name: String,
+    absent: Option<String>,
+    cx: &App,
+) -> Ask {
+    let (title, message, failed) = match kind {
+        SecretKind::Password => (
+            studio::PROJECT_PASSWORD_REVEAL_CONFIRM_TITLE,
+            studio::PROJECT_PASSWORD_REVEAL_CONFIRM_BODY,
+            studio::PROJECT_PASSWORD_REVEAL_FAILED_ERROR,
+        ),
+        SecretKind::Uri => (
+            studio::PROJECT_URI_REVEAL_CONFIRM_TITLE,
+            studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
+            studio::PROJECT_URI_REVEAL_FAILED_ERROR,
+        ),
+    };
+    let question = Question::plain(
+        t(cx, title, &[]),
+        t(cx, message, &[("name", name.into())]),
+        t(cx, common::ACTION_REVEAL_LABEL, &[]),
+    );
+    Ask::new(question, t(cx, failed, &[]), move |confirmed, cx| {
+        let call = client::call(
+            CONNECTIONS_SERVICE_REVEAL,
+            (ConnectionsRevealArgs {
+                id: id.clone(),
+                confirmed,
+            },),
+            cx,
+        );
+        let absent = absent.clone();
+        cx.spawn(async move |_| {
+            call.wait().await.map(|r| {
+                let value = match kind {
+                    SecretKind::Password => r.password,
+                    SecretKind::Uri => r.uri,
+                };
+                Answer::new(r.outcome, value.or(absent), r.error)
+            })
+        })
+    })
+}
+
 pub(crate) struct SecretField {
     pub(crate) input: Entity<InputState>,
     pub(crate) visible: bool,
@@ -75,45 +122,9 @@ impl Reveals for FileDialog {
     }
 
     fn ask(&self, key: &SecretKind, cx: &App) -> Ask {
-        let kind = *key;
-        let (title, message, failed) = match kind {
-            SecretKind::Password => (
-                studio::PROJECT_PASSWORD_REVEAL_CONFIRM_TITLE,
-                studio::PROJECT_PASSWORD_REVEAL_CONFIRM_BODY,
-                studio::PROJECT_PASSWORD_REVEAL_FAILED_ERROR,
-            ),
-            SecretKind::Uri => (
-                studio::PROJECT_URI_REVEAL_CONFIRM_TITLE,
-                studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
-                studio::PROJECT_URI_REVEAL_FAILED_ERROR,
-            ),
-        };
-        let question = Question::plain(
-            t(cx, title, &[]),
-            t(cx, message, &[("name", self.name(cx).into())]),
-            t(cx, common::ACTION_REVEAL_LABEL, &[]),
-        );
         let id = self.connection_id(cx).unwrap_or_default();
-        Ask::new(question, t(cx, failed, &[]), move |confirmed, cx| {
-            let call = client::call(
-                CONNECTIONS_SERVICE_REVEAL,
-                (ConnectionsRevealArgs {
-                    id: id.clone(),
-                    confirmed,
-                },),
-                cx,
-            );
-            cx.spawn(async move |_| {
-                call.wait().await.map(|r| {
-                    let value = match kind {
-                        SecretKind::Password => r.password,
-                        SecretKind::Uri => r.uri,
-                    };
-                    // A stored secret can be empty: that shows as such.
-                    Answer::new(r.outcome, Some(value.unwrap_or_default()), r.error)
-                })
-            })
-        })
+        // A stored secret can be empty: that shows as such.
+        stored_secret_ask(*key, id, self.name(cx), Some(String::new()), cx)
     }
 
     fn failed(&mut self, key: &SecretKind, message: String) {

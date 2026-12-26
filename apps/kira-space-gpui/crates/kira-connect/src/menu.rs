@@ -10,7 +10,7 @@ use kira_core::tabs::OpenTab;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
 use kira_core::view::confirm::ask;
-use kira_core::view::reveal::{Answer, Ask, Outcome, gate};
+use kira_core::view::reveal::{Outcome, gate};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
@@ -21,14 +21,13 @@ use kira_studio::objects::{self, Upload, Uploads};
 use kira_studio::sql::{OpenSchema, SqlDialect};
 use kira_studio::tab_requests::{self, TabRequest};
 use kira_studio::tree::{Tree, TreeRow, group_parent};
-use kira_wire::bridge::{
-    CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs, QUERIES_SERVICE_TOUCH, QueriesIdArgs,
-};
+use kira_wire::bridge::{QUERIES_SERVICE_TOUCH, QueriesIdArgs};
 use kira_wire::model::{ConnectionSummary, FilterBody, SavedQuery};
 use std::rc::Rc;
 
 use crate::dialogs::Dialogs;
 use crate::engines::{is_aws, is_file};
+use crate::file_secrets::{SecretKind, stored_secret_ask};
 use crate::recent;
 use crate::uri;
 
@@ -367,32 +366,8 @@ pub(crate) fn collapse_all(tree: &Entity<Tree>, cx: &App) -> MenuItem {
 
 /// The URI of a URI-mode connection is stored sealed, so copying it is a gated reveal.
 fn reveal_uri(at: At, name: String, cx: &mut App) {
-    let question = Question::plain(
-        t(cx, studio::PROJECT_URI_REVEAL_CONFIRM_TITLE, &[]),
-        t(
-            cx,
-            studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
-            &[("name", name.into())],
-        ),
-        t(cx, common::ACTION_REVEAL_LABEL, &[]),
-    );
-    let failed = t(cx, studio::PROJECT_URI_REVEAL_FAILED_ERROR, &[]);
     let id = at.connection_id.clone();
-    let ask = Ask::new(question, failed, move |confirmed, cx| {
-        let call = client::call(
-            CONNECTIONS_SERVICE_REVEAL,
-            (ConnectionsRevealArgs {
-                id: id.clone(),
-                confirmed,
-            },),
-            cx,
-        );
-        cx.spawn(async move |_| {
-            call.wait()
-                .await
-                .map(|r| Answer::new(r.outcome, r.uri, r.error))
-        })
-    });
+    let ask = stored_secret_ask(SecretKind::Uri, id, name, None, cx);
     let window = at.ctx.window;
     gate(
         ask,

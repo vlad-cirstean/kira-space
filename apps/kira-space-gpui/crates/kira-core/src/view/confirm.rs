@@ -186,13 +186,12 @@ pub fn ask_discard_saying(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, Empty, Entity, TestAppContext};
+    use gpui::{AppContext as _, Entity, TestAppContext};
 
     use super::*;
     use crate::clock::Clock;
-    use crate::persisted::{MemoryStorage, Persisted};
     use crate::view::layers::LayerStack;
-    use crate::view::overlays::{OverlayRegistry, WindowOverlays};
+    use crate::view::overlays::test_window;
 
     fn ask(dialog: &Entity<ConfirmDialog>, tone: Tone, seen: &Seen, cx: &mut App) {
         let question = Question {
@@ -251,16 +250,9 @@ mod tests {
 
     #[gpui::test]
     fn the_discard_question_goes_to_the_active_window_and_answers_once(cx: &mut TestAppContext) {
-        cx.update(|cx| {
-            Clock::install_fixed(0, cx);
-            OverlayRegistry::install(cx);
-            cx.set_global(Persisted(Rc::new(MemoryStorage::new(Default::default()))));
-        });
-        let window = cx.add_window(|_, _| Empty);
-        let overlays = cx.update(WindowOverlays::new);
-        let dialog = overlays.confirm.clone();
-        let id = window.window_id();
-        cx.update(|cx| OverlayRegistry::register(id, overlays, cx));
+        cx.update(|cx| Clock::install_fixed(0, cx));
+        let (_window, overlays) = test_window(cx);
+        let dialog = overlays.confirm;
         let discard = cx.update(|cx| cx.global::<Discard>().clone());
 
         let asked = cx.update(|cx| discard.0.confirm(3, cx));
