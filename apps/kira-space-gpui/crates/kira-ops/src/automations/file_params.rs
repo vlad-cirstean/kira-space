@@ -27,11 +27,11 @@ use kira_wire::bridge as b;
 use kira_wire::scripts::SetSecretsArgs;
 
 use super::file_dialog::FileDialog;
-use super::form_parts::BoxHost as _;
 use super::form_parts::error_line;
 use super::run_model::{flag_at, is_smart, list_at, one_or_many, param_errors, strings, text_at};
 use super::vars::param_env;
 use crate::choice::choice;
+use kira_ui::forms::BoxHost as _;
 
 /// A literal variable name, not copy.
 const PARAM_VAR: &str = "$KIRA_PARAM_<NAME>";

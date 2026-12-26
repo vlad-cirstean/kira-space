@@ -1,5 +1,6 @@
 //! The file dialog's frame and its form tabs.
 
+use kira_core::view::choice::{choice, view_checkbox};
 use kira_ui::Height;
 use kira_ui::Space;
 use kira_ui::Width;
@@ -20,6 +21,7 @@ use kira_core::view::dialog_host::{SaveFooter, framed, submits};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_core::view::save_failure::save_failure;
 use kira_core::view::swatch::swatch_row;
+use kira_editor::config_pane::{self, ConfigPane};
 use kira_i18n::format::{count, system_locale};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, shared, studio};
@@ -32,9 +34,8 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert,
 };
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox,
-    form_input, form_textarea, number_stepper, pair_wrapping, secret_input, single_pick,
-    toggle_button,
+    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_input,
+    form_textarea, number_stepper, pair_wrapping, secret_input, toggle_button,
 };
 use kira_ui::mark::mark;
 use kira_ui::overlay::DialogSize;
@@ -95,7 +96,7 @@ impl FileDialog {
             studio::CONNECTIONS_FILE_TITLE,
             &[("name", self.name(cx).into())],
         );
-        let tabbed = self.detail(cx).is_some_and(|detail| detail.editable);
+        let tabbed = self.view(cx).is_some_and(|detail| detail.editable);
         let tabs = tabbed.then(|| self.tabs(window, cx));
         let body = self.body_view(cx);
         let view = framed("connection-file-dialog", title, cx);
@@ -114,18 +115,13 @@ impl FileDialog {
         for item in left {
             view = view.footer(item);
         }
-        let view = save.on(
-            view.footer(spacer()),
-            |this: &mut Self, _, cx| this.discard(cx),
-            Self::save,
-            cx,
-        );
+        let view = save.on(view.footer(spacer()), config_pane::revert, Self::save, cx);
         submits(view, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()
     }
 
     fn body_view(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut body = div().flex().flex_col().gap_by(Space::S3);
-        let Some(detail) = self.detail(cx) else {
+        let Some(detail) = self.view(cx) else {
             let retry = |_: &mut Window, cx: &mut App| {
                 client::invalidate(&Prefix::method(CONNECTION_CONFIG_SERVICE_FILE), cx);
             };
@@ -157,7 +153,7 @@ impl FileDialog {
             let words = t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[]);
             let mut problem = error_alert("config-file-problem", Some(words));
             if editable && !yaml {
-                problem = problem.action(self.show_yaml("config-file-problem-show-yaml", cx));
+                problem = problem.action(self.yaml_link("config-file-problem-show-yaml", cx));
             }
             body = body.children(problem);
         }
@@ -178,12 +174,12 @@ impl FileDialog {
                     ("message", problem.message.into()),
                 ],
             );
-            let show = self.show_yaml("connection-file-problem-show-yaml", cx);
+            let show = self.yaml_link("connection-file-problem-show-yaml", cx);
             body =
                 body.children(error_alert("connection-file-problem", Some(message)).action(show));
         }
         if yaml {
-            let height = config_yaml_height(self.detail(cx).map_or("", |d| &d.text));
+            let height = config_yaml_height(self.view(cx).map_or("", |d| &d.text));
             body = body.child(mark(
                 "connection-file-text",
                 div().h(px(height)).child(self.editor.clone()),
@@ -200,7 +196,7 @@ impl FileDialog {
         body.children(self.failure_bar(cx)).into_any_element()
     }
 
-    fn show_yaml(&self, testid: &str, cx: &Context<Self>) -> AnyElement {
+    fn yaml_link(&self, testid: &str, cx: &Context<Self>) -> AnyElement {
         let this = cx.entity().downgrade();
         link(
             testid,
@@ -276,19 +272,20 @@ impl FileDialog {
             .save_error()
             .or_else(|| self.lifecycle.error())
             .or_else(|| self.flush.error())
+            .or(self.error.as_deref())
             .map(str::to_owned);
         save_failure(
             "connection-file",
             message,
             self.draft.conflict(),
-            |this: &mut Self, keep, _, cx| this.refetch(keep, cx),
+            ConfigPane::refetch,
             cx,
         )
         .map(IntoElement::into_any_element)
     }
 
     fn footer_view(&self, cx: &mut Context<Self>) -> (Vec<AnyElement>, SaveFooter) {
-        let detail = self.detail(cx);
+        let detail = self.view(cx);
         let loaded = detail.is_some();
         let saved = self.connection_id(cx).is_some();
         let dirty = self.draft.dirty();
@@ -521,16 +518,10 @@ impl FileDialog {
                 t(cx, studio::PROJECT_CONNECTION_DIALOG_MODE_URI_LABEL, &[]),
             ),
         ];
-        let this = cx.entity().downgrade();
         let selected = if uri { "uri" } else { "fields" };
-        let group = single_pick("mode", items, selected, move |value, _, cx| {
-            this.update(cx, |this, cx| {
-                this.set_leaf(&["mode"], Some(value.to_string().into()), cx);
-            })
-            .ok();
+        let group = choice("mode", items, selected, cx, |this: &mut Self, value, cx| {
+            this.set_leaf(&["mode"], Some(value.to_string().into()), cx);
         })
-        .variant(ToggleVariant::Outline)
-        .size(ToggleSize::KiraLg)
         .read_only(disabled);
         field(t(cx, common::MODE_LABEL, &[]))
             .child(div().flex().child(group))
@@ -767,19 +758,23 @@ impl FileDialog {
         path: &'static [&'static str],
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let this = cx.entity().downgrade();
+        let label = t(cx, label, &[]);
+        let checked = self.flag_of(path);
         div()
             .flex()
             .flex_col()
             .child(
-                form_checkbox(testid, t(cx, label, &[]))
-                    .field_label()
-                    .checked(self.flag_of(path))
-                    .disabled(self.form.undecodable)
-                    .on_change(move |on, _, cx| {
-                        this.update(cx, |this, cx| this.set_leaf(path, Some(on.into()), cx))
-                            .ok();
-                    }),
+                view_checkbox(
+                    testid,
+                    label,
+                    checked,
+                    cx,
+                    move |this: &mut Self, on, _, cx| {
+                        this.set_leaf(path, Some(on.into()), cx);
+                    },
+                )
+                .field_label()
+                .disabled(self.form.undecodable),
             )
             .child(field_help(t(cx, description, &[])).pl(Space::S6.px() + Space::S2.px()))
             .into_any_element()

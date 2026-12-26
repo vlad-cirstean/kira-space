@@ -29,7 +29,7 @@ use kira_query::client::{self, Call, CallError};
 use kira_query::error::error_text;
 use kira_query::key::Prefix;
 use kira_query::query::Query;
-use kira_studio::environments::config_form::{covers, diff};
+use kira_studio::environments::config_form::diff;
 use kira_ui::forms::SuggestField;
 use kira_ui::mark::mark;
 use kira_ui::panel::{TabSpec, tabs};
@@ -46,11 +46,11 @@ use super::dialogs::Dialogs;
 use super::file_schedule::Fires;
 use super::file_smart::Servers;
 use super::flow::Win;
-use super::form_parts::Boxes;
 use super::host::{Slot, close};
 use super::run_model::{self, LEAVES, is_smart, pointers, put};
 use super::vars::ScriptVars;
-use kira_editor::config_pane::{self, ConfigPane};
+use kira_editor::config_pane::{self, ConfigPane, SecretPane};
+use kira_ui::forms::Boxes;
 
 const APPLY_DELAY: Duration = Duration::from_millis(250);
 
@@ -165,7 +165,7 @@ impl FileDialog {
             }
             cx.notify();
         })];
-        let follow = config_pane::follow(stored.as_ref(), &editor, Self::load, window, cx);
+        let follow = config_pane::follow(stored.as_ref(), &editor, config_pane::load, window, cx);
         subscriptions.extend(follow);
         Self {
             file,
@@ -196,18 +196,6 @@ impl FileDialog {
 
     kira_editor::stored_view!(pub(super) FileView);
 
-    /// Takes a read file in while the draft is untouched.
-    fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(source) = self.source(cx) else {
-            return;
-        };
-        self.draft.follow(Some(&source));
-        config_pane::show_draft(self, window, cx);
-        if !self.draft.dirty() && self.form.decoded() != Some(self.draft.draft().as_str()) {
-            config_draft::decode(self, cx);
-        }
-    }
-
     /// Writes one key of the model; the text follows once the typing pauses.
     pub(super) fn set(&mut self, path: &[&str], value: Option<Json>, cx: &mut Context<Self>) {
         put(&mut self.form.model, path, value);
@@ -232,8 +220,8 @@ impl FileDialog {
     }
 
     fn can_save(&self) -> bool {
-        let text = self.draft.dirty() && !(self.section != "yaml" && self.form.problem.is_some());
-        !self.draft.saving() && (text || !self.live_secrets().is_empty())
+        let text = config_pane::text_savable(&self.draft, &self.form, self.section == "yaml");
+        text || (!self.draft.saving() && !self.live_secrets().is_empty())
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
@@ -241,15 +229,6 @@ impl FileDialog {
             return;
         }
         config_pane::save(self, self.section == "yaml", Self::commit, cx);
-    }
-
-    /// The file first, then the typed secrets; secrets alone leave the file as it is.
-    fn commit(&mut self, cx: &mut Context<Self>) {
-        if self.draft.dirty() {
-            self.write(cx);
-        } else {
-            self.flush_secrets(cx);
-        }
     }
 
     fn write(&mut self, cx: &mut Context<Self>) {
@@ -338,9 +317,8 @@ impl FileDialog {
     }
 
     fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let source = self.source(cx);
         self.secrets.clear();
-        config_pane::discard(self, source, window, cx);
+        config_pane::revert(self, window, cx);
     }
 
     fn close(&mut self, cx: &mut Context<Self>) {
@@ -374,9 +352,9 @@ impl FileDialog {
         if section == "yaml" {
             return 0;
         }
-        let server = self.form.problem.as_ref().is_some_and(|p| {
-            !p.path.is_empty() && pointers(section).iter().any(|c| covers(&p.path, c))
-        });
+        let server = pointers(section)
+            .iter()
+            .any(|p| config_pane::error_at(&self.form, p).is_some());
         let client = match section {
             "smart" => usize::from(run_model::budget_error(&self.form.model, cx).is_some()),
             "params" => run_model::param_errors(&self.form.model, cx)
@@ -524,6 +502,8 @@ impl ConfigPane for FileDialog {
         self.show_section("yaml", cx);
     }
 }
+
+kira_editor::secret_pane!(FileDialog);
 
 impl ConfigFormHost for FileDialog {
     kira_core::form_parts!();

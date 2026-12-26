@@ -1,5 +1,6 @@
 //! The repository settings dialog: only the leaves the user changed are saved.
 
+use kira_core::view::choice::{choice as choice_group, view_checkbox};
 use kira_ui::column;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::hint;
@@ -22,10 +23,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::forms::field_legend;
-use kira_ui::forms::{
-    Choice, SelectSize, ToggleSize, ToggleVariant, field, form_checkbox, form_select,
-    form_textarea, number_stepper, single_pick,
-};
+use kira_ui::forms::{Choice, SelectSize, field, form_select, form_textarea, number_stepper};
 use kira_ui::overlay::dialog::DialogSize;
 
 use kira_wire::gitrpc::{RepoSettingsPatchWire, RepoSettingsSnapshot};
@@ -207,18 +205,13 @@ impl RepoSettingsDialog {
         cx: &mut Context<Self>,
         set: fn(&mut RepoSettingsSnapshot, bool),
     ) -> AnyElement {
-        let this = cx.entity().downgrade();
-        form_checkbox(id, t(cx, label, &[]))
-            .field_label()
-            .checked(on)
-            .on_change(move |on, _, cx| {
-                this.update(cx, |this, cx| {
-                    set(&mut this.draft, on);
-                    cx.notify();
-                })
-                .ok();
-            })
-            .into_any_element()
+        let label = t(cx, label, &[]);
+        view_checkbox(id, label, on, cx, move |this: &mut Self, on, _, cx| {
+            set(&mut this.draft, on);
+            cx.notify();
+        })
+        .field_label()
+        .into_any_element()
     }
 
     fn choice(
@@ -230,17 +223,16 @@ impl RepoSettingsDialog {
         set: fn(&mut RepoSettingsSnapshot, String),
     ) -> AnyElement {
         let items = toggle_items(options, cx);
-        let this = cx.entity().downgrade();
-        let pick = move |value: SharedString, _: &mut Window, cx: &mut App| {
-            this.update(cx, |this, cx| {
+        let group = choice_group(
+            id,
+            items,
+            chosen.to_owned(),
+            cx,
+            move |this: &mut Self, value, cx| {
                 set(&mut this.draft, value.to_string());
                 cx.notify();
-            })
-            .ok();
-        };
-        let group = single_pick(id, items, chosen.to_owned(), pick)
-            .variant(ToggleVariant::Outline)
-            .size(ToggleSize::KiraLg);
+            },
+        );
         div().flex().child(group).into_any_element()
     }
 

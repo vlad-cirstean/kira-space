@@ -11,7 +11,6 @@ use kira_ui::scale::{
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::TextSize;
 use kira_ui::{Ground, pane_root};
-use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -189,8 +188,6 @@ pub(crate) struct RepoGraphView {
     /// Whether the window is active with this graph shown.
     app_focused: bool,
     focus_sync: Debounce<Self>,
-    pub(crate) pull_anchor: Rc<Cell<Bounds<Pixels>>>,
-    pub(crate) push_anchor: Rc<Cell<Bounds<Pixels>>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -201,6 +198,15 @@ pub(crate) fn press(
 ) -> impl Fn(&mut Window, &mut App) + 'static {
     let handler = cx.listener(move |this, (): &(), window, cx| f(this, window, cx));
     move |window, cx| handler(&(), window, cx)
+}
+
+/// [`press`] for a button whose menu hangs under the point it is handed.
+pub(crate) fn press_under(
+    cx: &Context<RepoGraphView>,
+    f: impl Fn(&mut RepoGraphView, Point<Pixels>, &mut Window, &mut Context<RepoGraphView>) + 'static,
+) -> impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static {
+    let handler = cx.listener(move |this, at: &Point<Pixels>, window, cx| f(this, *at, window, cx));
+    move |bounds, window, cx| handler(&bounds.bottom_left(), window, cx)
 }
 
 /// What the button that reads more of a walk says.
@@ -497,8 +503,6 @@ impl RepoGraphView {
                 opened_stash: None,
                 app_focused,
                 focus_sync: Debounce::new(FOCUS_SYNC),
-                pull_anchor: Rc::default(),
-                push_anchor: Rc::default(),
                 _subscriptions: subscriptions,
             };
             this.init(cx);

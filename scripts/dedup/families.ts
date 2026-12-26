@@ -332,11 +332,28 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-query-open',
     rs: {
       body: /\.map\(\s*\|\w+(?::[^|]*)?\|\s*\{?\s*Query::(?:new|watched)\(/,
-      // The owner, then sites other work in progress holds.
-      notIn:
-        /(?:^|\/)crates\/(?:kira-query\/|kira-connect\/src\/(?:file_dialog|panel)\.rs$|kira-api\/src\/environments\/status\.rs$|kira-shell\/src\/(?:config_sync\/review|settings\/hosts)\.rs$)/,
+      notIn: /(?:^|\/)crates\/kira-query\//,
     },
     lib: { rs: /\bQuery::(?:open|watched)\(/ },
+  },
+  {
+    // A box follows its model through `sync_value` or `Boxes`.
+    id: 'gpui-value-sync',
+    rs: {
+      body: /\.value\(\)\s*!=[^;{]*\{[^}]{0,200}\.set_value\(/,
+      // The owner, then a file other work in progress holds.
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-connect\/src\/file_dialog\.rs$)/,
+    },
+    lib: { rs: /\bsync_value\(/ },
+  },
+  {
+    // The framed toggle row is `choice` or `framed_pick`.
+    id: 'gpui-framed-pick',
+    rs: {
+      body: /\bToggleSize::KiraLg\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/choice\.rs$)/,
+    },
+    lib: { rs: /\b(?:choice|framed_pick|choice_group)\(/ },
   },
   {
     id: 'gpui-confirm',
@@ -364,6 +381,16 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-core\/src\/heap\.rs$/,
     },
     lib: { rs: /\bheap::release_(?:now|freed)\(/ },
+  },
+  {
+    id: 'gpui-config-error',
+    // Which problem a form field or tab shows is `config_pane`'s.
+    rs: {
+      body: /\b(?:config_draft|config_form)::covers\(|\bcovers\(&\w+\.path\b/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-editor\/src\/config_pane\.rs$|kira-core\/src\/behaviour\/config_draft\.rs$)/,
+    },
+    lib: { rs: /\bconfig_pane::(?:error_at|error_for|unclaimed)\b/ },
   },
   {
     id: 'gpui-submit-chord',
