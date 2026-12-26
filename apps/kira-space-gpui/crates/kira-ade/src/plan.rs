@@ -271,12 +271,13 @@ pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Sessi
 }
 
 impl PlanView {
-    /// A tab stop for a row of the board, the same handle across frames.
+    /// Where a task's head was last drawn: a menu opened by chord hangs under it.
     pub(crate) fn head_anchor(&self, task_id: &str) -> Anchor {
         let mut anchors = self.head_anchors.borrow_mut();
         anchors.entry(task_id.to_string()).or_default().clone()
     }
 
+    /// A tab stop for a row of the board, the same handle across frames.
     pub(super) fn stop(&self, key: String, cx: &App) -> FocusHandle {
         self.focus_mark(key, cx).tab_stop(true)
     }
