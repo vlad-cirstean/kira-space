@@ -5,6 +5,7 @@ mod menu;
 mod projection;
 mod tools;
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::error_alert;
 use kira_ui::{Space, column};
@@ -132,7 +133,7 @@ pub(crate) struct DocumentView {
     creating: Option<edit::Draft>,
     editing: Option<edit::Draft>,
     /// A write is on its way.
-    saving: bool,
+    saving: AsyncAction,
     save_key: Option<Registration>,
     jump: Entity<InputState>,
     filters: tools::Filters,
@@ -218,7 +219,7 @@ impl DocumentView {
             fields: None,
             creating: None,
             editing: None,
-            saving: false,
+            saving: AsyncAction::default(),
             save_key: None,
             jump,
             filters,

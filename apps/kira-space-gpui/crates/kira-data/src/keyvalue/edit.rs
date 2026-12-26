@@ -3,6 +3,7 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
+use kira_core::behaviour::action::held;
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::tabs::OpenTab;
 use kira_core::view::confirm::ask_view;
@@ -273,10 +274,9 @@ impl KeyValuePane {
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Result<(), EngineError>, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        if self.saving {
+        if self.saving.pending() {
             return;
         }
-        self.saving = true;
         let reply = data::mutate(
             &self.host.view_key,
             &self.host.connection_id,
@@ -284,13 +284,18 @@ impl KeyValuePane {
             std::slice::from_ref(&op),
             cx,
         );
-        view::answered(reply, window, cx, move |view, reply, window, cx| {
-            view.saving = false;
-            if reply.is_ok() {
-                view.written(cx);
-            }
-            then(view, reply.map(drop), window, cx);
-        });
+        self.saving.run_in(
+            window,
+            cx,
+            |view: &mut Self| &mut view.saving,
+            |cx| held(cx, async move { Ok(reply.await) }, |_, _| {}),
+            move |reply, view, window, cx| {
+                if reply.is_ok() {
+                    view.written(cx);
+                }
+                then(view, reply.map(drop), window, cx);
+            },
+        );
     }
 
     fn written(&mut self, cx: &mut Context<Self>) {
@@ -553,8 +558,8 @@ impl KeyValuePane {
             )
             .child(
                 primary_button(save_id, save_label, Tone::Primary)
-                    .pending(self.saving)
-                    .disabled(self.saving)
+                    .pending(self.saving.pending())
+                    .disabled(self.saving.pending())
                     .on_press(move |window, cx| {
                         view.update(cx, |view, cx| save(view, window, cx));
                     }),
@@ -574,7 +579,7 @@ impl KeyValuePane {
             None => say(studio::KEY_VALUE_OBJECT_EDIT_PENDING_STATUS, cx).into(),
         };
         let view = cx.entity();
-        let save = save_button("keyvalue-object-edit-save", self.saving, cx).on_press(
+        let save = save_button("keyvalue-object-edit-save", self.saving.pending(), cx).on_press(
             move |window, cx| {
                 view.update(cx, |view, cx| view.save_object(false, window, cx));
             },

@@ -3,6 +3,7 @@
 use gpui::prelude::*;
 use gpui::{Context, Empty, Entity, Subscription, Task, Window, div};
 use gpui_component::input::InputState;
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::content_type::content_type_for;
 use kira_core::dialogs::confirm::Tone;
 use kira_core::tabs::store::TabsStore;
@@ -128,7 +129,7 @@ struct UploadDialog {
     chosen: Option<ChosenFile>,
     key: Entity<InputState>,
     content_type: Entity<InputState>,
-    saving: bool,
+    saving: AsyncAction,
     error: Option<String>,
     /// Dropping it discards a file picked for a closed dialog.
     choosing: Option<Task<()>>,
@@ -149,7 +150,7 @@ impl UploadDialog {
             chosen: None,
             key: cx.new(|cx| InputState::new(window, cx)),
             content_type: cx.new(|cx| InputState::new(window, cx)),
-            saving: false,
+            saving: AsyncAction::default(),
             error: None,
             choosing: None,
         }
@@ -204,7 +205,7 @@ impl UploadDialog {
     fn submit(&mut self, cx: &mut Context<Self>) {
         let key = self.key.read(cx).value().trim().to_owned();
         let Some(file) = &self.chosen else { return };
-        if key.is_empty() || self.saving {
+        if key.is_empty() || self.saving.pending() {
             return;
         }
         let connection_id = self.upload.connection_id.clone();
@@ -229,7 +230,6 @@ impl UploadDialog {
             ])),
             ..MutationRowOp::default()
         };
-        self.saving = true;
         self.error = None;
         let container = self.upload.container.clone();
         let reply = data::mutate(
@@ -239,20 +239,15 @@ impl UploadDialog {
             std::slice::from_ref(&op),
             cx,
         );
-        cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                view.saving = false;
-                match reply {
-                    Ok(_) => view.uploaded(&key, cx),
-                    Err(error) => view.error = Some(error.message),
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+        self.saving.run(
+            cx,
+            |view: &mut Self| &mut view.saving,
+            |cx| held(cx, async move { Ok(reply.await) }, |_, _| {}),
+            move |reply, view, cx| match reply {
+                Ok(_) => view.uploaded(&key, cx),
+                Err(error) => view.error = Some(error.message),
+            },
+        );
     }
 
     /// The listing re-reads and the new object opens in a tab of its own.
@@ -300,7 +295,7 @@ impl Render for UploadDialog {
             label: say(studio::UPLOAD_SUBMIT_LABEL, cx),
             tone: Tone::Primary,
             ready,
-            pending: self.saving,
+            pending: self.saving.pending(),
         };
         let send = |view: &mut Self, _: &mut Window, cx: &mut Context<Self>| view.submit(cx);
         let surface = framed(

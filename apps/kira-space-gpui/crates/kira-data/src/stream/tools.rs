@@ -103,7 +103,7 @@ impl StreamView {
             };
             let tip = lost.unwrap_or_else(|| say(label, cx));
             let delete = tool_button("stream-delete-message", "trash", tip)
-                .disabled(!selected || stale || self.writing)
+                .disabled(!selected || stale || self.busy_writing())
                 .on_press(press(cx, Self::delete_message));
             items.push(delete.into_any_element());
         }

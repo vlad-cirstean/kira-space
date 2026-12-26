@@ -5,6 +5,7 @@ use gpui::{
     AnyElement, App, Context, Entity, Pixels, Point, SharedString, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
+use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::{Question, Tone};
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::primary_button;
@@ -87,7 +88,7 @@ impl StreamView {
             .compose
             .as_ref()
             .is_some_and(|c| !c.body.read(cx).value().trim().is_empty());
-        written && !self.writing && !self.stale(cx)
+        written && !self.busy_writing() && !self.stale(cx)
     }
 
     fn send(&mut self, cx: &mut Context<Self>) {
@@ -113,40 +114,43 @@ impl StreamView {
             values: Some(RowValues(values.into_iter().collect())),
             ..MutationRowOp::default()
         };
-        self.commit(op, cx, |view, sent, _| match sent {
-            Ok(()) => view.compose = None,
-            Err(error) => {
-                if let Some(compose) = &mut view.compose {
-                    compose.error = Some(error.message);
+        self.commit(
+            op,
+            |view| &mut view.writing,
+            cx,
+            |view, sent, _| match sent {
+                Ok(()) => view.compose = None,
+                Err(error) => {
+                    if let Some(compose) = &mut view.compose {
+                        compose.error = Some(error.message);
+                    }
                 }
-            }
-        });
+            },
+        );
     }
 
-    /// Commits `op`, then `then` gets the outcome. A write that landed reads the stream again.
+    /// Commits `op` under `select`'s action, then `then` gets the outcome. A write that landed
+    /// reads the stream again.
     fn commit(
         &mut self,
         op: MutationRowOp,
+        select: fn(&mut Self) -> &mut AsyncAction,
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Result<(), EngineError>, &mut Context<Self>) + 'static,
     ) {
-        self.writing = true;
         let reply = data::mutate(&self.tab_id, &self.connection_id, &self.path, &[op], cx);
-        cx.spawn(async move |this, cx| {
-            let reply = reply.await.map(|_| ());
-            this.update(cx, |view, cx| {
-                view.writing = false;
+        select(self).run(
+            cx,
+            select,
+            |cx| held(cx, async move { Ok(reply.await.map(drop)) }, |_, _| {}),
+            move |reply, view, cx| {
                 let landed = reply.is_ok();
                 then(view, reply, cx);
                 if landed {
                     view.after_write(cx);
                 }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-        cx.notify();
+            },
+        );
     }
 
     /// Not the user polling: a queue drops the page it showed and waits for the next poll.
@@ -193,9 +197,14 @@ impl StreamView {
                 key: Some(row_values(&[("messageId", &id)])),
                 ..MutationRowOp::default()
             };
-            view.commit(op, cx, |view, deleted, _| {
-                view.action_error = deleted.err().map(|e| e.message);
-            });
+            view.commit(
+                op,
+                |view| &mut view.removing,
+                cx,
+                |view, deleted, _| {
+                    view.action_error = deleted.err().map(|e| e.message);
+                },
+            );
         });
     }
 

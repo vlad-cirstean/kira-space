@@ -5,6 +5,7 @@ mod rows;
 mod tools;
 mod write;
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::run_later;
 use kira_ui::{Space, column};
@@ -104,7 +105,8 @@ pub(crate) struct StreamView {
     kafka: bool,
     compose: Option<write::Compose>,
     /// A mutation is on its way.
-    writing: bool,
+    writing: AsyncAction,
+    removing: AsyncAction,
     find: Find,
     cell_panel: Entity<CellPanel>,
     layout: Entity<LayoutStore>,
@@ -113,6 +115,10 @@ pub(crate) struct StreamView {
 }
 
 impl StreamView {
+    fn busy_writing(&self) -> bool {
+        self.writing.pending() || self.removing.pending()
+    }
+
     pub(crate) fn new(
         tab: &TabRecord,
         tabs: Entity<TabsStore>,
@@ -172,7 +178,8 @@ impl StreamView {
             filter_row,
             kafka,
             compose: None,
-            writing: false,
+            writing: AsyncAction::default(),
+            removing: AsyncAction::default(),
             find,
             cell_panel,
             layout,

@@ -6,6 +6,7 @@ mod tools;
 
 pub(crate) use rows::{shown_text, value_column};
 
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::{Space, column};
 use std::rc::Rc;
@@ -80,7 +81,7 @@ pub(crate) struct KeyValuePane {
     draft: Option<edit::Draft>,
     draft_error: Option<String>,
     draft_subscriptions: Vec<Subscription>,
-    saving: bool,
+    saving: AsyncAction,
     /// The object body the cell editor holds, waiting for Save.
     object_draft: Option<String>,
     object_error: Option<String>,
@@ -146,7 +147,7 @@ impl KeyValuePane {
             draft: None,
             draft_error: None,
             draft_subscriptions: Vec::new(),
-            saving: false,
+            saving: AsyncAction::default(),
             object_draft: None,
             object_error: None,
             find,

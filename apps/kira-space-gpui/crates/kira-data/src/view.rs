@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext as _, Context, Entity, HighlightStyle,
-    InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString, Styled as _, Task,
+    InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString, Styled as _,
     Window, div, px,
 };
 use gpui_component::input::InputState;
@@ -218,30 +218,6 @@ pub(crate) fn refresh_command<V: 'static>(
         window,
         cx,
     )
-}
-
-/// Hands `reply` to the view in the window that sent it, then redraws.
-pub(crate) fn answered<V: 'static, T: 'static>(
-    reply: Task<T>,
-    window: &Window,
-    cx: &mut Context<V>,
-    then: impl FnOnce(&mut V, T, &mut Window, &mut Context<V>) + 'static,
-) {
-    let handle = window.window_handle();
-    cx.spawn(async move |this, cx| {
-        let reply = reply.await;
-        handle
-            .update(cx, |_, window, cx| {
-                this.update(cx, |view, cx| {
-                    then(view, reply, window, cx);
-                    cx.notify();
-                })
-                .ok();
-            })
-            .ok();
-    })
-    .detach();
-    cx.notify();
 }
 
 /// An input that opens holding `value`.
