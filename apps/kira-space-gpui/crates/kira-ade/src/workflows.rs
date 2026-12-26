@@ -522,7 +522,11 @@ impl WorkflowsPage {
             .body(body);
         mark(
             "ade-wf-list",
-            div().wide(Width::W75).flex_none().child(pane),
+            div()
+                .wide(Width::W75)
+                .flex_none()
+                .overflow_hidden()
+                .child(pane),
         )
     }
 }

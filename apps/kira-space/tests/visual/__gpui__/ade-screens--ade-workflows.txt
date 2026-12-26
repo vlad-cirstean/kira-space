@@ -67,8 +67,8 @@
                             "ade-wf-import" {"box":[93,74,127,22],"bg":"#1b1b1e"}
                               text "Import playbook" {"x":119,"right":212.36,"cy":85,"runs":[[0,15,"#a1a1aa",12,500,"ui"]]}
                               "icon" {"attrs":{"data-icon":"cloud-download"},"box":[100,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                            "ade-wf-new" {"box":[224,74,115,22],"bg":"#1b1b1e"}
-                              text "New playbook" {"x":250,"right":331.71,"cy":85,"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
+                            "ade-wf-new" {"box":[224,74,115,22],"cut":[224,74,82,22],"bg":"#1b1b1e"}
+                              text "New playbook" {"x":250,"right":331.71,"cy":85,"cut":[250,76,56,18],"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
                               "icon" {"attrs":{"data-icon":"add"},"box":[231,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
                             "ade-wf-playbooks" {"box":[14,110,284,16.5],"bg":"#1b1b1e"}
                               text "Playbooks" {"x":18,"right":71.71,"cy":118.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
