@@ -2,6 +2,7 @@
 
 use kira_ui::scale::SPINNER_SM;
 use kira_ui::scale::Space;
+use kira_ui::timer::redraw_while;
 use kira_ui::{
     controls::{Tone, note_of},
     row,
@@ -61,11 +62,7 @@ pub fn run_state<V: 'static>(
         Some(ms) => duration(tr, ms as f64).into(),
         None => "\u{2014}".into(),
     };
-    if !running {
-        *tick = None;
-    } else if tick.is_none() {
-        *tick = Some(Interval::new(TICK, cx, |_, cx| cx.notify()));
-    }
+    redraw_while(tick, running, TICK, cx);
     let tone = match (running, failed) {
         (true, _) => Tone::Info,
         (false, true) => Tone::Error,

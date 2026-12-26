@@ -10,7 +10,7 @@ use kira_ui::grow;
 use kira_ui::panel::{ToolbarKind, toolbar};
 use kira_ui::scale;
 use kira_ui::scale::Space;
-use std::time::Duration;
+use kira_ui::timer::each_second;
 
 use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
@@ -151,8 +151,7 @@ impl RunningOps {
 
     fn show(&mut self, at: Option<Point<Pixels>>, cx: &mut Context<Self>) {
         self.open = at;
-        self.tick =
-            at.map(|_| Interval::new(Duration::from_secs(1), cx, |_: &mut Self, cx| cx.notify()));
+        each_second(&mut self.tick, at.is_some(), cx);
         cx.notify();
     }
 
