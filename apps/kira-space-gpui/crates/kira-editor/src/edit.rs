@@ -10,6 +10,14 @@ pub(crate) struct Edit {
     pub select: Range<usize>,
 }
 
+/// One replacement over several carets, and the selections it leaves, the active one first.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct LineEdit {
+    pub range: Range<usize>,
+    pub text: String,
+    pub selections: Vec<Range<usize>>,
+}
+
 fn line_start(text: &str, offset: usize) -> usize {
     text[..offset].rfind('\n').map_or(0, |at| at + 1)
 }
@@ -117,13 +125,6 @@ pub(crate) fn move_lines(text: &str, selection: Range<usize>, up: bool) -> Optio
     }
 }
 
-/// The start and the end, line feed included, of the lines `selection` touches.
-fn line_block(text: &str, selection: &Range<usize>) -> (Range<usize>, usize) {
-    let block = lines(text, selection);
-    let after = (block.end + 1).min(text.len());
-    (block, after)
-}
-
 /// What Copy and Cut take with nothing selected: the caret lines, each with its line feed.
 pub(crate) fn line_text(text: &str, carets: &[usize]) -> String {
     let mut starts: Vec<usize> = carets.iter().map(|&at| line_start(text, at)).collect();
@@ -146,30 +147,81 @@ pub(crate) fn paste_lines(text: &str, caret: usize, lines: String) -> Edit {
     }
 }
 
-/// Drops the selected lines; the caret keeps its column on the line that takes their place.
-pub(crate) fn delete_lines(text: &str, selection: Range<usize>) -> Option<Edit> {
-    if text.is_empty() {
+/// The lines of the selections `members` name, in text order.
+struct Group {
+    lines: Range<usize>,
+    members: Vec<usize>,
+}
+
+/// The lines of every selection, in text order. Selections on one line share a group, and with
+/// `adjacent` so do neighbouring lines.
+fn line_groups(text: &str, selections: &[Range<usize>], adjacent: bool) -> Vec<Group> {
+    let mut order: Vec<usize> = (0..selections.len()).collect();
+    order.sort_by_key(|&i| selections[i].start);
+    let mut groups: Vec<Group> = Vec::new();
+    for i in order {
+        let block = lines(text, &selections[i]);
+        match groups.last_mut() {
+            Some(last) if block.start <= last.lines.end + usize::from(adjacent) => {
+                last.lines.end = last.lines.end.max(block.end);
+                last.members.push(i);
+            }
+            _ => groups.push(Group {
+                lines: block,
+                members: vec![i],
+            }),
+        }
+    }
+    groups
+}
+
+/// Drops the lines of every selection; each caret keeps its column on the line that takes their
+/// place. `selections` has the active one first.
+pub(crate) fn delete_lines(text: &str, selections: &[Range<usize>]) -> Option<LineEdit> {
+    if text.is_empty() || selections.is_empty() {
         return None;
     }
-    let (block, after) = line_block(text, &selection);
-    let range = match after == block.end {
+    let mut out = String::new();
+    let mut carets = Vec::new();
+    let (mut first, mut end, mut removed) = (0, 0, 0);
+    for (i, group) in line_groups(text, selections, true).into_iter().enumerate() {
+        let block = group.lines;
+        let after = (block.end + 1).min(text.len());
+        let last = after == block.end;
         // The last line takes the line feed before it along.
-        true => block.start.saturating_sub(1)..after,
-        false => block.start..after,
-    };
-    let column = selection.start - block.start;
-    // The line that takes the place: the one above the last line, else the one below. `from` is
-    // where it is read, `caret` where it ends up.
-    let (from, caret) = match after == block.end {
-        true => (line_start(text, range.start), line_start(text, range.start)),
-        false => (after, range.start),
-    };
-    let kept = line_end(text, from) - from;
-    let at = caret + floor_boundary(&text[from..], column.min(kept));
-    Some(Edit {
-        range,
-        text: String::new(),
-        select: at..at,
+        let gone = match last {
+            true => block.start.saturating_sub(1)..after,
+            false => block.start..after,
+        };
+        let column = selections[group.members[0]].start - block.start;
+        // The line that takes the place: the one above the last line, else the one below. `from`
+        // is where it is read, `caret` where it ends up.
+        let (from, caret) = match last {
+            true => {
+                let above = line_start(text, gone.start);
+                (above, above - removed)
+            }
+            false => (after, gone.start - removed),
+        };
+        let kept = line_end(text, from) - from;
+        let at = caret + floor_boundary(&text[from..], column.min(kept));
+        // The active selection's caret goes first.
+        match group.members.contains(&0) {
+            true => carets.insert(0, at..at),
+            false => carets.push(at..at),
+        }
+        if i == 0 {
+            first = gone.start;
+        } else {
+            out.push_str(&text[end..gone.start]);
+        }
+        end = gone.end;
+        removed += gone.len();
+    }
+    Some(LineEdit {
+        range: first..end,
+        text: out,
+        selections: carets,
     })
 }
 
@@ -181,15 +233,36 @@ fn floor_boundary(text: &str, mut at: usize) -> usize {
     at
 }
 
-/// Copies the selected lines above or below themselves; the selection follows the copy below.
-pub(crate) fn duplicate_lines(text: &str, selection: Range<usize>, down: bool) -> Option<Edit> {
-    let block = lines(text, &selection);
-    let by = if down { block.len() + 1 } else { 0 };
-    let held = &text[block.clone()];
-    Some(Edit {
-        text: format!("{held}\n{held}"),
-        select: selection.start + by..selection.end + by,
-        range: block,
+/// Copies the lines of every selection above or below themselves, a shared line once; with `down`
+/// the selections follow the copy below. `selections` has the active one first.
+pub(crate) fn duplicate_lines(
+    text: &str,
+    selections: &[Range<usize>],
+    down: bool,
+) -> Option<LineEdit> {
+    let groups = line_groups(text, selections, false);
+    let range = groups.first()?.lines.start..groups.last()?.lines.end;
+    let mut moved = selections.to_vec();
+    let mut out = String::new();
+    let (mut end, mut added) = (range.start, 0);
+    for group in groups {
+        let block = group.lines;
+        out.push_str(&text[end..block.start]);
+        let held = &text[block.clone()];
+        out.push_str(held);
+        out.push('\n');
+        out.push_str(held);
+        let by = added + if down { block.len() + 1 } else { 0 };
+        for i in group.members {
+            moved[i] = selections[i].start + by..selections[i].end + by;
+        }
+        added += block.len() + 1;
+        end = block.end;
+    }
+    Some(LineEdit {
+        range,
+        text: out,
+        selections: moved,
     })
 }
 
@@ -280,16 +353,27 @@ pub(crate) fn occurrences(text: &str, selection: &Range<usize>) -> Vec<Range<usi
     if needle.trim().is_empty() || needle.len() > 200 || needle.contains('\n') {
         return Vec::new();
     }
-    let bounded = |at: usize, end: usize| {
-        !text[..at].chars().next_back().is_some_and(is_word)
-            && !text[end..].chars().next().is_some_and(is_word)
-    };
-    text.match_indices(needle)
-        .map(|(at, _)| at..at + needle.len())
-        .filter(|m| !word || bounded(m.start, m.end))
+    matches(text, needle, word)
         .filter(|m| word || *m != *selection)
         .take(MOST)
         .collect()
+}
+
+/// Whether no word character touches `range`.
+fn is_whole_word(text: &str, range: &Range<usize>) -> bool {
+    !text[..range.start].chars().next_back().is_some_and(is_word)
+        && !text[range.end..].chars().next().is_some_and(is_word)
+}
+
+/// Every place `needle` shows; with `whole`, only those that are a whole word.
+pub(crate) fn matches<'a>(
+    text: &'a str,
+    needle: &'a str,
+    whole: bool,
+) -> impl Iterator<Item = Range<usize>> + 'a {
+    text.match_indices(needle)
+        .map(|(at, _)| at..at + needle.len())
+        .filter(move |m| !whole || is_whole_word(text, m))
 }
 
 fn is_word(c: char) -> bool {
@@ -310,23 +394,25 @@ pub(crate) fn word_at(text: &str, offset: usize) -> Option<Range<usize>> {
     (start < end).then_some(start..end)
 }
 
-/// The next occurrence of the active selection's text that no selection covers, wrapping.
+/// The next occurrence of the active selection's text that no selection covers, wrapping; with
+/// `whole`, a whole word only.
 pub(crate) fn next_occurrence(
     text: &str,
     active: &Range<usize>,
     selected: &[Range<usize>],
+    whole: bool,
 ) -> Option<Range<usize>> {
     let needle = text
         .get(active.clone())
         .filter(|needle| !needle.is_empty())?;
     let from = selected.iter().map(|range| range.end).max()?;
-    let free = |at: &usize| !selected.iter().any(|range| range.start == *at);
-    let at = text[from..]
+    let free = |found: &Range<usize>| !selected.iter().any(|range| range.start == found.start);
+    text[from..]
         .match_indices(needle)
-        .map(|(at, _)| from + at)
-        .chain(text.match_indices(needle).map(|(at, _)| at))
-        .find(free)?;
-    Some(at..at + needle.len())
+        .map(|(at, _)| from + at..from + at + needle.len())
+        .filter(|found| !whole || is_whole_word(text, found))
+        .chain(matches(text, needle, whole))
+        .find(free)
 }
 
 #[cfg(test)]
@@ -370,33 +456,65 @@ mod tests {
         assert_eq!(word_at(text, 3), None);
         let mut selected: Vec<_> = std::iter::once(0..2).collect();
         for expected in [4..6, 9..11] {
-            let next = next_occurrence(text, &(0..2), &selected).expect("another");
+            let next = next_occurrence(text, &(0..2), &selected, false).expect("another");
             assert_eq!(next, expected);
             selected.push(next);
         }
-        assert_eq!(next_occurrence(text, &(0..2), &selected), None);
+        assert_eq!(next_occurrence(text, &(0..2), &selected, false), None);
         assert_eq!(
-            next_occurrence(text, &(9..11), std::slice::from_ref(&(9..11))),
+            next_occurrence(text, &(9..11), std::slice::from_ref(&(9..11)), false),
             Some(0..2)
         );
+        // A whole word passes over `id2`.
+        let first = std::slice::from_ref(&(0..2));
+        assert_eq!(next_occurrence(text, &(0..2), first, true), Some(9..11));
+    }
+
+    fn caret(at: usize) -> Range<usize> {
+        at..at
     }
 
     #[test]
-    fn delete_and_duplicate_keep_the_caret() {
-        let apply = |text: &str, edit: Edit| {
+    fn delete_and_duplicate_keep_the_carets() {
+        let apply = |text: &str, edit: LineEdit| {
             let mut out = text.to_owned();
             out.replace_range(edit.range, &edit.text);
-            (out, edit.select)
+            (out, edit.selections)
         };
+        let one = std::slice::from_ref::<Range<usize>>;
         let text = "ab\ncdé\nef";
-        let gone = |range| apply(text, delete_lines(text, range).unwrap());
-        assert_eq!(gone(4..4), ("ab\nef".to_owned(), 4..4));
-        assert_eq!(gone(10..10), ("ab\ncdé".to_owned(), 5..5));
-        assert_eq!(gone(1..1), ("cdé\nef".to_owned(), 1..1));
-        let twice = |down| apply(text, duplicate_lines(text, 1..1, down).unwrap());
-        assert_eq!(twice(true), ("ab\nab\ncdé\nef".to_owned(), 4..4));
-        assert_eq!(twice(false).1, 1..1);
+        let gone = |range| apply(text, delete_lines(text, one(&range)).unwrap());
+        assert_eq!(gone(4..4), ("ab\nef".to_owned(), vec![caret(4)]));
+        assert_eq!(gone(10..10), ("ab\ncdé".to_owned(), vec![caret(5)]));
+        assert_eq!(gone(1..1), ("cdé\nef".to_owned(), vec![caret(1)]));
+        let twice = |down| apply(text, duplicate_lines(text, one(&(1..1)), down).unwrap());
+        assert_eq!(twice(true), ("ab\nab\ncdé\nef".to_owned(), vec![caret(4)]));
+        assert_eq!(twice(false).1, vec![caret(1)]);
         assert_eq!(line_text(text, &[1, 2, 9]), "ab\nef\n");
+
+        // Several carets: the active one first, neighbouring lines deleted as one.
+        let text = "a1\nb2\nc3\nd4\ne5";
+        let gone = |carets: &[Range<usize>]| apply(text, delete_lines(text, carets).unwrap());
+        assert_eq!(
+            gone(&[13..13, 1..1, 7..7]),
+            ("b2\nd4".to_owned(), vec![4..4, 1..1, 4..4])
+        );
+        assert_eq!(
+            gone(&[1..1, 4..4]),
+            ("c3\nd4\ne5".to_owned(), vec![caret(1)])
+        );
+        // Two carets on one line copy it once; neighbouring lines copy apart.
+        let copied = apply(
+            text,
+            duplicate_lines(text, &[3..3, 0..0, 1..1], true).unwrap(),
+        );
+        assert_eq!(
+            copied,
+            (
+                "a1\na1\nb2\nb2\nc3\nd4\ne5".to_owned(),
+                vec![9..9, 3..3, 4..4]
+            )
+        );
     }
 
     #[test]
