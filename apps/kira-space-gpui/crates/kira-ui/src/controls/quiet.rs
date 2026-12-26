@@ -6,6 +6,7 @@ use gpui::{
     SharedString, Styled as _, Window, div, relative,
 };
 
+use super::measured_flag::keep_measured;
 use super::tone::Tone;
 use crate::icon::icon;
 use crate::layout::row;
@@ -234,13 +235,10 @@ impl RenderOnce for ClippedTip {
             .relative()
             .min_w_0()
             // The second child is never painted: it lays the text out unconstrained.
-            .on_children_prepainted(move |bounds, window, cx| {
+            .on_children_prepainted(move |bounds, _, cx| {
                 let now =
                     matches!(&bounds[..], [seen, whole] if whole.size.width > seen.size.width);
-                if now != *cut.read(cx) {
-                    cut.update(cx, |cut, _| *cut = now);
-                    window.refresh();
-                }
+                keep_measured(&cut, now, cx);
             })
             .child(clipped(self.body.clone()))
             .child(
@@ -309,7 +307,7 @@ pub fn glyph_line_sm(
 }
 
 /// A line break would draw a second line even in a box that does not wrap.
-fn single_line(body: SharedString) -> SharedString {
+pub(super) fn single_line(body: SharedString) -> SharedString {
     if body.contains('\n') {
         one_line(&body).into()
     } else {

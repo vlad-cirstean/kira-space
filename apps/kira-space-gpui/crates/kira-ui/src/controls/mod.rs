@@ -5,6 +5,7 @@ mod button;
 mod clamped;
 mod code_block;
 mod kbd;
+mod measured_flag;
 mod press;
 mod query;
 mod quiet;
