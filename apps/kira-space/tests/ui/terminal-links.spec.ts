@@ -1,5 +1,5 @@
 import { registerTerminalLinkScenarios } from '@workbench/testing/ui/scenarios/terminalLinks';
-import { expect, part, settle, test, webEval } from './fixtures';
+import { expect, part, type Relaunch, settle, test, webEval } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -15,11 +15,7 @@ registerTerminalLinkScenarios(
   },
 );
 
-// The pty hears a size only when the grid changed: a container wobble with the same cols and rows
-// sends nothing.
-test('container resizes that keep the grid send no resize; a real change sends one', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+async function openSizedTerminal(relaunch: Relaunch) {
   const { window: page, control } = await relaunch({
     control: repoTerminalControl({ channel: IPC.terminalResize, response: null }),
   });
@@ -27,6 +23,15 @@ test('container resizes that keep the grid send no resize; a real change sends o
   const host = page.locator('[data-testid="repo-terminal-host"]');
   await expect(host.locator(part('terminal-rows'))).toBeVisible();
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
+  return { page, control, host };
+}
+
+// The pty hears a size only when the grid changed: a container wobble with the same cols and rows
+// sends nothing.
+test('container resizes that keep the grid send no resize; a real change sends one', {
+  tag: '@web',
+}, async ({ relaunch }) => {
+  const { page, control, host } = await openSizedTerminal(relaunch);
 
   await webEval(host, async (el) => {
     const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
@@ -55,13 +60,7 @@ test('container resizes that keep the grid send no resize; a real change sends o
 test('window resizes that keep the grid send no resize; a real change sends one @desktop', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch({
-    control: repoTerminalControl({ channel: IPC.terminalResize, response: null }),
-  });
-  await openRepoTerminal(page);
-  const host = page.locator('[data-testid="repo-terminal-host"]');
-  await expect(host.locator(part('terminal-rows'))).toBeVisible();
-  await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
+  const { page, control } = await openSizedTerminal(relaunch);
   await settle(page, 'the first resizes of the opening pane go out', 400);
   const opened = calls(control, IPC.terminalResize).length;
 

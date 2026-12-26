@@ -8,6 +8,8 @@ import {
   settle,
   style,
   studioTest as test,
+  type UiLocator,
+  type UiPage,
   webEval,
 } from '../fixtures';
 import { expectResponsive, resetFreezeProbe } from '../support/freezeProbe';
@@ -109,6 +111,23 @@ async function wheelFling(
     await page.mouse.wheel(0, deltaY);
   }
 }
+
+// A sideways drag from the middle of `box`, as a header's resize handle takes it.
+async function dragFrom(
+  page: UiPage,
+  box: { x: number; y: number; width: number; height: number },
+  by: number,
+): Promise<void> {
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + by, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+}
+
+const fitsItsBox = async (el: UiLocator) => {
+  const { width, clientWidth } = await scroll(el).read();
+  return width <= clientWidth + 1;
+};
 
 test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", { tag: '@web' }, async ({
   relaunch,
@@ -1061,10 +1080,7 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
 
   const box = await handle.boundingBox();
   if (!box) throw new Error('resize handle has no bounding box');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 5 });
-  await page.mouse.up();
+  await dragFrom(page, box, 60);
 
   await expect
     .poll(() => header.boundingBox().then((b) => b?.width ?? Number.NaN))
@@ -1102,10 +1118,7 @@ test('a column-resize drag keeps the scroll, the selection and the open editor @
   const widthBefore = (await header.boundingBox())!.width;
 
   const box = (await header.locator(part('grid-resize-handle')).boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 5 });
-  await page.mouse.up();
+  await dragFrom(page, box, 60);
 
   await expect
     .poll(async () => (await header.boundingBox())!.width)
@@ -1137,18 +1150,12 @@ test('a column min width fits its header, and no edge scrolls past its end @desk
   const header = headerCell(page, 'product_id');
   await expect(header).toContainText('FK');
   const nameEl = header.locator(part('grid-column-name'));
-  const notEllipsised = async () => {
-    const { width, clientWidth } = await scroll(nameEl).read();
-    return width <= clientWidth + 1;
-  };
+  const notEllipsised = () => fitsItsBox(nameEl);
   await expect.poll(notEllipsised).toBe(true);
   const width = async () => (await header.boundingBox())!.width;
   const dragHandle = async (by: number) => {
     const box = (await header.locator(part('grid-resize-handle')).boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + by, box.y + box.height / 2, { steps: 10 });
-    await page.mouse.up();
+    await dragFrom(page, box, by);
   };
   const first = await width();
   await dragHandle(100);
@@ -1349,10 +1356,7 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   const header = page.locator('[data-testid="grid-header-cell"][data-column="product_id"]');
   await expect(header).toBeVisible();
   const nameEl = header.locator(part('grid-column-name'));
-  const notEllipsised = async () => {
-    const { width, clientWidth } = await scroll(nameEl).read();
-    return width <= clientWidth + 1;
-  };
+  const notEllipsised = () => fitsItsBox(nameEl);
 
   // Measured, not screenshotted: the header text is not ellipsised at rest.
   await expect.poll(notEllipsised).toBe(true);

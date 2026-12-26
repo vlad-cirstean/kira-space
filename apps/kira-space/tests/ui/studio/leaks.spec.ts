@@ -171,6 +171,21 @@ const PORT: PortSnapshot[] = [
   },
 ];
 
+// Two tabs on the open `Leaks A`, then one on a second connection, `Leaks B`.
+async function openTabsOnTwoConnections(page: UiPage): Promise<void> {
+  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
+  await waitForGrid(page);
+  await openRowMenu(page, ORDER_ITEMS_PATH);
+  await page.click('[data-testid="menu-item-open-data-new-tab"]');
+  await expect(page.locator('[data-testid="tab"]')).toHaveCount(2);
+  await connectionRootRow(page, 'Leaks A').locator('[data-testid="tree-twisty"]').click();
+
+  await createConnection(page, 'postgres', 'Leaks B');
+  await connectAndExpand(page, 'Leaks B');
+  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
+  await expect(page.locator('[data-testid="tab"]')).toHaveCount(3);
+}
+
 test('deleting a connection takes its row out of the tree and leaves the other', async ({
   relaunch,
 }) => {
@@ -197,17 +212,7 @@ test('deleting a connection drops its tabs and their stored state @desktop', asy
   });
   await createConnection(page, 'postgres', 'Leaks A');
   await connectAndExpand(page, 'Leaks A');
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await waitForGrid(page);
-  await openRowMenu(page, ORDER_ITEMS_PATH);
-  await page.click('[data-testid="menu-item-open-data-new-tab"]');
-  await expect(page.locator('[data-testid="tab"]')).toHaveCount(2);
-  await connectionRootRow(page, 'Leaks A').locator('[data-testid="tree-twisty"]').click();
-
-  await createConnection(page, 'postgres', 'Leaks B');
-  await connectAndExpand(page, 'Leaks B');
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="tab"]')).toHaveCount(3);
+  await openTabsOnTwoConnections(page);
   const savedOwners = () => {
     const last = calls(control, IPC.tabsSave).at(-1)?.args as
       | { tabs: { connectionId: string | null }[] }
@@ -283,19 +288,7 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', { t
   await page.mouse.move(0, 0);
   await closeAllTabs(page);
 
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await waitForGrid(page);
-  await openRowMenu(page, ORDER_ITEMS_PATH);
-  await page.click('[data-testid="menu-item-open-data-new-tab"]');
-  await expect(page.locator('[data-testid="tab"]')).toHaveCount(2);
-
-  await connectionRootRow(page, 'Leaks A').locator('[data-testid="tree-twisty"]').click();
-
-  await createConnection(page, 'postgres', 'Leaks B');
-
-  await connectAndExpand(page, 'Leaks B');
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="tab"]')).toHaveCount(3);
+  await openTabsOnTwoConnections(page);
 
   expect(await webEval(page, () => window.__kiraTreeConnectionIds?.())).toContain(CONN_A);
 
