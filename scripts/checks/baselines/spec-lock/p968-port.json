@@ -155,8 +155,26 @@
       "old": "3dde5ebbaf3d73e5589cade60400560fb77a3a14",
       "new": "bff0f449f0a0787cb40a8edb22187658e238446c",
       "reason": "font tests run on GPUI; GPUI siblings for workbench inset and mode icon placement; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-image.spec.ts",
+      "old": "ab6c445e93b94f744c96fc695495b8c30255780b",
+      "new": "ebbb0c379e041bfc1afeac10b0c72da79021963d",
+      "reason": "save screenshots runs on GPUI with its window scale; GPUI sibling for the image step save; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "98d3af914ba7be688b93eca9d3ea414e31532899",
+      "new": "0deb1d1da372d4d4ab2577f98e763fcaf7622167",
+      "reason": "save screenshots runs on GPUI with its window scale; GPUI sibling for the image step save; web assertions unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "bff0f449f0a0787cb40a8edb22187658e238446c",
+      "new": "d9a40bb1228e75b366bf0ba49b245bca7f4cc25d",
+      "reason": "save screenshots runs on GPUI with its window scale; GPUI sibling for the image step save; web assertions unchanged"
     }
   ],
-  "webOnlyDropped": 28,
-  "desktopAdded": 9
+  "webOnlyDropped": 29,
+  "desktopAdded": 10
 }

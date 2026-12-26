@@ -1,5 +1,5 @@
 {
-  "base": "9bd5f2ffa4238f261e93a192b8d846969aece181",
+  "base": "2ff8ebeaa6ec41dc81a128bec78f70f333897eaf",
   "metrics": {
     "family.abort": 70,
     "family.base-name": 2,
@@ -17,11 +17,8 @@
     "family.format": 17,
     "family.gpui-card": 1,
     "family.gpui-hand-press": 2,
-    "family.gpui-list-key-arms": 1,
-    "family.gpui-query-state": 7,
     "family.gpui-raw-control": 2,
-    "family.gpui-row-menu": 5,
-    "family.gpui-tool-button": 1,
+    "family.gpui-row-menu": 1,
     "family.id-gen": 22,
     "family.json": 22,
     "family.json-pretty": 2,

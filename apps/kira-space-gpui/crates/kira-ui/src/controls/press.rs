@@ -102,6 +102,50 @@ pub fn is_popup_key(stroke: &Keystroke) -> bool {
     stroke.key == "down" && stroke.modifiers.alt
 }
 
+/// Alt+Up or Alt+Down alone, which moves the focused row one place: -1 or 1.
+pub fn reorder_step(stroke: &Keystroke) -> Option<isize> {
+    let held = stroke.modifiers;
+    if !held.alt || held.shift || held.control || held.platform || held.function {
+        return None;
+    }
+    match stroke.key.as_str() {
+        "up" => Some(-1),
+        "down" => Some(1),
+        _ => None,
+    }
+}
+
+/// A button around content that draws itself, such as a chip or a glyph. Its press goes no
+/// further, so it may lie in a row that presses too. The caller sizes and marks it.
+pub fn press_face(
+    id: impl Into<ElementId>,
+    focus: &FocusHandle,
+    name: impl Into<SharedString>,
+    press: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let press: Press = Rc::new(move |window, cx| {
+        cx.stop_propagation();
+        press(window, cx);
+    });
+    pressable(id, focus, false, Some(press))
+        .focus_ring()
+        .cursor_pointer()
+        .role(Role::Button)
+        .aria_label(name.into())
+}
+
+/// A right click opens a menu at the pointer, for a target that takes no focus: the empty space
+/// of a panel, or a part of a row whose own keys open menus. A row uses [`RowMenu`].
+pub fn pointer_menu<E: gpui::InteractiveElement>(
+    element: E,
+    open: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
+) -> E {
+    element.on_mouse_down(MouseButton::Right, move |event, window, cx| {
+        cx.stop_propagation();
+        open(event.position, window, cx);
+    })
+}
+
 /// The context menu key or Shift+F10.
 pub fn is_menu_key(stroke: &Keystroke) -> bool {
     stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift)

@@ -143,7 +143,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/proof-grid-lines.spec.ts`:72 | document rows draw lines | ported | same spec, document rows are ruled @desktop (same fix) |
 | `studio/proof-image.spec.ts`:29 | contract: an image step draws each stored format | port | image step draws each stored format |
 | `studio/proof-image.spec.ts`:50 | contract: an image step fits the window | port | image step fits the window |
-| `studio/proof-image.spec.ts`:99 | contract: saving writes a PNG of the image step | port | saving writes a PNG of the image step |
+| `studio/proof-image.spec.ts`:99 | contract: saving writes a PNG of the image step | ported | `studio/proof-image.spec.ts` contract: an image step saves a PNG @desktop |
 | `studio/proof-markdown.spec.ts`:129 | contract: the drawn svg holds no script, image or outside link | rust | kira-markdown `render.rs` `an_svg_reaching_outside_is_refused`; `source.rs` `nothing_that_loads_or_leaves_survives` |
 | `studio/proof-markdown.spec.ts`:151 | contract: a remote image node is never fetched | rust | kira-markdown `source.rs` `nothing_that_loads_or_leaves_survives`; `render.rs` `a_diagram_cannot_load_files_or_override_the_theme` |
 | `studio/proof-markdown.spec.ts`:258 | contract: the copied screenshot holds the markdown | port | copied screenshot holds the markdown |
@@ -153,7 +153,7 @@ until removal: the rich toolbar goes with the web UI.
 | `studio/proof-window.spec.ts`:332 | a restored result scroll renders at rest, not as a fling | port | restored result scroll renders at rest, not as a fling |
 | `studio/proof-window.spec.ts`:373 | the copied screenshot matches the screen, scroll and highlight included | port | copied screenshot matches the screen, scroll and highlight included |
 | `studio/proof-window.spec.ts`:415 | the copied screenshot includes an open cell editor | port | copied screenshot includes an open cell editor |
-| `studio/proof-window.spec.ts`:440 | save screenshots writes every tab into a new Desktop folder with no picker | port | save screenshots writes every tab into a new Desktop folder with no picker |
+| `studio/proof-window.spec.ts`:440 | save screenshots writes every tab into a new Desktop folder with no picker | ported | the same test runs on GPUI |
 | `studio/proof-window.spec.ts`:489 | the menu shows and changes the save location | port | menu shows and changes the save location |
 | `studio/scroll-trace.spec.ts`:35 | __kiraScrollTrace — inert until start(), documented shape on stop() | browser | `__kiraScrollTrace` is a hook of the web renderer; GPUI has no such global. |
 | `studio/slick-grid-layers.spec.ts`:68 | P848 — fast scroll mounts grid rows without compositor layers | browser | The claim is about WebKit compositor layers, which GPUI does not have. |

@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    Role, SharedString, Styled as _, Window, div, list, px, relative,
+    Role, SharedString, Styled as _, Window, div, px, relative,
 };
 use kira_core::actions::{Actions, RunAction, RunVerb};
 use kira_core::announce::announce;
@@ -14,7 +14,6 @@ use kira_i18n::Arg;
 use kira_i18n::format;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
-use kira_ui::ThumbsOf as _;
 use kira_ui::column;
 use kira_ui::controls::badge;
 use kira_ui::controls::clipped;
@@ -28,7 +27,7 @@ use kira_ui::controls::{
 use kira_ui::controls::{data_of, inked};
 use kira_ui::forms::section_heading;
 use kira_ui::icon::icon;
-use kira_ui::list::{RowLook, list_row};
+use kira_ui::list::{RowLook, list_row, measured_list};
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
 use kira_ui::one_line;
@@ -646,11 +645,9 @@ impl Render for OpsPanel {
                 let words = mark("ops-head-cell", div().child(text(words)));
                 head = head.child(cell(*column).child(words));
             }
-            let rows = list(self.list.clone(), move |at, _, cx| {
+            let rows = measured_list(&self.list, move |at, _, cx| {
                 entity.update(cx, |this, cx| this.item(at, cx))
-            })
-            .size_full()
-            .thumbs_of(&self.list);
+            });
             let label = t(cx, common::MODULE_OPERATIONS_LABEL, &[]);
             let rows = mark("ops-list", div().size_full().child(rows)).role(Role::List, label);
             column(Space::S0)

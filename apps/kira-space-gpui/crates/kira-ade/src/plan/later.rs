@@ -4,7 +4,7 @@
 use kira_ui::column;
 use kira_ui::controls::icon_button;
 use kira_ui::controls::subtle;
-use kira_ui::controls::{error_alert, focus_for};
+use kira_ui::controls::{error_alert, focus_for, reorder_step};
 use kira_ui::forms::section_heading;
 use kira_ui::list::{RowLook, list_row, row_action};
 use kira_ui::panel::{pane_frame, panel};
@@ -291,16 +291,10 @@ impl PlanView {
             .flex_col()
             .cursor_grab()
             .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                let key = &event.keystroke;
-                let mods = &key.modifiers;
-                if !mods.alt || mods.shift || mods.control || mods.platform {
+                let Some(step) = reorder_step(&event.keystroke) else {
                     return;
-                }
-                let before = match key.key.as_str() {
-                    "up" => &steps.up,
-                    "down" => &steps.down,
-                    _ => return,
                 };
+                let before = if step < 0 { &steps.up } else { &steps.down };
                 cx.stop_propagation();
                 if let Some(before) = before {
                     this.shelve(moved_task.clone(), shelf, before.clone(), cx);

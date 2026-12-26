@@ -51,7 +51,7 @@ use kira_i18n::messages::catalog::{common, git};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, QueryState, QueryVariant, action_button, close_button,
-    error_alert_around,
+    error_alert_around, is_menu_key,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tooltip_card;
@@ -797,12 +797,7 @@ impl RepoGraphView {
                 let params = [("error", Arg::from(error.as_str()))];
                 let message = t(cx, failure.error(), &params);
                 self.reveal_failures += 1;
-                self.reveal_failure = Some(FailureNotice {
-                    title: t(cx, failure.title(), &[]),
-                    detail: Some(error),
-                    hint: common::ACTION_RETRY_LABEL,
-                    logged: false,
-                });
+                self.reveal_failure = Some(failure.notice(cx, error));
                 self.say(message, cx);
             }
         }
@@ -965,6 +960,14 @@ impl RepoGraphView {
             self.persist(cx);
         }
         cx.notify();
+    }
+
+    /// The menu key or Shift+F10: the row's menu, under the row.
+    fn key_menu(&mut self, row: u32, window: &mut Window, cx: &mut Context<Self>) {
+        let view = self.scroll.base_handle().bounds();
+        let under = self.top_of(row, cx) + self.scroll.offset().y + px(row_metrics(cx).compact);
+        let below = under.max(px(0.)).min(view.size.height);
+        self.row_menu(row, point(view.origin.x, view.origin.y + below), window, cx);
     }
 
     /// A right click selects; the menu's entries come with the actions they run.
@@ -1406,6 +1409,13 @@ impl RepoGraphView {
         let page = (f32::from(self.scroll.base_handle().bounds().size.height)
             / row_metrics(cx).compact)
             .max(1.0) as u32;
+        if is_menu_key(&event.keystroke) {
+            if let Some(row) = at {
+                self.key_menu(row, window, cx);
+                cx.stop_propagation();
+            }
+            return;
+        }
         let target = match event.keystroke.key.as_str() {
             "up" => at.map_or(0, |row| row.saturating_sub(1)),
             "down" => at.map_or(0, |row| row + 1),
