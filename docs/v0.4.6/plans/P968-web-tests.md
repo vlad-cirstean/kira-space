@@ -5,7 +5,7 @@ Tables for `P968.md` 5.3, 5.6 and 6.2. Reasons why each `@web` test needs a brow
 
 ## 1. `@web` tests (5.3)
 
-158 tests: bench 9, browser 13, covered 15, port 116, rust 5. Counted per test, including tests inside tagged `describe` blocks.
+158 tests: bench 9, browser 13, covered 15, port 107, rust 5. Counted per test, including tests inside tagged `describe` blocks.
 
 Verdicts:
 
@@ -28,8 +28,8 @@ until removal: the rich toolbar goes with the web UI.
 | Test (`apps/kira-space/tests/ui/`) | Claim in title | Verdict | Evidence or claim to port |
 |---|---|---|---|
 | `ade-v2-last-said-layout.spec.ts`:27 | the Main tab box is two lines for short, long, empty and placeholder text | ported | the same test runs on GPUI |
-| `ade-v2-last-said-layout.spec.ts`:71 | the plan card clamps at two lines and keeps its height | port (wire) | plan card clamps at two lines and keeps its height |
-| `ade-v2-last-said.spec.ts`:89 | the reply is phrasing content, named apart from the tab button | port (wire) | reply is named apart from the tab button (GPUI: its own accessible name); the DOM element-kind half is web only |
+| `ade-v2-last-said-layout.spec.ts`:71 | the plan card clamps at two lines and keeps its height | ported | the same test runs on GPUI; found the plan card box had no two-line height, fixed |
+| `ade-v2-last-said.spec.ts`:89 | the reply is phrasing content, named apart from the tab button | ported | the same test runs on GPUI (accessible name); element kind and describedby stay in a browser-only helper |
 | `ade-v2-notes.spec.ts`:322 | a note entry is padded 6px | ported | the same test runs on GPUI; found the inset card padded 8px, fixed |
 | `ade-v2-plan.spec.ts`:126 | weekend bands carry the hatched pattern; workdays do not | ported | the same test runs on GPUI (hatch mark) |
 | `ade-v2-plan.spec.ts`:244 | a long card title is cut to one line with an ellipsis | ported | the same test runs on GPUI |
@@ -41,21 +41,21 @@ until removal: the rich toolbar goes with the web UI.
 | `ade-v2-plan.spec.ts`:875 | a day's left bar has rounded ends | ported | the same test runs on GPUI |
 | `ade-v2-plan.spec.ts`:930 | no element draws a date gutter | ported | the same test runs on GPUI |
 | `ade-v2-pr-glyph.spec.ts`:135 | the pending dot pulses, and stops pulsing under reduced motion while staying visible | port (wire) | pending dot pulses; under reduced motion it stops and stays visible (`kira-ui/src/icon.rs` animates, no test) |
-| `ade-v2-proof-chain.spec.ts`:177 | the markdown step does not hide its overflow | port (wire) | long markdown step is not clipped |
-| `ade-v2-proof-chain.spec.ts`:184 | summary and step text select | port (wire) | summary and step text select (GPUI text does not select unless built to) |
+| `ade-v2-proof-chain.spec.ts`:177 | the markdown step does not hide its overflow | ported | the same test runs on GPUI |
+| `ade-v2-proof-chain.spec.ts`:184 | summary and step text select | ported | the same test runs on GPUI; found the text did not select, fixed |
 | `ade-v2-retention.spec.ts`:15 | leaving ADE collects the shell and a return adds no duplicate tree | port (wire) | leaving ADE releases its views and a return adds no duplicate (bench `growth` cycles grid, editor, diff, log and terminal only) |
-| `ade-v2-shell-bar.spec.ts`:35 | at 1440px the top bar is one grid line | port (wire) | at 1440px the top bar is one aligned line |
+| `ade-v2-shell-bar.spec.ts`:35 | at 1440px the top bar is one grid line | ported | the same test runs on GPUI (bar height and control centres) |
 | `ade-v2-task-panel.spec.ts`:265 | a Main tab row is as tall as its minimum height | port (wire) | Main tab row is at its minimum height |
-| `ade-v2-task-row.spec.ts`:134 | a task card has a 1px edge in its colour (no left rail) and no outline | port (wire) | task card has 1px edge in its colour, no left rail, no outline |
+| `ade-v2-task-row.spec.ts`:134 | a task card has a 1px edge in its colour (no left rail) and no outline | ported | the same test runs on GPUI |
 | `ade-v2-task-row.spec.ts`:464 | a plan head keeps its key whole beside the title (${name}) | port (wire) | plan head keeps its key whole beside the title, both lists |
-| `ade-v2-task-step.spec.ts`:67 | a long step is cut to 20 characters and its tooltip holds the full name | port (wire) | long step is cut at 20 characters and its tooltip holds the full name |
-| `ade-v2-task-title-line.spec.ts`:34 | a long task title stays inside the colour band at every width and font size | port (wire) | long task title stays inside the colour band at every width and font size (the branch-name test does not cover the title) |
+| `ade-v2-task-step.spec.ts`:67 | a long step is cut to 20 characters and its tooltip holds the full name | ported | the same test runs on GPUI; found no 20ch cut and no details card for a step alone, fixed |
+| `ade-v2-task-title-line.spec.ts`:34 | a long task title stays inside the colour band at every width and font size | ported | the same test runs on GPUI for the geometry; a GPUI input cuts the title with no ellipsis (web keeps that assert) |
 | `agent-usage.spec.ts`:178 | the readout uses the interface font like the rest of the bar | ported | the same test runs on GPUI |
 | `approvals-alignment.spec.ts`:517 | every Studio kind lines up | port (wire) | every Studio approval kind lines up |
 | `approvals-alignment.spec.ts`:647 | task requests line up | port (wire) | task requests line up |
 | `approvals-payload.spec.ts`:65 | an ADE approval does not load Monaco | browser | Monaco does not exist in the GPUI app, so there is no lazy editor bundle to load or not load. |
 | `approvals-payload.spec.ts`:73 | a db.query approval loads Monaco | browser | Monaco does not exist in the GPUI app, so there is no lazy editor bundle to load or not load. |
-| `automations-mcp.spec.ts`:339 | an agent run's log text selects | port (wire) | agent run log text selects by drag (`Copy log` test holds copying only) |
+| `automations-mcp.spec.ts`:339 | an agent run's log text selects | ported | the same test runs on GPUI; found log lines did not drag-select, fixed (drag picks lines, Cmd/Ctrl+C copies) |
 | `capture.spec.ts`:119 | the selection covers the whole title on open | covered | `capture.spec.ts` — the title is focused and selected on open; a key replaces it |
 | `capture.spec.ts`:157 | the selection covers the whole title of a pushed item | covered | `capture.spec.ts` — a pushed item refocuses its title, and a key replaces it |
 | `consistency.spec.ts`:312 | reduced motion: dialogs skip animation, the loading Spinner keeps animate-spin | port (wire) | reduced motion: dialogs skip animation, loading spinner keeps spinning |
