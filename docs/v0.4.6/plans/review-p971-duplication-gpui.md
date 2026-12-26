@@ -244,6 +244,10 @@ Owner: `data/view.rs`. Size: about 20 lines. Guard: none.
 
 ### 18. Dialog host of the connect crate
 
+State: fixed. `ConnectHost` holds five `DialogHost`s and draws only the top one; `follow_host` keys the
+file dialog by its file; the import dialog's own model goes through `DialogHost::show`. Guard
+`gpui-dialog-layer`.
+
 - `connect/dialogs.rs:20-277`: `Layered`, `Dialogs` and `ConnectHost` keep five dialogs, five layer slots
   and their order by hand.
 - `core/view/dialog_host.rs:36` `DialogHost` does this for one dialog. Screens in `kira-ade`,

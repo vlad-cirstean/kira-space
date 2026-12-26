@@ -58,6 +58,11 @@ impl<V: DialogView> DialogHost<V> {
     ) {
         let host = cx.entity().downgrade();
         let view = cx.new(|cx| build(host, window, cx));
+        self.show(view, window, cx);
+    }
+
+    /// Shows a dialog whose model lives on its own, over any it holds.
+    pub fn show(&mut self, view: Entity<V>, window: &mut Window, cx: &mut Context<Self>) {
         let subscription = cx.observe(&view, |_, _, cx| cx.notify());
         self.open = Some((view, subscription));
         self.layer(true, window, cx);
@@ -66,6 +71,18 @@ impl<V: DialogView> DialogHost<V> {
     pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open = None;
         self.layer(false, window, cx);
+    }
+
+    /// The dialog shown, if any.
+    pub fn view(&self) -> Option<&Entity<V>> {
+        self.open.as_ref().map(|(view, _)| view)
+    }
+
+    /// `None` while nothing is shown, else whether the dialog is the top layer.
+    pub fn on_top(&self, cx: &App) -> Option<bool> {
+        self.open
+            .as_ref()
+            .map(|_| self.layers.is_top(&self.slot, cx))
     }
 
     fn layer(&mut self, shown: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -84,6 +101,40 @@ impl<V: DialogView> Render for DialogHost<V> {
         // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
         view.clone().into_any_element()
     }
+}
+
+/// A host that shows the dialog `wanted` names in `model`, made anew when that key changes and
+/// dropped when it names none. `build` is handed the model: one that captured it would keep it
+/// alive from its own subscription.
+pub fn follow_host<V: DialogView, M: 'static, K: Clone + PartialEq + 'static>(
+    model: &Entity<M>,
+    wanted: impl Fn(&M) -> Option<K> + 'static,
+    build: impl Fn(K, Entity<M>, &mut Window, &mut Context<V>) -> V + 'static,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<DialogHost<V>> {
+    cx.new(|cx| {
+        let mut shown = None;
+        cx.observe_in(
+            model,
+            window,
+            move |host: &mut DialogHost<V>, model, window, cx| {
+                let next = wanted(model.read(cx));
+                if next == shown {
+                    return;
+                }
+                shown.clone_from(&next);
+                match next {
+                    Some(key) => {
+                        host.open(|_, window, cx| build(key, model, window, cx), window, cx);
+                    }
+                    None => host.close(window, cx),
+                }
+            },
+        )
+        .detach();
+        DialogHost::new(window, cx)
+    })
 }
 
 /// The `on_discard` of a dialog with unsaved input: asks, then closes its host.
