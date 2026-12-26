@@ -2,11 +2,11 @@
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div,
+    Styled as _, Subscription, Window,
 };
 use kira_core::slices::SliceWindow;
+use kira_ui::layout::body_box;
 use kira_ui::mark::mark;
-use kira_ui::scale::BODY_LINE;
 
 use super::detail::ContainerView;
 use super::overview::OverviewView;
@@ -79,11 +79,7 @@ impl DockerView {
 impl Render for DockerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let content = self.content(window, cx);
-        // The web's body line height, for every size below.
-        let frame = div()
-            .size_full()
-            .min_h_0()
-            .line_height(gpui::relative(BODY_LINE));
+        let frame = body_box().size_full().min_h_0();
         mark("docker-view", frame.child(content))
     }
 }

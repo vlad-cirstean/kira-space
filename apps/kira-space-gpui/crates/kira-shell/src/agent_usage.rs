@@ -317,8 +317,7 @@ impl Render for AgentUsageItem {
 
         let lines = Self::lines(&limits, cx);
         let mut card = tooltip_card(t(cx, space::SETTINGS_AGENT_USAGE_LIMITS_TOOLTIP, &[]))
-            .testid("agent-usage-tooltip")
-            .above();
+            .testid("agent-usage-tooltip");
         for line in lines {
             card = card.block(line.label.clone(), move || limit_value(&line));
         }

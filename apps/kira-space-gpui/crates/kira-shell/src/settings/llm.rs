@@ -862,8 +862,12 @@ impl Render for LlmPane {
             .or_else(|| entries.first())
             .copied();
         let Some(selected) = selected else {
-            return inline_state(InlineKind::Empty)
-                .child(text(t(cx, prompts::LIST_EMPTY, &[])))
+            let empty =
+                inline_state(InlineKind::Empty).child(text(t(cx, prompts::LIST_EMPTY, &[])));
+            // This pane replaces the dialog's padded column.
+            return kira_ui::column(Space::S0)
+                .pad(Space::S5)
+                .child(empty)
                 .into_any_element();
         };
         let arguments = arguments_of(&list.prompts, &selected.id);

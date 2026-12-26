@@ -15,9 +15,10 @@ use crate::controls::{
     detail_section, disclosure, empty_state, error_alert, error_alert_around, error_chip,
     flush_detail_section, focus_for, full_error, glyph_line_sm, icon_button, inline_state, kbd,
     key_value_list, key_value_row, medium_of, meter, module_start, muted_label, muted_label_noted,
-    muted_of, muted_xs_of, note_of, path_chip, path_line, progress, progress_toned, query_view,
-    quoted, remark, row_error, save_error, script_progress, skeleton, spinner, spinner_line,
-    split_button, status_dot, status_letter, subtle, swatch, value_button, value_chip,
+    muted_of, muted_sm_of, muted_xs_of, note_of, path_chip, path_line, progress, progress_toned,
+    query_view, quoted, remark, row_error, save_error, script_progress, skeleton, spinner,
+    spinner_line, split_button, status_dot, status_letter, subtle, swatch, ui_of, value_button,
+    value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -64,6 +65,8 @@ pub const WIDGETS: &[&str] = &[
     "clipped_medium",
     "glyph_line_sm",
     "muted_xs_of",
+    "muted_sm_of",
+    "ui_of",
     "subtle",
     "muted_label",
     "muted_label_noted",
@@ -718,6 +721,8 @@ fn quiet_words(focus: &FocusHandle) -> Vec<AnyElement> {
         clipped_medium("Leading title").into_any_element(),
         glyph_line_sm("folder", text("Small glyph line"), colours::FG_MUTED).into_any_element(),
         muted_xs_of(text("2 min ago")).into_any_element(),
+        muted_sm_of(text("3 sessions")).into_any_element(),
+        ui_of(text("UI font")).into_any_element(),
         subtle("Subtle words").into_any_element(),
         muted_label("Muted name").into_any_element(),
         muted_label_noted("Muted name", "with an aside").into_any_element(),

@@ -4,8 +4,8 @@ use super::form_parts::error_line;
 use gpui_component::h_flex;
 use gpui_component::v_flex;
 use kira_ui::controls::muted;
+use kira_ui::layout::body_box;
 use kira_ui::layout::column;
-use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::Space;
 use std::time::Duration;
 
@@ -437,7 +437,7 @@ impl Render for RunDialog {
             });
         let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
         for child in body {
-            surface = surface.body(v_flex().line_height(gpui::relative(BODY_LINE)).child(child));
+            surface = surface.body(body_box().flex().flex_col().child(child));
         }
         let footer = SubmitFooter {
             testid: "run-start".into(),

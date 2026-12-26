@@ -5,12 +5,14 @@ use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::close_button;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::note_of;
 use kira_ui::controls::{Tone as UiTone, toned, toned_icon};
 use kira_ui::layout::row;
 use kira_ui::panel::toolbar;
+use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::MATRIX_ONE_COLUMN_W;
-use kira_ui::scale::{BODY_LINE, HAIRLINE};
 use kira_ui::spacer;
+use kira_ui::{Side, ruled_row};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -33,7 +35,7 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{InlineEdit, InputSize, search_field, sync_placeholder};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_wire::environments::VariableEdit;
 
@@ -735,17 +737,9 @@ impl EnvironmentsView {
                 ),
             ],
         );
-        let mut footer = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap_by(Space::S5)
+        let mut footer = ruled_row(Side::Top, Space::S5, None)
             .pad_x(Space::S5)
             .pad_y(Space::S3)
-            .border_t(px(HAIRLINE))
-            .edge()
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_SUBTLE.hsla())
             .child(mark("matrix-footer-counts", text(counts)));
         let missing = matrix.missing();
         if missing > 0 {
@@ -767,7 +761,7 @@ impl EnvironmentsView {
                 &[],
             )));
         }
-        mark("matrix-footer", footer)
+        mark("matrix-footer", note_of(UiTone::Muted, footer).flex_none())
     }
 }
 

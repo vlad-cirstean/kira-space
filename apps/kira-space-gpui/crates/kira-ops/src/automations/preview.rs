@@ -2,7 +2,6 @@
 
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, div};
 use gpui_component::h_flex;
-use gpui_component::v_flex;
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_i18n::message::Message;
@@ -13,9 +12,9 @@ use kira_ui::controls::Tone;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::toned;
-use kira_ui::controls::{CardVariant, ChipVariant, DATA_FONT, branch_chip, card, chip, path_chip};
+use kira_ui::controls::{CardVariant, ChipVariant, branch_chip, card, chip, path_chip};
 use kira_ui::icon::icon;
-use kira_ui::layout::column;
+use kira_ui::layout::{column, data_column};
 use kira_ui::mark::{Mark, mark, text};
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
@@ -205,7 +204,7 @@ pub(crate) fn run_preview(preview: &Preview, agent: String, cx: &App) -> AnyElem
         rows = rows.child(data("run-command", preview.command.clone()));
     }
     if !preview.env.is_empty() {
-        let mut env = v_flex().font_family(DATA_FONT);
+        let mut env = data_column(Space::S0);
         for e in &preview.env {
             let value = if !e.secret {
                 e.value.clone()
