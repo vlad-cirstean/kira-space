@@ -194,9 +194,11 @@ test('the file editor closes a bracket, and the submit chord saves', async ({ re
   // The grammar loads late; its bracket pairs come with it.
   await expectHighlighted(editor, 'yaml');
   await editor.locator(part('editor-lines')).click();
-  await page.keyboard.press(otherDriver(page) ? 'ControlOrMeta+End' : 'Meta+ArrowDown');
-  await page.keyboard.type('[');
-  await expect.poll(() => codeEditorText(editor)).toBe(`${fx.text}[]`);
+  // The first line: Monaco closes a pair only on a line it has already tokenized.
+  await page.keyboard.press(otherDriver(page) ? 'ControlOrMeta+Home' : 'Meta+ArrowUp');
+  await page.keyboard.press('End');
+  await page.keyboard.type(' [');
+  await expect.poll(() => codeEditorText(editor)).toBe(fx.text.replace('\n', ' []\n'));
   // The web pages report macOS, so Monaco takes Cmd there.
   await page.keyboard.press(`${otherDriver(page) ? 'ControlOrMeta' : 'Meta'}+Enter`);
   await expect.poll(() => calls(control, IPC.repoConfigSaveFile)).toHaveLength(1);

@@ -135,9 +135,7 @@ test('opening a file and returning keeps the graph mounted with scroll and selec
   expect(errors).toEqual([]);
 });
 
-test('"Open in graph" from a file scrolls the hidden graph to the commit once shown', async ({
-  relaunch,
-}) => {
+async function openBlamed(relaunch: Parameters<typeof boot>[0]) {
   const page = await boot(relaunch, {
     'blame.line': {
       sha: manyRowShas(250),
@@ -147,7 +145,13 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
     },
   });
   await repoTab(page, 'repo-file').click();
-  const editor = page.locator('[data-testid="repo-file-editor"]');
+  return { page, editor: page.locator('[data-testid="repo-file-editor"]') };
+}
+
+test('"Open in graph" from a file scrolls the hidden graph to the commit once shown', async ({
+  relaunch,
+}) => {
+  const { page, editor } = await openBlamed(relaunch);
   await expect(editor).toBeVisible();
   await editor.locator(part('editor-lines')).click();
   await page.keyboard.press('ArrowDown');
@@ -351,16 +355,7 @@ test('the kept graph and detail pane stay the same DOM nodes until the workspace
 });
 
 test('a hover over the inline blame names the author and the date', async ({ relaunch }) => {
-  const page = await boot(relaunch, {
-    'blame.line': {
-      sha: manyRowShas(250),
-      author: 'Fake Author',
-      summary: 'Row 250',
-      authorTimeSeconds: 1_700_000_000,
-    },
-  });
-  await repoTab(page, 'repo-file').click();
-  const editor = page.locator('[data-testid="repo-file-editor"]');
+  const { page, editor } = await openBlamed(relaunch);
   await editor.locator(part('editor-lines')).click();
   await expect(editor.locator(part('editor-blame'))).toContainText('Fake Author');
   await editor.locator(part('editor-blame-hit')).hover();

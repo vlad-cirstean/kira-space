@@ -29,6 +29,18 @@
       "old": "ebae465318890a5e23d88e75cab846a2ebb7c614",
       "new": "5d5bde634fa5f6362ef43cd3d77b0429d663234f",
       "reason": "UI specs for the editor findings: replace, line keys and cut, tab size, submit chord, blame hover"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts",
+      "old": "3144a5e29291851ebf294b6c9e087e2c52adf7c8",
+      "new": "81c5ba08aa92aa7c4f80a3ebca50969439046257",
+      "reason": "one helper opens the blamed file in both blame scenarios"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-config-file.spec.ts",
+      "old": "a4e81046258fd86fcf6d14272b9535c1fb54e1fa",
+      "new": "ada950069030e89b6a876aa7cbab9ad44f1d6af2",
+      "reason": "close a pair on a tokenized line, where Monaco does so reliably"
     }
   ]
 }
