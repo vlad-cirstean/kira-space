@@ -605,7 +605,7 @@ impl Render for FilePane {
             if view.editable {
                 let text = mark(
                     format!("{prefix}-text"),
-                    div().h(Extent::H64.px()).child(self.doc.editor.clone()),
+                    div().h(Extent::H40.px()).child(self.doc.editor.clone()),
                 )
                 .data("language", self.language);
                 left = left.child(text).child(self.save_bar(view, cx));
