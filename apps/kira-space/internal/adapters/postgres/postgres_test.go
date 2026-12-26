@@ -431,13 +431,21 @@ func TestPostgres_PartitionsNestUnderParent(t *testing.T) {
 	}
 	defer side.Close(context.Background())
 	// A leaked schema must not break TestPostgres_TreeEnumeration.
-	t.Cleanup(func() { _, _ = side.Exec(context.Background(), "DROP SCHEMA IF EXISTS p328 CASCADE") })
+	t.Cleanup(func() {
+		_, _ = side.Exec(context.Background(), "DROP SCHEMA IF EXISTS p328 CASCADE")
+		_, _ = side.Exec(context.Background(), "DROP SCHEMA IF EXISTS p328_fdw CASCADE")
+	})
 	for _, stmt := range []string{
 		"CREATE SCHEMA p328",
 		"CREATE TABLE p328.events (id int, at date) PARTITION BY RANGE (at)",
 		"CREATE TABLE p328.events_2024 PARTITION OF p328.events FOR VALUES FROM ('2024-01-01') TO ('2025-01-01')",
 		"CREATE TABLE p328.events_2025 PARTITION OF p328.events FOR VALUES FROM ('2025-01-01') TO ('2026-01-01')",
 		"CREATE TABLE p328.plain (id int)",
+		"CREATE SCHEMA p328_fdw",
+		"CREATE EXTENSION file_fdw SCHEMA p328_fdw",
+		"CREATE SERVER p328_files FOREIGN DATA WRAPPER file_fdw",
+		"CREATE FOREIGN TABLE p328.events_2026 PARTITION OF p328.events FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') " +
+			"SERVER p328_files OPTIONS (program 'echo 1,2026-02-02', format 'csv')",
 	} {
 		if _, err := side.Exec(ctx, stmt); err != nil {
 			t.Fatalf("%s: %v", stmt, err)
@@ -461,13 +469,28 @@ func TestPostgres_PartitionsNestUnderParent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Children(events): %v", err)
 	}
-	if got := childNames(t, parts); !reflect.DeepEqual(got, []string{"events_2024", "events_2025"}) {
-		t.Fatalf("events children = %v, want both partitions in name order", got)
+	if got := childNames(t, parts); !reflect.DeepEqual(got, []string{"events_2024", "events_2025", "events_2026"}) {
+		t.Fatalf("events children = %v, want every partition in name order", got)
 	}
 	for _, n := range parts.Nodes {
 		if want := "database:kira_test/schema:p328/table:" + n.Name; n.Path != want {
 			t.Errorf("partition path = %q, want %q", n.Path, want)
 		}
+	}
+
+	foreign := nodePath(fixture, seg("database", "kira_test"), seg("schema", "p328"), seg("table", "events_2026"))
+	meta, err := a.Describe(ctx, foreign, adapters.NewOpCtx("op-p328-4"))
+	if err != nil || meta.Kind != "table" {
+		t.Fatalf("Describe(foreign partition): kind = %q, err = %v, want table", meta.Kind, err)
+	}
+	p, err := a.Read(ctx, adapters.ReadRequest{
+		Path: foreign, PageSize: 10, Cursor: model.PageCursor{Mode: "offset", Offset: 0},
+	}, adapters.NewOpCtx("op-p328-5"))
+	if err != nil {
+		t.Fatalf("Read(foreign partition): %v", err)
+	}
+	if got := p.(page.TabularPage).RowCount; got != 1 {
+		t.Errorf("foreign partition RowCount = %d, want 1", got)
 	}
 
 	plain, err := a.Children(ctx, nodePath(fixture, seg("database", "kira_test"), seg("schema", "p328"), seg("table", "plain")), adapters.NewOpCtx("op-p328-3"))
