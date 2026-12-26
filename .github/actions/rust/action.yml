@@ -5,6 +5,9 @@ inputs:
   cache:
     description: Job whose cargo download cache to use; empty takes the calling job's own.
     default: ""
+  cache-save:
+    description: Save the cache at job end. "false" only restores (a tag run saves into a tag-scoped cache nothing later restores).
+    default: "true"
 
 runs:
   using: composite
@@ -16,15 +19,31 @@ runs:
         sh scripts/ci-apt-install.sh libfontconfig-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
           pkg-config clang mesa-vulkan-drivers vulkan-tools xvfb xauth imagemagick fonts-inter fonts-jetbrains-mono
     # The target dir is not cached: it is larger than the repository's cache budget allows.
-    - name: Cache crate downloads and the pinned cargo-shear
+    - name: Cache crate downloads and the pinned cargo tools
+      if: inputs.cache-save == 'true'
       uses: actions/cache@v6
       with:
         path: |
           ~/.cargo/registry
           ~/.cargo/git
           .tools/cargo-shear-*
+          .tools/cargo-packager-*
         # One entry per job: they fill different sets, and an entry is immutable.
-        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'scripts/install-cargo-shear.sh') }}
+        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
+        restore-keys: |
+          cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-
+          cargo-${{ runner.os }}-
+    - name: Restore crate downloads and the pinned cargo tools
+      if: inputs.cache-save != 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          .tools/cargo-shear-*
+          .tools/cargo-packager-*
+        # One entry per job: they fill different sets, and an entry is immutable.
+        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
         restore-keys: |
           cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-
           cargo-${{ runner.os }}-
