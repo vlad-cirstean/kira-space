@@ -24,12 +24,15 @@ use crate::tokens::{colours, lengths};
 
 type OnOpen = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
+type OptionsBody = Rc<dyn Fn(&mut Window, &mut App) -> Combobox>;
+type PanelBody = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
+
 #[derive(Clone)]
 enum Body {
     /// An option list: a pick closes the popup.
-    Options(Rc<dyn Fn(&mut Window, &mut App) -> Combobox>),
+    Options(OptionsBody),
     /// Anything else: the host owns `open`.
-    Panel(Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>),
+    Panel(PanelBody),
 }
 
 /// A button that opens `body` under it.
