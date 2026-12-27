@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// NewCipher in the test-only build (`-tags kiratest`): skips the OS keychain so a sidecar boots on a temp home.
-// Refuses to run unless KIRA_TEST_SIDECAR=1.
+// NewCipher in the test-only build (`-tags kiratest`): skips the OS keychain so a sidecar boots
+// on a temp home. Refuses to run unless KIRA_TEST_SIDECAR=1.
 func NewCipher() *secrets.Cipher {
 	if os.Getenv("KIRA_TEST_SIDECAR") != "1" {
 		fmt.Fprintln(os.Stderr, "kira: this is a kiratest build with an insecure cipher; set KIRA_TEST_SIDECAR=1 to run it")
