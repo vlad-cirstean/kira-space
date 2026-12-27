@@ -44,9 +44,16 @@ mod tests {
             && chars.all(|c| c.is_ascii_alphanumeric())
     }
 
+    fn leaves(node: &serde_json::Value) -> usize {
+        node.as_object()
+            .map_or(1, |map| map.values().map(leaves).sum())
+    }
+
     #[test]
     fn every_message_parses_and_names_known_parameters() {
-        assert!(ALL.len() > 5000);
+        let catalog = include_str!("../../../../../packages/theme/src/i18n/en.json");
+        let catalog = serde_json::from_str(catalog).unwrap();
+        assert_eq!(ALL.len(), leaves(&catalog));
         let mut keys = BTreeSet::new();
         for message in ALL {
             assert!(keys.insert(message.key()), "{} twice", message.key());

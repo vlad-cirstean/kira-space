@@ -61,18 +61,6 @@
       "budget": {
         "error": "Budget must be above 0."
       },
-      "commandRequired": {
-        "error": "Command is required."
-      },
-      "folderRequired": {
-        "error": "Choose a folder."
-      },
-      "nameRequired": {
-        "error": "Name is required."
-      },
-      "nothingToRun": {
-        "error": "Nothing to run yet."
-      },
       "paramName": {
         "error": "Use lowercase letters, digits and underscores, starting with a letter, 32 characters at most."
       },
@@ -84,9 +72,6 @@
       },
       "paramTwice": {
         "error": "“{name}” is listed twice."
-      },
-      "promptRequired": {
-        "error": "Prompt is required."
       },
       "repeatRequired": {
         "error": "Repeat is required."
@@ -142,9 +127,6 @@
         "short": {
           "label": "Short, the agent waits for the result"
         }
-      },
-      "tabs": {
-        "aria": "Run settings"
       }
     },
     "ops": {
@@ -156,9 +138,6 @@
       }
     },
     "panel": {
-      "add": {
-        "tooltip": "New…"
-      },
       "none": {
         "emptyHint": "Add one with the plus button above."
       }
@@ -173,14 +152,8 @@
       "default": {
         "aria": "Default {option}"
       },
-      "defaultValue": {
-        "label": "Default value"
-      },
       "multiselect": {
         "option": "Multiselect"
-      },
-      "option": {
-        "placeholder": "Option"
       },
       "remove": {
         "tooltip": "Remove parameter {name}"
@@ -405,7 +378,6 @@
         "hint": "Runs only while {app} is open. Missed runs are skipped. A run still going, or still waiting for your answer, makes the next one skip."
       },
       "presets": {
-        "aria": "Presets",
         "option": "Choose preset…"
       },
       "quiet": {
@@ -500,9 +472,6 @@
       "addPattern": {
         "aria": "Add pattern"
       },
-      "addTool": {
-        "placeholder": "Add tool by name"
-      },
       "badge": {
         "tooltip": "Smart script that runs {agent} headless"
       },
@@ -511,9 +480,6 @@
       },
       "bashHint": {
         "hint": "Bash commands the script may run, such as {example}. Empty allows any."
-      },
-      "bashPattern": {
-        "label": "Bash pattern"
       },
       "budget": {
         "label": "Budget in dollars"
@@ -559,12 +525,6 @@
       },
       "remove": {
         "tooltip": "Remove {name}"
-      },
-      "timeoutExample": {
-        "example": "15m"
-      },
-      "toolName": {
-        "label": "Tool name"
       },
       "tools": {
         "label": "Tools"
@@ -3052,9 +3012,6 @@
       "markDone": {
         "label": "Mark done"
       },
-      "next": {
-        "label": "Next"
-      },
       "nextMatch": {
         "label": "Next match"
       },
@@ -3078,9 +3035,6 @@
       },
       "paste": {
         "label": "Paste"
-      },
-      "previous": {
-        "label": "Previous"
       },
       "previousMatch": {
         "label": "Previous match"
@@ -3459,14 +3413,8 @@
     "draft": {
       "status": "Draft"
     },
-    "enterNumber": {
-      "error": "Enter a number."
-    },
     "enterWholeNumber": {
       "error": "Enter a whole number."
-    },
-    "environmentName": {
-      "aria": "Environment name"
     },
     "error": {
       "contract": {
@@ -3684,7 +3632,6 @@
         "status": "{shown} of {total} lines"
       },
       "tail": {
-        "aria": "Lines to show",
         "option": "{count} line | {count} lines"
       },
       "timestamps": {
@@ -3878,17 +3825,8 @@
       "findBranch": {
         "placeholder": "Find a branch"
       },
-      "findProject": {
-        "placeholder": "Find a project"
-      },
       "noBranches": {
         "empty": "No branches"
-      },
-      "noMatch": {
-        "empty": "No match for “{query}”"
-      },
-      "noProjects": {
-        "empty": "No projects"
       },
       "remote": {
         "status": "Remote"
@@ -4148,9 +4086,6 @@
       },
       "recreating": {
         "loading": "Recreating…"
-      },
-      "sections": {
-        "aria": "Container sections"
       }
     },
     "dialog": {
@@ -4412,9 +4347,6 @@
         "example": "/path/in/container",
         "label": "Mount target"
       },
-      "mountType": {
-        "label": "Mount type"
-      },
       "needsRecreate": {
         "hint": "This change needs a recreate."
       },
@@ -4423,9 +4355,6 @@
       },
       "networkLocked": {
         "hint": "Networks can’t change in this network mode."
-      },
-      "networkToAdd": {
-        "label": "Network to add"
       },
       "noLimit": {
         "placeholder": "No limit"
@@ -4455,9 +4384,6 @@
       },
       "preserved": {
         "label": "Kept as is"
-      },
-      "protocol": {
-        "label": "Protocol"
       },
       "readOnlyShort": {
         "example": "ro"
@@ -4491,9 +4417,6 @@
         "recreate": {
           "label": "Needs recreate"
         }
-      },
-      "unit": {
-        "label": "Unit"
       },
       "unlimited": {
         "label": "Unlimited"
@@ -4664,9 +4587,6 @@
     "panel": {
       "engineOverview": {
         "tooltip": "Engine overview"
-      },
-      "sections": {
-        "aria": "Docker resources"
       },
       "showStopped": {
         "label": "Show stopped"
@@ -4943,9 +4863,6 @@
       },
       "upgradeLinux": {
         "example": "sudo apt install --only-upgrade git (or your distribution’s equivalent)"
-      },
-      "upgradeUnknown": {
-        "example": "your package manager’s Git upgrade command"
       }
     },
     "changeRequest": {
@@ -5021,15 +4938,6 @@
       "openAll": {
         "announce": "Opened all {count} changed file | Opened all {count} changed files",
         "error": "Couldn’t open the changes: {error}"
-      },
-      "openFiles": {
-        "announce": "Opened {count} file | Opened {count} files"
-      },
-      "openPartial": {
-        "announce": "Opened {opened} of {total} files; {failed} couldn’t be opened"
-      },
-      "region": {
-        "aria": "Commit detail"
       },
       "resizeHandle": {
         "label": "Resize detail pane"
@@ -5191,9 +5099,6 @@
           "label": "Message (optional)",
           "placeholder": "Git’s default message"
         },
-        "pathspec": {
-          "hint": "Only {count} selected file will be stashed, not the whole working tree. | Only {count} selected files will be stashed, not the whole working tree."
-        },
         "popConfirm": {
           "confirm": "Pop"
         },
@@ -5294,9 +5199,6 @@
       "dirtyWorktree": {
         "hint": "Commit or stash your changes first."
       },
-      "hintLogged": {
-        "hint": "Details are in the Kira Space operations log."
-      },
       "hookRejected": {
         "hint": "Fix what the hook reported, then push again."
       },
@@ -5323,14 +5225,8 @@
       }
     },
     "fileTree": {
-      "capped": {
-        "announce": "Showing {shown} of {total} files"
-      },
       "diffAgainst": {
         "label": "Diffing against"
-      },
-      "display": {
-        "aria": "File list display"
       },
       "filter": {
         "placeholder": "Filter files"
@@ -5370,14 +5266,8 @@
       "corrupted": {
         "error": "Couldn’t read the graph history."
       },
-      "corruptedDetail": {
-        "error": "The data stream was corrupted."
-      },
       "loadFailed": {
         "error": "Couldn’t load the graph."
-      },
-      "region": {
-        "aria": "Commit graph"
       }
     },
     "grid": {
@@ -5528,9 +5418,6 @@
       "deleteBranch": {
         "announce": "Deleted branch {name}"
       },
-      "deleteRemoteTag": {
-        "announce": "Deleted tag {name} on {remote}"
-      },
       "deleteTag": {
         "announce": "Deleted tag {name}"
       },
@@ -5652,14 +5539,8 @@
       "pulled": {
         "announce": "Pulled {remote}/{branch} ({strategy})"
       },
-      "pushAllTags": {
-        "announce": "Pushed all tags to {remote}"
-      },
       "pushed": {
         "announce": "Pushed {branch} to {remote}"
-      },
-      "pushTag": {
-        "announce": "Pushed tag {names} to {remote}"
       },
       "reason": {
         "alreadyExists": {
@@ -5834,17 +5715,6 @@
       "ask": {
         "body": "Nothing was detected for {branch}. Choose a base above. Kira doesn’t guess."
       },
-      "async": {
-        "compare": {
-          "error": "Couldn’t compare: {error}"
-        },
-        "saveSession": {
-          "error": "Couldn’t save this session: {error}"
-        },
-        "switchTarget": {
-          "error": "Couldn’t switch to the pushed target: {error}"
-        }
-      },
       "back": {
         "tooltip": "Back to branch selection"
       },
@@ -5944,9 +5814,6 @@
         "noGraph": {
           "error": "Couldn’t reveal this commit. No graph is open for this repository."
         },
-        "openFile": {
-          "error": "Couldn’t open the file: {error}"
-        },
         "openInGraph": {
           "tooltip": "Open in graph"
         }
@@ -5963,9 +5830,6 @@
         "body": "“{branch}” adds no commits to “{base}”."
       },
       "files": {
-        "compare": {
-          "aria": "What to compare"
-        },
         "diffError": {
           "error": "Couldn’t open that file in the editor: {error}"
         },
@@ -6003,9 +5867,6 @@
       "lastReview": {
         "label": "Your last review"
       },
-      "loading": {
-        "loading": "Loading review…"
-      },
       "markAgain": {
         "tooltip": "Changed since your review. Mark reviewed again"
       },
@@ -6016,7 +5877,6 @@
         "emptyHint": "Open a repository first, then choose a branch to review."
       },
       "pane": {
-        "aria": "Review pane",
         "comments": {
           "label": "Comments"
         }
@@ -6090,11 +5950,7 @@
       "loadedFooter": {
         "status": "Searched {scanned} of {count} loaded commit | Searched {scanned} of {count} loaded commits"
       },
-      "options": {
-        "aria": "Search options"
-      },
       "scope": {
-        "aria": "Search scope",
         "both": {
           "option": "Both"
         }
@@ -6107,38 +5963,6 @@
       },
       "tailStale": {
         "hint": "Refs changed since this search ran."
-      }
-    },
-    "settings": {
-      "checkoutAutoStash": {
-        "description": "When uncommitted changes block a branch switch, stash them and switch instead of asking. The stash is tagged with the branch you left and is never popped automatically. Off restores the old dialog (discard, stash and carry, or cancel)."
-      },
-      "gitHostProvider": {
-        "description": "Which code host supplies pull request status for this repository. Detect from remote follows the origin remote. Off stops every host call and hides every badge."
-      },
-      "graphPageSize": {
-        "description": "How many commits a single page fetches when you load more."
-      },
-      "graphScope": {
-        "description": "Whether the graph shows every ref or only the ancestry of the checked-out commit."
-      },
-      "pullStrategy": {
-        "description": "How pulling integrates fetched commits. Auto follows your git configuration (branch rebase, then pull rebase, then pull fast-forward), falling back to fast-forward only."
-      },
-      "reviewBaseCandidates": {
-        "description": "Candidate base branches for branch review, in order. Tried after the branch’s upstream and the detected default branch both fail to resolve."
-      },
-      "stashIncludeUntracked": {
-        "description": "Whether the stash dialog starts with the untracked files box checked. A pop can fail on a name collision even when the merge itself is clean."
-      },
-      "stashShowInGraph": {
-        "description": "Whether stash entries appear as nodes in the commit graph. Off shows stashes only in the stash list."
-      },
-      "worktreeBasePath": {
-        "description": "Pre-fills the path field of the new worktree dialog. A convenience only, never validated as an existing folder."
-      },
-      "worktreePrepareScript": {
-        "description": "Shell command run after creating a worktree, such as npm ci. Runs in your login shell with your permissions, like a command you type yourself. Empty disables the feature. Set in Kira Space repository settings only. The script text is shown before its first run."
       }
     },
     "signature": {
@@ -6253,9 +6077,6 @@
       "pullResolving": {
         "loading": "Resolving…"
       },
-      "pullStrategy": {
-        "aria": "Pull strategy"
-      },
       "push": {
         "label": "Push",
         "tooltip": "Push to {remote}"
@@ -6268,9 +6089,6 @@
       },
       "refreshPending": {
         "hint": "The history changed on disk. Refresh to see it."
-      },
-      "region": {
-        "aria": "Kira Space toolbar"
       },
       "repoSettings": {
         "tooltip": "Repository settings"
@@ -7266,9 +7084,6 @@
         },
         "code16": {
           "tooltip": "The call carried no valid credentials"
-        },
-        "unknown": {
-          "tooltip": "An unrecognised status code"
         }
       },
       "newRequest": {
@@ -8014,8 +7829,7 @@
           "body": "No links yet."
         },
         "link": {
-          "aria": "Link title",
-          "placeholder": "Title and link"
+          "aria": "Link title"
         },
         "links": {
           "title": "Links"
@@ -8056,9 +7870,6 @@
         },
         "spans": {
           "label": "Spans {count} day | Spans {count} days"
-        },
-        "unit": {
-          "aria": "Estimate unit"
         }
       },
       "files": {
@@ -8115,9 +7926,6 @@
           "main": {
             "label": "{repo} · main worktree"
           }
-        },
-        "tree": {
-          "aria": "Repository files"
         },
         "truncated": {
           "hint": "The worktree has more files than the list shows."
@@ -8240,14 +8048,8 @@
           },
           "title": "Found in"
         },
-        "kind": {
-          "aria": "Link kind"
-        },
         "row": {
-          "hint": "Enter opens the link in the browser. Space shows its details.",
-          "related": {
-            "aria": "Related link"
-          }
+          "hint": "Enter opens the link in the browser. Space shows its details."
         },
         "source": {
           "notes": {
@@ -8382,32 +8184,6 @@
           "label": "Add note",
           "tooltip": "Add a note"
         },
-        "author": {
-          "agent": {
-            "aria": "Written by an agent"
-          },
-          "child": {
-            "aria": "Copied from a child task"
-          },
-          "orchestrator": {
-            "aria": "Written by the orchestrator"
-          },
-          "pass": {
-            "aria": "Start of a pass"
-          },
-          "user": {
-            "aria": "Written by you"
-          }
-        },
-        "bold": {
-          "tooltip": "Bold"
-        },
-        "bulletedList": {
-          "tooltip": "Bulleted list"
-        },
-        "checklist": {
-          "tooltip": "Checklist"
-        },
         "childFinishedEmpty": {
           "label": "Finished without a handover"
         },
@@ -8421,34 +8197,6 @@
           "note": {
             "title": "Task note"
           }
-        },
-        "formatting": {
-          "aria": "Formatting"
-        },
-        "heading": {
-          "tooltip": "Heading"
-        },
-        "italic": {
-          "tooltip": "Italic"
-        },
-        "link": {
-          "tooltip": "Link"
-        },
-        "linkUrl": {
-          "example": "https://",
-          "label": "Link URL"
-        },
-        "numberedList": {
-          "tooltip": "Numbered list"
-        },
-        "placeholder": {
-          "placeholder": "Write notes"
-        },
-        "taskItem": {
-          "aria": "Checklist item: {text}"
-        },
-        "taskItemEmpty": {
-          "aria": "Empty checklist item"
         }
       },
       "ops": {
@@ -8457,9 +8205,6 @@
         },
         "agentReconcile": {
           "loading": "Updating the task rows…"
-        },
-        "approve": {
-          "loading": "Approving…"
         },
         "archive": {
           "loading": "Closing task…"
@@ -8470,14 +8215,8 @@
         "closeSession": {
           "loading": "Closing session…"
         },
-        "finishReview": {
-          "loading": "Finishing review…"
-        },
         "launch": {
           "loading": "Starting agent…"
-        },
-        "nextPass": {
-          "loading": "Starting next pass…"
         },
         "removeBranch": {
           "loading": "Removing branch…"
@@ -8488,26 +8227,8 @@
         "restartSession": {
           "loading": "Restarting session…"
         },
-        "resume": {
-          "loading": "Resuming…"
-        },
-        "retry": {
-          "loading": "Retrying…"
-        },
-        "sendReview": {
-          "loading": "Sending review…"
-        },
         "setBranch": {
           "loading": "Changing branch…"
-        },
-        "setStep": {
-          "loading": "Changing step…"
-        },
-        "startRun": {
-          "loading": "Starting run…"
-        },
-        "stopRuns": {
-          "loading": "Stopping runs…"
         }
       },
       "orchestrator": {
@@ -8641,9 +8362,6 @@
           },
           "open": {
             "aria": "Open {title}"
-          },
-          "openPr": {
-            "aria": "Open {title} — {status}"
           },
           "sessionsAnswer": {
             "tooltip": "Click to open the session and answer"
@@ -8794,7 +8512,6 @@
           "title": "Import {agent} config"
         },
         "items": {
-          "aria": "Items to import",
           "emptyHint": "Nothing to import."
         },
         "missing": {
@@ -8817,9 +8534,6 @@
         },
         "skipped": {
           "title": "Not exported"
-        },
-        "sources": {
-          "aria": "Source files"
         },
         "state": {
           "conflict": {
@@ -9099,9 +8813,6 @@
           "reviewed": {
             "label": "Reviewed"
           },
-          "section": {
-            "aria": "Reviewed lines removed since review"
-          },
           "truncated": {
             "hint": "The rest of this block is not shown."
           },
@@ -9144,14 +8855,8 @@
           }
         },
         "window": {
-          "diffs": {
-            "aria": "Diffs"
-          },
           "emptyHint": {
             "emptyHint": "Select a file to see its diff."
-          },
-          "files": {
-            "aria": "Files to review"
           }
         },
         "working": {
@@ -9256,9 +8961,6 @@
         "showAll": {
           "label": "Show all {count} sessions"
         },
-        "stopped": {
-          "label": "Finished or stopped"
-        },
         "stoppedCount": {
           "label": "Stopped {count}"
         },
@@ -9303,9 +9005,6 @@
           "hint": "What each provider gets at launch. References stay as written.",
           "kira": {
             "label": "Kira adds at launch"
-          },
-          "tabs": {
-            "aria": "Provider"
           }
         },
         "secrets": {
@@ -9387,7 +9086,6 @@
           "label": "Add branch"
         },
         "addRepo": {
-          "aria": "Add a repository to this task",
           "option": "Add repository…",
           "tooltip": "Add a branch in this repository; created when work starts"
         },
@@ -9687,7 +9385,6 @@
             "label": "Import playbook"
           },
           "importPath": {
-            "aria": "Playbook file path",
             "example": "~/…/playbook.md"
           },
           "intro": {
@@ -9743,9 +9440,6 @@
       },
       "review": {
         "body": "Its branch is fetched and added to the task for review."
-      },
-      "title": {
-        "label": "Task title"
       },
       "truncated": {
         "body": "Only the first part of the text is kept."
@@ -9888,9 +9582,6 @@
         }
       },
       "row": {
-        "choice": {
-          "label": "Version to keep"
-        },
         "deactivate": {
           "label": "Never apply on this machine"
         },
@@ -10207,9 +9898,6 @@
           "missing": {
             "error": "No run script named “{script}”."
           },
-          "mode": {
-            "aria": "Script source"
-          },
           "script": {
             "label": "Script to run"
           },
@@ -10272,7 +9960,6 @@
           "tooltip": "Remove environment"
         },
         "script": {
-          "aria": "Deployed SHA script",
           "example": "curl -s https://…/version"
         }
       },
@@ -10335,11 +10022,6 @@
         },
         "title": "Remove repository?"
       },
-      "review": {
-        "noRepo": {
-          "error": "This panel has no repository."
-        }
-      },
       "reviewEditor": {
         "addComment": {
           "label": "Add review comment",
@@ -10381,9 +10063,6 @@
         },
         "problem": {
           "aria": "Settings have an error"
-        },
-        "tabs": {
-          "aria": "Settings view"
         }
       },
       "view": {
@@ -10405,9 +10084,6 @@
         "deletedFile": {
           "label": "Deleted"
         },
-        "diffLayout": {
-          "aria": "Diff layout"
-        },
         "diffLayoutInline": {
           "label": "Inline"
         },
@@ -10423,9 +10099,6 @@
         "noChanges": {
           "empty": "No changed files"
         },
-        "noRepoTab": {
-          "error": "This tab has no repository."
-        },
         "openDiffFailed": {
           "error": "Couldn’t open this diff."
         },
@@ -10437,9 +10110,6 @@
         },
         "reading": {
           "label": "Reading"
-        },
-        "repoNotOpen": {
-          "error": "This repository is not open."
         },
         "tooLargeCompare": {
           "empty": "This file is too large to compare (over 8 megabytes)"
@@ -11015,10 +10685,7 @@
         "requestGone": {
           "error": "This request no longer exists."
         },
-        "title": "Collections",
-        "tree": {
-          "aria": "Collections tree"
-        }
+        "title": "Collections"
       },
       "common": {
         "beautify": {
@@ -11119,9 +10786,6 @@
         }
       },
       "dynamicValues": {
-        "loadError": {
-          "error": "Couldn’t load sample values: {error}"
-        },
         "title": "Dynamic values"
       },
       "editRaw": {
@@ -11298,9 +10962,6 @@
       },
       "nestedTooDeep": {
         "error": "Nested too deep."
-      },
-      "noFormatter": {
-        "error": "The {format} format has no lossless formatter."
       },
       "unclosedTag": {
         "error": "Unclosed tag {tag} at offset {offset}."
@@ -11666,9 +11327,6 @@
       "reconnectAndLoad": {
         "label": "Reconnect and load"
       },
-      "refreshFailed": {
-        "error": "Saved, but refresh failed: {errors}"
-      },
       "regenerate": {
         "label": "Regenerate"
       },
@@ -11738,12 +11396,6 @@
           "tooltip": "Put the cursor in a read query to explain it"
         },
         "label": "Explain",
-        "noConnection": {
-          "error": "No active connection."
-        },
-        "nothingToExplain": {
-          "error": "This console has nothing to explain."
-        },
         "ready": {
           "tooltip": "Explain the statement under the cursor"
         },
@@ -11767,18 +11419,12 @@
         "failed": {
           "error": "Couldn’t format this query."
         },
-        "invalidArgument": {
-          "error": "Invalid argument."
-        },
         "label": "Format",
         "mongoMethod": {
           "error": "Unsupported console method: {method}"
         },
         "mongoShape": {
           "error": "Expected {pattern}"
-        },
-        "nothingToFormat": {
-          "error": "This console has nothing to format."
         },
         "partial": {
           "error": "Formatted {formatted} of {count} statement. Statement {index} couldn’t be parsed: {reason} | Formatted {formatted} of {count} statements. Statement {index} couldn’t be parsed: {reason}"
@@ -11819,9 +11465,6 @@
         },
         "replace": {
           "tooltip": "Running replaces the current result sets; click to add a new one instead"
-        },
-        "toggle": {
-          "aria": "New result set toggle"
         }
       },
       "plan": {
@@ -11835,9 +11478,6 @@
           "postgres": {
             "label": "PostgreSQL planner cost {value}"
           }
-        },
-        "empty": {
-          "empty": "No plan"
         },
         "estimatedRows": {
           "status": "Estimated to read {count} row | Estimated to read {count} rows"
@@ -11858,8 +11498,7 @@
           "status": "Estimated to read {count} row, at or above the {threshold}-row threshold | Estimated to read {count} rows, at or above the {threshold}-row threshold"
         },
         "raw": {
-          "aria": "Show raw EXPLAIN output",
-          "tooltip": "Show the raw EXPLAIN output the server returned"
+          "aria": "Show raw EXPLAIN output"
         },
         "root": {
           "query": {
@@ -11874,12 +11513,6 @@
         }
       },
       "result": {
-        "close": {
-          "aria": "Close result"
-        },
-        "rows": {
-          "aria": "Result rows"
-        },
         "tab": {
           "label": "Result {n}"
         },
@@ -12242,11 +11875,6 @@
             "status": "Estimated ~{rows} rows, under the {limit} row limit"
           }
         },
-        "query": {
-          "responseViews": {
-            "aria": "Result views"
-          }
-        },
         "readOnly": {
           "app": {
             "hint": "This engine has no read-only session, so Kira checks each command before it runs. Read-only is checked by Kira, not the database."
@@ -12279,9 +11907,6 @@
           "secretSet": {
             "status": "Secret · saved"
           }
-        },
-        "statementView": {
-          "aria": "Statement view"
         },
         "target": {
           "unclassified": {
@@ -12343,9 +11968,6 @@
         "unreadable": {
           "hint": "This result is not in a shape that can be shown as a table. The raw text is exactly what the AI receives."
         },
-        "view": {
-          "aria": "Result view"
-        },
         "withhold": {
           "label": "Withhold"
         }
@@ -12362,12 +11984,6 @@
           },
           "exclusion": {
             "label": "Exclusion"
-          },
-          "foreignKey": {
-            "label": "Foreign key"
-          },
-          "primaryKey": {
-            "label": "Primary key"
           },
           "referencedBy": {
             "label": "Referenced by"
@@ -12531,7 +12147,6 @@
         "tooltip": "Indented and compact formatting apply to JSON and XML/HTML"
       },
       "minify": {
-        "label": "Minify",
         "tooltip": "Minify by removing all whitespace"
       },
       "modified": {
@@ -12578,9 +12193,6 @@
         "footerServer": {
           "hint": "Applied server-side."
         },
-        "loading": {
-          "loading": "Loading columns…"
-        },
         "noMatch": {
           "status": "No match"
         },
@@ -12588,15 +12200,13 @@
           "tooltip": "Primary key, always shown"
         },
         "reveal": {
-          "aria": "Scroll to {column}",
           "tooltip": "Scroll to column"
         },
         "revealHidden": {
           "tooltip": "Not shown in the grid"
         },
         "search": {
-          "aria": "Search columns by name",
-          "placeholder": "Column name"
+          "aria": "Search columns by name"
         },
         "shown": {
           "tooltip": "Showing {shown} of {total} columns"
@@ -12641,23 +12251,12 @@
       "editNotStaged": {
         "error": "Edit not staged because the page reloaded."
       },
-      "filter": {
-        "orderBy": {
-          "label": "Order by clause"
-        },
-        "where": {
-          "label": "Where clause"
-        }
-      },
       "fkPreview": {
         "manyRows": {
           "status": "{count} of many matching rows"
         },
         "noMatch": {
           "empty": "No matching row in {table}"
-        },
-        "noValue": {
-          "error": "No value to filter on."
         },
         "unexpectedPage": {
           "error": "Unexpected page kind for a preview: {kind}."
@@ -12723,11 +12322,6 @@
           "label": "Sort descending"
         }
       },
-      "nav": {
-        "goTo": {
-          "aria": "Go to referenced row"
-        }
-      },
       "noPrimaryKey": {
         "tooltip": "This table has no primary key, so a row can’t be addressed"
       },
@@ -12745,14 +12339,8 @@
         }
       },
       "previewCommand": {
-        "cells": {
-          "aria": "Edited cells"
-        },
         "empty": "No pending changes",
-        "label": "Preview pending changes",
-        "view": {
-          "aria": "Pending changes view"
-        }
+        "label": "Preview pending changes"
       },
       "primaryKey": {
         "status": "PK {names}"
@@ -12760,20 +12348,11 @@
       "rowCount": {
         "status": "Σ {count} row | Σ {count} rows"
       },
-      "selectAll": {
-        "aria": "Select all cells"
-      },
-      "selectColumn": {
-        "aria": "Select column"
-      },
       "selectRowsFirst": {
         "tooltip": "Select one or more rows first"
       },
       "setNull": {
         "error": "Not cleared: {columns} does not allow NULL."
-      },
-      "sortBy": {
-        "aria": "Sort by {name}"
       },
       "writable": {
         "status": "Read-write"
@@ -12803,9 +12382,6 @@
         "empty": "No past calls yet",
         "incognito": {
           "empty": "Calls aren’t recorded in an incognito tab"
-        },
-        "list": {
-          "aria": "Call history"
         }
       },
       "message": {
@@ -12834,9 +12410,6 @@
           "label": "Back to latest"
         },
         "empty": "Call this method to see its response",
-        "find": {
-          "label": "Find in message"
-        },
         "firstMessages": {
           "description": "Showing the first {shown} of {total} messages."
         },
@@ -12898,9 +12471,6 @@
         "filter": {
           "placeholder": "Filter services and methods"
         },
-        "importPath": {
-          "label": "Import path"
-        },
         "importPaths": {
           "label": "Import paths"
         },
@@ -12912,9 +12482,6 @@
         },
         "protoFilter": {
           "label": "Protocol buffers"
-        },
-        "protoPath": {
-          "label": "Proto file path"
         },
         "source": {
           "proto": {
@@ -12937,9 +12504,6 @@
     },
     "http": {
       "body": {
-        "beautifyFailed": {
-          "error": "Couldn’t format this body."
-        },
         "chooseFile": {
           "label": "Choose file…"
         },
@@ -12991,9 +12555,6 @@
         },
         "before": {
           "label": "Before"
-        },
-        "loadingMerge": {
-          "loading": "Loading the compare view…"
         },
         "notKept": {
           "description": "At least one response’s body wasn’t kept in history, so it can’t be compared."
@@ -13054,9 +12615,6 @@
         "incognito": {
           "description": "Responses aren’t recorded in an incognito tab."
         },
-        "list": {
-          "aria": "Response history"
-        },
         "recordHint": {
           "description": "Sending this request records one."
         },
@@ -13065,18 +12623,6 @@
         }
       },
       "pane": {
-        "bodyCode": {
-          "label": "Body (code)"
-        },
-        "bodyFile": {
-          "label": "Body (1 file)"
-        },
-        "bodyJson": {
-          "label": "Body (JSON)"
-        },
-        "bodyRaw": {
-          "label": "Body (raw)"
-        },
         "headers": {
           "label": "Headers"
         },
@@ -13241,12 +12787,6 @@
         "uses": {
           "status": "Uses: {names}"
         }
-      },
-      "clear": {
-        "tooltip": "Delete this value now. A request that uses it stops"
-      },
-      "drop": {
-        "tooltip": "Do not set this value. The agent is told you chose not to"
       },
       "expiresAt": {
         "status": "Expires at {time}"
@@ -13472,9 +13012,6 @@
       },
       "lastPage": {
         "label": "Last page"
-      },
-      "page": {
-        "label": "Page"
       }
     },
     "project": {
@@ -13528,12 +13065,6 @@
           },
           "year": {
             "label": "Keep year"
-          }
-        },
-        "kind": {
-          "aria": "Connection kind",
-          "unsupported": {
-            "tooltip": "{kind} isn’t supported yet"
           }
         },
         "maskKind": {
@@ -13961,11 +13492,7 @@
             "tooltip": "Rules match the column name in every table. The table {table} in this rule has no effect"
           },
           "tag": {
-            "label": "Matching tag",
-            "tooltip": "Adds a short tag. The same real value always gets the same tag, so the agent can match rows and joins without seeing it"
-          },
-          "tagNumber": {
-            "tooltip": "Numbers never get a tag, because many values share one masked number"
+            "label": "Matching tag"
           }
         },
         "readOnly": {
@@ -14010,9 +13537,6 @@
           "privacy": {
             "label": "Privacy"
           }
-        },
-        "tabs": {
-          "aria": "Connection detail tabs"
         },
         "test": {
           "label": "Test connection"
@@ -14062,9 +13586,6 @@
           "unlabelled": {
             "label": "Unlabelled"
           }
-        },
-        "pick": {
-          "aria": "Value for {field}"
         },
         "reason": {
           "authSourceMongo": {
@@ -14372,11 +13893,6 @@
           "label": "Update credentials…"
         }
       },
-      "nodeKind": {
-        "routine": {
-          "label": "Routine"
-        }
-      },
       "panel": {
         "empty": {
           "empty": "Everything you connect to shows up here"
@@ -14410,7 +13926,6 @@
         }
       },
       "tree": {
-        "aria": "Project tree",
         "searchIncomplete": {
           "body": "Searching cached nodes only. Expand more of the tree to include it."
         },
@@ -14465,9 +13980,6 @@
       "folder": {
         "open": {
           "label": "Open proof folder"
-        },
-        "path": {
-          "aria": "Proof folder"
         },
         "reveal": {
           "label": "Reveal proof folder"
@@ -14534,9 +14046,6 @@
         "none": {
           "error": "This proof has no screenshots to save."
         },
-        "notSettled": {
-          "error": "The step did not finish loading."
-        },
         "saveAll": {
           "label": "Save screenshots",
           "tooltip": "Save every tab as a PNG into a new folder in {path}"
@@ -14558,12 +14067,6 @@
         "removed": {
           "status": "This proof was deleted after the window loaded it"
         }
-      },
-      "summary": {
-        "aria": "Proof summary"
-      },
-      "tabs": {
-        "aria": "Proof steps"
       }
     },
     "savedList": {
@@ -14846,9 +14349,6 @@
         }
       },
       "kept": {
-        "clear": {
-          "aria": "Clear {name}"
-        },
         "clearAll": {
           "body": "Every temporary variable is removed now. An agent can use one again only after it sets it anew.",
           "title": "Clear all temporary variables"
@@ -14907,9 +14407,6 @@
       }
     },
     "stream": {
-      "addMessage": {
-        "aria": "Add message"
-      },
       "allPartitions": {
         "label": "All partitions"
       },
@@ -14956,9 +14453,6 @@
       "deleteConfirm": {
         "body": "The message with ID {id} is removed from the queue.",
         "title": "Delete message?"
-      },
-      "deleteMessage": {
-        "aria": "Delete message"
       },
       "deleteSelected": {
         "tooltip": "Delete the selected message"
@@ -15010,10 +14504,7 @@
       },
       "poll": {
         "label": "Poll",
-        "tooltip": "Poll for messages",
-        "visibility": {
-          "label": "Visibility timeout"
-        }
+        "tooltip": "Poll for messages"
       },
       "pollConfirm": {
         "body": "Each poll hides received messages from other consumers for {duration} and raises their receive count.",
@@ -15045,9 +14536,6 @@
       },
       "resizeColumn": {
         "aria": "Resize {column} column"
-      },
-      "rows": {
-        "aria": "Stream rows"
       },
       "rowsOnPage": {
         "status": "{count} row on this page | {count} rows on this page"
@@ -15387,13 +14875,7 @@
   },
   "theme": {
     "commandDialog": {
-      "description": "Search for a command to run.",
       "title": "Command palette"
-    },
-    "disclosure": {
-      "toggle": {
-        "label": "Toggle section"
-      }
     },
     "fontFamily": {
       "current": {
@@ -15420,14 +14902,6 @@
         }
       }
     },
-    "numberStepper": {
-      "decrease": {
-        "tooltip": "Decrease"
-      },
-      "increase": {
-        "tooltip": "Increase"
-      }
-    },
     "varText": {
       "aria": "{name}: {value}"
     }
@@ -15436,17 +14910,6 @@
     "apiImport": {
       "chunkedKept": {
         "body": "‘{line}’ was kept, but Kira never sends a chunked body. It always computes an exact {header} instead."
-      },
-      "codeLanguage": {
-        "html": {
-          "label": "HTML"
-        },
-        "javascript": {
-          "label": "JavaScript"
-        },
-        "xml": {
-          "label": "XML"
-        }
       },
       "contentLengthDropped": {
         "body": "‘{line}’ was dropped. Go computes the real {header} at send time, and a stale hand-typed value would be silently overridden."
@@ -15533,9 +14996,6 @@
           "status": "Unsupported"
         }
       },
-      "sessions": {
-        "label": "Requesters"
-      },
       "toast": {
         "count": {
           "status": "{count} thing awaiting your approval | {count} things awaiting your approval"
@@ -15557,9 +15017,6 @@
       "active": {
         "aria": "Active environment: {name}",
         "tooltip": "Active"
-      },
-      "activeGroup": {
-        "aria": "Active environment"
       },
       "agentAccess": {
         "autoApproveReads": {
@@ -15596,9 +15053,6 @@
         "lastGood": {
           "hint": "This has an error. The app uses the last good version."
         },
-        "problems": {
-          "aria": "Config problems"
-        },
         "skipped": {
           "hint": "The rest of the collection is loaded. An item that loaded before keeps its last good version. Fix the items to load them.",
           "label": "Line {line}, {label}: {message}",
@@ -15616,9 +15070,6 @@
         "file": {
           "aria": "Variables YAML"
         },
-        "tabs": {
-          "aria": "Variables sections"
-        },
         "title": "Variables of {name}"
       },
       "manage": {
@@ -15630,9 +15081,6 @@
       "picker": {
         "active": {
           "option": "Active ({name})"
-        },
-        "binding": {
-          "aria": "Environment for this request"
         },
         "noneActive": {
           "option": "Active (no environment)"
@@ -15735,9 +15183,6 @@
             "hint": "Edits save to the files as you make them."
           }
         },
-        "grid": {
-          "aria": "Variables by environment"
-        },
         "new": {
           "value": {
             "aria": "Value for the new variable in {name}"
@@ -15786,16 +15231,6 @@
         "unusedSecrets": {
           "title": "Unused secrets"
         }
-      }
-    },
-    "findBar": {
-      "region": {
-        "aria": "Find in view"
-      }
-    },
-    "identifier": {
-      "copy": {
-        "label": "Copy to clipboard"
       }
     },
     "opLog": {
