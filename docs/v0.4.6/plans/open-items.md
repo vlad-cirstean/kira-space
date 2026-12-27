@@ -14,7 +14,6 @@ Owner, 2026-12-26: "You have permission to commit the exceptions And when it s t
 handle gh checks only before the pr. So only stop before the pr, everything else do and don t wait for me". So: do not
 wait for the owner; stop before opening the PR. Items with a proposed default take it and are reported.
 
-1. P968 removal: go given. Run it when the look result is in. The Mac list does not gate it.
 2. P967 Mac check (owner; not waited for, not run, `docs/architecture/known-open-items.md`): `P967.md` 14 steps, plus P964 Mac list, P965 "Owner Mac list", P966 Copy all and Save by hand.
    P967 questions 1 to 3 run on their defaults unless the owner says otherwise.
    Window placement, two screens (one left of and above the primary, different heights): move a window to each,
@@ -53,18 +52,11 @@ Owner, 2026-12-26: intended, drop unsaved work there. No fix.
 1. P962 leftovers (row Done): H3's bench parts are not re-run. `console-large-result` huge cells stays load-sensitive.
 2. P965 Part 2 (row Done): none.
 3. P965 Part 1 (row Done): `review-files-scroll` over its limit (`docs/architecture/known-open-items.md`).
-4. P966 row: H4 (web `ui` run and GPUI run on one tree) not run. Last full GPUI run was on `b85b507cbb`:
-   2,628 of 2,629, failure fixed in `67b761cdca`; later commits ran their own specs only.
-5. P968: go given (A1). Still open from its gate table (`P968.md` §2):
-   - H4 (C4) and P966 closed;
-   - rollback commit id written in the P968 Result before the first removal commit.
-   Unit spec rows do not block.
-6. P969 Part 2 (job shapes and committed look baseline) and P970 part (b) (docs, primitives, guards for the
-   post-removal tree): after P968. P970 part (a) landed.
-7. P970 `CLAUDE.md` Frontend text for the owner (`P970.md` 7): after P968.
-8. P971: delta reviews and both duplication reviews done; delta findings fixed. Open: H6.
-9. P972 leftovers (row Done): `scripts/verify-packaging.sh` on macOS and `test:claude:db` not run.
-10. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
+4. P968 (row Open): removal landed, H4 and H5 ran, `check:phase` from `1791b1f56e^` green on `0e99d5b92e`. Open: Mac
+   bundle not proven (`app-macos` job, or `package-app.sh`, `verify:packaging` and a start on the owner's Mac); seeded
+   breaks for the look baseline, the phone mock map and a Wails module in `go.mod` not run (`plans/P968.md` 15, E).
+5. P972 leftovers (row Done): `scripts/verify-packaging.sh` on macOS and `test:claude:db` not run.
+6. Vendored `gpui-component` and `gpui-base`: drop when upstream releases cover the patches. Does not block the PR.
 
 ## Checked and dropped
 

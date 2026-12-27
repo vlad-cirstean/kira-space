@@ -79,7 +79,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P969 Part 1: CI that can land with the old UI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. Part 1 per `plans/P969-plan.md`. | Done |
 | P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Done |
 | P970: Docs, primitives, guards | Plan M12 (5.8). | Done |
-| P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Open |
+| P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Done |
 | P972: Agent restrictions without SQL parsers | Owner, 2026-12-26: "Perfect then add this as a phase but at the end of the chapter". Table restrictions and data masking stay for Postgres, MySQL, MariaDB, SQLite, ClickHouse and MongoDB; restrictions and masks apply to browse mode only, and query modes follow their allow, ask or deny setting; MongoDB gets browse mode and document field masking; all four SQL parser libraries go, with the macOS unsigned-executable-memory entitlement if nothing else needs it; Redis, S3, Kafka and SQS lose masking, and an affected connection has MCP turned off with a notice. Decision and facts: `plans/P972-findings.md`. Own Opus plan first; own code review and fixes after, since P971 runs before it. | Done |
 
 ## Results
@@ -344,6 +344,26 @@ are at 0. The planned `library-tooltip` family was replaced by the `gpui-style` 
 `gpui-component`'s tooltip too. Test host item T-2 closed; T-1 kept the rule, recorded in `known-open-items.md`. Phase
 check from `62cf0a7d2b` green. Open for the owner: the proposed `CLAUDE.md` "Frontend" and "Tests" text
 (`plans/P970.md` section 7) is not applied.
+
+### P971: Code review and fixes (Done)
+
+Result: one delta round (`plans/review-p971-wire.md`, `review-p971-delta2.md`, `review-p971-delta3.md`) and the
+whole-app duplication review (`plans/review-p971-duplication-gpui.md`, 18 findings) are done, their findings fixed. H6
+ran on `03382b529b`, 2026-12-27 (UTC), through `scripts/build-gate.sh`, and needed no code fix:
+
+| Run | Command | Result |
+| --- | --- | --- |
+| Rust | `sh scripts/rust-check.sh` | 533 passed, 0 failed, 0 ignored; wire code current |
+| GPUI tier A | `sh scripts/test-ui-gpui.sh` | 2792 of 2792, 9.2 min |
+| GPUI tier B | `bun test ./apps/kira-space-gpui/specs` | 40 of 40 |
+| Look compare | `bun run test:visual`, `compare.ts --baseline` | 163 of 163; 195 states, 0 differ, 0 dumps missing |
+| Go, containers | `sh scripts/go-test-split.sh containers -count=1 -timeout 7m` | 14 packages ok, `KIRA_FLOW_DOCKER=require` |
+| Go, rest | `sh scripts/go-test-split.sh rest -count=1 -timeout 7m -v` | 151 packages ok; 5277 passed, 0 failed, 25 skipped |
+| Phone specs | `bun run test:ui:mobile` | 122 of 122 |
+
+`check:phase 1791b1f56e^` green on `0e99d5b92e` (a `CLAUDE.md` change on top of the H6 tip). Not proven: darwin-only Go
+tests and macOS code do not run on this box; the complete flow suite (`KIRA_FLOW_COMPLETE`) and the complete adapter
+matrix (`KIRA_TEST_MATRIX`) are not part of H6; no CI run.
 
 ### P972: Agent restrictions without SQL parsers (Done)
 
