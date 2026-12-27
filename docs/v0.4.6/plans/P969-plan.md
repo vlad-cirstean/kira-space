@@ -1,18 +1,22 @@
 # P969: CI plan
 
 SPEC row: CI for the new UI (Rust checks, GPUI UI specs, macOS app build), `pr.yml` after the old UI is gone, and every
-check that left the git hooks ends up in CI. Read against `9da9788c69`, 2026-12-25. `P969-ci-checks.md` is the older
-coverage list; section 1 corrects it.
+check that left the git hooks ends up in CI. Part 1 read against `9da9788c69`, 2026-12-25. Current coverage per check:
+`P969-ci-checks.md`.
 
 Two parts, same number, as split phases do (`P969 Part 1`, `P969 Part 2`):
 
-- Part 1 lands now, old Vue UI still in the tree.
-- Part 2 starts after P968 packet D and may run beside packet E. Refreshed against `1448cc3f0b`, 2026-12-26.
+- Part 1 is Done. Sections 1 and 2 are its record, old Vue UI still in the tree; their job names are of that time.
+- Part 2 is open: section 3. Refreshed against `ca858d9ee5`, 2026-12-27: P968 packets B, C and D landed, E has not.
 
 Method: workflow files, called scripts and `go list` read; two source-only checks run (`check-conventions` with the PR's
-base, `lint:gpui-style`). Nothing built. No GPUI job has ever run in CI. Items marked "first run" are proven only there.
+base, `lint:gpui-style`). Nothing built. No GPUI job has ever run in CI (last `pr.yml` run: v0.4.5, 2026-12-22). Items marked
+"first run" are proven only there.
 
-## 1. Coverage, checked against the workflows
+Job names now: UI specs run in one job, id `ui`, name `ui (Linux)`, no shards and no aggregate (`21886ba8a3`, `a69c09a527`).
+`ui-gpui-shard`, `ui-gpui (Linux)` and `ui-shard` are gone.
+
+## 1. Coverage before Part 1 (record)
 
 ### 1.1 Would fail on the first PR run
 
@@ -53,19 +57,16 @@ a stream's own rows after a rebase, which is the documented way out of a fork. T
 
 | Id | Gap | Fix in |
 |---|---|---|
-| G1 | Required checks on GitHub lack `rust (Linux)`, `ui-gpui (Linux)`, `gpui-window (Linux)`, `app (macOS)`. Read live from `rules/branches/main`: nine old names only. A red Rust or GPUI job does not stop auto-merge | owner, section 5 |
+| G1 | Open. Required checks on GitHub are nine old names, read live from `rules/branches/main` again on 2026-12-27. `ui (Linux)` and `visual (Linux)` are among them and now hold GPUI runs. A red `rust`, `gpui-window`, `app`, `app-stage` or `site shots` job does not stop auto-merge | owner, section 5 |
 | G2 | Clippy never reads macOS-only code: `kira-app/src/macos.rs` and the `#[cfg(target_os = "macos")]` items of its `lib.rs`. `package-app.sh` compiles them without lints | N3 |
 | G3 | No job starts the packaged app. `package-smoke.sh` runs by hand only, so the bundle first starts in the release run | N4 |
 | G4 | `gpui-window` names its five spec files. A sixth would run nowhere | N2 |
 | G5 | `cache-warm.yml` macOS list is behind `pr.yml`: no `internal/fswatch`, `internal/fileservice`, `internal/configfs`, `ade`, `flows/adeflow`, nor `imageclip` with its tag | N5 |
 | G6 | `gpui-window` compiles the backend with no Go cache | N2 |
-| G7 | Committed GPUI look baseline has no CI step, and no dump is committed yet (P968 packet A2) | Part 2 |
+| G7 | Closed by P968: 195 dumps committed, `visual (Linux)` compares them. Left: a state no spec draws passes (M1) | Part 2 |
 | G8 | `docs/DEV_ENVIRONMENT.md` ("Running the sidecar") and `package-app.sh` say tag `server` needs no GTK. False at compile time while Wails is linked (F2) | N6 |
 
-P968 section 9.3 says phone specs have no CI job. Outdated: `ui-extra` runs them since `7881916c4d`. P968 also drops
-`ui-extra` whole; it must keep it for the phone (section 3).
-
-## 2. Part 1: lands now
+## 2. Part 1: landed (record)
 
 One writer, one stream. `pr.yml` is one file and every item touches it.
 
@@ -95,8 +96,6 @@ One writer, one stream. `pr.yml` is one file and every item touches it.
 - **N7, limits.** `checks (Linux)` 20 to 30 minutes. Last green run took 6 min 42 s before Go lint, nested lint, Go dead code, crate
   licences and the spec-lock walk were added. `conventions` alone took 102 s on this loaded box and grows per lock commit.
 
-`rust (Linux)` and `ui-gpui-shard` stay as they are; no measured reason to change them yet (section 4).
-
 Commits: N2; N3 and N4 with their N5 and N6 lines; N5 list; N7. N1 separate, by the harness owner.
 
 ### Overlap
@@ -111,90 +110,135 @@ Commits: N2; N3 and N4 with their N5 and N6 lines; N5 list; N7. N1 separate, by 
 
 Not touched: `.github/actions/setup` and `release.yml` (P967 packet D), `package.json`.
 
-## 3. Part 2: after P968 packet D
+## 3. Part 2: final job shapes
 
-One writer. Start gate: P968 packets B, C and D landed; pending list empty (it is, at `1448cc3f0b`); A2 dumps committed.
-Runs beside P968 packet E: E touches no `.github` file, Part 2 touches nothing else but the docs named below.
-Done-when needs E's final tree, so the last read happens after E lands.
+One writer, no streams: `pr.yml` is one file. Start gate is met at `ca858d9ee5`: packets B, C and D landed, pending list empty,
+195 dumps committed. Runs beside P968 packet E, which touches no `.github` file. M6 waits for E's final tree, so the
+row turns Done after E.
 
-P968 deletes a job or step in the commit that removes its subject (`P968.md` 9.3). Part 2 checks that nothing is left and
-gives the final shape. Jobs today, 21 ids in `pr.yml`:
+### 3.1 Jobs now
 
-| Job | P968 leaves | Part 2 does |
+18 job ids in `pr.yml`. P968 left each workflow truthful; no `run:` line names a deleted script, and no caller passes a removed
+setup input. Part 2 changes only what the last column names.
+
+| Job | State | Part 2 |
 |---|---|---|
-| `ui-shard` (web, 10), `ui-gpui` aggregate | gone (C) | check |
-| `ui (Linux)` | aggregate over `ui-gpui-shard` (C) | rename the shard job to `ui (Linux, shard n/4)`, ids level |
-| `ui-extra (Linux)` | phone build, `mobile-ios`, `mobile-insecure` (C) | limit 20 to what a run needs, after the first run |
-| `visual (Linux)` | rust action, committed look (C) | prove "every listed state drawn": `compare.ts --baseline` without `--drawn`; add to `cargo` matrix |
-| `site shots (Linux)` | own job, phone in WebKit, app on `kira-testhost`; no bindings (B) | add to `cargo` matrix of `cache-warm.yml`, missing today |
-| `rust`, `gpui-window`, `app-stage`, `test-matrix-group`, `db-compat-extreme`, `go-containers` | no `gtk`, no `bindings` (B) | confirm: `go list -deps -tags server` shows no `pkg-config` |
-| `gpui-window (Linux)` | runs the directory `./apps/kira-space-gpui/specs`; prebuilds `windows` and `kira-testhost` | keep both: `windows.spec.ts` uses the example |
-| `checks (macOS)`, `checks (Linux)`, `go-shard` | phone build in place of the desktop one (D) | step names that explain `frontend/dist`; Darwin list: `internal/{secrets,metrics,fswatch,fileservice,configfs}`, `localauth`, `gitclient`, `datagrip`, `imageclip`, `ade`, `flows/adeflow` still have darwin files; `metrics` text names WebKit no more |
-| `checks (Linux)` | look self-check, browserless (C) | keep once: `phase-check.sh` holds the local call |
-| `app (macOS)`, `go-split`, `go`, `test-matrix`, `db-compat` | unchanged | unchanged |
-| `cache-warm.yml` | Wails and GTK inputs gone (B), browser sets shrunk (C) | matrix equals the ids of jobs with the rust action; caches equal the keys `pr.yml` reads |
-| `pages.yml`, `release.yml` | inputs gone (B), key paths (D) | key covers every input of a shot: `crates/**`, `frontend/mobile/**`, `src/ade/v2/**`, `packages/{theme,workbench,shared,git-ipc}/**` |
-| setup action | `bindings`, `gtk`, `visual-fonts` gone | check: no caller passes a removed input |
+| `ui (Linux)` | One job: rust action, `scripts/test-ui-gpui.sh`, limit 45 | none. No matrix, no aggregate: the job itself reports the required name |
+| `visual (Linux)` | rust action, `test:visual`: 52 specs against 195 dumps | M1, M2 |
+| `site shots (Linux)` | rust action, WebKit for the phone shots, app shots on `kira-testhost` | M2 |
+| `ui-extra (Linux)` | phone only: `build:mobile`, `mobile-ios`, `mobile-insecure` | none. Limit stays 20 until a run is read |
+| `gpui-window (Linux)` | every spec in `apps/kira-space-gpui/specs`, 8 files; prebuilds `windows` and `kira-testhost` | none. `windows.spec.ts` still drives the example |
+| `checks (Linux)` | look compare self-check here, no browser | none |
+| `checks (macOS)`, `go-shard`, `go-containers` | phone page build or placeholder | M3 |
+| `rust`, `app (macOS)`, `app-stage`, `go-split`, `go`, `test-matrix*`, `db-compat*` | no GTK, no bindings | none |
 
-Three names are kept on purpose. A required check that no job reports blocks the merge for good, and P968 lands on the same
-PR that must merge. With `ui`, `ui-extra` and `visual` reused, no required name disappears, so the owner only adds names and
-never has to time a removal. This replaces the last line of `P969-ci-checks.md`.
+Three names are kept on purpose: `ui`, `ui-extra`, `visual`. A required check that no job reports blocks the merge for good. So
+the owner only adds names, never times a removal.
 
-Then docs: `PACKAGING.md` §7 table and list (gains `site shots (Linux)`, loses `ui-gpui (Linux)`), `check-pipeline.md` CI row, `known-open-items.md`
-("Two suites have no CI job": `e2e-real` went with P968, the flow suite stays), `P969-ci-checks.md` content that section 1 replaces.
+`ui`, `visual` and `site shots` each build the same test host. Folding the look run and shots into `ui` saves two builds but
+drops a required name and hides which part is red. Not done.
 
-Reuse: section 6. Part 2 adds no script, module or guard; look runs through `scripts/test-ui-gpui.sh` and `compare.ts`.
+### 3.2 Work
 
-| File | Part 2 | Others at that time |
+- **M1, every listed state is drawn.** `lookTeardown` always passes `--drawn`, so `test:visual` checks only states the run drew. A
+  state whose `look(...)` call is deleted passes. Add a step to `visual (Linux)` after `bun run test:visual`:
+  `bun apps/kira-space-gpui/specs/look/compare.ts --baseline`. It reads the dumps that run left in
+  `node_modules/.cache/kira-look` and fails on a listed or committed state without a dump. `states.ts` and `__gpui__` hold
+  the same 195 names today. No new mode, no env variable: with `KIRA_LOOK` unset the call compares, never rewrites.
+  Add `node_modules/.cache/kira-look/baseline.md` to that job's failure upload: the log prints 40 differences, the report all.
+- **M2, one cargo download entry for the test host.** `visual` and `site-shots` use the rust action, but the `cargo` matrix of
+  `cache-warm.yml` has no row for them. They fetch the same crates as `ui`. Pass `cache: ui` to the rust action in both, and in
+  `pages.yml` job `build`, which has the same gap. No new matrix row: two more equal entries would eat the 10 GB repo limit.
+  Fix the two comments that say one entry per job (`cache-warm.yml` `cargo`, rust action key).
+- **M3, stale step text.** Two step names in `pr.yml` (`checks`, `go-shard`) and one in `go-containers` say the root main package
+  embeds `frontend/dist-mobile`. No root main package is left; `apps/kira-space/frontend/mobileassets.go` embeds it. Reword.
+- **M4, `pages.yml` shot key.** Every path it names exists. It misses two inputs of a shot: `apps/kira-space-gpui/Cargo.toml` and
+  `.github/actions/rust/action.yml` (GPU driver version comes from its packages). Add both.
+- **M5, docs.** Named rows only, table below.
+- **M6, last read, after E lands.** Section 7 list against the final tree.
+
+Confirmed, no work: macOS package lists of `pr.yml` and `cache-warm.yml` are level; Playwright cache keys match; no `#cgo pkg-config`
+line and no Wails line in either `go.mod`, so no job needs GTK headers.
+
+### 3.3 Files
+
+| File | Edit | Others at that time |
 |---|---|---|
-| `.github/**` | owner | nobody (E excluded) |
-| `docs/PACKAGING.md`, `docs/architecture/{check-pipeline,known-open-items}.md` | named rows | P970 (b) starts after; E writes no prose there |
+| `.github/workflows/{pr,cache-warm,pages}.yml`, `.github/actions/rust/action.yml` | M1 to M4 | nobody (E excluded) |
+| `docs/PACKAGING.md` §7 | job table: `ui-extra` (phone only), `visual` (GPUI look, `ubuntu-24.04`), `checks (Linux)` (self-check), `checks (macOS)`, `go-containers` (no bindings); required list gains `site shots (Linux)`; cache paragraph loses `wails3` and bindings, gains Go kinds `rust` and `macos-app`, cargo entries, four image bundles | P970 B4 rewrites the file after this row is Done |
+| `docs/architecture/check-pipeline.md` | CI row: "UI specs on both drivers" becomes "UI specs, committed look"; add site shots | P970, after |
+| `docs/architecture/known-open-items.md` | "Two suites have no CI job": `e2e-real` is gone, the flow suite stays. "Visual baselines are recorded in the dev sandbox": PNGs are gone, delete | P970 B2, after |
+| `docs/v0.4.6/plans/P969-ci-checks.md` | level with the final jobs | nobody |
 
-Checks: YAML parses, no `needs` names a missing job, `lint:docs`, `lint:rules`. No compile, no dispatch without the owner's yes.
+Not touched: E's files (dead-code targets, `scripts/uiaudit`, baselines, `P968.md`), `package.json`, `scripts/**`. For E, script
+leftover: comment in `scripts/phase-check.sh` says the look self-check needs a browser; it does not.
+
+Commits: M1; M2 with M4; M3; M5.
 
 ## 4. Harness, runners, caches
 
-- **Runner.** `ubuntu-24.04`, lavapipe, Xvfb and fonts from the rust action are enough. No GPU runner. `gpui-window` adds `openbox vim less tmux`.
+- **Runner.** `ubuntu-24.04`, lavapipe and Xvfb from the rust action are enough. No GPU runner. `gpui-window` adds `openbox vim less tmux
+  dbus-daemon`. App fonts are embedded in `kira-ui`.
 - **Target dir is not cached.** It is over the 10 GB repo limit in practice (32 GB debug here, over several worktrees). So each of the
-  eight cargo legs builds cold. No sccache or remote cache: `check-pipeline.md` "Not done".
-- **Cargo downloads.** One entry per job id, warmed by `cache-warm.yml`. New jobs need a matrix row there. First PR run starts cold:
+  seven cargo jobs (`rust`, `ui`, `visual`, `site-shots`, `gpui-window`, `app-stage`, `app-macos`) builds cold. No sccache or remote cache: `check-pipeline.md` "Not done".
+- **Cargo downloads.** Entries `rust`, `ui`, `gpui-window`, `app-macos`, `app-stage`, warmed by `cache-warm.yml`. After M2 `ui` serves every
+  job that builds only the test host. A job with another crate set needs a matrix row there. First PR run starts cold:
   warm runs on `main` only after merge.
 - **Disk, first run.** `rust (Linux)` holds clippy metadata, a full test build and Go output. Dev profile has `debug = false`, so it may
   fit. Read `df` from the job; if it runs out, drop preinstalled SDKs in the rust action, once for all Linux cargo jobs.
-- **Time, first run.** Limits: `rust` 60, `ui-gpui-shard` 45, `gpui-window` 60. Rule from `P963.md` stands: split `rust` into lint and test
+- **Time, first run.** Limits: `rust` 60, `ui` 45, `visual` 45, `site shots` 45, `gpui-window` 60. Rule from `P963.md` stands: split `rust` into lint and test
   jobs only when a cold run passes 40 minutes. `rust-check.sh --quick` is the lint half; the test half needs one new mode there.
-  Shards: go to 6 when the slowest passes 30 minutes. Build once and share the test host only when builds, not specs, dominate:
-  it adds a `needs` step, so wall time gets no better.
-- **Shared queue.** The last green run had jobs waiting 2 to 5 minutes for a runner. Part 1 adds one job; P968 removes ten.
-- **Retries.** GPUI config keeps `retries: 0`. The host runs on virtual time, so a flaky spec is a defect. Specs with real-millisecond
-  limits (`console-large-result.spec.ts`, not `@web`) share the machine with other workers. If they fail there, run the titles
-  `playwright.config.ts` lists as wall-clock in a step of their own with one worker. No raised limit, no skip.
-- **Failure output.** `ui-gpui-shard` uploads its results. `gpui-window` prints the mark tree on a timeout, which is enough.
-- **Look compare and benches on demand (asked in `P965.md`).** Look: covered by `visual` in Part 2, on every PR. Benches: declined.
+  `ui` stays one job: the suite takes about 8 minutes on 4 cores (`21886ba8a3`), so shards mostly repeat the build. Read build and
+  spec time from the first run. Shard again only when specs alone pass 30 minutes; the shard job then needs another name and an
+  aggregate named `ui (Linux)`.
+- **Shared queue.** The last green run had jobs waiting 2 to 5 minutes for a runner. P968 and the single `ui` job
+  removed 14 legs; Part 1 added one.
+- **Retries.** GPUI config keeps `retries: 0`; `site shots` passes `--retries=1`. The host runs on virtual time, so a flaky spec is a
+  defect. Specs with real-millisecond limits share the machine with other workers: `studio/console-large-result.spec.ts` and
+  `studio/slick-grid.spec.ts`, through `tests/ui/support/freezeProbe.ts`. If they fail there, run those two files in a second step of
+  `ui (Linux)` with `--workers=1` and leave them out of the first. `terminal.spec.ts` in `gpui-window` has a 100 ms limit too and read 112 ms once
+  locally (SPEC, P972 Result). No raised limit, no skip.
+- **Look dumps, first run.** Made on Ubuntu 24.04 with lavapipe, as the runner. A difference there is read before any
+  dump is rewritten.
+- **Failure output.** `ui`, `visual`, `site-shots` and `ui-extra` upload their results. `gpui-window` prints the mark tree on a timeout, which is
+  enough.
+- **Look compare and benches on demand (asked in `P965.md`).** Look: `visual (Linux)`, on every PR. Benches: declined.
   Frame times on shared software rendering prove nothing; `bench-gpui.sh` stays local.
 
 ## 5. Owner steps
 
 1. Moot: N1's rule is gone.
 2. Before the chapter PR opens (owner said this is theirs), add to the "Protected branches" ruleset: `rust (Linux)`, `gpui-window (Linux)`,
-   `app (macOS)`, `app-stage (Linux)`, `site shots (Linux)`. Not `ui-gpui (Linux)`: P968 packet C folds it into `ui (Linux)`.
-   Remove nothing.
-3. Optional: allow one `workflow_dispatch` of `pr.yml` on the chapter branch after Part 1. It proves F2, disk and time early. The
+   `app (macOS)`, `app-stage (Linux)`, `site shots (Linux)`. Remove nothing: the nine names there all still report. Never add
+   `ui-gpui (Linux)`: no job has that name.
+3. Optional: allow one `workflow_dispatch` of `pr.yml` on the chapter branch after Part 2. It proves the job shapes, disk and time early. The
    migration plan forbids dispatch this chapter; without a yes, the first proof is the PR and its fix loop.
 
 ## 6. Reuse search
 
-`primitives.md` read; `codegraph_explore` run per helper; `families.ts` scanned for a workflow or check-script family: none.
+`primitives.md` read; `codegraph_explore` run on the look compare, spec helpers and lint members at `ca858d9ee5`; `families.ts` scanned
+for a workflow, cache or check-script family: none.
+
+Part 2:
+
+| Need | Hits | Verdict |
+|---|---|---|
+| Fail on a listed state nobody drew (M1) | row "Look compare"; `specs/look/baseline.ts` `runBaseline` (`drawn` false takes `STATES`, dumped and committed names), `hold` reports each missing side; `teardown.ts` `lookTeardown` passes `--drawn` (codegraph) | Used as is through `compare.ts --baseline`. `--drawn` stays in the teardown: a local run of one spec needs it |
+| Look compare still finds seeded breaks | `specs/look/selfCheck.ts` `selfCheck`, baseline mode included (codegraph) | Runs in `checks (Linux)` already |
+| Test host build and run | row "GPUI test host"; `scripts/test-ui-gpui.sh`, `scripts/screenshots.sh` | Used as is, one script for `ui`, `visual` and app shots |
+| Shared cargo cache entry (M2) | `cache` input of `.github/actions/rust`; `release.yml` already passes `cache: app-macos` | Used as is. No second cache step |
+| Window specs | `specs/cargo.ts` `buildCrate` and `binary`, `specs/desktop.ts` `Stage` (codegraph) | Used as is |
+| Guard: workflow names against scripts and required list | `scripts/lint-rules.ts` `MEMBERS`, `scripts/checks/hooks.spec.ts` (codegraph): neither reads workflows | Not added. A deleted script fails its own job; the required list lives on GitHub. M6 greps once |
+
+Part 1, still true:
 
 | Need | Hits | Verdict |
 |---|---|---|
 | Rust checks in one call | `scripts/rust-check.sh` | Used as is. A test-only mode goes there if the split comes, never a second script |
 | macOS clippy | `scripts/cargo.sh lint`; row "Compile gate" (`scripts/build-gate.sh`) | Used as is |
 | Packaged app start | row "App package": `scripts/package-app.sh --stage`, `scripts/package-smoke.sh` | Used as is |
-| Window specs | `specs/desktop.ts` `Stage`, `specs/cargo.ts` `buildCrate` and `binary` (codegraph) | Used as is; only the call changes |
-| GPUI look in CI | row "Look compare": `specs/look/{baseline,compare,teardown}.ts`; `lookTeardown` compares when `KIRA_LOOK=baseline` | Used as is |
-| Share floor and style | `gpuiStyle.ts` over `gpuiShare.ts` (`crateShare`, `floorExcess`) and `ratchet.ts` `runRatchet` | In `lint:rules` already; no new step |
-| History rules | row "UI spec ratchet, lock and pending list": `specLock.ts` `checkBase`, `commitViolations`, `historyViolations`; `gpuiPending.ts` `pendingHits` | `PER_COMMIT_EXEMPT` gains rows; no code change |
+| Share floor and style | `gpuiStyle.ts` over `gpuiShare.ts` and `ratchet.ts` `runRatchet` | In `lint:rules` already; no new step |
+| History rules | row "UI spec ratchet, lock and pending list": `specLock.ts`, `gpuiPending.ts` | In `conventions` already |
 | Darwin Go package list, held twice | `scripts/go-test-split.sh` | Does not fit: its groups must partition `go list ./...` (`--check`), and the darwin steps carry `-run` filters and a build tag. Two lists stay level by hand, as the comment in `cache-warm.yml` says |
 | Setup, retry, apt | `.github/actions/{setup,rust}`, `scripts/retry.sh`, `scripts/ci-apt-install.sh` | Used as is |
 
@@ -203,15 +247,22 @@ two sides are shell and YAML with different scopes (touched against whole tree),
 
 ## 7. Checks and done-when
 
-Writer, Part 1: YAML parses, `sh -n` on touched scripts, `lint:docs`, `bun run lint:rules` with `KIRA_CHECK_BASE` as the merge base with
-`main`. No compile. Prove F2's fix by reading: job sets `gtk: "true"`.
+Part 1: done, see `SPEC.md`.
 
-Part 1 is done when N1 to N7 are landed and `conventions` is green against the PR's base. Part 2 is done when:
+Writer, Part 2: YAML parses, no `needs` names a missing job, `lint:docs`, `bun run lint:rules` with `KIRA_CHECK_BASE` as the merge base
+with `main`. No compile, no dispatch without the owner's yes.
 
-- no workflow names a deleted script, project, path or input (grep each `run:` against `package.json` and the tree);
-- section 1.2 re-read against the final `pr.yml`, every row still has a home;
+Seeded break for M1, no build: write `{}` to `gpui/<listed state>.json` of an empty directory, run
+`compare.ts --baseline --dir <directory> --only '^<other listed state>$'`. It must exit 1 with `no run dump`. With `--drawn` the
+same call does not name that state.
+
+Part 2 is done when, on the tree after P968 packet E:
+
+- no workflow names a deleted script, project, path or input (each `run:` against `package.json` and the tree);
+- every row of `P969-ci-checks.md` has a job and step in the final `pr.yml`;
+- each rust action call uses a `cache` name the `cargo` matrix warms;
 - required names in `PACKAGING.md` §7 all exist as job names;
-- docs are level.
+- docs of 3.3 are level.
 
 Green CI itself is shown by the chapter PR, with fixes per run as `CLAUDE.md` "PR CI" says. Until then the row's Result says
 "not proven by a run".
