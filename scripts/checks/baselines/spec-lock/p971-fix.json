@@ -1,0 +1,34 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/compositePk.ts",
+      "old": "81a6a0376b184d49fdc3a81a3096daaee3e4ff17",
+      "new": "ef0d7200df3dcc866ded8a8b3d61e6f953b7cce8",
+      "reason": "grid selection follows its records across a save and a refresh"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-edit-keys.spec.ts",
+      "old": "75e42aed4524ad9618b7ab05683509c4237c8b93",
+      "new": "ce087556646affa27310b5cc26b5600c6f974f19",
+      "reason": "grid selection follows its records across a save and a refresh"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "7ee48e34f4576a6d5362824695f13b242798a019",
+      "new": "9cfe0e353b5ed3ef584edd23010542a44bed00d4",
+      "reason": "the CPU limit of the terminal spec fails when the thread CPU time cannot be read"
+    },
+    {
+      "path": "scripts/checks/specNeutral.ts",
+      "old": "134eb58b382e105dfdfba84faf01625b4b97c025",
+      "new": "da00c1d64c335d07a0d59bdecfaf129740997267",
+      "reason": "name the helper route only: no suite runs a @web test"
+    },
+    {
+      "path": "scripts/checks/webTag.ts",
+      "old": "31418d09ff1ef2ee9138fce59c1a700ce411e153",
+      "new": "2e93e88a4a97cbc303f719bb9c2bb6b43194b7db",
+      "reason": "name the helper route only: no suite runs a @web test"
+    }
+  ]
+}

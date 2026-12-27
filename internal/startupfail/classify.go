@@ -144,8 +144,6 @@ func Classify(step Step, err error, info Info) Message {
 		}
 	case StepRun:
 		return bugMessage(step, app+" couldn't open its main window.", detail)
-	case StepPlatform:
-		return bugMessage(step, app+" couldn't start.", detail)
 	}
 	return bugMessage(step, app+" couldn't start.", detail)
 }

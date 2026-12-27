@@ -1,3 +1,3 @@
-/** The tag of a test only a browser can run. The GPUI config leaves exactly these out and the spec
- * lock counts exactly these. No imports: Playwright loads this with the config. */
+/** The tag of a test only a browser can run. No suite runs one: the spec lock counts these tags and
+ * allows none. */
 export const WEB_TAG = /@web(?![\w/-])/;

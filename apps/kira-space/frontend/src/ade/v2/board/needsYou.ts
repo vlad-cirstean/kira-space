@@ -166,10 +166,8 @@ export interface NeedsItem {
   worktree?: { codeRepoId: string; path: string };
 }
 
-/** A waiting agent: the kind whose chip opens its session. */
-export type AskItem = NeedsItem & { kind: 'question'; action: 'Open' };
-
-export function isAsk(n: NeedsItem): n is AskItem {
+/** A waiting agent. */
+export function isAsk(n: NeedsItem): boolean {
   return n.kind === 'question';
 }
 

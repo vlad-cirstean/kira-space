@@ -28,6 +28,5 @@ const (
 	StepWindowCreate Step = "windowCreate"
 	StepInstanceLock Step = "instanceLock"
 	// StepRun is app.Run() itself returning an error.
-	StepRun      Step = "run"
-	StepPlatform Step = "platform"
+	StepRun Step = "run"
 )

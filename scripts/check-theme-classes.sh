@@ -243,7 +243,7 @@ check_class_all 'settings-pane' 'class="contents" (a SettingsShell.vue pane) or 
 # TitleBar.vue's action row and WorkbenchShell.vue's "new tab" button, deleted from workbench.css.
 check_class_all 'title-action' 'Button variant="title" size="title" (packages/theme/src/components/ui/button)'
 check_class_all 'title-action--labelled' 'Button variant="title" size="title-labelled"'
-check_class_all 'title-bar-actions' 'flex items-center gap-0.5 ml-auto wails-no-drag'
+check_class_all 'title-bar-actions' 'flex items-center gap-0.5 ml-auto'
 check_class_all 'tab-new' 'inline utility classes on the new-tab button (see WorkbenchShell.vue)'
 # primitives.css alias classes. `mono` is common prose and a real field name, so it is
 # attribute-scoped like `muted`/`dim` below.

@@ -2,7 +2,7 @@
  * N28, the neutral spec rule: a spec under `tests/ui` names no browser and cannot see its
  * driver. No `@playwright/test` import, no page script, route or raw timeout, no XPath, no class,
  * id or tag selector (`parts.ts` owns those). A `driver/helpers.ts` helper not named neutral here
- * sits in a helper or a test tagged `@web`.
+ * sits in a support helper. A test tagged `@web` passes these rules, and the spec lock allows none.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -284,7 +284,7 @@ export function specNeutralHits(source: string): NeutralHit[] {
   const constants = constantsOf(program);
   const tagged = webScopes(program);
   for (const node of untaggedRawWeb(program, tagged)) {
-    hit(node, `'${dotted(node.callee)}' in an untagged test; move it to a helper or tag it @web`);
+    hit(node, `'${dotted(node.callee)}' in a spec; move it to a support helper`);
   }
   walk(program, (node) => {
     for (const message of nodeMessages(node, constants)) hit(node, message);

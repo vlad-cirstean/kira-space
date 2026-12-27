@@ -1,9 +1,32 @@
+import type { PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { primaryChord } from './support/chord';
 import { expectInsertTab, openCompositePk } from './support/compositePk';
+import { commitSnapshots, readSnapshot } from './support/engineFixture';
 import { gridCell, gutterCell, insertRow, nullMarker } from './support/grid';
+import {
+  COMPOSITE_PK_COLUMNS,
+  COMPOSITE_PK_PATH,
+  compositePkConnectAndOpen,
+} from './support/postgresFixture';
 
 const ID = 'conn-grid-edit-keys';
+
+const readOf = (rows: string[][]): PortSnapshot =>
+  readSnapshot(ID, COMPOSITE_PK_PATH, {
+    kind: 'tabular',
+    columns: COMPOSITE_PK_COLUMNS,
+    rows,
+    position: {
+      offset: 0,
+      pageSize: 100,
+      hasMore: false,
+      nextToken: null,
+      prevToken: null,
+      strategy: 'keyset',
+    },
+    truncatedCells: 0,
+  });
 
 async function expectSelected(page: UiPage, row: number, columns: readonly string[]) {
   for (const column of ['tenant_id', 'entity_id', 'name']) {
@@ -83,5 +106,49 @@ test('a refresh of the same page keeps the selection', async ({ relaunch }) => {
   await gridCell(page, 2, 'name').click();
   await page.click('[data-testid="toolbar-refresh"]');
   await expect(gridCell(page, 2, 'name')).toHaveText('tenant 2 / entity 1');
+  await expectSelected(page, 2, ['name']);
+});
+
+test('a save that removes the selected row selects no other record', async ({ relaunch }) => {
+  const page = await openCompositePk(relaunch, ID, 'Edit Keys DB', [
+    ...compositePkConnectAndOpen(ID).port,
+    ...commitSnapshots(ID, COMPOSITE_PK_PATH, [
+      {
+        kind: 'delete',
+        key: { tenant_id: '1', entity_id: '2' },
+        expect: { tenant_id: '1', entity_id: '2', name: 'tenant 1 / entity 2' },
+      },
+    ]),
+    readOf([
+      ['1', '1', 'tenant 1 / entity 1'],
+      ['2', '1', 'tenant 2 / entity 1'],
+    ]),
+  ]);
+  const remove = page.locator('[data-testid="toolbar-delete-row"]');
+  await gutterCell(page, 1).click();
+  await remove.click();
+  await page.click('[data-testid="toolbar-commit-changes"]');
+
+  await expect(gridCell(page, 1, 'name')).toHaveText('tenant 2 / entity 1', { timeout: 15_000 });
+  await expectSelected(page, 1, []);
+  await expect(remove).toBeDisabled();
+  await page.keyboard.press('Delete');
+  await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
+});
+
+test('a refresh that moves the selected record keeps it selected', async ({ relaunch }) => {
+  const page = await openCompositePk(relaunch, ID, 'Edit Keys DB', [
+    ...compositePkConnectAndOpen(ID).port,
+    readOf([
+      ['0', '1', 'tenant 0 / entity 1'],
+      ['1', '1', 'tenant 1 / entity 1'],
+      ['1', '2', 'tenant 1 / entity 2'],
+      ['2', '1', 'tenant 2 / entity 1'],
+    ]),
+  ]);
+  await gridCell(page, 1, 'name').click();
+  await page.click('[data-testid="toolbar-refresh"]');
+  await expect(gridCell(page, 0, 'name')).toHaveText('tenant 0 / entity 1');
+  await expectSelected(page, 1, []);
   await expectSelected(page, 2, ['name']);
 });
