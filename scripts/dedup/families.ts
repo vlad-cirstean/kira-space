@@ -174,7 +174,6 @@ export const FAMILIES: readonly Family[] = [
       name: n('emitter|bus|subscribe|listeners'),
       body: /listeners?\.(?:add|push)\([\s\S]*listeners?\.(?:delete|splice)/i,
     },
-    lib: { ts: /useEventBus/ },
   },
   {
     id: 'polling',
@@ -213,7 +212,7 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'clipboard',
     ts: { name: n('clipboard|copy'), body: /navigator\.clipboard/ },
-    lib: { ts: /useClipboard/ },
+    lib: { ts: /copyOrReportError/ },
   },
   {
     id: 'format',
@@ -286,7 +285,7 @@ export const FAMILIES: readonly Family[] = [
       // A row takes `style::row_height`, data text `DATA_FONT`: a token or a family name is the
       // value at the default settings.
       body: /lengths::ROW_HEIGHT\b|\bfont(?:_family)?\(\s*"JetBrains Mono"/,
-      // The owner, and the boxes the web keeps at a fixed height.
+      // The owner, and the boxes kept at a fixed height.
       notIn:
         /(?:^|\/)crates\/(?:kira-ui\/src\/(?:style|scale|controls\/(?:button|code_block)|forms\/choice|log\/(?:lines|oplog)|picker\/(?:combobox|popover))\.rs|kira-data\/src\/proof\/shot\/|kira-bench\/)|(?:^|\/)apps\/kira-space-gpui\/examples\//,
     },
@@ -540,7 +539,7 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'storage-sync',
     ts: { name: n('localstorage|persist'), body: /localStorage\./ },
-    lib: { ts: /useStorage/ },
+    lib: { ts: /usePersistedState/ },
   },
   {
     id: 'resize-observe',
