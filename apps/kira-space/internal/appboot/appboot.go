@@ -21,7 +21,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/logging"
-	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/startupfail"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
@@ -37,7 +36,6 @@ type Boot struct {
 	Reporter  *startupfail.Reporter
 	StartedAt time.Time
 	DB        *storage.DB
-	Cipher    *secrets.Cipher
 	Repos     *repos.Repos
 	// Runner is nil when the build carries no agent runner.
 	Runner *appwire.RunnerOptions
@@ -59,7 +57,7 @@ func NewReporter() *startupfail.Reporter {
 }
 
 // Start runs the boot order up to appwire.Build: terminal constants, layout, logging, instance
-// lock, storage, cipher, repos, config sync recovery, settings and runner source. owned is false
+// lock, storage, repos, config sync recovery, settings and runner source. owned is false
 // when another instance holds the home. Every other failure ends the process.
 func Start(reporter *startupfail.Reporter) (b *Boot, owned bool) {
 	// terminal.TermProgram and TermProgramVersion are process constants, set once before any
@@ -92,7 +90,6 @@ func Start(reporter *startupfail.Reporter) (b *Boot, owned bool) {
 	if err != nil {
 		reporter.Fatal(startupfail.StepStorage, err)
 	}
-	cipher := newCipher()
 	repositories, err := repos.New(db.DB)
 	if err != nil {
 		reporter.Fatal(startupfail.StepRepos, err)
@@ -112,7 +109,7 @@ func Start(reporter *startupfail.Reporter) (b *Boot, owned bool) {
 		runnerOpts = &appwire.RunnerOptions{Source: src}
 	}
 	return &Boot{
-		Reporter: reporter, StartedAt: startedAt, DB: db, Cipher: cipher, Repos: repositories,
+		Reporter: reporter, StartedAt: startedAt, DB: db, Repos: repositories,
 		Runner: runnerOpts, lock: lock,
 	}, true
 }

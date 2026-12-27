@@ -61,6 +61,8 @@ func run() int {
 
 	options := buildOptions(boot, server)
 	options.UpdateWaitPID = shell
+	// After Start, which lets the hello out: a keychain prompt has no time limit.
+	options.Cipher = appboot.NewCipher()
 	overrideNetwork(&options)
 	wired, err := appwire.Build(options)
 	if err != nil {

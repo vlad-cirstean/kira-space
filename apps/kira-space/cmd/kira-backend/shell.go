@@ -25,7 +25,7 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 	desktop := hostadapter.Desktop{Host: server}
 	return appwire.Options{
 		Runner: boot.Runner,
-		Repos:  boot.Repos, DB: boot.DB, Cipher: boot.Cipher,
+		Repos:  boot.Repos, DB: boot.DB,
 		Authorizer: localauth.New(time.Now, localauth.Evaluate, localauth.Available),
 		Emitter:    server.Events(), Browser: desktop, FileOpener: desktop, TaskRevealer: desktop,
 		Editor: editorlaunch.VSCode{}, ImageClipboard: proofPasteboard(server),
