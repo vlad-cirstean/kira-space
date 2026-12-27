@@ -11,5 +11,11 @@ beside them unchanged.
 | Phase | Scope | Status |
 |---|---|---|
 | P978: Light compile profile for the PR macOS bundle | A `ci` profile (no optimisation, more codegen units) for `app (macOS)` in `pr.yml` only. `release.yml` and the shipped app keep the release profile. | Open |
-| P979: Cache compiled Rust dependencies | Stable mtimes for the patched crates, save even when a job fails, keys without the commit SHA, a warm-up that builds on main and also runs on a schedule. Settle storage first: measured sizes, then fit within 10 GB or use an external store (owner has an S3-compatible MEGA account; secrets are added by the owner only). Include the missing Go build cache in `app-stage`. | Open |
-| P980: Chapter close | Review, fixes, close record, PR. | Open |
+| P979: Merge and trim CI jobs | Audit of every job of every workflow: 24 PR jobs become 12 real ones and 2 stand-ins for retired check names, one Mac request instead of two. Go shards, matrix groups, db-compat halves, site shots and macOS checks merge; repeated adapter runs and image caches go. Nothing that loses coverage: those options wait for the owner's yes in the plan. | Open |
+| P980: Cache compiled Rust dependencies | Stable mtimes for the patched crates, save even when a job fails, keys without the commit SHA, a warm-up that builds on main and also runs on a schedule. Settle storage first: measured sizes, then fit within 10 GB or use an external store (owner has an S3-compatible MEGA account; secrets are added by the owner only). Include the missing Go build cache in `app-stage`. | Open |
+| P981: Chapter close | Review, fixes, close record, PR. | Open |
+
+The chapter also carries an approved fix of the `install smoke (macOS)` step of `release.yml` (branch `fix/install-smoke`). It has no phase of
+its own; its commit lands on the chapter branch.
+
+Owner, after the merge: remove `checks (macOS)` and `site shots (Linux)` from the ruleset "Protected branches" (`plans/P979.md`).
