@@ -206,8 +206,7 @@ merges several checks, each step runs after an earlier one failed, so one run re
 | `go (Linux)` | `ubuntu-24.04` | Go packages that start no container: `go-test-split.sh --each rest` runs shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else) in turn, 20 min, `go test -timeout 7m` |
 | `go-containers (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers, adapter packages excepted (`ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow` and the rest of `internal/adapters`), one job, 15 min, `go test -timeout 7m`. Images pull through the mirror while the tests compile. No bun or real frontend build |
 | `test-matrix (Linux)` | `ubuntu-24.04` | Every adapter's general and complete auth/config suite (P25), one job, 12 min; images pull through `mirror.gcr.io` (P614) |
-| `db-compat (Linux)` | `ubuntu-24.04` | Conformance against each kind's oldest server, then, after an image prune, its newest (P16), 12 min. A newest image equal to the normal suite's pin is left out (`--skip-pinned`). No image cache: about 12 GB would pass the 10 GB repo cache limit |
-| `checks (macOS)`, `site shots (Linux)` | `ubuntu-24.04` | Stand-ins for required names whose job merged away: pass when `app (macOS)` and `visual (Linux)` passed |
+| `db-compat (Linux)` | `ubuntu-24.04` | Conformance against each kind's oldest server, then, after an image prune, its newest (P16), 20 min. A newest image equal to the normal suite's pin is left out (`--skip-pinned`). No image cache: about 12 GB would pass the 10 GB repo cache limit |
 
 The bundle assertion lives only in `release.yml`'s own "Assert packaged bundle and disk image" step.
 
@@ -406,9 +405,7 @@ auth/config tier) is the same shape and made the same move: the `test-matrix (Li
    GitHub Actions. Add these checks: `checks (Linux)`, `ui (Linux)`, `ui-extra (Linux)`,
    `visual (Linux)`, `go (Linux)`, `go-containers (Linux)`, `test-matrix (Linux)`,
    `db-compat (Linux)`, `rust (Linux)`, `gpui-window (Linux)`, `app (macOS)`, `app-stage (Linux)`.
-   A ruleset that still lists `checks (macOS)` or `site shots (Linux)`: remove both names, then
-   delete the `retired` job of `pr.yml`, in that order (a listed name no job reports blocks every
-   merge). Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
+   Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
    squash-only and PR rules. **Do this before step 2.** With no required checks, auto-merge merges
    the moment it is enabled.
 2. Settings, General, Pull Requests: enable **Allow auto-merge**. Squash stays allowed.
