@@ -15,7 +15,7 @@ const id = (s: string) => `[data-testid="${s}"]`;
 const snapshot = () => [
   {
     channel: IPC.appInfo,
-    response: { ...about(), go: 'go1.0', wails: 'v3.0.0', kiraHome: '/home/u/.kira-space' },
+    response: { ...about(), go: 'go1.0', kiraHome: '/home/u/.kira-space' },
   },
   { channel: IPC.linkOpenExternal, response: null },
 ];

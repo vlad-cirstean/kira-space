@@ -336,7 +336,6 @@ pub struct AppInfo {
     #[serde(rename = "appVersion")]
     pub app_version: String,
     pub go: String,
-    pub wails: String,
     #[serde(rename = "kiraHome")]
     pub kira_home: String,
     #[serde(rename = "repoUrl")]

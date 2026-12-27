@@ -203,7 +203,7 @@ test('settings dialog, every pane', async ({ relaunch }) => {
         channel: IPC.fileHandlersStatus,
         response: contract('file-handlers', 'FileHandlersService.Status#off'),
       },
-      { channel: IPC.appInfo, response: { ...about, go: 'go1.0', wails: 'v3.0.0', kiraHome: '' } },
+      { channel: IPC.appInfo, response: { ...about, go: 'go1.0', kiraHome: '' } },
     ],
   });
   await emitEvent(page, IPC.openSettings, undefined);

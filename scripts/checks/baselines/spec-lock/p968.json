@@ -2459,6 +2459,18 @@
       "old": "a6b54ca256ea9a247fcbfe09da59658e44f88b82",
       "new": "75502f0589730c7e13120c7901297ed66518be0a",
       "reason": "settingsDomain.ts left frontend/src/state with the desktop web UI; import path only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-coverage.spec.ts",
+      "old": "6280a1d8335ccd9c6ba9db6947e544fa02e07b28",
+      "new": "4783301746731fdea84a97a7a5c9ed8cb125492c",
+      "reason": "AppInfo lost its wails field with the Wails shell; the mock row follows"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-about.spec.ts",
+      "old": "ceef12c2d2d2b2bb32aba107d895ff8678c5520e",
+      "new": "33e19b53e6f6eef6e1a0b5449ca8d4fcebcdc130",
+      "reason": "AppInfo lost its wails field with the Wails shell; the mock row follows"
     }
   ],
   "webOnlyDropped": 84

@@ -59,7 +59,7 @@ test('settings: About', async ({ relaunch }) => {
     'settings-about',
     'AppService.Info#about',
   );
-  const info = { ...about, go: 'go1.0', wails: 'v3.0.0', kiraHome: '/home/u/.kira-space' };
+  const info = { ...about, go: 'go1.0', kiraHome: '/home/u/.kira-space' };
   const { window: page } = await relaunch({
     control: [{ channel: IPC.appInfo, response: info }],
   });
