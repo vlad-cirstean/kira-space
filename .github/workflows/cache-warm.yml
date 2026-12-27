@@ -54,7 +54,8 @@ jobs:
           go test -tags imagecliptest -run '^$' -exec true ./apps/kira-space/internal/imageclip/...
           CGO_ENABLED=0 go vet ./internal/fswatch
 
-  # Mirrors the cargo download cache of pr.yml's Rust jobs, one entry per job id.
+  # Mirrors the cargo download cache of pr.yml's Rust jobs, one entry per crate set: `ui` also
+  # serves `visual`, `site-shots` and pages.yml, which build the same test host.
   cargo:
     name: warm cargo (${{ matrix.job }})
     runs-on: ${{ matrix.os }}
