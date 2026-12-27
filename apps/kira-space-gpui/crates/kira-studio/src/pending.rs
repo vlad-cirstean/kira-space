@@ -94,6 +94,11 @@ impl RowIndex {
         self.keys.get(row)?.as_ref()
     }
 
+    /// The identity of `row`, to find the same record in another read.
+    pub fn id_of(&self, row: usize) -> Option<&str> {
+        self.key(row).map(|(id, _)| id.as_str())
+    }
+
     pub fn row_of(&self, id: &str) -> Option<usize> {
         self.by_id.get(id).copied()
     }

@@ -1,5 +1,6 @@
 //! The grid data view: the `data` tab of a table or view.
 
+mod carry;
 mod cell;
 mod columns;
 mod edit;
@@ -320,7 +321,7 @@ impl DataView {
 
     fn show(&mut self, page: TabularPage, cx: &mut Context<Self>) {
         self.drop_editor(cx);
-        // The same page read again keeps the scroll and the selection.
+        // The same page read again keeps the scroll, and the selection on the same records.
         let asked = Asked {
             page_index: self.page_index,
             page_size: self.page_size,
@@ -330,6 +331,7 @@ impl DataView {
         };
         let again = self.asked.as_ref() == Some(&asked);
         self.asked = Some(asked);
+        let held = again.then(|| self.hold_selection(cx));
         let key = self.meta.as_ref().map(|m| m.primary_key.as_slice());
         self.rows = Some(Rc::new(RowIndex::new(Rc::new(page), key)));
         // Another page's records: nothing to carry the selection over to.
@@ -338,6 +340,9 @@ impl DataView {
         }
         find::rescan(self, cx);
         self.redraw(again, cx);
+        if let Some(held) = held {
+            self.restore_selection(held, cx);
+        }
         if self.meta.is_none() {
             self.describe(cx);
         }
