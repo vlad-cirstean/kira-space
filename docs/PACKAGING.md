@@ -4,14 +4,10 @@ See the [README](../README.md) for what the app is and how to run it.
 
 Kira Space ships as an unsigned (ad-hoc), local, arm64-only macOS build. One app, one bundle, one DMG (P537).
 
-The bundle is the GPUI app: the `kira-app` shell, the `kira-backend` Go sidecar and three runners (P967).
+The bundle is the GPUI app: the `kira-app` shell, the `kira-backend` Go sidecar and three runners.
 `scripts/package-app.sh` builds the binaries and stages them; [`cargo-packager`](https://github.com/crabnebula-dev/cargo-packager)
 (Apache-2.0 OR MIT, pinned 0.11.8, build tool only) assembles the `.app`, signs it ad hoc and writes the DMG.
 Its config is `apps/kira-space/build/Packager.toml`. Checks: `scripts/verify-packaging.sh`.
-
-The Wails app and its Task pipeline (`apps/kira-space/Taskfile.yml`, `build/darwin/Taskfile.yml`) stay in the tree
-until P968; `bun run dev` still uses them. Nothing ships from them: `wails3 task darwin:package:dmg` run by hand
-still builds the old app.
 
 ## 1. Building locally
 
@@ -121,55 +117,47 @@ only updated from an *observed* run, never from expectation. The items marked **
 observed on macOS 26.5.2 arm64 while wiring up the DMG; everything still marked *not yet run* needs a
 human to launch the packaged app and use it.
 
-Items 1-3, 10 and 11 were observed on the Wails bundle and are not yet run on the GPUI one.
+Earlier observations were of the previous bundle. None is recorded for this one.
 
 1. `bun run package` completes. — *not yet run* on the GPUI bundle
 2. `codesign -dv --verbose=2 "apps/kira-space/bin/Kira Space.app"` reports `Signature=adhoc`. There is no
    nested vendored Node binary to check separately any more (P58f M10). — *not yet run* on the GPUI bundle
 3. `bun run verify:packaging` passes against the real bundle — i.e. A1/A3/N2 actually execute
    instead of reporting "skipped". — *not yet run* on the GPUI bundle
-4. Launching the app shows the workbench with the engine status dot green — "the engine" is this
-   process itself now (P58f D11), so there is no vendored runtime for a missing-file check to name;
-   a launch failure here is an ordinary Go panic/crash, not a missing-sidecar error. — *not yet run*
+4. Launching the app shows the main window. A backend that does not start shows a window with the message, and the
+   app exits with a code per cause (`docs/architecture/gpui-ui.md`). — *not yet run*
 5. Gatekeeper: an unsigned, unnotarized build needs right-click → Open, or
    `xattr -dr com.apple.quarantine "/Applications/Kira Space.app"`. Expected, not a defect. —
    *not yet run*
 6. `~/.kira-space/` is created with `kira.db`, `config/` and `logs/` on first launch — the real home, since
    `KIRA_SPACE_HOME` is unset in a packaged run. An older database fails with a clear alert instead of migrating (see `docs/architecture/storage.md`, one baseline per database). — *not yet run*
-7. Create a connection, expand the tree, open a data tab, scroll, open the cell editor, quit cleanly.
-   The View menu has no Reload / Toggle DevTools in a `-tags production` build. — *not yet run*
-8. Kafka: connecting is **expected to succeed** in a packaged build — Kafka has been served
-   in-process by the native Go adapter since P58e M9, and as of P58f M10 there is no Node engine
-   left for a native-module `require()` to fail against even in principle. — *not yet run*
+7. Create a connection, expand the tree, open a data tab, scroll, open the cell editor, quit cleanly. — *not yet run*
+8. Kafka: connecting is **expected to succeed** in a packaged build. The Go adapter serves it in-process. —
+   *not yet run*
 9. Cold start: launch 3 times, discard the first, take the median from the startup log line in
    `~/.kira-space/logs/`; record against the ≤ 1500 ms target. RSS cross-check: rebuild the
-   5-connection/10-tab scenario by hand and sum the app's processes via `ps -o rss=`, against 350 MB —
-   expect a materially better number than any pre-P58f measurement, since there is no second
-   process's baseline RSS to add on top of the webview and shell any more. —
-   *not yet run, see `docs/PERF.md` §3, whose recorded numbers still predate this bundle*
-10. Record the `.app` on-disk size (`du -sh`, lever L-D, budget ≤ 300 MB) — expect a large drop from
-    any pre-P58f measurement, now that the ~126 MB vendored `runtime/` tree is gone. — *not yet run* on the
-    GPUI bundle (the Linux stage tree is near 290 MB, close to the budget)
+   5-connection/10-tab scenario by hand and sum the app's processes via `ps -o rss=`, against 350 MB. —
+   *not yet run, see `docs/PERF.md` §3, whose recorded numbers predate this bundle*
+10. Record the `.app` on-disk size (`du -sh`, lever L-D, budget ≤ 300 MB). — *not yet run* on the GPUI bundle (the
+    Linux stage tree is near 290 MB, close to the budget)
 11. The disk image mounts, holds `Kira Space.app` beside an `/Applications` symlink, carries the app icon as
     volume icon and reports `Signature=adhoc`; dragging the app onto Applications installs it. — *not yet run*
 12. **Removed in P243 Part 2** — the extension install button and `.vsix` bundling no longer exist.
 
 **P119's curl installer and in-app update, items 13-20 — none of these can run in this Linux
-sandbox.** They need a published release with both DMGs, which only the first real run of the
-patched `release.yml` produces; §11.3 in `docs/HISTORY.md (v1.9 P119)` has the
+sandbox.** They need a published release; §11.3 in `docs/HISTORY.md (v1.9 P119)` has the
 full step-by-step. All *not yet run*.
 
-13. Fresh machine, no app installed: the Studio curl command installs and opens the app with **no**
+13. Fresh machine, no app installed: the curl command installs and opens the app with **no**
     Gatekeeper prompt (`xattr -p com.apple.quarantine` on the installed `.app` reports no such
-    attribute). Repeat for Space.
+    attribute).
 14. Running the same command again while the app is open fails with "Quit Kira Space first" —
-    nothing changed, no disk image left mounted, no stale `/Applications/.studio-install.*`.
+    nothing changed, no disk image left mounted, no stale `/Applications/.kira-space-install.*`.
 15. An older stamped build, launched, auto-opens the update dialog naming both versions; **Later**
     closes it without re-opening on the next launch for that same version; clicking the status-bar
     item reopens it on demand.
 16. **Update** shows an installing state, quits the app once staged, reopens the new version within
-    about a minute, and the About dialog and `install.log` both show the new version. Repeat for
-    Space.
+    about a minute, and the About dialog and `install.log` both show the new version.
 17. **Cancel** during install returns to idle with no leftover `kira-install` process, mount, or
     staging directory.
 18. A failure after hand-off (bundle made immutable before the swap) relaunches the old version and
@@ -208,19 +196,19 @@ only through a PR). Only the three aggregates (`go (Linux)`, `test-matrix (Linux
 | Job | Runner | What it does |
 |---|---|---|
 | `checks (macOS)` | `macos-26` (pinned, not `macos-latest`) | cgo-aware `go vet`/build (catches darwin build-tag breaks) and the darwin&&cgo-only test packages; `bun run verify:packaging` (S18 runs the source-only scan under macOS grep) |
-| `checks (Linux)` | `ubuntu-latest` | lint and rule checks, typecheck, frontend builds, golangci-lint (root and nested modules), Go and TS dead code, cycles, duplication, licences, audits, `verify:packaging` and the bun unit tests |
+| `checks (Linux)` | `ubuntu-24.04` | lint and rule checks, typecheck, the phone build, golangci-lint (root and nested modules), Go and TS dead code, cycles, duplication, look compare self-check, licences, audits, `verify:packaging` and the bun unit tests |
 | `ui (Linux)` | `ubuntu-24.04` | The UI specs on the GPUI test host, one job. A required-check name |
-| `ui-extra (Linux)` | `ubuntu-latest` | ipc-frontend, ui-clipboard, ui-heap, the phone app (`mobile-ios`, `mobile-insecure`), the look compare's self-check, then ui-timing alone on an idle machine |
+| `ui-extra (Linux)` | `ubuntu-24.04` | The phone app specs (`mobile-ios`, `mobile-insecure`) |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
 | `gpui-window (Linux)` | `ubuntu-24.04` | The specs that need a real window, under Xvfb on lavapipe |
 | `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh`), `verify:packaging`, then clippy of the shipped crates, macOS-only code included |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
-| `visual (Linux)` | `ubuntu-latest` | Playwright `visual` project (webkit) |
+| `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look states against their committed dumps, no browser |
 | `site shots (Linux)` | `ubuntu-24.04` | `bun run screenshots`; a console error or fixture miss fails the PR |
 | `go-split (Linux)` | `ubuntu-24.04` | Prints the `go-shard` matrix from `scripts/go-test-split.sh --matrix rest`, so the shard list lives only in the script |
 | `go (Linux, <shard>)` | `ubuntu-24.04` | Go packages that start no container, in shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else), 12 min, `go test -timeout 7m` |
 | `go (Linux)` | `ubuntu-24.04` | Aggregate: fails unless `go-split` and every shard passed. The required-check name for go |
-| `go-containers (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers (adapters, `ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow`), one job, 15 min, `go test -timeout 7m`. Restore-only per-bundle image caches (`tc-images-*`); a miss pulls only the missing kinds through the mirror. No bun, bindings or real frontend build |
+| `go-containers (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers (adapters, `ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow`), one job, 15 min, `go test -timeout 7m`. Restore-only per-bundle image caches (`tc-images-*`); a miss pulls only the missing kinds through the mirror. No bun or real frontend build |
 | `test-matrix (Linux, <group>)` | `ubuntu-24.04` | Complete auth/config matrix (P25), one job per group (postgres, mysqlfamily, clickhouse, rest), 12 min. Restore-only per-group image cache keyed on the group's pinned image list; a miss pulls through `mirror.gcr.io` (P614) |
 | `test-matrix (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every group passed. The required-check name for the matrix |
 | `db-compat (Linux, min\|max)` | `ubuntu-24.04` | Conformance against each kind's oldest or newest server (P16), 12 min, images pulled through the mirror (no cache: about 12 GB would pass the 10 GB repo cache limit) |
@@ -243,22 +231,20 @@ The bundle assertion lives only in `release.yml`'s own "Assert packaged bundle a
 
 **Main cache warming (P330).** `pr.yml` has no push trigger, and PR runs save caches into their own
 `refs/pull/N/merge` scope, which no other PR or release restores. `cache-warm.yml` runs on `main`
-after each merge and saves what `pr.yml` restores: Go modules, the four Go build kinds
-(`macos`, `checks`, `go-rest`, `go-ct`), bun, the `wails3` CLI, bindings, tsbuildinfo, the
-golangci-lint binary, both Playwright browser sets, the five Testcontainers image bundles
+after each merge and saves what `pr.yml` restores: Go modules, the Go build caches, the cargo caches, bun,
+tsbuildinfo, the golangci-lint binary, the Testcontainers image bundles
 (`tc-images-<os>-<bundle>-<pins-hash>`, one tar of only the bundle's test images; the hash changes only when
-an image pin changes) and the four per-group `test-matrix` image caches (`matrix-images-*`; each on a miss only).
+an image pin changes) and the per-group `test-matrix` image caches (`matrix-images-*`; each on a miss only).
 It installs and compiles, no tests: `go test -run '^$' -exec true` builds test binaries and runs
-nothing. Cost: about 30-55 runner-minutes in parallel per merge, free on a public repo. On a private
-repo the macOS job bills at 10x, about 190 billed minutes in total.
+nothing.
 
-**Cutting a release** (`release.yml`, on tags matching `v*.*.*` or dispatched with a `tag` input, P119 one tag for both apps, P295 direct publish):
+**Cutting a release** (`release.yml`, on tags matching `v*.*.*` or dispatched with a `tag` input, direct publish):
 
 1. `release-on-merge.yml` creates the tag. A manual `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`
-   still works and starts `release.yml` through its tag trigger. The `build` job writes the tag (minus its `v`) into both apps' `build/config.yml`
+   still works and starts `release.yml` through its tag trigger. The `build` job writes the tag (minus its `v`) into `apps/kira-space/build/config.yml`
    `info.version` in its own checkout — no pre-tag version-bump commit is needed — and from there
-   each reaches its own binary, About dialog and bundle `Info.plist` (see "Where the version comes
-   from"); it asserts both writes landed before building.
+   it reaches the binaries, the About dialog and the bundle `Info.plist` (see "Where the version comes
+   from"); it asserts the write landed before building.
 2. `tag` resolves the tag to a commit and refuses a tag that already has a published release, and
    a non-prerelease tag whose commit is not on `main`; then `build (macOS)` starts at that commit. `build` restores the setup action's
    caches from `main` and saves none; `cache-warm.yml` is what fills `main`'s caches. It fetches the Metal compiler
@@ -305,27 +291,16 @@ also requires a signed and notarized app, which §6 still defers. `verify-packag
 re-asserting the absence of the silent kind:
 
 - **S1** — no `electron-updater`/`update-electron-app` dependency in `package.json`.
-- **S2** — no updater code in `apps/` or `packages/` (there has been no `src/` since P3's
-  restructure and P58f's `src/engine/` deletion). Source only (P724): text files, with `bin`,
+- **S2** — no updater code in `apps/` or `packages/`. Source only (P724): text files, with `bin`,
   `dist`, `dist-mobile`, `node_modules` and `bindings` excluded, same as S10.
 - **S5** — `package.json`'s `package` script still runs `scripts/package-app.sh`, so the shipped `.dmg` always has
   something to upload; it fails if the entry point is swapped for something that could publish.
 
-P29 added three more static checks, guarding §2.1/§2.2's own findings against regressing:
+More static checks:
 
-- **S6** — `frontend/dist/assets/*.js` (when it exists) does not carry the Playwright debug-hook
-  identifiers (`__kiraCount`, `__kiraCacheStats`, `__kiraRetention`, `__kiraRetainedBytes`,
-  `__kiraTreeConnectionIds`) — the guard against `build:frontend`'s Task fingerprint trap: it keys
-  off `frontend`'s own `sources` (excluding `dist`), so `bun run test:ui` (which writes the
-  hooks-enabled `build:test` bundle to `dist`) followed by `bun run package` with no intervening
-  source edit would otherwise let Task's up-to-date check skip the rebuild and embed the wrong
-  bundle. Checked against `frontend/dist` rather than the `.app` bundle so it also runs on Linux
-  and before packaging.
-- **S7** — `frontend/src/main.ts` assigns no `window.__kira*` outside its
-  `if (__KIRA_DEBUG_HOOKS__)` block — the check that would have caught
-  `window.__kiraGridEngine` shipping unconditionally, and catches the next hook added the same way.
-- **S8** — the entry points (`apps/kira-space/main.go`, `cmd/kira-backend/main.go`, the GPUI app's
-  `main.rs`) read no environment switch. A self-test seeds reads into fixtures.
+- The shipped entry points (`cmd/kira-backend/main.go`, `kira-app/src/main.rs`) read no environment switch. A
+  self-test seeds reads into fixtures.
+- The bundled backend links no Wails module and carries only the allowed build tags.
 - **S10** — no reference under `apps/`, `packages/` or `internal/` to `browser_download_url` or
   `releases/download` or `releases/latest/download` — rescoped by P119 to include `internal/`
   (`appupdate` now lives there). The one allowed hit is `internal/appupdate/checker.go`'s `indexURL`
@@ -347,7 +322,7 @@ P29 added three more static checks, guarding §2.1/§2.2's own findings against 
 - **S17** (P707) — `scripts/check-install-resolve.ts` runs `resolve_release` and `download_release` against a
   local fake GitHub (`Bun.serve`; the script's `GH_WEB` and `CURL_PROTO` globals point at it):
   latest, `--tag`, size and sha256 mismatch, malformed or failing index, missing disk image.
-- **S13** (P332) — Kira Space's two Info plists match `go run ./apps/kira-space/tools/gendoctypes
+- **S13** (P332) — `Info.plist` matches `go run ./apps/kira-space/tools/gendoctypes
   --check`: the generated document-type and imported-UTI block equals `internal/filetypes`.
 
 There is no publish provider, no update feed, no `latest-mac.yml`, and no `.blockmap` — the last of
@@ -359,9 +334,9 @@ on an explicit click.** A tagged release build fetches `https://github.com/
 vlad-cirstean/kira-space/releases/latest/download/kira-space-releases.txt` (P707, the release index;
 repo-root `internal/appupdate`, no `gh` CLI dependency — public metadata needs no per-user
 credential, and a web redirect has no 60 requests an hour API limit) and, when `internal/releaseline`
-finds a step, shows a status-bar item (`internal/bridge/update.go`,
-`packages/workbench/src/components/{UpdateAvailableItem,UpdateDialog}.vue`) that opens a modal
-dialog with an **Update** button. Clicking it re-checks availability, then `internal/
+finds a step, shows a status-bar item (`apps/kira-space/internal/bridge/update.go`,
+`kira-shell/src/status.rs`) that opens a modal
+dialog (`kira-shell/src/prompts/update.rs`) with an **Update** button. Clicking it re-checks availability, then `internal/
 appupdate.Installer` fetches `scripts/install.sh` fresh from `main` (never bundled), validates its
 contract marker, and spawns it detached with `--wait-pid`/`--notify-fd`/`--tag=<target>`; the script and the app hand off
 over an fd once the disk image is staged, the app quits, and the script swaps the bundle into
@@ -420,14 +395,6 @@ A one-off single-kind/extreme run during adapter work uses `bun run
 test:compat -- --only <kind> --min|--max` locally. `scripts/test-matrix.sh` (P25's complete
 auth/config tier) is the same shape and made the same move: the `test-matrix` jobs of `pr.yml` — see
 `docs/architecture/testing.md`'s own note on it.
-
-**P19's `actions/{checkout,setup-go,upload-artifact}` bumps to `@v7` across `pr.yml` and
-`release.yml`, together with P20's rerouting of all three inline binding-generation blocks through
-`sh scripts/setup.sh`, spent several phases staged under
-`p1{6,9}-pending-ci-workflow/`** plan folders (v1.1, `docs/HISTORY.md`) because the sessions that wrote them had GitHub
-push access without the `workflow` OAuth scope, which GitHub requires for any commit touching
-`.github/workflows/*.yml`. A session with that scope applied them; both staging directories are
-gone.
 
 ### Repository settings (user-applied)
 
