@@ -223,21 +223,20 @@ if ! bun scripts/check-install-resolve.ts; then
   fail "installer resolve drifted" "scripts/install.sh no longer resolves and verifies releases as scripts/check-install-resolve.ts expects"
 fi
 
-# Both Info plists carry a generated CFBundleDocumentTypes/UTImportedTypeDeclarations block; the
+# The Info plist carries a generated CFBundleDocumentTypes/UTImportedTypeDeclarations block; the
 # generator's --check fails on drift from internal/filetypes.
 if command -v go >/dev/null 2>&1; then
   if ! go run ./apps/kira-space/tools/gendoctypes --check; then
-    fail "document types out of date" "Kira Space's Info plists differ from internal/filetypes — run 'go run ./apps/kira-space/tools/gendoctypes'"
+    fail "document types out of date" "Kira Space's Info plist differs from internal/filetypes — run 'go run ./apps/kira-space/tools/gendoctypes'"
   fi
 else
   note "skipped S13 — go not on PATH"
 fi
 
-for plist in apps/kira-space/build/darwin/Info.plist apps/kira-space/build/darwin/Info.dev.plist; do
-  if ! grep -A1 '<key>LSMinimumSystemVersion</key>' "$plist" 2>/dev/null | grep -q '<string>26.0.0</string>'; then
-    fail "macOS floor wrong" "$plist LSMinimumSystemVersion is not 26.0.0 (P346); re-narrow after regenerating build assets"
-  fi
-done
+plist=apps/kira-space/build/darwin/Info.plist
+if ! grep -A1 '<key>LSMinimumSystemVersion</key>' "$plist" 2>/dev/null | grep -q '<string>26.0.0</string>'; then
+  fail "macOS floor wrong" "$plist LSMinimumSystemVersion is not 26.0.0"
+fi
 
 app=kira-space
 svg="apps/$app/build/appicon-xmas.icon/Assets/kira_icon_vector.svg"
@@ -252,11 +251,10 @@ if command -v jq >/dev/null 2>&1; then
 elif ! grep -q '"fill"' "apps/$app/build/appicon-xmas.icon/icon.json"; then
   fail "icon fill missing" "apps/$app/build/appicon-xmas.icon/icon.json has no top-level fill (P349)"
 fi
-for plist in "apps/$app/build/darwin/Info.plist" "apps/$app/build/darwin/Info.dev.plist"; do
-  if ! grep -A1 '<key>CFBundleIconName</key>' "$plist" 2>/dev/null | grep -q '<string>appicon-xmas</string>'; then
-    fail "icon name missing" "$plist CFBundleIconName is not appicon-xmas (P349)"
-  fi
-done
+plist="apps/$app/build/darwin/Info.plist"
+if ! grep -A1 '<key>CFBundleIconName</key>' "$plist" 2>/dev/null | grep -q '<string>appicon-xmas</string>'; then
+  fail "icon name missing" "$plist CFBundleIconName is not appicon-xmas (P349)"
+fi
 
 if command -v shellcheck >/dev/null 2>&1; then
   if ! shellcheck -s sh scripts/install.sh; then
