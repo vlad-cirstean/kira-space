@@ -1,8 +1,11 @@
 //! The title bar's host item, shown while a host exists: the worst state on a dot, and the list.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::{
-    App, Context, Entity, IntoElement, ParentElement as _, Pixels, Point, Render, Styled as _,
-    Subscription, Window, div,
+    App, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels, Point, Render,
+    Styled as _, Subscription, Window, div,
 };
 use kira_core::hosts::{HostList, state_dot, state_label, worst_state};
 use kira_core::text::t;
@@ -20,6 +23,7 @@ pub(crate) struct HostIndicator {
     key: String,
     list: Entity<HostList>,
     open: Option<Point<Pixels>>,
+    button: Rc<Cell<Bounds<Pixels>>>,
     _subscription: Subscription,
 }
 
@@ -31,6 +35,7 @@ impl HostIndicator {
             key,
             list,
             open: None,
+            button: Rc::default(),
             _subscription,
         }
     }
@@ -67,7 +72,7 @@ impl HostIndicator {
                 });
             });
         let popover = point_popover("host-indicator-menu", at)
-            .under_toggle(true)
+            .toggle(self.button.clone())
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)));
         popover_list(popover, "host-indicator-list", rows, footer)
     }
@@ -90,6 +95,7 @@ impl Render for HostIndicator {
             .size(ButtonSize::Title)
             .data("host-state", worst)
             .tooltip(tooltip_card(label))
+            .bounds_into(self.button.clone())
             .on_press_at(move |drawn, _: &mut Window, cx: &mut App| {
                 let at = drawn.bottom_left();
                 entity.update(cx, |this, cx| {

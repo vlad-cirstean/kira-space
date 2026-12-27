@@ -150,29 +150,41 @@ describe('gpui block guard', () => {
     ).toEqual(['hand-submit']);
     expect(
       one(`fn add(at: Point) -> AnyElement {
-             point_popover("p", at).child(field("n")).child(action_button("s").variant(ButtonVariant::DialogPrimary))
+             point_popover("p", at).holds_draft(true).child(field("n")).child(action_button("s").variant(ButtonVariant::DialogPrimary))
            }`),
     ).toEqual(['hand-submit']);
   });
 
   test('flags a control outside field in a popover, a wrapper closure left out', () => {
-    expect(one('fn add(at: Point) { point_popover("p", at).child(form_input("n", &s)); }')).toEqual(
-      ['bare-control'],
-    );
+    expect(
+      one(
+        'fn add(at: Point) { point_popover("p", at).holds_draft(true).child(form_input("n", &s)); }',
+      ),
+    ).toEqual(['bare-control']);
     expect(
       one(`fn add(at: Point) {
              let labelled = |l| field(l);
-             point_popover("p", at).child(labelled("n").child(form_input("n", &s)));
+             point_popover("p", at).holds_draft(true).child(labelled("n").child(form_input("n", &s)));
              let tags = tags_input("t", v, form_input("x", &s));
-             point_popover("q", at).child(labelled("t").child(tags));
+             point_popover("q", at).holds_draft(true).child(labelled("t").child(tags));
            }`),
     ).toEqual([]);
+  });
+
+  test('wants a popover with a form control to say whether it holds a draft', () => {
+    expect(one('fn add(at: Point) { point_popover("p", at).child(field("n")); }')).toEqual([
+      'draft-popover',
+    ]);
+    expect(
+      one('fn add(at: Point) { point_popover("p", at).holds_draft(false).child(field("n")); }'),
+    ).toEqual([]);
+    expect(one('fn add(at: Point) { point_popover("p", at).child(text("n")); }')).toEqual([]);
   });
 
   test('reads a child added later to a field held in a let', () => {
     expect(
       one(
-        'fn add(at: Point) { let mut b = field("n"); b = b.child(form_input("n", &s)); point_popover("p", at).child(b); }',
+        'fn add(at: Point) { let mut b = field("n"); b = b.child(form_input("n", &s)); point_popover("p", at).holds_draft(true).child(b); }',
       ),
     ).toEqual([]);
   });

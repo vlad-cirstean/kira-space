@@ -493,6 +493,7 @@ impl KeyValuePane {
             .width(f32::from(Width::W80.px()))
             // The popover's input holds the focus, not its surface.
             .body_focus(true)
+            .holds_draft(true)
             .on_close(move |_, cx| close.update(cx, Self::close_draft))
             .child(text(say(title, cx)));
         let (cancel_id, save_id, error_id, save): (
