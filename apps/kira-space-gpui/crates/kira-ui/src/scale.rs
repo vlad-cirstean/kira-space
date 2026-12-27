@@ -176,8 +176,8 @@ pub const DROP_SLOT_H: f32 = 32.0;
 /// The narrowest a dragged list keeps: `min-h-2`.
 pub const DRAG_END_H: f32 = 8.0;
 
-/// Two lines of a last reply: `min-h-8`.
-pub const SAID_H: f32 = 32.0;
+/// Three lines of a last reply: `min-h-12`.
+pub const SAID_H: f32 = 48.0;
 
 /// A shelf row's cells: `min-w-4.5`, `w-16`, and the empty list's `min-h-16`.
 pub const SHELF_MARK_W: f32 = 18.0;

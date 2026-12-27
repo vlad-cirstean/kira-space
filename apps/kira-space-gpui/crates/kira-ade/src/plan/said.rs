@@ -124,7 +124,7 @@ fn activity(kind: ActivityKind) -> AnyElement {
     activity_icon(kind).into_any_element()
 }
 
-/// The newest reply in a box two lines tall, so no row moves as the text changes. A running agent
+/// The newest reply in a box three lines tall, so no row moves as the text changes. A running agent
 /// with no reply yet says so.
 pub(crate) fn said_box(
     testid: &'static str,
@@ -147,9 +147,9 @@ pub(crate) fn said_box(
         .text_scale(TextSize::Sm)
         .line_height(Leading::L16.px())
         .min_h(px(SAID_H))
-        .line_clamp(2)
+        .clamp_lines(3)
         .children(shown.map(|(words, colour)| inked(colour, words)));
-    let marked = mark(testid, body).data("line-clamp", "2");
+    let marked = mark(testid, body).data("line-clamp", "3");
     if empty {
         marked.data("empty", "true")
     } else {
@@ -157,7 +157,7 @@ pub(crate) fn said_box(
     }
 }
 
-/// The newest reply under the card's rows, in the same two-line box as everywhere else.
+/// The newest reply under the card's rows, in the same three-line box as everywhere else.
 pub(super) fn last_said(message: &str, cx: &App) -> impl IntoElement + use<> {
     div().pad_x(Space::S4).pb(Space::S2.px()).child(said_box(
         "ade-card-last-said",

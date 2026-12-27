@@ -77,6 +77,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Font of a value that came from data | `apps/kira-space-gpui/crates/kira-ui/src/controls/tone.rs` | - | Code, ids, paths, commands: `KiraStyle::font_data`, never the typed name |
 | Web addresses in a text | `apps/kira-space-gpui/crates/kira-core/src/external.rs` | - | Marking links in text a screen or editor draws: `web_links`; the terminal keeps its own hover rules |
 | UI font inside a data cell | `apps/kira-space-gpui/crates/kira-ui/src/style.rs` | - | A control drawn in a cell of data text: `KiraStyle::font_ui` |
+| Clamped text | `apps/kira-space-gpui/crates/kira-ui/src/style.rs` | `gpui-line-clamp` | Text cut to a number of lines: `KiraStyle::clamp_lines`, never a bare `line_clamp` |
 | Short commit sha | `apps/kira-space-gpui/crates/kira-core/src/text.rs` | `short-sha` | A commit shown by seven characters: `text::short_sha`, never cut by hand |
 | Tree node path: last segment and its decoded name | `apps/kira-space-gpui/crates/kira-studio/src/path.rs` | - | Any reader of a `kind:name/...` path: `path::tail`; extend here for parents or encoding |
 | Backend access from Rust | `apps/kira-space-gpui/crates/kira-backend` | - | Any Go call, event, stream or host call from the GPUI app: `Backend`, `start`, `HostCalls`; `fake::Fake` in tests; never a second codec or pipe client |

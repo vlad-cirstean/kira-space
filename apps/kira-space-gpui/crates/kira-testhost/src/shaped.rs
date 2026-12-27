@@ -38,6 +38,7 @@ impl Shaped {
                     && !known(text)
                     && !width_probe(text)
                     && !wrap_probe(text)
+                    && !cut_probe(text)
                     && !(checking && text.len() == 1 && text.is_ascii())
             })
             .collect();
@@ -78,6 +79,13 @@ fn wrap_probe(text: &str) -> bool {
             .enumerate()
             .all(|(i, pair)| pair[0] == bytes[0] && pair[1] == printable(i));
     run || cycle || pairs || LIGATURE_SAMPLES.contains(&text)
+}
+
+/// A text clamped over several lines is cut anew at each width its box is sized at, and only the
+/// cut of the final width is painted. The others start a recorded line and end in the ellipsis.
+fn cut_probe(text: &str) -> bool {
+    text.strip_suffix('\u{2026}')
+        .is_some_and(|head| !head.is_empty() && record::begins(head))
 }
 
 /// gpui's line wrapper cuts a truncated text by measuring its characters one by one, and the

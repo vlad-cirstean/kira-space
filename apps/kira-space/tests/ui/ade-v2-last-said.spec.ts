@@ -122,13 +122,13 @@ test('contract: the card shows the newest reply, a task without one none', async
   await expect(card('T_auth').locator(t('ade-card-last-said'))).toHaveCount(0);
 });
 
-test('the reply clamps to two lines', async ({ relaunch }) => {
+test('the reply clamps to three lines', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: sessionsAt('first') },
   ]);
   await selectTask(page, TASK);
   const clamp = await style(main(page).locator(t('ade-main-last-said')), '-webkit-line-clamp');
-  expect(clamp).toBe('2');
+  expect(clamp).toBe('3');
 });
 
 test('contract: the Sessions tab row shows the reply', async ({ relaunch }) => {

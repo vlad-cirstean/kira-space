@@ -252,7 +252,7 @@ pub fn link_words(
         LinkLook::Line => link.truncate().text_color(colours::ACCENT.hsla()),
         LinkLook::Heading => link
             .flex_1()
-            .line_clamp(2)
+            .clamp_lines(2)
             .medium()
             .focus_ring()
             .text_color(colours::INFO.hsla()),

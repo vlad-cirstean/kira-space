@@ -280,6 +280,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'gpui-line-clamp',
+    rs: {
+      // Clamped text takes `KiraStyle::clamp_lines`: alone, `line_clamp` lets newlines past it.
+      body: /\.line_clamp\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$|(?:^|\/)vendor\//,
+    },
+  },
+  {
     id: 'gpui-appearance',
     rs: {
       // A row takes `style::row_height`, data text `DATA_FONT`: a token or a family name is the

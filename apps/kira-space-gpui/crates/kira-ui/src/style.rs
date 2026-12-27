@@ -216,6 +216,13 @@ pub trait KiraStyle: Styled + Sized {
         }
     }
 
+    /// At most `lines` lines, the last ending in an ellipsis. A bare `line_clamp` counts only the
+    /// wraps, so every newline of the text adds a line past it. Wrapping is stated, as a button
+    /// around the box sets no-wrap, under which nothing wraps and no newline counts.
+    fn clamp_lines(self, lines: usize) -> Self {
+        self.whitespace_normal().line_clamp(lines).text_ellipsis()
+    }
+
     fn control_height(self) -> Self {
         self.h(px(lengths::CONTROL_H))
     }

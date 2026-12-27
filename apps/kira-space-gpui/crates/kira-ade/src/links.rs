@@ -1123,7 +1123,7 @@ impl PlanView {
             div()
                 .flex_1()
                 .min_w_0()
-                .line_clamp(2)
+                .clamp_lines(2)
                 .child(text(title))
                 .into_any_element()
         } else {
