@@ -185,6 +185,29 @@ async function openDock(
   return launched;
 }
 
+/** The dock over `records` and one listed script run, started at `at`. */
+async function openDockWithRun(
+  relaunch: Relaunch,
+  records: Record<string, unknown>[],
+  id: string,
+  at: number,
+) {
+  const script = contract('automations', 'CustomScriptsService.Create#failed', {
+    schema: customScriptSchema,
+  });
+  const run = {
+    ...contract('automations', 'ScriptRunsService.Get#failed', { schema: scriptRunSchema }),
+    id,
+    createdAt: at,
+    startedAt: at,
+  };
+  return openDock(relaunch, records, [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+    { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
+    { channel: IPC.scriptRunsList, response: [run] },
+  ]);
+}
+
 test('module, source and subject columns show where an op came from', async ({ relaunch }) => {
   const mcp = {
     ...contract<ContractJson>('space-ops-ade', 'record#mcp'),
@@ -457,23 +480,11 @@ test('status tabs, the module facet and Clear filters narrow and restore the lis
 test('the Automations facet shows the script runs alone, any other facet hides them', async ({
   relaunch,
 }) => {
-  const script = contract('automations', 'CustomScriptsService.Create#failed', {
-    schema: customScriptSchema,
-  });
-  const run = {
-    ...contract('automations', 'ScriptRunsService.Get#failed', { schema: scriptRunSchema }),
-    id: 'run-facet',
-    createdAt: 1_000,
-    startedAt: 1_000,
-  };
-  const { window } = await openDock(
+  const { window } = await openDockWithRun(
     relaunch,
     [opRecord({ id: 'op-git' })],
-    [
-      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
-      { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
-      { channel: IPC.scriptRunsList, response: [run] },
-    ],
+    'run-facet',
+    1_000,
   );
   const rows = window.locator('[data-testid="op-row"]');
   const runRow = window.locator('[data-op-id="run:run-facet"]');
@@ -494,26 +505,14 @@ test('the Automations facet shows the script runs alone, any other facet hides t
 });
 
 test('a listed script run keeps the list newest first', async ({ relaunch }) => {
-  const script = contract('automations', 'CustomScriptsService.Create#failed', {
-    schema: customScriptSchema,
-  });
-  const run = {
-    ...contract('automations', 'ScriptRunsService.Get#failed', { schema: scriptRunSchema }),
-    id: 'run-order',
-    createdAt: Date.parse(NOW),
-    startedAt: Date.parse(NOW),
-  };
-  const { window } = await openDock(
+  const { window } = await openDockWithRun(
     relaunch,
     [
       opRecord({ id: 'op-newer', startedAt: '2026-01-01T00:00:00.500Z' }),
       opRecord({ id: 'op-older', startedAt: '2025-12-31T23:59:00.000Z' }),
     ],
-    [
-      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
-      { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
-      { channel: IPC.scriptRunsList, response: [run] },
-    ],
+    'run-order',
+    Date.parse(NOW),
   );
   const rows = window.locator('[data-testid="op-row"]');
   await expect(rows).toHaveCount(3);
