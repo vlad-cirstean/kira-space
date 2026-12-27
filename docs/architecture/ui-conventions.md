@@ -184,7 +184,7 @@ rules are in [`gpui-ui.md`](gpui-ui.md).
 - File naming: .vue files PascalCase; .ts files camelCase with role suffixes .worker, .check; colocated tests are <module>.spec.ts, never .test.ts (N1, N2).
 - Name helper folders lib/, never util, utils or helpers (N3).
 - Stores live in state/ and workbench composables in behaviour/; a Pinia id is the export name without use/create and Store, camelCase (N4).
-- Short SHA is 7 characters (shortSha, Go gitclient.ShortSHA, U82); Docker ids stay 12.
+- Short SHA is 7 characters (GPUI `short_sha`, Go `gitclient.ShortSHA`, U82); Docker ids stay 12.
 - A list that grows with user data is virtual or capped; GPUI limits are in `apps/kira-space-gpui/bench/limits.json`.
 - Every debounce, poll, tick and UI delay in the web code is a TIMING key (packages/theme/src/timing.ts, packages/workbench/src/behaviour/timing.ts), and sort comparators end on a stable key.
 

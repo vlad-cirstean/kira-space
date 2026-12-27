@@ -76,7 +76,7 @@ U25@@v@@InlineState.vue@@p/div with text-error (use InlineState)@@<(?:p|div)\b(?
 U26@@vt@@@@retired tone variant err/destructive/note, or a tone alpha (use Badge, Alert, StatusDot)@@<(?:Badge|Alert|DropdownMenuItem)\b(?&t)\svariant="(?:err|destructive|note)"|${TOK}(?:text|bg|border)-(?:ok|warn|info|error)/\d+
 U27@@v@@StatusDot.vue@@hand-rolled status dot or pill (use StatusDot, Badge)@@\bclass="(?=[^"]*${TOK}rounded-full(?![\w-]))(?:(?=[^"]*${TOK}size-(?:1\.5|2|2\.5)(?![\w.-]))|(?=[^"]*${TOK}w-2(?![\w.-]))(?=[^"]*${TOK}h-2(?![\w.-]))|(?=[^"]*${TOK}w-2\.5(?![\w.-]))(?=[^"]*${TOK}h-2\.5(?![\w.-])))|<span\b(?&t)\s:?class="(?=[^"]*${TOK}rounded-full(?![\w-]))(?=[^"]*${TOK}px-)
 U28@@v@@@@raw checkbox/radio input@@type="(?:checkbox|radio)"
-U28@@v@@@@Switch outside settings panes (a form option is a Checkbox)@@<Switch\b
+U28@@v@@@@<Switch in a .vue file (there is no switch primitive)@@<Switch\b
 U29@@v@@@@TooltipProvider with props (the theme owns the delays), or TooltipContent class other than whitespace-pre-wrap@@<TooltipProvider\b(?!\s*>)|<TooltipContent\b(?&t)\s:?class="(?!whitespace-pre-wrap")
 U30@@v@@@@DropdownMenuContent width, or DropdownMenuItem height/padding/gap class@@<DropdownMenuContent\b(?&t)\s:?class="[^"]*${TOK}(?:w|min-w|max-w)-|<DropdownMenuItem\b(?&t)\s:?class="[^"]*${TOK}(?:h|py|px|gap)-
 U31@@v@@@@hand-written resize cursor or handle look, or a separator without resizeHandleVariants@@${TOK}cursor-(?:col|row|ew|ns)-resize|<ResizeHandle\b(?&t)\s:?class="[^"]*${TOK}(?:w-|h-|bg-|shadow|cursor|outline)|(?s)\A(?!.*resizeHandleVariants).*role="separator"
@@ -117,12 +117,12 @@ U73@@vt@@/theme/src/icons.ts@@retired icon name gear/settings/kebab-vertical/pen
 U74@@v@@EmptyState.vue@@<Empty outside EmptyState.vue (use EmptyState)@@<Empty\b
 U75@@vt@@@@duration-, ease-, animate-in, animate-out outside theme (motion tokens own them)@@${TOK}(?:duration|ease)-[\w\[]|${TOK}animate-(?:in|out)(?![\w-])
 U76@@vt@@sortableReorder.ts@@ghostClass/chosenClass outside sortableReorder.ts (use SORTABLE_GHOST_CLASS; no chosen class)@@\b(?:ghost|chosen)Class:
-U77@@vt@@@@bare void on a bridge call (use fireAndForget)@@\bvoid\s+(?:(?:ctx|props)\.)?(?:control|bridge)\.\w+\(
+U77@@vt@@@@bare void on a bridge call (await it, or give the error a surface)@@\bvoid\s+(?:(?:ctx|props)\.)?(?:control|bridge)\.\w+\(
 U79@@vt@@@@direct linkOpenExternal or LinkService.OpenExternal@@linkOpenExternal\(|LinkService\.OpenExternal\(
 U80@@v@@@@ShowMoreButton render cap@@(?s)\A(?!.*useCappedList\().*ShowMoreButton
 U80@@vt@@/behaviour/!|/testing/!@@hand-rolled render cap@@capRows\(|_ROW_CAP\b
-U81@@vt@@@@empty .catch(() => {}) (use fireAndForget or give the error a surface)@@\.catch\(\s*\(\s*\w*\s*\)\s*=>\s*\{\s*\}\s*\)
-U82@@vc@@@@.slice(0, 7|8) on a sha (use shortSha)@@\.slice\(\s*0\s*,\s*[78]\s*\)
+U81@@vt@@@@empty .catch(() => {}) (give the error a surface)@@\.catch\(\s*\(\s*\w*\s*\)\s*=>\s*\{\s*\}\s*\)
+U82@@vc@@@@.slice(0, 7|8) on a sha (a short sha is 7 characters)@@\.slice\(\s*0\s*,\s*[78]\s*\)
 U82@@vm@@@@h-11, size-11 or min-h-11 in mobile (use h-touch, size-touch, min-h-touch)@@${TOK}(?:h|size|min-h)-11(?![\w.-])
 U83@@v@@@@variant="ghost" outside DialogHeader (use toolbar, link or a tone)@@variant="ghost"|'ghost'
 U84@@v@@@@<Button class sets a size (the size variants own h-touch, size-touch, h-control-sm, h-auto p-0)@@<Button\b(?&t)\s:?class="(?:[^"]*${TOK}(?:h-touch|size-touch|h-control-sm)(?![\w.-])|(?=[^"]*${TOK}h-auto(?![\w-]))(?=[^"]*${TOK}p-0(?![\w-])))
@@ -239,14 +239,15 @@ GUARDS
 # hits: "U<n> path"
 : >"$TMP/hits"
 : >"$TMP/used_exempt"
+: >"$TMP/msgs"
 gn=0
 while IFS= read -r line; do
   gn=$((gn + 1))
   id=${line%%@@*}; rest=${line#*@@}
   kinds=${rest%%@@*}; rest=${rest#*@@}
   exempt=${rest%%@@*}; rest=${rest#*@@}
-  rest=${rest#*@@}
-  regex=$rest
+  msg=${rest%%@@*}
+  regex=${rest#*@@}
   case "$kinds" in
     vt | vc | vm) inc="--include=*.vue --include=*.ts" ;;
     *) inc="--include=*.vue" ;;
@@ -279,7 +280,10 @@ while IFS= read -r line; do
       done
       IFS=$old_ifs
     fi
-    if [ "$skip" -eq 0 ]; then echo "$id $f"; fi
+    if [ "$skip" -eq 0 ]; then
+      echo "$id $f"
+      echo "$id $f@@$msg" >>"$TMP/msgs"
+    fi
   done >>"$TMP/hits"
 done <"$TMP/guards"
 sort -u "$TMP/hits" -o "$TMP/hits"
@@ -295,8 +299,8 @@ while read -r id f; do
   if grep -qxF "$id $f" "$TMP/perm"; then
     echo "$id $f" >>"$TMP/used_perm"
   else
-    msg=$(grep "^$id@@" "$TMP/guards" | head -1 | awk -F'@@' '{print $4}')
-    echo "check-ui-primitives: $f: $id $msg" >&2
+    awk -F'@@' -v hit="$id $f" -v where="check-ui-primitives: $f: $id" \
+      '$1 == hit && !seen[$2]++ { print where " " $2 }' "$TMP/msgs" >&2
     STATUS=1
   fi
 done <"$TMP/hits"
