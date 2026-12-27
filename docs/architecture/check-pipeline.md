@@ -55,5 +55,6 @@ Stamped: `lint:all` and `lint:rules` members; under `stamped.ts`: nested golangc
 
 ## Not done
 
-No warm or background check on a timer, save or idle. No per-crate Rust keys, remote cache or sccache. No check dropped, no
+No warm or background check on a timer, save or idle. No per-crate Rust keys, remote cache or sccache: CI stores one entry
+per compiled dependency set, and warms it on a timer (`docs/PACKAGING.md` §7). No check dropped, no
 baseline raised, no `--no-verify` as a normal path. No larger commits to save hooks: small commits are what a restart resumes from.

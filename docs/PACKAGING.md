@@ -225,14 +225,26 @@ The bundle assertion lives only in `release.yml`'s own "Assert packaged bundle a
 
 **Main cache warming (P330).** `pr.yml` has no push trigger, and PR runs save caches into their own
 `refs/pull/N/merge` scope, which no other PR or release restores. `cache-warm.yml` runs on `main`
-after each merge and saves what `pr.yml` restores: Go modules, the Go build caches (`macos`,
-`rust`, `checks`, `go-rest`, `go-ct`), the cargo download caches (`rust`, `ui`, `gpui-window`, `app-macos`,
-`app-stage`; `ui` also serves `visual` and `pages.yml`), bun, tsbuildinfo, the golangci-lint
-binary and the Playwright browsers. Its one macOS job starts after the Linux cargo jobs, so that a
-`release.yml` build of the same merge asks for a Mac first. A cargo cache also holds `.tools/crates/`, the published archives of the patched crates
-(`scripts/patched-crates.sh`). The cargo target directory is not cached: it exceeds the repository's cache limit.
-It installs and compiles, no tests: `go test -run '^$' -exec true` builds test binaries and runs
-nothing.
+after each merge, and twice a week on a schedule, since an entry unused for 7 days is evicted. It saves what
+`pr.yml` restores: Go modules, one Linux and one macOS Go build cache, one cargo download cache per OS, the
+compiled Rust dependency sets, bun, tsbuildinfo, the golangci-lint binary and the Playwright browsers. PR runs
+save no Go, module, bun or download cache. Its one macOS job starts after the Linux Rust jobs, so that a
+`release.yml` build of the same merge asks for a Mac first. A cargo download cache also holds `.tools/crates/`,
+the published archives of the patched crates (`scripts/patched-crates.sh`). It installs and compiles, no tests:
+`go test -run '^$' -exec true` builds test binaries and runs nothing.
+
+**Compiled Rust dependencies.** `scripts/rust-deps.sh` builds a set, without the workspace members;
+`.github/actions/rust` (input `target`) restores it, and on a miss builds and saves it at once, a PR into its own
+scope. The key holds the OS, the runner image (plus the SDK on macOS) and a hash of `Cargo.lock`, the workspace
+manifests, `rust-toolchain.toml`, `patches/**` and the script; no commit. A PR may start from an older set.
+
+| Set | Jobs |
+|---|---|
+| `dev` | `ui`, `visual`, `rust`, `gpui-window`, `pages.yml` |
+| `release` | `app-stage` |
+| `ci` (macOS) | `app (macOS)` |
+
+`release.yml` restores no compiled Rust. All caches share the repository's 10 GB limit.
 
 **Cutting a release** (`release.yml`, on tags matching `v*.*.*` or dispatched with a `tag` input, direct publish):
 
@@ -243,7 +255,7 @@ nothing.
    from"); it asserts the write landed before building.
 2. `tag` resolves the tag to a commit and refuses a tag that already has a published release, and
    a non-prerelease tag whose commit is not on `main`; then `build (macOS)` starts at that commit. `build` restores the setup action's
-   caches and the `app-macos` cargo cache from `main` and saves none; `cache-warm.yml` is what fills `main`'s caches. It fetches the Metal compiler
+   caches and the macOS cargo download cache from `main` and saves none; `cache-warm.yml` is what fills `main`'s caches. It fetches the Metal compiler
    when Xcode lacks it, runs `bun run package` (90 minute limit), names the image
    `kira-space-macos-arm64.dmg`, runs `verify:packaging` and the
    bundle and disk image assert, hashes the image and uploads it as artifact `release-dmgs`.

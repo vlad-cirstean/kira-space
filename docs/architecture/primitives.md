@@ -55,6 +55,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |
 | Compile gate (compiles never beside a timed test batch) | `scripts/build-gate.sh` | - | Any command that compiles or a batch that times tests: `batch` or `build`; `scripts/cargo.sh` takes it itself; never a second lock |
 | Patched library crate | `scripts/patched-crates.sh` | - | Any change to a published crate is a patch file under `apps/kira-space-gpui/patches/`; never a tracked copy |
+| Compiled Rust dependencies in CI | `scripts/rust-deps.sh` | - | A job that compiles the app: `target` of `.github/actions/rust`; a new build shape is a new set in the script, never a cache step in a workflow |
 | App package (`.app`, signature, disk image) | `scripts/package-app.sh` | - | Anything the shipped bundle holds or how it is built: layout, signing and image in `apps/kira-space/build/Packager.toml` (cargo-packager), builds and staging in the script, `--stage` for the same tree on Linux, checks in `scripts/verify-packaging.sh` |
 | Which connection kinds have data masking | `apps/kira-space/internal/mask` | - | Any "can this kind be masked" test in Go: `mask.Applies` (column review is narrower: `maskreview.Applies`); never a second kind list |
 | Document masking (nested fields) | `apps/kira-space/internal/mask` | - | Any EJSON document an agent sees: `mask.Set.Document`, `Set.DocumentID`; a failed call means withhold, never the raw text |
