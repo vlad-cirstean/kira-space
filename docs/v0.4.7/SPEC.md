@@ -10,10 +10,11 @@ beside them unchanged.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P978: Light compile profile for the PR macOS bundle | A `ci` profile (no optimisation, more codegen units) for `app (macOS)` in `pr.yml` only. `release.yml` and the shipped app keep the release profile. | Open |
-| P979: Merge and trim CI jobs | Audit of every job of every workflow: 24 PR jobs become 12 real ones and 2 stand-ins for retired check names, one Mac request instead of two. Go shards, matrix groups, db-compat halves, site shots and macOS checks merge; repeated adapter runs and image caches go. Nothing that loses coverage: those options wait for the owner's yes in the plan. | Open |
+| P978: Light compile profile for the PR macOS bundle | A `ci` profile (no optimisation, more codegen units) for `app (macOS)` in `pr.yml` only. `release.yml` and the shipped app keep the release profile. Result: `ci` profile (no optimisation) for the PR macOS bundle and clippy. Linux stage build, smoke and lint green; macOS time (was 1949 s) measured on the first PR run. | Done |
+| P979: Merge and trim CI jobs | Audit of every job of every workflow: 24 PR jobs become 12 real ones and 2 stand-ins for retired check names, one Mac request instead of two. Go shards, matrix groups, db-compat halves, site shots and macOS checks merge; repeated adapter runs and image caches go. Nothing that loses coverage: those options wait for the owner's yes in the plan. Result: 12 real PR jobs and 2 stand-ins, one Mac request. By owner decision the 300 MB bundle size check is gone. All 14 required check names still report; job times measured on the first PR run. | Done |
 | P980: Cache compiled Rust dependencies | Stable mtimes for the patched crates, save even when a job fails, keys without the commit SHA, a warm-up that builds on main and also runs on a schedule. Settle storage first: measured sizes, then fit within 10 GB or use an external store (owner has an S3-compatible MEGA account; secrets are added by the owner only). Include the missing Go build cache in `app-stage`. | Open |
-| P981: Chapter close | Review, fixes, close record, PR. | Open |
+| P981: Trim checks inside the jobs | Owner, 2026-12-27: find duplicated or mostly useless checks inside the steps and scripts the jobs run (packaging verification, lint, dead-code, docs and guard checks, test suites), not only whole jobs. Drop what another check already proves; anything that loses coverage waits for the owner. | Open |
+| P982: Chapter close | Review, fixes, close record, PR. | Open |
 
 The chapter also carries an approved fix of the `install smoke (macOS)` step of `release.yml` (branch `fix/install-smoke`). It has no phase of
 its own; its commit lands on the chapter branch.
