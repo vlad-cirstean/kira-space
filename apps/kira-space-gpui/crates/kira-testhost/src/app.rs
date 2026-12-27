@@ -25,6 +25,7 @@ use kira_core::clock::Clock;
 use kira_core::persisted::{MemoryStorage, Persisted, Storage};
 use kira_i18n::format::Locale;
 use kira_ui::mark::record;
+use serde_json::value::RawValue;
 use serde_json::{Value, json};
 
 use crate::cx::Cx;
@@ -165,7 +166,7 @@ pub(crate) struct ViewContext {
     next_stream: u64,
     shaped: shaped::Log,
     targets: Vec<Target>,
-    sent: Option<Value>,
+    sent: Option<Box<RawValue>>,
     /// The empty window that is active while the app's is not.
     away: Option<AnyWindowHandle>,
 }
@@ -744,9 +745,10 @@ impl ViewContext {
         let built = self
             .cx
             .update(|app| window.update(app, |_, window, _| tree::build(&children, window)))
-            .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))?;
+            .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))?
+            .map_err(|error| Error::new(ErrorKind::Closed, format!("tree: {error}")))?;
         self.targets = built.targets;
-        if self.sent.as_ref() != Some(&built.root) {
+        if self.sent.as_deref().map(RawValue::get) != Some(built.root.get()) {
             reply.tree = Some(built.root.clone());
             self.sent = Some(built.root);
         }

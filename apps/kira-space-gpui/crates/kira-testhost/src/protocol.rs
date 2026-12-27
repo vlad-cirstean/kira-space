@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use kira_backend::message::WireError;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use serde_json::value::RawValue;
 
 use crate::faults::Fault;
 
@@ -248,7 +249,7 @@ pub(crate) struct Reply {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) streams: Vec<StreamEvent>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) tree: Option<Value>,
+    pub(crate) tree: Option<Box<RawValue>>,
     /// The open windows, in `--window` mode.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) windows: Option<Value>,

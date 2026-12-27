@@ -21,6 +21,7 @@ use kira_core::persisted::Persisted;
 use kira_core::windows::Windows;
 use kira_ui::mark::record;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use serde_json::value::RawValue;
 use serde_json::{Value, json};
 
 use crate::app::written;
@@ -563,15 +564,16 @@ impl Driver {
     }
 
     /// The tree of a window as it is now.
-    fn draw(&mut self, n: Option<usize>, cx: &mut App) -> Option<Value> {
+    fn draw(&mut self, n: Option<usize>, cx: &mut App) -> Option<Box<RawValue>> {
         let open = self.target(n, cx)?;
         open.handle
             .update(cx, |_, window, app| {
                 record::reset();
                 window.refresh();
                 window.draw(app).clear(app);
-                tree::build(&record::tree(), window).root
+                tree::build(&record::tree(), window).map(|tree| tree.root)
             })
+            .ok()?
             .ok()
     }
 
