@@ -1154,7 +1154,6 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_CARGO_TARGET` | Shared cargo target dir, default `~/.cache/kira-cargo-target` (`scripts/cargo.sh`) | you |
 | `KIRA_BUILD_GATE` | `held` makes a nested `scripts/build-gate.sh` call pass | `build-gate.sh` |
 | `KIRA_BENCH_RUNS`, `KIRA_BENCH_OUT` | `scripts/bench-gpui.sh`: runs per case (3), file that keeps the raw lines | you |
-| `KIRA_UI_DRIVER` | `gpui` runs the UI specs on the test host | `playwright.gpui.config.ts` |
 | `KIRA_TESTHOST` | The test host binary | `scripts/test-ui-gpui.sh` |
 | `KIRA_UI_BLANK` | `1` runs the host with `--blank` (`test-ui-gpui.sh --blank`) | `test-ui-gpui.sh` |
 | `KIRA_UI_PENDING` | `include` runs the pending UI specs too | you |
