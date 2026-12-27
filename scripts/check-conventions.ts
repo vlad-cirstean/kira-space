@@ -1049,7 +1049,6 @@ const N21_SKIP: readonly RegExp[] = [
   /^packages\/shared\/protocol\/wire(\/|\.ts$)/,
   /^packages\/git-ipc\/src\/generated\//,
   /^apps\/kira-space-gpui\/crates\/kira-wire\/src\/generated\//,
-  /^apps\/kira-space-gpui\/vendor\//,
   /^packages\/theme\/src\/components\/ui\//,
   /\.fixture\.ts$/,
   /\.d\.ts$/,
@@ -1575,7 +1574,7 @@ export function ownerSettingHits(path: string, source: string): Hit[] {
   return hits;
 }
 
-const N26_RUST = /^apps\/kira-space-gpui\/(?!vendor\/).+\.rs$/;
+const N26_RUST = /^apps\/kira-space-gpui\/.+\.rs$/;
 /** The hook module and the test hosts, which may know a test drives them. */
 const N26_HOOK_OWNERS =
   /^apps\/kira-space-gpui\/(?:harness\/src\/hook\.rs|crates\/kira-ui\/src\/mark(?:\.rs|\/.+)|crates\/kira-testhost\/.+)$/;

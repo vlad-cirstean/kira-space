@@ -69,6 +69,8 @@ fi
 # shellcheck disable=SC2086
 sh scripts/cargo.sh fmt --check $fmt_select
 [ "$mode" = fmt ] && exit 0
+# Expanded crates are never edited in place.
+sh scripts/patched-crates.sh verify
 # The gate's flags: others would make cargo build a second variant of every artefact.
 if [ "$mode" = check ]; then
   # shellcheck disable=SC2086

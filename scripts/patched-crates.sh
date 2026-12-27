@@ -1,6 +1,6 @@
 #!/bin/sh
-# patched-crates.sh: expands the published crates of apps/kira-space-gpui/patches/crates.txt, patched,
-# into vendor/<crate>-<digest>/ (git-ignored).
+# patched-crates.sh: expands the published crates listed in apps/kira-space-gpui/patches/crates.txt,
+# patched, into vendor/<crate>-<digest>/ (git-ignored).
 # Usage: scripts/patched-crates.sh                expand what is missing (scripts/cargo.sh calls it)
 #        scripts/patched-crates.sh verify         fail on a hand-edited expanded tree
 #        scripts/patched-crates.sh edit <crate>   a git repo with one commit per patch

@@ -28,8 +28,9 @@ runs:
           ~/.cargo/git
           .tools/cargo-shear-*
           .tools/cargo-packager-*
+          .tools/crates
         # One entry per crate set (a job names another's with `cache`): an entry is immutable.
-        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
+        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/patches/crates.txt', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
         restore-keys: |
           cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-
           cargo-${{ runner.os }}-
@@ -42,8 +43,9 @@ runs:
           ~/.cargo/git
           .tools/cargo-shear-*
           .tools/cargo-packager-*
+          .tools/crates
         # One entry per crate set (a job names another's with `cache`): an entry is immutable.
-        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
+        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/patches/crates.txt', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
         restore-keys: |
           cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-
           cargo-${{ runner.os }}-

@@ -1,5 +1,6 @@
 #!/bin/sh
-# setup.sh readies a clone for building: Bun workspace and Go module. Wired as `prepackage`.
+# setup.sh readies a clone for building: Bun workspace, Go module and patched crates. Wired as
+# `prepackage`.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -14,3 +15,7 @@ echo "setup: bun install (workspace root + every apps/*/frontend)"
 
 echo "setup: go mod download"
 (cd "$ROOT_DIR" && retry 3 0 go mod download)
+
+# An editor's rust-analyzer reads the patched crates before the first build expands them.
+echo "setup: patched Rust crates"
+sh "$SCRIPT_DIR/patched-crates.sh"
