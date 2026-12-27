@@ -12,6 +12,7 @@ use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
 use std::rc::Rc;
 
+use crate::draft_editor::DraftPage;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyWindowHandle, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
@@ -20,7 +21,6 @@ use gpui::{
 };
 use kira_core::ade_pages::{RepoFileRef, RepoFileSlot, RepoFileView};
 use kira_core::behaviour::action::AsyncAction;
-use kira_core::dialogs::confirm::Question;
 use kira_core::repos::{
     CodeRepos, remove_repo, remove_repo_question, set_repo_color, set_repo_hidden,
 };
@@ -30,6 +30,7 @@ use kira_core::view::confirm::ask;
 use kira_core::view::swatch::swatch_row;
 use kira_core::view::tree_panel::row_height;
 use kira_core::workspace::WorkspaceStore;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{
     client::{self, Keep},
@@ -168,33 +169,6 @@ impl ReposPage {
             })
     }
 
-    /// Runs `then` now, or once the user discards the unsaved settings.
-    pub(crate) fn leave(
-        &mut self,
-        then: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
-        cx: &mut Context<Self>,
-    ) {
-        let dirty = self.editor.as_ref().is_some_and(|(_, e)| (e.dirty)(cx));
-        if !dirty {
-            then(self, cx);
-            return;
-        }
-        let page = cx.weak_entity();
-        let question = Question::discard(
-            t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]),
-            t(cx, space::ADE_REPOS_DISCARD_CONFIRM_BODY, &[]),
-            cx,
-        );
-        ask(question, self.window.window_id(), cx, move |cx| {
-            page.update(cx, |this, cx| {
-                this.editor = None;
-                then(this, cx);
-                cx.notify();
-            })
-            .ok();
-        });
-    }
-
     /// Shows the Repos tab, on `repo_id` when named.
     pub(crate) fn show(&mut self, repo_id: Option<String>, cx: &mut Context<Self>) {
         self.leave(
@@ -205,6 +179,7 @@ impl ReposPage {
                 }
                 cx.notify();
             },
+            self.window.window_id(),
             cx,
         );
     }
@@ -218,6 +193,7 @@ impl ReposPage {
                 this.tab = tab;
                 cx.notify();
             },
+            self.window.window_id(),
             cx,
         );
     }
@@ -238,6 +214,7 @@ impl ReposPage {
                 this.picked_file = file;
                 cx.notify();
             },
+            self.window.window_id(),
             cx,
         );
     }
@@ -960,6 +937,20 @@ impl ReposPage {
             })
             .collect();
         body.children(rows)
+    }
+}
+
+impl DraftPage for ReposPage {
+    fn dirty(&self, cx: &App) -> bool {
+        self.editor.as_ref().is_some_and(|(_, e)| (e.dirty)(cx))
+    }
+
+    fn discard_body(&self) -> Message {
+        space::ADE_REPOS_DISCARD_CONFIRM_BODY
+    }
+
+    fn drop_pane(&mut self) {
+        self.editor = None;
     }
 }
 

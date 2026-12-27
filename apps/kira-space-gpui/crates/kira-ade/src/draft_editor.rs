@@ -1,12 +1,15 @@
 //! A markdown or YAML file edited against the hash it was read at, the editor kept in step with the
 //! draft.
 
-use gpui::{App, Context, Div, Entity, InteractiveElement as _, Subscription, Task, Window, div};
+use gpui::{
+    App, Context, Div, Entity, InteractiveElement as _, Subscription, Task, Window, WindowId, div,
+};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
 use kira_core::commands::{Commands, Registration};
+use kira_core::dialogs::confirm::Question;
 use kira_core::shortcuts::{Scope, ShortcutId, chord};
 use kira_core::text::t;
-use kira_core::view::confirm::ask_discard_saying;
+use kira_core::view::confirm::ask;
 use kira_core::view::save_failure::save_failure;
 use kira_editor::{Editor, EditorEvent, EditorOptions};
 use kira_i18n::message::Message;
@@ -61,7 +64,7 @@ pub(crate) trait DraftPage: Sized + 'static {
     fn leave(
         &mut self,
         then: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
-        window: &mut Window,
+        window_id: WindowId,
         cx: &mut Context<Self>,
     ) {
         if !self.dirty(cx) {
@@ -71,7 +74,8 @@ pub(crate) trait DraftPage: Sized + 'static {
         let page = cx.weak_entity();
         let title = t(cx, space::ADE_WORKFLOW_DISCARD_CONFIRM_TITLE, &[]);
         let body = t(cx, self.discard_body(), &[]);
-        ask_discard_saying(title, body, window, cx, move |cx| {
+        let question = Question::discard(title, body, cx);
+        ask(question, window_id, cx, move |cx| {
             page.update(cx, |this, cx| {
                 this.drop_pane();
                 then(this, cx);

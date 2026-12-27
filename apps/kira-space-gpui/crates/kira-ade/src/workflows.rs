@@ -299,7 +299,7 @@ impl WorkflowsPage {
                 this.selected = file_name;
                 cx.notify();
             },
-            window,
+            window.window_handle().window_id(),
             cx,
         );
     }
@@ -330,7 +330,7 @@ impl WorkflowsPage {
                     },
                 );
             },
-            window,
+            window.window_handle().window_id(),
             cx,
         );
     }
@@ -350,7 +350,7 @@ impl WorkflowsPage {
                     |entry, this, cx| this.take(entry, cx),
                 );
             },
-            window,
+            window.window_handle().window_id(),
             cx,
         );
     }

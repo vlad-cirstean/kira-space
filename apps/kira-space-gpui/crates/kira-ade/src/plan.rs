@@ -469,6 +469,7 @@ impl PlanView {
     /// Leaving a page with unsaved text asks first.
     fn switch_tab(&mut self, tab: Tab, window: &mut Window, cx: &mut Context<Self>) {
         let view = cx.weak_entity();
+        let window_id = window.window_handle().window_id();
         // Deferred: without unsaved edits this runs inside the plan's update.
         let go = move |cx: &mut App| {
             cx.defer(move |cx| {
@@ -483,15 +484,21 @@ impl PlanView {
             && self.tab == Tab::Workflows
             && tab != Tab::Workflows
         {
-            page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), window, cx));
+            page.update(cx, |page, cx| {
+                page.leave(move |_, cx| go(cx), window_id, cx)
+            });
             return;
         }
         match (self.repos_page.clone(), self.agents_page.clone()) {
             (Some(page), _) if self.tab == Tab::Repos && tab != Tab::Repos => {
-                page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), cx));
+                page.update(cx, |page, cx| {
+                    page.leave(move |_, cx| go(cx), window_id, cx)
+                });
             }
             (_, Some(page)) if self.tab == Tab::Agents && tab != Tab::Agents => {
-                page.update(cx, |page, cx| page.leave(move |_, cx| go(cx), window, cx));
+                page.update(cx, |page, cx| {
+                    page.leave(move |_, cx| go(cx), window_id, cx)
+                });
             }
             _ => {
                 self.tab = tab;

@@ -666,7 +666,7 @@ impl AgentsPage {
                     this.sub = sub;
                     cx.notify();
                 },
-                window,
+                window.window_handle().window_id(),
                 cx,
             );
         }
