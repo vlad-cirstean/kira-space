@@ -1,8 +1,6 @@
 {
-  "base": "e181a25ec512021dec9dd64c889166fc8a14df84",
+  "base": "4ea39b4115ce66ed2308e736a34131535692cf85",
   "metrics": {
-    "allow.rs:apps/kira-space-gpui/examples/windows/src/shortcut.rs": 1,
-    "allow.rs:apps/kira-space-gpui/harness/src/bench.rs": 1,
     "skip.go:apps/kira-space/internal/adapters/mysqlfamily/mysqlfamily_test.go": 1,
     "skip.go:apps/kira-space/internal/adapters/s3/authmatrix_test.go": 1,
     "skip.go:apps/kira-space/internal/adapters/s3/s3_scope_acl_test.go": 1,
