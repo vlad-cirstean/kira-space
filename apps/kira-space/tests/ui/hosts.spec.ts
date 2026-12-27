@@ -1,4 +1,4 @@
-import { expect, type Relaunch, test, type UiPage } from './fixtures';
+import { expect, type Relaunch, settle, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -145,4 +145,17 @@ test('contract: the title-bar indicator lists hosts and opens the pane', async (
   await page.locator(t('host-indicator-settings')).click();
   await expect(page.locator(t('settings-dialog'))).toBeVisible();
   await expect(page.locator(t('hosts-table'))).toBeVisible();
+});
+
+test('a second click on the indicator closes its popover', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: withHosts(connected) });
+  const indicator = page.locator(t('host-indicator'));
+  await indicator.click();
+  await expect(page.locator(t('host-indicator-menu'))).toBeVisible();
+  // By position: the open popover's backdrop covers the button.
+  const box = await indicator.boundingBox();
+  if (!box) throw new Error('the indicator has no box');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await settle(page, 'a reopen would draw in the next frame');
+  await expect(page.locator(t('host-indicator-menu'))).toHaveCount(0);
 });

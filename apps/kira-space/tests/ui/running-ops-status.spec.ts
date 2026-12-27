@@ -1,4 +1,4 @@
-import { codicon, expect, test } from './fixtures';
+import { codicon, expect, settle, test } from './fixtures';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -55,4 +55,17 @@ test('a cancellable op stops through OpsService.Cancel; a fixed one cannot; back
   await expect
     .poll(() => control.log().filter((e) => e.channel === IPC.opsCancel))
     .toEqual([{ channel: IPC.opsCancel, args: { opId: 'op-push' } }]);
+});
+
+test('a second click on the running count closes its popover', async ({ relaunch }) => {
+  const { window } = await relaunch({ control: CONTROL });
+  const item = window.locator('[data-testid="status-ops"]');
+  await item.click();
+  await expect(window.locator('[data-testid="status-ops-popover"]')).toBeVisible();
+  // By position: the open popover's backdrop covers the button.
+  const box = await item.boundingBox();
+  if (!box) throw new Error('the running count has no box');
+  await window.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await settle(window, 'a reopen would draw in the next frame');
+  await expect(window.locator('[data-testid="status-ops-popover"]')).toHaveCount(0);
 });

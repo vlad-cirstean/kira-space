@@ -203,6 +203,7 @@ impl RunningOps {
                 layout.update(cx, |layout, cx| layout.show_operations_panel(cx));
             });
         let popover = point_popover("status-ops-popover", at)
+            .under_toggle(true)
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)))
             .child(section_heading(t(cx, workbench::STATUS_BAR_OPS_TITLE, &[])));
         popover_list(popover, "status-ops-list", list, open)

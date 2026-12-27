@@ -67,6 +67,7 @@ impl HostIndicator {
                 });
             });
         let popover = point_popover("host-indicator-menu", at)
+            .under_toggle(true)
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)));
         popover_list(popover, "host-indicator-list", rows, footer)
     }

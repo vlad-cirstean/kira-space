@@ -5,6 +5,7 @@
 //! `gpui-component`'s `Popover` anchors to a trigger element, not to a point, so a popover opened
 //! by a right click or a cell has no trigger to give it.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Anchor, AnyElement, App, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
     Pixels, Point, RenderOnce, SharedString, Styled as _, Window, anchored, deferred, div, px,
@@ -34,6 +35,7 @@ pub struct PointPopover {
     top: bool,
     align_end: bool,
     inline: bool,
+    under_toggle: bool,
     children: Vec<AnyElement>,
     on_close: Option<Callback>,
 }
@@ -48,6 +50,7 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
         top: true,
         align_end: false,
         inline: false,
+        under_toggle: false,
         children: Vec::new(),
         on_close: None,
     }
@@ -64,6 +67,9 @@ setters!(PointPopover {
     align_end: val(bool),
     /// Draws the surface where it stands: the gallery.
     inline: val(bool),
+    /// A button under the backdrop toggles this popover: the press that closes it stops there,
+    /// or the click would open it again.
+    under_toggle: val(bool),
     on_close: cb,
 });
 
@@ -109,6 +115,7 @@ impl RenderOnce for PointPopover {
                 .id("popover-backdrop")
                 .absolute()
                 .inset_0()
+                .when(self.under_toggle, gpui::InteractiveElement::occlude)
                 .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                     if let Some(close) = &on_back {
                         close(window, cx);
