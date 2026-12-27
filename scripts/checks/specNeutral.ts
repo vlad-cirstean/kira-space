@@ -1,5 +1,5 @@
 /**
- * N28, the driver-neutral spec rule: a spec under `tests/ui` names no browser and cannot see its
+ * N28, the neutral spec rule: a spec under `tests/ui` names no browser and cannot see its
  * driver. No `@playwright/test` import, no page script, route or raw timeout, no XPath, no class,
  * id or tag selector (`parts.ts` owns those). A `driver/helpers.ts` helper not named neutral here
  * sits in a helper or a test tagged `@web`.
@@ -64,7 +64,6 @@ const RAW_WEB: ReadonlySet<string> = new Set(
 
 /** Names a spec may not take from anywhere: they read the driver or drain its failures. */
 const DRIVER_NAMES = new Set(['addMockScript', 'inMockPage', 'report']);
-const DRIVER_ENV = 'KIRA_UI_DRIVER';
 
 export const TEST_CALL = /^(?:\w*[tT]est)(?:\.(?:only|fixme|fail|slow))?$/;
 export const DESCRIBE_CALL = /(?:^|\.)describe(?:\.(?:only|fixme|serial|parallel))*$/;
@@ -239,10 +238,6 @@ function nodeMessages(node: Node, constants: ReadonlyMap<string, Node>): string[
   if (node.type === 'ImportSpecifier' && DRIVER_NAMES.has(node.imported.name)) {
     const name = node.imported.name;
     out.push(`'${name}' shows a spec its driver; a support helper may, a spec may not`);
-  }
-  const named = node.type === 'Identifier' ? node.name : undefined;
-  if (named === DRIVER_ENV || (node.type === 'StringLiteral' && node.value === DRIVER_ENV)) {
-    out.push(`'${DRIVER_ENV}': a spec may not see its driver`);
   }
   if (node.type === 'StringLiteral' && node.value === 'REASON?') {
     out.push('settle reason marker left by the codemod; write the reason');

@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { Page } from '@playwright/test';
 
-export interface StyleDump {
+interface StyleDump {
   /** Dedup table: id to sorted `prop:value` lines. */
   readonly table: readonly string[];
   /** Element key (plus `::before` / `::after` suffix) to table id. */

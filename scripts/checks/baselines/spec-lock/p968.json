@@ -2471,6 +2471,18 @@
       "old": "ceef12c2d2d2b2bb32aba107d895ff8678c5520e",
       "new": "33e19b53e6f6eef6e1a0b5449ca8d4fcebcdc130",
       "reason": "AppInfo lost its wails field with the Wails shell; the mock row follows"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/styleProbe.ts",
+      "old": "8b2abae5b3822255ad68d4c6d0099e714ac8192a",
+      "new": "510cab00a3dc16ea3daa21583799c03a01bc097e",
+      "reason": "P968 E: the web trace compare's StyleDump reader and the KIRA_UI_DRIVER name are gone"
+    },
+    {
+      "path": "scripts/checks/specNeutral.ts",
+      "old": "56b0e0d8acc71cb3709a3a706cfaae599e0e5e86",
+      "new": "134eb58b382e105dfdfba84faf01625b4b97c025",
+      "reason": "P968 E: the web trace compare's StyleDump reader and the KIRA_UI_DRIVER name are gone"
     }
   ],
   "webOnlyDropped": 84
