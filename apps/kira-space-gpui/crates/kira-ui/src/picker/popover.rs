@@ -312,11 +312,12 @@ impl RenderOnce for PickerPopover {
 mod tests {
     use std::cell::RefCell;
 
-    use gpui::{Context, Modifiers, Render, TestAppContext, VisualTestContext};
+    use gpui::{Context, Render, TestAppContext, VisualTestContext};
 
     use super::*;
     use crate::mark::record;
     use crate::picker::{ComboboxLabels, PickerOption, combobox};
+    use crate::testing::{click, drawn};
 
     struct Host(Rc<RefCell<Vec<String>>>);
 
@@ -337,18 +338,6 @@ mod tests {
                     .on_select(move |value, _, _| picked.borrow_mut().push(value.to_owned()))
             }))
         }
-    }
-
-    fn drawn(cx: &mut VisualTestContext, id: &str) -> Option<record::Node> {
-        cx.update(|window, _| window.refresh());
-        cx.run_until_parked();
-        record::find(&record::tree(), id).cloned()
-    }
-
-    fn click(cx: &mut VisualTestContext, id: &str) {
-        let node = drawn(cx, id).unwrap_or_else(|| panic!("{id} is drawn"));
-        cx.simulate_click(node.bounds.center(), Modifiers::none());
-        cx.run_until_parked();
     }
 
     #[gpui::test]

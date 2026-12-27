@@ -187,14 +187,14 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Context, Modifiers, Render, StatefulInteractiveElement as _, TestAppContext,
-        VisualTestContext, point,
+        Context, Render, StatefulInteractiveElement as _, TestAppContext, VisualTestContext, point,
     };
 
     use super::*;
     use crate::mark::record;
     use crate::overlay::menu::Row;
     use crate::overlay::{MenuEntry, context_menu};
+    use crate::testing::{click, drawn};
 
     #[derive(Default)]
     struct Seen {
@@ -268,18 +268,6 @@ mod tests {
                     .child(div().mt(px(300.0)).child(mark("far", outside))),
             )
         }
-    }
-
-    fn drawn(cx: &mut VisualTestContext, id: &str) -> Option<record::Node> {
-        cx.update(|window, _| window.refresh());
-        cx.run_until_parked();
-        record::find(&record::tree(), id).cloned()
-    }
-
-    fn click(cx: &mut VisualTestContext, id: &str) {
-        let node = drawn(cx, id).unwrap_or_else(|| panic!("{id} is drawn"));
-        cx.simulate_click(node.bounds.center(), Modifiers::none());
-        cx.run_until_parked();
     }
 
     fn open(
