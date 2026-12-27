@@ -200,7 +200,7 @@ only through a PR). Only the three aggregates (`go (Linux)`, `test-matrix (Linux
 | `ui-extra (Linux)` | `ubuntu-24.04` | The phone app build and its specs (`mobile-ios`, `mobile-insecure`) |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
 | `gpui-window (Linux)` | `ubuntu-24.04` | Every spec in `apps/kira-space-gpui/specs` on a real window, under Xvfb on lavapipe; Docker images and `dbus-daemon` for the `real-*` specs |
-| `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh`), `verify:packaging`, then clippy of the shipped crates, macOS-only code included |
+| `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` without the 300 MB size budget, then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
 | `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew |
 | `site shots (Linux)` | `ubuntu-24.04` | `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`; a failed shot fails the PR |

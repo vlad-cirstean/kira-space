@@ -110,6 +110,12 @@ unused_dependencies = "deny"
 strip = "symbols"
 codegen-units = 1
 
+# PR builds of the macOS bundle: the shipped cfg (no debug assertions, stripped), unoptimised.
+[profile.ci]
+inherits = "release"
+opt-level = 0
+codegen-units = 16
+
 [profile.dev]
 debug = false
 incremental = false

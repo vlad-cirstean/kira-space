@@ -294,11 +294,14 @@ jobs:
       - uses: ./.github/actions/rust
       - name: Fetch the Metal compiler when Xcode lacks it
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
-      - run: sh scripts/package-app.sh
+      # Profile ci, unoptimised: app-stage proves the release profile, release.yml ships it.
+      - run: sh scripts/package-app.sh --profile ci
       - run: bun run verify:packaging
+        env:
+          KIRA_BUNDLE_PROFILE: ci
       # Linux clippy never reads the macOS-only code. kira-app's graph holds every shipped crate.
       - name: clippy, shipped crates, macOS code included
-        run: sh scripts/cargo.sh lint --locked --all-targets --all-features -p kira-app@0.0.0
+        run: sh scripts/cargo.sh lint --profile ci --locked --all-targets --all-features -p kira-app@0.0.0
 
   # The staged Linux bundle, started on a virtual X server.
   app-stage:
