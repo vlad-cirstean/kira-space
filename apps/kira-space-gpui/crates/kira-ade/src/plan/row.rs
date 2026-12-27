@@ -32,7 +32,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, RowMenu as _, action_button, badge,
-    bounds_probe, clipped, inked, named_colour_chip, press_face,
+    bounds_probe, clipped, inked, named_colour_chip, named_value_chip, press_face,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::list::{RowLook, list_row};
@@ -858,15 +858,13 @@ fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
     } else {
         BadgeVariant::Default
     };
-    let mut chip = badge("ade-base-marker")
-        .variant(variant)
-        .icon("git-branch")
-        .attr("chip", "branch")
-        .data_font(true)
-        .truncate(true);
-    if !base.name.is_empty() {
-        chip = chip.label(base.name.clone());
-    }
+    let mut chip = named_value_chip(
+        "ade-base-marker",
+        "branch",
+        "git-branch",
+        base.name.clone(),
+        variant,
+    );
     if base.pending {
         chip = chip.attr("pending", "true");
     }

@@ -806,6 +806,12 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bfilled\(/ },
   },
   {
+    // A chip that names its kind is `value_chip` or `named_value_chip`.
+    id: 'gpui-value-chip',
+    rs: { body: /\.attr\(\s*"chip"/, notIn: /(?:^|\/)crates\/kira-ui\// },
+    lib: { rs: /\b(?:named_)?value_chip\(/ },
+  },
+  {
     // A terminal's start grid typed by hand: `START_SIZE`;
     // an agent's terminal: `open_agent_terminal`.
     id: 'gpui-start-size',

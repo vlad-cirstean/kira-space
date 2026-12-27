@@ -393,9 +393,26 @@ pub fn value_chip(
     value: impl Into<SharedString>,
     variant: ChipVariant,
 ) -> Badge {
+    named_value_chip(
+        format!("{kind}-chip"),
+        kind,
+        icon_name,
+        value,
+        variant.badge(),
+    )
+}
+
+/// [`value_chip`] under a test id and badge variant of the caller's.
+pub fn named_value_chip(
+    testid: impl Into<SharedString>,
+    kind: &'static str,
+    icon_name: &'static str,
+    value: impl Into<SharedString>,
+    variant: BadgeVariant,
+) -> Badge {
     let value: SharedString = value.into();
-    let mut chip = badge(format!("{kind}-chip"))
-        .variant(variant.badge())
+    let mut chip = badge(testid)
+        .variant(variant)
         .icon(icon_name)
         .attr("chip", kind)
         .data_font(true)
