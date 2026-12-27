@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 47] = [
+const NOT_WIDGETS: [(&str, &str); 48] = [
     (
         "press_at",
         "press behaviour handed the pressed box's bounds",
@@ -38,6 +38,7 @@ const NOT_WIDGETS: [(&str, &str); 47] = [
     ("toggle_button_tipped", "toggle_button under a hover card"),
     ("error_block", "error_text of one message"),
     ("sync_value", "writes a model's value into an input"),
+    ("view_checkbox", "form_checkbox writing into a view"),
     (
         "edge_scroll",
         "scrolls a list while a drag is near its edge",
