@@ -15,5 +15,6 @@ up, so a lost release left the divider following the pointer.
 `src/input/base/state.rs`: `cut` with nothing selected returns early. Upstream writes an empty
 string, which drops what the clipboard held.
 
-`src/input/base/state.rs`: a precise wheel delta is held to the axis its gesture started on. Upstream
-applies both axes, so a vertical trackpad gesture also moves the text sideways.
+`src/input/base/state.rs`: a precise wheel delta is held to its gesture's dominant axis
+(`gpui::OngoingScroll`, which lets go on a clear move across it and picks again after a pause).
+Upstream applies both axes, so a vertical trackpad gesture also moves the text sideways.
