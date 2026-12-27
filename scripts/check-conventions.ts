@@ -31,12 +31,9 @@
  * grey tokens for selection keys, `::selection` is themed, and no selection variant or
  * `selected ?` expression picks a blue utility or CSS rule.
  *
- * N19 every `SHORTCUTS` id has a display site (`shortcut` prop or menu item field,
- * `moduleShortcut`, `ShortcutKbd`, Go menu accelerator) or a reason in `SHORTCUT_NO_CONTROL`;
- * a file binding an id (`useShortcut`, `shortcutKeydown`, `shortcutFor`, `registerCommand`)
- * displays it in its directory or is in `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: it cannot prove
- * the shown control runs the same handler; the UI spec does. The GPUI app has its own half: every
- * generated `ShortcutId` has a display site in a crate or the same `SHORTCUT_NO_CONTROL` reason.
+ * N19 every generated `ShortcutId` has a display site in a GPUI crate or a reason in
+ * `SHORTCUT_NO_CONTROL`. Heuristic: it cannot prove the shown control runs the same handler; the
+ * UI spec does.
  *
  * N20 a `<style>` block in `.vue`/`.astro` starts with `Kept CSS: <reason>`, a template has no
  * static `style` attribute, and a tracked `.css` outside `docs/` is in `CSS_FILES_OK`.
@@ -501,121 +498,11 @@ export const SHORTCUT_NO_CONTROL: Readonly<Record<string, string>> = {
   'tree.selectAll': 'no Select all control',
 };
 
-/** N19: a binding file whose chord shows elsewhere. */
-export const SHORTCUT_SHOWN_ELSEWHERE: Readonly<Record<string, string | null>> = {
-  'apps/kira-space/frontend/src/studio/views/console/ConsoleSlickGrid.vue':
-    'apps/kira-space/frontend/src/studio/views/grid/menu.ts',
-  // Value auto-stages on edit; there is no Save or Submit control.
-  'apps/kira-space/frontend/src/studio/views/shared/celleditor/CellEditorView.vue': null,
-  // Monaco's own find widget answers the chord; no toolbar control runs it.
-  'apps/kira-space/frontend/src/views/repo/RepoDiffView.vue': null,
-  'apps/kira-space/frontend/src/views/repo/useReadonlyFileViewer.ts': null,
-  'packages/git-ui/src/lib/useReviewStepping.ts':
-    'packages/git-ui/src/components/review/ReviewFilesPane.vue',
-  'packages/workbench/src/behaviour/panelSearch.ts':
-    'apps/kira-space/frontend/src/studio/workbench/panels/ProjectPanel.vue',
-};
-
-const SHORTCUT_SOURCE_ROOTS = ['packages/', 'apps/kira-space/frontend/src/'];
 const RUST_SHORTCUTS_PATH = 'apps/kira-space-gpui/crates/kira-core/src/shortcuts/generated.rs';
-const SHORTCUT_GO_MENUS = ['internal/shell/menu.go', 'apps/kira-space/internal/appshell/menu.go'];
-const REGISTRY_ID = /['"]([a-z]+\.[A-Za-z]+)['"]/g;
-
-/** Registry ids a source shows: `shortcut` prop or item field, `moduleShortcut`, `<ShortcutKbd>`,
- * or Go `Shortcuts["id"].Accelerator()`. */
-export function displayedShortcutIds(source: string): Set<string> {
-  const ids = new Set<string>();
-  for (const m of source.matchAll(/(?:\bshortcut:|:?\bshortcut=)([^\n]*)/g)) {
-    for (const q of (m[1] ?? '').matchAll(REGISTRY_ID)) ids.add(q[1] ?? '');
-  }
-  for (const m of source.matchAll(/\bmoduleShortcut\(\s*['"]\w+['"],\s*['"]([\w.]+)['"]/g))
-    ids.add(m[1] ?? '');
-  for (const m of source.matchAll(/<ShortcutKbd\s+id="([\w.]+)"/g)) ids.add(m[1] ?? '');
-  for (const m of source.matchAll(/Shortcuts\["([\w.]+)"\]\.Accelerator\(\)/g)) ids.add(m[1] ?? '');
-  return ids;
-}
-
-/** Registry ids a source binds through a literal id list or `registerCommand('id')`. */
-export function boundShortcutIds(source: string): Set<string> {
-  const ids = new Set<string>();
-  for (const m of source.matchAll(/\b(?:useShortcut|shortcutKeydown|shortcutFor)\(/g)) {
-    const rest = source.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 240);
-    const list = /\[([^\]]*)\]/.exec(rest);
-    for (const q of (list?.[1] ?? '').matchAll(REGISTRY_ID)) ids.add(q[1] ?? '');
-  }
-  for (const m of source.matchAll(/\bregisterCommand\(\s*['"]([\w.-]+)['"]/g)) ids.add(m[1] ?? '');
-  return ids;
-}
-
-function unmappedBindingHits(
-  path: string,
-  src: string,
-  scopes: ReadonlyMap<string, string>,
-  shown: ReadonlyMap<string, ReadonlySet<string>>,
-  noControl: Readonly<Record<string, string>>,
-  target: string | null | undefined,
-): Hit[] {
-  if (target === null) return [];
-  const dir = path.slice(0, path.lastIndexOf('/') + 1);
-  const hits: Hit[] = [];
-  for (const id of boundShortcutIds(src)) {
-    if (!scopes.has(id) || scopes.get(id) === 'global' || id in noControl) continue;
-    if ([...shown].some(([p, ids]) => p.startsWith(dir) && ids.has(id))) continue;
-    if (target !== undefined && shown.get(target)?.has(id)) continue;
-    hits.push({
-      rule: 'N19',
-      path,
-      message:
-        target === undefined
-          ? `binds '${id}' but nothing in ${dir} shows it; add a hint or map it in SHORTCUT_SHOWN_ELSEWHERE`
-          : `SHORTCUT_SHOWN_ELSEWHERE maps this file to ${target}, which does not show '${id}'`,
-    });
-  }
-  return hits;
-}
-
-export function shortcutDisplayHits(
-  scopes: ReadonlyMap<string, string>,
-  sources: ReadonlyMap<string, string>,
-  noControl: Readonly<Record<string, string>> = SHORTCUT_NO_CONTROL,
-  elsewhere: Readonly<Record<string, string | null>> = SHORTCUT_SHOWN_ELSEWHERE,
-): Hit[] {
-  const hits: Hit[] = [];
-  const shown = new Map<string, Set<string>>();
-  const everywhere = new Set<string>();
-  for (const [path, src] of sources) {
-    const ids = displayedShortcutIds(src);
-    shown.set(path, ids);
-    for (const id of ids) everywhere.add(id);
-  }
-  for (const id of Object.keys(noControl)) {
-    if (!scopes.has(id)) {
-      hits.push({
-        rule: 'N19',
-        path: SHORTCUTS_PATH,
-        message: `SHORTCUT_NO_CONTROL names unknown id '${id}'`,
-      });
-    }
-  }
-  for (const id of scopes.keys()) {
-    if (everywhere.has(id) || id in noControl) continue;
-    hits.push({
-      rule: 'N19',
-      path: SHORTCUTS_PATH,
-      message: `shortcut '${id}' has no display site (shortcut prop, menu item shortcut, moduleShortcut, ShortcutKbd or Go accelerator); add one or a SHORTCUT_NO_CONTROL reason`,
-    });
-  }
-  for (const [path, src] of sources) {
-    if (!/\.(?:ts|vue)$/.test(path)) continue;
-    hits.push(...unmappedBindingHits(path, src, scopes, shown, noControl, elsewhere[path]));
-  }
-  return hits;
-}
-
 const RUST_DISPLAY =
   /(?:\b(?:chord|hint)\(\s*(?:[\w:]+\s*,\s*)?|\.chorded\(\s*|\bSome\(\s*)(?:\w+::)*ShortcutId::(\w+)/g;
 
-/** N19 over the GPUI app: a tooltip or button (`chord`), a menu entry (`chorded`, `Some(id)`, the
+/** N19: a tooltip or button (`chord`), a menu entry (`chorded`, `Some(id)`, the
  * app menu's `chord(message, id)`) or a text (`hint`). `variants` maps a `ShortcutId` variant to
  * its id. Test modules show nothing. */
 export function rustShortcutDisplayHits(
@@ -628,13 +515,22 @@ export function rustShortcutDisplayHits(
     const shipped = src.split(/#\[cfg\(test\)\]\s*mod\s/)[0] ?? '';
     for (const m of shipped.matchAll(RUST_DISPLAY)) shown.add(variants.get(m[1] ?? '') ?? '');
   }
-  return [...variants.values()]
+  const ids = new Set(variants.values());
+  const unknown = Object.keys(noControl)
+    .filter((id) => !ids.has(id))
+    .map((id) => ({
+      rule: 'N19' as const,
+      path: RUST_SHORTCUTS_PATH,
+      message: `SHORTCUT_NO_CONTROL names unknown id '${id}'`,
+    }));
+  const hidden = [...ids]
     .filter((id) => !shown.has(id) && !(id in noControl))
     .map((id) => ({
       rule: 'N19' as const,
       path: RUST_SHORTCUTS_PATH,
-      message: `shortcut '${id}' has no display site in the GPUI app (chord, hint, chorded or a menu entry); add one or a SHORTCUT_NO_CONTROL reason`,
+      message: `shortcut '${id}' has no display site (chord, hint, chorded or a menu entry); add one or a SHORTCUT_NO_CONTROL reason`,
     }));
+  return [...unknown, ...hidden];
 }
 
 export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
@@ -714,29 +610,7 @@ function menuHits(allPaths: readonly string[]): Hit[] {
   return hits;
 }
 
-function shortcutHits(allPaths: readonly string[]): Hit[] {
-  const scopes = new Map(
-    [
-      ...readFileSync(join(REPO_ROOT, SHORTCUTS_PATH), 'utf8').matchAll(
-        /'([\w.]+)':\s*\{\s*scope:\s*'(\w+)'/g,
-      ),
-    ].map((m) => [m[1] ?? '', m[2] ?? ''] as const),
-  );
-  const tsPaths = allPaths.filter(
-    (p) =>
-      SHORTCUT_SOURCE_ROOTS.some((r) => p.startsWith(r)) &&
-      !p.includes('/node_modules/') &&
-      !/\.(?:spec|test)\.ts$/.test(p) &&
-      !p.includes('/testing/'),
-  );
-  const sources = readAll([
-    ...tsPaths,
-    ...SHORTCUT_GO_MENUS.filter((p) => existsSync(join(REPO_ROOT, p))),
-  ]);
-  return [...shortcutDisplayHits(scopes, sources), ...rustShortcutHits()];
-}
-
-function rustShortcutHits(): Hit[] {
+function shortcutHits(): Hit[] {
   const table = readFileSync(join(REPO_ROOT, RUST_SHORTCUTS_PATH), 'utf8');
   const variants = new Map(
     [...table.matchAll(/Self::(\w+) => "([\w.]+)"/g)].map((m) => [m[1] ?? '', m[2] ?? '']),
@@ -1944,7 +1818,7 @@ function collectHits(): Hit[] {
   const tagged = Bun.spawnSync(['git', 'grep', '-l', '-z', 'loopbacklan'], { cwd: REPO_ROOT });
   hits.push(...testTagHits(new TextDecoder().decode(tagged.stdout).split('\0').filter(Boolean)));
   hits.push(...menuHits(allPaths));
-  hits.push(...shortcutHits(allPaths));
+  hits.push(...shortcutHits());
   for (const { path, literal } of EVENT_FILES) {
     hits.push(...eventHits(path, readFileSync(join(REPO_ROOT, path), 'utf8'), literal));
   }
