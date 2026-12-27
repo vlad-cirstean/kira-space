@@ -19,7 +19,7 @@ use crate::mark::mark;
 use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
 use crate::overlay::parts::plain_key;
-use crate::overlay::surface::Surface as _;
+use crate::overlay::surface::{Surface as _, over_window};
 use crate::scale::SURFACE_PAD;
 use crate::setters::setters;
 use crate::style::KiraStyle as _;
@@ -40,7 +40,7 @@ pub struct PointPopover {
     align_end: bool,
     inline: bool,
     holds_draft: bool,
-    toggle: Option<Rc<Cell<Bounds<Pixels>>>>,
+    toggles: Vec<Rc<Cell<Bounds<Pixels>>>>,
     children: Vec<AnyElement>,
     on_close: Option<Callback>,
 }
@@ -56,7 +56,7 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
         align_end: false,
         inline: false,
         holds_draft: false,
-        toggle: None,
+        toggles: Vec::new(),
         children: Vec::new(),
         on_close: None,
     }
@@ -76,13 +76,18 @@ setters!(PointPopover {
     /// It holds typed text or an unapplied selection, which a stray press must not drop: only a
     /// press inside the host's box closes it.
     holds_draft: val(bool),
-    /// The live box of the button that toggles this popover: the press that closes it stops
-    /// there, or the click would open it again.
-    toggle: opt(Rc<Cell<Bounds<Pixels>>>),
     on_close: cb,
 });
 
 impl PointPopover {
+    /// The live box of a button that toggles this popover, once per such button: the press that
+    /// closes it stops there, or the click would open it again.
+    #[must_use]
+    pub fn toggle(mut self, button: Rc<Cell<Bounds<Pixels>>>) -> Self {
+        self.toggles.push(button);
+        self
+    }
+
     #[must_use]
     pub fn child(mut self, child: impl IntoElement) -> Self {
         self.children.push(child.into_any_element());
@@ -119,16 +124,16 @@ impl RenderOnce for PointPopover {
         if self.inline {
             return marked.into_any_element();
         }
-        let toggle = self.toggle;
+        let toggles = self.toggles;
         let backdrop = div()
             .id("popover-backdrop")
             .on_mouse_down(MouseButton::Left, move |event, window, cx| {
                 if let Some(close) = &on_back {
                     close(window, cx);
                 }
-                if toggle
-                    .as_ref()
-                    .is_some_and(|held| held.get().contains(&event.position))
+                if toggles
+                    .iter()
+                    .any(|held| held.get().contains(&event.position))
                 {
                     cx.stop_propagation();
                 }
@@ -148,11 +153,7 @@ impl RenderOnce for PointPopover {
         let layer = if self.holds_draft {
             backdrop.absolute().inset_0().into_any_element()
         } else {
-            let viewport = window.viewport_size();
-            anchored()
-                .position(Point::default())
-                .child(backdrop.w(viewport.width).h(viewport.height))
-                .into_any_element()
+            over_window(backdrop, window).into_any_element()
         };
         deferred(layer)
             .priority(numbers::Z_POPOVER as usize)
@@ -229,7 +230,13 @@ mod tests {
             });
             let menu = self.menu.then(|| {
                 let entries = vec![MenuEntry::item(Row::new("item", "Item"), |_, _| {})];
-                context_menu(point(px(210.0), px(110.0)), entries)
+                let host = cx.entity();
+                context_menu(point(px(210.0), px(110.0)), entries).on_close(move |_, cx| {
+                    host.update(cx, |this, cx| {
+                        this.menu = false;
+                        cx.notify();
+                    });
+                })
             });
             let small = div()
                 .relative()
@@ -243,14 +250,14 @@ mod tests {
                 })
                 .child(mark("toggle", toggle))
                 .child(mark("inside", area("inside")))
-                .children(popover);
+                .children(popover)
+                .children(menu);
             let outside = area("far").on_click(move |_, _, _| far.far.set(far.far.get() + 1));
             record::frame(
                 div()
                     .size_full()
                     .child(small)
-                    .child(div().mt(px(300.0)).child(mark("far", outside)))
-                    .children(menu),
+                    .child(div().mt(px(300.0)).child(mark("far", outside))),
             )
         }
     }
@@ -326,6 +333,19 @@ mod tests {
             drawn(&mut cx, "p").is_some(),
             "a menu over it takes the press"
         );
+
+        let reached = seen.far.get();
+        host.update(&mut cx, |this, cx| {
+            this.menu = true;
+            cx.notify();
+        });
+        assert!(drawn(&mut cx, "context-menu").is_some());
+        click(&mut cx, "far");
+        assert!(
+            drawn(&mut cx, "context-menu").is_none(),
+            "a menu closes too"
+        );
+        assert!(drawn(&mut cx, "p").is_some() && seen.far.get() == reached);
     }
 
     #[gpui::test]

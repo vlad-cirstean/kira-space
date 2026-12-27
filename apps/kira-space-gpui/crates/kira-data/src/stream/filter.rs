@@ -7,10 +7,14 @@ use kira_ui::Fit;
 use kira_ui::Width;
 use kira_ui::panel::toolbar;
 use kira_ui::style::KiraStyle as _;
+use std::cell::Cell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, Global, Pixels, Point, Subscription, Window, div};
+use gpui::{
+    AnyElement, App, Bounds, Context, Entity, Global, Pixels, Point, Subscription, Window, div,
+};
 use gpui_component::input::{InputEvent, InputState};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -157,6 +161,9 @@ pub(super) struct FilterRow {
     invalid_since: bool,
     partitions: Option<Partitions>,
     history_at: Option<Point<Pixels>>,
+    /// The live boxes of the two buttons that toggle a popover.
+    partitions_button: Rc<Cell<Bounds<Pixels>>>,
+    calendar_button: Rc<Cell<Bounds<Pixels>>>,
     /// The open calendar of the since field, where it opened.
     calendar: Option<Opened>,
     _subscriptions: Vec<Subscription>,
@@ -204,6 +211,8 @@ impl FilterRow {
             invalid_since: false,
             partitions: None,
             history_at: None,
+            partitions_button: Rc::default(),
+            calendar_button: Rc::default(),
             calendar: None,
             _subscriptions: vec![offset_typed, since_typed],
         }
@@ -330,6 +339,7 @@ impl StreamView {
         picker.update(cx, |picker, cx| picker.show(value, Zone::Local, cx));
         let close = cx.entity();
         let popover = point_popover("stream-filter-timestamp-calendar-popover", *at)
+            .toggle(self.filter_row.calendar_button.clone())
             .child(div().wide(Width::W56).child(picker.clone()))
             .on_close(move |_, cx| {
                 close.update(cx, |view, cx| {
@@ -356,12 +366,14 @@ impl StreamView {
         let (at, list) = self.filter_row.partitions.as_ref()?;
         let view = cx.entity();
         let close = view.clone();
-        let mut popover = point_popover("stream-partition-menu", *at).on_close(move |_, cx| {
-            close.update(cx, |view, cx| {
-                view.filter_row.partitions = None;
-                cx.notify();
+        let mut popover = point_popover("stream-partition-menu", *at)
+            .toggle(self.filter_row.partitions_button.clone())
+            .on_close(move |_, cx| {
+                close.update(cx, |view, cx| {
+                    view.filter_row.partitions = None;
+                    cx.notify();
+                });
             });
-        });
         match list {
             None => {
                 let state = query_state(QueryVariant::Inline, QueryState::Loading, cx);
@@ -483,6 +495,7 @@ impl StreamView {
                 studio::STREAM_PARTITION_FILTER_TOOLTIP,
                 cx,
             )))
+            .bounds_into(row.partitions_button.clone())
             .on_press_at(move |drawn, _, cx| {
                 view.update(cx, |view, cx| view.open_partitions(drawn.bottom_left(), cx));
             });
@@ -505,6 +518,7 @@ impl StreamView {
         let pick_tip = say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx);
         let view = cx.entity();
         let calendar = tool_button("stream-filter-timestamp-calendar", "calendar", pick_tip)
+            .bounds_into(row.calendar_button.clone())
             .on_press_at(move |drawn, window, cx| {
                 view.update(cx, |view, cx| {
                     view.open_calendar(drawn.bottom_left(), window, cx);

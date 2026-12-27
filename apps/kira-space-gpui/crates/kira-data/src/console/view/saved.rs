@@ -1,8 +1,8 @@
 //! The saved queries popover: apply, pin, rename or delete one, or save the document under a name.
 
 use gpui::{
-    AnyElement, App, Context, FocusHandle, IntoElement, ParentElement as _, Styled as _, Window,
-    div, point, px,
+    AnyElement, App, Bounds, Context, FocusHandle, IntoElement, ParentElement as _, Pixels,
+    Styled as _, Window, div, point, px,
 };
 use kira_core::view::tree_panel::row_height;
 use kira_i18n::messages::catalog::studio;
@@ -20,6 +20,7 @@ use kira_wire::bridge::{
     QueriesSaveConsoleArgs,
 };
 use kira_wire::model::{ConsoleBody, SavedQuery};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use super::ConsoleView;
@@ -33,6 +34,8 @@ use crate::view::say;
 #[derive(Default)]
 pub(crate) struct Saved {
     open: bool,
+    /// The live box of the button that toggles the popover.
+    pub(super) button: Rc<Cell<Bounds<Pixels>>>,
     /// Held once first opened, so reopening reads nothing and a push renews it.
     list: Held<Vec<SavedQuery>>,
     naming: Option<NamePrompt>,
@@ -249,6 +252,7 @@ impl ConsoleView {
             "console-saved-menu",
             point(px(SAVED_MENU_X), px(SAVED_MENU_Y)),
         )
+        .toggle(self.saved.button.clone())
         .on_close(move |_, cx| {
             close.update(cx, |view, cx| {
                 // A click in the name prompt or the question is outside the popover.
