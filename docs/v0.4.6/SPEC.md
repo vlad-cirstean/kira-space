@@ -93,7 +93,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 
 `poc/gpui/` cargo workspace (`members = ["harness", "examples/*"]`), pins `gpui` and `gpui_platform` `=0.3.0`, `gpui-component` and `gpui-kit-assets` `=1.1.0` (all Apache-2.0), toolchain 1.100.1 in `rust-toolchain.toml` (1.97 cannot build `gpui-macros` 0.3.0), `Cargo.lock` committed (744 crates). Harness reads colours, sizes and radii by name from `packages/theme/src/tokens.css`. `scripts/run-headless.sh <example>` runs under `xvfb-run` on llvmpipe, fails unless the driver is llvmpipe, writes a PNG under `shots/`; the `hello` example renders at 2048x1280 (verified by opening it). `cargo fmt --check` and `clippy -D warnings` clean. Cold build 10 min 18 s with dependencies at `opt-level = 1`, target 1.9 GB, rebuild 2 to 4 s. README and a `docs/DEV_ENVIRONMENT.md` section carry the setup. No repo check changed; no baseline raised.
 
-### P953: SQL grid
+### P953: SQL grid (Done)
 
 Example `poc/gpui/examples/grid` plus Go sidecar `apps/kira-space/cmd/gridsidecar` (serves `/read` and `/count` through
 `adapterhost.Dispatcher`, read-only). 1M rows scroll with constant frame cost: draw p50 9 to 16 ms for 100k and 1M
@@ -104,7 +104,7 @@ Screenshots read: top, middle, bottom, selection, editor, sidecar. Gaps per beha
 copy, no staged inserts; `f32` scroll offset gives 2 px steps past row 599,000; mouse, key and resize input not tried
 (no input tool here). Real RAM, CPU and frame times need the owner's machine, commands in the README.
 
-### P954: Text editor
+### P954: Text editor (Done)
 
 `poc/gpui/examples/editor/` (README beside it has flags, the ten shots, numbers and owner commands). `gpui-component` `Editor` with tree-sitter SQL, `Diff` fed by a `similar` unified patch, `InlayHint` as blame stand-in, key script through `Window::dispatch_keystroke`. All ten shots (`shots/editor-*.png`, `driver=llvmpipe`) opened and read; undo, redo, paste, multi-cursor, find, readonly and problem count confirmed by printed state. `CASE` colours here (plan expected plain). Selections and carets paint only in an active window: `run-headless.sh` gained `WM=openbox` (own commit). Diff needs a patch: nothing builds one from two texts in the library. Not tested: column selection, Cut, `replace_all`, regex, Mongo and Redis grammars, find in diff, many annotations, accessibility, hover, real GPU.
 
@@ -159,7 +159,7 @@ Gap table:
 | 5 MB open | chunked fill | whole text | Opens in 0.2 s, colours after 1.7 to 2.5 s (software, debug), 364 to 471 MB. Lines over 10,000 bytes lose colour (plan, source) | fill from numbers | - |
 | Accessibility | yes | text up to 1 MB | Not tested | | - |
 
-### P955: Look and one test
+### P955: Look and one test (Done)
 
 Both examples are styled from the app's tokens and measured against the same screens of the web app (window 1024x640, scale 2, JetBrains Mono, same data). `apps/kira-space/tests/screenshots/gpui-reference.shot.ts` (project `screenshots`, kept out of default runs) writes the web images, metrics and the served pages the grid reads (`poc/gpui/examples/grid/testdata/`). `poc/gpui/specs/compare.ts` measures GPUI through the hook (grid) and from pixels (console, same function on both images) and writes `shots/compare/{compare.md,gpui-metrics.json,side-*.png}`. 613 values: 601 equal within 1 px (colours and font sizes exactly), 12 accepted with a reason, 0 differ. Every `side-*.png`, the refreshed grid and editor shots and the web images were opened and read. The table is in `poc/gpui/README.md`. Changes that closed real differences: per-type cell colours, gutter and header background, `PK` badge, cell padding and 1.5 line height, header +1 px line, cell editor 18 px box, editor line numbers in `fg-muted` with the app's gutter gap and offset, no ligatures, no fold icons, numbers in the number colour (the `@string` capture also took them). Remaining differences (README): sort arrows and the room they take, scrollbars, caret and selection in the cell editor without a window manager, Monaco `vs-dark` defaults the app theme leaves alone, text antialiasing. Pixel counts at 10% fuzz are 2 to 4% of the image and no parity measure.
 
@@ -169,7 +169,7 @@ Findings for the app and the capture seam: the web console takes Monaco `vs-dark
 
 Deviations: `KIRA_POC_NO_HOVER` (Xvfb paints the table hover row at the window centre; an X pointer warp did not move it); new `KIRA_POC_WINDOW`; the header is 1 px taller than the library default so its line meets the cell lines; the grid-sidecar shots are not refreshed. Row left Open for the owner.
 
-### P956: Findings
+### P956: Findings (Done)
 
 [`plans/gpui-findings.md`](plans/gpui-findings.md): twelve sections, every number labelled (measured, counted, source, estimate, not tested). Verdict: no-go on the full rewrite now, not a dead end; the owner's next step is the macOS commands in section 9, no new code. No new measurement contradicted the planned recommendation.
 
@@ -179,7 +179,7 @@ Corrected counts: 429 UI specs (not 244); 752 crates in `cargo metadata` (753 in
 
 Deviations: report is 406 lines, over the 350 aim (appendix and tables); the planner's 5,674 inserted lines recounted as 5,150 (34 files) and the Monaco file counts as 38 mentions and 12 imports, so the report uses those; `ryu` (Apache-2.0 OR BSL-1.0) added to the licence flags; crates.io dates and Zed licences are the planner's reading of 2026-12-22, not re-read. Row left Open for the orchestrator.
 
-### P957: Spikes and gate
+### P957: Spikes and gate (Done)
 
 [`plans/P957-results.md`](plans/P957-results.md): one verdict per spike, with evidence. No spike is no-go; the migration goes on.
 
@@ -207,7 +207,7 @@ Deviations: report is 406 lines, over the 350 aim (appendix and tables); the pla
 
 Row Done. Chapter stays open.
 
-### P958: Workspace, sidecar, types
+### P958: Workspace, sidecar, types (Done)
 
 [`plans/P958-results.md`](plans/P958-results.md): what landed, every gate line, what was not run.
 
@@ -222,7 +222,7 @@ Row Done. Chapter stays open.
 - Review found 4 important, 8 minor and 2 nit findings; all are fixed. The limit for four bulk results in flight is
   open: `docs/architecture/known-open-items.md`.
 
-### P959: Specs on both drivers
+### P959: Specs on both drivers (Done)
 
 - All 429 spec files speak the driver-neutral surface; none imports `@playwright/test`. N28 has no allow list. The
   transitional surface, `examples/testhost`, `specs/facade` and `scripts/spec-conversion` are gone. `kira-testhost`,
@@ -235,7 +235,7 @@ Row Done. Chapter stays open.
 - `gpui-component` 1.1.0 is vendored with one patch (table leak); the two darwin-only build-time licence reviews
   (`sharp-libvips`, `lightningcss`) are baselined; the sidecar integration tests run on Linux only.
 
-### P960: Core and shared widgets
+### P960: Core and shared widgets (Done)
 
 Built under `apps/kira-space-gpui/crates/`: `kira-query`, `kira-core`, `kira-ui`, `kira-i18n`, `kira-css`, `kira-app`, `kira-gallery`.
 Early review round and closing review fixed (closing: 0 critical, 10 important, each read once more and closed).
@@ -320,6 +320,26 @@ includes the 17 shell and terminal specs on a real window. `specs/windows.spec.t
 Not proven here: `macos.rs` has no macOS compile or run yet, and the 14-item Mac list is P967's. The two web-only WebKit
 rows are P966's.
 
+### P965 Part 1: Look and performance pass (Done)
+
+Result: screens compared web beside GPUI and by eye, clear differences fixed (`plans/P965.md`,
+`plans/look-compare-fixes.md`); performance within limits except `review-files-scroll`
+(`docs/architecture/known-open-items.md`). Detail in the row.
+
+### P965 Part 2: Shared components and design tokens (Done)
+
+Result: all three owner goals met: 96.2 % of screen looks shared, no typed size or colour in a screen, no hand-built
+list, dialog or form. `check:phase 5ffc0e54ad` green, the intermittent 50 MB terminal gap fixed. Detail in the row.
+
+### P966: Parity (Done)
+
+Result: pending list empty, GPUI full UI suite 2790 of 2790, parity review findings closed. Detail in the row.
+
+### P967: Package and updater (Done)
+
+Result: packaging by `cargo-packager` and the updater landed. Closed without a signed build checked on a Mac and
+without a `release.yml` run (`docs/architecture/known-open-items.md`).
+
 ### P968: Remove the old desktop UI (Done)
 
 Result: the Vue desktop UI, Wails and the web driver are gone, built to `plans/P968.md`; rollback point
@@ -377,6 +397,8 @@ ran on `03382b529b`, 2026-12-27 (UTC), through `scripts/build-gate.sh`, and need
 `check:phase 1791b1f56e^` green on `0e99d5b92e` (a `CLAUDE.md` change on top of the H6 tip). Not proven: darwin-only Go
 tests and macOS code do not run on this box; the complete flow suite (`KIRA_FLOW_COMPLETE`) and the complete adapter
 matrix (`KIRA_TEST_MATRIX`) are not part of H6; no CI run.
+
+No close phase of its own: the chapter closes by hand after P977.
 
 ### P972: Agent restrictions without SQL parsers (Done)
 
@@ -473,3 +495,7 @@ non-null assertions.
 The duplicates script on a current index reports 146 groups, down from 160. One pair of the 14 still shows, in its
 `calls` and `jaccard` sweeps: `ask_delete` in `browse.rs` and `delete` in `documents/edit.rs`. The shared sentence has
 one owner; what is left is two delete questions with their own words and actions.
+
+Last reviews: the findings on P973, P975, P976 and the CI fixes, and on P977, are all fixed (a quit during an
+orchestrator restart offers the crashed session again, preconnect drains stderr through the shared reader, the 150 ms
+select-all specs run alone, `mutate.rs` and `proof.rs` deleted). `check:phase bf20e841ac` green on the merged tree.
