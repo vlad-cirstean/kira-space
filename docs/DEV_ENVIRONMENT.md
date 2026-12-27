@@ -722,8 +722,7 @@ the pass split. Here: the container quirk that blocked two prior attempts, and w
   GOTOOLCHAIN=go1.27.5 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
   ```
   `scripts/install-golangci-lint.sh` does exactly this, validating a cached `GOPATH/bin` binary
-  against the pinned version+toolchain string before trusting it (the same pattern
-  `scripts/setup.sh` already uses for `wails3`). No `go.mod` change, no Go version bump, no source
+  against the pinned version+toolchain string before trusting it. No `go.mod` change, no Go version bump, no source
   checkout needed — install only, same as any other `go install` target.
 - **No prebuilt release binary works, and neither does `golangci-lint-action`.** Every official
   v2.15.0 release binary is itself built with go1.26.8 and fails identically. Build from source
