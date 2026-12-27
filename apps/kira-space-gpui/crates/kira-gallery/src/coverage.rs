@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 48] = [
+const NOT_WIDGETS: [(&str, &str); 49] = [
     (
         "press_at",
         "press behaviour handed the pressed box's bounds",
@@ -104,6 +104,10 @@ const NOT_WIDGETS: [(&str, &str); 48] = [
     (
         "find_row",
         "band of a find bar's row, drawn through find_bar",
+    ),
+    (
+        "panel_popover",
+        "picker popover over a host's own body, drawn through picker_popover",
     ),
 ];
 
