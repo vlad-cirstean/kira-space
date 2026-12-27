@@ -549,7 +549,7 @@ impl PlanView {
         if let Some((task, session)) = ask {
             self.tab = Tab::Plan;
             if let Some(session) = session {
-                self.panel.show_session(&task, &session);
+                self.panel.reveal_session(&task, &session);
             }
             self.selected = Some(task);
             cx.notify();

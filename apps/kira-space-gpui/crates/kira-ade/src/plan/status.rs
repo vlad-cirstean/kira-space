@@ -235,7 +235,7 @@ impl PlanView {
             },
             move |shown, this, cx| {
                 if !shown {
-                    this.panel.show_session(&task_id, &session_id);
+                    this.panel.reveal_session(&task_id, &session_id);
                     this.selected = Some(task_id);
                     cx.notify();
                 }

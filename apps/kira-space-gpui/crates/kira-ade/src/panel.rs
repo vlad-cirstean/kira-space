@@ -123,8 +123,14 @@ impl Panel {
     pub(crate) fn show_session(&mut self, task_id: &str, session_id: &str) {
         self.tabs.insert(task_id.to_string(), PanelTab::Sessions);
         self.sessions.pick(task_id, session_id);
-        self.sessions.reveal(task_id, session_id);
         self.sessions.request_focus(task_id);
+        self.links.drop_card();
+    }
+
+    /// `show_session` for a jump that may meet a stopped session: the list opens on that one.
+    pub(crate) fn reveal_session(&mut self, task_id: &str, session_id: &str) {
+        self.show_session(task_id, session_id);
+        self.sessions.reveal(task_id, session_id);
     }
 }
 

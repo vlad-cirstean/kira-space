@@ -1,6 +1,12 @@
 import { TIMING } from '@workbench/behaviour/timing';
-import { expect, test, type UiPage } from './fixtures';
-import { emitAgentEvent, emitOpenSession, openPlan, openSessions } from './support/adeV2';
+import { expect, settle, test, type UiPage } from './fixtures';
+import {
+  adeFixture,
+  emitAgentEvent,
+  emitOpenSession,
+  openPlan,
+  openSessions,
+} from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -57,6 +63,32 @@ test('the dropdown works from the keyboard and Take over runs on Enter', async (
   await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
   await expect.poll(() => calls(control, IPC.adeTaskTakeOver)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskTakeOver)[0]?.args).toMatchObject({ sessionId: 'sp11' });
+});
+
+test('a taken over session leaves the dropdown closed while the list still says stopped', async ({
+  relaunch,
+}) => {
+  const launch = { ...adeFixture<Record<string, unknown>>('launch'), sessionId: 'sp11' };
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskTakeOver, response: launch },
+  ]);
+  await openSessions(page, 'T_bill');
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await page.locator(rowOf('sp11')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskTakeOver)).toHaveLength(1);
+  await settle(page, 'the take over lands and the panel draws it', 300);
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+});
+
+test('a second click on the trigger closes the dropdown', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  const trigger = page.locator(t('ade-sessions-menu-trigger'));
+  await trigger.click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
+  await trigger.click();
+  await settle(page, 'a reopen would draw in the next frame');
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
 });
 
 test('Escape closes the dropdown and returns focus to the trigger', async ({ relaunch }) => {

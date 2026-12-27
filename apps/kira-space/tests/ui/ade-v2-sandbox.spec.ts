@@ -72,6 +72,22 @@ test('contract: Acknowledge posts the flow test args once and clears the wait', 
   });
   await expect(page.locator(chip)).not.toHaveAttribute('data-denied');
   await expect(page.locator(`${card} ${t('ade-task-status')}`)).toHaveCount(0);
+  await expect(page.locator(t('ade-sandbox-popover'))).toHaveCount(0);
+});
+
+test('a refused Acknowledge keeps the popover and says why', async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: boardOf('Task#denied') },
+    {
+      channel: IPC.adeTaskAckSandboxDenial,
+      error: { code: 'invalid', message: 'The denial is gone.' },
+    },
+  ]);
+  await page.locator(chip).click();
+  await page.locator(t('ade-sandbox-ack')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskAckSandboxDenial)).toHaveLength(1);
+  await expect(page.locator(t('ade-sandbox-ack-error'))).toBeVisible();
+  await expect(page.locator(t('ade-sandbox-popover'))).toBeVisible();
 });
 
 test('a machine that cannot enforce a setting shows the chip as advisory', async ({ relaunch }) => {

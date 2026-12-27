@@ -1,4 +1,4 @@
-import { expect, style, test } from './fixtures';
+import { expect, settle, style, test } from './fixtures';
 import {
   adeBoard,
   adeFixture,
@@ -191,6 +191,9 @@ test('session links open the Sessions tab on that session', async ({ relaunch })
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
 
   await page.locator(t('ade-panel-tab-main')).click();
+  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
+  await settle(page, 'a card left open would draw again with the tab');
+  await expect(page.locator(t('ade-links-card'))).toHaveCount(0);
   const other = await openCard(page, 'Other docs');
   await expect(other.locator(t('ade-origin-session'))).toHaveCount(0);
 });

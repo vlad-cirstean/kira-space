@@ -227,11 +227,22 @@ impl PlanView {
         let args = AckSandboxDenialArgs {
             task_id: task_id.to_string(),
         };
+        let asked = task_id.to_string();
         self.sandbox_ack.run(
             cx,
             |this: &mut Self| &mut this.sandbox_ack,
             move |cx| client::call(bridge::ADE_TASK_SERVICE_ACK_SANDBOX_DENIAL, (args,), cx).wait(),
-            |(), _, _| {},
+            move |(), this, cx| {
+                // Another task's popover stays.
+                if this
+                    .sandbox_popover_at
+                    .as_ref()
+                    .is_some_and(|(id, _)| *id == asked)
+                {
+                    this.sandbox_popover_at = None;
+                    cx.notify();
+                }
+            },
         );
         cx.notify();
     }

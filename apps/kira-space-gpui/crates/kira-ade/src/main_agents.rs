@@ -108,7 +108,7 @@ impl PlanView {
             .size(ButtonSize::Inline)
             .on_press(move |_, cx| {
                 view.update(cx, |this, cx| {
-                    this.panel.show_session(&task_id, &id);
+                    this.panel.reveal_session(&task_id, &id);
                     cx.notify();
                 })
                 .ok();

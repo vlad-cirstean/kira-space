@@ -138,6 +138,12 @@ pub(crate) struct LinkWrites {
 }
 
 impl Links {
+    /// Drops the open card without moving focus.
+    pub(crate) fn drop_card(&mut self) {
+        self.card = None;
+        self.editing = None;
+    }
+
     /// The stored links of `task_id`, while this strip reads them.
     pub(crate) fn artifacts(&self, task_id: &str, cx: &App) -> Vec<Artifact> {
         self.query
@@ -1130,8 +1136,10 @@ impl PlanView {
             let key = format!("ade-links-card-title:{url}");
             let focus = self.stop(key.clone(), cx);
             let opened = url.clone();
-            let open: Press = Rc::new(move |_, cx| {
+            let view = cx.entity();
+            let open: Press = Rc::new(move |window, cx| {
                 external::open_url(&opened, cx);
+                view.update(cx, |this, cx| this.close_card(true, window, cx));
             });
             let look = LinkLook::Heading;
             link_words("ade-links-card-open", key, title, look, &focus, open).into_any_element()
@@ -1237,9 +1245,11 @@ impl PlanView {
         if !item.url.is_empty() {
             let open = item.url.clone();
             let label = t(cx, common::ACTION_OPEN_LABEL, &[]);
+            let view = cx.entity();
             row = row.child(button("ade-details-open", "link-external", label).on_press(
-                move |_, cx| {
+                move |window, cx| {
                     external::open_url(&open, cx);
+                    view.update(cx, |this, cx| this.close_card(true, window, cx));
                 },
             ));
             let name = ("label", Arg::Text(item.label.clone()));
