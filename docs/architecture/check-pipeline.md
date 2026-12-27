@@ -36,7 +36,7 @@ A member with a green receipt for the same digest is skipped, wherever the recei
   worktrees of the clone, outside every checkout, never committed. Receipts older than 14 days go.
 - Digest: member command, runner scripts, working-tree and index blob id of each file the member reads, install state
   (`bun.lock`, Bun version) when `installed`, Go version when `go`, Rust toolchain when `rust`, spec lock and pending list at
-  `HEAD` and base when `history`. Git-ignored inputs (`frontend/bindings`, `dist`, `dist-mobile`) are hashed by content for the
+  `HEAD` and base when `history`. Git-ignored inputs (`dist`, `dist-mobile`) are hashed by content for the
   members that read them.
 - Digest per member, never one key for the whole tree: a docs or handover commit changes the tree id after nearly every gate.
 - Written after green only, and only when the digest is unchanged after the run: an edit made mid-run is never vouched for.
