@@ -29,5 +29,5 @@ test('document view at rest', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
     timeout: 15_000,
   });
-  await look(page, 'document-view.png', { picture: false });
+  await look(page, 'document-view.png');
 });

@@ -12,5 +12,5 @@ test('kafka stream at rest', async ({ relaunch }) => {
   await expandRow(page, '');
   await (await findRow(page, 'topic:orders')).dblclick();
   await expect(page.locator('[data-testid="stream-row"]').first()).toBeVisible({ timeout: 15_000 });
-  await look(page, 'stream-view.png', { picture: false });
+  await look(page, 'stream-view.png');
 });

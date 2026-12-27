@@ -96,7 +96,7 @@ test('SQL console with completions open', async ({ relaunch }) => {
 
   await typeInto(view, page, 'sel');
   await expect(page.locator(part('suggest-widget')).filter({ visible: true })).toBeVisible();
-  await look(page, 'console-completion.png', { picture: false });
+  await look(page, 'console-completion.png');
 });
 
 test('SQL console with a failed statement', async ({ relaunch }) => {
@@ -107,7 +107,7 @@ test('SQL console with a failed statement', async ({ relaunch }) => {
   await page.click('[data-testid="console-run-all"]');
   await expect(view.locator('[data-testid="console-error"]')).toBeVisible();
   await blurFocused(page);
-  await look(page, 'console-error.png', { picture: false });
+  await look(page, 'console-error.png');
 });
 
 test('SQL console results with find open', async ({ relaunch }) => {
@@ -120,5 +120,5 @@ test('SQL console results with find open', async ({ relaunch }) => {
   await page.click('[data-testid="console-search"]');
   await page.fill('[data-testid="console-search-input"]', 'wid');
   await expect(view.locator('[data-testid="console-search-count"]')).toContainText('1 of 1');
-  await look(page, 'console-find.png', { picture: false });
+  await look(page, 'console-find.png');
 });

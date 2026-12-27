@@ -187,17 +187,12 @@ Specs of `kira-ui` widgets live in `apps/kira-space/tests/ui/widgets/`, one file
 | Coverage check | `crates/kira-gallery/src/coverage.rs`: every public widget export of a `kira-ui` family appears in a gallery page, or sits in `NOT_WIDGETS` with a reason |
 | Fixture | `tests/ui/widgets/fixtures.ts`: `galleryTest(page, readySelector)` opens `gallery-<page>` |
 
-## Look compare
+## Look
 
-The `visual` specs name the states, with `look(target, name)` of their fixtures. Without `KIRA_LOOK` that is
-`toHaveScreenshot` on web and nothing on GPUI. With `KIRA_LOOK=<dir>` each side writes `<dir>/web|gpui/<state>.json`
-(the mark tree; web derives it from the DOM and `driver/parts.ts`), and `KIRA_LOOK_PICTURES=1` adds a full PNG at
-scale 2. GPUI draws through `HeadlessAppContext` and a wgpu renderer, so pictures need a Vulkan driver (lavapipe
-is enough). `specs/look/compare.ts` pairs the two, judges against `specs/look/accepted.ts` and, with `--pictures`,
-puts each pair side by side. How to run it: `apps/kira-space-gpui/README.md`. It is a tool, not a gate.
-
-A state only one side can draw is a finding (`(state) | present`). `picture: false` marks a state that exists for
-the compare only.
+The `visual` specs name the states, with `look(target, name)` of their fixtures; without `KIRA_LOOK` it does
+nothing. With `KIRA_LOOK=<dir>` it writes `<dir>/gpui/<state>.json` (the mark tree), which `specs/look/compare.ts`
+holds against the committed dumps in `tests/visual/__gpui__`. How to run it: `apps/kira-space-gpui/README.md`.
+`look(..., { mask })` compares a region that changes by itself by presence only.
 
 ## Run rules
 

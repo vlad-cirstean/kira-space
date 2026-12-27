@@ -197,18 +197,3 @@ export const STATES: readonly string[] = [
   'capture-screens--capture-empty',
   'start-screens--api-start',
 ];
-
-/** The screens read by eye: both sides must have a picture (`--pictures`). */
-export const SCREENS: readonly string[] = [
-  'colour-band--ade-plan-board',
-  'ade-task-tint--task-tint-plan',
-  'ade-task-tint--task-tint-review',
-  'ade-review-uncommitted--review-uncommitted-only',
-  'automations-panel--run-dialog',
-  'automations-panel--runs-panel',
-  'data-view--data-grid-filtered',
-  'http-request-view--http-request-view-at-rest',
-  'git-module--git-graph',
-  'git-module--git-graph-detail',
-  'ade-review-diff--review-diff-gutter',
-];

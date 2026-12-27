@@ -1,15 +1,11 @@
 // The compare against itself: each way a screen can differ, seeded, must be found and nothing
 // else; each thing that only looks different must not be. The same seeds go through the text of a
-// baseline, which must lose nothing the compare reads. A small page proves the DOM walk. The host's
-// record has its own tests in `kira-testhost`.
+// baseline, which must lose nothing the compare reads. The host's record has its own tests in
+// `kira-testhost`.
 
-import { webkit } from '@playwright/test';
 import type { MarkNode, TextNode } from '@workbench/testing/ui/driver/host.ts';
-import { webTree } from '@workbench/testing/ui/lookTree.ts';
-import type { Accepted } from './accepted';
 import { against, changed, hold, printDump } from './baseline';
 import { compareTrees, type Finding } from './pairs';
-import { judge } from './report';
 import { type Dump, reduce } from './tree';
 
 const box = (x: number, y: number, w = 80, h = 20) => ({ x, y, w, h });
@@ -253,45 +249,6 @@ function seeds(failures: string[]): void {
   }
 }
 
-function accepted(failures: string[]): void {
-  const finding = (prop: string, web: number, gpui: number): Finding => ({
-    state: 'self',
-    testid: 'row',
-    attrs: {},
-    prop,
-    web,
-    gpui,
-  });
-  const rows: Accepted[] = [
-    { testid: /^row$/, prop: /^w$/, within: 3, reason: 'bounded' },
-    { testid: /^row$/, prop: /^w$/, within: 9, reason: 'the same node, a wider bound' },
-    { testid: /^gone$/, prop: /^h$/, reason: 'matches nothing' },
-  ];
-  const findings = [finding('w', 10, 12), finding('w', 10, 30)];
-  const judged = judge(findings, ['self'], true, rows);
-  if (judged.accepted.length !== 1 || judged.failed.length !== 1)
-    failures.push(`a bound: ${judged.accepted.length} accepted, ${judged.failed.length} failed`);
-  if (judged.dead.length !== 1 || judged.dead[0]?.testid?.source !== '^gone$')
-    failures.push(`dead rows: ${judged.dead.map((row) => row.reason)}`);
-  if (judge(findings, ['self'], false, rows).dead.length !== 0)
-    failures.push('a partial run called a row dead');
-  const lone = (web: 'yes' | 'no'): Finding => ({
-    state: 'self',
-    testid: 'box',
-    attrs: {},
-    prop: 'present',
-    web,
-    gpui: web === 'yes' ? 'no' : 'yes',
-  });
-  const mirrored: Accepted[] = [
-    { testid: /^box$/, prop: /^present$/, mirrored: true, reason: 'nested on one side' },
-  ];
-  const paired = judge([lone('yes'), lone('no')], ['self'], true, mirrored);
-  const missing = judge([lone('yes')], ['self'], true, mirrored);
-  if (paired.failed.length !== 0 || missing.failed.length !== 1)
-    failures.push(`mirrored: ${paired.failed.length} and ${missing.failed.length} failed`);
-}
-
 /** Two dumps, one committed as text: each seed must still be found, and an equal one must not. */
 function baselines(failures: string[]): void {
   const committed = printDump(sample());
@@ -336,46 +293,10 @@ async function beforeAfter(failures: string[]): Promise<void> {
     failures.push(`before and after, a new state: ${added.said}`);
 }
 
-const PAGE = `<body style="margin:0;background:#101010"><div data-testid="root" style="background:#202020;width:300px">
-<div style="text-transform:uppercase">Connections</div>
-<div style="background:rgb(255,0,0)"><span data-testid="inner">veiled</span></div>
-<input data-testid="field" placeholder="Filter" style="display:block">
-<input value="typed">
-<button data-testid="hover" style="opacity:0">x</button>
-</div></body>`;
-
-async function walk(failures: string[]): Promise<void> {
-  const browser = await webkit.launch();
-  try {
-    const page = await browser.newPage();
-    await page.setContent(PAGE);
-    const { base, tree, unnamed } = await webTree(page.locator('[data-testid="root"]'), []);
-    const all = JSON.stringify(tree);
-    const marks = (tree.children ?? []).filter((c): c is MarkNode => 'n' in c);
-    const inner = marks.find((m) => m.testid === 'inner');
-    const field = marks.find((m) => m.testid === 'field');
-    const expect: [string, boolean][] = [
-      ['the colour behind the region', base === '#101010'],
-      ['the region keeps its own fill', tree.background === '#202020'],
-      ['text-transform', all.includes('"CONNECTIONS"')],
-      ['a placeholder', !!field?.children?.some((c) => 'field' in c && c.text === 'Filter')],
-      ['a typed value', all.includes('"typed"')],
-      ['the fill of an unnamed wrapper', inner?.veil?.[0] === '#ff0000'],
-      ['an unnamed fill is listed', unnamed.some((name) => name.includes('background'))],
-      ['a faded-out mark is left out', !marks.some((m) => m.testid === 'hover')],
-    ];
-    for (const [name, held] of expect) if (!held) failures.push(`DOM walk: ${name}`);
-  } finally {
-    await browser.close();
-  }
-}
-
 export async function selfCheck(): Promise<string[]> {
   const failures: string[] = [];
   seeds(failures);
   baselines(failures);
-  accepted(failures);
   await beforeAfter(failures);
-  await walk(failures);
   return failures;
 }

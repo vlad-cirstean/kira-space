@@ -54,16 +54,16 @@ test('data grid with a staged edit', async ({ relaunch }) => {
   await page.keyboard.press('Control+a');
   await page.keyboard.type('7');
   await page.keyboard.press('Enter');
-  await look(page, 'data-grid-staged.png', { picture: false });
+  await look(page, 'data-grid-staged.png');
 });
 
 test('redis string key with its editor open', async ({ relaunch }) => {
   const rows = { fields: ['value'], values: ['token-abc'] };
   const page = await openRedisKey(relaunch, 'string', rows, 64);
-  await look(page, 'redis-string-key.png', { picture: false });
+  await look(page, 'redis-string-key.png');
   await page.click('[data-testid="keyvalue-edit"]');
   await expect(page.locator('[data-testid="keyvalue-edit-input"]')).toBeVisible();
-  await look(page, 'redis-string-edit.png', { picture: false });
+  await look(page, 'redis-string-edit.png');
 });
 
 test('mongo document editor', async ({ relaunch }) => {
@@ -82,7 +82,7 @@ test('mongo document editor', async ({ relaunch }) => {
   await openWidgets(page, 'Mongo Edit');
   await page.locator('[data-testid="document-edit"]').first().click();
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
-  await look(page, 'document-editor.png', { picture: false });
+  await look(page, 'document-editor.png');
 });
 
 test('console explain plan', async ({ relaunch }) => {
@@ -104,7 +104,7 @@ test('console explain plan', async ({ relaunch }) => {
   await typeInto(view, page, 'SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3');
   await page.click('[data-testid="console-explain"]');
   await expect(view.locator('[data-testid="explain-issues"]')).toBeVisible();
-  await look(page, 'console-explain.png', { picture: false });
+  await look(page, 'console-explain.png');
 });
 
 test('s3 upload dialog', async ({ relaunch }) => {
@@ -113,7 +113,5 @@ test('s3 upload dialog', async ({ relaunch }) => {
   await page.click('[data-testid="browse-upload"]');
   await page.click('[data-testid="upload-choose-file"]');
   await expect(page.locator('[data-testid="upload-chosen-file"]')).toContainText('report.csv');
-  await look(page.locator('[data-testid="upload-dialog"]'), 's3-upload-dialog.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="upload-dialog"]'), 's3-upload-dialog.png');
 });

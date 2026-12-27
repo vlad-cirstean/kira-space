@@ -34,12 +34,8 @@ async function fontFile(pkg: string, file: string): Promise<string> {
   return (await readFile(join(dir, file))).toString('base64');
 }
 
-/** The apps use `-apple-system` and Menlo, which Linux lacks. `force` also wins over the data font
- * the appearance setting writes inline. */
-export async function installCaptureFonts(
-  page: Page,
-  options: { force?: boolean } = {},
-): Promise<void> {
+/** The apps use `-apple-system` and Menlo, which Linux lacks. */
+export async function installCaptureFonts(page: Page): Promise<void> {
   const faces = [
     {
       family: FONT_FAMILIES.ui,
@@ -58,9 +54,7 @@ export async function installCaptureFonts(
     },
   ];
   // :root:root outranks tokens.css's plain :root, which loads after this script.
-  const end = options.force ? '!important' : '';
-  const root = options.force ? ':root:root:root' : ':root:root';
-  const rule = `${root}{--kira-font-ui:'${FONT_FAMILIES.ui}',sans-serif${end};--kira-font-family:'${FONT_FAMILIES.data}',monospace${end}}`;
+  const rule = `:root:root{--kira-font-ui:'${FONT_FAMILIES.ui}',sans-serif;--kira-font-family:'${FONT_FAMILIES.data}',monospace}`;
   await page.addInitScript(
     ({ list, rule }) => {
       for (const f of list) {

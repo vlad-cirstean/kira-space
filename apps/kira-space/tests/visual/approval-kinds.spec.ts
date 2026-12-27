@@ -17,11 +17,11 @@ async function card(page: Page, item: ApprovalItem, name: string): Promise<void>
   const dialog = page.locator('[data-testid="approvals-dialog"]');
   await expect(dialog.locator(`[data-testid="approval-item-${item.id}"]`)).toBeVisible();
   const mask = [page.locator('[data-testid="approval-countdown"]')];
-  await look(dialog, `${name}.png`, { picture: false, mask });
+  await look(dialog, `${name}.png`, { mask });
   await dialog.locator('[data-testid="approval-details-toggle"]').click();
   await expect(dialog.locator('[data-testid="approval-origin"]')).toBeVisible();
   await page.mouse.move(0, 0);
-  await look(dialog, `${name}-details.png`, { picture: false, mask });
+  await look(dialog, `${name}-details.png`, { mask });
 }
 
 for (const [name, fixture] of [

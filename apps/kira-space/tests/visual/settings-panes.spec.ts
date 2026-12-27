@@ -23,7 +23,7 @@ test('settings: CLI tools', async ({ relaunch }) => {
   });
   await openPane(page, 'CLI tools');
   await expect(page.locator(t('cli-tool-status-azure'))).toHaveText('Not installed');
-  await look(page.locator(t('settings-dialog')), 'settings-cli-tools.png', { picture: false });
+  await look(page.locator(t('settings-dialog')), 'settings-cli-tools.png');
 });
 
 test('settings: File types', async ({ relaunch }) => {
@@ -37,7 +37,7 @@ test('settings: File types', async ({ relaunch }) => {
   });
   await openPane(page, 'File types');
   await expect(page.locator('[data-testid^="file-types-switch-"]').first()).toBeVisible();
-  await look(page.locator(t('settings-dialog')), 'settings-file-types.png', { picture: false });
+  await look(page.locator(t('settings-dialog')), 'settings-file-types.png');
 });
 
 test('settings: File types with a failed status', async ({ relaunch }) => {
@@ -51,9 +51,7 @@ test('settings: File types with a failed status', async ({ relaunch }) => {
   });
   await openPane(page, 'File types');
   await expect(page.locator(t('file-types-load-error'))).toBeVisible();
-  await look(page.locator(t('settings-dialog')), 'settings-file-types-error.png', {
-    picture: false,
-  });
+  await look(page.locator(t('settings-dialog')), 'settings-file-types-error.png');
 });
 
 test('settings: About', async ({ relaunch }) => {
@@ -67,7 +65,7 @@ test('settings: About', async ({ relaunch }) => {
   });
   await openPane(page, 'About');
   await expect(page.locator(t('settings-about-version'))).toHaveText(about.appVersion);
-  await look(page.locator(t('settings-dialog')), 'settings-about.png', { picture: false });
+  await look(page.locator(t('settings-dialog')), 'settings-about.png');
 });
 
 const connectedHosts = contract('hosts', 'HostsService.List#connected');
@@ -142,6 +140,6 @@ for (const { section, control } of PANES) {
   test(`settings: ${section} pane`, async ({ relaunch }) => {
     const { window: page } = await relaunch({ control });
     await openPane(page, section);
-    await look(page.locator(t('settings-dialog')), `settings-${name}.png`, { picture: false });
+    await look(page.locator(t('settings-dialog')), `settings-${name}.png`);
   });
 }

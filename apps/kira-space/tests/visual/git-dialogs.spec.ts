@@ -35,7 +35,7 @@ test('git worktrees popover with a refused removal', async ({ relaunch }) => {
   await page.getByRole('button', { name: /^Worktrees/ }).click();
   await page.getByRole('button', { name: 'Remove worktree' }).click();
   await expect(page.locator('[data-testid="git-worktree-refusal"]')).toBeVisible();
-  await look(page, 'git-worktree-refusal.png', { picture: false });
+  await look(page, 'git-worktree-refusal.png');
 });
 
 test('git create worktree dialog', async ({ relaunch }) => {
@@ -43,7 +43,7 @@ test('git create worktree dialog', async ({ relaunch }) => {
   await page.locator('[data-testid="message-subject"]').first().click({ button: 'right' });
   await page.click('[data-testid="menu-item-createWorktreeHere"]');
   await expect(page.locator('[data-testid="worktree-mode-detach"]')).toBeVisible();
-  await look(page, 'git-worktree-create.png', { picture: false });
+  await look(page, 'git-worktree-create.png');
 });
 
 test('ade force push dialog', async ({ relaunch }) => {
@@ -52,7 +52,5 @@ test('ade force push dialog', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response }]);
   await revealRow(page, 'b_deps', 'board', 'ade-force-push');
   await page.click('[data-testid="ade-force-push"]');
-  await look(page.locator('[data-testid="ade-confirm-dialog"]'), 'ade-force-push.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="ade-confirm-dialog"]'), 'ade-force-push.png');
 });

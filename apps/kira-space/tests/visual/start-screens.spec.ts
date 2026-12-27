@@ -9,5 +9,5 @@ test('api start', async ({ relaunch }) => {
   });
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
-  await look(page, 'api-start.png', { picture: false });
+  await look(page, 'api-start.png');
 });

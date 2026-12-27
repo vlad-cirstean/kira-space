@@ -50,7 +50,7 @@ test('git module: split diff', async ({ relaunch }) => {
   });
   const host = page.locator('[data-testid="repo-diff-editor"]');
   await expect(host.locator(part('diff-modified'))).toContainText('export const e = 3;');
-  await look(host, 'git-diff-split.png', { picture: false });
+  await look(host, 'git-diff-split.png');
 });
 
 test('git module: inline diff', async ({ relaunch }) => {
@@ -61,7 +61,7 @@ test('git module: inline diff', async ({ relaunch }) => {
   const host = page.locator('[data-testid="repo-diff-editor"]');
   await expect(host.locator(part('diff-modified'))).toContainText('export const e = 3;');
   await page.locator('[data-testid="repo-diff-layout-inline"]').click();
-  await look(host, 'git-diff-inline.png', { picture: false });
+  await look(host, 'git-diff-inline.png');
 });
 
 test('git module: repository file with blame', async ({ relaunch }) => {
@@ -93,7 +93,7 @@ test('git module: repository file with blame', async ({ relaunch }) => {
   await editor.locator(part('editor-lines')).click();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator(part('editor-blame'))).toContainText('Fake Author');
-  await look(editor, 'git-file-blame.png', { picture: false });
+  await look(editor, 'git-file-blame.png');
 });
 
 test('git module: compare', async ({ relaunch }) => {
@@ -134,5 +134,5 @@ test('git module: compare', async ({ relaunch }) => {
   await expect(view.locator(part('diff-modified'))).toContainText('export const e = 3;');
   // The web marks the changes after its first paint.
   await expect(view.locator(part('diff-line-insert')).first()).toBeAttached();
-  await look(view, 'git-compare.png', { picture: false });
+  await look(view, 'git-compare.png');
 });

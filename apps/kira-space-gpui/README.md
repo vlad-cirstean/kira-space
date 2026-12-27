@@ -87,50 +87,33 @@ What it does not cover: the hook enters below the X server, so X event decoding,
 focus are not exercised. `accesskit` was looked at first: its tree can be read with a bus, but it cannot click,
 press keys or read a clipboard.
 
-## Compare with the web app
+## Look
 
-The `visual` specs name the states to compare (`look(...)`), `specs/look/states.ts` lists them. Each
-side writes its mark tree per state, and `specs/look/compare.ts` pairs them by test id:
-
-```sh
-export KIRA_LOOK=$PWD/node_modules/.cache/kira-look   # KIRA_LOOK_PICTURES=1 adds PNGs
-bun run build:test
-bunx playwright test --config=apps/kira-space/playwright.config.ts --project=visual
-sh scripts/test-ui-gpui.sh --project=look
-bun apps/kira-space-gpui/specs/look/compare.ts --pictures
-bun apps/kira-space-gpui/specs/look/compare.ts --self-check   # also in check:phase
-```
-
-Each Playwright run first empties its side of `$KIRA_LOOK`, so run all states of a side in one
-call. A listed state without a dump fails the compare.
-
-Compared: box, visible box where clipped, background, border, radius, opacity, icon name and ink of
-each paired node; string, position, truncation, and size, weight, family and colour per character
-of each text, input values and placeholders included. Numbers within 1 px (hairlines and borders
-within 0.25), colours that alpha took part in within one step, the rest exact. `report.md` groups
-what differs and states how much each state measured; `side/*.png` puts web left, GPUI right. A
-difference kept on purpose is a row with a reason in `specs/look/accepted.ts`.
-
-Not measured on either side: shadows, outlines, gradients and `::before`/`::after`. The report
-lists the web elements that paint them, or that paint anything without a test id.
-
-### Committed baseline
-
-GPUI alone, against a text dump per state in `apps/kira-space/tests/visual/__gpui__/`:
+The `visual` specs name the states (`look(...)`), `specs/look/states.ts` lists them. A look run writes
+each state's mark tree, and `specs/look/compare.ts` holds it against a text dump per state in
+`apps/kira-space/tests/visual/__gpui__/`:
 
 ```sh
 KIRA_LOOK=baseline sh scripts/test-ui-gpui.sh --project=look   # fails on a difference or no dump
 KIRA_LOOK=update sh scripts/test-ui-gpui.sh --project=look     # rewrites the dumps it draws
 bun apps/kira-space-gpui/specs/look/compare.ts --baseline      # after a run of all: every listed state
+bun apps/kira-space-gpui/specs/look/compare.ts --self-check    # also in check:phase
 ```
 
-A run checks the states it draws; the last command also finds a listed state no spec drew, and a
-dump of a state no longer listed. The limits are those above, with no accepted rows. Read each
-rewritten dump beside its GPUI render (`KIRA_LOOK_PICTURES=1`) before committing it.
+A run checks the states it draws; the third command also finds a listed state no spec drew, and a
+dump of a state no longer listed. Set `KIRA_LOOK` to a directory for that command's `--dir`, or use
+its default `node_modules/.cache/kira-look`.
+
+Compared: box, visible box where clipped, background, border, radius, opacity, icon name and ink of
+each paired node; string, position, truncation, and size, weight, family and colour per character
+of each text, input values and placeholders included. Numbers within 1 px (hairlines and borders
+within 0.25), colours that alpha took part in within one step, the rest exact. `baseline.md` groups
+what differs and states how much each state measured. Shadows, outlines and gradients are not
+measured. Read each rewritten dump before committing it.
 
 ### Before and after
 
-To compare two GPUI runs without the committed dumps:
+To compare two runs without the committed dumps:
 
 ```sh
 export KIRA_LOOK=$PWD/node_modules/.cache/kira-look

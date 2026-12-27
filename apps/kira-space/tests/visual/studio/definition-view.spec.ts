@@ -10,9 +10,9 @@ test('definition structure and source', async ({ relaunch }) => {
   await page.click('[data-testid="menu-item-open-definition"]');
   const view = page.locator('[data-testid="definition-view"]');
   await expect(view.locator('[data-testid="definition-columns"]')).toBeVisible({ timeout: 15_000 });
-  await look(page, 'definition-structure.png', { picture: false });
+  await look(page, 'definition-structure.png');
 
   await view.locator('[data-testid="definition-pane-source"]').click();
   await expect(view.locator(part('editor-lines'))).toContainText('CREATE TABLE');
-  await look(page, 'definition-source.png', { picture: false });
+  await look(page, 'definition-source.png');
 });

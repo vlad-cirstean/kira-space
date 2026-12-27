@@ -9,16 +9,10 @@ test('docker lists and detail', async ({ relaunch }) => {
   await openDocker(page);
   await expect(page.locator('[data-testid="docker-row"]')).toHaveCount(4);
   await openContainer(page, 'solo', 'overview');
-  await look(page, 'docker-container.png', {
-    picture: false,
-  });
+  await look(page, 'docker-container.png');
   await openContainer(page, 'solo', 'logs');
-  await look(page.locator('[data-testid="docker-container-detail"]'), 'docker-logs.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="docker-container-detail"]'), 'docker-logs.png');
   await page.locator('[data-testid="docker-section-images"]').click();
   await expect(page.locator('[data-testid="docker-row"]').first()).toBeVisible();
-  await look(page.locator('[data-testid="docker-panel"]'), 'docker-images.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="docker-panel"]'), 'docker-images.png');
 });

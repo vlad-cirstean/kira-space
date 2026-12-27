@@ -16,7 +16,7 @@ test('ade workflows list', async ({ relaunch }) => {
     { channel: IPC.adeTaskWorkflows, response: listing },
   ]);
   await expect(page.locator('[data-testid="ade-wf-row"]')).toHaveCount(3);
-  await look(page, 'ade-workflows.png', { picture: false });
+  await look(page, 'ade-workflows.png');
 });
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -48,27 +48,27 @@ test('ade task panel: Activity tab', async ({ relaunch }) => {
   await selectTask(page, 'T_alerts');
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
-  await look(page, 'ade-panel-activity.png', { picture: false });
+  await look(page, 'ade-panel-activity.png');
 });
 
 test('ade task panel: Sessions tab', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  await look(page, 'ade-panel-sessions.png', { picture: false });
+  await look(page, 'ade-panel-sessions.png');
 });
 
 test('ade task panel: failed setup', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await selectTask(page, 'T_search');
   await expect(page.locator(t('ade-worktree-setup'))).toBeVisible();
-  await look(page, 'ade-panel-setup.png', { picture: false });
+  await look(page, 'ade-panel-setup.png');
 });
 
 test('ade archived finder', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-archived-find')).click();
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(5);
-  await look(page, 'ade-archived-find.png', { picture: false });
+  await look(page, 'ade-archived-find.png');
 });
 
 test('ade archived task', async ({ relaunch }) => {
@@ -79,14 +79,14 @@ test('ade archived task', async ({ relaunch }) => {
   await page.locator(t('ade-archived-find-option-H_5')).click();
   await expect(page.locator(t('ade-history-bar'))).toBeVisible();
   await expect(page.locator(t('ade-panel-title'))).toBeVisible();
-  await look(page, 'ade-archived-task.png', { picture: false });
+  await look(page, 'ade-archived-task.png');
 });
 
 test('ade agent config: context', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, AGENT_CONTROL);
   await page.locator(t('ade-tab-agents')).click();
   await expect(page.locator(t('ade-context'))).toBeVisible();
-  await look(page, 'ade-agents-context.png', { picture: false });
+  await look(page, 'ade-agents-context.png');
 });
 
 test('ade agent config: settings', async ({ relaunch }) => {
@@ -94,5 +94,5 @@ test('ade agent config: settings', async ({ relaunch }) => {
   await page.locator(t('ade-tab-agents')).click();
   await page.locator(t('ade-agents-tab-settings')).click();
   await expect(page.locator(t('ade-settings-note'))).toBeVisible();
-  await look(page, 'ade-agents-settings.png', { picture: false });
+  await look(page, 'ade-agents-settings.png');
 });

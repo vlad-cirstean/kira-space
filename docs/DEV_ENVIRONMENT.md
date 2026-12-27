@@ -1164,7 +1164,7 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_UI_BLANK` | `1` runs the host with `--blank` (`test-ui-gpui.sh --blank`) | `test-ui-gpui.sh` |
 | `KIRA_UI_PENDING` | `include` runs the pending UI specs too | you |
 | `KIRA_UI_TRACE` | Directory for each UI spec launch's backend calls | you |
-| `KIRA_LOOK`, `KIRA_LOOK_PICTURES` | Look compare: dump directory; `1` adds PNGs | you |
+| `KIRA_LOOK` | Look run: dump directory, or `baseline`, `update` | you |
 | `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve` |
 | `KIRA_POC_HOST` | `window` (default) or `direct`: what runs an example for `specs/driver.ts` | you |
 | `KIRA_POC_CARGO_FEATURES` | Cargo features `specs/driver.ts` builds an example with | you |

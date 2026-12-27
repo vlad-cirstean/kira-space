@@ -2417,6 +2417,24 @@
       "old": "a0b02c926d60b39c8e712dfb07655c6741a7d332",
       "new": "2d3db78363af611050f102cfad3ec4a2e4a38b26",
       "reason": "no @web test is left, so the config excludes only the pending list"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "a046d0f67a3470d05254305c7b9f2ed2fe87d85d",
+      "new": "03071035cdd1735a7abe9baa0c83b85b74e59fdb",
+      "reason": "parts name marks only; look keeps the committed and earlier-run compares"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/look.ts",
+      "old": "bd9b4f245ea388378a123d4e9452d2549ca83f99",
+      "new": "1e62776eb20020f383c40c9e21da23212eeb4e20",
+      "reason": "parts name marks only; look keeps the committed and earlier-run compares"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/lookTree.ts",
+      "old": "791d2c76015700b989272f64a123394c240fbecb",
+      "new": null,
+      "reason": "parts name marks only; look keeps the committed and earlier-run compares"
     }
   ],
   "webOnlyDropped": 84

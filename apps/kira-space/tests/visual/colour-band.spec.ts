@@ -9,8 +9,6 @@ import {
   studioTest,
   taskFilesWindowTest,
   test,
-  type UiLocator,
-  type UiPage,
 } from '../ui/fixtures';
 import { modeTab } from '../ui/studio/support/apiMode';
 import { openVariablesTab } from '../ui/studio/support/apiRows';
@@ -39,6 +37,7 @@ import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
 import { openWindow } from '../ui/support/reviewWindow';
 import { COL, variablesControl } from './studio/variablesFixtures';
+import { shot } from './support/shot';
 
 // Colour band visuals: one element-scoped shot per surface that paints an owner's band, at
 // deviceScaleFactor 2.
@@ -47,11 +46,6 @@ test.use({ deviceScaleFactor: 2 });
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const NOW = '2026-01-01T00:00:00Z';
-
-async function shot(page: UiPage, target: UiLocator, name: string): Promise<void> {
-  await page.mouse.move(2, 2);
-  await look(target, `${name}.png`);
-}
 
 const SKY = postgresConnectionSummary('conn-band', 'Orders DB', 'sky');
 const AMBER = { ...postgresConnectionSummary('conn-amber', 'Reports DB', 'amber'), sortOrder: 1 };

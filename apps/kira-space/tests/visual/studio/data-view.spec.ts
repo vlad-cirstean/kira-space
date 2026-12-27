@@ -45,7 +45,7 @@ test('data grid with a filter typed', async ({ relaunch }) => {
   await connectAndOpenGrid(page);
 
   await page.locator('[data-testid="filter-where-input"]').fill('id <= 5');
-  await look(page, 'data-grid-filtered.png', { picture: false });
+  await look(page, 'data-grid-filtered.png');
 });
 
 test('data grid with a cell open in the editor', async ({ relaunch }) => {
@@ -54,5 +54,5 @@ test('data grid with a cell open in the editor', async ({ relaunch }) => {
 
   await gridCell(page, 0, 'quantity').click();
   await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
-  await look(page, 'data-grid-cell-editor.png', { picture: false });
+  await look(page, 'data-grid-cell-editor.png');
 });

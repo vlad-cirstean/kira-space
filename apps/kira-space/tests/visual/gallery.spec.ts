@@ -18,6 +18,6 @@ const pages = [
 
 for (const [name, test] of pages) {
   test(`gallery page: ${name}`, async ({ kira }) => {
-    await look(kira.window, `gallery-${name}.png`, { picture: false });
+    await look(kira.window, `gallery-${name}.png`);
   });
 }

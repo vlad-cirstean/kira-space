@@ -1,12 +1,12 @@
-// GPUI against GPUI, by `compareTrees` and `judge` with no accepted rows: those speak of the web
-// app. The committed look is one text dump per state, the reduced tree the compare reads, one line
-// a node or text, its values as JSON. `--before` holds two runs' dumps against each other.
+// Holds one run's dumps against the committed ones, or against an earlier run's, by `compareTrees`.
+// The committed look is one text dump per state, the reduced tree the compare reads, one line a
+// node or text, its values as JSON.
 
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Rect } from '@workbench/testing/ui/driver/host.ts';
 import { compareTrees, type Finding } from './pairs';
-import { judge, type Labels, markdown, type StateCount, summary } from './report';
+import { type Labels, markdown, type StateCount, summary } from './report';
 import { STATES } from './states';
 import { type Dump, type LookNode, type LookText, reduce, SIDES } from './tree';
 
@@ -160,17 +160,12 @@ export async function hold(held: Held): Promise<boolean> {
   const findings: Finding[] = [];
   const counts: StateCount[] = [];
   const missing: { state: string; side: string }[] = [];
-  const unsettled: string[] = [];
   for (const state of held.states) {
     findings.push(...(held.named?.(state) ?? []));
     const [compare, dump] = [await held.left(state), await held.right(state)];
     if (!compare) missing.push({ state, side: leftName });
     if (!dump) missing.push({ state, side: rightName });
     if (!compare || !dump) continue;
-    if (dump.unsettled) {
-      unsettled.push(state);
-      continue;
-    }
     const compared = compare(dump);
     findings.push(...compared.findings);
     counts.push({
@@ -178,25 +173,22 @@ export async function hold(held: Held): Promise<boolean> {
       nodes: compared.nodes,
       values: compared.values,
       differ: compared.findings.length,
-      unmeasured: [],
     });
   }
 
-  const judged = judge(findings, held.states, false, []);
-  const report = { judged, states: counts, missing, unsettled };
+  const report = { findings, states: counts, missing };
   if (held.report) await Bun.write(held.report, markdown(report, held.labels));
   for (const { state, side } of missing) held.out(`no ${side} dump: ${state}`);
-  for (const state of unsettled) held.out(`never at rest: ${state}`);
-  for (const f of judged.failed.slice(0, held.shown)) {
+  for (const f of findings.slice(0, held.shown)) {
     const text = f.text === undefined ? '' : ` ${JSON.stringify(f.text)}`;
     held.out(
-      `${f.state}: ${f.testid}${text} ${f.prop}: ${leftName} ${f.web}, ${rightName} ${f.gpui}`,
+      `${f.state}: ${f.testid}${text} ${f.prop}: ${leftName} ${f.left}, ${rightName} ${f.right}`,
     );
   }
-  if (judged.failed.length > held.shown) held.out(`and ${judged.failed.length - held.shown} more`);
+  if (findings.length > held.shown) held.out(`and ${findings.length - held.shown} more`);
   const where = held.report ? `; ${held.report}` : '';
   held.out(`${held.title}: ${summary(report)}${where}`);
-  return judged.failed.length + missing.length + unsettled.length > 0;
+  return findings.length + missing.length > 0;
 }
 
 /** Two runs' dumps of one state. */
@@ -226,7 +218,7 @@ const chosen = (names: string[], only: RegExp | null): string[] =>
 const unlisted = (state: string): Finding[] =>
   STATES.includes(state)
     ? []
-    : [{ state, testid: '(state)', attrs: {}, prop: 'listed', web: 'no', gpui: 'no' }];
+    : [{ state, testid: '(state)', attrs: {}, prop: 'listed', left: 'no', right: 'no' }];
 
 const SHOWN = 40;
 
@@ -236,12 +228,11 @@ async function rewrite(run: Run, states: string[]): Promise<boolean> {
   let failed = false;
   for (const state of states) {
     const dump = await run.dumpOf(state);
-    const why = !dump ? 'no dump' : dump.unsettled ? 'never at rest' : null;
     if (!STATES.includes(state)) run.out(`not listed in states.ts: ${state}`);
-    if (why) run.out(`${why}: ${state}`);
-    failed ||= why !== null || !STATES.includes(state);
-    if (why) continue;
-    await Bun.write(join(BASELINE_DIR, `${state}.txt`), printDump(dump as Dump));
+    if (!dump) run.out(`no dump: ${state}`);
+    failed ||= !dump || !STATES.includes(state);
+    if (!dump) continue;
+    await Bun.write(join(BASELINE_DIR, `${state}.txt`), printDump(dump));
     written += 1;
   }
   run.out(`look baseline: ${written} dumps written to ${BASELINE_DIR}`);

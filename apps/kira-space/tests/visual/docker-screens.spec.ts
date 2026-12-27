@@ -20,7 +20,7 @@ test('docker unavailable', async ({ relaunch }) => {
   });
   await openDocker(page);
   await expect(page.locator(t('docker-unavailable'))).toBeVisible();
-  await look(page, 'docker-unavailable.png', { picture: false });
+  await look(page, 'docker-unavailable.png');
 });
 
 for (const [tab, list] of [
@@ -35,7 +35,7 @@ for (const [tab, list] of [
       .locator(`${t(list)} ${t('docker-row')}`)
       .first()
       .click();
-    await look(page, `docker-${tab}.png`, { picture: false });
+    await look(page, `docker-${tab}.png`);
   });
 }
 
@@ -44,9 +44,9 @@ test('docker exec', async ({ relaunch }) => {
   await openDocker(page);
   await openContainer(page, 'solo', 'terminal');
   await expect(page.locator(t('docker-exec-empty'))).toBeVisible();
-  await look(page, 'docker-exec-empty.png', { picture: false });
+  await look(page, 'docker-exec-empty.png');
   await page.locator(t('docker-exec-new')).click();
   await expect(page.locator(t('docker-exec-chip'))).toHaveCount(1);
   await expect(page.locator(part('terminal-rows'))).toBeVisible();
-  await look(page, 'docker-exec.png', { picture: false });
+  await look(page, 'docker-exec.png');
 });

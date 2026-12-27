@@ -39,7 +39,7 @@ const row = `[data-testid="repo-row"][data-repo-id="${REPO.id}"]`;
 test('git start: no repositories', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: NO_REPOS });
   await expect(page.locator('[data-testid="git-start"]')).toBeVisible();
-  await look(page, 'git-start.png', { picture: false });
+  await look(page, 'git-start.png');
 });
 
 test('git: repository with no commit', async ({ relaunch }) => {
@@ -56,7 +56,7 @@ test('git: repository with no commit', async ({ relaunch }) => {
   );
   await page.locator(row).click();
   await expect(page.locator('[data-testid="empty-repository-panel"]')).toBeVisible();
-  await look(page, 'git-empty.png', { picture: false });
+  await look(page, 'git-empty.png');
 });
 
 test('git: unusable git', async ({ relaunch }) => {
@@ -69,5 +69,5 @@ test('git: unusable git', async ({ relaunch }) => {
   );
   await page.locator(row).click();
   await expect(page.locator('[data-testid="git-blocked-panel"]')).toBeVisible();
-  await look(page, 'git-blocked.png', { picture: false });
+  await look(page, 'git-blocked.png');
 });

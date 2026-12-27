@@ -35,7 +35,6 @@ test('update credentials dialog with a pasted block', async ({ relaunch }) => {
   await look(
     page.locator('[data-testid="credentials-update-dialog"]'),
     'credentials-update-dialog.png',
-    { picture: false },
   );
 });
 
@@ -48,9 +47,7 @@ test('datagrip import preview', async ({ relaunch }) => {
   });
   await emitEvent(page, CHANNEL.importDataGrip, undefined);
   await expect(page.locator('[data-testid="datagrip-row-uuid-pg"]')).toBeVisible();
-  await look(page.locator('[data-testid="datagrip-import-dialog"]'), 'datagrip-import-dialog.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="datagrip-import-dialog"]'), 'datagrip-import-dialog.png');
 });
 
 test('sqs stream view after a poll', async ({ relaunch }) => {
@@ -58,7 +55,7 @@ test('sqs stream view after a poll', async ({ relaunch }) => {
   const view = await openQueue(page);
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible();
-  await look(page, 'sqs-stream-view.png', { picture: false });
+  await look(page, 'sqs-stream-view.png');
 });
 
 const KEYS = {
@@ -73,6 +70,6 @@ const KEYS = {
 for (const [type, rows] of Object.entries(KEYS)) {
   test(`redis ${type} key`, async ({ relaunch }) => {
     const page = await openRedisKey(relaunch, type as keyof typeof KEYS, rows, 128);
-    await look(page, `redis-${type}-key.png`, { picture: false });
+    await look(page, `redis-${type}-key.png`);
   });
 }

@@ -25,7 +25,7 @@ test('redis browse with a key open', async ({ relaunch }) => {
   await expect(
     page.locator('[data-testid="browse-detail-pane"] [data-testid="keyvalue-pane"]'),
   ).toBeVisible();
-  await look(page, 'browse-redis-key.png', { picture: false });
+  await look(page, 'browse-redis-key.png');
 });
 
 test('s3 browse with an object open', async ({ relaunch }) => {
@@ -39,5 +39,5 @@ test('s3 browse with an object open', async ({ relaunch }) => {
   await expect(
     page.locator('[data-testid="browse-detail-pane"] [data-testid="keyvalue-pane"]'),
   ).toBeVisible();
-  await look(page, 'browse-s3-object.png', { picture: false });
+  await look(page, 'browse-s3-object.png');
 });
