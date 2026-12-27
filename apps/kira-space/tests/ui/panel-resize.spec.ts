@@ -3,7 +3,7 @@ import {
   expectIdle,
   openDock,
 } from '../../../../packages/workbench/src/testing/ui/panelResize';
-import { expect, part, test, type UiPage, webEval } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { openPlan, selectTask } from './support/adeV2';
 
 const PROJECT_HANDLE = `${part('workbench-shell')} [data-slot="resizable-handle"]`;
@@ -76,29 +76,6 @@ for (const { name, release } of releases) {
     expect((await dock.boundingBox())?.height).toBe(height);
   });
 }
-
-test('project panel handle: a release the splitter never sees still ends the drag', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: page } = await relaunch();
-  const handle = page.locator(PROJECT_HANDLE).first();
-  const panel = page.locator('[data-testid="project-panel"]');
-  const at = await center(handle);
-  await page.mouse.move(at.x, at.y);
-  await page.mouse.down();
-  await page.mouse.move(at.x + 30, at.y, { steps: 3 });
-  await webEval(page, () => {
-    window.addEventListener('mouseup', (e) => e.stopImmediatePropagation(), {
-      capture: true,
-      once: true,
-    });
-  });
-  await page.mouse.up();
-  await expectIdle(page, handle);
-  const width = (await panel.boundingBox())?.width;
-  await page.mouse.move(at.x + 150, at.y, { steps: 4 });
-  expect((await panel.boundingBox())?.width).toBe(width);
-});
 
 test.describe('ade panel handle', () => {
   for (const { name, release } of releases) {

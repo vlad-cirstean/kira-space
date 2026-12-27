@@ -2,11 +2,7 @@ import { defaultLayout, defaultPanelSizes } from '@shared/domain/layout';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import {
-  clipboardWrites,
-  lastClipboardWrite,
-  recordClipboard,
-} from '@workbench/testing/ui/webOnly';
+import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
 import { expect, type Relaunch, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitOp } from './support/dbOps';
@@ -339,17 +335,6 @@ test('Copy details and Copy error write the clipboard', async ({ relaunch }) => 
 
   await menuCopy(window, 'Copy error');
   await expect.poll(last).toBe('fatal: nope');
-});
-
-test('each copy action writes the clipboard once', { tag: '@web' }, async ({ relaunch }) => {
-  const window = await openFailedOp(relaunch);
-  await recordClipboard(window);
-  const count = async () => (await clipboardWrites(window)).length;
-
-  await menuCopy(window, 'Copy details');
-  await expect.poll(count).toBe(1);
-  await menuCopy(window, 'Copy error');
-  await expect.poll(count).toBe(2);
 });
 
 test('a repeated background failure shows its count', async ({ relaunch }) => {

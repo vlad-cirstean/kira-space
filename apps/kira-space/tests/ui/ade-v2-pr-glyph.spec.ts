@@ -1,4 +1,4 @@
-import { codicon, expect, style, test, type UiLocator, type UiPage } from './fixtures';
+import { codicon, expect, test, type UiLocator, type UiPage } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -136,19 +136,6 @@ test('the task view PR tooltip stacks its rows too', async ({ relaunch }) => {
   const tip = await taskTip(page, 'T_bill', 'b_bill');
   await expectStacked(tip, null, 4);
   await expectState(tip, 'Open');
-});
-
-test('the pending dot pulses, and stops pulsing under reduced motion while staying visible', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, control());
-  const dot = page.locator(`${glyph('b_authui')} [data-slot="status-dot"]`);
-  await expect(dot).toBeVisible();
-  const animation = () => style(dot, 'animation-name');
-  expect(await animation()).not.toBe('none');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(animation).toBe('none');
-  await expect(dot).toBeVisible();
 });
 
 test('a merged branch with a PR shows one merge glyph, without a PR it keeps the tag', async ({

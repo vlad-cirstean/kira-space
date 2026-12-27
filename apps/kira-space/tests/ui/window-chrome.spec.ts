@@ -79,21 +79,8 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect.poll(() => openNewCalls().length).toBe(1);
 });
 
-test('the title bar title sits inside the drag region, clear of the window controls', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window } = await relaunch();
-  const title = window.locator('[data-testid="titlebar-app-title"]');
-  const bar = window.locator(':has(> [data-testid="titlebar-app-title"])');
-  const offset = (await title.boundingBox())!.x - (await bar.boundingBox())!.x;
-  const inset = Number.parseFloat(await style(bar, 'padding-left'));
-  expect(inset).toBe(84);
-  expect(offset).toBe(inset);
-  expect((await style(title, '--wails-draggable')).trim()).toBe('drag');
-});
-
 // The desktop bar drags its window by the press on itself, so the title sits in it, uncovered.
-test('the title bar title sits inside the drag region, clear of the window controls @desktop', async ({
+test('the title bar title sits inside the drag region, clear of the window controls', async ({
   relaunch,
 }) => {
   const { window } = await relaunch();

@@ -1,11 +1,4 @@
-import {
-  expect,
-  type Relaunch,
-  scroll,
-  studioTest as test,
-  type UiPage,
-  webEval,
-} from '../fixtures';
+import { expect, type Relaunch, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { imageControl, openProofWindow, pngHeight, shotFolder } from './support/proof';
 
@@ -60,7 +53,7 @@ const within = (i: Box, r: Box) =>
   i.x + i.width <= r.x + r.width + 1 &&
   i.y + i.height <= r.y + r.height + 1;
 
-test('each stored format decodes and is drawn under its description @desktop', async ({
+test('each stored format decodes and is drawn under its description', async ({
   relaunch,
   uiServer,
 }) => {
@@ -84,7 +77,7 @@ test('each stored format decodes and is drawn under its description @desktop', a
   });
 });
 
-test('a tall picture stays inside the window at its full height @desktop', async ({
+test('a tall picture stays inside the window at its full height', async ({
   relaunch,
   uiServer,
 }) => {
@@ -109,97 +102,8 @@ test('a tall picture stays inside the window at its full height @desktop', async
   await expectFits();
 });
 
-test('contract: an image step draws each stored format', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
-  const page = await openImages(relaunch, uiServer.url);
-  await eachFormat(page, async (name, want) => {
-    const img = region(page).getByRole('img');
-    await expect(img).toHaveAttribute('alt', name);
-    expect(await img.getAttribute('src')).toContain(`data:${want.mime};base64,`);
-    await expect
-      .poll(() => webEval(img, (el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]))
-      .toEqual(want.size);
-  });
-});
-
-test('contract: an image step fits the window', { tag: '@web' }, async ({ relaunch, uiServer }) => {
-  const page = await openImages(relaunch, uiServer.url);
-  await tab(page, 4).click();
-  const img = region(page).getByRole('img');
-  await expect.poll(() => webEval(img, (el: HTMLImageElement) => el.naturalHeight)).toBe(2000);
-  await stepReady(page);
-
-  const expectFits = async () => {
-    await expect
-      .poll(() =>
-        scroll(region(page))
-          .read()
-          .then((s) => [s.height - s.clientHeight, s.width - s.clientWidth]),
-      )
-      .toEqual([0, 0]);
-    await expect
-      .poll(async () => {
-        const r = await region(page).boundingBox();
-        const i = await img.boundingBox();
-        if (!r || !i) return false;
-        const inside = within(i, r);
-        const fillsHeight = Math.abs(i.height - r.height) <= 1;
-        const aspect = Math.abs(i.width - (64 * i.height) / 2000) <= 1;
-        return inside && fillsHeight && aspect;
-      })
-      .toBe(true);
-  };
-  await expectFits();
-
-  const before = (await img.boundingBox())?.height ?? 0;
-  await page.setViewportSize({ width: 900, height: 520 });
-  await expect.poll(async () => (await img.boundingBox())?.height ?? before).toBeLessThan(before);
-  await expectFits();
-
-  await tab(page, 2).click();
-  await expect
-    .poll(async () => {
-      const i = await region(page).getByRole('img').boundingBox();
-      return i ? [Math.round(i.width), Math.round(i.height)] : null;
-    })
-    .toEqual([8, 8]);
-});
-
-test('contract: saving writes a PNG of the image step', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
-  test.setTimeout(180_000);
-  const { window: page, control } = await relaunch({
-    control: imageControl([{ channel: IPC.proofOpenShotFolder, response: shotFolder() }]),
-  });
-  await openProofWindow(page, uiServer.url);
-  await stepReady(page);
-  await expect
-    .poll(() =>
-      webEval(
-        region(page).getByRole('img'),
-        (el: HTMLImageElement) => el.complete && el.naturalWidth,
-      ),
-    )
-    .toBe(64);
-
-  await page.locator('[data-testid="proof-shot"]').click();
-  await expect
-    .poll(() => control.log().filter((c) => c.channel === IPC.proofSavePngTo).length, {
-      timeout: 60_000,
-    })
-    .toBeGreaterThanOrEqual(1);
-  const args = control.log().find((c) => c.channel === IPC.proofSavePngTo)?.args as Json;
-  expect(args.filename).toMatch(/^01-Login-form/);
-  expect(args.pngBase64.startsWith('iVBORw0KGgo')).toBe(true);
-  expect(pngHeight(args.pngBase64)).toBeGreaterThan(0);
-});
-
 // The step's ready state stands for the decoded picture.
-test('contract: an image step saves a PNG @desktop', async ({ relaunch, uiServer }) => {
+test('contract: an image step saves a PNG', async ({ relaunch, uiServer }) => {
   const { window: page, control } = await relaunch({
     control: imageControl([{ channel: IPC.proofOpenShotFolder, response: shotFolder() }]),
   });

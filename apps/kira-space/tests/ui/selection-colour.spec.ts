@@ -7,7 +7,7 @@ import {
   SCHEMA_PATH,
   SUMMARY,
 } from '../screenshots/studio/support/acme';
-import { apiTest, expect, part, studioTest, style, test, type UiPage, webEval } from './fixtures';
+import { apiTest, expect, part, studioTest, style, test, type UiPage } from './fixtures';
 import { openHttpMode, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
@@ -19,7 +19,6 @@ import { drawnPixels } from './support/twoDrivers';
 
 const SELECT = 'rgb(54, 54, 60)';
 const HOVER = 'rgb(39, 39, 44)';
-const TEXT = 'rgb(69, 69, 77)';
 const ON = 'rgb(51, 51, 58)';
 const ON_EDGE = 'rgb(196, 196, 204)';
 const MARK = 'rgb(244, 244, 245)';
@@ -51,20 +50,6 @@ test('a selected plan card holds its hover band inside a same-width fg edge, hov
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').rest);
   await other.hover();
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').hover);
-});
-
-test('text selection is the grey --kira-select-text', { tag: '@web' }, async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  const color = await webEval(
-    page,
-    () => getComputedStyle(document.body, '::selection').backgroundColor,
-  );
-  expect(color).toBe(TEXT);
-  // GPUI draws no CSS outline, so only a browser can grow one on a selected card.
-  await page.locator(head('T_search')).click();
-  const box = page.locator('[data-testid="ade-card"][data-task-id="T_search"]');
-  await expect(box).toHaveAttribute('aria-current', 'true');
-  await expect(box).toHaveCSS('outline-style', 'none');
 });
 
 const CONTROL: ControlSnapshot[] = [
@@ -217,17 +202,14 @@ test('a keyboard-focused checked switch rings 2px outside its edge', async ({ re
 });
 
 // GPUI has no `::selection` rule to read: the drawn picture holds the colour.
-apiTest(
-  'selected field text is drawn on the grey --kira-select-text @desktop',
-  async ({ relaunch }) => {
-    const { window: page } = await relaunch({ control: [], pixels: true });
-    await openHttpModeAndNewRequest(page);
-    const url = page.locator('[data-testid="http-url"]');
-    await url.fill('https://example.com/selected');
-    await url.focus();
-    await page.keyboard.press('ControlOrMeta+a');
-    const hits = await drawnPixels(page, url, '--kira-select-text');
-    // The band behind a line of text, not a stray antialiased edge.
-    expect(hits).toBeGreaterThan(500);
-  },
-);
+apiTest('selected field text is drawn on the grey --kira-select-text', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: [], pixels: true });
+  await openHttpModeAndNewRequest(page);
+  const url = page.locator('[data-testid="http-url"]');
+  await url.fill('https://example.com/selected');
+  await url.focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  const hits = await drawnPixels(page, url, '--kira-select-text');
+  // The band behind a line of text, not a stray antialiased edge.
+  expect(hits).toBeGreaterThan(500);
+});

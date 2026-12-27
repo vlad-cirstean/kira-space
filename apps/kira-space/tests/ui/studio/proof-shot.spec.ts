@@ -97,51 +97,49 @@ const CASES = [
 ];
 
 for (const shown of CASES) {
-  test(
-    `the drawn screenshot matches the pane: ${shown.name}`,
-    { tag: '@desktop' },
-    async ({ relaunch, uiServer }, testInfo) => {
-      test.setTimeout(180_000);
-      const { window: page, control } = await relaunch({
-        pixels: true,
-        control: [
-          ...(shown.control ?? proofControl(shown.steps)),
-          { channel: IPC.proofViewState, response: shown.views },
-          ...shotClipboard(),
-        ],
-      });
-      await openProofWindow(page, uiServer.url);
-      await expect(page.locator('[data-testid="proof-step"][data-ready="true"]')).toBeVisible({
-        timeout: 20_000,
-      });
-      if (shown.click) {
-        await page.locator(`[data-testid="proof-step-result"] ${shown.click}`).first().click();
-        await expect(page.locator('[data-testid="cell-editor"]')).toBeVisible();
-      }
-      await page.mouse.move(0, 0);
-      const whole = testInfo.outputPath('window.png');
-      await otherDriver(page)?.screenshot(whole);
-      const box = await page.locator('[data-testid="proof-centre"]').boundingBox();
-      if (!box) throw new Error('the pane has no box');
+  test(`the drawn screenshot matches the pane: ${shown.name}`, async ({
+    relaunch,
+    uiServer,
+  }, testInfo) => {
+    test.setTimeout(180_000);
+    const { window: page, control } = await relaunch({
+      pixels: true,
+      control: [
+        ...(shown.control ?? proofControl(shown.steps)),
+        { channel: IPC.proofViewState, response: shown.views },
+        ...shotClipboard(),
+      ],
+    });
+    await openProofWindow(page, uiServer.url);
+    await expect(page.locator('[data-testid="proof-step"][data-ready="true"]')).toBeVisible({
+      timeout: 20_000,
+    });
+    if (shown.click) {
+      await page.locator(`[data-testid="proof-step-result"] ${shown.click}`).first().click();
+      await expect(page.locator('[data-testid="cell-editor"]')).toBeVisible();
+    }
+    await page.mouse.move(0, 0);
+    const whole = testInfo.outputPath('window.png');
+    await otherDriver(page)?.screenshot(whole);
+    const box = await page.locator('[data-testid="proof-centre"]').boundingBox();
+    if (!box) throw new Error('the pane has no box');
 
-      await page.locator('[data-testid="proof-shot"]').click();
-      await expect
-        .poll(() => added(control.log()).length, { timeout: CAPTURE_MS })
-        .toBeGreaterThan(0);
-      const [drawn] = added(control.log()) as [Buffer];
-      keep(shown.name.replaceAll(' ', '-'), drawn, readFileSync(whole));
+    await page.locator('[data-testid="proof-shot"]').click();
+    await expect
+      .poll(() => added(control.log()).length, { timeout: CAPTURE_MS })
+      .toBeGreaterThan(0);
+    const [drawn] = added(control.log()) as [Buffer];
+    keep(shown.name.replaceAll(' ', '-'), drawn, readFileSync(whole));
 
-      const a = decodePng(drawn);
-      const screen = decodePng(readFileSync(whole));
-      const scale = a.width / box.width;
-      expect(a.height).toBe(Math.round(box.height * scale));
-      const b = crop(screen, box, scale);
-      const diff = difference(a, b);
-      if (process.env.KIRA_SHOT_DIR)
-        process.stdout.write(`${shown.name}: ${JSON.stringify(diff)}\n`);
-      // The editor's scrollbars are the one thing not drawn.
-      expect(diff.over).toBeLessThan(shown.click ? 0.014 : 0.004);
-      expect(diff.mean).toBeLessThan(shown.click ? 2.2 : 1.2);
-    },
-  );
+    const a = decodePng(drawn);
+    const screen = decodePng(readFileSync(whole));
+    const scale = a.width / box.width;
+    expect(a.height).toBe(Math.round(box.height * scale));
+    const b = crop(screen, box, scale);
+    const diff = difference(a, b);
+    if (process.env.KIRA_SHOT_DIR) process.stdout.write(`${shown.name}: ${JSON.stringify(diff)}\n`);
+    // The editor's scrollbars are the one thing not drawn.
+    expect(diff.over).toBeLessThan(shown.click ? 0.014 : 0.004);
+    expect(diff.mean).toBeLessThan(shown.click ? 2.2 : 1.2);
+  });
 }

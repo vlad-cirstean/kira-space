@@ -7,7 +7,6 @@ import {
   type UiLocator,
   type UiPage,
   style as uiStyle,
-  webEval,
 } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { expectFocusRing, holdsFocus, typeScale } from '../support/twoDrivers';
@@ -45,33 +44,6 @@ async function connectAndOpenGrid(page: UiPage): Promise<void> {
   await row.dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
 }
-
-function rootVar(page: UiPage, name: string): Promise<number> {
-  return webEval(
-    page,
-    (n) => {
-      // `getComputedStyle` keeps calc() literal in custom properties; --kira-t-sm/-lg need a real
-      // property to reduce it.
-      const probe = document.createElement('div');
-      probe.style.cssText = `position:absolute;visibility:hidden;width:var(${n})`;
-      document.documentElement.appendChild(probe);
-      const value = Number.parseFloat(getComputedStyle(probe).width);
-      probe.remove();
-      return value;
-    },
-    name,
-  );
-}
-
-test('the control height variables hold the sizes the boxes are held to', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const { window: page } = await relaunch();
-  await expect(page.locator('[data-testid="open-settings"]')).toBeVisible();
-  expect(await rootVar(page, '--kira-control-h')).toBeCloseTo(CONTROL_H, 0);
-  expect(await rootVar(page, '--kira-control-h-lg')).toBeCloseTo(CONTROL_H_LG, 0);
-  expect(await rootVar(page, '--kira-bar-h')).toBeCloseTo(BAR_H, 0);
-});
 
 async function focusViaTabFrom(
   page: UiPage,

@@ -1,6 +1,5 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { webLocator } from '@workbench/testing/ui/webOnly';
 
 /**
  * The raw CSS behind `gridCell()`; `data-row` is on the `.slick-row`, so the selector scopes to the
@@ -60,8 +59,6 @@ export function insertRow(page: UiPage): UiLocator {
   return page.locator('[data-testid="grid-row-insert"]');
 }
 
-export const GRID_SCROLLER_SELECTOR = `[data-testid="data-grid"] ${part('grid-viewport')}`;
-
 export function gridScroller(page: UiPage): UiLocator {
   return page.locator(`[data-testid="data-grid"] ${part('grid-viewport')}`);
 }
@@ -72,58 +69,4 @@ export function sortIndicators(page: UiPage): UiLocator {
 
 export function nullMarker(cell: UiLocator): UiLocator {
   return cell.locator(`:scope${part('grid-null')}, :scope ${part('grid-null')}`);
-}
-
-/**
- * Scrolls by `deltaPx`, then counts DOM mutations after quiescence; wait and measurement share one
- * `page.evaluate`.
- */
-export function mutationsForScroll(
-  viewport: UiLocator,
-  deltaPx: number,
-  opts?: { quietFrames?: number; timeoutMs?: number },
-): Promise<number> {
-  const quietFrames = opts?.quietFrames ?? 6;
-  const timeoutMs = opts?.timeoutMs ?? 10_000;
-  return webLocator(viewport).evaluate(
-    async (el, { deltaPx, quietFrames, timeoutMs }) => {
-      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-      await new Promise<void>((resolve, reject) => {
-        const deadline = Date.now() + timeoutMs;
-        let clean = 0;
-        const settleObserver = new MutationObserver(() => {
-          clean = 0;
-        });
-        settleObserver.observe(el, { childList: true, subtree: true, attributes: true });
-        const tick = () => {
-          if (clean >= quietFrames) {
-            settleObserver.disconnect();
-            resolve();
-            return;
-          }
-          if (Date.now() > deadline) {
-            settleObserver.disconnect();
-            reject(new Error(`mutationsForScroll: grid never went quiet within ${timeoutMs}ms`));
-            return;
-          }
-          clean += 1;
-          void frame().then(tick);
-        };
-        void frame().then(tick);
-      });
-
-      let count = 0;
-      const measureObserver = new MutationObserver((records) => {
-        count += records.length;
-      });
-      measureObserver.observe(el, { childList: true, subtree: true, attributes: true });
-      el.scrollTop += deltaPx;
-      await frame();
-      await frame();
-      measureObserver.disconnect();
-      return count;
-    },
-    { deltaPx, quietFrames, timeoutMs },
-  );
 }

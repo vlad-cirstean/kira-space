@@ -4,8 +4,6 @@ import { expect, part, scroll, settle, test, type UiPage, webEval } from './fixt
 import { installGitStreamMock } from './support/gitStreamMock';
 import {
   CHUNK_ROWS,
-  CROSS_PAGE_FROM,
-  CROSS_PAGE_TO,
   PAGE_SIZE,
   PAGING_ROWS,
   pagingRows,
@@ -241,16 +239,6 @@ async function clippedNodes(p: UiPage): Promise<string[]> {
     .map((r) => `row ${r.row}: cx ${r.clipped.join(',')}`);
 }
 
-/**
- * A lane holds one open edge or one node per row; two runs on one x mean a line is drawn over
- * another.
- */
-async function stackedRuns(p: UiPage): Promise<string[]> {
-  return (await visibleReports(p))
-    .filter((r) => new Set(r.runs).size < r.runs.length || r.runs.some((x) => r.nodes.includes(x)))
-    .map((r) => `row ${r.row}: runs ${r.runs.join(',')} nodes ${r.nodes.join(',')}`);
-}
-
 async function sweep(
   p: UiPage,
   rows: readonly number[],
@@ -279,47 +267,6 @@ async function loadMore(p: UiPage): Promise<void> {
     `commit ${PAGING_ROWS - 1}`,
   );
 }
-
-test('outer-lane commits keep their node across scroll, click and Load more', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: win } = await relaunch({ control: CONTROL });
-  const errors: string[] = [];
-  await openRepo(win, errors);
-
-  await scrollToRow(win, PAGE_SIZE - 1, PAGE_SIZE);
-  expect(await clippedNodes(win)).toEqual([]);
-  await rowAt(win, PAGE_SIZE - 5)
-    .locator(part('grid-cell-message'))
-    .click();
-  expect(await clippedNodes(win)).toEqual([]);
-
-  await loadMore(win);
-  const sweepRows = range(PAGE_SIZE, PAGING_ROWS, 30);
-  expect(await sweep(win, sweepRows, PAGING_ROWS, clippedNodes)).toEqual([]);
-  expect(widestNode).toBeGreaterThan(60); // the sweep did reach outer lanes
-  expect(errors).toEqual([]);
-});
-
-test("a merge's second-parent line keeps its own lane, before and after Load more", {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: win } = await relaunch({ control: CONTROL });
-  const errors: string[] = [];
-  await openRepo(win, errors);
-
-  const page1Rows = range(0, 120, 20);
-  const boundary = [CROSS_PAGE_FROM - 5, PAGE_SIZE - 1];
-  expect(await sweep(win, page1Rows, PAGE_SIZE, stackedRuns)).toEqual([]);
-  expect(await sweep(win, boundary, PAGE_SIZE, stackedRuns)).toEqual([]);
-
-  await loadMore(win);
-  expect(
-    await sweep(win, [CROSS_PAGE_FROM - 5, CROSS_PAGE_TO + 5], PAGING_ROWS, stackedRuns),
-  ).toEqual([]);
-  expect(await sweep(win, page1Rows, PAGING_ROWS, stackedRuns)).toEqual([]);
-  expect(errors).toEqual([]);
-});
 
 const handle = (p: UiPage, name: string) =>
   p.getByRole('separator', { name: `Resize ${name} column`, exact: true });

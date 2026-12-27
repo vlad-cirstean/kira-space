@@ -94,17 +94,6 @@ apiTest('line handle: grey idle divider, grey hover, grey drag', async ({ relaun
   await expectHoverAndDrag(page, handle, bg, 'y');
 });
 
-apiTest('monaco sash hover border is grey', { tag: '@web' }, async ({ relaunch }) => {
-  const { window: page } = await relaunch();
-  await openHttpModeAndNewRequest(page);
-  await page.click('[data-testid="http-request-pane-body"]');
-  await page.click('[data-testid="http-body-mode-code"]');
-  const root = page.locator(`[data-testid="http-request-pane"] ${part('editor')}`).first();
-  await expect(root).toBeVisible();
-  const value = (await style(root, '--vscode-sash-hoverBorder')).trim().toLowerCase();
-  expect(['#52525b', '#52525bff']).toContain(value);
-});
-
 // The line is the web handle's `::after`; GPUI marks it inside the handle.
 async function lineColour(page: UiPage, handle: UiLocator): Promise<string> {
   return otherDriver(page)

@@ -13,7 +13,6 @@ import {
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { PG_CONN } from './studio/support/copyScenarios';
 import { openExecPane, settingsWith } from './studio/support/execPane';
-import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';
 import {
   adeFixture,
@@ -306,39 +305,6 @@ studioTest.describe('databases module', () => {
       await expect(loading).toBeHidden();
       await page.clock.runFor(1000);
       await expect(loading).toBeVisible();
-    },
-  );
-
-  studioTest(
-    'reduced motion: dialogs skip animation, the loading Spinner keeps animate-spin',
-    { tag: '@web' },
-    async ({ relaunch }) => {
-      const { window: page } = await relaunch({ control: [] });
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await openSettings(page);
-
-      const duration = await style(
-        page.locator('[data-testid="settings-dialog"]'),
-        'animation-duration',
-      );
-      const raw = duration.split(',')[0].trim();
-      const ms = raw.endsWith('ms') ? Number.parseFloat(raw) : Number.parseFloat(raw) * 1000;
-      expect(ms).toBeLessThanOrEqual(0.01);
-      await page.keyboard.press('Escape');
-
-      await installDockerMocks(page, {
-        bridgePkg: BRIDGE_PKG,
-        handlers: {
-          Status: () => DOCKER_OK,
-          Containers: () => new Promise<never>(() => undefined),
-        },
-      });
-      await modeTab(page, 'docker').click();
-      await expect(
-        page.locator(
-          `[data-testid="docker-panel"] [data-testid="query-loading"] ${codicon()}${part('spinning')}`,
-        ),
-      ).toBeVisible();
     },
   );
 

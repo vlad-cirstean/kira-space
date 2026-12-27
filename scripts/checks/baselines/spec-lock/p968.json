@@ -629,6 +629,373 @@
       "old": "cfb291b06d280c3c31bbe14e285a52821a24bd7f",
       "new": "8bf4f360ac6425a292ec44ba81b96eda217a02e0",
       "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-later.spec.ts",
+      "old": "36a7ab75419d7753658530a6bf3bee6c01d44209",
+      "new": "83faf9e8dd2823b2433870b9a2fa932d8ac65b3b",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-links-strip.spec.ts",
+      "old": "42be508fecdfdd04f4695ac04c700ba14cbe5f2d",
+      "new": "8be2be5777e3bf5085948f9248bc963034725522",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "66ff453ea1dd17968b19b943450be40f9d3c3830",
+      "new": "a276710751423cad134745bfac6efe94477ff112",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-pr-glyph.spec.ts",
+      "old": "cbd9df07b314443e1fd3da95bd2d5e4224be95d0",
+      "new": "2267aafad9b0a869d88869b13839c5de8a475c67",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-retention.spec.ts",
+      "old": "d98e9d73193454b77a98c4cdee2b0b900937141e",
+      "new": "6c004cf6dfe319fe5cb8b35fee20193f0154af7c",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sessions.spec.ts",
+      "old": "9b2aa4d0a886dc3e5a7a93de5388d7fa9f7c339d",
+      "new": "234da9e353ebb75f3df2390203315f9b9ba156a5",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/approvals-payload.spec.ts",
+      "old": "936b9b16d0b39cfd5b1143e40b2e3da85b8f15f8",
+      "new": "9bfe6237a664569ea3f6c05c6c56560a9e70121e",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/capture.spec.ts",
+      "old": "d5dbfb6d55e2bb4dcb8c623ae4acd7951bcd155e",
+      "new": "b6d45d5c505af069d9194fbcd537f0f90f5659cb",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency.spec.ts",
+      "old": "f17600bf00d6799faf33d69d57b74098b9cc89c1",
+      "new": "13054ede64f4a9eecf51910f48e6f19863891e65",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-icon-button.spec.ts",
+      "old": "9c2e3be05952b33735d83f2cd4607d2d9f790af1",
+      "new": "a31372a70447e6b95d1dbd7319155e3263ff5b10",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/focus-ring.spec.ts",
+      "old": "251c28bfe94d9012b2688a5fc3ac74ef591814a2",
+      "new": null,
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/network-offline.spec.ts",
+      "old": "59fb2c518cd1ca3b4ea193794bacff36393b32bd",
+      "new": null,
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "7c477a0a95b8eb71c12d39c2fee7194e0d45c4e6",
+      "new": "73e44af6a2b4503be3379b123a89af75836133f9",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/panel-resize.spec.ts",
+      "old": "49df980b6e96a841a34566277dc2ff8b379b8904",
+      "new": "efe99e4bb8ad89ba3a2d204e63950818c625c762",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-tree.spec.ts",
+      "old": "f1e876d0529ea2b25f60f1045268006f8fcb0cf3",
+      "new": "3d54225c467b1e08e32fafdcc92ebfc137c024e6",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-floating-geometry.spec.ts",
+      "old": "e76dc07349b1eefff2c1ea00771ccca422e12af6",
+      "new": "a0ce6e85fc3b24588534fcfbacecbdc1fa71861c",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-branch-order.spec.ts",
+      "old": "8e6dac8e25626cbb95aca249b7b6337f42f1b7d0",
+      "new": "a63fff7f3185acdf4acee6527a37bfb0151ac009",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "8d2c491c00794d6d96b8346faf491aa066e9c769",
+      "new": "3c1015719d52a92c0a791ad16eaae7b64487f51f",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "a4c3ca261a7131adde252c3e61d554f6fcadfb29",
+      "new": "aac76ca54e0ad80c7f0e6b33c240ba91e80fcbea",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/resize-handle-color.spec.ts",
+      "old": "66829edd0c523dfb989f22b25a493a14830b3fdf",
+      "new": "36c3c8e42b604a7d38fcdb0572e87442625326c3",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "8f1e5ddb7a85e4dfed35b1cef88b79a530bedfbc",
+      "new": "725cf856dd730a45a36f07e708fb75d3f3bc7d51",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "08ea8bd797a7afa66b16d54634cf54a8eb5e7f8d",
+      "new": "ff3e77fc73a15db83091b1c09982ef2ba7f0510b",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-field-caret.spec.ts",
+      "old": "fb880f1b224515468ef13447ce842ba8fa40b9b5",
+      "new": "d9f0505059b4c319db3c3d80e6daf0c732f9af7a",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-sections.spec.ts",
+      "old": "23b9dd5bc11880d6ebee1421d40afc75df9e7947",
+      "new": "7d5f3dde53e2ca4c4844f321e77771dacce9a7fd",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/autocomplete.spec.ts",
+      "old": "970ca9150d80570c0378b96e1ceb506c3b1babfb",
+      "new": "1eb99a6dfd996ffef81133c87483aa3bfed96d1a",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/budgets.spec.ts",
+      "old": "f339b79875f79e9c885122c91bfa489aa3d9a97f",
+      "new": null,
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "cce346b09b828b2bd9d83ff5c97232ecfeafee7e",
+      "new": "9de87e6f70ae18261c118d933ec0ae64608e026c",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/definition.spec.ts",
+      "old": "16734bd6d77ce6a84eb792b930a9c889a1e3d343",
+      "new": "fd1f1ae9f83cec58ae0e9f84bc855475e9d2b281",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts",
+      "old": "49de1deb42dc4378caabde6457fe744d8065e19f",
+      "new": "200f49cdc52ca7e4500e99ada3210eca544b5415",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-raw.spec.ts",
+      "old": "2291ffc8d9c3ab434e561e38b4dd46dab8ce8a74",
+      "new": "572e682fb997e08bf0659b47056a0a77fd479258",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/leaks.spec.ts",
+      "old": "5ed7c1085f386888f15c3572eefa45c5cb8e4621",
+      "new": "1aa50ca9819387f7010be4ee43b061f95ce73df7",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mode-switch.spec.ts",
+      "old": "d217aa8d098108426484c21e622ecd0e461ff30f",
+      "new": "7d0bf43e7cb590a8213fcc7540b112411689a281",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/perf.spec.ts",
+      "old": "a5da77a932aba246469327556b32a1435a52a860",
+      "new": null,
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-grid-lines.spec.ts",
+      "old": "ed38f000aefe1f76e9773df41664ae5c72be274e",
+      "new": "53cc5eaba0ce71454a7c773eddba7084bb208aa4",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-image.spec.ts",
+      "old": "e4967ea27e85a07e57abc82b42a9215924bd6924",
+      "new": "d94e5b24915a2d5040458e9d15d3c8946ba6b3c9",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-markdown.spec.ts",
+      "old": "4e952ef4d11c7fbd1b83f8a3b4fa558a4bcf93a7",
+      "new": "f1aa438a472cc8d7e4d391a0f4428eb45bfa9f5f",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "b46017f1fdd5440fc7e4987ab3eb926857059422",
+      "new": "d8dc82b3e5057f43bdf019a7f01ccce550342c8c",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/scroll-trace.spec.ts",
+      "old": "684ee82facf086cb887a2d96a49e793ec5bee23e",
+      "new": null,
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/slick-grid-layers.spec.ts",
+      "old": "e7dab1f0d3483b7fdf0bb7760ed2917a038eb402",
+      "new": null,
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/slick-grid.spec.ts",
+      "old": "a88346ce63c95cf11e931e512402ef23233732e0",
+      "new": "d33924c4c571408bd7d747755f293d4eec0d44ed",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/grid.ts",
+      "old": "a28ab791e34a944ee4593bc3ed4ff321a0bb95cb",
+      "new": "6012a9025c42931e1eb5690f2be2a3af8cfd739a",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/measure.ts",
+      "old": "4c4d1994b4ef38b9f45be5e3a22802aebb9db719",
+      "new": "ab5520594f3e3b6daecd4e2049e27e3b942ccc35",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts",
+      "old": "6c36e74352e5cb27f7ee37d569af6a62eb3ee164",
+      "new": "7769e758834691ae00790f373eea020dfa4ef0c7",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "ffcbdf31aa052c210e188ef6abcf34fad0e27a86",
+      "new": "d069701bcdedfd9292a81aa3159ffc4f66081fa5",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/spikeGrid.ts",
+      "old": "b16286ca00fe414fa9f609521ce879827356ba2b",
+      "new": "10ef9c8d0fb3abb69640716b4bb8a8f861447628",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tabs.spec.ts",
+      "old": "d4f7eae2821a731288e033261a3a72e4f86eac82",
+      "new": "bda0bcb5d566529ac0ab59be6eb1725317c4a589",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tooltips.spec.ts",
+      "old": "cd463350150409b6c5534c7e3985dba62278145c",
+      "new": "3ccca003594c12d8d9265bf15ed2578c1ed9321e",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/workbench.spec.ts",
+      "old": "f39b47d479ae8fcc42cabde3c996e2afaee9a57a",
+      "new": "e95f0b159a24a3858e0e75ecfc0fa862053939f9",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphPagingFixture.ts",
+      "old": "85c8e1438ef4f20f755432d256a62f716eeb66d4",
+      "new": "72c1c1a46952364f288fd55b34ae435afb923a0a",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/graphStreamFixture.ts",
+      "old": "2d266db58e6606e9197027f38b0e8d818fff3b43",
+      "new": "b6d346580851812f76718e7a36787cf3f143d5cd",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-links.spec.ts",
+      "old": "083d60333cc7837fefd3b28a5930b60a17eaecf2",
+      "new": "67fc004bdb03b0add2d24b23a242cbc5991e6d4b",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-paste.spec.ts",
+      "old": "035da465b13bdb98c14fadf7a9ab7d42b8b6f013",
+      "new": null,
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "827fc671e2f16e5eaeca976c00a048e4267de71a",
+      "new": "d28a9909c3279f450d1e1ac729f3df14e17fd92f",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/window-chrome.spec.ts",
+      "old": "0e120aa5f4e16de901f83a19b90bc90e46ae46e1",
+      "new": "5f6d994faca7e845f31c75b145f13d1778ecb3e9",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "776023ce38f3b773c3209868847287494cdd4c37",
+      "new": "78b72d4c21ea639766002969831054f1613987f9",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "scripts/checks/specNeutral.ts",
+      "old": "8cc5d1d796712ea3abc71e90d43daddcd1066df0",
+      "new": "3bf057b52b2d52c43eb06c334372f490bae11ef8",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "scripts/checks/webTag.ts",
+      "old": "40a6a92c3c604a4e072cc60009a51188e938d145",
+      "new": "31418d09ff1ef2ee9138fce59c1a700ce411e153",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/restart-unsaved.spec.ts",
+      "old": "be3c561ded7afd3ae8db5c15e5faaac9a857d67d",
+      "new": "70ccd103e3b7a5d48dda41c894153df3f2a986c6",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": "2e421aa2447672c7652d46b76e4be0e954b75a70",
+      "new": "3bdc65354bbdaf6ed6bb3151ae77d041f6fa878e",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/secret-reveal-late.spec.ts",
+      "old": "4d9fecad50791688d11f04f737bc8eb9a4545aa8",
+      "new": "88f4dde366a5355f41024cb763e8326fcded901f",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-held.spec.ts",
+      "old": "461a04a96a4c62f0c89e1c70a17a7bb25f8c012e",
+      "new": "12d3779e6be4e81808d178630c17bc8cb4509e53",
+      "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
     }
-  ]
+  ],
+  "webOnlyDropped": 84
 }

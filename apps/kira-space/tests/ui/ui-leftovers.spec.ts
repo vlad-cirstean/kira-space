@@ -18,7 +18,6 @@ import {
   test,
   type UiLocator,
   type UiPage,
-  webEval,
 } from './fixtures';
 import { httpResponse, modeTab, savedHttpRequest } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
@@ -512,42 +511,7 @@ studioTest.describe('databases module', () => {
   }
 
   studioTest(
-    'right-click on a KeyValue row selects it before the menu shows',
-    { tag: '@web' },
-    async ({ relaunch }) => {
-      const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
-      const { rows } = await openBigHash(page);
-
-      // Records the row's aria-selected at the instant the menu node is inserted.
-      await webEval(
-        page,
-        ({ menu }) => {
-          const w = window as unknown as { __selectedAtMenu: string | null };
-          w.__selectedAtMenu = null;
-          new MutationObserver(() => {
-            if (w.__selectedAtMenu !== null || !document.querySelector(menu)) return;
-            w.__selectedAtMenu =
-              document
-                .querySelectorAll('[data-testid="keyvalue-row"]')[2]
-                ?.getAttribute('aria-selected') ?? 'missing';
-          }).observe(document.body, { childList: true, subtree: true });
-        },
-        { menu: MENU },
-      );
-      await rows.nth(2).click({ button: 'right' });
-      await expect(page.locator(MENU)).toBeVisible();
-      await expect(rows.nth(2)).toHaveAttribute('aria-selected', 'true');
-      expect(
-        await webEval(
-          page,
-          () => (window as unknown as { __selectedAtMenu: string }).__selectedAtMenu,
-        ),
-      ).toBe('true');
-    },
-  );
-
-  studioTest(
-    'a right click on a KeyValue row selects it as the menu shows @desktop',
+    'a right click on a KeyValue row selects it as the menu shows',
     async ({ relaunch }) => {
       const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
       const { rows } = await openBigHash(page);
@@ -687,35 +651,6 @@ studioTest.describe('databases module', () => {
     await modeTab(page, 'api').click();
     await expect(collectionRow(page, 'item-health')).toBeVisible();
   });
-
-  studioTest(
-    'a tooltip layer sits above TextPromptDialog',
-    { tag: '@web' },
-    async ({ relaunch }) => {
-      const { window: page } = await relaunch({
-        control: [...GRID_CONTROL, { channel: IPC.queriesList, response: [] }],
-        stream: GRID_FIXTURE.port,
-      });
-      await connectAndExpand(page, 'Leftover DB', 'green');
-      await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
-      await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-      await page.click('[data-testid="filter-history-button"]');
-      await page.click('[data-testid="save-current-filter"]');
-      const prompt = page.locator('[data-testid="text-prompt"]');
-      await expect(prompt).toBeVisible();
-
-      const [promptZ, tooltipZ] = await webEval(page, () => {
-        const scrim = document.querySelector('[data-testid="text-prompt"]') as HTMLElement;
-        const probe = document.createElement('div');
-        probe.style.cssText = 'position:fixed;z-index:var(--kira-z-tooltip)';
-        document.body.appendChild(probe);
-        const z = getComputedStyle(probe).zIndex;
-        probe.remove();
-        return [getComputedStyle(scrim).zIndex, z];
-      });
-      expect(Number(tooltipZ)).toBeGreaterThan(Number(promptZ));
-    },
-  );
 
   studioTest(
     'tree rows and toolbar buttons use the default cursor; a link button uses pointer',

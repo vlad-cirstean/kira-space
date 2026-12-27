@@ -2,12 +2,10 @@ import { appNow } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import {
   expect,
-  settle,
   studioTest as test,
   type UiLocator,
   type UiPage,
   part as uiPart,
-  webEval,
 } from '../fixtures';
 import {
   installFakeTimers,
@@ -187,116 +185,6 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   expect(consoleErrors).toEqual([]);
 });
 
-async function injectHeaderTooltipTrigger(
-  page: UiPage,
-  style: { top?: string; bottom?: string; left?: string; right?: string },
-): Promise<UiLocator> {
-  await webEval(
-    page,
-    (s) => {
-      const header = document.querySelector('.slick-header-columns');
-      if (!header) throw new Error('.slick-header-columns not found — grid not open');
-      const rect = header.getBoundingClientRect();
-      const px = (v: string | undefined): number | null =>
-        v === undefined ? null : Number.parseFloat(v);
-      const relative: Record<string, string> = {};
-      const top = px(s.top);
-      if (top !== null) relative.top = `${top - rect.top}px`;
-      const left = px(s.left);
-      if (left !== null) relative.left = `${left - rect.left}px`;
-      const right = px(s.right);
-      if (right !== null) relative.right = `${right - (window.innerWidth - rect.right)}px`;
-      const bottom = px(s.bottom);
-      if (bottom !== null) relative.bottom = `${bottom - (window.innerHeight - rect.bottom)}px`;
-      const btn = document.createElement('button');
-      btn.id = 'g20-tooltip-trigger';
-      btn.dataset.testid = 'g20-tooltip-trigger';
-      btn.textContent = 'x';
-      btn.setAttribute('data-kira-tip', 'Geometry test tooltip');
-      Object.assign(btn.style, {
-        position: 'fixed',
-        width: '20px',
-        height: '20px',
-        ...relative,
-      });
-      header.appendChild(btn);
-    },
-    style,
-  );
-  return page.locator('[data-testid="g20-tooltip-trigger"]');
-}
-
-async function hoverInjectedTrigger(trigger: UiLocator): Promise<void> {
-  await webEval(trigger, (el) => {
-    const rect = el.getBoundingClientRect();
-    el.dispatchEvent(
-      new PointerEvent('pointermove', {
-        bubbles: true,
-        clientX: rect.x + rect.width / 2,
-        clientY: rect.y + rect.height / 2,
-      }),
-    );
-  });
-}
-
-test('tooltips — flips below the trigger when there is no room above', { tag: '@web' }, async ({
-  relaunch,
-  consoleErrors,
-}) => {
-  const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
-  await openConnectionAndGrid(page);
-  await page.setViewportSize({ width: 1000, height: 400 });
-  await settle(page, 'the grid lays out at the new viewport before the trigger is placed');
-
-  // Almost no room above, plenty below: reka's default `side: "top"` cannot fit, so avoidCollisions
-  // flips it.
-  const trigger = await injectHeaderTooltipTrigger(page, { top: '4px', left: '400px' });
-  await hoverInjectedTrigger(trigger);
-  const tip = tooltipContent(page);
-  await expect(tip).toBeVisible({ timeout: 3_000 });
-  const tipBox = await tip.boundingBox();
-  const triggerBox = await trigger.boundingBox();
-  if (!tipBox || !triggerBox) throw new Error('tooltip or trigger has no box');
-
-  expect(
-    tipBox.y,
-    'flip: the tooltip renders below the trigger, not merely clamped on-screen above it',
-  ).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height - 1);
-  expect(
-    tipBox.y + tipBox.height,
-    'the flipped tooltip must itself stay on-screen',
-  ).toBeLessThanOrEqual(400 + 1);
-
-  expect(consoleErrors).toEqual([]);
-});
-
-test('tooltips — shifts back on-screen near a horizontal viewport edge', { tag: '@web' }, async ({
-  relaunch,
-  consoleErrors,
-}) => {
-  const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
-  await openConnectionAndGrid(page);
-  await page.setViewportSize({ width: 400, height: 400 });
-  await settle(page, 'the grid lays out at the narrow viewport before the trigger is placed');
-
-  const trigger = await injectHeaderTooltipTrigger(page, { top: '200px', right: '4px' });
-  await hoverInjectedTrigger(trigger);
-  const tip = tooltipContent(page);
-  await expect(tip).toBeVisible({ timeout: 3_000 });
-  const viewportWidth = page.viewportSize()?.width ?? 0;
-  await expect
-    .poll(
-      async () => {
-        const box = await tip.boundingBox();
-        return box ? box.x >= 0 && box.x + box.width <= viewportWidth : false;
-      },
-      { message: 'shift: the tooltip stays on-screen (both edges)' },
-    )
-    .toBe(true);
-
-  expect(consoleErrors).toEqual([]);
-});
-
 const TENANT_COMMENT =
   'Owning tenant; never reused after a tenant is deleted. Set by the provisioning service.\nSee the tenants table for the full lifecycle.';
 
@@ -367,7 +255,7 @@ test('tooltips — column header separates explanation from comment', async ({
   expect(consoleErrors).toEqual([]);
 });
 
-test('tooltips — a title bar trigger opens its tooltip below, inside the window @desktop', async ({
+test('tooltips — a title bar trigger opens its tooltip below, inside the window', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
@@ -383,7 +271,7 @@ test('tooltips — a title bar trigger opens its tooltip below, inside the windo
   expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 });
 
-test('tooltips — a status bar trigger opens its tooltip above, inside the window @desktop', async ({
+test('tooltips — a status bar trigger opens its tooltip above, inside the window', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });

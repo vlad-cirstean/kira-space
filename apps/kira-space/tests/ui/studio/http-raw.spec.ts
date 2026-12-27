@@ -63,7 +63,7 @@ test('Http raw — the inspector, exact fidelity', async ({ relaunch }) => {
   expect(responseText.indexOf('HTTP/1.1 200 OK')).toBeLessThan(responseText.indexOf(RESPONSE_BODY));
 });
 
-test('Http raw — the inspector, http2 and masked', { tag: '@desktop' }, async ({ relaunch }) => {
+test('Http raw — the inspector, http2 and masked', async ({ relaunch }) => {
   const MASKED_REQUEST =
     'GET /v2/orders HTTP/1.1\r\nAuthorization: Bearer {{token}}\r\nHost: api.example.com\r\n\r\n';
   const RESPONSE = httpResponse({

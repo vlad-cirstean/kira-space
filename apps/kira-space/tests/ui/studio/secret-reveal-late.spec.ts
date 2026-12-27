@@ -25,9 +25,7 @@ const variable = (name: string, isSecret: boolean, sortOrder: number) => ({
   description: '',
 });
 
-test('a history reveal answered after the popover closed stays masked @desktop', async ({
-  relaunch,
-}) => {
+test('a history reveal answered after the popover closed stays masked', async ({ relaunch }) => {
   const entry = {
     id: 'hist-1',
     variableId: 'var-alpha',
@@ -123,9 +121,7 @@ test('Copy as curl asks for its secrets one after another', async ({ relaunch })
   await expect(command).toHaveValue(/first-word\/second-word/);
 });
 
-test('a password reveal answered after its field went shows nothing @desktop', async ({
-  relaunch,
-}) => {
+test('a password reveal answered after its field went shows nothing', async ({ relaunch }) => {
   const file = contract<{ text: string; value: unknown }>('connection-form', 'form#read');
   const { page, control } = await openConnectionTab(relaunch, file, 'general', [
     {

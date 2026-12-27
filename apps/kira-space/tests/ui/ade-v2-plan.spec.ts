@@ -7,7 +7,6 @@ import {
   type UiLocator,
   type UiPage,
   style as uiStyle,
-  webEval,
 } from './fixtures';
 import {
   adeBoard,
@@ -495,7 +494,7 @@ test('the day-off confirm says what moves, offers Cancel and Escape leaves the p
   expect(control.log().filter((e) => e.channel === IPC.adeTaskSetPlan)).toHaveLength(0);
 });
 
-test('the menu key on a day label opens its menu', { tag: '@desktop' }, async ({ relaunch }) => {
+test('the menu key on a day label opens its menu', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await bandOf(page, 0).locator('[data-testid="ade-band-label"]').press('Shift+F10');
   await expect(page.locator('[data-testid="menu-item-ade-day-toggle"]')).toBeVisible();
@@ -622,91 +621,11 @@ test('the open task is framed by its border colour alone, on cards and spans', a
   await expect(span).toHaveCSS('border-top-color', fgColor);
 });
 
-test('pressing a card shows no ring, border or outline; keyboard focus still rings', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  const focusColor = await webEval(page, () => {
-    const span = document.createElement('span');
-    span.style.color = 'var(--kira-focus)';
-    document.body.appendChild(span);
-    const color = getComputedStyle(span).color;
-    span.remove();
-    return color;
-  });
-  const task = page.locator('[data-testid="ade-task"]').first();
-  const cardEl = task.locator('[data-testid="ade-card"]');
-  const head = task.locator('[data-testid="ade-card-head"]');
-  const cardFrame = async () => ({
-    width: await uiStyle(cardEl, 'border-top-width'),
-    color: await uiStyle(cardEl, 'border-top-color'),
-    outline: await uiStyle(cardEl, 'outline-style'),
-  });
-  const state = async () => ({
-    shadow: await uiStyle(task, 'box-shadow'),
-    outline: await uiStyle(task, 'outline-style'),
-    headOutline: (await head.count()) > 0 ? await uiStyle(head, 'outline-style') : '',
-    headVisible: (await head.and(page.locator(':focus-visible')).count()) > 0,
-    ring: (await task.and(page.locator('[class^="ring-"], [class*=" ring-"]')).count()) > 0,
-  });
-  const expectQuiet = async () =>
-    expect(await state()).toEqual({
-      shadow: 'none',
-      outline: 'none',
-      headOutline: 'none',
-      headVisible: false,
-      ring: false,
-    });
-
-  const targets = [
-    head,
-    task.locator('[data-testid="ade-card-title"]'),
-    task.locator('[data-testid="ade-branch-row"]').first(),
-  ];
-  await head.click();
-  const before = await cardFrame();
-  for (const target of targets) {
-    await target.hover();
-    await page.mouse.down();
-    await expectQuiet();
-    await page.mouse.up();
-    await expectQuiet();
-  }
-  const after = await cardFrame();
-  expect(after).toEqual(before);
-  expect(after.width).toBe('1px');
-  expect(after.outline).toBe('none');
-
-  await page.keyboard.press('Tab');
-  await head.focus();
-  await expect(head).toBeFocused();
-  const ring = {
-    visible: (await head.and(page.locator(':focus-visible')).count()) > 0,
-    style: await uiStyle(head, 'outline-style'),
-    color: await uiStyle(head, 'outline-color'),
-  };
-  expect(ring).toEqual({ visible: true, style: 'solid', color: focusColor });
-});
-
 test('every repo chip wears a band colour of a hue', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const chip = page.locator('[data-testid="ade-branch-repo"]').first();
   expect(BAND_RGB).toContain(await uiStyle(chip, 'background-color'));
   await expect(page.locator('[data-testid="ade-branch-repo"][data-hue=""]')).toHaveCount(0);
-});
-
-test('plan cards use colour only for the edge, head band, status, problems and the repo chip', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await expect(
-    page.locator(
-      '[data-testid="ade-card"] [data-testid="ade-tag"]:not([data-urgent])[class*="-solid"]',
-    ),
-  ).toHaveCount(0);
-  const repoBadges = page.locator('[data-testid="ade-branch-repo"]');
-  await expect(repoBadges.first()).toHaveClass(/\btext-fg\b/);
-  await expect(repoBadges.first()).not.toHaveClass(/text-hue-/);
 });
 
 test('the Plan scrolls inside the window instead of growing it', async ({ relaunch }) => {
@@ -785,7 +704,7 @@ test('the branch tooltip list rows sit 2px apart', async ({ relaunch }) => {
   expect(await rowGap(list)).toBe('2px');
 });
 
-test('pressing a card shows no ring; keyboard focus rings @desktop', async ({ relaunch }) => {
+test('pressing a card shows no ring; keyboard focus rings', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const task = page.locator('[data-testid="ade-task"]').first();
   const cardEl = task.locator('[data-testid="ade-card"]');
@@ -817,7 +736,7 @@ test('pressing a card shows no ring; keyboard focus rings @desktop', async ({ re
   await expect(head).toHaveCSS('border-top-width', '1px');
 });
 
-test('plan card colour is on the edge, head band, status, problems and repo chip only @desktop', async ({
+test('plan card colour is on the edge, head band, status, problems and repo chip only', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);

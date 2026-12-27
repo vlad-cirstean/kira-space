@@ -1,7 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { domClick, expect, part, type Relaunch, settle, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { commitSnapshots, readSnapshot } from './support/engineFixture';

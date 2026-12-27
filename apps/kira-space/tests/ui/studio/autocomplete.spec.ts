@@ -1,7 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, settle, style, studioTest as test, type UiPage, webEval } from '../fixtures';
+import { expect, part, settle, style, studioTest as test, type UiPage } from '../fixtures';
 import { expectLit } from '../support/twoDrivers';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
@@ -323,42 +323,6 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   await page.click('[data-testid="menu-item-copy-id"]');
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
   expect(await lastClipboardWrite(page)).toBe('ObjectId("000000000000000000000000")');
-
-  expect(consoleErrors).toEqual([]);
-});
-
-test('Mongo document row — Copy document surfaces a rejected clipboard write', {
-  tag: '@web',
-}, async ({ relaunch, consoleErrors }) => {
-  const CONNECTION_ID = 'conn-ac-mongo-copy-fail';
-  const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
-  const FIXTURE = widgetsFixture(CONNECTION_ID);
-  const CONTROL: ControlSnapshot[] = [
-    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
-    ...FIXTURE.control,
-  ];
-  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
-
-  await connectMongo(page, 'Mongo', 'green', { expand: true, dbPath: MONGO_DB_PATH });
-  await (await findRow(page, `${MONGO_DB_PATH}/collection:widgets`)).dblclick();
-  await expect(page.locator('[data-testid="document-view"]')).toBeVisible();
-  const firstRow = page.locator('[data-testid="document-row"]').first();
-  await expect(firstRow).toBeVisible({ timeout: 15_000 });
-
-  await webEval(page, () => {
-    navigator.clipboard.writeText = () => Promise.reject(new Error('NotAllowedError: denied'));
-  });
-
-  await firstRow.click({ button: 'right' });
-  await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
-  await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
-  await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
-  await page.click('[data-testid="menu-item-copy-document"]');
-
-  await expect(page.locator('[data-testid="document-action-error"]')).toBeVisible();
-  await expect(page.locator('[data-testid="document-action-error"]')).toContainText(
-    'NotAllowedError',
-  );
 
   expect(consoleErrors).toEqual([]);
 });
