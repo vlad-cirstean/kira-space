@@ -190,6 +190,10 @@ struct Section {
 impl RefsPopover {
     pub(crate) fn new(mut menu: RefMenu, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let me = cx.weak_entity();
+        let left = me.clone();
+        menu.leave = Some(Rc::new(move |cx: &mut App| {
+            left.update(cx, |_, cx| cx.emit(Close)).ok();
+        }));
         menu.rename = Some(Rc::new(move |name: &str, cx: &mut App| {
             let name = name.to_owned();
             me.update(cx, |_, cx| cx.emit(PickerAsk::Rename(name))).ok();
@@ -803,8 +807,11 @@ impl RefsPopover {
                 .label(format!("#{number}"))
                 .tooltip(tooltip_card(format!("{title}\n{state}")))
                 .on_press(move |_, cx| {
-                    this.update(cx, |_, cx| cx.emit(PickerAsk::OpenChangeRequest(number)))
-                        .ok();
+                    this.update(cx, |_, cx| {
+                        cx.emit(Close);
+                        cx.emit(PickerAsk::OpenChangeRequest(number));
+                    })
+                    .ok();
                 })
                 .into_any_element(),
         )

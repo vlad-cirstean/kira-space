@@ -138,9 +138,33 @@ test('a branch row carries its pull request and where it is checked out', async 
   await expect(row.locator('[data-kira-tip="Checked out in /tmp/port-wt"]')).toHaveText('Worktree');
 
   await row.getByRole('button', { name: '#42' }).click();
+  await expect(page.locator('[data-testid="branch-trigger-content"]')).toHaveCount(0);
   await expect
     .poll(async () => gitStreamParams(page, 'changeRequest.browserUrl'))
     .toEqual([{ repoId: PORT_REPO.repoId, number: 42 }]);
+});
+
+for (const [action, id] of [
+  ['Check out', 'checkoutRef'],
+  ['Review', 'reviewBranch'],
+]) {
+  test(`${action} from a branch row menu closes the popover`, async ({ relaunch }) => {
+    const page = await openRefsPopover(relaunch);
+    const row = page.locator(`[data-row-id="branch:refs/heads/${branchRow}"]`);
+    await row.getByRole('button', { name: 'More actions' }).click();
+    await page.locator(`[data-testid="menu-item-${id}"]`).click();
+    await expect(page.locator('[data-testid="branch-trigger-content"]')).toHaveCount(0);
+  });
+}
+
+test('Show changes from a stash row menu closes the popover', async ({ relaunch }) => {
+  const page = await openRefsPopover(relaunch);
+  await page.getByRole('button', { name: /^Stashes/ }).click();
+  const [entry] = PICKER_RESULTS['stash.list'].entries;
+  const row = page.locator(`[data-row-id="stash:${entry.sha}"]`);
+  await row.getByRole('button', { name: 'More actions' }).click();
+  await page.locator('[data-testid="menu-item-stashShow"]').click();
+  await expect(page.locator('[data-testid="branch-trigger-content"]')).toHaveCount(0);
 });
 
 test('Rename on a branch row edits the name in place', async ({ relaunch }) => {

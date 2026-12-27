@@ -53,6 +53,9 @@ pub(crate) enum Target {
 /// Starts the picker's in-place rename of a branch.
 pub(crate) type InlineRename = Rc<dyn Fn(&str, &mut App)>;
 
+/// Closes the popup the menu was opened from.
+pub(crate) type Leave = Rc<dyn Fn(&mut App)>;
+
 #[derive(Clone)]
 pub(crate) struct RefMenu {
     pub(crate) session: Entity<GitSession>,
@@ -60,6 +63,8 @@ pub(crate) struct RefMenu {
     pub(crate) code_repo_id: String,
     /// Set by a surface that renames in place; otherwise Rename asks for the dialog.
     pub(crate) rename: Option<InlineRename>,
+    /// Set by a popup: an item that jumps elsewhere runs it.
+    pub(crate) leave: Option<Leave>,
 }
 
 impl RefMenu {
@@ -128,7 +133,11 @@ impl RefMenu {
         let label = t(cx, git::REVIEW_START_TITLE, &[]);
         let window = self.session.read(cx).window().read(cx);
         let (key, repo) = (window.window_key().to_owned(), self.code_repo_id.clone());
+        let leave = self.leave.clone();
         MenuItem::item(plain("reviewBranch", label, "diff-multiple"), move |cx| {
+            if let Some(leave) = &leave {
+                leave(cx);
+            }
             ReviewRequests::ask(&key, &repo, branch.clone(), cx);
         })
     }
@@ -137,7 +146,11 @@ impl RefMenu {
         let label = t(cx, common::ACTION_CHECK_OUT_LABEL, &[]);
         let ops = self.session.read(cx).ops.clone();
         let entry = self.gated("checkoutRef", label, "checkout", "check", cx);
+        let leave = self.leave.clone();
         MenuItem::item(entry, move |cx| {
+            if let Some(leave) = &leave {
+                leave(cx);
+            }
             let target = target.clone();
             ops.update(cx, |ops, cx| {
                 drop(ops.run_checkout(target, CheckoutMode::Switch, cx));
@@ -306,9 +319,13 @@ impl RefMenu {
             cx,
         ));
         let label = t(cx, common::ACTION_SHOW_CHANGES_LABEL, &[]);
+        let leave = self.leave.clone();
         items.push(MenuItem::item(
             plain("stashShow", label, "eye"),
             move |cx| {
+                if let Some(leave) = &leave {
+                    leave(cx);
+                }
                 let sha = entry.sha.clone();
                 stashes.update(cx, |stashes, cx| stashes.select(Some(sha), cx));
             },

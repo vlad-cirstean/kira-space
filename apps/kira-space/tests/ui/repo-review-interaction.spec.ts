@@ -388,6 +388,7 @@ test('the base picker offers the suggested bases and says why the base was chose
     .locator('[data-testid="base-selector-content"]')
     .getByRole('option', { name: /release/ })
     .click();
+  await expect(page.locator('[data-testid="base-selector-content"]')).toHaveCount(0);
   await expect
     .poll(async () => (await gitStreamParams(page, 'review.resolveBase')).at(-1))
     .toMatchObject({ base: 'release' });

@@ -369,6 +369,7 @@ impl RepoGraphView {
                 asks: asks.clone(),
                 code_repo_id: code_repo_id.clone(),
                 rename: None,
+                leave: None,
             };
             let menu = ref_menu.clone();
             let refs_popover = cx.new(|cx| RefsPopover::new(menu, window, cx));
