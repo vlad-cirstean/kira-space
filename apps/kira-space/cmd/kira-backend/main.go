@@ -61,8 +61,13 @@ func run() int {
 
 	options := buildOptions(boot, server)
 	options.UpdateWaitPID = shell
-	// After Start, which lets the hello out: a keychain prompt has no time limit.
-	options.Cipher = appboot.NewCipher()
+	// After Start, which lets the hello out: a keychain prompt has no time limit, and no window
+	// exists yet, so a quit must still end the wait.
+	keyed, err := server.Await(func() { options.Cipher = appboot.NewCipher() }, signals,
+		func() error { return hostadapter.Exit(server) })
+	if !keyed {
+		return exitCode(err)
+	}
 	overrideNetwork(&options)
 	wired, err := appwire.Build(options)
 	if err != nil {
@@ -84,12 +89,16 @@ func run() int {
 	openFirstWindows(boot, windows, slices.Contains(os.Args[1:], restartedFlag))
 	server.Serve(handlers)
 
-	err = server.Run(sidecar.Lifetime{
+	return exitCode(server.Run(sidecar.Lifetime{
 		Quit: quit, Signals: signals,
 		Shutdown: wired.Quitter.Shutdown,
 		Services: wired.Bound(),
 		Exit:     func() error { return hostadapter.Exit(server) },
-	})
+	}))
+}
+
+// exitCode reports what broke the shell connection; nil is a clean end.
+func exitCode(err error) int {
 	if err != nil {
 		slog.Error("shell connection failed", "scope", "sidecar", "err", err)
 		fmt.Fprintln(os.Stderr, "kira-backend:", err)
