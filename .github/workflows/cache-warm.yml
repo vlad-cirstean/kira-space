@@ -1,9 +1,12 @@
 name: Cache warm
-run-name: Cache warm ${{ inputs.merge_sha }}
+run-name: Cache warm ${{ inputs.merge_sha || github.event_name }}
 
 # Saves caches in main's scope, which every PR restores; release-on-merge.yml dispatches it per
 # merge, as a github-actions merge starts no workflow.
 on:
+  # An entry unused for 7 days is evicted.
+  schedule:
+    - cron: '23 3 * * 1,4'
   workflow_dispatch:
     inputs:
       merge_sha:
@@ -20,24 +23,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Mirrors pr.yml `app (macOS)`: its Go build cache, cargo downloads and golangci-lint binary. Keep
-  # the package list in step with it. It asks for its Mac after `cargo`, the Linux jobs, so that a
-  # release.yml build of the same merge asks first.
+  # Mirrors pr.yml `app (macOS)`: its Go build cache, cargo downloads, compiled dependencies and
+  # golangci-lint binary. Keep the package list in step with it. It asks for its Mac after `rust`, the
+  # Linux jobs, so that a release.yml build of the same merge asks first.
   macos:
     name: warm app (macOS)
-    needs: cargo
+    needs: rust
     if: ${{ !cancelled() }}
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           go-cache: macos
+          cache-save: "true"
+      - name: Fetch the Metal compiler when Xcode lacks it
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       - uses: ./.github/actions/rust
         with:
-          cache: app-macos
+          target: ci
+          cache-save: "true"
       - run: sh scripts/cargo.sh fetch --locked
+      - run: sh scripts/install-cargo-shear.sh
       - run: sh scripts/install-cargo-packager.sh
       - run: bun run build
       - name: Cache golangci-lint binary (same key as pr.yml)
@@ -75,48 +83,58 @@ jobs:
               go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
           done
 
-  # Mirrors the cargo download cache of pr.yml's Rust jobs, one entry per crate set: `ui` also
-  # serves `visual` and pages.yml, which build the same test host.
-  cargo:
-    name: warm cargo (${{ matrix.job }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+  # The compiled dependency sets pr.yml and pages.yml restore on Linux, and the download cache. Each
+  # job fetches every crate and installs both cargo tools, so whichever saves that entry saves it full.
+  rust:
+    name: warm rust ${{ matrix.set }} (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { job: rust, os: ubuntu-24.04 }
-          - { job: ui, os: ubuntu-24.04 }
-          - { job: gpui-window, os: ubuntu-24.04 }
-          - { job: app-stage, os: ubuntu-24.04 }
+        set: [dev, release]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/rust
         with:
-          cache: ${{ matrix.job }}
+          target: ${{ matrix.set }}
+          cache-save: "true"
       - run: sh scripts/cargo.sh fetch --locked
-      - if: matrix.job == 'rust'
-        run: sh scripts/install-cargo-shear.sh
-      - if: startsWith(matrix.job, 'app-')
-        run: sh scripts/install-cargo-packager.sh
+      - run: sh scripts/install-cargo-shear.sh
+      - run: sh scripts/install-cargo-packager.sh
 
-  # Mirrors the Go build cache of pr.yml `rust (Linux)`.
-  go-rust:
-    name: warm rust Go cache (Linux)
+  # The one Linux Go build cache: what every Linux Go job of pr.yml compiles.
+  go-linux:
+    name: warm Go (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
-          go-cache: rust
-      - run: bun run build:mobile
-      # The server tag of scripts/rust-check.sh. The sidecar tests add a tag of their own, which
-      # recompiles only the main package.
+          go-cache: linux
+          cache-save: "true"
+      - run: bun run build
+      - run: sh scripts/go-test-split.sh rest -run '^$' -exec true
+      - run: sh scripts/go-test-split.sh containers -run '^$' -exec true
+      - run: go build -o /dev/null ./internal/llmprompts/cmd/checkprompts
+      # The server tag of scripts/rust-check.sh and of pr.yml `gpui-window`, and the programs its
+      # specs run. The sidecar tests add a tag of their own, which recompiles only the main package.
       - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/genwire
       - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
+      - run: |
+          go build -o /dev/null ./apps/kira-space/internal/adapters/testsupport/cmd/testfixture \
+            ./internal/flowtest/fakeportal/cmd/fakeportal
+      # The flags of scripts/package-app.sh --stage, as pr.yml `app-stage` runs it.
+      - name: Compile the staged bundle's Go binaries
+        run: |
+          CGO_ENABLED=1 go build -tags production,server -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-backend
+          for target in darwin-arm64 linux-amd64 linux-arm64; do
+            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
+              go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
+          done
 
-  # Mirrors pr.yml `checks (Linux)`, plus the browser caches of `visual` (webkit) and `ui-extra`
+  # Mirrors the bun and tsbuildinfo caches of pr.yml `checks (Linux)`, plus the browser caches of `visual` (webkit) and `ui-extra`
   # (webkit, chromium); apt system libraries are not cached, so not installed here.
   checks-linux:
     name: warm checks (Linux)
@@ -126,7 +144,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
-          go-cache: checks
+          cache-save: "true"
       - name: Cache tsbuildinfo (same key as pr.yml)
         uses: actions/cache@v6
         with:
@@ -135,7 +153,6 @@ jobs:
           restore-keys: |
             tsbuildinfo-${{ hashFiles('bun.lock') }}-
       - run: bun run typecheck
-      - run: go build -o /dev/null ./internal/llmprompts/cmd/checkprompts
       - id: webkit
         uses: actions/cache/restore@v6
         with:
@@ -162,32 +179,3 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}
-
-  # Mirrors pr.yml `go (Linux)`.
-  go-rest:
-    name: warm go (Linux)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          go-cache: go-rest
-      - run: bun run build
-      - run: sh scripts/go-test-split.sh rest -run '^$' -exec true
-
-  go-containers:
-    name: warm go-containers (Linux)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - name: Placeholder frontend/dist-mobile (as in pr.yml)
-        run: |
-          mkdir -p apps/kira-space/frontend/dist-mobile
-          touch apps/kira-space/frontend/dist-mobile/.keep
-      - uses: ./.github/actions/setup
-        with:
-          bun: "false"
-          go-cache: go-ct
-      - run: sh scripts/go-test-split.sh containers -run '^$' -exec true

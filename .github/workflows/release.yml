@@ -90,11 +90,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           go-cache: macos
-          cache-save: "false"
+      # No `target`: the shipped build uses no compiled Rust cache.
       - uses: ./.github/actions/rust
-        with:
-          cache: app-macos
-          cache-save: "false"
 
       # A release has no runtime shader fallback.
       - name: Fetch the Metal compiler when Xcode lacks it

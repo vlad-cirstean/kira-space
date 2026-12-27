@@ -29,7 +29,7 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          go-cache: checks
+          go-cache: linux
       # A manual run names no target branch, and the history rules would compare HEAD with itself.
       - name: Compare the history rules of a manual run with the merge base
         if: github.event_name == 'workflow_dispatch'
@@ -119,8 +119,7 @@ jobs:
         timeout-minutes: 10
       - uses: ./.github/actions/rust
         with:
-          # `ui (Linux)` builds the same test host.
-          cache: ui
+          target: dev
       - id: look
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run test:visual
@@ -172,8 +171,10 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          go-cache: rust
+          go-cache: linux
       - uses: ./.github/actions/rust
+        with:
+          target: dev
       - name: Give git a global author identity (see go)
         run: |
           git config --global user.name "CI"
@@ -192,6 +193,8 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
       - uses: ./.github/actions/rust
+        with:
+          target: dev
       - run: sh scripts/test-ui-gpui.sh
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -213,19 +216,18 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          # cache-warm.yml `warm rust Go cache` builds this backend into the same entry.
-          go-cache: rust
-          cache-save: "false"
+          go-cache: linux
       - uses: ./.github/actions/rust
+        with:
+          target: dev
       - run: sh scripts/ci-apt-install.sh openbox vim less tmux dbus-daemon
       # Only its start screen is drawn, with no login and no network (terminal.spec.ts).
       - run: npm install -g @anthropic-ai/claude-code@2.1.358
       # A cold build outlasts the specs' own timeouts.
       - name: Build the binaries the specs launch
         run: |
-          for crate in windows kira-testhost; do
-            sh scripts/cargo.sh build --locked -p "$crate@0.0.0"
-          done
+          # One command: each alone would build its dependencies with other features.
+          sh scripts/cargo.sh build --locked -p windows@0.0.0 -p kira-testhost@0.0.0
           # The backend embeds the built phone page.
           bun run build:mobile
           go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
@@ -284,11 +286,14 @@ jobs:
           go test -run '^TestDetailsWatch' ./apps/kira-space/internal/flows/adeflow
           go test -tags imagecliptest ./apps/kira-space/internal/imageclip/...
           CGO_ENABLED=0 go vet ./internal/fswatch
-      - uses: ./.github/actions/rust
-        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      # Before the rust action: its dependency build compiles shaders.
       - name: Fetch the Metal compiler when Xcode lacks it
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - uses: ./.github/actions/rust
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        with:
+          target: ci
       # Profile ci, unoptimised: app-stage proves the release profile, release.yml ships it.
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/package-app.sh --profile ci
@@ -309,7 +314,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         timeout-minutes: 10
+        with:
+          go-cache: linux
       - uses: ./.github/actions/rust
+        with:
+          target: release
       - run: sh scripts/ci-apt-install.sh xdotool
       - run: sh scripts/package-app.sh --stage
       - run: sh scripts/package-smoke.sh
@@ -326,7 +335,7 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          go-cache: go-rest
+          go-cache: linux
       - name: Give git a global author identity (gitsession exercises production code that shells out to real git commit-creating commands through gitclient's own exec runner, which never sets GIT_AUTHOR_*/GIT_COMMITTER_* itself; a fresh runner has none)
         run: |
           git config --global user.name "CI"
@@ -352,7 +361,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          go-cache: go-ct
+          go-cache: linux
       - name: Pull the images in the background (overlaps the test compile; mirror.gcr.io avoids Docker Hub rate limits on shared runner IPs)
         run: |
           nohup sh scripts/pull-test-images.sh > "$RUNNER_TEMP/images.log" 2>&1 &
@@ -389,8 +398,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          go-cache: go-ct
-          cache-save: "false"
+          go-cache: linux
       - name: Complete matrix (images pull through mirror.gcr.io)
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
@@ -411,8 +419,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          go-cache: go-ct
-          cache-save: "false"
+          go-cache: linux
       - name: Oldest servers
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/db-compat.sh --min --mirror

@@ -6,11 +6,11 @@ inputs:
     description: Install bun and node_modules.
     default: "true"
   go-cache:
-    description: Name of the Go build cache entry (one per job kind). Empty skips the Go build cache.
+    description: Name of the Go build cache entry (one per OS). Empty skips the Go build cache.
     default: ""
   cache-save:
-    description: Save caches at job end. "false" only restores (a tag run saves into a tag-scoped cache nothing later restores).
-    default: "true"
+    description: Save caches at job end. Only cache-warm.yml does, into main's scope, which every PR restores.
+    default: "false"
 
 runs:
   using: composite
@@ -47,15 +47,13 @@ runs:
       shell: bash
       # Worst case 3 x 120 s + 30 s sleeps = 390 s, inside the caller's 10-minute step.
       run: sh scripts/retry.sh 3 120 go mod download
-    - name: Cache Go build and test results (saved per commit, restored from the newest entry; setup-go's go.sum-keyed entry is never refreshed and goes stale)
+    # No restore-keys: each saved entry holds one clean build and does not grow.
+    - name: Cache Go build and test results (saved per commit; setup-go's go.sum-keyed entry is never refreshed and goes stale)
       if: inputs.go-cache != '' && inputs.cache-save == 'true'
       uses: actions/cache@v6
       with:
         path: ${{ env.GOCACHE_DIR }}
         key: gobuild-${{ runner.os }}-${{ inputs.go-cache }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
-        restore-keys: |
-          gobuild-${{ runner.os }}-${{ inputs.go-cache }}-${{ hashFiles('go.sum') }}-
-          gobuild-${{ runner.os }}-${{ inputs.go-cache }}-
     - name: Restore Go build and test results (saved per commit, restored from the newest entry; setup-go's go.sum-keyed entry is never refreshed and goes stale)
       if: inputs.go-cache != '' && inputs.cache-save != 'true'
       uses: actions/cache/restore@v6
