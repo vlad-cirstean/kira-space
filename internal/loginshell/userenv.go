@@ -30,17 +30,20 @@ type UserEnvOptions struct {
 // UserEnv is the environment of a child that runs the user's code: the process environment plus
 // what the login shell's profile adds. Resolved once.
 type UserEnv struct {
-	o     UserEnvOptions
-	once  sync.Once
-	done  chan struct{}
-	final []string
+	o      UserEnvOptions
+	once   sync.Once
+	done   chan struct{}
+	final  []string
+	ctx    context.Context
+	cancel context.CancelFunc
 }
 
 func NewUserEnv(o UserEnvOptions) *UserEnv {
 	if o.Base == nil {
 		o.Base = os.Environ
 	}
-	return &UserEnv{o: o, done: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	return &UserEnv{o: o, done: make(chan struct{}), ctx: ctx, cancel: cancel}
 }
 
 // Start resolves in the background; idempotent. Without Probe there is nothing to resolve.
@@ -51,10 +54,24 @@ func (u *UserEnv) Start() {
 	u.once.Do(func() {
 		base := u.o.Base()
 		go func() {
-			u.final = u.resolve(context.Background(), base)
+			u.final = u.resolve(u.ctx, base)
 			close(u.done)
 		}()
 	})
+}
+
+// Stop ends the probe and waits until its shell is gone: it runs in its own session, so it would
+// outlive this process. Later calls answer without a probe.
+func (u *UserEnv) Stop() {
+	if !u.o.Probe {
+		return
+	}
+	u.cancel()
+	u.once.Do(func() {
+		u.final = u.unprobed()
+		close(u.done)
+	})
+	<-u.done
 }
 
 // Env waits for the resolution, bounded by the probe timeout. The slice is the caller's to extend.
@@ -96,7 +113,9 @@ func (u *UserEnv) resolve(ctx context.Context, base []string) []string {
 	}
 	probed, err := probeShell(ctx, shell, base, dir, userEnvNames)
 	if err != nil {
-		slog.Warn("shell environment probe failed", "scope", "loginshell", "err", err)
+		if ctx.Err() == nil {
+			slog.Warn("shell environment probe failed", "scope", "loginshell", "err", err)
+		}
 		return mergeUserEnv(base, nil, shell)
 	}
 	return mergeUserEnv(base, probed, shell)

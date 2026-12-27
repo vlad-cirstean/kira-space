@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/approvals-payload.spec.ts",
+      "old": "249e9fe7a6b92c22b015dbfd29ea5555fa776db3",
+      "new": "936b9b16d0b39cfd5b1143e40b2e3da85b8f15f8",
+      "reason": "keyboard specs for the column grips; the response review fixture moved to support for its second user"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-coverage.spec.ts",
+      "old": "3fde3e8fc42f34105a847701088ec5884aaa6b61",
+      "new": "866487fbfdacf41dc472d2e584c7013db35bf027",
+      "reason": "keyboard specs for the column grips; the response review fixture moved to support for its second user"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-resize.spec.ts",
+      "old": "c8e28c1c56dc0246e016cf155a53fa6acb187554",
+      "new": "c1981ae3b7f9c1e417c02152f0c9880135b94d96",
+      "reason": "keyboard specs for the column grips; the response review fixture moved to support for its second user"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/approvalItems.ts",
+      "old": "bd63f13af62ada2f44989dd455fe0488a5c6ffaf",
+      "new": "07ed1a0d4f2c82830f4aeaa0aee7705a153b2797",
+      "reason": "keyboard specs for the column grips; the response review fixture moved to support for its second user"
+    }
+  ]
+}

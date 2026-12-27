@@ -94,7 +94,7 @@ test('contract: the follow-up card shows the secret as dots beside the plain pre
   await expect(plain.locator('[data-testid="kept-kind-plain"]')).toBeVisible();
   await expect(plain.locator('[data-testid="kept-value-preview"]')).toContainText('acct_42');
   await expect(c.locator('[data-testid="approval-chain"]')).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText(TOKEN);
+  await expect(page.locator(':root')).not.toContainText(TOKEN);
 });
 
 test('contract: Settings lists both kinds and reveals the secret', async ({ relaunch }) => {

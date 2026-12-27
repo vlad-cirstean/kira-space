@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// aliasToFake maps Postman's `{{$name}}` to this app's `fake.` names at import, mirroring
-// api-core's ALIAS_TO_FAKE; names with no equivalent stay verbatim.
+// aliasToFake maps Postman's `{{$name}}` to this app's `fake.` names at import, matching
+// the client's `$` aliases; names with no equivalent stay verbatim.
 var aliasToFake = map[string]string{
 	"$guid":                 "fake.string.uuid",
 	"$randomUUID":           "fake.string.uuid",

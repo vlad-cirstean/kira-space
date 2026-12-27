@@ -98,8 +98,8 @@ type ColumnReview interface {
 	// For is the gate's read: a connection's withheld columns, checked inline when the last check
 	// is stale.
 	For(ctx context.Context, summary model.ConnectionSummary) maskreview.Withheld
-	// Recheck is For with a live read of the statement's relations.
-	Recheck(ctx context.Context, summary model.ConnectionSummary, req maskreview.Rescan) maskreview.Withheld
+	// Recheck is For past every cache, the database and schema listing included.
+	Recheck(ctx context.Context, summary model.ConnectionSummary) maskreview.Withheld
 	// Cached is the last state without any op, for list.
 	Cached(connectionID string) (maskreview.Withheld, bool)
 	// MarkStale makes the next For check again, after an MCP write or DDL statement.
@@ -123,8 +123,8 @@ type Config struct {
 	Conns ConnectionsReader
 	Tree  MetadataReader
 	Query QueryRunner
-	// Approvals is the prompt-mode broker, required; built once in main.go so the boot-time event
-	// subscription survives restarts.
+	// Approvals is the prompt-mode broker, required; built once by app wiring so the boot-time
+	// event subscription survives restarts.
 	Approvals *ApprovalBroker
 	// MaskRules resolves a connection's own masking rules and correlation key — required.
 	MaskRules MaskRules

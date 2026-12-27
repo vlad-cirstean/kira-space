@@ -52,6 +52,7 @@ test('contract: a Run script that is not found fails the setup with that note', 
         startedAt: 1790067000000,
         finishedAt: 1790067001000,
         note: fx.note,
+        exitCode: null,
       };
   });
   const { window: page } = await openPlan(relaunch, [

@@ -1,4 +1,4 @@
-import { expect, reviewTest } from '../ui/fixtures';
+import { expect, look, reviewTest } from '../ui/fixtures';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { GIT, reviewControl, t, target } from '../ui/support/reviewHunkDiff';
@@ -27,5 +27,5 @@ reviewTest('review window with only uncommitted work', async ({ relaunch }) => {
   });
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator(t('review-working'))).toBeVisible();
-  await expect(page.locator(t('ade-review-left'))).toHaveScreenshot('review-uncommitted-only.png');
+  await look(page.locator(t('ade-review-left')), 'review-uncommitted-only.png');
 });

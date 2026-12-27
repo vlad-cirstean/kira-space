@@ -1,8 +1,15 @@
-import { expect, test } from './fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { test as baseTest, expect, part } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 const SCRIPT = {
   id: 'script-1',
@@ -21,6 +28,8 @@ const SCRIPT = {
   sortOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  environment: '',
+  mcp: null,
 };
 
 const FILE = {
@@ -46,26 +55,37 @@ const RESOLVED_DIR: ControlSnapshot = {
   },
 };
 
+const TERMINAL_RESIZE_OK: ControlSnapshot = { channel: IPC.terminalResize, response: null };
+
 const TERMINAL_OPEN_OK: ControlSnapshot = {
   channel: IPC.terminalOpen,
   response: { shell: '/bin/zsh' },
 };
 
-function tab(page: import('@playwright/test').Page) {
+const REFUSED_CLAIM = {
+  channel: IPC.terminalClaim,
+  error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+};
+
+function tab(page: import('@workbench/testing/ui/driver/api').UiPage) {
   return page.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"]');
 }
 
-function dialog(page: import('@playwright/test').Page) {
+function dialog(page: import('@workbench/testing/ui/driver/api').UiPage) {
   return page.locator('[data-testid="run-file-dialog"]');
 }
 
-async function openTerminalModule(page: import('@playwright/test').Page): Promise<void> {
+async function openTerminalModule(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await modeTab(page, 'automations').click();
-  await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
 }
 
 test('the module exists and opens', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: [] });
+  const { window: page } = await relaunch({
+    control: [{ channel: IPC.scriptRunsRestoreState, response: { items: [] } }],
+  });
 
   await expect(modeTab(page, 'automations')).toBeVisible();
   await openTerminalModule(page);
@@ -79,7 +99,14 @@ test('the module exists and opens', async ({ relaunch }) => {
 test('an unscoped terminal opens from the tab strip at the resolved home directory', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch({ control: [TERMINAL_OPEN_OK] });
+  const { window: page, control } = await relaunch({
+    control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+      TERMINAL_OPEN_OK,
+      TERMINAL_RESIZE_OK,
+      REFUSED_CLAIM,
+    ],
+  });
 
   await openTerminalModule(page);
   await page.locator('[data-testid="tab-strip-new"]').click();
@@ -94,7 +121,7 @@ test('an unscoped terminal opens from the tab strip at the resolved home directo
   // mockRuntime.ts's boot default for terminalDefaultCwd is '/home/test' — basename 'test'.
   await expect(terminalTab).toContainText('test');
 
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   await expect
     .poll(() =>
       control
@@ -108,7 +135,7 @@ test('an unscoped terminal opens from the tab strip at the resolved home directo
     )
     .toBe(true);
 
-  await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('running a script opens a terminal titled with its name, at its own working dir', async ({
@@ -117,7 +144,10 @@ test('running a script opens a terminal titled with its name, at its own working
   const { window: page, control } = await relaunch({
     control: [
       TERMINAL_OPEN_OK,
+      TERMINAL_RESIZE_OK,
+      REFUSED_CLAIM,
       RESOLVED_DIR,
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
     ],
   });
@@ -158,9 +188,14 @@ test('the header + is the only add control and writes a run file, then opens it'
 }) => {
   const { window: page, control } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
       { channel: IPC.customScriptsCreate, response: SCRIPT },
       { channel: IPC.customScriptsFile, response: FILE },
+      {
+        channel: IPC.customScriptsForm,
+        response: { text: 'name: x\n', value: null, problem: null },
+      },
     ],
   });
 
@@ -190,7 +225,10 @@ test('scripts group under collapsible collection rows; empty collections show', 
     { ...SCRIPT, id: 's-b1', name: 'Serve', collection: 'Web' },
   ];
   const { window: page } = await relaunch({
-    control: [{ channel: IPC.customScriptsList, response: { collections, scripts } }],
+    control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+      { channel: IPC.customScriptsList, response: { collections, scripts } },
+    ],
   });
 
   await openTerminalModule(page);
@@ -204,10 +242,10 @@ test('scripts group under collapsible collection rows; empty collections show', 
 
   await expect(page.locator('[data-testid="script-s-free"]')).toHaveCSS('text-align', 'left');
 
-  await group('Backend').locator('button:has-text("Backend")').click();
+  await group('Backend').getByRole('button', { name: 'Backend' }).click();
   await expect(page.locator('[data-testid="script-s-a1"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="script-s-b1"]')).toBeVisible();
-  await group('Backend').locator('button:has-text("Backend")').click();
+  await group('Backend').getByRole('button', { name: 'Backend' }).click();
   await expect(page.locator('[data-testid="script-s-a1"]')).toBeVisible();
 
   await page.locator('[data-testid="toggle-search"]').click();
@@ -225,7 +263,13 @@ test('contract: an unscoped terminal opens at the default directory', async ({ r
     'args:TerminalService.Open',
   );
   const { window: page, control } = await relaunch({
-    control: [{ channel: IPC.terminalDefaultCwd, response: home }, TERMINAL_OPEN_OK],
+    control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+      { channel: IPC.terminalDefaultCwd, response: home },
+      TERMINAL_OPEN_OK,
+      TERMINAL_RESIZE_OK,
+      REFUSED_CLAIM,
+    ],
   });
 
   await openTerminalModule(page);

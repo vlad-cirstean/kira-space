@@ -1,0 +1,26 @@
+"(root)" {"box":[0,0,358,182.5],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "tooltip-details" {"box":[9,9,340,164.5],"bg":"#212125"}
+    "tooltip-details-title" {"box":[9,9,146,19.5],"bg":"#212125"}
+      text "Claude Code usage limits" {"x":9,"right":154.59,"cy":18.75,"runs":[[0,24,"#d4d4d8",12,500,"ui"]]}
+    "tooltip-details-row" {"box":[9,41.5,340,51],"bg":"#212125"}
+      "tooltip-details-term" {"box":[9,41.5,96,19.5],"bg":"#212125"}
+        text "Session (5-hour)" {"x":9,"right":104.4,"cy":51.25,"runs":[[0,16,"#a1a1aa",12,400,"ui"]]}
+      "agent-usage-tip-used" {"box":[117,41.5,215,19.5],"bg":"#212125"}
+        text "97% used" {"x":117,"right":174.45,"cy":51.25,"runs":[[0,8,"#e66e68",12,500,"ui"]]}
+      "agent-usage-tip-bar" {"box":[117,65,160,4],"bg":"#494950~","painted":true,"radius":[2,2,2,2]}
+        "progress" {"box":[117,65,160,4],"bg":"#5d5d65~","painted":true,"radius":[2,2,2,2]}
+          "progress-indicator" {"box":[117,65,155,4],"bg":"#e66e68","painted":true}
+      "agent-usage-tip-reset" {"box":[117,73,215,19.5],"bg":"#212125"}
+        text "Resets in 2h (Sep 22, 2026, 11:40 AM)" {"x":117,"right":331.11,"cy":82.75,"runs":[[0,37,"#a1a1aa",12,400,"ui"]]}
+    "tooltip-details-row" {"box":[9,98.5,340,51],"bg":"#212125"}
+      "tooltip-details-term" {"box":[9,98.5,96,19.5],"bg":"#212125"}
+        text "Weekly" {"x":9,"right":50.5,"cy":108.25,"runs":[[0,6,"#a1a1aa",12,400,"ui"]]}
+      "agent-usage-tip-used" {"box":[117,98.5,232,19.5],"bg":"#212125"}
+        text "88% used" {"x":117,"right":175.37,"cy":108.25,"runs":[[0,8,"#d5b449",12,500,"ui"]]}
+      "agent-usage-tip-bar" {"box":[117,122,160,4],"bg":"#494950~","painted":true,"radius":[2,2,2,2]}
+        "progress" {"box":[117,122,160,4],"bg":"#5d5d65~","painted":true,"radius":[2,2,2,2]}
+          "progress-indicator" {"box":[117,122,141,4],"bg":"#d5b449","painted":true}
+      "agent-usage-tip-reset" {"box":[117,130,232,19.5],"bg":"#212125"}
+        text "Resets in 2d 2h (Sep 24, 2026, 11:40 AM)" {"x":117,"right":348.99,"cy":139.75,"runs":[[0,40,"#a1a1aa",12,400,"ui"]]}
+    "tooltip-details-hint" {"box":[9,155.5,280,18],"bg":"#212125"}
+      text "From a Claude Code session, 5m ago." {"x":9,"right":206.18,"cy":164.5,"runs":[[0,35,"#a1a1aa",11,400,"ui"]]}

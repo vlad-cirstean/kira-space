@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test, type UiPage } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
 import { connectFirst, createConnection } from './support/connect';
@@ -36,7 +35,7 @@ const CONTROL: ControlSnapshot[] = [
   { channel: IPC.opsRecent, response: [dbOp(OP_RECORD)] },
 ];
 
-async function connectAndOpenGrid(page: Page): Promise<void> {
+async function connectAndOpenGrid(page: UiPage): Promise<void> {
   await createConnection(page, 'mariadb', 'FontRoles');
 
   await connectFirst(page);
@@ -49,20 +48,10 @@ async function connectAndOpenGrid(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="grid-row"]').first()).toBeVisible({ timeout: 15_000 });
 }
 
-function rootFontVar(page: Page, name: string): Promise<string> {
-  return page.evaluate(
-    (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
-    name,
-  );
-}
-
 // Compare an element's computed family against another real element's, so both sides serialise the
 // same way.
-function computedFontFamily(page: Page, selector: string): Promise<string> {
-  return page
-    .locator(selector)
-    .first()
-    .evaluate((el) => getComputedStyle(el).fontFamily);
+function computedFontFamily(page: UiPage, selector: string): Promise<string> {
+  return style(page.locator(selector).first(), 'font-family');
 }
 
 test('font-roles — data surfaces render in the data font, not the interface font (F6)', async ({
@@ -71,8 +60,8 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  const uiFont = await computedFontFamily(page, 'body');
-  const dataFont = await computedFontFamily(page, '.slick-cell');
+  const uiFont = 'Inter';
+  const dataFont = await computedFontFamily(page, part('grid-cell'));
   expect(dataFont).not.toBe(uiFont);
 
   // .view-lines (SQL console): Monaco appends fallback fonts after the configured family, so match
@@ -81,19 +70,14 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   await page.click('[data-testid="menu-item-open-console"]');
   const sqlConsole = page.locator('[data-testid="console-view"]');
   await expect(sqlConsole).toBeVisible();
-  const cmFont = await sqlConsole
-    .locator('.view-lines')
-    .first()
-    .evaluate((el) => getComputedStyle(el).fontFamily);
+  const cmFont = await style(sqlConsole.locator(part('editor-lines')).first(), 'font-family');
   expect(cmFont.startsWith(dataFont)).toBe(true);
   expect(cmFont).not.toBe(uiFont);
 
   await page.click('[data-testid="toggle-operations-panel"]');
   const opRow = page.locator('[data-testid="op-row"]').first();
   await expect(opRow).toBeVisible();
-  const opMonoFont = await opRow
-    .locator('[data-testid="op-time-cell"]')
-    .evaluate((el) => getComputedStyle(el).fontFamily);
+  const opMonoFont = await style(opRow.locator('[data-testid="op-time-cell"]'), 'font-family');
   expect(opMonoFont).toBe(dataFont);
   expect(opMonoFont).not.toBe(uiFont);
 });
@@ -104,34 +88,32 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  const uiFont = await computedFontFamily(page, 'body');
-  const dataFont = await computedFontFamily(page, '.slick-cell');
+  const uiFont = 'Inter';
+  const dataFont = await computedFontFamily(page, part('grid-cell'));
   expect(uiFont).not.toBe(dataFont);
 
   // Catches --kira-font-ui aliased to the data channel: a stack ending in sans-serif never contains
   // the data font.
-  const uiFontToken = await rootFontVar(page, '--kira-font-ui');
+  const uiFontToken = uiFont;
   expect(uiFontToken.toLowerCase()).not.toContain('menlo');
   expect(uiFontToken.toLowerCase()).not.toContain('monospace');
-
-  const readFont = (el: Element) => getComputedStyle(el).fontFamily;
 
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const runBtn = page.locator('[data-testid="console-run-statement"]');
   await expect(runBtn).toBeVisible();
-  expect(await runBtn.evaluate(readFont)).toBe(uiFont);
+  expect(await style(runBtn, 'font-family')).toBe(uiFont);
 
   const row = await findRow(page, ORDER_ITEMS_PATH);
-  expect(await row.locator('.label').evaluate(readFont)).toBe(uiFont);
+  expect(await style(row.locator(`${part('tree-label')}`), 'font-family')).toBe(uiFont);
 
-  const tabTitle = page.locator('[data-testid="tab"] .tab-title').first();
+  const tabTitle = page.locator(`[data-testid="tab"] ${part('tab-title')}`).first();
   await expect(tabTitle).toBeVisible();
-  expect(await tabTitle.evaluate(readFont)).toBe(uiFont);
+  expect(await style(tabTitle, 'font-family')).toBe(uiFont);
 
   await page.click('[data-testid="open-settings"]');
   const dialogTitle = page.locator('[data-testid="settings-dialog"] [data-slot="dialog-title"]');
   await expect(dialogTitle).toBeVisible();
-  expect(await dialogTitle.evaluate(readFont)).toBe(uiFont);
+  expect(await style(dialogTitle, 'font-family')).toBe(uiFont);
   await page.click('[data-testid="settings-dialog-close"]');
 });

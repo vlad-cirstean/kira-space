@@ -254,9 +254,6 @@ type KeyValuePage struct {
 	RowCount    int
 	ByteSize    int
 	FetchedAt   int64
-	// FieldsAreColumns reports whether Fields carries genuine per-value identifiers a mask rule's
-	// column_name could match; true by default.
-	FieldsAreColumns bool
 }
 
 func (KeyValuePage) PageKind() PageKind { return PageKindKeyValue }
@@ -265,14 +262,13 @@ func (p KeyValuePage) Rows() int        { return p.RowCount }
 
 // KeyValuePageBuilder mirrors page.ts's KeyValuePageBuilder.
 type KeyValuePageBuilder struct {
-	redisType        string
-	ttlMs            *int64
-	memoryBytes      *int64
-	valueMaxBytes    int
-	fields           *columnScratch
-	values           *columnScratch
-	rowCount         int
-	fieldsAreColumns bool
+	redisType     string
+	ttlMs         *int64
+	memoryBytes   *int64
+	valueMaxBytes int
+	fields        *columnScratch
+	values        *columnScratch
+	rowCount      int
 }
 
 // NewKeyValuePageBuilder mirrors page.ts's createKeyValuePageBuilder.
@@ -284,13 +280,7 @@ func NewKeyValuePageBuilder(redisType string, ttlMs, memoryBytes *int64, singleR
 	return &KeyValuePageBuilder{
 		redisType: redisType, ttlMs: ttlMs, memoryBytes: memoryBytes, valueMaxBytes: valueMaxBytes,
 		fields: newColumnScratch(), values: newColumnScratch(),
-		fieldsAreColumns: true, // default: Field values are genuine, mask-rule-matchable identifiers
 	}
-}
-
-func (b *KeyValuePageBuilder) SetFieldsAreColumns(v bool) *KeyValuePageBuilder {
-	b.fieldsAreColumns = v
-	return b
 }
 
 // RowCount is the number of entries pushed so far.
@@ -319,7 +309,6 @@ func (b *KeyValuePageBuilder) Finish(position PagePosition) KeyValuePage {
 		Kind: PageKindKeyValue, Position: position, RedisType: b.redisType, TTLMs: b.ttlMs, MemoryBytes: b.memoryBytes,
 		Fields: fields, Values: values, RowCount: b.rowCount,
 		ByteSize: sumChunkBytes(fields, values), FetchedAt: nowEpochMs(),
-		FieldsAreColumns: b.fieldsAreColumns,
 	}
 }
 

@@ -106,7 +106,7 @@ var savedBodyModes = map[string]bool{
 	"none": true, "raw": true, "code": true, "urlencoded": true, "formdata": true, "file": true,
 }
 
-// savedCodeLanguages mirrors CODE_LANGUAGES (packages/shared/domain/http.ts).
+// savedCodeLanguages are the body languages a saved request may name.
 var savedCodeLanguages = map[string]bool{
 	"javascript": true, "json": true, "html": true, "xml": true,
 }

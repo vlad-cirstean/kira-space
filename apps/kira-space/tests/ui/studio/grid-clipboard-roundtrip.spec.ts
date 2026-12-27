@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { clipboard, expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
@@ -54,15 +54,15 @@ test('pasting an empty last field stages NULL and sends the contract ops', async
   await expect(grid).toBeVisible();
   expect(COMPOSITE_PK_COLUMNS.find((c) => c.name === 'name')?.nullable).toBe(true);
 
-  await page.evaluate(() => navigator.clipboard.writeText('2\t1\t\n3\t3\t'));
+  await clipboard.write(page, '2\t1\t\n3\t3\t');
   await gridCell(page, 2, 'tenant_id').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
-  await expect(gridCell(page, 2, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 2, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 2, 'name')).toBe('NULL');
   const insertInputs = page
     .locator('[data-testid="grid-row-insert"]')
-    .locator('[data-testid="grid-cell-insert"] input');
+    .locator('[data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]');
   await expect(insertInputs.nth(0)).toHaveValue('3');
   await expect(insertInputs.nth(2)).toHaveValue('');
 

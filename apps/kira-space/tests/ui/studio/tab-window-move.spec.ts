@@ -1,13 +1,22 @@
-import type { Page } from '@playwright/test';
 import { dragTabOut } from '@workbench/testing/ui/drag';
-import { expect, filesTest, studioTest as test } from '../fixtures';
+import {
+  codicon,
+  expect,
+  filesTest,
+  part,
+  settle,
+  studioTest as test,
+  type UiPage,
+} from '../fixtures';
 import { contract } from '../support/contract';
+import { openedRepo } from '../support/gitStreamMock';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { filesWindowControl } from '../support/repoFiles';
 import type { ControlSnapshot } from '../support/types';
 import { modeTab } from './support/apiMode';
+import { attributeOfEach } from './support/attributes';
 import { cancelConfirm } from './support/dialogs';
 import { dataTab, holdOutside, httpTab, lastSave, sentMoves } from './support/tabMove';
 import { tabLocator } from './support/tabs';
@@ -34,10 +43,7 @@ const TARGETS = [
   { key: 'win-c', number: 3 },
 ];
 
-const ids = (page: Page) =>
-  page
-    .locator('[data-testid="tab"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
+const ids = (page: UiPage) => attributeOfEach(page.locator('[data-testid="tab"]'), 'data-tab-id');
 
 function setup(opts: { dragOut: boolean; tabs: unknown[] }): ControlSnapshot[] {
   return [
@@ -48,9 +54,9 @@ function setup(opts: { dragOut: boolean; tabs: unknown[] }): ControlSnapshot[] {
   ];
 }
 
-async function openApi(page: Page): Promise<void> {
+async function openApi(page: UiPage): Promise<void> {
   await modeTab(page, 'api').click();
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
 }
 
 test('dragging a tab out of the window moves it with its drop point', async ({ relaunch }) => {
@@ -83,7 +89,7 @@ test('Escape while the tab is held outside cancels the move', async ({ relaunch 
   await holdOutside(page, tabLocator(page, 'b'));
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  await page.waitForTimeout(200);
+  await settle(page, 'a cancelled drag must send no move', 200);
   expect(sentMoves(control)).toHaveLength(0);
   expect(await ids(page)).toEqual(['a', 'b']);
 });
@@ -102,7 +108,7 @@ test('without drag-out the menu moves a tab to a new or another window', async (
     control: setup({ dragOut: false, tabs: [dataTab('a', 0, true), dataTab('b', 1)] }),
   });
   await dragTabOut(page, tabLocator(page, 'a'), { x: -60, y: 200 });
-  await page.waitForTimeout(200);
+  await settle(page, 'without drag-out a drag out of the window must send no move', 200);
   expect(sentMoves(control)).toHaveLength(0);
   await expect(tabLocator(page, 'a')).toHaveCount(1);
 
@@ -126,13 +132,13 @@ test('a tab handed over by another window arrives last and active', async ({ rel
   });
   await openApi(page);
   control.respond(IPC.tabsInbound, inbound);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
 
   const strip = page.locator('[data-testid="tab"]');
   await expect(strip).toHaveCount(2);
   expect(await ids(page)).toEqual(['a', 'h1']);
   await expect(tabLocator(page, 'h1')).toHaveAttribute('data-active', 'true');
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => lastSave(control)).toContain('h1');
 });
 
@@ -145,10 +151,10 @@ test('an incognito tab arrives marked and is never saved here', async ({ relaunc
     IPC.tabsInbound,
     inbound.map((entry) => ({ ...entry, incognito: true })),
   );
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
 
   await expect(tabLocator(page, 'h1')).toBeVisible();
-  await expect(tabLocator(page, 'h1').locator('.codicon-eye-closed')).toBeVisible();
+  await expect(tabLocator(page, 'h1').locator(`${codicon('eye-closed')}`)).toBeVisible();
   await expect.poll(() => calls(control, IPC.tabsSave).length).toBeGreaterThan(0);
   expect(lastSave(control)).not.toContain('h1');
 });
@@ -173,9 +179,20 @@ test('the keyboard opens the tab menu with the move item', async ({ relaunch }) 
   const { window: page } = await relaunch({
     control: setup({ dragOut: false, tabs: [dataTab('a', 0, true)] }),
   });
-  await tabLocator(page, 'a').locator('button').first().focus();
+  await tabLocator(page, 'a').getByRole('button').first().focus();
   await page.keyboard.press('Shift+F10');
   await expect(page.locator('[data-testid="menu-item-move-to-new-window"]')).toBeVisible();
+});
+
+test('the keyboard menu belongs to the focused tab, not the active one', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: setup({ dragOut: false, tabs: [dataTab('a', 0, true), dataTab('b', 1)] }),
+  });
+  await tabLocator(page, 'b').getByRole('button').first().focus();
+  await page.keyboard.press('Shift+F10');
+  await page.locator('[data-testid="menu-item-move-to-new-window"]').click();
+  await expect(tabLocator(page, 'b')).toHaveCount(0);
+  expect(sentMoves(control)[0].tabs.map((e: { tab: { id: string } }) => e.tab.id)).toEqual(['b']);
 });
 
 const REPO = {
@@ -186,10 +203,12 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 filesTest('an opened-files tab offers no move and does not tear off', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
+    gitStream: openedRepo(REPO),
     control: filesWindowControl(
       REPO,
       ['a.ts'],
@@ -212,7 +231,7 @@ filesTest('an opened-files tab offers no move and does not tear off', async ({ r
   const chip = page.locator('[data-testid="tab"]').first();
   await expect(chip).toBeVisible();
   await dragTabOut(page, chip, { x: -60, y: 200 });
-  await page.waitForTimeout(200);
+  await settle(page, 'an opened-files tab must send no move', 200);
   expect(sentMoves(control)).toHaveLength(0);
   await chip.click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-duplicate-tab"]')).toBeVisible();
@@ -225,21 +244,28 @@ const TERMINAL_OPEN: ControlSnapshot = {
   response: { shell: '/bin/zsh' },
 };
 
-async function openRunsTerminal(page: Page): Promise<string> {
+async function openRunsTerminal(page: UiPage): Promise<string> {
   await modeTab(page, 'automations').click();
   await page.locator('[data-testid="tab-strip-new"]').click();
   const chip = page.locator('[data-testid="tab"]');
   await expect(chip).toHaveCount(1);
   const id = await chip.getAttribute('data-tab-id');
   if (!id) throw new Error('terminal tab has no id');
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   return id;
 }
+
+const RUNS_RESTORE: ControlSnapshot = {
+  channel: IPC.scriptRunsRestoreState,
+  response: { items: [] },
+};
 
 const termMove = (extra: ControlSnapshot[]): ControlSnapshot[] => [
   { channel: IPC.tabsCapabilities, response: dragOnly },
   { channel: IPC.tabsTargets, response: TARGETS },
   TERMINAL_OPEN,
+  { channel: IPC.terminalResize, response: null },
+  RUNS_RESTORE,
   ...extra,
 ];
 
@@ -251,13 +277,13 @@ test('a live Runs terminal leaves with its screen and is never closed', async ({
     ]),
   });
   const id = await openRunsTerminal(page);
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: id,
     data: b64('hello-moved\r\n'),
     end: 13,
     exited: false,
   });
-  await expect(page.locator('.xterm-rows')).toContainText('hello-moved');
+  await expect(page.locator(part('terminal-rows'))).toContainText('hello-moved');
 
   await dragTabOut(page, tabLocator(page, id), { x: -60, y: 200 });
   await expect(tabLocator(page, id)).toHaveCount(0);
@@ -283,17 +309,17 @@ test('a Runs terminal that exited before the hold leaves as exited, with its cod
     ]),
   });
   const id = await openRunsTerminal(page);
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: id,
     data: b64('a1\r\n'),
     end: 4,
     exited: false,
   });
-  await expect(page.locator('.xterm-rows')).toContainText('a1');
+  await expect(page.locator(part('terminal-rows'))).toContainText('a1');
 
   await dragTabOut(page, tabLocator(page, id), { x: -60, y: 200 });
   await expect.poll(() => calls(control, IPC.terminalHold)).toHaveLength(1);
-  await emitWailsEvent(page, IPC.terminal, { terminalId: id, end: 4, exited: true, exitCode: 3 });
+  await emitEvent(page, IPC.terminal, { terminalId: id, end: 4, exited: true, exitCode: 3 });
   await expect(tabLocator(page, id)).toHaveCount(0);
 
   const [move] = sentMoves(control);
@@ -314,7 +340,7 @@ test('a refused Runs terminal move releases the hold and keeps the tab', async (
     ]),
   });
   const id = await openRunsTerminal(page);
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: id,
     data: b64('x'),
     end: 1,
@@ -372,13 +398,13 @@ test('a live Runs terminal arrives with snapshot, held bytes, then live output',
       },
     },
   ]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
 
-  await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
   await expect(tabLocator(page, 't1')).toHaveAttribute('data-active', 'true');
-  const rows = page.locator('.xterm-rows');
+  const rows = page.locator(part('terminal-rows'));
   await expect(rows).toContainText('held-bytes');
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: 't1',
     data: b64('live-after\r\n'),
     end: 17,
@@ -412,8 +438,8 @@ test('an exited Runs terminal arrives with its stored status and adopts nothing'
       },
     },
   ]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
-  await expect(page.locator('.xterm-rows')).toContainText('done-screen');
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('done-screen');
   await expect(page.locator('[data-testid="repo-terminal-footer"]')).toContainText('code 3');
   expect(calls(control, IPC.terminalAdopt)).toHaveLength(0);
   expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
@@ -435,6 +461,7 @@ test('a script-run tab moves by menu without terminal calls and arrives as a run
   const { window: page, control } = await relaunch({
     control: [
       { channel: IPC.tabsList, response: [runTab('sr1')] },
+      RUNS_RESTORE,
       { channel: IPC.tabsCapabilities, response: noDrag },
       { channel: IPC.tabsTargets, response: TARGETS },
       { channel: IPC.tabsMove, response: moved },
@@ -450,6 +477,96 @@ test('a script-run tab moves by menu without terminal calls and arrives as a run
   expect(calls(control, IPC.terminalHold)).toHaveLength(0);
 
   control.respond(IPC.tabsInbound, [{ incognito: false, focus: true, tab: runTab('sr2') }]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator('[data-testid="script-run-view"]')).toBeVisible();
+});
+
+const arriving = (id: string, snapshot: string, cols = 80, rows = 24) => ({
+  incognito: false,
+  focus: true,
+  tab: terminalTab(id),
+  terminal: { snapshot, status: 'running', cols, rows, shell: '/bin/zsh' },
+});
+
+const TERM_WRITE: ControlSnapshot = { channel: IPC.terminalWrite, response: null };
+
+const written = (control: { log(): { channel: string; args?: unknown }[] }, id: string) =>
+  calls(control, IPC.terminalWrite)
+    .map((c) => c.args as { terminalId: string; data: string })
+    .filter((args) => args.terminalId === id)
+    .map((args) => Buffer.from(args.data, 'base64').toString())
+    .join('');
+
+test('a moved terminal keeps the modes its program set', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: termMove([
+      { channel: IPC.terminalAdopt, response: { ...adopt, data: '', end: 0 } },
+      { channel: IPC.terminalHold, response: { end: 0, live: true } },
+      { channel: IPC.tabsMove, response: moved },
+    ]),
+  });
+  control.respond(IPC.tabsInbound, [
+    arriving('t4', 'shell\r\n\x1b[?2004h\x1b[?1h\x1b[?1049h\x1b[Hfull-screen'),
+  ]);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('full-screen');
+  await dragTabOut(page, tabLocator(page, 't4'), { x: -60, y: 200 });
+  await expect(tabLocator(page, 't4')).toHaveCount(0);
+
+  const { snapshot } = sentMoves(control)[0].tabs[0].terminal;
+  for (const sequence of ['\x1b[?2004h', '\x1b[?1h', '\x1b[?1049h']) {
+    expect(snapshot).toContain(sequence);
+  }
+  expect(snapshot.indexOf('shell')).toBeLessThan(snapshot.indexOf('\x1b[?1049h'));
+});
+
+test('a terminal no view has shown answers its program’s cursor query', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: termMove([
+      { channel: IPC.terminalAdopt, response: { ...adopt, data: '', end: 0 } },
+      TERM_WRITE,
+    ]),
+  });
+  // The second arrival takes the view, so the first is never drawn.
+  control.respond(IPC.tabsInbound, [arriving('t5', '\x1b[6n'), arriving('t6', 'shown')]);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('shown');
+  await expect.poll(() => written(control, 't5')).toBe('\x1b[1;1R');
+});
+
+test('typed text, layout characters included, reaches the pty as it is', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: termMove([
+      { channel: IPC.terminalAdopt, response: { ...adopt, data: '', end: 0 } },
+      TERM_WRITE,
+    ]),
+  });
+  control.respond(IPC.tabsInbound, [arriving('t7', 'ready')]);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('ready');
+  await page.locator(part('terminal-screen')).click();
+  await page.keyboard.type('a@ é {}');
+  await expect.poll(() => written(control, 't7')).toBe('a@ é {}');
+});
+
+test('a screen handed over is read at the size it was written for', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({ control: termMove([]) });
+  control.respond(IPC.tabsInbound, [
+    {
+      incognito: false,
+      focus: true,
+      tab: terminalTab('t3'),
+      terminal: {
+        snapshot: '\x1b[1;100Hmarker',
+        status: 'exited',
+        exitCode: 0,
+        cols: 120,
+        rows: 40,
+        shell: '/bin/zsh',
+      },
+    },
+  ]);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
+  await expect(page.locator(part('terminal-rows'))).toContainText('marker');
+  expect(await page.locator(part('terminal-rows')).innerText()).toMatch(/\s{99}marker/);
 });

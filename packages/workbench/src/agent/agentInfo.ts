@@ -1,7 +1,7 @@
 import type { AgentEntry, AgentInfo } from '@shared/domain/agent';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { setMessageDefaults, t } from '@theme/i18n';
-import { computed, type InjectionKey, inject, type MaybeRefOrGetter, toValue, watch } from 'vue';
+import { computed, type InjectionKey, inject, watch } from 'vue';
 
 // Client side of the bound AgentService: provider names, models and optional roles. Server state; a
 // settings save that can change the provider invalidates it.
@@ -15,17 +15,16 @@ export interface AgentControl {
 
 export const agentControlKey: InjectionKey<AgentControl> = Symbol('agentControl');
 
-export function useAgentControl(): AgentControl {
+function useAgentControl(): AgentControl {
   const control = inject(agentControlKey);
   if (!control) throw new Error('agentControlKey is not provided');
   return control;
 }
 
 const INFO_KEY = ['agent', 'info'];
-const LIST_KEY = ['agent', 'list'];
 
 /** Shown until the bound call answers: a neutral name, no models. */
-export function pendingAgent(): AgentInfo {
+function pendingAgent(): AgentInfo {
   const name = t('common.origin.agent.label');
   return {
     id: '',
@@ -46,7 +45,7 @@ function invalidateAgentInfo(queryClient: QueryClient): Promise<void> {
 }
 
 /** The names a catalog message takes as {agent}, {product}, {headless} and {command}. */
-export function agentMessageParams(info: AgentInfo): Record<string, string> {
+function agentMessageParams(info: AgentInfo): Record<string, string> {
   return {
     agent: info.label,
     product: info.productLabel,
@@ -56,26 +55,8 @@ export function agentMessageParams(info: AgentInfo): Record<string, string> {
 }
 
 /** The active provider. `info` is never undefined: it is pendingAgent() until the first answer. */
-export function useAgentInfo(control: AgentControl = useAgentControl()) {
+function useAgentInfo(control: AgentControl = useAgentControl()) {
   const query = useQuery({ queryKey: INFO_KEY, queryFn: () => control.agentInfo() });
-  const info = computed(() => query.data.value ?? pendingAgent());
-  return { info, query };
-}
-
-/** Every registered provider with its CLI's availability, in registration order. */
-export function useAgentList(control: AgentControl = useAgentControl()) {
-  const query = useQuery({ queryKey: LIST_KEY, queryFn: () => control.agentList() });
-  const list = computed(() => query.data.value ?? []);
-  return { list, query };
-}
-
-/** The provider a stored conversation ran under ("" is the default provider). */
-export function useAgentInfoFor(id: MaybeRefOrGetter<string>) {
-  const control = useAgentControl();
-  const query = useQuery({
-    queryKey: computed(() => ['agent', 'infoFor', toValue(id)]),
-    queryFn: () => control.agentInfoFor(toValue(id)),
-  });
   const info = computed(() => query.data.value ?? pendingAgent());
   return { info, query };
 }

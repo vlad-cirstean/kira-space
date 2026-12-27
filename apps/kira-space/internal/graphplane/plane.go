@@ -17,9 +17,12 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log/slog"
 	"sync"
 
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/jsonx"
 )
 
 // Conn is one renderer connection carrying whole frames; *application.StreamConn satisfies it.
@@ -67,6 +70,7 @@ type plane struct {
 	conn     Conn
 	open     OpenFunc
 	maxFrame int
+	strict   bool
 	ctx      context.Context
 
 	sendCh chan []byte
@@ -78,14 +82,15 @@ type plane struct {
 }
 
 // Serve runs a connection until peer close or ctx end, then cancels every stream; maxFrameBytes (0
-// unbounded) caps a chunk frame.
-func Serve(ctx context.Context, conn Conn, open OpenFunc, maxFrameBytes int) {
+// unbounded) caps a chunk frame. strict refuses unknown request fields and answers bad frames.
+func Serve(ctx context.Context, conn Conn, open OpenFunc, maxFrameBytes int, strict bool) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	p := &plane{
 		conn:     conn,
 		open:     open,
 		maxFrame: maxFrameBytes,
+		strict:   strict,
 		ctx:      ctx,
 		sendCh:   make(chan []byte, sendQueueCap),
 		done:     make(chan struct{}),
@@ -129,7 +134,14 @@ func (p *plane) enqueue(b []byte) {
 
 func (p *plane) handle(raw []byte) {
 	var f inFrame
-	if err := json.Unmarshal(raw, &f); err != nil {
+	unmarshal := json.Unmarshal
+	if p.strict {
+		unmarshal = jsonx.Strict
+	}
+	if err := unmarshal(raw, &f); err != nil {
+		if p.strict {
+			p.refuse(raw, err)
+		}
 		return
 	}
 	switch f.T {
@@ -143,14 +155,36 @@ func (p *plane) handle(raw []byte) {
 			s.gate.grant(f.N)
 		}
 	case "cancel":
-		p.mu.Lock()
-		s := p.streams[f.ID]
-		delete(p.streams, f.ID)
-		p.mu.Unlock()
-		if s != nil {
-			s.cancel()
+		p.drop(f.ID)
+	default:
+		if p.strict {
+			p.refuse(raw, fmt.Errorf("unknown frame type %q", f.T))
 		}
 	}
+}
+
+// drop cancels and forgets the stream id, if live.
+func (p *plane) drop(id int) {
+	p.mu.Lock()
+	s := p.streams[id]
+	delete(p.streams, id)
+	p.mu.Unlock()
+	if s != nil {
+		s.cancel()
+	}
+}
+
+// refuse ends the frame's stream with the error, or only logs when the frame has no readable id.
+func (p *plane) refuse(raw []byte, cause error) {
+	slog.Error("bad request frame", "scope", "graphplane", "err", cause)
+	var head struct {
+		ID *int `json:"id"`
+	}
+	if json.Unmarshal(raw, &head) != nil || head.ID == nil {
+		return
+	}
+	p.drop(*head.ID)
+	p.sendEnd(*head.ID, ipcerr.BadRequest("graphplane: bad request frame: "+cause.Error()))
 }
 
 func (p *plane) handleOpen(f inFrame) {

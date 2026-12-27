@@ -349,3 +349,34 @@ func TestPromptsFollowWindows(t *testing.T) {
 	closeWin("w4")
 	check("churn", map[string]string{"update:2.0.0": "w5"})
 }
+
+// A click on a prompt's note shows that kind's popup in the window it is routed to.
+func TestPromptNoteClickReveals(t *testing.T) {
+	app, sink, clock := newApp(t)
+	addWindow(app, "w", 0)
+	confirmScript(t, app, "first")
+	advance(t, clock, 30*time.Second)
+	entry := listed(t, app, prompts.KindSchedule, 1)[0]
+	var data map[string]string
+	testx.WaitUntil(t, wait, func() bool {
+		note, ok := sink.Shown("prompt:schedule")
+		data = note.Data
+		return ok
+	})
+
+	mark := app.Events.Mark()
+	clicked := make(map[string]any, len(data))
+	for k, v := range data {
+		clicked[k] = v
+	}
+	app.W.NotificationClick(clicked)
+	evs := app.Events.Since(mark, bridge.ChannelPromptsReveal)
+	if len(evs) != 1 || evs[0].Window != "w" {
+		t.Fatalf("reveal events = %+v, want one addressed to w", evs)
+	}
+	var payload bridge.PromptRevealEvent
+	evs[0].Decode(t, &payload)
+	if payload.ID != entry.ID {
+		t.Fatalf("revealed %q, want %q", payload.ID, entry.ID)
+	}
+}

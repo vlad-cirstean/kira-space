@@ -79,7 +79,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/windowsvc"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // Options carries the OS seams main owns.
@@ -158,6 +157,8 @@ type Options struct {
 	UserEnv *loginshell.UserEnv
 	// DbMcpPort overrides dbmcp.DefaultPort; zero keeps it.
 	DbMcpPort int
+	// UpdateWaitPID is the process an update waits for; 0 means this one.
+	UpdateWaitPID int
 	// WindowFocus replaces the registry's focus state and raise (flow-test seam); nil keeps the
 	// registry.
 	WindowFocus WindowFocus
@@ -346,6 +347,7 @@ type Wired struct {
 	detachGitCred    func()
 	stopAgentContext func()
 	stopAgentConfig  func()
+	stopUserEnv      func()
 	detachMobile     func()
 	beforeFlushOnce  func()
 	teardownOnce     func()
@@ -370,6 +372,7 @@ func Build(opts Options) (*Wired, error) {
 		opts.UserEnv = loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: true})
 	}
 	opts.UserEnv.Start()
+	w.stopUserEnv = opts.UserEnv.Stop
 	repositories.CustomScripts.Secrets = secrets.NewStore(repositories.CustomScripts.DB, opts.Cipher)
 
 	credentialRelay := gitcred.New()
@@ -396,8 +399,10 @@ func Build(opts Options) (*Wired, error) {
 	}
 	promptDeps := prompts.Deps{
 		Windows: promptWindows, App: "Space", Reopen: w.reopenWindow,
-		Emit:   func(l []prompts.Routed) { emitter.Emit(bridge.ChannelPromptsChanged, l) },
-		Reveal: func(key, id string) { emitter.EmitTo(key, bridge.ChannelPromptsReveal, map[string]string{"id": id}) },
+		Emit: func(l []prompts.Routed) { emitter.Emit(bridge.ChannelPromptsChanged, l) },
+		Reveal: func(key, id string) {
+			emitter.EmitTo(key, bridge.ChannelPromptsReveal, bridge.PromptRevealEvent{ID: id})
+		},
 		Enabled: func() bool {
 			s, err := repositories.Settings.GetAll()
 			return err != nil || s.Advanced.NotifyPrompts
@@ -427,12 +432,16 @@ func Build(opts Options) (*Wired, error) {
 	w.ApprovalsSvc = &bridge.ApprovalsService{Service: &approvals.Service{Q: w.Approvals}}
 	w.detachApprovals = events.AttachApprovals(w.Approvals)
 	w.LlmPromptsSvc = &bridge.LlmPromptsService{Bound: &llmprompts.Bound{
-		Store:   promptStore,
-		Changed: func(rev uint64) { emitter.Emit(bridge.ChannelLlmPromptsChanged, map[string]uint64{"revision": rev}) },
+		Store: promptStore,
+		Changed: func(rev uint64) {
+			emitter.Emit(bridge.ChannelLlmPromptsChanged, bridge.LlmPromptsChangedEvent{Revision: rev})
+		},
 	}}
 	w.detachOpLog = events.AttachOpLog(git.opLog)
 	dbm, err := w.wireAdapters(&deps, opts, git.opLog)
 	if err != nil {
+		// No Wired goes out to tear down, and the probe's shell would outlive the process.
+		w.stopUserEnv()
 		return nil, err
 	}
 	w.Deps = deps
@@ -441,7 +450,7 @@ func Build(opts Options) (*Wired, error) {
 	if updateChecker == nil {
 		updateChecker = appupdate.NewChecker(appupdate.Space.Name, buildinfo.Version)
 	}
-	updateInstaller := appupdate.NewInstaller(appupdate.Space, buildinfo.Version)
+	updateInstaller := appupdate.NewInstaller(appupdate.Space, buildinfo.Version, opts.UpdateWaitPID)
 	w.UpdateInstall = updateInstaller
 
 	w.CodeWorkspace = &bridge.CodeWorkspaceService{
@@ -590,7 +599,7 @@ func Build(opts Options) (*Wired, error) {
 	w.sched = &scriptruns.Scheduler{Svc: runs, Clock: opts.Clock}
 	loader, err := scripts.NewLoader(scripts.LoaderOptions{
 		Repo: repositories.CustomScripts, Dir: configfs.ModuleDir(deps.Home, scripts.Folder), Home: deps.Home, App: "Space", SpaceKeys: true,
-		Emit:     func(snapshot scripts.Snapshot) { w.CustomScripts.Publish(emitter, snapshot) },
+		Emit:     func(snapshot scripts.Snapshot) { bridge.PublishCustomScripts(emitter, snapshot) },
 		OnChange: w.sched.Reload,
 	})
 	if err != nil {
@@ -762,26 +771,25 @@ func (w *Wired) reopenWindow() {
 func (w *Wired) StartMobile() { bridge.StartMobileIfEnabled(w.Mobile) }
 
 // Bound returns Space's then Studio's services, merged ones once.
-// ones registered once.
-func (w *Wired) Bound() []application.Service {
-	return []application.Service{
-		application.NewService(w.GitCredential),
-		application.NewService(w.CodeWorkspace), application.NewService(w.GitHost), application.NewService(w.Link),
-		application.NewService(w.Files), application.NewService(w.Settings), application.NewService(w.Layout),
-		application.NewService(w.Tabs), application.NewService(w.CustomScripts), application.NewService(w.ScriptRuns), application.NewService(w.SessionRestore), application.NewService(w.Terminal),
-		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle), application.NewService(w.WorkSvc), application.NewService(w.HostsSvc),
-		application.NewService(w.KeepAwake), application.NewService(w.Mobile), application.NewService(w.WindowsSvc), application.NewService(w.Update),
-		application.NewService(w.AgentNotifySvc), application.NewService(w.AgentUsageSvc),
-		application.NewService(w.PromptsSvc), application.NewService(w.ApprovalsSvc), application.NewService(w.PreparedSvc), application.NewService(w.LlmPromptsSvc), application.NewService(w.AgentSvc), application.NewService(w.OpenedFilesSvc), application.NewService(w.ConfigSyncSvc),
-		application.NewService(w.FileHandlersSvc), application.NewService(w.Capture), application.NewService(w.AgentContextSvc), application.NewService(w.AgentSettingsSvc), application.NewService(w.AgentPortSvc), application.NewService(w.RepoConfigSvc), application.NewService(w.GitSvc),
-		application.NewService(w.App), application.NewService(w.Connections),
-		application.NewService(w.MaskRules), application.NewService(w.Tree), application.NewService(w.Console),
-		application.NewService(w.Filters), application.NewService(w.Queries), application.NewService(w.Schema),
-		application.NewService(w.Http), application.NewService(w.Grpc),
-		application.NewService(w.Collections), application.NewService(w.Variables), application.NewService(w.ApiConfig), application.NewService(w.VariablesEdit), application.NewService(w.Environments),
-		application.NewService(w.ConnectionConfig), application.NewService(w.ResponseHistory), application.NewService(w.GrpcHistory),
-		application.NewService(w.DataGrip), application.NewService(w.DbMcp), application.NewService(w.Docker),
-		application.NewService(w.Proof), application.NewService(w.KeptVars),
+func (w *Wired) Bound() []any {
+	return []any{
+		w.GitCredential,
+		w.CodeWorkspace, w.GitHost, w.Link,
+		w.Files, w.Settings, w.Layout,
+		w.Tabs, w.CustomScripts, w.ScriptRuns, w.SessionRestore, w.Terminal,
+		w.AdeTask, w.Ops, w.Lifecycle, w.WorkSvc, w.HostsSvc,
+		w.KeepAwake, w.Mobile, w.WindowsSvc, w.Update,
+		w.AgentNotifySvc, w.AgentUsageSvc,
+		w.PromptsSvc, w.ApprovalsSvc, w.PreparedSvc, w.LlmPromptsSvc, w.AgentSvc, w.OpenedFilesSvc, w.ConfigSyncSvc,
+		w.FileHandlersSvc, w.Capture, w.AgentContextSvc, w.AgentSettingsSvc, w.AgentPortSvc, w.RepoConfigSvc, w.GitSvc,
+		w.App, w.Connections,
+		w.MaskRules, w.Tree, w.Console,
+		w.Filters, w.Queries, w.Schema,
+		w.Http, w.Grpc,
+		w.Collections, w.Variables, w.ApiConfig, w.VariablesEdit, w.Environments,
+		w.ConnectionConfig, w.ResponseHistory, w.GrpcHistory,
+		w.DataGrip, w.DbMcp, w.Docker,
+		w.Proof, w.KeptVars,
 	}
 }
 
@@ -794,9 +802,13 @@ func (w *Wired) Teardown() { w.teardownOnce() }
 const stopRunnersBudget = 10 * time.Second
 
 func (w *Wired) teardown(db io.Closer) {
+	// Before anything closes: what fails from here on is the quit, not a fault to report.
+	w.AdeBoard.MarkQuit()
 	// A Cmd+Q mid-download aborts the install, so no orphan later swaps a bundle the user quit
 	// from.
 	w.UpdateInstall.Cancel()
+	// Before anything that waits for a child's environment.
+	w.stopUserEnv()
 	if w.dbTeardown != nil {
 		w.dbTeardown()
 	}

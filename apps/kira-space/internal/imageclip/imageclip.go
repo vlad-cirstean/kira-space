@@ -1,5 +1,5 @@
-// Package imageclip puts several images on the clipboard as separate items: the web Async Clipboard
-// API takes one, Wails' is text only; macOS only.
+// Package imageclip puts several images on the clipboard as separate items, which the host's own
+// clipboard call cannot; macOS only.
 package imageclip
 
 // Clipboard writes image batches. invoke runs a func on the AppKit main thread.
@@ -7,7 +7,7 @@ type Clipboard struct {
 	invoke func(func())
 }
 
-// New returns a Clipboard; production passes application.InvokeSync, tests may call directly.
+// New returns a Clipboard; kira-backend and tests call directly, the pasteboard needs no run loop.
 func New(invoke func(func())) *Clipboard {
 	return &Clipboard{invoke: invoke}
 }

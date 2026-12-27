@@ -1,0 +1,75 @@
+//! The toolbar's run mark and elapsed time, from the tab's operations.
+
+use kira_ui::scale::SPINNER_SM;
+use kira_ui::scale::Space;
+use kira_ui::timer::redraw_while;
+use kira_ui::{
+    controls::{Tone, note_of},
+    row,
+};
+use std::time::Duration;
+
+use gpui::prelude::*;
+use gpui::{Context, SharedString, Subscription};
+use kira_i18n::Translator;
+use kira_i18n::format::duration;
+use kira_i18n::messages::catalog::common;
+use kira_ui::controls::{SpinnerIcon, spinner};
+use kira_ui::timer::Interval;
+use kira_ui::{mark, text};
+
+use crate::clock::Clock;
+use crate::oplog::OpLog;
+use crate::stores::Shared;
+use crate::text::t;
+
+/// How often a running op's elapsed time is redrawn.
+const TICK: Duration = Duration::from_millis(200);
+
+/// Redraws the view as its tab's operations change, for `run_state`.
+pub fn observe_ops<V: 'static>(cx: &mut Context<V>) -> Option<Subscription> {
+    Shared::<OpLog>::try_get(cx).map(|log| cx.observe(&log, |_, _, cx| cx.notify()))
+}
+
+/// The toolbar's right-most item, so its text changing never moves a control. A running op wins
+/// over a finished one, and an idle tab keeps the last duration. `tick` redraws the running time.
+pub fn run_state<V: 'static>(
+    tab_id: &str,
+    tr: &Translator,
+    tick: &mut Option<Interval>,
+    cx: &mut Context<V>,
+) -> impl IntoElement + use<V> {
+    let log = Shared::<OpLog>::try_get(cx);
+    let op = log.as_ref().and_then(|log| {
+        let records = &log.read(cx).records;
+        let mine = |id: &Option<String>| id.as_deref() == Some(tab_id);
+        records
+            .iter()
+            .find(|r| mine(&r.tab_id) && r.status == "running")
+            .or_else(|| records.iter().find(|r| mine(&r.tab_id)))
+    });
+    let running = op.is_some_and(|op| op.status == "running");
+    let failed = op.is_some_and(|op| op.status == "error");
+    let ms = op.and_then(|op| {
+        if !running {
+            return op.duration_ms;
+        }
+        let [now, started] = [Clock::now(cx), op.started_at.parse().ok()?];
+        Some(now.as_millisecond() - started.as_millisecond())
+    });
+    let label: SharedString = match ms {
+        _ if failed => t(cx, common::STATE_FAILED_STATUS, &[]).into(),
+        Some(ms) => duration(tr, ms as f64).into(),
+        None => "\u{2014}".into(),
+    };
+    redraw_while(tick, running, TICK, cx);
+    let tone = match (running, failed) {
+        (true, _) => Tone::Info,
+        (false, true) => Tone::Error,
+        (false, false) => Tone::Muted,
+    };
+    let state = row(Space::S2)
+        .child(mark("run-state-label", text(label)).font_data())
+        .children(running.then(|| spinner(SPINNER_SM, SpinnerIcon::Loading, None)));
+    mark("run-state", note_of(tone, state).ml_auto())
+}

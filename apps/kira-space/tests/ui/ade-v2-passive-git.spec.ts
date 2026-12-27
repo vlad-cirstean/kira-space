@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import {
   type AdeBoardFx,
   adeBoard,
@@ -23,7 +22,7 @@ const SCENARIO = 'ade-passive-git';
 const TASK = 'T_cart';
 const ROW = 'b_cart';
 const TIP = 'c0ffee0000000000000000000000000000000000';
-const row = (page: Page) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
+const row = (page: UiPage) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
 
 // The row as the backend reports it, unmerged so the tag rules reach the remote-commits one.
 function remoteAheadFields(): Partial<AdeBoardFx['branches'][number]> {
@@ -116,6 +115,7 @@ test('contract: an unattached worktree waits on each candidate and Attach posts 
   });
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: withIt },
+    { channel: IPC.adeTaskAttachWorktree, response: null },
   ]);
   await expect(
     page.locator(`[data-testid="ade-card"][data-task-id="${TASK}"] ${t('ade-task-status')}`),

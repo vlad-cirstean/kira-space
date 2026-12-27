@@ -1,0 +1,245 @@
+{
+  "SettingsService.GetAll": {
+    "result": {
+      "ade": {
+        "headlessSettingSources": "all",
+        "historyDays": 14,
+        "offDays": [],
+        "spanDayShare": 0.5,
+        "workWeekendDays": [],
+        "workdayHours": 6
+      },
+      "advanced": {
+        "expensiveQueryRows": 100000,
+        "gitLogLevel": "info",
+        "notifyPrompts": true,
+        "opLogRetentionDays": 30
+      },
+      "agent": {
+        "confirmTaskCreate": false,
+        "hermetic": false,
+        "keepAwakeWithAgents": false,
+        "notifyEnabled": true,
+        "notifyIncludeMessage": true,
+        "notifyOnFinished": true,
+        "notifyOnNeedsInput": true,
+        "notifyOnRunEnded": true,
+        "provider": "claude",
+        "stepAgentsSpawn": true,
+        "stopGate": false,
+        "usageEnabled": true
+      },
+      "api": {
+        "disableCookieJar": true,
+        "followRedirects": true,
+        "httpVersion": "2",
+        "maxRedirects": 10,
+        "maxResponseMb": 5,
+        "requestTimeoutMs": 0,
+        "sslVerify": true
+      },
+      "appearance": {
+        "dateFormat": "relative",
+        "fontFamily": "Menlo, monospace",
+        "fontSize": 12,
+        "inlineBlame": true,
+        "rowColoring": true,
+        "rowDensity": "comfortable",
+        "wordWrap": true
+      },
+      "cache": {
+        "l2BudgetMb": 64
+      },
+      "capture": {
+        "enabled": true,
+        "hotkey": "CmdOrCtrl+Shift+K"
+      },
+      "data": {
+        "defaultPageSize": 100
+      },
+      "dbMcp": {
+        "execDefaults": {},
+        "execReview": {},
+        "execRules": [],
+        "execRulesInvalid": true,
+        "execTool": true,
+        "execUnknown": "ask",
+        "focusOnApproval": true,
+        "keptRetentionMinutes": 60,
+        "previewResponses": false,
+        "serverEnabled": true
+      },
+      "git": {
+        "fetchAutoIntervalMinutes": 0,
+        "gitPath": "",
+        "graphFontSize": 0,
+        "protectedBranches": ["main", "master", "release/*"]
+      },
+      "mobile": {
+        "agentInput": false,
+        "enabled": false,
+        "port": 1
+      }
+    }
+  },
+  "SettingsService.Set": {
+    "args": [
+      {
+        "patch": {
+          "dbMcp": {
+            "execDefaults": {
+              "curl": {
+                "destructive": "allow",
+                "read": "allow",
+                "write": "allow"
+              },
+              "docker": {
+                "destructive": "ask",
+                "read": "allow",
+                "write": "ask"
+              },
+              "gh": {
+                "destructive": "ask",
+                "read": "allow",
+                "write": "ask"
+              },
+              "git": {
+                "destructive": "ask",
+                "read": "allow",
+                "write": "allow"
+              },
+              "kubectl": {
+                "destructive": "ask",
+                "read": "allow",
+                "write": "ask"
+              }
+            },
+            "execUnknown": "ask"
+          }
+        }
+      }
+    ],
+    "result": {
+      "ade": {
+        "headlessSettingSources": "all",
+        "historyDays": 14,
+        "offDays": [],
+        "spanDayShare": 0.5,
+        "workWeekendDays": [],
+        "workdayHours": 6
+      },
+      "advanced": {
+        "expensiveQueryRows": 100000,
+        "gitLogLevel": "info",
+        "notifyPrompts": true,
+        "opLogRetentionDays": 30
+      },
+      "agent": {
+        "confirmTaskCreate": false,
+        "hermetic": false,
+        "keepAwakeWithAgents": false,
+        "notifyEnabled": true,
+        "notifyIncludeMessage": true,
+        "notifyOnFinished": true,
+        "notifyOnNeedsInput": true,
+        "notifyOnRunEnded": true,
+        "provider": "claude",
+        "stepAgentsSpawn": true,
+        "stopGate": false,
+        "usageEnabled": true
+      },
+      "api": {
+        "disableCookieJar": true,
+        "followRedirects": true,
+        "httpVersion": "2",
+        "maxRedirects": 10,
+        "maxResponseMb": 5,
+        "requestTimeoutMs": 0,
+        "sslVerify": true
+      },
+      "appearance": {
+        "dateFormat": "relative",
+        "fontFamily": "Menlo, monospace",
+        "fontSize": 12,
+        "inlineBlame": true,
+        "rowColoring": true,
+        "rowDensity": "comfortable",
+        "wordWrap": true
+      },
+      "cache": {
+        "l2BudgetMb": 64
+      },
+      "capture": {
+        "enabled": true,
+        "hotkey": "CmdOrCtrl+Shift+K"
+      },
+      "data": {
+        "defaultPageSize": 100
+      },
+      "dbMcp": {
+        "execDefaults": {
+          "curl": {
+            "destructive": "ask",
+            "read": "ask",
+            "write": "ask"
+          },
+          "docker": {
+            "destructive": "ask",
+            "read": "allow",
+            "write": "ask"
+          },
+          "gh": {
+            "destructive": "ask",
+            "read": "allow",
+            "write": "ask"
+          },
+          "git": {
+            "destructive": "ask",
+            "read": "allow",
+            "write": "allow"
+          },
+          "kubectl": {
+            "destructive": "ask",
+            "read": "allow",
+            "write": "ask"
+          }
+        },
+        "execReview": {},
+        "execRules": [
+          {
+            "action": "allow",
+            "effects": ["*"],
+            "targets": ["*"],
+            "tool": "kubectl",
+            "verbs": ["*"]
+          },
+          {
+            "action": "deny",
+            "effects": ["*"],
+            "targets": ["*"],
+            "tool": "kubectl",
+            "verbs": ["delete"]
+          }
+        ],
+        "execRulesInvalid": false,
+        "execTool": true,
+        "execUnknown": "ask",
+        "focusOnApproval": true,
+        "keptRetentionMinutes": 60,
+        "previewResponses": false,
+        "serverEnabled": true
+      },
+      "git": {
+        "fetchAutoIntervalMinutes": 0,
+        "gitPath": "",
+        "graphFontSize": 0,
+        "protectedBranches": ["main", "master", "release/*"]
+      },
+      "mobile": {
+        "agentInput": false,
+        "enabled": false,
+        "port": 1
+      }
+    }
+  }
+}

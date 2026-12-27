@@ -24,7 +24,7 @@ export const ROOT_CHILDREN = [
   { kind: 'database', name: 'postgres', path: 'database:postgres', hasChildren: true },
 ];
 
-export const DB_CHILDREN = [
+const DB_CHILDREN = [
   {
     kind: 'schema',
     name: 'analytics',
@@ -91,7 +91,7 @@ export const ANALYTICS_CHILDREN = [
   },
 ];
 
-export const ORDER_ITEMS_META = {
+const ORDER_ITEMS_META = {
   path: ORDER_ITEMS_PATH,
   kind: 'table' as const,
   name: 'order_items',
@@ -155,13 +155,21 @@ export const ORDER_ITEMS_META = {
   ],
   referencedBy: [],
   indexes: [
-    { name: 'order_items_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
+    {
+      name: 'order_items_pkey',
+      columns: ['id'],
+      unique: true,
+      primary: true,
+      method: 'btree',
+      partial: false,
+    },
     {
       name: 'order_items_order_product_idx',
       columns: ['order_id', 'product_id'],
       unique: true,
       primary: false,
       method: 'btree',
+      partial: false,
     },
   ],
   rowEstimate: null,
@@ -241,7 +249,7 @@ export function orderItemsFixture(connectionId: string): {
   );
 }
 
-export const APP_SCHEMA_COLUMNS_RESPONSE = {
+const APP_SCHEMA_COLUMNS_RESPONSE = {
   relations: [
     {
       name: 'order_items',
@@ -357,6 +365,7 @@ export const COMPOSITE_PK_META = {
       unique: true,
       primary: true,
       method: 'btree',
+      partial: false,
     },
   ],
   rowEstimate: null,
@@ -558,7 +567,7 @@ export function postgresConnectionSummary(
 export const BIG_ROWS_PATH = `${APP_PATH}/table:big_rows`;
 export const NULLS_PATH = `${APP_PATH}/table:nulls_and_unicode`;
 
-export const BIG_ROWS_META = {
+const BIG_ROWS_META = {
   path: 'database:kira_test/schema:app/table:big_rows',
   kind: 'table',
   name: 'big_rows',
@@ -593,6 +602,7 @@ export const BIG_ROWS_META = {
       unique: true,
       primary: true,
       method: 'btree',
+      partial: false,
     },
   ],
   rowEstimate: 1000000,
@@ -661,6 +671,7 @@ export const NULLS_META = {
       unique: true,
       primary: true,
       method: 'btree',
+      partial: false,
     },
   ],
   rowEstimate: null,
@@ -778,7 +789,7 @@ export function nullsAndUnicodeFixture(connectionId: string): {
   };
 }
 
-export function bigRowsRow(id: number): [string, string] {
+function bigRowsRow(id: number): [string, string] {
   return [String(id), createHash('md5').update(String(id)).digest('hex')];
 }
 export function bigRowsRows(count: number, startId: number): [string, string][] {

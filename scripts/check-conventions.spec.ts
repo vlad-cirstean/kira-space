@@ -3,6 +3,7 @@ import {
   agentBlockHits,
   brokenCommentHits,
   buttonVariantHits,
+  clockReadHits,
   codeParityHits,
   componentsTsHit,
   cssFileHits,
@@ -13,21 +14,24 @@ import {
   folderHits,
   historyCommentHits,
   idRegistryHits,
-  menuShortcutHits,
+  messageHits,
   migrationHits,
   modelLiteralHits,
   neutralTokenHits,
   oversizeVueHit,
   ownerSettingHits,
+  pendingWideCommentHits,
   piniaHits,
   rawIdHits,
   rawSqlHits,
+  rustShortcutDisplayHits,
   selectionClassHits,
-  shortcutDisplayHits,
   specHelperHits,
   stateAndMenuNameHits,
   styleBlockHits,
   testSuffixHit,
+  testTagHits,
+  underTestHits,
   wideCommentHits,
 } from './check-conventions';
 
@@ -179,29 +183,10 @@ describe('N9 components dir', () => {
 
 describe('N10 oversize .vue', () => {
   const big = `${'x\n'.repeat(700)}`;
-  test('over 600 lines fails unless a named host', () => {
+  test('over 600 lines fails', () => {
     expect(oversizeVueHit('p/Foo.vue', big)?.rule).toBe('N10');
     expect(oversizeVueHit('p/Foo.vue', 'x\n'.repeat(100))).toBeUndefined();
-    expect(oversizeVueHit('p/SlickGridHost.vue', big)).toBeUndefined();
     expect(oversizeVueHit('p/foo.ts', big)).toBeUndefined();
-  });
-});
-
-describe('N11 menu shortcuts', () => {
-  const menu = "{ shortcut: 'a.run' }, { shortcut: 'b.go' }, { shortcut: 'tree.open' }";
-  const scopes = new Map([['b.go', 'global']]);
-  test('unbound non-global shortcuts fail', () => {
-    const hits = menuShortcutHits('d/menu.ts', menu, ["useShortcut('a.run', f)"], scopes);
-    expect(hits.map((h) => h.message)).toEqual([expect.stringContaining("'tree.open'")]);
-  });
-  test('useTreeShortcuts binds tree.* ids', () => {
-    const hits = menuShortcutHits(
-      'd/menu.ts',
-      menu,
-      ["shortcutFor(e, ['a.run'])", 'useTreeShortcuts(x)'],
-      scopes,
-    );
-    expect(hits).toEqual([]);
   });
 });
 
@@ -366,44 +351,12 @@ describe('N18 selection stays neutral', () => {
     expect(neutralTokenHits('--kira-select: #36363c;')).toHaveLength(11);
   });
 
-  test('Monaco keeps every required grey key and ::selection stays themed', () => {
-    const keys = [
-      'editor.selectionBackground',
-      'editor.inactiveSelectionBackground',
-      'editor.selectionHighlightBackground',
-      'editor.wordHighlightStrongBackground',
-      'editor.hoverHighlightBackground',
-      'editorSuggestWidget.selectedBackground',
-      'list.activeSelectionBackground',
-      'list.focusBackground',
-      'list.inactiveSelectionBackground',
-      'list.inactiveFocusBackground',
-      'list.dropBackground',
-      'peekViewResult.selectionBackground',
-      'inputOption.activeBackground',
-      'list.activeSelectionForeground',
-      'inputOption.activeForeground',
-      'inputOption.activeBorder',
-      'peekView.border',
-      'minimap.selectionHighlight',
-    ];
-    const monaco = (skip = '', literal = '') =>
-      keys
-        .filter((k) => k !== skip)
-        .map(
-          (k) =>
-            `      '${k}': ${k === literal ? "'#264f78'" : "cssVar('--kira-select', '#36363c')"},`,
-        )
-        .join('\n');
+  test('the terminal selection stays grey and ::selection stays themed', () => {
     const term = "selectionBackground: cssVar('--kira-select-text'),";
     const base = '::selection { background-color: var(--kira-select-text); }';
-    expect(engineThemeHits(monaco(), term, base)).toEqual([]);
-    expect(engineThemeHits(monaco('list.dropBackground'), term, base)[0]?.message).toContain(
-      'list.dropBackground',
-    );
-    expect(engineThemeHits(monaco('', 'peekView.border'), term, base)).toHaveLength(1);
-    expect(engineThemeHits(monaco(), "selectionBackground: '#264f78',", base)).toHaveLength(1);
-    expect(engineThemeHits(monaco(), term, '')).toHaveLength(1);
+    expect(engineThemeHits(term, base)).toEqual([]);
+    expect(engineThemeHits("selectionBackground: '#264f78',", base)).toHaveLength(1);
+    expect(engineThemeHits(term, '')).toHaveLength(1);
   });
 
   test('blue utilities marking selection or on-state fail, grey on-state passes', () => {
@@ -414,18 +367,9 @@ describe('N18 selection stays neutral', () => {
     expect(hits('p/X.vue', "'aria-selected:bg-accent'")).toHaveLength(1);
     expect(hits('p/X.vue', "selected ? 'border-select-edge' : 'border-border'")).toEqual([]);
     expect(hits('p/X.vue', "'text-info hover:underline'")).toEqual([]);
-    const checkbox = 'packages/theme/src/components/ui/checkbox/Checkbox.vue';
-    expect(hits(checkbox, "'data-[state=checked]:bg-primary'")[0]?.rule).toBe('N18');
-    expect(hits(checkbox, "'aria-checked:bg-toggle-on aria-checked:text-toggle-mark'")).toEqual([]);
-    expect(hits(checkbox, "'data-[state=checked]:bg-toggle-on'")[0]?.message).toContain(
-      'aria-checked',
-    );
-    expect(
-      hits(
-        'packages/theme/src/components/ui/progress/Progress.vue',
-        'class="bg-primary size-full"',
-      ),
-    ).toHaveLength(1);
+    const progress = 'packages/theme/src/components/ui/progress/Progress.vue';
+    expect(hits(progress, 'class="bg-primary size-full"')[0]?.rule).toBe('N18');
+    expect(hits(progress, 'class="bg-progress-fill size-full"')).toEqual([]);
     expect(hits('p/X.spec.ts', "selected ? 'border-focus' : ''")).toEqual([]);
   });
 
@@ -443,54 +387,33 @@ describe('N18 selection stays neutral', () => {
 });
 
 describe('N19 every shortcut shows', () => {
-  const scopes = new Map([
-    ['x.y', 'view'],
-    ['x.z', 'view'],
-    ['g.go', 'global'],
-    ['n.one', 'view'],
-  ]);
-  const noControl = { 'n.one': 'no control' };
-  const shows = (...ids: string[]): string => ids.map((id) => `<Btn shortcut="${id}" />`).join('');
-  // Coverage filler: every id shown far from the binding files under test.
-  const far: [string, string] = ['p/far/F.vue', shows('x.y', 'x.z', 'g.go')];
-  const bind = "useShortcut(root, ['x.y'], run)";
-
-  test('an id with no display site fails; a SHORTCUT_NO_CONTROL id passes', () => {
-    const hits = shortcutDisplayHits(scopes, new Map([['p/a/A.vue', shows('x.y')]]), noControl, {});
-    expect(hits.map((h) => h.message)).toEqual([
-      expect.stringContaining("'x.z'"),
-      expect.stringContaining("'g.go'"),
-    ]);
-  });
-  test('prop, ternary, menu field, moduleShortcut, ShortcutKbd and Go accelerators count', () => {
-    const sources = new Map([
-      ['p/a/A.vue', ':shortcut="on ? \'x.y\' : undefined" <ShortcutKbd id="x.z" />'],
-      ['p/a/menu.ts', "{ shortcut: moduleShortcut('api', 'g.go') }"],
-      ['p/a/m.go', 'Accelerator: Shortcuts["n.one"].Accelerator()'],
-    ]);
-    expect(shortcutDisplayHits(scopes, sources, {}, {})).toEqual([]);
-  });
-  test('a bound id with no display in its directory fails; a sibling display passes', () => {
-    const gap = shortcutDisplayHits(scopes, new Map([far, ['p/a/B.vue', bind]]), noControl, {});
-    expect(gap.map((h) => h.path)).toEqual(['p/a/B.vue']);
-    const sibling = new Map([far, ['p/a/B.vue', bind], ['p/a/C.vue', shows('x.y')]]);
-    expect(shortcutDisplayHits(scopes, sibling, noControl, {})).toEqual([]);
-  });
-  test('a mapping passes only when the target shows the id', () => {
-    const mapped = { 'p/a/B.vue': 'p/z/Y.vue' };
-    const good = new Map([far, ['p/a/B.vue', bind], ['p/z/Y.vue', shows('x.y')]]);
-    expect(shortcutDisplayHits(scopes, good, noControl, mapped)).toEqual([]);
-    const bad = new Map([far, ['p/a/B.vue', bind], ['p/z/Y.vue', shows('x.z')]]);
-    expect(shortcutDisplayHits(scopes, bad, noControl, mapped)[0]?.message).toContain(
-      'does not show',
+  test('GPUI: chord, menu and hint forms count; a test module and a key handler do not', () => {
+    const variants = new Map(
+      ['A', 'B', 'C', 'D', 'E', 'F'].map((v) => [v, `x.${v.toLowerCase()}`]),
     );
-  });
-  test('registerCommand ids count as bindings; a null mapping exempts the file', () => {
-    const sources = new Map([far, ['p/a/B.vue', "registerCommand('x.y', run)"]]);
-    expect(shortcutDisplayHits(scopes, sources, noControl, {}).map((h) => h.path)).toEqual([
-      'p/a/B.vue',
+    const source = [
+      'card.shortcut(chord(ShortcutId::A, cx))',
+      'chord(\n backend::NEW_LABEL,\n ShortcutId::B,\n)',
+      'item.chorded(ShortcutId::C)',
+      'make(id, label, Some(ShortcutId::D))',
+      '(ShortcutId::E, Self::save)',
+      '#[cfg(test)]\nmod tests { hint(ShortcutId::F, cx) }',
+    ].join('\n');
+    const hits = rustShortcutDisplayHits(variants, new Map([['c/src/a.rs', source]]), {});
+    expect(hits.map((h) => h.message)).toEqual([
+      expect.stringContaining("'x.e'"),
+      expect.stringContaining("'x.f'"),
     ]);
-    expect(shortcutDisplayHits(scopes, sources, noControl, { 'p/a/B.vue': null })).toEqual([]);
+  });
+
+  test('a SHORTCUT_NO_CONTROL id passes; one naming no id fails', () => {
+    const variants = new Map([['A', 'x.a']]);
+    expect(rustShortcutDisplayHits(variants, new Map(), { 'x.a': 'no control' })).toEqual([]);
+    expect(
+      rustShortcutDisplayHits(variants, new Map(), { 'x.a': 'no control', 'x.z': 'gone' }).map(
+        (h) => h.message,
+      ),
+    ).toEqual([expect.stringContaining("unknown id 'x.z'")]);
   });
 });
 
@@ -759,5 +682,110 @@ describe('N25 owner settings', () => {
         'return string(execcmd.Deny)',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('Rust comments', () => {
+  const rs = 'apps/kira-space-gpui/crates/a/src/a.rs';
+  test('N21 to N23 read Rust', () => {
+    expect(historyCommentHits(rs, '/// P958: the seam.')).toHaveLength(1);
+    expect(historyCommentHits(rs, "fn f<'a>() {} // P958")).toHaveLength(1);
+    expect(historyCommentHits(rs, '/// The seam.')).toEqual([]);
+    expect(brokenCommentHits(rs, '/// Reads (the\nfn f() {}')).not.toEqual([]);
+    expect(brokenCommentHits(rs, '/// Reads one frame.\nfn f() {}')).toEqual([]);
+    expect(wideCommentHits(rs, `// ${'word '.repeat(25)}`)).toHaveLength(1);
+    expect(wideCommentHits(rs, '// short words')).toEqual([]);
+    expect(pendingWideCommentHits(rs, `// ${'word '.repeat(25)}`, [rs])).toEqual([]);
+    expect(pendingWideCommentHits(rs, '// short words', [rs])).toHaveLength(1);
+  });
+});
+
+describe('N26 code under test', () => {
+  const view = 'apps/kira-space-gpui/crates/kira-git/src/view.rs';
+  test('app code cannot ask whether a test drives it', () => {
+    for (const line of [
+      '#[cfg(feature = "test-support")]',
+      'if cfg!(feature = "test-hook") {}',
+      'if hook::enabled() {}',
+      'std::env::var("KIRA_POC_HOOK")',
+      'attrs.push(("data-testid", id));',
+    ]) {
+      expect(underTestHits(view, line)).toHaveLength(1);
+    }
+    expect(underTestHits(view, 'let el = hook::mark(el, "grid", node);')).toEqual([]);
+    expect(underTestHits(view, '#[cfg(feature = "bench")]')).toEqual([]);
+    expect(underTestHits(view, '// hook::enabled() is not asked here')).toEqual([]);
+  });
+
+  test('the hook module and a test host may', () => {
+    const line = 'if hook::enabled() {}';
+    expect(underTestHits('apps/kira-space-gpui/harness/src/hook.rs', line)).toEqual([]);
+    expect(underTestHits('apps/kira-space-gpui/crates/kira-testhost/src/main.rs', line)).toEqual(
+      [],
+    );
+  });
+
+  test('an allow entry with nothing left to allow is reported', () => {
+    expect(underTestHits(view, 'if hook::enabled() {}', [view])).toEqual([]);
+    expect(underTestHits(view, 'let x = 1;', [view])).toHaveLength(1);
+  });
+
+  test('a ui spec names no driver', () => {
+    const spec = 'apps/kira-space/tests/ui/studio/a.spec.ts';
+    expect(underTestHits(spec, "test.skip(isGpui, 'gpui only');")).toHaveLength(1);
+    expect(underTestHits(spec, "if (driver === 'web') return;")).toHaveLength(1);
+    expect(underTestHits(spec, "const conn = { driver: 'local' };")).toEqual([]);
+  });
+});
+
+describe('N29 message catalog', () => {
+  const view = 'apps/kira-space-gpui/crates/kira-git/src/view.rs';
+  test('a hand-made message is refused outside kira-i18n', () => {
+    const line = 'use kira_i18n::message::Message; let m = Message::new("git.x.y", "text");';
+    expect(messageHits(view, line)).toHaveLength(1);
+    expect(messageHits(view, 'let m = Message::new(frame);')).toEqual([]);
+    expect(messageHits('apps/kira-space-gpui/crates/kira-i18n/src/messages.rs', line)).toEqual([]);
+    expect(messageHits(view, 'tr.t(catalog::git::X, &[]);')).toEqual([]);
+    expect(messageHits(view, '// Message::new(...) is not used')).toEqual([]);
+  });
+});
+
+describe('N27 loopback test tag', () => {
+  test('only the build files, the integration tests and docs may name it', () => {
+    expect(
+      testTagHits([
+        'apps/kira-space/cmd/kira-backend/network_loopback.go',
+        'apps/kira-space-gpui/crates/kira-backend/tests/sidecar/common.rs',
+        'docs/DEV_ENVIRONMENT.md',
+      ]),
+    ).toEqual([]);
+    expect(testTagHits(['apps/kira-space/build/darwin/Taskfile.yml'])[0]?.rule).toBe('N27');
+  });
+});
+
+describe('N30 clock reads', () => {
+  const view = 'apps/kira-space-gpui/crates/kira-git/src/view.rs';
+  test('app code reads time through the clock', () => {
+    for (const line of [
+      'let at = Timestamp::now();',
+      'let t = std::time::SystemTime::now();',
+      'let began = Instant::now();',
+      'let zone = TimeZone::system();',
+    ]) {
+      expect(clockReadHits(view, line)).toHaveLength(1);
+    }
+    expect(clockReadHits(view, 'let at = Clock::now(cx);')).toEqual([]);
+    expect(clockReadHits(view, '// Instant::now is not read here')).toEqual([]);
+  });
+
+  test('the clock, the backend crate and the test host may', () => {
+    const line = 'let at = Timestamp::now();';
+    expect(clockReadHits('apps/kira-space-gpui/crates/kira-core/src/clock.rs', line)).toEqual([]);
+    expect(
+      clockReadHits('apps/kira-space-gpui/crates/kira-backend/src/sidecar/process.rs', line),
+    ).toEqual([]);
+    expect(clockReadHits('apps/kira-space-gpui/crates/kira-testhost/src/main.rs', line)).toEqual(
+      [],
+    );
   });
 });

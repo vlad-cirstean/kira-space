@@ -11,15 +11,6 @@ export const TONE_TEXT_CLASS: Record<Tone, string> = {
   grey: 'text-tone-grey',
 };
 
-export const TONE_TAG_CLASS: Record<Tone, string> = {
-  amber: 'bg-tone-amber-tint text-tone-amber',
-  red: 'bg-tone-red-tint text-tone-red',
-  green: 'bg-tone-green-tint text-tone-green',
-  blue: 'bg-tone-blue-tint text-tone-blue',
-  purple: 'bg-tone-purple-tint text-tone-purple',
-  grey: 'bg-tone-grey-tint text-tone-grey',
-};
-
 /** Fixed ink: a themed ink loses contrast under another theme. */
 export const SOLID_CLASS: Record<Tone, string> = {
   amber: 'bg-tone-amber-solid text-tone-ink border-transparent',

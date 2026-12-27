@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, style, test } from './fixtures';
 import {
   adeBoard,
   adeCard,
@@ -29,7 +29,7 @@ test('the question chip opens the waiting session once', async ({ relaunch }) =>
   const { window: page, control } = await openPlan(relaunch);
   await waiting(page);
   const button = page.locator(chip('T_auth'));
-  await expect(button).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(button.and(page.getByRole('button'))).toHaveCount(1);
   await button.dblclick();
   await expect.poll(() => calls(control, IPC.adeTaskFocusSession)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFocusSession)[0]?.args).toMatchObject({
@@ -68,9 +68,8 @@ test('the panel header shows the same chip as a button', async ({ relaunch }) =>
   const { window: page } = await openPlan(relaunch);
   await waiting(page);
   await openTask(page, 'T_auth');
-  await expect(
-    page.locator(`${t('ade-task')} ${t('ade-task-status')}[data-kind="question"]`),
-  ).toHaveJSProperty('tagName', 'BUTTON');
+  const header = page.locator(`${t('ade-task')} ${t('ade-task-status')}[data-kind="question"]`);
+  await expect(header.and(page.getByRole('button'))).toHaveCount(1);
 });
 
 test('a branch row has no op chip, no Abort rebase and no See error', async ({ relaunch }) => {
@@ -131,6 +130,7 @@ test('a merged task carries no tag, a done task keeps Done, neither dims', async
     { channel: IPC.adeTaskBoard, response: board },
   ]);
   const merged = page.locator(adeCard('T_deps'));
+  await merged.scrollIntoViewIfNeeded();
   await expect(merged).toBeVisible();
   await expect(merged.locator(`${t('ade-card-head')} ${t('ade-tag')}`)).toHaveCount(0);
   const done = page.locator(adeCard('T_auth'));
@@ -138,9 +138,7 @@ test('a merged task carries no tag, a done task keeps Done, neither dims', async
     done.locator(`${t('ade-card-head')} ${t('ade-tag')}[data-kind="done"]`),
   ).toHaveAccessibleName('Done');
   for (const card of [merged, done]) {
-    expect(await card.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
-    expect(
-      await card.locator(t('ade-card-title')).evaluate((e) => getComputedStyle(e).opacity),
-    ).toBe('1');
+    expect(await style(card, 'opacity')).toBe('1');
+    expect(await style(card.locator(t('ade-card-title')), 'opacity')).toBe('1');
   }
 });

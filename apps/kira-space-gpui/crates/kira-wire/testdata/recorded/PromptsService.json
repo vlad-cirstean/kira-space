@@ -1,0 +1,59 @@
+{
+  "PromptsService.Claim": {
+    "args": [
+      {
+        "id": "schedule:<id:1>",
+        "windowKey": "d"
+      }
+    ]
+  },
+  "PromptsService.Dismiss": {
+    "args": [
+      {
+        "id": "update:1.0.0"
+      }
+    ]
+  },
+  "PromptsService.List": {
+    "result": [
+      {
+        "createdAt": 1700000000000,
+        "id": "prepared:<id:1>",
+        "kind": "prepared",
+        "origin": "",
+        "ref": "<id:1>",
+        "target": "main",
+        "title": "SQL prepared for notes db"
+      },
+      {
+        "createdAt": 1700000000000,
+        "id": "prepared:<id:2>",
+        "kind": "prepared",
+        "origin": "",
+        "ref": "<id:2>",
+        "target": "main",
+        "title": "API request prepared"
+      },
+      {
+        "createdAt": 1700000000000,
+        "id": "prepared:<id:3>",
+        "kind": "prepared",
+        "origin": "",
+        "ref": "<id:3>",
+        "target": "main",
+        "title": "Script prepared"
+      }
+    ]
+  },
+  "PromptsService.MainWindow": {
+    "result": "b"
+  },
+  "PromptsService.Raise": {
+    "args": [
+      {
+        "kind": "update",
+        "ref": "1.0.0"
+      }
+    ]
+  }
+}

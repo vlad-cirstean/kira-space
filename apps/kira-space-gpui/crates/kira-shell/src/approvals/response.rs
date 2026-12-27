@@ -1,0 +1,281 @@
+//! A held command result: exactly what the agent gets on Send, beside the call that made it.
+
+use crate::field_error;
+use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::muted;
+use kira_ui::scale::Space;
+use std::rc::Rc;
+
+use gpui::{
+    AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    SharedString, Subscription, Window, div,
+};
+use kira_core::approvals::{ApprovalKind, ApprovalsView, Verdict, WherePart};
+use kira_core::text::t;
+use kira_core::view::approval::boxed;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
+use kira_editor::{EditorLanguage, FittedCode};
+use kira_i18n::messages::catalog::{common, studio};
+use kira_query::client::{self, CallError};
+use kira_studio::beautify;
+use kira_ui::mark::mark;
+use kira_wire::approvals::Item;
+use kira_wire::bridge::{DB_MCP_SERVICE_PENDING_RESPONSE, DbMcpApprovalArgs, DbMcpPendingResponse};
+use serde::Deserialize;
+
+use super::exec::{self, View};
+use super::exec_card::ExecCard;
+use super::kinds::{
+    KeptRow, Removed, Request, RequestView, held_result, request_box, result_verdict, send_labels,
+    staged_list, staged_rows, toggling, unreadable, where_parts,
+};
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct Payload {
+    effect: String,
+    tool: String,
+    server: String,
+    is_error: bool,
+    view: Option<View>,
+    response: Option<Sent>,
+    #[serde(flatten)]
+    filter: exec::Filter,
+}
+
+/// The request whose answer is held.
+#[derive(Deserialize)]
+struct Sent {
+    host: String,
+    #[serde(default)]
+    masked: Option<Vec<String>>,
+    method: String,
+    url: String,
+    request: Parts,
+}
+
+#[derive(Deserialize)]
+struct Parts {
+    #[serde(flatten)]
+    rest: serde_json::Map<String, serde_json::Value>,
+}
+
+impl Sent {
+    fn request(self) -> Option<Request> {
+        let mut parts = self.request.rest;
+        parts.insert("method".to_owned(), self.method.into());
+        parts.insert("url".to_owned(), self.url.into());
+        parts.entry("host").or_insert_with(|| self.host.into());
+        serde_json::from_value(parts.into()).ok()
+    }
+}
+
+fn parse(item: &Item) -> Option<Payload> {
+    serde_json::from_value(item.payload.clone()).ok()
+}
+
+pub(super) struct ExecResponse;
+
+impl ApprovalKind for ExecResponse {
+    fn target_data(&self) -> bool {
+        true
+    }
+
+    held_result!();
+
+    fn verdict(&self, item: &Item, cx: &App) -> Option<Verdict> {
+        let read = parse(item)?.effect == "read";
+        let ran = studio::DB_MCP_APPROVAL_VERDICT_DB_WRITE_RESULT_HINT;
+        Some(result_verdict(read, ran, cx))
+    }
+
+    fn where_parts(&self, item: &Item, _cx: &App) -> Vec<WherePart> {
+        let Some(p) = parse(item) else {
+            return Vec::new();
+        };
+        let host = p.response.map(|response| response.host);
+        where_parts(host, p.tool, p.server, &item.target.name)
+    }
+
+    fn content(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyView {
+        let Some(p) = parse(item) else {
+            return unreadable(item, view, cx);
+        };
+        let request_id = item
+            .id
+            .split_once(':')
+            .map_or(item.id.as_str(), |(_, id)| id)
+            .to_owned();
+        let masked = p
+            .response
+            .as_ref()
+            .and_then(|r| r.masked.clone())
+            .unwrap_or_default();
+        let request = p
+            .response
+            .and_then(Sent::request)
+            .map(|request| RequestView::new(request, window, cx));
+        let card = p.view.map(|view| {
+            let raw = view.raw.clone();
+            let mut card = ExecCard::new(false, p.effect.clone(), view, raw, Vec::new());
+            card.prefix = "exec-review";
+            cx.new(|_| card)
+        });
+        let (filter, failed) = (p.filter, p.is_error);
+        cx.new(|cx| {
+            let body = ResponseBody {
+                request,
+                card,
+                masked,
+                filter,
+                failed,
+                request_id,
+                request_open: false,
+                held: None,
+                code: None,
+                keep: Vec::new(),
+                error: None,
+                subscriptions: Vec::new(),
+            };
+            body.fetch(window, cx);
+            body
+        })
+        .into()
+    }
+
+    fn sections(&self) -> bool {
+        true
+    }
+}
+
+struct ResponseBody {
+    request: Option<RequestView>,
+    card: Option<Entity<ExecCard>>,
+    masked: Vec<String>,
+    filter: exec::Filter,
+    failed: bool,
+    request_id: String,
+    request_open: bool,
+    held: Option<Rc<DbMcpPendingResponse>>,
+    keep: Vec<Entity<KeptRow>>,
+    subscriptions: Vec<Subscription>,
+    /// The result as an editor, when it is JSON.
+    code: Option<FittedCode>,
+    error: Option<CallError>,
+}
+
+impl ResponseBody {
+    fn fetch(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let args = DbMcpApprovalArgs {
+            request_id: self.request_id.clone(),
+        };
+        let call = client::call(DB_MCP_SERVICE_PENDING_RESPONSE, (args,), cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let answer = call.wait().await;
+            this.update_in(cx, |this, window, cx| {
+                match answer {
+                    Ok(held) => this.hold(held, window, cx),
+                    Err(error) => this.error = Some(error),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn hold(&mut self, held: DbMcpPendingResponse, window: &mut Window, cx: &mut Context<Self>) {
+        let json = (!self.failed)
+            .then(|| beautify::indent_json(&held.text))
+            .flatten();
+        self.code = json.map(|pretty| {
+            FittedCode::new(
+                "exec-review-result",
+                EditorLanguage::Json,
+                pretty,
+                t(cx, common::FIELD_RESULT_LABEL, &[]),
+                window,
+                cx,
+            )
+        });
+        self.keep = staged_rows(&held.keep, &self.request_id, "exec-review", cx);
+        self.subscriptions.clear();
+        for row in &self.keep {
+            self.subscriptions.push(cx.subscribe_in(
+                row,
+                window,
+                |this: &mut Self, _, _: &Removed, window, cx| this.fetch(window, cx),
+            ));
+        }
+        self.held = Some(Rc::new(held));
+    }
+
+    fn result(&self, held: &DbMcpPendingResponse, cx: &App) -> gpui::Div {
+        let mut column = column(Space::S2);
+        if let Some(code) = &self.code {
+            column = column.child(code.element(cx));
+        } else {
+            let raw = if self.failed {
+                field_error("exec-review-result", held.text.clone())
+            } else {
+                mark("exec-review-result", data_text(held.text.clone()))
+            };
+            column = column.child(raw);
+        }
+        if !self.masked.is_empty() {
+            let names = [("names", self.masked.join(", ").into())];
+            let words = t(cx, studio::DB_MCP_APPROVAL_API_MASKED_STATUS, &names);
+            let words = muted(words);
+            column = column.child(mark("exec-review-mask", words));
+        }
+        column
+    }
+}
+
+impl Render for ResponseBody {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut body = column(Space::S4);
+        let Some(held) = self.held.clone() else {
+            let read = match &self.error {
+                Some(error) => {
+                    let view = cx.weak_entity();
+                    query_failed(error, move |window, cx| {
+                        view.update(cx, |this, cx| {
+                            this.error = None;
+                            this.fetch(window, cx);
+                            cx.notify();
+                        })
+                        .ok();
+                    })
+                }
+                None => QueryState::Loading,
+            };
+            let state = query_state(QueryVariant::Inline, read, cx).element();
+            let state = column(Space::S0).child(state);
+            body = body.child(boxed("exec-review-box-state", state));
+            return mark("exec-review-body", body);
+        };
+        body = body
+            .child(boxed("exec-review-box-result", self.result(&held, cx)))
+            .children(exec::filter("exec-review", &self.filter, cx));
+        if !self.keep.is_empty() {
+            let list = staged_list("exec-review-keep", &self.keep, cx);
+            body = body.child(boxed("exec-review-box-keep", list));
+        }
+        let toggle = toggling(|this: &mut Self| &mut this.request_open, cx);
+        let content = self.request_open.then(|| {
+            let request = self.request.as_ref().map(|r| r.element(cx));
+            let call = div().children(request).children(self.card.clone());
+            call.into_any_element()
+        });
+        body = body.child(request_box("exec-review-box-request", content, toggle, cx));
+        mark("exec-review-body", body)
+    }
+}

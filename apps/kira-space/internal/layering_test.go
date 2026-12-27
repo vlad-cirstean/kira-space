@@ -13,8 +13,9 @@ const modulePrefix = "github.com/kirathecat/kira-studio/apps/kira-space/"
 var packagesExemptFromBridgeCheck = map[string]bool{
 	"internal":                       true,
 	"internal/bridge":                true,
-	"internal/appshell":              true,
 	"internal/appwire":               true,
+	"internal/appboot":               true,
+	"internal/bridge/channeltypes":   true,
 	"internal/flowharness":           true,
 	"internal/ipcfixture":            true,
 	"internal/flowharness/fakeagent": true,

@@ -2,15 +2,13 @@
 title: Settings
 description: Every Settings section, with defaults and where data lives.
 sources:
-  - apps/kira-space/frontend/src/state/settings.ts
-  - apps/kira-space/frontend/src/state/settingsDomain.ts
+  - apps/kira-space-gpui/crates/kira-core/src/settings.rs
+  - apps/kira-space/frontend/src/settingsDomain.ts
   - packages/shared/domain/settings.ts
-  - apps/kira-space/frontend/src/studio/workbench/settings
-  - apps/kira-space/frontend/src/workbench/settings
+  - apps/kira-space-gpui/crates/kira-shell/src/settings
   - apps/kira-space/internal/config/paths.go
   - internal/kirapaths/paths.go
   - internal/appsettings/agent.go
-  - apps/kira-space/frontend/src/workbench/SettingsDialog.vue
   - packages/theme/src/i18n/en.json
 sidebar:
   order: 1

@@ -1,12 +1,11 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Prompt dialogs never take the screen while the user types and answer only to two-key chords after
 // PROMPT_QUIET_MS (4 s).
@@ -20,13 +19,10 @@ function approval(): ApprovalItem {
   return liveItem(it);
 }
 
-async function startTyping(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const input = document.createElement('input');
-    input.setAttribute('data-testid', 'typing-field');
-    document.body.appendChild(input);
-    input.focus();
-  });
+// The Operations filter: a field of the app's own, which both targets have.
+async function startTyping(page: UiPage): Promise<void> {
+  await page.locator(t('toggle-operations-panel')).click();
+  await page.locator(t('ops-filter')).click();
   await page.keyboard.type('hello');
 }
 
@@ -121,7 +117,7 @@ test('a routed prompt waits for the pause while the user types', async ({ relaun
   const { window: page } = await relaunch({});
   await page.clock.install();
   await startTyping(page);
-  await emitWailsEvent(page, IPC.gitCredential, [
+  await emitEvent(page, IPC.gitCredential, [
     {
       requestId: 'req-1',
       source: 'ADE board',

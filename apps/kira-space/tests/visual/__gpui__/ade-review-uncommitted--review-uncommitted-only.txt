@@ -1,0 +1,56 @@
+"(root)" {"box":[0,0,260,830],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+  "ade-review-files" {"box":[0,0,260,830],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+    "repo-review-host" {"box":[0,0,260,830],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+      "live-announcements" {"box":[0,0,1,1],"bg":"#1b1b1e"}
+        text "feat/billing-dashboard adds no commits to main" {"x":0,"right":1,"cy":9,"cut":[0,0,1,1],"runs":[[0,46,"#1b1b1e~",12,400,"ui"]]}
+      "icon" {"attrs":{"data-icon":"git-branch"},"box":[8,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+      "review-branch-name" {"box":[27,8,159,18],"bg":"#1b1b1e"}
+        text "feat/billing-dashboard" {"x":27,"right":185.4,"cy":17,"runs":[[0,22,"#d4d4d8",12,400,"data"]]}
+      "icon" {"attrs":{"data-icon":"arrow-swap"},"box":[192,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+      "review-base-name" {"box":[211,8,29,18],"bg":"#1b1b1e"}
+        text "main" {"x":211,"right":239.8,"cy":17,"runs":[[0,4,"#d4d4d8",12,400,"data"]]}
+      "review-toolbar" {"box":[0,34,260,34],"bg":"#1b1b1e"}
+        "review-panes" {"box":[8,40,84,22],"bg":"#1b1b1e"}
+          "review-pane-files" {"box":[8,40,41,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+            text "Files" {"x":28,"right":29,"cy":59.5,"cut":[28,50.5,1,1],"runs":[[0,5,"#36363c~",12,500,"ui"]]}
+            "icon" {"attrs":{"data-icon":"files"},"box":[16,44.5,13,13],"bg":"#36363c","ink":"#d4d4d8"}
+            "review-pane-count" {"box":[33,42.5,8,16.5],"bg":"#36363c"}
+              text "0" {"x":33,"right":40.1,"cy":50.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+          "review-pane-comments" {"box":[51,40,41,22],"bg":"#1b1b1e"}
+            text "Comments" {"x":71,"right":72,"cy":59.5,"cut":[71,50.5,1,1],"runs":[[0,8,"#1b1b1e~",12,500,"ui"]]}
+            "icon" {"attrs":{"data-icon":"comment-discussion"},"box":[59,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+            "review-pane-count" {"box":[76,42.5,8,16.5],"bg":"#1b1b1e"}
+              text "0" {"x":76,"right":83.1,"cy":50.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+        "review-filter-toggle" {"box":[98,40,22,22],"bg":"#1b1b1e"}
+          "icon" {"attrs":{"data-icon":"search"},"box":[102.5,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+        "review-list-mode" {"box":[126,40,62,22],"bg":"#1b1b1e"}
+          "review-list-mode-tree" {"box":[126,40,31,22],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            text "Tree view" {"x":141,"right":142,"cy":59.5,"cut":[141,50.5,1,1],"runs":[[0,9,"#36363c~",12,500,"ui"]]}
+            "icon" {"attrs":{"data-icon":"list-tree"},"box":[135,44.5,13,13],"bg":"#36363c","ink":"#d4d4d8"}
+          "review-list-mode-flat" {"box":[157,40,31,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            text "Flat view" {"x":172,"right":173,"cy":59.5,"cut":[172,50.5,1,1],"runs":[[0,9,"#1b1b1e~",12,500,"ui"]]}
+            "icon" {"attrs":{"data-icon":"list-flat"},"box":[166,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+      "review-prev-unreviewed" {"box":[8,74,22,22],"bg":"#1b1b1e"}
+        "icon" {"attrs":{"data-icon":"arrow-up"},"box":[12.5,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+      "review-next-unreviewed" {"box":[36,74,22,22],"bg":"#1b1b1e"}
+        "icon" {"attrs":{"data-icon":"arrow-down"},"box":[40.5,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+      "review-empty" {"box":[0,102,260,41],"bg":"#1b1b1e"}
+        text "“feat/billing-dashboard” adds no commits to “main”." {"x":8,"right":252,"cy":122.5,"runs":[[0,51,"#a1a1aa",11,400,"ui"]]}
+      "review-working" {"box":[0,143,260,687],"bg":"#1b1b1e"}
+        text "Not committed yet. Reviewed separately; checks and comments move to the committed list once the lines are committed." {"x":8,"right":252,"cy":192.25,"runs":[[0,116,"#a1a1aa",11,400,"ui"]]}
+        "review-working-header" {"box":[0,143,260,24.5],"bg":"#1b1b1e"}
+          text "0 of 1 reviewed" {"x":172,"right":251.15,"cy":155.25,"runs":[[0,15,"#a1a1aa",11,500,"ui"]]}
+          "disclosure-trigger" {"box":[8,147,108,16.5],"bg":"#1b1b1e"}
+            text "Uncommitted" {"x":45,"right":115.4,"cy":155.25,"runs":[[0,11,"#d4d4d8",11,500,"ui"]]}
+            "icon" {"attrs":{"data-icon":"chevron-down"},"box":[8,149,12,12],"bg":"#1b1b1e","ink":"#d4d4d8"}
+            "icon" {"attrs":{"data-icon":"edit"},"box":[26,148.5,13,13],"bg":"#1b1b1e","ink":"#d5b449"}
+        "review-working-tree" {"box":[0,221,260,609],"bg":"#1b1b1e"}
+          "file-tree" {"box":[0,221,260,609],"bg":"#1b1b1e"}
+            "file-tree-list" {"box":[0,221,260,609],"bg":"#1b1b1e"}
+              "file-tree-row" {"box":[0,221,260,28],"bg":"#1b1b1e"}
+                "file-tree-check-wip.txt" {"box":[8,228,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+                "icon" {"box":[27.5,228.5,13,13],"bg":"#1b1b1e","ink":"#d4d4d8"}
+                "file-tree-name" {"box":[46,226,39,18],"bg":"#1b1b1e"}
+                  text "wip.txt" {"x":46,"right":84.17,"cy":235,"runs":[[0,7,"#d4d4d8",12,400,"ui"]]}
+                "file-tree-status" {"box":[245,229.5,7,11],"bg":"#1b1b1e"}
+                  text "A" {"x":245,"right":251.6,"cy":235,"runs":[[0,1,"#57bc8a",11,400,"data"]]}

@@ -31,6 +31,18 @@ describe('classifyLine', () => {
     ['a_test.go', '\t// t.Skip("old")', []],
     ['a.sh', 'echo "HACK around"', ['todo']],
     ['a.sh', 'test.only(', []],
+    ['a.rs', '#[ignore]', ['hard']],
+    ['a.rs', '    #[ignore = "slow"]', ['hard']],
+    ['a.rs', '#[cfg_attr(miri, ignore)]', ['hard']],
+    ['a.rs', '    todo!()', ['hard']],
+    ['a.rs', 'fn f<\'a>(x: &\'a str) { unimplemented!("no") }', ['hard']],
+    ['a.rs', "if c == '\"' { todo!() }", ['hard']],
+    ['a.rs', '#[allow(dead_code)]', ['allow.rs']],
+    ['a.rs', '#![allow(', ['allow.rs']],
+    ['a.rs', '#[expect(dead_code)]', ['allow.rs']],
+    ['a.rs', '// #[ignore] and todo!()', []],
+    ['a.rs', 'let s = "#[ignore] todo!()";', []],
+    ['a.rs', '#[cfg(test)]', []],
   ];
   for (const [path, line, want, next] of rows) {
     test(`${path}: ${line}`, () => {

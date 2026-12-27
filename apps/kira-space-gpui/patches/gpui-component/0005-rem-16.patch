@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:25 +0000
+Subject: rem-16
+
+Look: a rem is 16 px, as in a browser, not the theme's `font_size`, which now sizes only the root's
+text. Upstream ties both to `font_size`, so a 12 px app drew every rem length (spacing, control heights) at
+three quarters of its web twin. Drop when a gpui-component release covers it.
+
+diff --git a/src/root.rs b/src/root.rs
+index 9cba36901d2f4704ec36de37acb25b6f353057c7..72d1576b863fd69e5c77736537496f44cb1fd136 100644
+--- a/src/root.rs
++++ b/src/root.rs
+@@ -984,10 +984,13 @@ impl WindowState {
+     }
+ }
+ 
++/// One rem, as a browser's root font size: the theme's `font_size` sizes text only.
++const CSS_REM: f32 = 16.;
++
+ impl gpui_base::RootPlugin for WindowStateHost {
+     fn prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+         WindowState::dismiss_removed_tooltip(&self.state, window, cx);
+-        window.set_rem_size(cx.theme().font_size);
++        window.set_rem_size(gpui::px(CSS_REM));
+         let scope = self.state.read(cx).active_text_selection_scope();
+         TextSelection::activate_scope(scope, window, cx);
+     }
+@@ -999,6 +1002,7 @@ impl gpui_base::RootPlugin for WindowStateHost {
+         surface.style().refine(
+             &gpui::StyleRefinement::default()
+                 .font_family(cx.theme().font_family.clone())
++                .text_size(cx.theme().font_size)
+                 .bg(cx.theme().tokens.background)
+                 .text_color(cx.theme().foreground)
+                 .rounded_tl(radii.top_left)

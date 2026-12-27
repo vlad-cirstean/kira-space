@@ -1,4 +1,4 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { IPC } from '../../ui/support/ipcChannels';
 
 // The new-connection dialog at rest (name, kind, color); other fields live in the file.
@@ -13,5 +13,5 @@ test('new-connection dialog at rest', async ({ relaunch }) => {
   await expect(dialog).toBeVisible();
   await page.click('[data-testid="connection-kind-postgres"]');
   await page.fill('[data-testid="new-connection-name"]', 'Visual Connection Dialog');
-  await expect(page).toHaveScreenshot('new-connection-dialog.png');
+  await look(page, 'new-connection-dialog.png');
 });

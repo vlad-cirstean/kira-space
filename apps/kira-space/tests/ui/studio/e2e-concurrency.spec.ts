@@ -37,7 +37,7 @@ function queue(round: 'five' | 'all'): ApprovalItem[] {
   });
 }
 
-const dialog = (page: import('@playwright/test').Page) =>
+const dialog = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="approvals-dialog"]');
 
 test('contract: five cards show one at a time in arrival order and the typed-value card blocks Approve', async ({

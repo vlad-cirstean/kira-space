@@ -14,7 +14,9 @@ const boardFor = (key: string) => alertsApiContract('ade-many-branches', key).co
 
 // The api branches of a list, in order; the web repo's draft row sorts by a repo label that loads
 // late.
-const names = async (list: import('@playwright/test').Locator): Promise<string[]> =>
+const names = async (
+  list: import('@workbench/testing/ui/driver/api').UiLocator,
+): Promise<string[]> =>
   (await list.locator(t('ade-branch-name')).allTextContents())
     .map((n) => n.trim())
     .filter((n) => n !== 'New branch');

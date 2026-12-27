@@ -1,8 +1,7 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { modeTab } from '../../ui/studio/support/apiMode';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
-import { settleFonts } from './support/settle';
 
 // The Runs restore dialog on the shared design: ready, needs-input and already-running rows.
 test('runs restore dialog', async ({ relaunch }) => {
@@ -30,6 +29,5 @@ test('runs restore dialog', async ({ relaunch }) => {
   await expect(dialog).toBeVisible();
   await window.click('[data-testid="restore-unavailable-toggle"]');
   await expect(window.locator('[data-testid="restore-unavailable"]')).toContainText('param');
-  await settleFonts(window);
-  await expect(dialog).toHaveScreenshot('runs-restore-dialog.png');
+  await look(dialog, 'runs-restore-dialog.png');
 });

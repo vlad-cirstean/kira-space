@@ -1,9 +1,8 @@
-import { t } from '@theme/i18n';
 import { z } from 'zod';
 import { capsSchema } from '../caps';
-import { PALETTE_COLOR_CHOICES, type PaletteColor, paletteColorSchema } from './color';
+import { paletteColorSchema } from './color';
 
-export const connectionKindSchema = /*#__PURE__*/ z.enum([
+const connectionKindSchema = /*#__PURE__*/ z.enum([
   'postgres',
   'mariadb',
   'mysql',
@@ -28,36 +27,8 @@ export const DEFAULT_PORT: Partial<Record<ConnectionKind, number>> = {
   kafka: 9092,
 };
 
-// Getters: the text resolves through the catalog when read, never at module load.
-export const MIN_SERVER_VERSION: Partial<Record<ConnectionKind, string>> = {
-  get postgres() {
-    return t('shared.connection.minVersion.postgres.hint');
-  },
-  get mariadb() {
-    return t('shared.connection.minVersion.mariadb.hint');
-  },
-  get mysql() {
-    return t('shared.connection.minVersion.mysql.hint');
-  },
-  get clickhouse() {
-    return t('shared.connection.minVersion.clickhouse.hint');
-  },
-  get mongodb() {
-    return t('shared.connection.minVersion.mongodb.hint');
-  },
-  get redis() {
-    return t('shared.connection.minVersion.redis.hint');
-  },
-  get kafka() {
-    return t('shared.connection.minVersion.kafka.hint');
-  },
-  get sqlite() {
-    return t('shared.connection.minVersion.sqlite.hint');
-  },
-};
-
 // 0 (unlimited) or 0.01-1000 commands/sec: a token-bucket rate, not a minimum interval.
-export const CONNECTION_THROTTLE_RANGE = { min: 0.01, max: 1000 } as const;
+const CONNECTION_THROTTLE_RANGE = { min: 0.01, max: 1000 } as const;
 
 // Row threshold bounds for an expensive query, app-wide and per connection; 0 on a connection = app
 // default.
@@ -68,30 +39,16 @@ export function explainThresholdOf(rows: number | undefined, appDefault: number)
 }
 
 // Whole seconds; 0 = off. 300 covers a browser-login tunnel.
-export const PRECONNECT_DELAY_RANGE = { min: 0, max: 300 } as const;
+const PRECONNECT_DELAY_RANGE = { min: 0, max: 300 } as const;
 
-export const connectionColorSchema = paletteColorSchema;
-export type ConnectionColor = PaletteColor;
+const connectionColorSchema = paletteColorSchema;
 
-/**
- * The offered subset (picker order); `connectionColorSchema` stays whole so retired names keep
- * parsing.
- */
-export const CONNECTION_COLOR_CHOICES = PALETTE_COLOR_CHOICES;
+const connectionModeSchema = /*#__PURE__*/ z.enum(['fields', 'uri']);
+const mcpPermissionModeSchema = /*#__PURE__*/ z.enum(['deny', 'allow', 'prompt']);
+const mcpMaskedModeSchema = /*#__PURE__*/ z.enum(['inherit', 'deny', 'allow', 'prompt']);
+const mcpReviewResultsSchema = /*#__PURE__*/ z.enum(['inherit', 'review', 'send']);
 
-export const connectionModeSchema = /*#__PURE__*/ z.enum(['fields', 'uri']);
-export type ConnectionMode = z.infer<typeof connectionModeSchema>;
-
-export const mcpPermissionModeSchema = /*#__PURE__*/ z.enum(['deny', 'allow', 'prompt']);
-export type McpPermissionMode = z.infer<typeof mcpPermissionModeSchema>;
-
-export const mcpMaskedModeSchema = /*#__PURE__*/ z.enum(['inherit', 'deny', 'allow', 'prompt']);
-export type McpMaskedMode = z.infer<typeof mcpMaskedModeSchema>;
-
-export const mcpReviewResultsSchema = /*#__PURE__*/ z.enum(['inherit', 'review', 'send']);
-export type McpReviewResults = z.infer<typeof mcpReviewResultsSchema>;
-
-export const CONNECTION_MCP_STATEMENT_TIMEOUT = { default: 10, max: 3600 } as const;
+const CONNECTION_MCP_STATEMENT_TIMEOUT = { default: 10, max: 3600 } as const;
 
 const connectionFieldsSchema = /*#__PURE__*/ z.object({
   name: z.string().trim().min(1).max(120),
@@ -160,21 +117,6 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
   mcpMaskedMode: mcpMaskedModeSchema.default('inherit'),
 });
 
-export const AWS_STYLE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqs', 's3']);
-
-// Kinds whose connection is a local file path in `database`; host, port, username and password are
-// unused.
-export const FILE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqlite']);
-
-// Kinds with an EXPLAIN this app can parse; mirrors internal/queryplan/statements.go Supported.
-export const EXPLAIN_SUPPORTED_KINDS: ReadonlySet<ConnectionKind> = new Set([
-  'postgres',
-  'mysql',
-  'mariadb',
-  'sqlite',
-  'clickhouse',
-]);
-
 // EXPLAIN_SUPPORTED_KINDS minus sqlite, whose EXPLAIN QUERY PLAN has no row estimate.
 export const ROW_ESTIMATE_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'postgres',
@@ -183,78 +125,26 @@ export const ROW_ESTIMATE_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'clickhouse',
 ]);
 
-export const connectionInputSchema = connectionFieldsSchema.superRefine((input, ctx) => {
-  if (input.mode === 'fields') {
-    if (FILE_KINDS.has(input.kind)) {
-      const path = input.database?.trim() ?? '';
-      if (!path) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['database'],
-          message: t('shared.connection.validation.databaseRequired.error'),
-        });
-      } else if (!path.startsWith('/')) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['database'],
-          message: t('shared.connection.validation.databaseAbsolute.error'),
-        });
-      }
-    } else {
-      if (!AWS_STYLE_KINDS.has(input.kind) && !input.host) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['host'],
-          message: t('shared.connection.validation.hostRequired.error'),
-        });
-      }
-      if (!AWS_STYLE_KINDS.has(input.kind) && !input.port) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['port'],
-          message: t('shared.connection.validation.portRequired.error'),
-        });
-      }
-    }
-  } else {
-    if (input.uri !== null && input.uri.trim() === '') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['uri'],
-        message: t('shared.connection.validation.uriRequired.error'),
-      });
-    }
-  }
-});
-
-// Query keys whose value is a secret fields mode cannot store; mirrors the Go side's
-// secretOptionKeys (connections/uri.go). Lowercase: compare case-insensitively.
-export const SECRET_OPTION_KEYS: ReadonlySet<string> = /*#__PURE__*/ new Set([
-  'password',
-  'sslpassword',
-  'tlscertificatekeyfilepassword',
-  'proxypassword',
-]);
-
-export type ConnectionInput = z.infer<typeof connectionInputSchema>;
-
-export const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).extend({
+const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).extend({
   uri: z.null(), // only the gated reveal returns the URI
   id: z.string(),
   file: z.string(),
+  // MCP is off because the file has mask rules on a kind without masking; absent means false.
+  mcpHeld: z.boolean().optional(),
+  // The upgrade turned the query modes off on this restricted connection; absent means false.
+  mcpQueriesHeld: z.boolean().optional(),
   sortOrder: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type ConnectionSummary = z.infer<typeof connectionSummarySchema>;
 
-export const connectionStatusSchema = /*#__PURE__*/ z.enum([
+const connectionStatusSchema = /*#__PURE__*/ z.enum([
   'disconnected',
   'connecting',
   'connected',
   'error',
 ]);
-export type ConnectionStatus = z.infer<typeof connectionStatusSchema>;
 
 export const connectionStateSchema = /*#__PURE__*/ z.object({
   connectionId: z.string(),
@@ -266,4 +156,3 @@ export const connectionStateSchema = /*#__PURE__*/ z.object({
   // applies.
   caps: capsSchema.nullable(),
 });
-export type ConnectionState = z.infer<typeof connectionStateSchema>;

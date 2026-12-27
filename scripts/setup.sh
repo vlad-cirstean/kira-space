@@ -1,6 +1,6 @@
 #!/bin/sh
-# setup.sh readies a clone for building: Bun workspace, Go module, pinned `wails3` and, when its
-# identity changed, bindings regeneration. Wired as `predev`/`prepackage`.
+# setup.sh readies a clone for building: Bun workspace, Go module and patched crates. Wired as
+# `prepackage`.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -16,82 +16,6 @@ echo "setup: bun install (workspace root + every apps/*/frontend)"
 echo "setup: go mod download"
 (cd "$ROOT_DIR" && retry 3 0 go mod download)
 
-ORIGINAL_PATH="$PATH"
-ensure_gopath_on_path
-
-PINNED_VERSION="$(pinned_wails_version)"
-if [ -z "$PINNED_VERSION" ]; then
-  echo "setup: could not read the wails/v3 version from go.mod" >&2
-  exit 1
-fi
-GO_DIRECTIVE="$(go_directive)"
-if [ -z "$GO_DIRECTIVE" ]; then
-  echo "setup: could not read the go directive from go.mod" >&2
-  exit 1
-fi
-
-# Plain POSIX arithmetic rather than `sort -V`, which BSD/macOS `sort` doesn't support.
-version_lt() {
-  a1=$(echo "$1" | cut -d. -f1); a2=$(echo "$1" | cut -d. -f2); a3=$(echo "$1" | cut -d. -f3)
-  b1=$(echo "$2" | cut -d. -f1); b2=$(echo "$2" | cut -d. -f2); b3=$(echo "$2" | cut -d. -f3)
-  a2=${a2:-0}; a3=${a3:-0}; b2=${b2:-0}; b3=${b3:-0}
-  [ "$a1" -lt "$b1" ] && return 0
-  [ "$a1" -gt "$b1" ] && return 1
-  [ "$a2" -lt "$b2" ] && return 0
-  [ "$a2" -gt "$b2" ] && return 1
-  [ "$a3" -lt "$b3" ]
-}
-
-INSTALLED_VERSION=""
-INSTALLED_TOOLCHAIN=""
-if command -v wails3 >/dev/null 2>&1; then
-  # `wails3 version` writes to stderr, not stdout — confirmed by direct experiment.
-  INSTALLED_VERSION="$(wails3 version 2>&1 1>/dev/null | head -1 | tr -d '[:space:]')"
-  INSTALLED_TOOLCHAIN="$(go version -m "$(command -v wails3)" 2>/dev/null | awk 'NR==1{print $NF}')"
-  INSTALLED_TOOLCHAIN="${INSTALLED_TOOLCHAIN#go}"
-fi
-
-NEED_INSTALL=0
-if [ "$INSTALLED_VERSION" != "$PINNED_VERSION" ]; then
-  NEED_INSTALL=1
-elif [ -n "$INSTALLED_TOOLCHAIN" ] && version_lt "$INSTALLED_TOOLCHAIN" "$GO_DIRECTIVE"; then
-  NEED_INSTALL=1
-fi
-
-if [ "$NEED_INSTALL" = "1" ]; then
-  if [ -n "$INSTALLED_VERSION" ]; then
-    echo "setup: wails3 $INSTALLED_VERSION (toolchain go$INSTALLED_TOOLCHAIN) installed, go.mod pins $PINNED_VERSION (go$GO_DIRECTIVE) — reinstalling"
-  else
-    echo "setup: wails3 not found — installing $PINNED_VERSION"
-  fi
-  if [ "$(uname -s)" = "Linux" ] && ! pkg-config --exists gtk4 webkitgtk-6.0 2>/dev/null; then
-    echo "setup: the wails3 CLI needs GTK4/WebKitGTK dev headers to build on Linux (even though" >&2
-    echo "the app itself targets macOS) — install them first, then re-run:" >&2
-    echo "  sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config" >&2
-    exit 1
-  fi
-  retry 3 0 env GOTOOLCHAIN="go$GO_DIRECTIVE" go install "github.com/wailsapp/wails/v3/cmd/wails3@$PINNED_VERSION"
-  case ":$ORIGINAL_PATH:" in
-    *":$(go env GOPATH)/bin:"*) ;;
-    *)
-      echo "setup: add this to your shell profile so wails3 stays on PATH:" >&2
-      echo "  export PATH=\"\$PATH:$(go env GOPATH)/bin\"" >&2
-      ;;
-  esac
-  INSTALLED_TOOLCHAIN="$GO_DIRECTIVE"
-fi
-
-# Task cannot see the wails3 identity or toolchain match, so a stamp wipes its cache on change to
-# force a real regen.
-for APP_DIR in apps/kira-space; do
-  BINDINGS_DIR="$ROOT_DIR/$APP_DIR/frontend/bindings"
-  STAMP_FILE="$ROOT_DIR/$APP_DIR/.task/bindings.stamp"
-  STAMP="$PINNED_VERSION|$GO_DIRECTIVE|$INSTALLED_TOOLCHAIN"
-  if [ ! -d "$BINDINGS_DIR" ] || [ ! -f "$STAMP_FILE" ] || [ "$(cat "$STAMP_FILE")" != "$STAMP" ]; then
-    rm -rf "$ROOT_DIR/$APP_DIR/.task"
-    mkdir -p "$(dirname "$STAMP_FILE")"
-    printf '%s' "$STAMP" >"$STAMP_FILE"
-  fi
-  echo "setup: wails3 task common:generate:bindings ($APP_DIR)"
-  (cd "$ROOT_DIR/$APP_DIR" && wails3 task common:generate:bindings)
-done
+# An editor's rust-analyzer reads the patched crates before the first build expands them.
+echo "setup: patched Rust crates"
+sh "$SCRIPT_DIR/patched-crates.sh"

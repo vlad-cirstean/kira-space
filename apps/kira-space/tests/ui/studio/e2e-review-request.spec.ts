@@ -1,7 +1,6 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
@@ -21,7 +20,7 @@ const cases = [
 const flat = (s: string): string => s.replace(/\s+/g, '');
 const requestContent = (key: string) => (key === 'kubectl' ? 'exec-review-fields' : null);
 
-async function cardText(page: Page, key: string, testid: string): Promise<string> {
+async function cardText(page: UiPage, key: string, testid: string): Promise<string> {
   const it = item(`${key}-card`);
   await pushApprovals(page, [liveItem(it)]);
   const box = page.locator(`[data-testid="approval-item-${it.id}"] [data-testid="${testid}"]`);
@@ -57,9 +56,8 @@ for (const c of cases) {
       await page.click(`[data-testid="${c.prefix}-box-request-toggle"]`);
     }
     await expect(page.locator(`[data-testid="${c.prefix}-box-request-content"]`)).toBeHidden();
-    const order = await page
-      .locator(`[data-testid^="${c.prefix}-box-"]:not([data-testid*="-request-"])`)
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+    const boxes = page.locator(`[data-testid^="${c.prefix}-box-"]:not([data-testid*="-request-"])`);
+    const order = await Promise.all((await boxes.all()).map((e) => e.getAttribute('data-testid')));
     expect(order[0]).toBe(`${c.prefix}-box-result`);
     expect(order.at(-1)).toBe(`${c.prefix}-box-request`);
   });
@@ -76,6 +74,7 @@ for (const c of cases) {
     await expect(page.locator(`[data-testid="approval-item-${it.id}"]`)).toBeVisible();
     await page.click(`[data-testid="${c.prefix}-box-request-toggle"]`);
     const content = page.locator(`[data-testid="${c.prefix}-box-request-content"]`);
+    await content.scrollIntoViewIfNeeded();
     await expect(content).toBeVisible();
     if (c.key === 'db') {
       expect(await editorText(content.locator(`[data-testid="${c.card}"]`))).toBe(want);

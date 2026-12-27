@@ -1,20 +1,15 @@
 // The backend half is dbflow/console_large_test.go; sizes mirror the cap it asserts.
-import type { Locator, Page } from '@playwright/test';
+
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { CELL_DISPLAY_CHARS } from '../../../frontend/src/studio/views/shared/page/display';
 import {
   controlSnapshots as kafkaControl,
   portSnapshots as kafkaPorts,
 } from '../../ipc/kafka/kafka.fixture';
 import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
-import {
-  expectResponsive,
-  installFreezeProbe,
-  measureClickLatency,
-  resetFreezeProbe,
-} from '../support/freezeProbe';
+import { CELL_DISPLAY_CHARS } from '../../support/appConstants';
+import { expect, part, settle, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
+import { expectResponsive, measureClickLatency, resetFreezeProbe } from '../support/freezeProbe';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import {
@@ -52,20 +47,19 @@ const CELL_BYTES = 16 * 1024;
 
 const docPage = () => largeDocumentPage(DOC_ROWS, DOC_BYTES);
 
-async function connectMongoAndExpand(page: Page, name: string): Promise<void> {
+async function connectMongoAndExpand(page: UiPage, name: string): Promise<void> {
   await createConnection(page, 'mongodb', name);
   await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
 }
 
-async function startProbe(page: Page): Promise<void> {
-  await installFreezeProbe(page);
+async function startProbe(page: UiPage): Promise<void> {
   await page.reload();
   await modeTab(page, 'studio').click();
 }
 
-async function roundTripModules(page: Page, label: string, rows: string): Promise<void> {
+async function roundTripModules(page: UiPage, label: string, rows: string): Promise<void> {
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
   await resetFreezeProbe(page);
@@ -122,7 +116,11 @@ for (const away of [false, true]) {
     );
     console.log(`tab click latency during run: ${ms} ms`);
     if (away) {
-      await page.waitForTimeout(DELAY_MS + 1500);
+      await settle(
+        page,
+        'the held reply lands while the view is unmounted; the freeze probe records any stall',
+        DELAY_MS + 1500,
+      );
       await expectResponsive(page, 'documents transport, view unmounted', BUDGET_MS);
       return;
     }
@@ -137,7 +135,11 @@ for (const away of [false, true]) {
     await resetFreezeProbe(page);
     await page.click('[data-testid="console-expand-all"]');
     await expect(page.locator('[data-testid="document-body"]').first()).toBeVisible();
-    await page.waitForTimeout(1000);
+    await settle(
+      page,
+      'the freeze probe needs a window to record stalls while the result renders',
+      1000,
+    );
     await expectResponsive(page, 'documents expand all', BUDGET_MS);
 
     await roundTripModules(page, 'documents', rows);
@@ -184,7 +186,11 @@ for (const away of [false, true]) {
     await page.click('[data-testid="console-run-statement"]');
     if (away) {
       await page.locator(`[data-testid="tab"][data-tab-id="${otherTab}"]`).click();
-      await page.waitForTimeout(DELAY_MS + 2500);
+      await settle(
+        page,
+        'the held reply lands while the view is unmounted; the freeze probe records any stall',
+        DELAY_MS + 2500,
+      );
       await expectResponsive(page, 'tabular transport, view unmounted', BUDGET_MS);
       return;
     }
@@ -196,13 +202,10 @@ for (const away of [false, true]) {
     const grid = view.locator('[data-testid="console-result-grid"]');
     await grid.hover();
     for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 4000);
-    await page.waitForTimeout(500);
+    await settle(page, 'the freeze probe needs a window to record stalls during the scroll', 500);
     await expectResponsive(page, 'tabular scroll', BUDGET_MS);
 
-    const shown = await page
-      .locator(cells)
-      .first()
-      .evaluate((el) => el.textContent?.length ?? 0);
+    const shown = (await page.locator(cells).first().textContent())?.length ?? 0;
     expect(shown).toBeLessThanOrEqual(CELL_DISPLAY_CHARS + 1);
     await page.locator(cells).first().click();
     const full = await editorText(page.locator('[data-testid="cell-editor-panel"]'));
@@ -212,11 +215,15 @@ for (const away of [false, true]) {
   });
 }
 
-async function scrollAndExpectResponsive(page: Page, over: Locator, label: string): Promise<void> {
+async function scrollAndExpectResponsive(
+  page: UiPage,
+  over: UiLocator,
+  label: string,
+): Promise<void> {
   await resetFreezeProbe(page);
   await over.hover();
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 4000);
-  await page.waitForTimeout(500);
+  await settle(page, 'the freeze probe needs a window to record stalls during the scroll', 500);
   await expectResponsive(page, `${label} scroll`, BUDGET_MS);
 }
 
@@ -247,11 +254,15 @@ test('data grid tab stays responsive on a page of huge cells', async ({ relaunch
   await startProbe(page);
   await connectAndExpand(page, 'Large Grid', 'green');
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await page.waitForTimeout(DELAY_MS / 2);
+  await settle(
+    page,
+    'the reply is still held: the tab mount settles before the probe resets',
+    DELAY_MS / 2,
+  );
   await resetFreezeProbe(page);
   const grid = page.locator('[data-testid="data-grid"]');
   await expect(grid).toBeVisible({ timeout: 60_000 });
-  await expect(grid.locator('.slick-cell').first()).toBeVisible({ timeout: 60_000 });
+  await expect(grid.locator(part('grid-cell')).first()).toBeVisible({ timeout: 60_000 });
   await expectResponsive(page, 'data grid load', BUDGET_MS);
   await scrollAndExpectResponsive(page, grid, 'data grid');
 });
@@ -302,7 +313,11 @@ test('key/value tab stays responsive on a page of huge values', async ({ relaunc
   const browse = page.locator('[data-testid="browse-view"]');
   await browse.locator(`[data-testid="browse-row"][data-path="${NS}"]`).dblclick();
   await openBrowseLeaf(page, KEY_PATH);
-  await page.waitForTimeout(DELAY_MS / 2);
+  await settle(
+    page,
+    'the reply is still held: the tab mount settles before the probe resets',
+    DELAY_MS / 2,
+  );
   await resetFreezeProbe(page);
   const view = page.locator(`[data-testid="keyvalue-view"][data-path="${KEY_PATH}"]`);
   await expect(view.locator('[data-testid="keyvalue-row"]').first()).toBeVisible({
@@ -388,7 +403,7 @@ test('a held console run cancels on Stop without a freeze', async ({ relaunch })
   await page.click('[data-testid="console-run-statement"]');
   await expect(page.locator('[data-testid="console-stop"]')).toBeEnabled();
   await resetFreezeProbe(page);
-  await page.waitForTimeout(1000);
+  await settle(page, 'the run stays held for a while before Stop, as a user would wait', 1000);
   await page.click('[data-testid="console-stop"]');
   await expect.poll(() => control.log().filter((e) => e.channel === IPC.opsCancel).length).toBe(1);
   await expect(page.locator('[data-testid="console-stop"]')).toBeDisabled();
@@ -420,11 +435,15 @@ test('documents tab stays responsive on a 10,000-document page', async ({ relaun
   await (await findRow(page, WIDGETS_PATH)).dblclick();
   // Tab mount costs the same for any page size: settle it while the reply is held.
   await expect(page.locator('[data-testid="document-list"]')).toBeVisible({ timeout: 60_000 });
-  await page.waitForTimeout(500);
+  await settle(page, 'the reply is still held: the tab mount settles before the probe resets', 500);
   await resetFreezeProbe(page);
   const rows = page.locator('[data-testid="document-row"]');
   await expect(rows.first()).toBeVisible({ timeout: 60_000 });
-  await page.waitForTimeout(1500);
+  await settle(
+    page,
+    'the freeze probe needs a window to record stalls while the result renders',
+    1500,
+  );
   await expectResponsive(page, 'documents tab arrival', BUDGET_MS);
 
   const rowBox = async (index: number) => {
@@ -446,17 +465,29 @@ test('documents tab stays responsive on a 10,000-document page', async ({ relaun
   await resetFreezeProbe(page);
   await page.click('[data-testid="document-collapse-all"]');
   await expect(rows.first()).toBeVisible();
-  await page.waitForTimeout(500);
+  await settle(
+    page,
+    'the freeze probe needs a window to record stalls while the result renders',
+    500,
+  );
   await expectResponsive(page, 'documents collapse all', BUDGET_MS);
   await resetFreezeProbe(page);
   await page.click('[data-testid="document-expand-all"]');
   await expect(rows.first()).toBeVisible();
-  await page.waitForTimeout(500);
+  await settle(
+    page,
+    'the freeze probe needs a window to record stalls while the result renders',
+    500,
+  );
   await expectResponsive(page, 'documents expand all', BUDGET_MS);
 
   await resetFreezeProbe(page);
   await rows.first().locator('[data-testid="document-toggle-expand"]').click();
-  await page.waitForTimeout(500);
+  await settle(
+    page,
+    'the freeze probe needs a window to record stalls while the result renders',
+    500,
+  );
   await expectResponsive(page, 'documents toggle', BUDGET_MS);
   const [a, b] = [await rowBox(0), await rowBox(1)];
   expect(Math.abs(b.y - (a.y + a.height))).toBeLessThanOrEqual(1);

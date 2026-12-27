@@ -1,29 +1,33 @@
-import { expect, type Page } from '@playwright/test';
 import {
   runFormResultSchema,
   scriptFileViewSchema,
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { codeEditorText, expectHighlighted, replaceCodeEditorText } from '../codeEditor';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsFile'
   | 'customScriptsForm'
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'customScriptsSaveFile'
   | 'customScriptsSetSecrets'
 >;
 
 export interface Options {
   extraBase: readonly { channel: string; response?: unknown }[];
-  modeTab: (page: Page) => ReturnType<Page['locator']>;
+  modeTab: (page: UiPage) => ReturnType<UiPage['locator']>;
 }
 
 // A run file as a form and as YAML over one draft. Backend half: termflow TestRunsForm writes the
 // contract.
 export function registerFormScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const file = (key: string) =>
     contract('runs-form', `file#${key}`, { schema: scriptFileViewSchema });
@@ -38,8 +42,8 @@ export function registerFormScenarios(env: Env, options: Options): void {
     };
   };
 
-  const dialog = (page: Page) => page.locator('[data-testid="run-file-dialog"]');
-  const editor = (page: Page) => dialog(page).locator('[data-testid="run-file-text"]');
+  const dialog = (page: UiPage) => page.locator('[data-testid="run-file-dialog"]');
+  const editor = (page: UiPage) => dialog(page).locator('[data-testid="run-file-text"]');
 
   function base(
     extra: readonly {
@@ -52,6 +56,7 @@ export function registerFormScenarios(env: Env, options: Options): void {
     const read = file('read');
     return [
       ...options.extraBase,
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: list() },
       { channel: IPC.customScriptsFile, response: read },
       { channel: IPC.customScriptsForm, args: formArgs('read'), response: form('read') },
@@ -59,7 +64,7 @@ export function registerFormScenarios(env: Env, options: Options): void {
     ];
   }
 
-  async function openDialog(page: Page): Promise<void> {
+  async function openDialog(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await page.locator('[data-testid="script-ship"]').dblclick();
     await expect(dialog(page)).toBeVisible();
@@ -123,6 +128,12 @@ export function registerFormScenarios(env: Env, options: Options): void {
       control: base([
         { channel: IPC.customScriptsForm, args: formArgs('rename'), response: form('renamed') },
         { channel: IPC.customScriptsSaveFile, response: file('saved') },
+        // The saved answer differs from the sent text, so the form reads it again.
+        {
+          channel: IPC.customScriptsForm,
+          args: { file: 'ship.yaml', text: file('saved').text, edits: [] },
+          response: form('edited'),
+        },
       ]),
     });
     await openDialog(page);
@@ -157,6 +168,7 @@ export function registerFormScenarios(env: Env, options: Options): void {
     const { window: page, control } = await relaunch({
       control: [
         ...options.extraBase,
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: list() },
         { channel: IPC.customScriptsFile, response: saved },
         {

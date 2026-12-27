@@ -1,7 +1,6 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { openDocker, setupDocker } from '../../ui/studio/support/dockerFixture';
 import { contract } from '../../ui/support/contract';
-import { settleFonts } from './support/settle';
 
 // The Docker restore dialog: standalone, Compose project, waiting, already running and deleted
 // rows.
@@ -27,6 +26,5 @@ test('docker restore dialog', async ({ relaunch }) => {
   await expect(dialog).toBeVisible();
   await page.locator('[data-testid="restore-unavailable-toggle"]').click();
   await expect(page.locator('[data-testid="restore-row"][data-id="id-doomed"]')).toBeVisible();
-  await settleFonts(page);
-  await expect(dialog).toHaveScreenshot('docker-restore-dialog.png');
+  await look(dialog, 'docker-restore-dialog.png');
 });

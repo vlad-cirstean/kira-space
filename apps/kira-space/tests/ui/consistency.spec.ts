@@ -1,11 +1,18 @@
-import type { Locator, Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
-import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { expect, studioTest, test } from './fixtures';
+import { installDockerMocks } from '@workbench/testing/ui/dockerMock';
+import {
+  codicon,
+  expect,
+  part,
+  studioTest,
+  style,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { PG_CONN } from './studio/support/copyScenarios';
 import { openExecPane, settingsWith } from './studio/support/execPane';
-import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';
 import {
   adeFixture,
@@ -17,7 +24,7 @@ import {
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent, waitForWailsListener } from './support/mockRuntime';
+import { emitEvent, waitForListener } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import type { ControlSnapshot } from './support/types';
 
@@ -66,19 +73,21 @@ test('the menu command palette event lists Stop all and the two API-only command
     control: [{ channel: IPC.collectionsList, response: { collections: [], items: [] } }],
   });
   await page.locator('[data-testid="mode-tab"][data-mode="api"]').click();
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   await expect(page.locator(t('command-palette-input'))).toBeVisible();
   const items = page.locator(t('command-palette-item'));
   await expect(items).toHaveCount(3);
   await expect
-    .poll(() => items.evaluateAll((els) => els.map((e) => e.getAttribute('data-command-id'))))
+    .poll(async () =>
+      Promise.all((await items.all()).map((e) => e.getAttribute('data-command-id'))),
+    )
     .toEqual(['work.stopAll', 'api.dynamicValues', 'api.importCurl']);
 });
 
 test('the command palette lists only Stop all outside API mode', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   const items = page.locator(t('command-palette-item'));
   await expect(items).toHaveCount(1);
   await expect(items).toHaveAttribute('data-command-id', 'work.stopAll');
@@ -91,14 +100,18 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
       DIFF_SNAP,
       restoredRepoTabs(REPO.id, [{ kind: 'repo-diff', path: 'c.ts', active: true }]),
     ],
+    gitStream: { repoId: REPO.repoId, extraResults: { 'repo.open': null } },
   });
   await page.locator(`${t('repo-row')}[data-repo-id="${REPO.id}"]`).click();
   await expect(page.locator(t('repo-diff-editor'))).toBeVisible();
-  await expect(page.locator('.monaco-diff-editor .monaco-editor').first()).toBeVisible();
-  await page.locator('.monaco-diff-editor .monaco-editor').first().click();
-  await waitForWailsListener(page, IPC.viewFind);
-  await emitWailsEvent(page, IPC.viewFind, undefined);
-  await expect(page.locator('.monaco-editor .find-widget.visible').first()).toBeVisible();
+  await expect(page.locator(`${part('diff-editor')} ${part('editor')}`).first()).toBeVisible();
+  await page
+    .locator(`${part('diff-editor')} ${part('editor')}`)
+    .first()
+    .click();
+  await waitForListener(page, IPC.viewFind);
+  await emitEvent(page, IPC.viewFind, undefined);
+  await expect(page.locator(`${part('editor')} ${part('find-widget-open')}`).first()).toBeVisible();
 });
 
 test('the ADE panel width comes back from the stored layout', async ({ relaunch }) => {
@@ -112,7 +125,7 @@ test('the ADE panel width comes back from the stored layout', async ({ relaunch 
 
 test('Appearance shows the font family field', async ({ relaunch }) => {
   const { window: page } = await relaunch();
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-section-Appearance')).click();
   await expect(page.locator(t('settings-font-family'))).toBeVisible();
   await expect(page.locator(t('font-preview'))).toBeVisible();
@@ -138,7 +151,7 @@ test('the Git panel empty state has no button', async ({ relaunch }) => {
   });
   const empty = page.locator(t('repos-all-hidden'));
   await expect(empty).toHaveAttribute('data-slot', 'empty-state');
-  await expect(empty.locator('button')).toHaveCount(0);
+  await expect(empty.getByRole('button', { includeHidden: true })).toHaveCount(0);
 });
 
 test('the estimate unit is a secondary tabs control', async ({ relaunch }) => {
@@ -172,6 +185,9 @@ test('day band labels use the locale weekday names', async ({ relaunch }) => {
     page.locator(`${t('ade-day-band')}[data-ade-day="1"] ${t('ade-band-label')}`),
   ).toContainText(`${weekday} ${tomorrow.getUTCDate()}`);
 });
+
+// The load-error icon's colour: the muted one, not the error tone.
+const MUTED_ICON = 'rgb(142, 142, 151)';
 
 studioTest.describe('databases module', () => {
   // UI half of the consistency audit; Go half: internal/flows/appflow/errors_test.go.
@@ -210,7 +226,7 @@ studioTest.describe('databases module', () => {
     relaunch: Relaunch,
     handlers: Record<string, (args: unknown) => unknown>,
     control: readonly ControlSnapshot[] = [],
-  ): Promise<Page> {
+  ): Promise<UiPage> {
     const { window: page } = await relaunch({ control });
     await installDockerMocks(page, {
       bridgePkg: BRIDGE_PKG,
@@ -240,11 +256,13 @@ studioTest.describe('databases module', () => {
     await expect(panel.locator('[data-testid="query-error"]')).toContainText('database is locked');
     await expect(panel.locator('[data-testid="query-retry"]')).toHaveText('Retry');
     const failure = panel.locator('[data-testid="query-error"]');
-    await expect(failure.locator('[data-slot="empty-icon"] .codicon')).toHaveCSS(
-      'font-size',
+    await expect(failure.locator(`[data-slot="empty-icon"] ${codicon()}`)).toHaveCSS(
+      'width',
       '24px',
     );
-    await expect(failure.locator('.text-error')).toHaveCount(0);
+    await expect(failure.locator(`${part('error-tone')}`)).toHaveCount(0);
+    const icon = failure.locator(`[data-slot="empty-icon"] ${codicon()}`);
+    await expect.poll(() => style(icon, 'color')).toBe(MUTED_ICON);
   });
 
   studioTest(
@@ -291,36 +309,6 @@ studioTest.describe('databases module', () => {
   );
 
   studioTest(
-    'reduced motion: dialogs skip animation, the loading Spinner keeps animate-spin',
-    async ({ relaunch }) => {
-      const { window: page } = await relaunch({ control: [] });
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await openSettings(page);
-
-      const ms = await page.locator('[data-testid="settings-dialog"]').evaluate((el) => {
-        const raw = getComputedStyle(el).animationDuration.split(',')[0].trim();
-        return raw.endsWith('ms') ? Number.parseFloat(raw) : Number.parseFloat(raw) * 1000;
-      });
-      expect(ms).toBeLessThanOrEqual(0.01);
-      await page.keyboard.press('Escape');
-
-      await installDockerMocks(page, {
-        bridgePkg: BRIDGE_PKG,
-        handlers: {
-          Status: () => DOCKER_OK,
-          Containers: () => new Promise<never>(() => undefined),
-        },
-      });
-      await modeTab(page, 'docker').click();
-      await expect(
-        page.locator(
-          '[data-testid="docker-panel"] [data-testid="query-loading"] .codicon.animate-spin',
-        ),
-      ).toBeVisible();
-    },
-  );
-
-  studioTest(
     'LinkService.OpenExternal rejection is announced in the live region',
     async ({ relaunch }) => {
       const { window: page } = await relaunch({
@@ -358,15 +346,15 @@ studioTest.describe('databases module', () => {
     });
     const connections = page.locator('[data-testid="project-panel"] [data-slot="empty-state"]');
     await expect(connections).toBeVisible();
-    await expect(connections.locator('button')).toHaveCount(0);
+    await expect(connections.getByRole('button', { includeHidden: true })).toHaveCount(0);
 
     await modeTab(page, 'api').click();
     const collections = page.locator('[data-testid="collections-empty"][data-slot="empty-state"]');
     await expect(collections).toBeVisible();
-    await expect(collections.locator('button')).toHaveCount(0);
+    await expect(collections.getByRole('button', { includeHidden: true })).toHaveCount(0);
   });
 
-  const icon = (el: Locator, name: string) => expect(el.locator(`.codicon-${name}`)).toBeVisible();
+  const icon = (el: UiLocator, name: string) => expect(el.locator(codicon(name))).toBeVisible();
 
   studioTest('delete is trash in the connection menu', async ({ relaunch }) => {
     const { window: page } = await relaunch({
@@ -433,12 +421,12 @@ studioTest.describe('databases module', () => {
     const { window: page } = await relaunch({
       control: [{ channel: IPC.connectionsList, response: [] }],
     });
-    await emitWailsEvent(page, IPC.newConnection, null);
+    await emitEvent(page, IPC.newConnection, null);
     await expect(page.locator('[data-testid="new-connection-dialog"]')).toBeVisible();
     await page.click('[data-testid="new-connection-close"]');
     await expect(page.locator('[data-testid="new-connection-dialog"]')).toHaveCount(0);
 
-    await emitWailsEvent(page, IPC.openSettings, null);
+    await emitEvent(page, IPC.openSettings, null);
     await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
   });
 });

@@ -1,0 +1,121 @@
+import { describe, expect, test } from 'bun:test';
+import { extractUnits, matchFamilies } from './families';
+
+const found = (file: string, src: string) =>
+  matchFamilies(extractUnits(file, src)).map((m) => `${m.family}:${m.unit.name}`);
+
+describe('Rust units', () => {
+  test('functions and methods end at their own brace; the test module is skipped', () => {
+    const src = [
+      'impl A {',
+      '    pub(crate) async fn one(&self) {',
+      '        go();',
+      '    }',
+      '}',
+      'fn two() {}',
+      '#[cfg(test)]',
+      'mod tests {',
+      '    fn helper() {}',
+      '}',
+    ].join('\n');
+    expect(extractUnits('a.rs', src).map((u) => [u.name, u.start, u.end])).toEqual([
+      ['one', 2, 4],
+      ['two', 6, 6],
+    ]);
+  });
+
+  test('an out-of-line test module hides nothing after it', () => {
+    const src = ['#[cfg(test)]', 'mod tests;', 'fn one() {}'].join('\n');
+    expect(extractUnits('a.rs', src).map((u) => u.name)).toEqual(['one']);
+  });
+});
+
+describe('Rust families', () => {
+  const rows: [string, string, string[]][] = [
+    [
+      'a.rs',
+      'fn go() {\n    cx.write_to_clipboard(item);\n    announce(said, cx);\n}',
+      ['gpui-copy-announce:go'],
+    ],
+    ['a.rs', 'fn go() {\n    announce::copy(text, said, cx);\n}', []],
+    ['a.rs', 'fn go() {\n    this.copied = true;\n}', ['gpui-copy-state:go']],
+    ['a.rs', 'fn go() {\n    copied.update(cx, Copied::show);\n}', []],
+    ['a.rs', 'fn go() {\n    open(Launch { cols: 80, rows: 24 });\n}', ['gpui-start-size:go']],
+    ['a.rs', 'fn go() {\n    store.adopt(entry, START_SIZE);\n}', ['gpui-terminal-claim:go']],
+    [
+      'a.rs',
+      'fn save() {\n    cx.spawn(async move |this, _| this.saving = false);\n}',
+      ['gpui-hand-pending:save'],
+    ],
+    ['a.rs', 'fn reset() {\n    this.saving = false;\n}', []],
+    [
+      'a.rs',
+      'fn boxed() {\n    div().p_2().rounded_sm().border_1().child(x);\n}',
+      ['gpui-card:boxed'],
+    ],
+    ['a.rs', 'fn apart() {\n    div().p_2().child(div().rounded_sm().border_1());\n}', []],
+    [
+      'a.rs',
+      'fn heads() {\n    div().bg(colours::BG_ELEVATED.hsla()).child(head(a));\n}',
+      ['gpui-table-head-fn:heads'],
+    ],
+    ['a.rs', 'fn go() {\n    Command::new("git").spawn();\n}', ['spawn:go']],
+    ['a.rs', 'fn go() {\n    runner.start("git");\n}', []],
+    ['crates/kira-backend/src/sidecar.rs', 'fn go() {\n    Command::new(path);\n}', []],
+    [
+      'a.rs',
+      'fn typed(&mut self, cx: &mut Context<Self>) {\n    self.wait = Some(cx.spawn(async move |_, cx| {\n        cx.background_executor().timer(DELAY).await;\n    }));\n}',
+      ['debounce:typed'],
+    ],
+    ['a.rs', 'fn settle(cx: &mut App) {\n    cx.background_executor().timer(DELAY);\n}', []],
+    ['a.rs', 'fn lru_get(k: u32) {}', ['cache:lru_get']],
+    ['a.rs', 'fn get() {\n    let m: Mutex<HashMap<u32, u32>> = seen();\n}', ['cache:get']],
+    ['a.rs', 'fn get() {\n    let m: HashMap<u32, u32> = seen();\n}', []],
+    ['a.rs', 'fn next_id() -> u64 {\n    0\n}', ['id-gen:next_id']],
+    ['a.rs', 'fn identity() -> u64 {\n    0\n}', []],
+    ['a.rs', 'fn read_uvarint() {}', ['frame-prefix:read_uvarint']],
+    ['a.rs', 'fn hit() {\n    name.to_lowercase().contains(&q);\n}', ['filter-match:hit']],
+    ['a.rs', 'fn hit() {\n    name.to_lowercase().contains("json");\n}', []],
+    ['a.rs', "fn leaf() {\n    p.rsplit('/')\n        .next();\n}", ['base-name:leaf']],
+    ['a.rs', "fn parent() {\n    p.rsplit('/').nth(1);\n}", []],
+    [
+      'a.rs',
+      'fn walk(k: &Keystroke) {\n    let down = k.key == "down";\n}',
+      ['gpui-list-key-arms:walk'],
+    ],
+    ['a.rs', 'fn side() -> &str {\n    "end"\n}', []],
+    [
+      'a.rs',
+      'fn send(e: &Event) {\n    if e.modifiers.control && key == "enter" {}\n}',
+      ['gpui-submit-chord:send'],
+    ],
+    [
+      'crates/kira-core/src/view/chord.rs',
+      'fn send(e: &Event) {\n    if e.modifiers.control && key == "enter" {}\n}',
+      [],
+    ],
+    [
+      'crates/kira-core/src/view/other.rs',
+      'fn ask() {\n    dialog("a");\n}',
+      ['gpui-raw-dialog:ask'],
+    ],
+    ['crates/kira-ade/src/a.rs', 'fn go() {\n    el.on_click(f);\n}', []],
+    ['crates/kira-editor/src/a.rs', 'fn go() {\n    el.on_click(f);\n}', ['gpui-hand-press:go']],
+    ['a.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', ['frame-prefix:prefix']],
+    ['crates/kira-backend/src/frame.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', []],
+    ['a.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', ['frame-prefix:f']],
+    ['internal/lenframe/x.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', []],
+  ];
+  for (const [file, src, want] of rows) {
+    test(`${file}: ${src.split('\n')[0]} ${want.join()}`, () => {
+      expect(found(file, src)).toEqual(want);
+    });
+  }
+});
+
+test('a wall-clock drain cut is hand-rolled; a plain read deadline is not', () => {
+  const cut = 'func drain() {\n\t_ = r.SetReadDeadline(time.Now().Add(stderrDrain))\n}';
+  expect(found('a.go', cut)).toEqual(['exit-drain:drain']);
+  const hello = 'func hello() {\n\t_ = c.SetReadDeadline(time.Now().Add(helloTimeout))\n}';
+  expect(found('a.go', hello)).toEqual([]);
+});

@@ -9,8 +9,10 @@ import (
 	"io/fs"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -705,4 +707,140 @@ func TestHookQueuedOnFullDiskLandsBeforeExit(t *testing.T) {
 		t.Fatal("hook never answered")
 	}
 	<-writer
+}
+
+// stallFS makes every fsync of a segment take stall, as a busy disk does. Appends wait behind it.
+type stallFS struct {
+	journal.FS
+	stall time.Duration
+}
+
+func (f stallFS) OpenFile(name string, flag int, perm fs.FileMode) (journal.File, error) {
+	file, err := f.FS.OpenFile(name, flag, perm)
+	if err != nil {
+		return nil, err
+	}
+	return stallFile{file, f.stall}, nil
+}
+
+type stallFile struct {
+	journal.File
+	stall time.Duration
+}
+
+func (f stallFile) Sync() error {
+	time.Sleep(f.stall)
+	return f.File.Sync()
+}
+
+// DrainGrace bounds the wait for a holder of the child's output, never the journaling of output
+// the child already wrote: a disk slower than the grace must not cut the tail.
+func TestSlowJournalKeepsOutputOfExitedChild(t *testing.T) {
+	const script = `echo one; sleep 0.05; echo two; sleep 0.05; echo three`
+	for _, mode := range []string{proto.ModePipe, proto.ModePTY} {
+		t.Run(mode, func(t *testing.T) {
+			m := newManager(t, t.TempDir(), func(c *Config) {
+				c.DrainGrace = 100 * time.Millisecond
+				c.Journal.FS = stallFS{journal.OS, 500 * time.Millisecond}
+			})
+			recs, reason, err := startAttach(t, spawn(t, m, sh("slow", mode, script)), 1).finish(t)
+			if err != nil || reason != proto.DetachExited {
+				t.Fatalf("attach: reason=%q err=%v", reason, err)
+			}
+			assertDense(t, recs, 1)
+			got := outputText(recs)
+			for _, r := range recs {
+				if journal.Kind(r.Kind) == journal.KindLine {
+					var p proto.LinePayload
+					if err := proto.Decode(r.Payload, &p); err != nil {
+						t.Fatal(err)
+					}
+					got += string(p.Text) + "\n"
+				}
+			}
+			if got != "one\ntwo\nthree\n" {
+				t.Fatalf("output %q", got)
+			}
+		})
+	}
+}
+
+// holderEnv makes the test binary start a holder instead of running tests; it names the file that
+// gets the holder's pid.
+const holderEnv = "KIRA_TEST_HOLDER"
+
+func TestMain(m *testing.M) {
+	if pidFile := os.Getenv(holderEnv); pidFile != "" {
+		if err := startHolder(pidFile, os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+// startHolder leaves argv running in a session of its own with this process's stdout. It has left
+// the group by the time Start returns, so neither a group kill nor a terminal hangup reaches it.
+func startHolder(pidFile string, argv []string) error {
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Stdout = os.Stdout
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return os.WriteFile(pidFile, []byte(strconv.Itoa(cmd.Process.Pid)), 0o600)
+}
+
+// A process that keeps the output open after the child exited never pins the session: one in the
+// child's group, one that left it and stays silent, and one that left it and keeps writing.
+func TestOutputHolderDoesNotPinExitedChild(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// $0 is the pid file, $1 the test binary.
+	cases := []struct {
+		name, script string
+		survives     bool // the holder outlives the session
+	}{
+		{"group", `sleep 30 & echo done`, false},
+		{"escaped-silent", holderEnv + `="$0" "$1" sleep 30 && echo done`, true},
+		{"escaped-writing", `echo done; ` + holderEnv + `="$0" "$1" yes && sleep 0.05`, false},
+	}
+	for _, mode := range []string{proto.ModePipe, proto.ModePTY} {
+		for _, c := range cases {
+			t.Run(mode+"/"+c.name, func(t *testing.T) {
+				pidFile := filepath.Join(t.TempDir(), "pid")
+				holder := func() int {
+					b, err := os.ReadFile(pidFile)
+					if err != nil {
+						return 0
+					}
+					pid, _ := strconv.Atoi(string(b))
+					return pid
+				}
+				t.Cleanup(func() {
+					if pid := holder(); pid > 0 {
+						_ = syscall.Kill(pid, syscall.SIGKILL)
+					}
+				})
+				m := newManager(t, t.TempDir(), func(cfg *Config) { cfg.DrainGrace = 100 * time.Millisecond })
+				spec := sh("hold", mode, c.script)
+				spec.Argv = append(spec.Argv, pidFile, self)
+				s := spawn(t, m, spec)
+				select {
+				case <-s.Done():
+				case <-time.After(30 * time.Second):
+					t.Fatal("session never ended")
+				}
+				if code := s.Info().Exit.Code; code != 0 {
+					t.Fatalf("exit code %d: the holder did not start", code)
+				}
+				if c.survives && (holder() <= 0 || syscall.Kill(holder(), 0) != nil) {
+					t.Fatal("the holder did not outlive the session, so nothing held the output")
+				}
+			})
+		}
+	}
 }

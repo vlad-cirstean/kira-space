@@ -1,7 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import {
   bindActiveEnvironment,
   modeTab,
@@ -45,10 +45,10 @@ test('an environments change adds an environment, and the selector lists it with
   await trigger.click();
   await expect(page.locator('[data-testid="api-environment-menu"]')).toBeVisible();
   await expect(page.locator('[data-testid="api-environment-option"]')).toHaveCount(1);
-  await trigger.click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="api-environment-menu"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'environments' }] });
+  await emitEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'environments' }] });
 
   await trigger.click();
   const options = page.locator('[data-testid="api-environment-option"]');
@@ -77,6 +77,7 @@ test('a variables change for the active environment resolves the URL chip and Co
     isSecret: false,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -127,7 +128,7 @@ test('a variables change for the active environment resolves the URL chip and Co
   await page.click('[data-testid="copy-as-curl-dialog-close"]');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.apiDataChanged, {
+  await emitEvent(page, IPC.apiDataChanged, {
     changes: [{ kind: 'variables', scope: 'environment', ownerId: 'env-1' }],
   });
 
@@ -143,7 +144,15 @@ test('a tree change removes an open request item, and Save falls back to Save as
 }) => {
   const TREE_WITH_ITEM = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [
       {
@@ -185,7 +194,7 @@ test('a tree change removes an open request item, and Save falls back to Save as
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeDisabled();
 
-  await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'tree' }] });
+  await emitEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'tree' }] });
   await expect(row).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeEnabled();
 

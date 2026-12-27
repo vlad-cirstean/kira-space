@@ -1,0 +1,84 @@
+"(root)" {"box":[0,0,900,640],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "approvals-header" {"box":[1,1,898,44],"bg":"#092a11","painted":true}
+    "approvals-dialog-title" {"box":[13,13,840,19.5],"bg":"#092a11"}
+      text "Awaiting your approval" {"x":13,"right":153.1,"cy":22.75,"runs":[[0,22,"#d4d4d8",13,400,"ui"]]}
+    "approvals-dialog-close" {"box":[859,9,28,28],"bg":"#092a11"}
+      "icon" {"attrs":{"data-icon":"close"},"box":[866.5,16.5,13,13],"bg":"#092a11","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,898,551],"bg":"#141416"}
+    "approval-item-exec.run:00000000-0000-4000-8000-000000000001" {"box":[13,45,874,332.5],"bg":"#141416"}
+      "approval-target" {"box":[13,57,874,19.5],"bg":"#141416"}
+        "approval-target-name" {"box":[13,57,71,19.5],"bg":"#141416"}
+          text "127.0.0.1" {"x":13,"right":84,"cy":66.75,"runs":[[0,9,"#d4d4d8",13,500,"data"]]}
+      "approval-line" {"box":[13,88.5,874,26],"bg":"#141416"}
+        "approval-operation" {"box":[13,88.5,70,26],"bg":"#262f29~","painted":true,"borders":{"top":[1,"#597c60~"],"right":[1,"#597c60~"],"bottom":[1,"#597c60~"],"left":[1,"#597c60~"]},"radius":[4,4,4,4]}
+          text "Read" {"x":44,"right":73.01,"cy":101.5,"runs":[[0,4,"#8bc997",12,500,"ui"]]}
+          "icon" {"attrs":{"data-icon":"eye"},"box":[22,93.5,16,16],"bg":"#262f29~","ink":"#8bc997"}
+        "exec-approval-kept" {"box":[91,88.5,93,26],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+          text "Uses: pod" {"x":118,"right":175.32,"cy":101.5,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"symbol-variable"},"box":[99,95,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+        "approval-countdown" {"masked":true}
+      "approval-body" {"box":[13,126.5,874,178.5],"bg":"#141416"}
+        "exec-approval-body" {"box":[13,126.5,874,178.5],"bg":"#141416"}
+          "exec-approval-box-kept" {"box":[13,126.5,874,70],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "exec-approval-kept-panel" {"box":[26,139.5,848,44],"bg":"#141416"}
+              text "TEMPORARY VARIABLES" {"x":26,"right":156.27,"cy":148.25,"runs":[[0,19,"#8e8e97",11,400,"ui"]]}
+              "exec-approval-kept-manage" {"box":[830,139,44,18.5],"bg":"#141416"}
+                text "Manage" {"x":831,"right":872.95,"cy":148.25,"runs":[[0,6,"#3b6ed1",11,400,"ui"]]}
+              "exec-approval-kept-pod" {"box":[26,161.5,848,22],"bg":"#141416"}
+                "kept-name" {"box":[26,163.5,22,18],"bg":"#253040~","painted":true,"radius":[2,2,2,2]}
+                  text "pod" {"x":26,"right":47.6,"cy":172.5,"runs":[[0,3,"#d4d4d8",12,400,"data"]]}
+                "kept-kind-secret" {"box":[54,163.5,42,18],"bg":"#312c1e~","painted":true,"radius":[4,4,4,4]}
+                  text "Secret" {"x":58,"right":91.73,"cy":172.25,"runs":[[0,6,"#d5b449",11,400,"ui"]]}
+                "kept-value" {"box":[102,161.5,682,22],"bg":"#141416"}
+                  "kept-value-secret" {"box":[102,163.5,658,18],"bg":"#141416"}
+                    text "••••••••" {"x":102,"right":159.6,"cy":172.5,"runs":[[0,8,"#8e8e97",12,400,"data"]]}
+                  "kept-value-reveal" {"box":[762,161.5,22,22],"bg":"#141416"}
+                    "icon" {"attrs":{"data-icon":"eye"},"box":[766.5,166,13,13],"bg":"#141416","ink":"#a1a1aa"}
+                "kept-expiry" {"masked":true}
+                "exec-approval-kept-pod-clear" {"box":[852,161.5,22,22],"bg":"#141416"}
+                  "icon" {"attrs":{"data-icon":"close"},"box":[856.5,166,13,13],"bg":"#141416","ink":"#a1a1aa"}
+          "exec-approval-box-request" {"box":[13,204.5,874,100.5],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            "api-approval-url" {"box":[26,217.5,848,18],"bg":"#141416"}
+              text "GET" {"x":26,"right":47.6,"cy":226.5,"runs":[[0,3,"#81a9d2",12,600,"data"]]}
+              "api-approval-url-origin" {"box":[56,217.5,167,18],"bg":"#141416"}
+                text "http://" {"x":56,"right":106.4,"cy":226.5,"runs":[[0,7,"#d4d4d8",12,600,"data"]]}
+                text "127.0.0.1" {"x":107,"right":171.8,"cy":226.5,"runs":[[0,9,"#d4d4d8",12,600,"data"]]}
+                text ":<port>" {"x":172,"right":222.4,"cy":226.5,"runs":[[0,7,"#d4d4d8",12,600,"data"]]}
+              "api-approval-url-segment" {"box":[223,217.5,36,18],"bg":"#141416"}
+                text "/echo" {"x":223,"right":259,"cy":226.5,"runs":[[0,5,"#d4d4d8",12,400,"data"]]}
+            "key-value-term" {"box":[26,245,96,16.5],"bg":"#141416"}
+              text "Headers" {"x":26,"right":69.97,"cy":253.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+            "key-value-definition" {"box":[134,243.5,740,18],"bg":"#141416"}
+              "api-approval-headers" {"box":[134,243.5,740,18],"bg":"#141416"}
+                text "X-Pod" {"x":134,"right":170,"cy":252.5,"runs":[[0,5,"#a1a1aa",12,400,"data"]]}
+                text "{{secret.pod}}" {"x":182,"right":282.8,"cy":252.5,"runs":[[0,14,"#d4d4d8",12,400,"data"]]}
+                "match" {"box":[182,243.5,100.8,18],"bg":"#253040~","painted":true}
+            "exec-approval-raw-toggle" {"box":[26,273.5,848,18.5],"bg":"#141416"}
+              "disclosure-trigger" {"box":[26,273.5,95,18.5],"bg":"#141416"}
+                text "Raw command" {"x":43,"right":119.86,"cy":282.75,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+                "icon" {"attrs":{"data-icon":"chevron-right"},"box":[27,276.5,12,12],"bg":"#141416","ink":"#a1a1aa"}
+      "approval-signals" {"box":[13,317,874,18],"bg":"#141416"}
+        "approval-signal" {"box":[13,317,874,18],"bg":"#141416"}
+          "approval-agent-confirm" {"box":[13,317,874,18],"bg":"#141416"}
+            text "Agent asks you to confirm: flow test" {"x":30,"right":234.07,"cy":326,"runs":[[0,36,"#d5b449",12,400,"ui"]]}
+            "icon" {"attrs":{"data-icon":"warning"},"box":[13,319.5,13,13],"bg":"#141416","ink":"#d5b449"}
+      "approval-details-section" {"box":[13,347,874,18.5],"bg":"#141416"}
+        "approval-details-toggle" {"box":[13,347,54,18.5],"bg":"#141416"}
+          text "Details" {"x":30,"right":65.31,"cy":356.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"chevron-right"},"box":[14,350,12,12],"bg":"#141416","ink":"#a1a1aa"}
+  "approvals-footer" {"box":[1,596,898,43],"bg":"#141416"}
+    "approval-footer" {"box":[13,605,874,26],"bg":"#141416"}
+      "approval-actions" {"box":[481,605,406,26],"bg":"#141416"}
+        "exec-approval-review-result" {"box":[481,611,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+        "checkbox-label" {"box":[501,612,76,12],"bg":"#141416"}
+          text "Review result" {"x":501,"right":576.69,"cy":618,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+        "approval-deny-exec.run:00000000-0000-4000-8000-000000000001" {"box":[583,605,155,26],"bg":"#141416","borders":{"top":[1,"#e66e68"],"right":[1,"#e66e68"],"bottom":[1,"#e66e68"],"left":[1,"#e66e68"]},"radius":[4,4,4,4]}
+          text "Deny" {"x":596,"right":625.64,"cy":618,"runs":[[0,4,"#e66e68",12,500,"ui"]]}
+          text " " {"x":660,"right":661,"cy":626.5,"cut":[660,617.5,1,1],"runs":[[0,1,"#141416~",12,500,"ui"]]}
+          "approval-chord-deny-shortcut" {"box":[632,610,93,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "Ctrl+Backspace" {"x":636,"right":720.21,"cy":617.75,"runs":[[0,14,"#a1a1aa",11,500,"ui"]]}
+        "approval-approve-exec.run:00000000-0000-4000-8000-000000000001" {"box":[744,605,143,26],"bg":"#141416","borders":{"top":[1,"#57bc8a"],"right":[1,"#57bc8a"],"bottom":[1,"#57bc8a"],"left":[1,"#57bc8a"]},"radius":[4,4,4,4]}
+          text "Approve" {"x":757,"right":805.49,"cy":618,"runs":[[0,7,"#57bc8a",12,500,"ui"]]}
+          text " " {"x":815,"right":816,"cy":626.5,"cut":[815,617.5,1,1],"runs":[[0,1,"#141416~",12,500,"ui"]]}
+          "approval-chord-approve-shortcut" {"box":[812,610,62,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "Ctrl+Enter" {"x":816,"right":869.95,"cy":617.75,"runs":[[0,10,"#a1a1aa",11,500,"ui"]]}

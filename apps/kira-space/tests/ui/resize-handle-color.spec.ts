@@ -1,7 +1,15 @@
-import type { Locator, Page } from '@playwright/test';
-import { center, expectIdle, openDock } from '@workbench/testing/ui/panelResize';
+import { center, openDock } from '@workbench/testing/ui/panelResize';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { apiTest, expect, studioTest, test } from './fixtures';
+import {
+  apiTest,
+  expect,
+  part,
+  studioTest,
+  style,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectAndExpand } from './studio/support/connect';
 import { newConnectionControl, postgresCreateArgs } from './studio/support/connectionArgs';
@@ -26,25 +34,24 @@ function expectNeutral(color: string): void {
   expect(Math.max(...rgb) - Math.min(...rgb)).toBeLessThanOrEqual(12);
 }
 
-const bg = (el: Locator) => el.evaluate((n) => getComputedStyle(n).backgroundColor);
-const shadow = (el: Locator) => el.evaluate((n) => getComputedStyle(n).boxShadow);
+const bg = (el: UiLocator) => style(el, 'background-color');
 
 async function expectHoverAndDrag(
-  page: Page,
-  handle: Locator,
-  read: (el: Locator) => Promise<string>,
+  page: UiPage,
+  handle: UiLocator,
+  read: (el: UiLocator) => Promise<string>,
   axis: 'x' | 'y',
 ): Promise<void> {
-  await handle.hover();
+  // Not `hover()`: a splitter's pointer band may cover its handle.
+  const at = await center(handle);
+  await page.mouse.move(at.x, at.y);
   await expect.poll(() => read(handle)).toBe(HOVER);
   expectNeutral(await read(handle));
-  const at = await center(handle);
   await page.mouse.down();
   await page.mouse.move(at.x + (axis === 'x' ? 10 : 0), at.y + (axis === 'y' ? -10 : 0), {
     steps: 3,
   });
   await page.mouse.move(at.x, at.y);
-  await expect(handle).toHaveAttribute('data-state', 'drag');
   await expect.poll(() => read(handle)).toBe(DRAG);
   expectNeutral(await read(handle));
   await page.mouse.up();
@@ -52,43 +59,39 @@ async function expectHoverAndDrag(
 
 test('project panel handle: idle transparent, grey hover, grey drag', async ({ relaunch }) => {
   const { window: page } = await relaunch();
-  const handle = page.locator('.workbench-shell [data-slot="resizable-handle"]').first();
+  const handle = page.locator('[data-slot="resizable-handle"]').first();
   expect(await bg(handle)).toBe(TRANSPARENT);
   await expectHoverAndDrag(page, handle, bg, 'x');
   await page.mouse.move(5, 5);
-  await expectIdle(page, handle);
   await expect.poll(() => bg(handle)).toBe(TRANSPARENT);
 });
 
 test('ops dock handle: grey hover, grey drag', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openDock(page);
-  const handle = page.locator(
-    '.workbench-shell [role="separator"][aria-label="Resize operations panel"]',
-  );
+  const handle = page.locator('[role="separator"][aria-label="Resize operations panel"]');
   await expectHoverAndDrag(page, handle, bg, 'y');
 });
 
 apiTest('line handle: grey idle divider, grey hover, grey drag', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
-  const handle = page.locator('[data-testid="http-request-view"]').locator('.request-splitter');
-  await expect.poll(() => shadow(handle)).toContain(IDLE_LINE);
+  const view = page.locator('[data-testid="http-request-view"]');
+  const handle = view.locator('[role="separator"][aria-label="Resize request pane"]');
+  // The web's handle draws the idle line itself; GPUI's is the pane's bottom border.
+  await expect
+    .poll(async () => {
+      const pane = view.locator('[data-testid="request-splitter-pane-0"]');
+      return style(pane, 'border-bottom-color');
+    })
+    .toContain(IDLE_LINE);
   await expectHoverAndDrag(page, handle, bg, 'y');
 });
 
-apiTest('monaco sash hover border is grey', async ({ relaunch }) => {
-  const { window: page } = await relaunch();
-  await openHttpModeAndNewRequest(page);
-  await page.click('[data-testid="http-request-pane-body"]');
-  await page.click('[data-testid="http-body-mode-code"]');
-  const root = page.locator('[data-testid="http-request-pane"] .monaco-editor').first();
-  await expect(root).toBeVisible();
-  const value = await root.evaluate((n) =>
-    getComputedStyle(n).getPropertyValue('--vscode-sash-hoverBorder').trim().toLowerCase(),
-  );
-  expect(['#52525b', '#52525bff']).toContain(value);
-});
+// The line is a mark inside the handle.
+async function lineColour(handle: UiLocator): Promise<string> {
+  return style(handle.locator('[data-testid="grid-resize-line"]'), 'background-color');
+}
 
 studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-resize-colour';
@@ -108,16 +111,14 @@ studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }
 
   const header = page.locator('[data-testid="grid-header-cell"][data-column="quantity"]');
   await expect(header).toBeVisible();
-  const handle = header.locator('.slick-resizable-handle');
+  const handle = header.locator(part('grid-resize-handle'));
   await expect(handle).toHaveCount(1);
-  const after = (el: Locator) => el.evaluate((n) => getComputedStyle(n, '::after').backgroundColor);
-
   await handle.hover();
-  await expect.poll(() => after(handle)).toBe(HOVER);
+  await expect.poll(() => lineColour(handle)).toBe(HOVER);
   const at = await center(handle);
   await page.mouse.down();
   await page.mouse.move(at.x + 30, at.y, { steps: 4 });
-  await expect.poll(() => after(handle)).toBe(DRAG);
-  expectNeutral(await after(handle));
+  await expect.poll(() => lineColour(handle)).toBe(DRAG);
+  expectNeutral(await lineColour(handle));
   await page.mouse.up();
 });

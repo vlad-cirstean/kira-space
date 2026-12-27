@@ -1,9 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, filesTest } from './fixtures';
+import { expect, filesTest, part, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Same scenarios as flows/windowflow TestOpenedFileEdit and flows/appflow TestUnsavedClose: a loose
@@ -40,7 +39,7 @@ const targets = contract<Array<{ path: string; repoId: string }>>(
 const outside = targets.find((x) => x.repoId === '');
 if (!outside) throw new Error('contract has no outside-repo target');
 const FILE = outside.path;
-const CHANGED = { ...read, text: '{"k": 9}\n', stat: { hash: 'c'.repeat(64) } };
+const CHANGED = { ...read, text: '{"k": 9}\n', stat: { size: 9, hash: 'c'.repeat(64) } };
 
 const readSnap = (...responses: Found[]): ControlSnapshot[] =>
   responses.map((response) => ({
@@ -62,15 +61,15 @@ const boot = (...extra: ControlSnapshot[]): ControlSnapshot[] => [
 ];
 
 const t = (id: string) => `[data-testid="${id}"]`;
-const lines = (page: Page) => page.locator(`${t('local-file-editor')} .view-lines`);
-const tab = (page: Page) => page.locator('[data-testid="tab"][data-tab-kind="local-file"]');
+const lines = (page: UiPage) => page.locator(`${t('local-file-editor')} ${part('editor-lines')}`);
+const tab = (page: UiPage) => page.locator('[data-testid="tab"][data-tab-kind="local-file"]');
 type Log = { log(): { channel: string; args?: unknown }[] };
 const writes = (control: Log) => calls(control, IPC.openedFilesWrite);
 const counts = (control: Log) =>
   calls(control, IPC.lifecycleSetUnsaved).map((c) => (c.args as { count: number }).count);
 
 // {"k": 1} becomes {"k": 2}, the text the contract's write carries: a click lands at the end.
-async function editToTwo(page: Page): Promise<void> {
+async function editToTwo(page: UiPage): Promise<void> {
   await lines(page).click();
   for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
   await page.keyboard.type('2}');
@@ -162,12 +161,12 @@ filesTest('contract: a held window close asks to discard, then closes', async ({
   const set = calls(control, IPC.lifecycleSetUnsaved).at(-1)?.args as Record<string, unknown>;
   expect(Object.keys(set).sort()).toEqual(Object.keys(closing).sort());
 
-  await emitWailsEvent(page, IPC.windowCloseHeld, null);
+  await emitEvent(page, IPC.windowCloseHeld, null);
   await expect(page.locator(t('confirm-dialog-message'))).toContainText('unsaved');
   await page.locator(t('confirm-dialog-close')).click();
   expect(calls(control, IPC.lifecycleCloseDiscarding)).toHaveLength(0);
 
-  await emitWailsEvent(page, IPC.windowCloseHeld, null);
+  await emitEvent(page, IPC.windowCloseHeld, null);
   await page.locator(t('confirm-dialog-confirm')).click();
   await expect.poll(() => calls(control, IPC.lifecycleCloseDiscarding)).toHaveLength(1);
   const close = calls(control, IPC.lifecycleCloseDiscarding)[0]?.args as Record<string, unknown>;

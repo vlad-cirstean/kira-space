@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/main.rs",
+      "old": "56b32b32839abccdc9c3c53c9dad1caaf71d9b15",
+      "new": "5d5fdf785feefa62f9efda1f81c7fcad2e983091",
+      "reason": "drops the hook switch only the removed grid example's testhost view needed; no reply a spec reads changes"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": 7,
+  "page": {
+    "byteSize": 82,
+    "chunks": [
+      {
+        "binary": [],
+        "data": [55],
+        "nulls": [0],
+        "offsets": [0, 1],
+        "truncated": []
+      }
+    ],
+    "columns": [
+      {
+        "name": "n",
+        "dataType": "int",
+        "typeClass": "number",
+        "nullable": false,
+        "isPrimaryKey": false,
+        "generated": false
+      }
+    ],
+    "fetchedAt": 1700000000000,
+    "position": {
+      "hasMore": false,
+      "nextToken": null,
+      "offset": 0,
+      "pageSize": 1,
+      "prevToken": null,
+      "strategy": "offset",
+      "truncated": false
+    },
+    "rowCount": 1,
+    "truncatedCells": 0,
+    "type": "tabular"
+  },
+  "source": "cache"
+}

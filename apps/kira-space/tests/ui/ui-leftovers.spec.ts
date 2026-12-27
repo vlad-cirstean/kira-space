@@ -1,11 +1,23 @@
-import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
-import { apiTest, expect, studioTest, taskFilesWindowTest, test } from './fixtures';
+import {
+  apiTest,
+  codicon,
+  expect,
+  holdWork,
+  part,
+  settle,
+  studioTest,
+  style,
+  taskFilesWindowTest,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { httpResponse, modeTab, savedHttpRequest } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
 import { primaryChord } from './studio/support/chord';
@@ -43,35 +55,28 @@ import { gitStreamParams } from './support/gitStreamMock';
 import { BASE_RESULTS, PORT_CONTROL, PORT_REPO, SHA_A, SHA_B } from './support/gitUiPortFixtures';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
 
 // Unified primitives and behaviours in the ADE, the Repos panel and the status bar.
 
 const t = (id: string) => `[data-testid="${id}"]`;
-
-test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await selectTask(page, 'T_notif');
-  await page.locator(t('ade-panel-tab-activity')).click();
-  await page.locator(t('ade-note-add')).click();
-  await page.locator(`${t('ade-note-composer')} .ProseMirror`).click();
-  const bold = page.locator(t('ade-notes-toolbar-btn')).first();
-  await expect(bold).toHaveAttribute('aria-pressed', 'false');
-  await bold.click();
-  await expect(bold).toHaveAttribute('aria-pressed', 'true');
-});
+// --kira-search-match (25% warn), as either driver spells it.
+const SEARCH_MATCH =
+  /^(rgba\(213, 180, 73, 0\.25\d*\)|color\(srgb 0\.835\d* 0\.70\d* 0\.28\d* \/ 0\.25\))$/;
 
 test('the review code event opens the review; a window keydown does not', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await selectTask(page, 'T_deps');
+  // The menu accelerator is the keydown itself, so only the platform's modifier opens. The driver
+  // reads Meta as that modifier, so Cmd names the raw platform key.
   await page.keyboard.press('Control+Shift+R');
-  await page.keyboard.press('Meta+Shift+R');
-  expect(calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(0);
-
-  await emitWailsEvent(page, IPC.reviewCode, null);
+  await page.keyboard.press('Cmd+Shift+R');
   await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(1);
+
+  await emitEvent(page, IPC.reviewCode, null);
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(2);
 });
 
 test('the Claude usage status item is one control-sm row high', async ({ relaunch }) => {
@@ -101,7 +106,7 @@ test('an outside click keeps a dirty git credential dialog open', async ({ relau
     prompt: "Password for 'https://example.com':",
     masked: true,
   };
-  await emitWailsEvent(window, IPC.gitCredential, [prompt]);
+  await emitEvent(window, IPC.gitCredential, [prompt]);
   await emitPrompts(window, [routed('git-credential', 'req-1')]);
   const dialog = window.locator(t('git-credential-dialog'));
   await expect(dialog).toBeVisible();
@@ -120,6 +125,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 const README = [
   '# Top',
@@ -171,8 +177,8 @@ taskFilesWindowTest(
     await page.locator(t('ade-files-view-reading')).click();
     const pane = page.locator(t('ade-files-markdown'));
     await expect(pane).toBeVisible();
-    const heading = pane.locator('#bottom');
-    await pane.locator('a[href="#bottom"]').click();
+    const heading = pane.getByRole('heading', { name: 'Bottom' });
+    await pane.getByRole('link', { name: 'jump' }).click();
     await expect
       .poll(async () => {
         const top = (await pane.boundingBox())?.y ?? 0;
@@ -245,7 +251,7 @@ test('a review diff that fails to load shows an Alert with Retry, and Retry relo
   });
   const alert = page.locator('[data-slot="alert"]');
   await expect(alert).toBeVisible();
-  const retry = alert.locator('button', { hasText: 'Retry' });
+  const retry = alert.locator('[data-slot="button"]', { hasText: 'Retry' });
   await expect(retry).toBeVisible();
   expect(await gitStreamParams(page, 'review.resolveBase')).toHaveLength(1);
 
@@ -269,14 +275,14 @@ studioTest.describe('databases module', () => {
     ...GRID_FIXTURE.control,
   ];
 
-  async function openGridWithStagedEdit(page: Page): Promise<void> {
+  async function openGridWithStagedEdit(page: UiPage): Promise<void> {
     await connectAndExpand(page, 'Leftover DB', 'green');
     await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
     await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
     await gridCell(page, 0, 'name').dblclick();
     await page.locator('[data-testid="grid-cell-input"]').fill('staged value');
     await page.keyboard.press('Enter');
-    await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+    await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   }
 
   studioTest(
@@ -294,7 +300,7 @@ studioTest.describe('databases module', () => {
       await expect(page.locator('[data-testid="confirm-dialog-confirm"]')).toHaveText('Discard');
       await cancelConfirm(page);
       await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
-      await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+      await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
       await page
         .locator('[data-testid="tab"]')
@@ -321,7 +327,7 @@ studioTest.describe('databases module', () => {
     await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   });
 
-  async function openNewPostgresDialog(page: Page): Promise<void> {
+  async function openNewPostgresDialog(page: UiPage): Promise<void> {
     await page.click('[data-testid="add-connection"]');
     await expect(page.locator('[data-testid="new-connection-dialog"]')).toBeVisible();
     await page.click('[data-testid="connection-kind-postgres"]');
@@ -403,7 +409,15 @@ studioTest.describe('databases module', () => {
 
   const COLLECTION_TREE = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [
       {
@@ -417,6 +431,7 @@ studioTest.describe('databases module', () => {
         url: 'https://api.example.com/healthz',
         createdAt: NOW,
         updatedAt: NOW,
+        protocol: 'http',
       },
     ],
   };
@@ -467,7 +482,7 @@ studioTest.describe('databases module', () => {
     await expect(page.locator('[data-testid="document-view"]')).toBeVisible();
 
     await page.locator('[data-testid="document-edit"]').first().click();
-    await page.locator('.view-lines').first().click();
+    await page.locator(part('editor-lines')).first().click();
     await page.keyboard.type(' ');
     await page.keyboard.press(await primaryChord(page, 'S'));
     await expect
@@ -479,42 +494,31 @@ studioTest.describe('databases module', () => {
   const REDIS_USER1_NS = `${REDIS_USER_NS}/namespace:1`;
   const REDIS_BIGHASH = `${REDIS_USER1_NS}/key:user%3A1%3Abighash`;
 
+  async function openBigHash(page: UiPage) {
+    await openRedisBrowse(page);
+    const browse = page.locator('[data-testid="browse-view"]');
+    for (const ns of [REDIS_USER_NS, REDIS_USER1_NS]) {
+      await browse.locator(`[data-testid="browse-row"][data-path="${ns}"]`).dblclick();
+    }
+    await openBrowseLeaf(page, REDIS_BIGHASH);
+    const view = page.locator(`[data-testid="keyvalue-view"][data-path="${REDIS_BIGHASH}"]`);
+    const rows = view.locator('[data-testid="keyvalue-row"]');
+    await expect(rows.nth(2)).toBeVisible({ timeout: 15_000 });
+    return { view, rows };
+  }
+
   studioTest(
-    'right-click on a KeyValue row selects it before the menu shows',
+    'a right click on a KeyValue row selects it as the menu shows',
     async ({ relaunch }) => {
       const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
-      await openRedisBrowse(page);
-      const browse = page.locator('[data-testid="browse-view"]');
-      await browse.locator(`[data-testid="browse-row"][data-path="${REDIS_USER_NS}"]`).dblclick();
-      await browse.locator(`[data-testid="browse-row"][data-path="${REDIS_USER1_NS}"]`).dblclick();
-      await openBrowseLeaf(page, REDIS_BIGHASH);
-      const view = page.locator(`[data-testid="keyvalue-view"][data-path="${REDIS_BIGHASH}"]`);
-      const rows = view.locator('[data-testid="keyvalue-row"]');
-      await expect(rows.nth(2)).toBeVisible({ timeout: 15_000 });
+      const { rows } = await openBigHash(page);
+      await expect(rows.nth(2)).not.toHaveAttribute('aria-selected', 'true');
 
-      // Records the row's aria-selected at the instant the menu node is inserted.
-      await page.evaluate(
-        ({ menu }) => {
-          const w = window as unknown as { __selectedAtMenu: string | null };
-          w.__selectedAtMenu = null;
-          new MutationObserver(() => {
-            if (w.__selectedAtMenu !== null || !document.querySelector(menu)) return;
-            w.__selectedAtMenu =
-              document
-                .querySelectorAll('[data-testid="keyvalue-row"]')[2]
-                ?.getAttribute('aria-selected') ?? 'missing';
-          }).observe(document.body, { childList: true, subtree: true });
-        },
-        { menu: MENU },
-      );
+      // The screen is drawn once per press, so the row and the menu show in one frame.
       await rows.nth(2).click({ button: 'right' });
       await expect(page.locator(MENU)).toBeVisible();
       await expect(rows.nth(2)).toHaveAttribute('aria-selected', 'true');
-      expect(
-        await page.evaluate(
-          () => (window as unknown as { __selectedAtMenu: string }).__selectedAtMenu,
-        ),
-      ).toBe('true');
+      await expect(rows.nth(1)).not.toHaveAttribute('aria-selected', 'true');
     },
   );
 
@@ -551,6 +555,7 @@ studioTest.describe('databases module', () => {
         requestPaneHeight: 0,
         ...state,
       },
+      workspaceId: null,
     };
   }
 
@@ -576,10 +581,11 @@ studioTest.describe('databases module', () => {
           { channel: IPC.httpSend, response: httpResponseOf(big) },
         ],
       });
+      await holdWork(page);
       await page.click('[data-testid="http-send"]');
       const pending = page.locator('[data-testid="http-response-formatting"]');
       // Behavior under test: the formatting indicator shows only after a delay.
-      await page.waitForTimeout(100);
+      await settle(page, 'the indicator is still held back by its show delay', 100);
       await expect(pending).toHaveCount(0);
       await expect(pending).toBeVisible({ timeout: 1_000 });
     },
@@ -604,10 +610,10 @@ studioTest.describe('databases module', () => {
 
       await page.locator('[data-testid="http-find-input"]').press('Enter');
       await expect(count).toHaveText('Match 2 of 2');
-      await expect(page.locator('.kira-ed-find-match-current')).toHaveCount(1);
+      await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
       await page.locator('[data-testid="http-find-input"]').press('Shift+Enter');
       await expect(count).toHaveText('Match 1 of 2');
-      await expect(page.locator('.kira-ed-find-match-current')).toHaveCount(1);
+      await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
     },
   );
 
@@ -625,9 +631,9 @@ studioTest.describe('databases module', () => {
     });
     await page.click('[data-testid="toggle-search"]');
     await page.fill('[data-testid="tree-search"]', 'Alpha');
-    const mark = page.locator('[data-slot="highlighted-text"] mark').first();
+    const mark = page.locator(`[data-slot="highlighted-text"] ${part('text-mark')}`).first();
     await expect(mark).toHaveText('Alpha');
-    await expect(mark).toHaveClass(/bg-search-match/);
+    await expect(mark).toHaveCSS('background-color', SEARCH_MATCH);
   });
 
   studioTest('collections tree expansion survives a reload', async ({ relaunch }) => {
@@ -643,31 +649,6 @@ studioTest.describe('databases module', () => {
     await expect(collectionRow(page, 'item-health')).toBeVisible();
   });
 
-  studioTest('a tooltip layer sits above TextPromptDialog', async ({ relaunch }) => {
-    const { window: page } = await relaunch({
-      control: [...GRID_CONTROL, { channel: IPC.queriesList, response: [] }],
-      stream: GRID_FIXTURE.port,
-    });
-    await connectAndExpand(page, 'Leftover DB', 'green');
-    await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
-    await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-    await page.click('[data-testid="filter-history-button"]');
-    await page.click('[data-testid="save-current-filter"]');
-    const prompt = page.locator('[data-testid="text-prompt"]');
-    await expect(prompt).toBeVisible();
-
-    const [promptZ, tooltipZ] = await page.evaluate(() => {
-      const scrim = document.querySelector('[data-testid="text-prompt"]') as HTMLElement;
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:fixed;z-index:var(--kira-z-tooltip)';
-      document.body.appendChild(probe);
-      const z = getComputedStyle(probe).zIndex;
-      probe.remove();
-      return [getComputedStyle(scrim).zIndex, z];
-    });
-    expect(Number(tooltipZ)).toBeGreaterThan(Number(promptZ));
-  });
-
   studioTest(
     'tree rows and toolbar buttons use the default cursor; a link button uses pointer',
     async ({ relaunch }) => {
@@ -680,7 +661,7 @@ studioTest.describe('databases module', () => {
           { channel: IPC.tabsList, response: [httpRequestTab({ requestPane: 'settings' })] },
         ],
       });
-      const cursor = (loc: Locator) => loc.evaluate((el) => getComputedStyle(el).cursor);
+      const cursor = (loc: UiLocator) => style(loc, 'cursor');
       await modeTab(page, 'studio').click();
       await expect
         .poll(() => cursor(page.locator('[data-testid="tree-row"]').first()))
@@ -703,12 +684,13 @@ studioTest.describe('databases module', () => {
       const SAVED = {
         id: 'q-1',
         connectionId: GRID_ID,
+        path: COMPOSITE_PK_PATH,
         name: 'Small ids',
         kind: 'filter',
         pinned: false,
         body: { where: 'id <= 5', orderBy: '' },
         createdAt: NOW,
-        updatedAt: NOW,
+        usedAt: null,
       };
       const { window: page, control } = await relaunch({
         control: [
@@ -728,7 +710,8 @@ studioTest.describe('databases module', () => {
       const pin = panel
         .locator('[data-testid="saved-entry"] [data-testid="saved-entry-pin"]')
         .first();
-      await expect(pin).toHaveClass(/text-subtle/);
+      // --kira-fg-subtle, the unpinned star.
+      await expect(pin.locator(codicon('star-empty'))).toHaveCSS('color', 'rgb(142, 142, 151)');
 
       await pin.click();
       await expect

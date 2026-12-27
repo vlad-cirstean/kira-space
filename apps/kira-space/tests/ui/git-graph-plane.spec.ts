@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import {
   gitGraphClose,
@@ -8,6 +7,7 @@ import {
   gitStreamRequests,
   installGitStreamMock,
   installGitStreamMockOnInit,
+  pageWindowKey,
 } from './support/gitStreamMock';
 import { BASE_RESULTS, PORT_CONTROL, PORT_REPO, type Relaunch } from './support/gitUiPortFixtures';
 import {
@@ -32,13 +32,15 @@ const RESULTS = {
 };
 const ROW = `[data-testid="repo-row"][data-repo-id="${PORT_REPO.id}"]`;
 
-const loadButton = (p: Page) =>
+const loadButton = (p: UiPage) =>
   p.locator('[data-testid="repo-graph-host"]').getByRole('button', { name: /^Load / });
-const pageKey = (p: Page) =>
-  p.evaluate(() => new URLSearchParams(location.search).get('window') ?? 'main');
-const framesOf = async (p: Page, t: string) => (await gitGraphFrames(p)).filter((f) => f.t === t);
+const pageKey = (p: UiPage) => pageWindowKey(p);
+const framesOf = async (p: UiPage, t: string) => (await gitGraphFrames(p)).filter((f) => f.t === t);
 
-async function openGraph(relaunch: Relaunch, options: { holdAfter?: number } = {}): Promise<Page> {
+async function openGraph(
+  relaunch: Relaunch,
+  options: { holdAfter?: number } = {},
+): Promise<UiPage> {
   const { window: page } = await relaunch({ control: PORT_CONTROL });
   await installGitStreamMock(
     page,
@@ -67,7 +69,9 @@ test('the first mount opens one stream on the page window key and credits each c
 
 test('closing the workspace while a chunk is held cancels the stream', async ({ relaunch }) => {
   const page = await openGraph(relaunch, { holdAfter: 1 });
-  await expect(page.locator('[data-testid="repo-graph-host"] .slick-row').first()).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="repo-graph-host"] ${part('grid-row')}`).first(),
+  ).toBeVisible();
   const [open] = await framesOf(page, 'open');
 
   await page.locator('[data-testid="git-panel-tab-repos"]').click();

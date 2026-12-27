@@ -1,0 +1,290 @@
+//! The History pane: the recorded responses of a request, one of which can be viewed.
+
+use gpui::{
+    AnyElement, App, Context, Entity, IntoElement as _, ParentElement as _, Styled as _, Window,
+    div,
+};
+use kira_core::behaviour::query::matches_query;
+use kira_core::clock::Clock;
+use kira_core::text::t;
+use kira_core::view::choice::view_checkbox;
+use kira_core::view::method::method_badge;
+use kira_core::view::relative::RelativeTime;
+use kira_i18n::format::join_sentences;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_i18n::{Arg, Translator, format};
+use kira_query::client;
+use kira_studio::api::request::ResponsePane;
+use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::controls::muted;
+use kira_ui::controls::muted_of;
+use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, empty_state};
+use kira_ui::controls::{clipped_tip, hint_of};
+use kira_ui::layout::row;
+use kira_ui::list::{Roving, row_action};
+use kira_ui::style::KiraStyle as _;
+use kira_wire::bridge::{
+    RESPONSE_HISTORY_SERVICE_CLEAR, RESPONSE_HISTORY_SERVICE_DELETE, RESPONSE_HISTORY_SERVICE_GET,
+    RESPONSE_HISTORY_SERVICE_LIST, ResponseHistoryIdArgs, ResponseHistoryScopeArgs,
+};
+use kira_wire::model::{ResponseHistoryEntry, ResponseHistorySnapshot};
+
+use super::status::status_chip;
+use super::view::HttpView;
+use crate::request::{
+    HistoryHost, HistoryIds, HistoryList, HistoryTexts, Recorded, RequestView as _, Snapshot,
+    is_private,
+};
+
+pub(super) type History = HistoryList<ResponseHistoryEntry, ResponseHistorySnapshot>;
+
+impl Recorded for ResponseHistoryEntry {
+    fn id(&self) -> &str {
+        &self.id
+    }
+
+    fn at(&self) -> &str {
+        &self.sent_at
+    }
+}
+
+impl Snapshot for ResponseHistorySnapshot {
+    fn entry_id(&self) -> &str {
+        &self.entry.id
+    }
+}
+
+impl HistoryHost for HttpView {
+    type Entry = ResponseHistoryEntry;
+    type Snapshot = ResponseHistorySnapshot;
+
+    const IDS: HistoryIds = HistoryIds {
+        list: "http-history-list",
+        clear: "http-history-clear",
+        error: "http-history-error",
+        empty: "http-history-empty",
+        filter: "http-history-filter",
+        filter_empty: "http-history-filter-empty",
+        scroll: "http-history-scroll",
+        cap_note: "http-history-cap-note",
+        delete: "http-history-delete",
+        row: "http-history-row",
+        hint: "http-history-hint",
+    };
+    const TEXTS: HistoryTexts = HistoryTexts {
+        count: studio::HTTP_HISTORY_COUNT_STATUS,
+        clear_title: studio::HTTP_HISTORY_CLEAR_CONFIRM_TITLE,
+        clear_body: studio::HTTP_HISTORY_CLEAR_CONFIRM_BODY,
+        cap_note: studio::HTTP_HISTORY_CAP_NOTE_HINT,
+        view: studio::HTTP_RESPONSE_VIEW_HISTORY_LABEL,
+        empty: studio::COMMON_RESPONSE_EMPTY_EMPTY,
+    };
+
+    fn history(&self) -> &History {
+        &self.response.history
+    }
+
+    fn history_mut(&mut self) -> &mut History {
+        &mut self.response.history
+    }
+
+    fn list_call(
+        &self,
+        item_id: String,
+        tab_id: String,
+        cx: &App,
+    ) -> client::Call<Vec<ResponseHistoryEntry>> {
+        let args = ResponseHistoryScopeArgs { item_id, tab_id };
+        client::call(RESPONSE_HISTORY_SERVICE_LIST, (args,), cx)
+    }
+
+    fn clear_call(&self, item_id: String, tab_id: String, cx: &App) -> client::Call<()> {
+        let args = ResponseHistoryScopeArgs { item_id, tab_id };
+        client::call(RESPONSE_HISTORY_SERVICE_CLEAR, (args,), cx)
+    }
+
+    fn get_call(id: String, cx: &App) -> client::Call<ResponseHistorySnapshot> {
+        let args = ResponseHistoryIdArgs { id };
+        client::call(RESPONSE_HISTORY_SERVICE_GET, (args,), cx)
+    }
+
+    fn delete_call(id: String, cx: &App) -> client::Call<()> {
+        let args = ResponseHistoryIdArgs { id };
+        client::call(RESPONSE_HISTORY_SERVICE_DELETE, (args,), cx)
+    }
+
+    fn reveal_viewed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.change(window, cx, |state| state.response_pane = ResponsePane::Body);
+    }
+
+    fn open_history_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.change(window, cx, |state| {
+            state.response_pane = ResponsePane::History
+        });
+    }
+
+    fn entries_read(&mut self) {
+        let entries = &self.response.history.entries;
+        self.response
+            .ticked
+            .retain(|id| entries.iter().any(|(e, _)| e.id == *id));
+    }
+
+    fn matches(entry: &ResponseHistoryEntry, _when: &str, query: &str) -> bool {
+        [
+            entry.method.as_str(),
+            entry.url.as_str(),
+            entry.status_text.as_str(),
+            &entry.status.to_string(),
+            entry.environment.as_str(),
+        ]
+        .iter()
+        .any(|field| matches_query(field, query))
+    }
+
+    fn history_rows(
+        &self,
+        shown: Vec<&(ResponseHistoryEntry, Entity<RelativeTime>)>,
+        keys: &Roving,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let translator = Translator::new(Clock::locale(cx).clone());
+        let mut previous = "";
+        let mut rows = Vec::new();
+        for (entry, at) in shown {
+            let show_url = previous != entry.url;
+            rows.push(self.history_row(entry, at, show_url, &translator, keys, cx));
+            previous = &entry.url;
+        }
+        rows
+    }
+
+    fn history_empty(&self, cx: &App) -> EmptyState {
+        let private = is_private(self.tab_id());
+        let mut hint = vec![t(
+            cx,
+            if private {
+                studio::HTTP_HISTORY_INCOGNITO_DESCRIPTION
+            } else {
+                studio::HTTP_HISTORY_RECORD_HINT_DESCRIPTION
+            },
+            &[],
+        )];
+        if !private && self.core.state.item_id.is_none() {
+            hint.push(t(cx, studio::HTTP_HISTORY_SCRATCH_HINT_DESCRIPTION, &[]));
+        }
+        let parts: Vec<&str> = hint.iter().map(String::as_str).collect();
+        empty_state(t(cx, studio::HTTP_HISTORY_EMPTY, &[]))
+            .icon("history")
+            .description(join_sentences(&parts))
+    }
+
+    fn history_bar_extra(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        Some(self.compare_button(cx))
+    }
+}
+
+impl HttpView {
+    fn toggle_selected(&mut self, id: &str, on: bool, cx: &mut Context<Self>) {
+        let selected = &mut self.response.ticked;
+        selected.retain(|s| s != id);
+        if on && selected.len() < 2 {
+            selected.push(id.to_owned());
+        }
+        cx.notify();
+    }
+
+    fn compare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let [first, second] = self.response.ticked.as_slice() {
+            let ids = [first.clone(), second.clone()];
+            super::compare::open_compare(&self.core.win_key, ids, window, cx);
+        }
+    }
+
+    fn compare_button(&self, cx: &mut Context<Self>) -> AnyElement {
+        let view = cx.weak_entity();
+        action_button("http-history-compare")
+            .icon("diff")
+            .label(t(cx, studio::HTTP_HISTORY_COMPARE_LABEL, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .disabled(self.response.ticked.len() != 2)
+            .on_press(move |window, cx| {
+                view.update(cx, |view, cx| view.compare(window, cx)).ok();
+            })
+            .into_any_element()
+    }
+
+    fn row_check(&self, entry: &ResponseHistoryEntry, cx: &mut Context<Self>) -> AnyElement {
+        let selected = &self.response.ticked;
+        let on = selected.contains(&entry.id);
+        let args = [(
+            "name",
+            Arg::from(format!("{} {}", entry.method, entry.sent_at)),
+        )];
+        let id = entry.id.clone();
+        let check = view_checkbox(
+            "http-history-checkbox",
+            t(cx, common::ACTION_SELECT_ITEM_ARIA, &args),
+            on,
+            cx,
+            move |view, on, _, cx| view.toggle_selected(&id, on, cx),
+        )
+        .bare()
+        .disabled(!on && selected.len() >= 2);
+        // A tick is no pick of the row.
+        row_action(check).into_any_element()
+    }
+
+    fn history_row(
+        &self,
+        entry: &ResponseHistoryEntry,
+        at: &Entity<RelativeTime>,
+        show_url: bool,
+        translator: &Translator,
+        keys: &Roving,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let status = format!("{} {}", entry.status, entry.status_text);
+        let mut meta = div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S2)
+            .child(muted_of(at.clone()).min_wide(Width::W16))
+            .child(method_badge("badge", entry.method.clone()))
+            .child(status_chip(
+                "http-history-status-chip",
+                entry.status,
+                status,
+                cx,
+            ));
+        for value in [
+            format::duration(translator, entry.elapsed_ms as f64),
+            format::bytes(entry.body_bytes as f64),
+            entry.environment.clone(),
+        ] {
+            if !value.is_empty() {
+                meta = meta.child(muted(value));
+            }
+        }
+        meta = meta
+            .child(div().flex_1())
+            .child(row_action(self.entry_delete(&entry.id, cx)));
+        let mut line = row(Space::S2).items_start().gap_by(Space::S2);
+        let mut lines = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .gap_by(Space::S1)
+            .child(meta);
+        if show_url {
+            let id = format!("history-url-words:{}", entry.id);
+            lines = lines.child(hint_of(clipped_tip(id, entry.url.clone())));
+        }
+        line = line.child(self.row_check(entry, cx)).child(lines);
+        let label = format!("{} {}", entry.method, entry.url);
+        self.entry_row(&entry.id, label, line, keys, cx)
+    }
+}

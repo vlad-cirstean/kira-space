@@ -1,6 +1,6 @@
 import type { PreparedItem } from '@shared/domain/prepared';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { expect, test } from '../fixtures';
+import { expect, settle, test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlSnapshot } from '../support/types';
@@ -35,13 +35,14 @@ const CONTROL: ControlSnapshot[] = [
   take('p-script', script),
 ];
 
-const tabs = (page: import('@playwright/test').Page) => page.locator('[data-testid="tab"]');
+const tabs = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  page.locator('[data-testid="tab"]');
 
 test('prepared sql opens unrun in a new console tab of its connection', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: CONTROL });
   await emitPrompts(page, [routed('prepared', 'p-sql')]);
 
-  await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
   expect(await editorText(view)).toBe(sql.text);
@@ -69,7 +70,7 @@ test('prepared curl opens in a new request tab, parsed and unsent', async ({ rel
   for (const part of [want.url, want.body, ...want.headers.map((h) => h.join(': '))]) {
     expect(curl.text).toContain(part);
   }
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="http-method-chip"]')).toHaveText(want.method);
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(want.url);
   await page.click('[data-testid="http-request-pane-headers"]');
@@ -90,12 +91,10 @@ test('prepared script opens in a new terminal tab, shown above it and never run'
   await installClipboardSpy(page);
   await emitPrompts(page, [routed('prepared', 'p-script')]);
 
-  await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
   const bar = page.locator('[data-testid="prepared-script-bar"]');
   await expect(bar).toBeVisible();
-  const shown = await page
-    .locator('[data-testid="prepared-script-text"]')
-    .evaluate((e) => e.textContent);
+  const shown = await page.locator('[data-testid="prepared-script-text"]').textContent();
   expect(shown).toBe(script.text);
   await expect(tabs(page)).toHaveCount(1);
   // A plain shell: the script text is never the command, and nothing is written to it.
@@ -116,7 +115,7 @@ test('prepared script opens in a new terminal tab, shown above it and never run'
 test('a prompt for another window opens nothing and is never taken', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: CONTROL });
   await emitPrompts(page, [routed('prepared', 'p-sql', { target: 'other-window' })]);
-  await page.waitForTimeout(500);
+  await settle(page, 'a second Prepare call, if one were coming, would arrive in this time', 500);
   expect(control.log().some((e) => e.channel === IPC.preparedTake)).toBe(false);
   await expect(tabs(page)).toHaveCount(0);
   await expect(page.locator('[data-testid="console-view"]')).toHaveCount(0);

@@ -1,0 +1,380 @@
+//! The MCP table allow list: no list allows every table, later ones included.
+
+use kira_ui::Fit;
+use kira_ui::Height;
+use kira_ui::KiraStyle as _;
+use kira_ui::Space;
+use kira_ui::controls::{field_help, hint};
+use kira_ui::list::{list_box, list_row};
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, Context, Div, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Toggled, Window, div,
+};
+use kira_core::behaviour::query::Needle;
+use kira_core::text::t;
+use kira_core::view::choice::view_checkbox;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
+use kira_core::view::tree_panel::row_height;
+use kira_i18n::collate::natural_cmp;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_query::client::{self, Keep};
+use kira_query::key::{Key, Prefix};
+use kira_query::query::Query;
+use kira_studio::connections::mcp::lists_tables;
+use kira_ui::Width;
+use kira_ui::forms::{field_legend, search_field};
+use kira_ui::list::{ListRow, virtual_list};
+use kira_wire::Json;
+use kira_wire::bridge::{ConnectionsIdArgs, DB_MCP_SERVICE_TABLES};
+
+use crate::file_dialog::FileDialog;
+use crate::file_form::note;
+use crate::paint::mark;
+
+/// The most names the server lists.
+const SHOWN_MAX: usize = 5000;
+
+#[derive(Clone)]
+struct TableRow {
+    name: String,
+    /// Listed in the file, gone from the server.
+    stale: bool,
+}
+
+/// The listing's address and length, the model revision and the search.
+pub(crate) type DerivedKey = (usize, usize, u64, SharedString);
+
+pub(crate) struct Derived {
+    rows: Vec<TableRow>,
+    keys: Vec<ListRow>,
+    /// The names of `rows`.
+    shown: Vec<String>,
+    /// How many of `rows` are chosen.
+    on: usize,
+    selected: usize,
+    total: usize,
+    chosen: BTreeSet<String>,
+}
+
+/// The web's field set: its legend over `body`.
+fn legended(body: Div, cx: &App) -> AnyElement {
+    let legend = t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LABEL, &[]);
+    let set = div()
+        .flex()
+        .flex_col()
+        .child(field_legend(legend))
+        .child(body);
+    mark("connection-mcp-tables", set).into_any_element()
+}
+
+impl FileDialog {
+    /// The listed tables; `None` allows all.
+    fn chosen_tables(&self) -> Option<BTreeSet<String>> {
+        let list = self.leaf_of(&["mcp", "tables"])?.as_array()?;
+        Some(
+            list.iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect(),
+        )
+    }
+
+    fn set_tables(&mut self, names: Vec<String>, cx: &mut Context<Self>) {
+        let mut names = names;
+        names.sort_by(|a, b| natural_cmp(a, b));
+        let list = names.into_iter().map(Json::from).collect();
+        self.set_leaf(&["mcp", "tables"], Some(Json::Array(list)), cx);
+    }
+
+    fn toggle_tables(&mut self, names: &[String], on: bool, cx: &mut Context<Self>) {
+        let mut next = self.chosen_tables().unwrap_or_default();
+        for name in names {
+            if on {
+                next.insert(name.clone());
+            } else {
+                next.remove(name);
+            }
+        }
+        self.set_tables(next.into_iter().collect(), cx);
+    }
+
+    pub(crate) fn mcp_tables(
+        &mut self,
+        kind: &str,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut view = div().flex().flex_col().gap_by(Space::S6).child(hint(t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_NOTE_LABEL,
+            &[],
+        )));
+        if !lists_tables(kind) {
+            view = view.child(note(
+                "connection-mcp-tables-na",
+                t(
+                    cx,
+                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_NA_BODY,
+                    &[],
+                ),
+            ));
+            return legended(view, cx);
+        }
+        let chosen = self.chosen_tables();
+        let all = div()
+            .flex()
+            .flex_col()
+            .child(
+                view_checkbox(
+                    "connection-mcp-tables-all",
+                    t(
+                        cx,
+                        studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ALL_LABEL,
+                        &[],
+                    ),
+                    chosen.is_none(),
+                    cx,
+                    |this: &mut Self, all, _, cx| {
+                        if all {
+                            this.set_leaf(&["mcp", "tables"], None, cx);
+                        } else {
+                            this.set_tables(Vec::new(), cx);
+                        }
+                    },
+                )
+                .field_label()
+                .disabled(!enabled),
+            )
+            .child(
+                field_help(t(
+                    cx,
+                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ALL_DESCRIPTION,
+                    &[],
+                ))
+                .pl(Space::S6.px() + Space::S2.px()),
+            );
+        view = view.child(all);
+        if chosen.is_some() {
+            let list = self.table_list(enabled, cx);
+            view = view.child(div().flex().flex_col().gap_by(Space::S2).children(list));
+        }
+        let enforce = [
+            studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ENFORCE_PARSE_BODY,
+            studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ENFORCE_SCOPE_BODY,
+            studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_ENFORCE_EXEMPT_BODY,
+        ]
+        .map(|m| t(cx, m, &[]))
+        .join(" ");
+        view = view.child(note("connection-mcp-tables-enforce", enforce));
+        legended(view, cx)
+    }
+
+    fn table_list(&mut self, enabled: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(id) = self.connection_id(cx) else {
+            let unsaved = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_UNSAVED_BODY;
+            let unsaved = note("connection-mcp-tables-offline", t(cx, unsaved, &[]));
+            return vec![unsaved.into_any_element()];
+        };
+        self.tables.listen(
+            &id,
+            |id, cx| {
+                let args = (ConnectionsIdArgs { id: id.to_owned() },);
+                let key = Key::new(DB_MCP_SERVICE_TABLES, &args).ok()?;
+                let query = Query::new(&key, Keep::Idle, cx);
+                let watch = query.observe(cx);
+                Some((query, watch))
+            },
+            cx,
+        );
+        let Some(query) = self.tables.query() else {
+            return Vec::new();
+        };
+        let state = query.state(cx);
+        let Some(listing) = state.data else {
+            let loading = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_LOADING_LABEL;
+            let offline = studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_OFFLINE_BODY;
+            let retry = |_: &mut Window, cx: &mut App| {
+                client::invalidate(&Prefix::method(DB_MCP_SERVICE_TABLES), cx);
+            };
+            let read = match state.error {
+                Some(error) => query_failed(error, retry),
+                None => QueryState::Loading,
+            };
+            let view = query_state(QueryVariant::Inline, read, cx)
+                .loading_label(t(cx, loading, &[]))
+                .error_label(t(cx, offline, &[]))
+                .error_testid("connection-mcp-tables-offline");
+            return vec![view.element()];
+        };
+        let truncated = listing.truncated;
+        let derived = self.derived_tables(cx);
+        let Derived {
+            shown,
+            on,
+            selected,
+            total,
+            ..
+        } = &*derived;
+        let (on, selected, total) = (*on, *selected, *total);
+        let every = derived.clone();
+        let bar = div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S2)
+            .child(
+                view_checkbox(
+                    "connection-mcp-tables-select-all",
+                    t(
+                        cx,
+                        studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_SELECT_ALL_LABEL,
+                        &[],
+                    ),
+                    on > 0 && on == shown.len(),
+                    cx,
+                    move |this: &mut Self, all, _, cx| this.toggle_tables(&every.shown, all, cx),
+                )
+                .bare()
+                .indeterminate(on > 0 && on < shown.len())
+                .disabled(!enabled || shown.is_empty()),
+            )
+            .child(
+                search_field(
+                    "connection-mcp-tables-search",
+                    &self.tables.search,
+                    t(cx, common::ACTION_FILTER_LABEL, &[]),
+                    t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+                )
+                .fit(Fit::Wide(Width::W56)),
+            )
+            .child(note(
+                "connection-mcp-tables-count",
+                t(
+                    cx,
+                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_COUNT_LABEL,
+                    &[
+                        ("selected", selected.to_string().into()),
+                        ("total", total.to_string().into()),
+                    ],
+                ),
+            ));
+        let body = if derived.rows.is_empty() {
+            hint(t(
+                cx,
+                studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_EMPTY_LABEL,
+                &[],
+            ))
+            .into_any_element()
+        } else {
+            self.table_rows(derived.clone(), enabled, cx)
+        };
+        let mut views = vec![bar.into_any_element(), body];
+        if truncated {
+            views.push(
+                hint(t(
+                    cx,
+                    studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_TRUNCATED_BODY,
+                    &[("max", SHOWN_MAX.to_string().into())],
+                ))
+                .into_any_element(),
+            );
+        }
+        views
+    }
+
+    /// The listed and the chosen names, searched.
+    fn derived_tables(&mut self, cx: &mut Context<Self>) -> Rc<Derived> {
+        let search = self.tables.search.read(cx).value();
+        let listing = self.tables.query().and_then(|query| query.state(cx).data);
+        let stamp = listing.map_or((0, 0), |l| (std::ptr::from_ref(l).addr(), l.tables.len()));
+        let key = (stamp.0, stamp.1, self.form.revision, search.clone());
+        if let Some(held) = self.tables_memo.held(&key) {
+            return held;
+        }
+        let chosen = self.chosen_tables().unwrap_or_default();
+        let live: Vec<&String> = listing
+            .map(|l| l.tables.iter().map(|t| &t.r#ref).collect())
+            .unwrap_or_default();
+        let known: BTreeSet<&String> = live.iter().copied().collect();
+        let mut stale: Vec<&String> = chosen.iter().filter(|name| !known.contains(name)).collect();
+        stale.sort_by(|a, b| natural_cmp(a, b));
+        let needle = Needle::new(&search);
+        let rows: Vec<TableRow> = stale
+            .into_iter()
+            .map(|name| (name, true))
+            .chain(live.iter().map(|name| (*name, false)))
+            .filter(|(name, _)| needle.matches(name))
+            .map(|(name, stale)| TableRow {
+                name: name.clone(),
+                stale,
+            })
+            .collect();
+        let shown: Vec<String> = rows.iter().map(|r| r.name.clone()).collect();
+        let derived = Derived {
+            keys: shown
+                .iter()
+                .map(|name| ListRow::new(name.clone(), "connection-mcp-table-row"))
+                .collect(),
+            on: shown.iter().filter(|n| chosen.contains(*n)).count(),
+            selected: chosen.len(),
+            total: live.len(),
+            shown,
+            rows,
+            chosen,
+        };
+        self.tables_memo.keep(key, derived)
+    }
+
+    fn table_rows(
+        &self,
+        derived: Rc<Derived>,
+        enabled: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let stale_label = t(
+            cx,
+            studio::PROJECT_CONNECTION_DIALOG_MCP_TABLES_STALE_LABEL,
+            &[],
+        );
+        let height = row_height(cx);
+        let keys = derived.keys.clone();
+        let count = keys.len();
+        let this = cx.entity().downgrade();
+        let list = virtual_list(
+            "connection-mcp-table-list",
+            keys,
+            height,
+            move |at, _, _| {
+                let row = &derived.rows[at.index];
+                let checked = derived.chosen.contains(&row.name);
+                let (this, name) = (this.clone(), row.name.clone());
+                let state = if checked {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                };
+                let line = list_row("connection-mcp-table-row", row.name.clone())
+                    .focus_key(format!("connection-mcp-table:{}", row.name))
+                    .fill()
+                    .inset(Space::S3)
+                    .disabled(!enabled)
+                    .check(state, move |on, _, cx| {
+                        let names = [name.clone()];
+                        this.update(cx, |this, cx| this.toggle_tables(&names, on, cx))
+                            .ok();
+                    })
+                    .data("ref", row.name.clone());
+                if row.stale {
+                    line.meta(hint(stale_label.clone()))
+                } else {
+                    line
+                }
+                .into_any_element()
+            },
+        );
+        list_box("connection-mcp-table-box", Height::ListSm)
+            .virtual_rows(list, count, height)
+            .into_any_element()
+    }
+}

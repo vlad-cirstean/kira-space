@@ -1,0 +1,224 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:26 +0000
+Subject: box-layout
+
+Test: `Diff::on_box_layout` reports the bounds of each drawn line, line number, fold and row above, so the
+app can lay its spec marks over rows the crate draws itself. `DiffBoxKind::Line` says whether characters in it
+are painted as changed, and which source byte ranges are painted in a colour of their own. Drop when a
+gpui-component release offers such a hook.
+
+diff --git a/src/diff/mod.rs b/src/diff/mod.rs
+index d6dca73de4fb7d2605763adaf0bb189ff5e80408..ed6491e4af4f26f3e347863910f6b59e1fef0849 100644
+--- a/src/diff/mod.rs
++++ b/src/diff/mod.rs
+@@ -150,6 +150,76 @@ pub enum DiffChangeIndicator {
+     None,
+ }
+ 
++/// What one [`Diff::on_box_layout`] report measures.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum DiffBoxKind {
++    /// One source line's text area.
++    Line {
++        position: DiffLinePosition,
++        changed: bool,
++        /// A run of characters in it is painted as changed.
++        inline: bool,
++        /// The source byte ranges painted in a colour of their own, in order.
++        colours: Vec<(std::ops::Range<usize>, Hsla)>,
++    },
++    /// One line's number in the gutter.
++    Number { position: DiffLinePosition },
++    /// A row of folded lines.
++    Fold,
++    /// The control of a fold that shows every folded line.
++    FoldLink,
++}
++
++/// Where one drawn part of the diff is.
++#[derive(Clone, Debug)]
++pub struct DiffBox {
++    pub kind: DiffBoxKind,
++    pub bounds: gpui::Bounds<Pixels>,
++}
++
++type BoxHandler = Rc<dyn Fn(&DiffBox, &mut Window, &mut App)>;
++
++/// Each source byte range of `line` that `highlights`, over its display, give a colour; a later
++/// one wins, as when painted.
++fn source_colours(
++    line: &document::Line<'_>,
++    highlights: &[(std::ops::Range<usize>, HighlightStyle)],
++) -> Vec<(std::ops::Range<usize>, Hsla)> {
++    let mut out: Vec<(std::ops::Range<usize>, Hsla)> = Vec::new();
++    for (at, c) in line.text().char_indices() {
++        let source = at..at + c.len_utf8();
++        let shown = line.display_range(source.clone()).start;
++        let colour = highlights
++            .iter()
++            .rev()
++            .filter(|(range, _)| range.contains(&shown))
++            .find_map(|(_, style)| style.color);
++        let Some(colour) = colour else {
++            continue;
++        };
++        match out.last_mut() {
++            Some((last, was)) if *was == colour && last.end == source.start => last.end = source.end,
++            _ => out.push((source, colour)),
++        }
++    }
++    out
++}
++
++/// An unseen layer over its parent that reports the parent's bounds.
++fn box_probe(code: &CodePresentation, kind: DiffBoxKind) -> Option<impl IntoElement + use<>> {
++    let report = code.on_box_layout.clone()?;
++    Some(
++        gpui::canvas(
++            move |bounds, window, cx| report(&DiffBox { kind, bounds }, window, cx),
++            |_, _, _, _| {},
++        )
++        .absolute()
++        .top_0()
++        .left_0()
++        .size_full(),
++    )
++}
++
+ /// Application-owned content attached to a source line or to a whole file.
+ ///
+ /// The stable ID belongs to the annotation itself, while the target uses the
+@@ -250,6 +320,7 @@ pub struct Diff {
+     line_span_highlights: Option<LineSpans>,
+     gutter_markers: Rc<GutterMarkers>,
+     gutter_marker_content: Option<MarkerRenderer>,
++    on_box_layout: Option<BoxHandler>,
+     on_add_annotation: Option<RangeHandler>,
+     on_line_click: Option<ClickHandler>,
+     on_line_hover: Option<HoverHandler>,
+@@ -291,6 +362,7 @@ impl Diff {
+             line_span_highlights: None,
+             gutter_markers: Rc::default(),
+             gutter_marker_content: None,
++            on_box_layout: None,
+             on_add_annotation: None,
+             on_line_click: None,
+             on_line_hover: None,
+@@ -540,6 +612,15 @@ impl Diff {
+         self.render_header_suffix(render)
+     }
+ 
++    /// Reports each line, line number and fold as it is laid out.
++    pub fn on_box_layout<F>(mut self, handler: F) -> Self
++    where
++        F: Fn(&DiffBox, &mut Window, &mut App) + 'static,
++    {
++        self.on_box_layout = Some(Rc::new(handler));
++        self
++    }
++
+     /// Shows an add button beside the hovered line and at the end of the
+     /// selected lines. The handler receives the selected range when the line
+     /// is part of it, or that line alone.
+@@ -727,6 +808,7 @@ fn render_diff(
+         line_span_highlights: props.line_span_highlights,
+         gutter_markers: props.gutter_markers,
+         gutter_marker_content: props.gutter_marker_content.filter(|_| marker_lane),
++        on_box_layout: props.on_box_layout,
+         lane_width,
+         on_add_annotation: props.on_add_annotation,
+         on_line_click: props.on_line_click,
+@@ -1053,6 +1135,7 @@ struct CodePresentation {
+     gutter_markers: Rc<GutterMarkers>,
+     /// Set only while the marker lane is shown.
+     gutter_marker_content: Option<MarkerRenderer>,
++    on_box_layout: Option<BoxHandler>,
+     lane_width: Pixels,
+     on_add_annotation: Option<RangeHandler>,
+     on_line_click: Option<ClickHandler>,
+@@ -1319,19 +1402,33 @@ fn render_fold(
+                     .accessibility_label(t!("Diff.ExpandAbove", count = lines).to_string()),
+             )
+         })
++        .when(code.on_box_layout.is_some(), |this| {
++            this.relative().children(box_probe(code, DiffBoxKind::Fold))
++        })
+         .child(
+-            expand(("expand", pairs.start), FoldExpansion::All)
+-                .icon(if partial {
+-                    IconName::ChevronsUpDown
+-                } else {
+-                    IconName::ChevronDown
+-                })
+-                .label(t!("Diff.UnchangedLines", count = pairs.len()).to_string())
+-                .accessibility_label(t!("Diff.ExpandLines", count = pairs.len()).to_string()),
++            div()
++                .relative()
++                .children(box_probe(code, DiffBoxKind::FoldLink))
++                .child(
++                    expand(("expand", pairs.start), FoldExpansion::All)
++                        .icon(if partial {
++                            IconName::ChevronsUpDown
++                        } else {
++                            IconName::ChevronDown
++                        })
++                        .label(t!("Diff.UnchangedLines", count = pairs.len()).to_string())
++                        .accessibility_label(
++                            t!("Diff.ExpandLines", count = pairs.len()).to_string(),
++                        ),
++                ),
+         )
+         .into_any_element()
+ }
+ 
++                })
++        .into_any_element()
++}
++
+ /// The heading of one part of a conflict, with the resolution commands on
+ /// the current part; a resolved conflict shows its choice and Undo instead.
+ fn render_conflict(
+@@ -1763,6 +1860,12 @@ fn render_gutter(
+                         .to_string(),
+                     )
+                     .child(position.line().to_string())
++                    .when(code.on_box_layout.is_some(), |this| {
++                        let kind = DiffBoxKind::Number {
++                            position: position.clone(),
++                        };
++                        this.relative().children(box_probe(code, kind))
++                    })
+                     .on_mouse_down(MouseButton::Left, move |event, window, cx| {
+                         down.update(cx, |state, cx| {
+                             state.begin_line_selection(
+@@ -2257,6 +2360,29 @@ fn code_line(
+                 })
+             },
+         )
++        .when(code.on_box_layout.is_some(), |this| {
++            let probe = box_probe(
++                &code,
++                DiffBoxKind::Line {
++                    position: position.clone(),
++                    changed,
++                    inline: changed
++                        && code
++                            .presentations
++                            .get(file)
++                            .and_then(Option::as_ref)
++                            .is_some_and(|presentation| {
++                                let line = code.files[file].line(side, ix);
++                                presentation.inline_changes(&line, side, ix).next().is_some()
++                            }),
++                    colours: source_colours(&source_line, &highlights),
++                },
++            );
++            match split_offset {
++                Some(_) => this.children(probe),
++                None => this.relative().children(probe),
++            }
++        })
+         .child(text);
+     h_flex()
+         .id("line-row")

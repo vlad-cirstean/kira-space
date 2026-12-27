@@ -1,0 +1,40 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/single-select-toggles.spec.ts",
+      "old": "72bf6c3477a5771304ca0216d41031021e5f2221",
+      "new": "9d3bbdd849b4beb238d0625d441363e18a82b160",
+      "reason": "move the DataGrip preview, the SQS queue opening and the worktree preflight graph into support, shared with the look specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/datagrip-import.spec.ts",
+      "old": "ce7b795082f59edd29553a82dc7e7524ad79b4bb",
+      "new": "01fc5e6be67ddca611e6bd003af553bfa6ecc4f2",
+      "reason": "move the DataGrip preview, the SQS queue opening and the worktree preflight graph into support, shared with the look specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts",
+      "old": "ce48505ef75cd247a92ec08f99818939b650dc13",
+      "new": "a0cc04a8596f71d10f0228f19dd3b21921db4567",
+      "reason": "move the DataGrip preview, the SQS queue opening and the worktree preflight graph into support, shared with the look specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/sqsFixture.ts",
+      "old": "8deb81c6bf4cd61d2ae2d706cf6d0bc05e43ae58",
+      "new": "56e0718b7d24d2b513007ccee5f246412a931c07",
+      "reason": "move the DataGrip preview, the SQS queue opening and the worktree preflight graph into support, shared with the look specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "9d1f138d6a2bb9d5b386a745c08a901ce83d67ee",
+      "new": "98c5ecd6c7a3982dd11b16e9680e3669a5911bdf",
+      "reason": "move the DataGrip preview, the SQS queue opening and the worktree preflight graph into support, shared with the look specs"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/datagripFixture.ts",
+      "old": null,
+      "new": "1e84aa53b4a6d9d13021ed99e655f5693b924fa9",
+      "reason": "move the DataGrip preview, the SQS queue opening and the worktree preflight graph into support, shared with the look specs"
+    }
+  ]
+}

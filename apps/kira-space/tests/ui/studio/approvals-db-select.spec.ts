@@ -1,7 +1,6 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
@@ -17,7 +16,7 @@ const plain = () =>
   contract<ApprovalItem[]>('dbmcp-query-select', 'ApprovalsService.List')[0] as ApprovalItem;
 const withKept = () =>
   contract<ApprovalItem[]>('dbmcp-query-select-kept', 'ApprovalsService.List')[0] as ApprovalItem;
-const cardOf = (page: Page, it: ApprovalItem) =>
+const cardOf = (page: UiPage, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
 
 function keptItem() {

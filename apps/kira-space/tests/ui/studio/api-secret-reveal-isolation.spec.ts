@@ -21,6 +21,7 @@ const TREE = {
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
+      environment: '',
     },
   ],
   items: [
@@ -35,6 +36,7 @@ const TREE = {
       url: 'https://api.example.com/healthz',
       createdAt: NOW,
       updatedAt: NOW,
+      protocol: 'http',
     },
   ],
 };
@@ -52,6 +54,7 @@ test('a secret revealed via Copy as curl does not skip re-auth in the later-open
     isSecret: true,
     secretSet: true,
     sortOrder: 0,
+    description: '',
   };
 
   const CONTROL: ControlSnapshot[] = [
@@ -110,6 +113,7 @@ test("switching the history popover to a different row clears the previous row's
     isSecret: false,
     secretSet: false,
     sortOrder: 0,
+    description: '',
   };
   const VAR_B = {
     id: 'var-b',
@@ -120,6 +124,7 @@ test("switching the history popover to a different row clears the previous row's
     isSecret: false,
     secretSet: false,
     sortOrder: 1,
+    description: '',
   };
   const HIST_A = {
     id: 'hist-a-1',
@@ -190,6 +195,7 @@ test('the variables filter matches a secret’s name, never its plaintext', asyn
     isSecret: true,
     secretSet: true,
     sortOrder: 0,
+    description: '',
   };
   const PLAIN_VAR = {
     id: 'var-region',
@@ -200,6 +206,7 @@ test('the variables filter matches a secret’s name, never its plaintext', asyn
     isSecret: false,
     secretSet: false,
     sortOrder: 1,
+    description: '',
   };
   const SECRET_PLAINTEXT = 's3cr3t-key';
 

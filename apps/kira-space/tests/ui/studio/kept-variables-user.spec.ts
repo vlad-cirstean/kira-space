@@ -37,7 +37,7 @@ test('contract: a user value lists as supplied by you with its origin and dots',
   await expect(tip).toContainText('Goes only to https://api.example.test');
   await expect(row.locator('[data-testid="kept-value-secret"]')).toBeVisible();
   await expect(row.locator('[data-testid="kept-value-copy"]')).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText(TYPED);
+  await expect(page.locator(':root')).not.toContainText(TYPED);
 });
 
 test('contract: Reveal shows the value in the row with Copy, Hide removes it', async ({
@@ -65,7 +65,7 @@ test('contract: Reveal shows the value in the row with Copy, Hide removes it', a
     .toEqual({ id: list.entries[0]?.id, confirmed: false });
   await row.locator('[data-testid="kept-value-reveal"]').click();
   await expect(row.locator('[data-testid="kept-value-revealed"]')).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText(TYPED);
+  await expect(page.locator(':root')).not.toContainText(TYPED);
 });
 
 test('contract: a gate that needs confirmation asks, then reveals', async ({ relaunch }) => {

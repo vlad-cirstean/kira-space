@@ -45,12 +45,16 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`task-files.md`](architecture/task-files.md): Task files, Proof files, Validation proof, Task Files window, Task artifacts.
 - [`mobile.md`](architecture/mobile.md): Mobile agents web.
 - [`docker.md`](architecture/docker.md): Docker module.
+- [`gpui-backend.md`](architecture/gpui-backend.md): GPUI backend seam (frame format, control messages, host calls, generated types).
+- [`gpui-testing.md`](architecture/gpui-testing.md): UI specs on GPUI (driver seam, `kira-testhost` protocol, marks).
+- [`gpui-ui.md`](architecture/gpui-ui.md): GPUI app (crates, start, slices, state, dependencies).
 - [`studio-mcp.md`](architecture/studio-mcp.md): Approvals surface, Studio MCP server (DB MCP).
 - [`environments.md`](architecture/environments.md): Environments (files, secrets, binding and precedence, services, migration).
 - [`config-files.md`](architecture/config-files.md): Config files, Config sync.
 - [`cli-credentials.md`](architecture/cli-credentials.md): CLI credentials: never touched.
-- [`security.md`](architecture/security.md): Renderer security surface.
+- [`security.md`](architecture/security.md): Security surface.
 - [`testing.md`](architecture/testing.md): Testing.
+- [`check-pipeline.md`](architecture/check-pipeline.md): Check pipeline (where each check runs, stamps).
 - [`site.md`](architecture/site.md): Presentation site.
 - [`primitives.md`](architecture/primitives.md): Shared primitives to extend, never reimplement.
 - [`known-open-items.md`](architecture/known-open-items.md): Known open items, the one list of open limitations.

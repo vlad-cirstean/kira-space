@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { adeBoard, adeFixture, FIXED_NOW, openPlan, openTask } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { t } from './support/capture';
@@ -46,6 +45,7 @@ function orchestratorBoard(edit: (orch: Json, child: Json) => void = () => {}) {
       backlog: [],
       day: { [ORCH]: '2026-09-22', [CHILD]: '2026-09-22' },
       order: [ORCH, CHILD],
+      orderRev: '',
       queuedAfter: {},
       unpushed: {},
     };
@@ -57,7 +57,7 @@ const boardSnapshot = (board = orchestratorBoard()): ControlSnapshot => ({
   response: board,
 });
 
-async function openActivity(page: Page, taskId: string): Promise<void> {
+async function openActivity(page: UiPage, taskId: string): Promise<void> {
   await openTask(page, taskId);
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
@@ -131,6 +131,19 @@ test('orchestrator card groups children and child links to parent', async ({ rel
   await row.click();
   await expect(child).toHaveAttribute('aria-current', 'true');
   await expect(page.locator(t('ade-task-parent-row'))).toContainText('Ship login');
+
+  await chip.click();
+  await expect(orch).toHaveAttribute('aria-current', 'true');
+  await row.press('Enter');
+  await expect(child).toHaveAttribute('aria-current', 'true');
+});
+
+test('the parent chip opens the parent by keyboard', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [boardSnapshot()]);
+  const orch = page.locator(`${t('ade-card')}[data-task-id="${ORCH}"]`);
+  const chip = page.locator(`${t('ade-card')}[data-task-id="${CHILD}"] ${t('ade-parent-chip')}`);
+  await chip.press('Enter');
+  await expect(orch).toHaveAttribute('aria-current', 'true');
 });
 
 test('a done orchestrator shows Done', async ({ relaunch }) => {

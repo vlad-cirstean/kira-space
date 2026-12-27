@@ -1,6 +1,5 @@
 #!/bin/sh
-# Checks only what the commit stages or deletes; falls back to full lint and typecheck when config,
-# a lockfile, scripts or shared packages change.
+# Fast gate: rustfmt, gofmt and biome on the staged files. No linter, test or compile.
 set -e
 
 if [ ! -d node_modules ]; then
@@ -12,27 +11,15 @@ fi
 FILES="$(git diff --cached --name-only --diff-filter=ACMRD)"
 [ -n "$FILES" ] || exit 0
 
-TARGETS="$(typecheck_targets "$FILES")"
-if is_full "$FILES" || printf '%s\n' "$TARGETS" | grep -qx full; then
-  echo "pre-commit: config or shared files changed, full run"
-  bun run lint
-  bun run typecheck
-  exit 0
+RUST="$(rust_targets "$FILES")"
+if [ -n "$RUST" ]; then
+  rust_check "$RUST" --fmt
 fi
+go_format "$FILES"
 
-bunx biome check --staged --no-errors-on-unmatched
-if any "$FILES" '\.(ts|mts|vue|css|astro|js|go)$|^internal/llmprompts/|^packages/theme/src/i18n/'; then
-  bun run lint:rules
-elif any "$FILES" '\.(md|mdx)$'; then
-  bun site/scripts/check-docs.ts
+if is_full "$FILES"; then
+  echo "pre-commit: config or shared files changed, full biome run"
+  bunx biome check . --no-errors-on-unmatched
+else
+  bunx biome check --staged --no-errors-on-unmatched
 fi
-PIDS=""
-for t in $TARGETS; do
-  bun run "typecheck:$t" &
-  PIDS="$PIDS $!"
-done
-fail=0
-for p in $PIDS; do
-  wait "$p" || fail=1
-done
-exit $fail

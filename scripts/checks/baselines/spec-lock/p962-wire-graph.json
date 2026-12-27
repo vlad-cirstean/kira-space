@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/graph-blank-rows.spec.ts",
+      "old": "acd9c32683ffc545ae40e1c6aec6222ada7b07ae",
+      "new": "ed46fcb19a0e8d622aed1712ae51f3b6b1d74a9b",
+      "reason": "a graph node is one of its several web circles; frames are run by hand under the frozen clock"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "2a66bba4549b2d8c244a5e328712cc0d91bc1abc",
+      "new": "e205a0e23b1b276062d4965d5b2375edf350eced",
+      "reason": "a graph node is one of its several web circles; frames are run by hand under the frozen clock"
+    }
+  ]
+}

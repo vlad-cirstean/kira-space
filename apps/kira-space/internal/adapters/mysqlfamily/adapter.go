@@ -191,7 +191,8 @@ var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "table
 
 // Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
-	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
+	// Object segment stays kind-unconstrained: the reported Kind is the catalog's,
+	// never the path's.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -222,16 +223,32 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}
 	primaryKey := adapters.PrimaryKeyFromIndexes(indexes)
 	columns := adapters.MarkPrimaryKey(rawColumns, primaryKey)
+	adapters.MarkNested(columns, typeClassFor)
+	// MariaDB's JSON is longtext plus a json_valid check.
+	if a.mariadbServer.Load() {
+		if err := markJSONChecked(ctx, exec, databaseSegment.Name, objectSegment.Name, columns); err != nil {
+			return model.ObjectMeta{}, err
+		}
+	}
 
 	var tableRows *int64
 	var comment *string
-	err = exec(ctx, `SELECT TABLE_ROWS AS table_rows, TABLE_COMMENT AS comment
+	var kind string
+	err = exec(ctx, `SELECT TABLE_TYPE AS table_type, TABLE_ROWS AS table_rows, TABLE_COMMENT AS comment
 	 FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?`,
 		[]any{databaseSegment.Name, objectSegment.Name}, func(rows *sql.Rows) error {
-			return rows.Scan(&tableRows, &comment)
+			var tableType string
+			if err := rows.Scan(&tableType, &tableRows, &comment); err != nil {
+				return err
+			}
+			kind = nodeKindFor(tableType)
+			return nil
 		})
 	if err != nil {
 		return model.ObjectMeta{}, err
+	}
+	if kind == "" {
+		return model.ObjectMeta{}, adapters.New(adapters.CodeNotFound, "relation \""+databaseSegment.Name+"\".\""+objectSegment.Name+"\" not found", nil)
 	}
 	var rowEstimate *int
 	if tableRows != nil {
@@ -243,7 +260,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}
 
 	return model.ObjectMeta{
-		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
+		Path: model.EncodePath(path.Segments), Kind: kind, Name: objectSegment.Name,
 		QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: columns,
 		PrimaryKey: primaryKey, ForeignKeys: foreignKeys, ReferencedBy: referencedBy,
 		Indexes: indexes, RowEstimate: rowEstimate, Comment: comment,
@@ -316,7 +333,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	}
 	result, err := readPage(ctx, entry, op, a.trackerFor(op.OpID), target, readReq{
 		Projection: req.Projection, Filter: req.Filter, Sort: req.Sort, PageSize: req.PageSize, Cursor: req.Cursor,
-		Conditions: req.Conditions,
+		Conditions:      req.Conditions,
+		NoImplicitOrder: req.NoImplicitOrder,
 	})
 	if err != nil {
 		return nil, timeoutError(ctx, req.StatementTimeout, err)

@@ -1,15 +1,14 @@
-import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
 import { center, openDock } from '../../../../../packages/workbench/src/testing/ui/panelResize';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 
-const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
-const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize operations panel"]';
+const PROJECT_HANDLE = `${part('workbench-shell')} [data-slot="resizable-handle"]`;
+const DOCK_HANDLE = `${part('workbench-shell')} [role="separator"][aria-label="Resize operations panel"]`;
 
-async function drag(page: Page, selector: string, dx: number, dy: number): Promise<void> {
+async function drag(page: UiPage, selector: string, dx: number, dy: number): Promise<void> {
   const at = await center(page.locator(selector).first());
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
@@ -17,9 +16,9 @@ async function drag(page: Page, selector: string, dx: number, dy: number): Promi
   await page.mouse.up();
 }
 
-const panelWidth = async (page: Page) =>
+const panelWidth = async (page: UiPage) =>
   (await page.locator('[data-testid="project-panel"]').boundingBox())?.width ?? 0;
-const dockHeight = async (page: Page) =>
+const dockHeight = async (page: UiPage) =>
   (await page.locator('[data-testid="operations-panel"]').boundingBox())?.height ?? 0;
 
 test('resizing a panel in one module leaves every other module alone', async ({ relaunch }) => {
@@ -62,10 +61,10 @@ test('a pushed layout for one module does not move the active module', async ({ 
   await modeTab(page, 'api').click();
   const apiWidth = await panelWidth(page);
 
-  await emitWailsEvent(page, IPC.layoutChanged, {
+  await emitEvent(page, IPC.layoutChanged, {
     ...defaultLayout,
     modes: {
-      studio: { project: { width: 420 }, operations: { height: 200 } },
+      studio: { project: { width: 420, widthUserSet: true }, operations: { height: 200 } },
     },
   });
   await expect.poll(() => panelWidth(page)).toBeCloseTo(apiWidth, -1);

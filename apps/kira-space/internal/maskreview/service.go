@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -34,11 +35,25 @@ type Withheld struct {
 	Names map[string]bool
 	// Pending is the canonical refs of the columns neither masked nor reviewed, sorted.
 	Pending []string
-	// Known is the live columns the check saw; nil when review is off.
-	Known *Known
 	// Incomplete is non-empty when columns could not be checked in full (over a cap or failed): the
 	// gate refuses.
 	Incomplete string
+	// live is what the check saw, so Covers answers for the same check as Names.
+	live []LiveColumn
+}
+
+// Covers reports whether the check saw each of columns on ref; true where review is off.
+func (w Withheld) Covers(kind string, ref tableref.Ref, columns []string) bool {
+	if !w.On {
+		return true
+	}
+	table, seen := tableref.Key(kind, ref), map[string]bool{}
+	for _, c := range w.live {
+		if tableref.Key(kind, c.Ref.Ref) == table {
+			seen[c.Ref.Column] = true
+		}
+	}
+	return !slices.ContainsFunc(columns, func(c string) bool { return !seen[c] })
 }
 
 // ListedColumn is one live column for the Privacy tab.
@@ -86,7 +101,6 @@ type Deps struct {
 
 type entry struct {
 	live       []LiveColumn
-	known      *Known
 	incomplete string
 	eval       Evaluation
 	scopeKey   string
@@ -95,7 +109,7 @@ type entry struct {
 }
 
 func (e *entry) withheld() Withheld {
-	return Withheld{On: true, Names: e.eval.Names, Pending: e.eval.Pending, Known: e.known, Incomplete: e.incomplete}
+	return Withheld{On: true, Names: e.eval.Names, Pending: e.eval.Pending, Incomplete: e.incomplete, live: e.live}
 }
 
 type runner struct {
@@ -110,6 +124,8 @@ type Service struct {
 	mu      sync.Mutex
 	entries map[string]*entry
 	gen     map[string]uint64
+	// marks counts MarkStale calls: a check that started before one stores a stale entry.
+	marks   map[string]uint64
 	running map[string]*runner
 	locks   map[string]*sync.Mutex
 	wg      sync.WaitGroup
@@ -126,7 +142,7 @@ func New(d Deps) *Service {
 	if d.MaxColumns <= 0 {
 		d.MaxColumns = DefaultMaxColumns
 	}
-	return &Service{d: d, entries: map[string]*entry{}, gen: map[string]uint64{}, running: map[string]*runner{}, locks: map[string]*sync.Mutex{}}
+	return &Service{d: d, entries: map[string]*entry{}, gen: map[string]uint64{}, marks: map[string]uint64{}, running: map[string]*runner{}, locks: map[string]*sync.Mutex{}}
 }
 
 type opts struct {
@@ -178,32 +194,32 @@ func (s *Service) For(ctx context.Context, summary model.ConnectionSummary) With
 	if !Applies(summary.Kind) || !summary.MaskReviewOn {
 		return Withheld{}
 	}
-	e := s.fresh(summary)
-	if e == nil {
-		m := s.lockFor(summary.ID)
-		m.Lock()
-		defer m.Unlock()
-		if e = s.fresh(summary); e == nil {
-			var err error
-			if e, err = s.check(ctx, summary, opts{columns: true}); err != nil {
-				return Withheld{On: true, Incomplete: failureReason(err)}
-			}
-			s.syncPrompt(summary, e)
-		}
+	if e := s.fresh(summary); e != nil {
+		return e.withheld()
 	}
-	return e.withheld()
+	m := s.lockFor(summary.ID)
+	m.Lock()
+	defer m.Unlock()
+	if e := s.fresh(summary); e != nil {
+		return e.withheld()
+	}
+	return s.inline(ctx, summary, opts{columns: true})
 }
 
-// Recheck forces For for req.Names columns the last check cannot vouch for, reading only the
-// statement's containers live.
-func (s *Service) Recheck(ctx context.Context, summary model.ConnectionSummary, req Rescan) Withheld {
+// Recheck is For past every cache, the database and schema listing included.
+func (s *Service) Recheck(ctx context.Context, summary model.ConnectionSummary) Withheld {
 	if !Applies(summary.Kind) || !summary.MaskReviewOn {
 		return Withheld{}
 	}
 	m := s.lockFor(summary.ID)
 	m.Lock()
 	defer m.Unlock()
-	e, err := s.rescan(ctx, summary, req)
+	return s.inline(ctx, summary, opts{columns: true, containers: true})
+}
+
+// inline is one gate check; the caller holds the connection's lock.
+func (s *Service) inline(ctx context.Context, summary model.ConnectionSummary, o opts) Withheld {
+	e, err := s.check(ctx, summary, o)
 	if err != nil {
 		return Withheld{On: true, Incomplete: failureReason(err)}
 	}
@@ -211,78 +227,20 @@ func (s *Service) Recheck(ctx context.Context, summary model.ConnectionSummary, 
 	return e.withheld()
 }
 
-// usable is the stored entry when a partial refresh may build on it.
-func (s *Service) usable(summary model.ConnectionSummary) *entry {
+// stamp dates the state a check or re-evaluation starts from.
+type stamp struct{ gen, mark uint64 }
+
+func (s *Service) stampLocked(id string) stamp { return stamp{gen: s.gen[id], mark: s.marks[id]} }
+
+// store drops e if the connection changed since at, and keeps it stale if it was marked since.
+func (s *Service) store(id string, at stamp, e *entry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	e := s.entries[summary.ID]
-	if e == nil || e.stale || e.known == nil || e.incomplete != "" || e.scopeKey != scopeKeyOf(summary) {
-		return nil
+	if s.gen[id] != at.gen {
+		return
 	}
-	return e
-}
-
-func (s *Service) rescan(ctx context.Context, summary model.ConnectionSummary, req Rescan) (*entry, error) {
-	old := s.usable(summary)
-	if old == nil {
-		return s.checkWith(ctx, summary, opts{columns: true}, &req)
-	}
-	var want func(string) bool
-	if req.Parsed {
-		targets := map[string]bool{}
-		for _, r := range req.Tables {
-			targets[containerKeyOf(summary.Kind, r)] = true
-		}
-		want = func(key string) bool { return targets[key] }
-	}
-	set, err := tableref.NewSet(summary.Kind, summary.McpTables)
-	if err != nil {
-		return nil, fmt.Errorf("maskreview: table list: %w", err)
-	}
-	s.mu.Lock()
-	startGen := s.gen[summary.ID]
-	s.mu.Unlock()
-	w := &walker{s: s, ctx: ctx, id: summary.ID, kind: summary.Kind, set: set, scope: newScope(summary.Kind, set), o: opts{columns: true}, want: want, fetched: map[string]bool{}}
-	if err := w.run(); err != nil {
-		return nil, err
-	}
-	if len(w.fetched) == 0 {
-		return s.withAliases(summary, old, req), nil
-	}
-	live := make([]LiveColumn, 0, len(old.live)+len(w.live))
-	for _, c := range old.live {
-		if !w.fetched[containerKeyOf(summary.Kind, c.Ref.Ref)] {
-			live = append(live, c)
-		}
-	}
-	live = append(live, w.live...)
-	e := &entry{live: live, incomplete: w.incomplete, scopeKey: old.scopeKey, checkedAt: old.checkedAt}
-	e.known = NewKnown(summary.Kind, live).carry(old.known, req)
-	if err := s.evaluateInto(summary, e); err != nil {
-		return nil, err
-	}
-	s.store(summary.ID, startGen, e)
-	return e, nil
-}
-
-// withAliases stores old again with the names req left unmatched, after a rescan read nothing.
-func (s *Service) withAliases(summary model.ConnectionSummary, old *entry, req Rescan) *entry {
-	e := *old
-	e.known = old.known.carry(old.known, req)
-	s.mu.Lock()
-	if s.entries[summary.ID] == old {
-		s.entries[summary.ID] = &e
-	}
-	s.mu.Unlock()
-	return &e
-}
-
-func (s *Service) store(id string, startGen uint64, e *entry) {
-	s.mu.Lock()
-	if s.gen[id] == startGen {
-		s.entries[id] = e
-	}
-	s.mu.Unlock()
+	e.stale = e.stale || s.marks[id] != at.mark
+	s.entries[id] = e
 }
 
 // failureReason names the failure class, never a driver message.
@@ -319,6 +277,7 @@ func (s *Service) PendingCount(id string) int {
 func (s *Service) MarkStale(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.marks[id]++
 	if e := s.entries[id]; e != nil {
 		e.stale = true
 	}
@@ -443,6 +402,11 @@ func (s *Service) FileChanged(id string) {
 	s.mu.Lock()
 	e := s.entries[id]
 	s.gen[id]++
+	at := s.stampLocked(id)
+	var next entry
+	if e != nil {
+		next = *e
+	}
 	s.mu.Unlock()
 	if !s.active(summary) {
 		s.Forget(id)
@@ -452,14 +416,11 @@ func (s *Service) FileChanged(id string) {
 		s.schedule(id, opts{})
 		return
 	}
-	next := *e
 	if err := s.evaluateInto(*summary, &next); err != nil {
 		s.MarkStale(id)
 		return
 	}
-	s.mu.Lock()
-	s.entries[id] = &next
-	s.mu.Unlock()
+	s.store(id, at, &next)
 	s.syncPrompt(*summary, &next)
 }
 
@@ -482,31 +443,23 @@ func (s *Service) evaluateInto(summary model.ConnectionSummary, e *entry) error 
 
 // check walks the live columns, evaluates them and stores the entry unless the connection changed.
 func (s *Service) check(ctx context.Context, summary model.ConnectionSummary, o opts) (*entry, error) {
-	return s.checkWith(ctx, summary, o, nil)
-}
-
-// checkWith is check that also remembers the names req left unmatched.
-func (s *Service) checkWith(ctx context.Context, summary model.ConnectionSummary, o opts, req *Rescan) (*entry, error) {
 	set, err := tableref.NewSet(summary.Kind, summary.McpTables)
 	if err != nil {
 		return nil, fmt.Errorf("maskreview: table list: %w", err)
 	}
 	s.mu.Lock()
-	startGen := s.gen[summary.ID]
+	at := s.stampLocked(summary.ID)
 	s.mu.Unlock()
 
 	w := &walker{s: s, ctx: ctx, id: summary.ID, kind: summary.Kind, set: set, scope: newScope(summary.Kind, set), o: o}
 	if err := w.run(); err != nil {
 		return nil, err
 	}
-	e := &entry{live: w.live, known: NewKnown(summary.Kind, w.live), incomplete: w.incomplete, scopeKey: scopeKeyOf(summary), checkedAt: s.d.Now()}
-	if req != nil {
-		e.known = e.known.carry(nil, *req)
-	}
+	e := &entry{live: w.live, incomplete: w.incomplete, scopeKey: scopeKeyOf(summary), checkedAt: s.d.Now()}
 	if err := s.evaluateInto(summary, e); err != nil {
 		return nil, err
 	}
-	s.store(summary.ID, startGen, e)
+	s.store(summary.ID, at, e)
 	return e, nil
 }
 
@@ -580,17 +533,13 @@ type container struct {
 }
 
 type walker struct {
-	s     *Service
-	ctx   context.Context
-	id    string
-	kind  string
-	set   *tableref.Set
-	scope scope
-	o     opts
-	// want limits the column reads to the containers it accepts; nil reads all.
-	want func(containerKey string) bool
-
-	fetched    map[string]bool
+	s          *Service
+	ctx        context.Context
+	id         string
+	kind       string
+	set        *tableref.Set
+	scope      scope
+	o          opts
 	containers []container
 	live       []LiveColumn
 	incomplete string
@@ -652,18 +601,10 @@ func (w *walker) fetchColumns() error {
 		if w.incomplete != "" {
 			return nil
 		}
-		key := containerKeyOfSegs(w.kind, c.segs)
-		if w.want != nil && !w.want(key) {
-			continue
-		}
 		res, err := w.s.d.Tree.SchemaColumns(w.ctx, w.id, c.path, w.o.columns)
 		if err != nil {
 			return err
 		}
-		if w.fetched == nil {
-			w.fetched = map[string]bool{}
-		}
-		w.fetched[key] = true
 		for _, rel := range res.Relations {
 			w.addRelation(c, rel)
 		}
@@ -687,23 +628,4 @@ func (w *walker) addRelation(c container, rel model.RelationColumns) {
 		}
 		w.live = append(w.live, LiveColumn{Ref: tableref.ColumnRef{Ref: ref, Column: col.Name}, DataType: col.DataType, RelationKind: rel.Kind})
 	}
-}
-
-// containerKeyOf names the container holding r: database and schema, folded as the kind folds
-// names.
-func containerKeyOf(kind string, r tableref.Ref) string {
-	return nameKey(kind, r.Database) + "\x00" + nameKey(kind, r.Schema)
-}
-
-func nameKey(kind, s string) string {
-	if kind == "sqlite" {
-		return strings.ToLower(s)
-	}
-	return s
-}
-
-func containerKeyOfSegs(kind string, segs []model.PathSegment) string {
-	probe := append(append([]model.PathSegment{}, segs...), model.PathSegment{Kind: "table", Name: "_"})
-	r, _ := tableref.FromPath(kind, probe)
-	return containerKeyOf(kind, r)
 }

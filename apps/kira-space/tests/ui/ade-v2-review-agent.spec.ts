@@ -1,10 +1,10 @@
-import { expect, reviewTest, test } from './fixtures';
+import { expect, part, reviewTest, test } from './fixtures';
 import { adeFixture, openPlan, openSessions } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { openWindow } from './support/reviewWindow';
 
 // UI half of adeflow TestReviewWindowAgentTransfer: the orchestrator's terminal moves into the
@@ -113,6 +113,7 @@ reviewTest(
         { channel: IPC.terminalHold, response: HOLD },
         { channel: IPC.terminalRelease, response: null },
         { channel: IPC.adeTaskReturnReviewAgent, response: null },
+        { channel: IPC.windowFlushed, response: null },
       ],
     );
     await expect.poll(() => calls(control, IPC.terminalAdopt)).toHaveLength(1);
@@ -121,9 +122,9 @@ reviewTest(
     });
     const pane = page.locator(t('ade-review-agent'));
     await expect(pane.locator(t('repo-terminal-host'))).toBeVisible();
-    await expect(pane.locator('.xterm-rows')).toContainText(arrival.terminal.snapshot);
+    await expect(pane.locator(part('terminal-rows'))).toContainText(arrival.terminal.snapshot);
 
-    await emitWailsEvent(page, IPC.windowFlushBeforeClose, {});
+    await emitEvent(page, IPC.windowFlushBeforeClose, {});
     await expect.poll(() => control.log().some((e) => e.channel === IPC.windowFlushed)).toBe(true);
     const log = control.log().map((e) => e.channel);
     expect(log.indexOf(IPC.adeTaskReturnReviewAgent)).toBeGreaterThan(-1);

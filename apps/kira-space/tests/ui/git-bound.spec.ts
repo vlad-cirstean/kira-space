@@ -1,8 +1,12 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { contract } from './support/contract';
-import { gitBoundWindowKeys, gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
+import {
+  gitBoundWindowKeys,
+  gitStreamEmit,
+  gitStreamRequests,
+  pageWindowKey,
+} from './support/gitStreamMock';
 import {
   openPortGraph,
   PORT_REPO,
@@ -18,8 +22,8 @@ import {
 const REFS = contract('git-bound', 'git:refs.list#bound');
 
 const grid = '[data-testid="commit-grid"]';
-const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
-const refsRequests = async (p: Page) =>
+const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
+const refsRequests = async (p: UiPage) =>
   (await gitStreamRequests(p)).filter((m) => m === 'refs.list').length;
 
 async function openBound(relaunch: Parameters<typeof openPortGraph>[0]) {
@@ -39,9 +43,7 @@ test('the repo view reads refs and opens its repo through GitService with the pa
   const requests = await gitStreamRequests(page);
   expect(requests).toContain('repo.open');
   expect(requests).toContain('refs.list');
-  const pageKey = await page.evaluate(
-    () => new URLSearchParams(location.search).get('window') ?? 'main',
-  );
+  const pageKey = await pageWindowKey(page);
   const keys = await gitBoundWindowKeys(page);
   expect(keys.length).toBeGreaterThan(0);
   expect(new Set(keys)).toEqual(new Set([pageKey]));

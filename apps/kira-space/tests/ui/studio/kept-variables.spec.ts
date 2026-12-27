@@ -1,5 +1,5 @@
 import type { KeptList, KeptValue } from '@shared/domain/kept';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
+import { defaultSettings } from '../../support/appConstants';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -24,7 +24,7 @@ const idOf = (name: string) => {
   if (!e) throw new Error(`contract has no ${name}`);
   return e.id;
 };
-const entry = (page: import('@playwright/test').Page, name: string) =>
+const entry = (page: import('@workbench/testing/ui/driver/api').UiPage, name: string) =>
   page.locator('[data-testid="settings-kept-entry"]').filter({
     has: page.locator('[data-testid="kept-name"]', { hasText: new RegExp(`^${name}$`) }),
   });
@@ -43,10 +43,7 @@ test('contract: the pane lists each variable on one line with its source in a to
   for (const [i, name] of ['ids', 'word', 'token'].entries()) {
     const row = entry(page, name);
     const nameBox = await row.locator('[data-testid="kept-name"]').boundingBox();
-    const rowBox = await row
-      .locator('[data-testid="kept-name"]')
-      .locator('xpath=ancestor::li[1]')
-      .boundingBox();
+    const rowBox = await row.boundingBox();
     expect(rowBox!.height, `row ${i}`).toBeLessThan(nameBox!.height * 3);
     await expect(rows.nth(i)).not.toContainText(/\d B\b/);
   }

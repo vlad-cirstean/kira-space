@@ -1,0 +1,263 @@
+//! Settings > File types: which files the OS opens with the app. The OS owns the state, so it is
+//! read on open and written at once, outside the draft.
+
+use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::{hint, muted_label};
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::spacer;
+use kira_ui::style::KiraStyle as _;
+use std::collections::HashSet;
+
+use gpui::{
+    AnyElement, App, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
+};
+use kira_core::behaviour::action::{AsyncAction, held};
+use kira_core::text::t;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::client;
+use kira_query::error::error_text;
+use kira_query::key::Prefix;
+use kira_ui::controls::{AlertVariant, alert, disclosure, error_alert};
+use kira_ui::forms::form_switch;
+use kira_ui::mark::{mark, text};
+use kira_wire::bridge::{FILE_HANDLERS_SERVICE_SET, FILE_HANDLERS_SERVICE_STATUS};
+use kira_wire::filehandlers::{ExtStatus, Group, SetArgs, StatusResult};
+
+pub(crate) struct FileTypesPane {
+    status: super::Followed<StatusResult>,
+    set: AsyncAction,
+    /// Types the OS could not give back to their previous app.
+    unrestored: Vec<String>,
+    open: HashSet<String>,
+}
+
+impl FileTypesPane {
+    pub(crate) fn new(cx: &mut Context<Self>) -> Self {
+        let status = super::Followed::new(FILE_HANDLERS_SERVICE_STATUS, cx);
+        Self {
+            status,
+            set: AsyncAction::default(),
+            unrestored: Vec::new(),
+            open: HashSet::new(),
+        }
+    }
+
+    fn write(&mut self, exts: Vec<String>, on: bool, cx: &mut Context<Self>) {
+        let call = client::call(FILE_HANDLERS_SERVICE_SET, (SetArgs { exts, on },), cx);
+        self.set.run(
+            cx,
+            |this| &mut this.set,
+            move |cx| {
+                held(cx, call.wait(), |result, cx| {
+                    if result.is_ok() {
+                        client::invalidate(&Prefix::service("FileHandlersService"), cx);
+                    }
+                })
+            },
+            |result, this, _| this.unrestored = result.unrestored,
+        );
+    }
+
+    fn switch(
+        &self,
+        testid: String,
+        label: String,
+        // `None`: a group that is partly on.
+        on: Option<bool>,
+        disabled: bool,
+        exts: Vec<String>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let weak = cx.weak_entity();
+        form_switch(testid, label)
+            .checked(on == Some(true))
+            .mixed(on.is_none())
+            .disabled(disabled || self.set.pending())
+            .on_change(move |on: bool, _: &mut Window, cx: &mut App| {
+                let exts = exts.clone();
+                weak.update(cx, |this, cx| this.write(exts, on, cx)).ok();
+            })
+            .into_any_element()
+    }
+
+    fn row(&self, ext: &ExtStatus, cx: &mut Context<Self>) -> AnyElement {
+        let name = ext.ext.clone();
+        let handler = match (ext.state.as_str(), &ext.handler) {
+            ("unavailable", _) => t(
+                cx,
+                space::SETTINGS_FILE_TYPES_HANDLER_UNAVAILABLE_LABEL,
+                &[],
+            ),
+            ("none", _) | (_, None) => t(cx, common::STATE_NONE_OPTION, &[]),
+            (_, Some(app)) => app.name.clone(),
+        };
+        let label = t(
+            cx,
+            space::SETTINGS_FILE_TYPES_EXT_TOGGLE_LABEL,
+            &[("ext", name.clone().into())],
+        );
+        let switch = self.switch(
+            format!("file-types-ext-{name}"),
+            label,
+            Some(ext.state == "self"),
+            ext.state == "unavailable",
+            vec![name.clone()],
+            cx,
+        );
+        mark(
+            format!("file-types-row-{name}"),
+            row(Space::S3)
+                .child(switch)
+                .child(data_text(format!(".{name}")))
+                .child(spacer())
+                .child(mark(
+                    format!("file-types-handler-{name}"),
+                    div().child(hint(handler)),
+                )),
+        )
+        .into_any_element()
+    }
+
+    fn group(&self, group: &Group, cx: &mut Context<Self>) -> AnyElement {
+        let id = group.id.clone();
+        let available: Vec<String> = group
+            .extensions
+            .iter()
+            .filter(|e| e.state != "unavailable")
+            .map(|e| e.ext.clone())
+            .collect();
+        let selves = group
+            .extensions
+            .iter()
+            .filter(|e| e.state == "self")
+            .count();
+        let on = !available.is_empty() && selves == available.len();
+        let label = t(
+            cx,
+            if id == "code" {
+                space::SETTINGS_FILE_TYPES_GROUP_CODE_LABEL
+            } else {
+                space::SETTINGS_FILE_TYPES_GROUP_DATA_LABEL
+            },
+            &[],
+        );
+        let empty = available.is_empty();
+        let switch = self.switch(
+            format!("file-types-switch-{id}"),
+            label.clone(),
+            (on || selves == 0).then_some(on),
+            empty,
+            available,
+            cx,
+        );
+        let mut head = column(Space::S1).child(muted_label(label));
+        if selves > 0 && !on {
+            head = head.child(mark(
+                format!("file-types-some-{id}"),
+                div().child(hint(t(
+                    cx,
+                    space::SETTINGS_FILE_TYPES_SOME_STATUS,
+                    &[("count", selves.into())],
+                ))),
+            ));
+        }
+        let open = self.open.contains(&id);
+        let rows: Vec<AnyElement> = if open {
+            group.extensions.iter().map(|e| self.row(e, cx)).collect()
+        } else {
+            Vec::new()
+        };
+        let weak = cx.weak_entity();
+        let key = id.clone();
+        let extensions = disclosure(format!("file-types-disclosure-{id}-toggle"))
+            .label(t(
+                cx,
+                space::SETTINGS_FILE_TYPES_EXTENSIONS_LABEL,
+                &[("count", group.extensions.len().into())],
+            ))
+            .open(open)
+            .on_toggle(move |open, _, cx| {
+                weak.update(cx, |this, cx| {
+                    if open {
+                        this.open.insert(key.clone());
+                    } else {
+                        this.open.remove(&key);
+                    }
+                    cx.notify();
+                })
+                .ok();
+            })
+            .children(rows);
+        mark(
+            format!("file-types-group-{id}"),
+            column(Space::S2)
+                .child(
+                    div()
+                        .flex()
+                        .items_start()
+                        .gap_by(Space::S3)
+                        .child(switch)
+                        .child(head),
+                )
+                .child(mark(
+                    format!("file-types-disclosure-{id}"),
+                    div().child(extensions),
+                )),
+        )
+        .into_any_element()
+    }
+}
+
+impl Render for FileTypesPane {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let state = self.status.as_ref().map(|q| q.state(cx));
+        let status = state.as_ref().and_then(|s| s.data).cloned();
+        let failed = state.as_ref().and_then(|s| s.error).map(error_text);
+        let mut view =
+            column(Space::S5).child(hint(t(cx, space::SETTINGS_FILE_TYPES_DESCRIPTION, &[])));
+        if status.as_ref().is_some_and(|s| !s.supported) {
+            return view.child(mark(
+                "file-types-unsupported",
+                alert(AlertVariant::Info).child(text(t(
+                    cx,
+                    space::SETTINGS_FILE_TYPES_UNSUPPORTED_BODY,
+                    &[],
+                ))),
+            ));
+        }
+        let groups = status.map(|s| s.groups).unwrap_or_default();
+        let mut extensions = groups.iter().flat_map(|g| &g.extensions).peekable();
+        if extensions.peek().is_some() && extensions.all(|e| e.state == "unavailable") {
+            view = view.child(mark(
+                "file-types-unregistered",
+                alert(AlertVariant::Warn).child(text(t(
+                    cx,
+                    space::SETTINGS_FILE_TYPES_UNREGISTERED_BODY,
+                    &[],
+                ))),
+            ));
+        }
+        if !self.unrestored.is_empty() {
+            let exts = self.unrestored.join(", ");
+            view = view.child(mark(
+                "file-types-unrestored",
+                alert(AlertVariant::Warn).child(text(t(
+                    cx,
+                    space::SETTINGS_FILE_TYPES_UNRESTORED_BODY,
+                    &[("exts", exts.into())],
+                ))),
+            ));
+        }
+        view = view.children(error_alert("file-types-load-error", failed));
+        view = view.children(error_alert(
+            "file-types-set-error",
+            self.set.error().map(str::to_owned),
+        ));
+        for group in &groups {
+            view = view.child(self.group(group, cx));
+        }
+        view
+    }
+}

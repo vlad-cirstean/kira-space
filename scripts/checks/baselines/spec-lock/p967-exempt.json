@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "fea1785f9f3a60158c1b53f65980a6c6652aa934",
+      "new": "ec568ba401cc941b79d13d860eae28e24c0cb8d8",
+      "reason": "exempt one pushed commit that mixed a gallery twin and its lock row with crate code; the owner approved"
+    }
+  ]
+}

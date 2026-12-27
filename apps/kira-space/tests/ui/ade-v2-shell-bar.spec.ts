@@ -1,5 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, scroll, test } from './fixtures';
 import { openPlan } from './support/adeV2';
+import { token } from './support/drawn';
 
 // The shell top bar keeps every control reachable: it wraps when narrow.
 
@@ -12,20 +13,23 @@ test('at 900px every top bar control is visible and inside the window', async ({
   const all = page.locator(controls);
   expect(await all.count()).toBeGreaterThanOrEqual(7);
   for (let i = 0; i < (await all.count()); i++) await expect(all.nth(i)).toBeVisible();
-  const boxes = await all.evaluateAll((els) =>
-    els.map((e) => {
-      const r = e.getBoundingClientRect();
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+  const boxes = await Promise.all(
+    (await all.all()).map(async (e) => {
+      const r = await e.boundingBox();
+      if (!r) throw new Error('control has no box');
+      return { left: r.x, right: r.x + r.width, top: r.y, bottom: r.y + r.height };
     }),
   );
-  const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  const size = page.viewportSize();
+  const view = { w: size?.width ?? 0, h: size?.height ?? 0 };
   for (const b of boxes) {
     expect(b.left).toBeGreaterThanOrEqual(0);
     expect(b.right).toBeLessThanOrEqual(view.w);
     expect(b.top).toBeGreaterThanOrEqual(0);
     expect(b.bottom).toBeLessThanOrEqual(view.h);
   }
-  const fits = await page.locator(bar).evaluate((el) => el.scrollWidth <= el.clientWidth);
+  const { width, clientWidth } = await scroll(page.locator(bar)).read();
+  const fits = width <= clientWidth;
   expect(fits).toBe(true);
 });
 
@@ -33,14 +37,12 @@ test('at 1440px the top bar is one grid line', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1440, height: 900 });
   const nav = page.locator(bar);
-  await expect(nav).toHaveCSS('display', 'grid');
-  const { height, tabbar } = await nav.evaluate((el) => {
-    const probe = document.createElement('div');
-    probe.style.height = 'var(--kira-tabbar-h)';
-    document.body.appendChild(probe);
-    const h = probe.getBoundingClientRect().height;
-    probe.remove();
-    return { height: el.getBoundingClientRect().height, tabbar: h };
-  });
-  expect(height).toBe(tabbar);
+  expect((await nav.boundingBox())?.height).toBe(Number.parseFloat(token('--kira-bar-h')));
+  const centres: number[] = [];
+  for (const control of await page.locator(controls).all()) {
+    const box = await control.boundingBox();
+    if (box) centres.push(box.y + box.height / 2);
+  }
+  expect(centres.length).toBeGreaterThanOrEqual(7);
+  expect(Math.max(...centres) - Math.min(...centres)).toBeLessThanOrEqual(1);
 });

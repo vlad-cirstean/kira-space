@@ -5,6 +5,10 @@ set -e
 cd "$(dirname "$0")/.."
 
 ADE=apps/kira-space/frontend/src/ade
+# A missing scan root scans nothing, which passes every rule.
+for root in "$ADE"; do
+  [ -d "$root" ] || { echo "check-ade-colours: scan root $root is missing" >&2; exit 1; }
+done
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 export LC_ALL=C

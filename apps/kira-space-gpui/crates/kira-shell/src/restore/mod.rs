@@ -1,0 +1,245 @@
+//! The one dialog a restart opens for scripts, containers and agents: the offer, its claim by one
+//! window, the restore and the terminals it starts.
+
+mod dialog;
+mod rows;
+
+use kira_core::behaviour::action::{AsyncAction, held};
+use std::collections::HashMap;
+use std::time::Duration;
+
+use gpui::{AnyWindowHandle, Context, Entity, Subscription, Task, Window};
+use kira_core::restore::{Picks, Starting, script_launch, script_tab};
+use kira_core::slices::SliceWindow;
+use kira_core::tabs::repo::OpenTerminal;
+use kira_core::tabs::store::TabsStore;
+use kira_core::terminals::store::{Launch, TerminalStore};
+use kira_core::view::agent_start::agent_terminal;
+use kira_query::client;
+use kira_query::client::CallError;
+use kira_ui::timer::Interval;
+use kira_wire::bridge::{
+    SESSION_RESTORE_SERVICE_CLAIM, SESSION_RESTORE_SERVICE_CLOSE, SESSION_RESTORE_SERVICE_RESTORE,
+    SESSION_RESTORE_SERVICE_STATE,
+};
+use kira_wire::sessionrestore::{self, State};
+
+/// How often an open offer with nothing ready is read again: an engine may still start.
+const POLL: Duration = Duration::from_millis(5000);
+const WORKSPACE: &str = "automations";
+
+pub(crate) struct RestoreHost {
+    window_key: String,
+    tabs: Entity<TabsStore>,
+    state: Option<State>,
+    /// `None` until asked; then whether this window shows the offer.
+    claim: Option<bool>,
+    closed: bool,
+    picks: Picks,
+    restoring: AsyncAction,
+    /// Failures of the last restore by row or container id.
+    errors: HashMap<String, String>,
+    /// Terminals the restore started that have not answered yet.
+    starting: Starting,
+    /// The restore answered with no failure; closes once every terminal is up.
+    answered: bool,
+    _fetch: Option<Task<()>>,
+    window: AnyWindowHandle,
+    _poll: Option<Interval>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl RestoreHost {
+    pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let terminals = TerminalStore::shared(cx);
+        let subscriptions = vec![
+            cx.observe(&terminals, |this, _, cx| this.settle(cx)),
+            cx.observe_window_activation(window, |this, window, cx| {
+                if window.is_window_active() {
+                    this.fetch(cx);
+                }
+            }),
+        ];
+        let mut this = Self {
+            window_key: win.key.clone(),
+            tabs: win.stores.tabs.clone(),
+            state: None,
+            claim: None,
+            closed: false,
+            picks: Picks::default(),
+            restoring: AsyncAction::default(),
+            errors: HashMap::new(),
+            starting: Starting::default(),
+            answered: false,
+            _fetch: None,
+            window: window.window_handle(),
+            _poll: None,
+            _subscriptions: subscriptions,
+        };
+        this.fetch(cx);
+        this
+    }
+
+    fn fetch(&mut self, cx: &mut Context<Self>) {
+        if self.closed {
+            return;
+        }
+        let call = client::call(SESSION_RESTORE_SERVICE_STATE, [(); 0], cx);
+        self._fetch = Some(cx.spawn(async move |this, cx| {
+            let answer = call.wait().await;
+            this.update(cx, |this, cx| this.offered(answer, cx)).ok();
+        }));
+    }
+
+    fn offered(&mut self, answer: Result<State, CallError>, cx: &mut Context<Self>) {
+        // A failed read leaves no offer; the next activation reads again.
+        let Ok(state) = answer else { return };
+        // The poll reads again and again; an equal answer must not redraw.
+        if self.state.as_ref() == Some(&state) {
+            return;
+        }
+        let ready = rows::has_ready(&state);
+        let window = self.window;
+        self._poll = (state.open && !ready)
+            .then(|| Interval::while_shown(POLL, window, cx, |this: &mut Self, cx| this.fetch(cx)));
+        let claim = state.open && ready && self.claim.is_none();
+        self.state = Some(state);
+        cx.notify();
+        if !claim {
+            return;
+        }
+        self.claim = Some(false);
+        let call = client::call(SESSION_RESTORE_SERVICE_CLAIM, [(); 0], cx);
+        cx.spawn(async move |this, cx| {
+            let won = call.wait().await.unwrap_or(false);
+            this.update(cx, |this, cx| {
+                this.claim = Some(won);
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// The offer while this window shows it.
+    fn shown(&self) -> Option<&State> {
+        self.state
+            .as_ref()
+            .filter(|_| !self.closed && self.claim == Some(true))
+    }
+
+    fn hide(&mut self, cx: &mut Context<Self>) {
+        self.closed = true;
+        self._poll = None;
+        cx.notify();
+    }
+
+    /// The X: restores nothing and ends the offer.
+    fn dismiss(&mut self, cx: &mut Context<Self>) {
+        let call = client::call(SESSION_RESTORE_SERVICE_CLOSE, [(); 0], cx);
+        // The offer is per boot: nothing stays pending on a failed close.
+        kira_core::log::fire(call, "sessionRestore", "cannot close the offer", cx);
+        self.hide(cx);
+    }
+
+    /// The restore runs, or the terminals it started have not all answered.
+    fn pending(&self) -> bool {
+        self.restoring.pending() || self.answered
+    }
+
+    fn submit(&mut self, args: sessionrestore::Args, cx: &mut Context<Self>) {
+        if self.pending() {
+            return;
+        }
+        self.errors.clear();
+        self.restoring.run(
+            cx,
+            |this| &mut this.restoring,
+            move |cx| {
+                let call = client::call(SESSION_RESTORE_SERVICE_RESTORE, (args,), cx);
+                held(cx, call.wait(), |_, _| {})
+            },
+            |result, this, cx| this.restored(result, cx),
+        );
+        cx.notify();
+    }
+
+    fn restored(&mut self, result: sessionrestore::Result, cx: &mut Context<Self>) {
+        for outcome in &result.scripts {
+            if outcome.started.is_none() {
+                self.errors
+                    .insert(outcome.run_id.clone(), outcome.error.clone());
+            }
+        }
+        for item in result.docker.iter().flat_map(|d| &d.items) {
+            if !item.ok {
+                self.errors.insert(item.id.clone(), item.error.clone());
+            }
+        }
+        // Script tabs open before agent ones, so a script's run row exists.
+        self.open_scripts(&result, cx);
+        for agent in &result.agents {
+            if !agent.error.is_empty() {
+                self.errors.insert(agent.id.clone(), agent.error.clone());
+            }
+            if let Some(launch) = &agent.launch {
+                self.start(&agent.id, agent_terminal(launch), cx);
+            }
+        }
+        self.answered = true;
+        self.settle(cx);
+        cx.notify();
+    }
+
+    fn open_scripts(&mut self, result: &sessionrestore::Result, cx: &mut Context<Self>) {
+        let Some(state) = &self.state else { return };
+        let mut terminals = Vec::new();
+        for outcome in &result.scripts {
+            let item = state.scripts.iter().find(|i| i.run_id == outcome.run_id);
+            let (Some(item), Some(started)) = (item, &outcome.started) else {
+                continue;
+            };
+            let Some(terminal) = &started.terminal else {
+                self.tabs.update(cx, |tabs, cx| {
+                    tabs.open(dialog::run_tab(item, &started.run_id), cx);
+                });
+                continue;
+            };
+            let open = OpenTerminal {
+                workspace_id: WORKSPACE.into(),
+                cwd: terminal.cwd.clone(),
+                launch: Some(script_tab(item, terminal.token.clone())),
+                ..OpenTerminal::default()
+            };
+            let opened = self
+                .tabs
+                .update(cx, |tabs, cx| tabs.open_terminal(open, cx));
+            // Started here, not at the view's first layout: the tab may sit in a hidden module.
+            terminals.push((
+                item.run_id.clone(),
+                script_launch(item, opened.id, terminal),
+            ));
+        }
+        for (row, launch) in terminals {
+            self.start(&row, launch, cx);
+        }
+    }
+
+    fn start(&mut self, row: &str, launch: Launch, cx: &mut Context<Self>) {
+        self.starting.open(row, &self.window_key, launch, cx);
+    }
+
+    /// Takes the answers of the started terminals; closes the dialog when everything is up.
+    fn settle(&mut self, cx: &mut Context<Self>) {
+        if !self.answered || !self.starting.settle(&mut self.errors, cx) {
+            return;
+        }
+        self.answered = false;
+        if self.errors.is_empty() {
+            self.hide(cx);
+        } else {
+            self.fetch(cx);
+            cx.notify();
+        }
+    }
+}

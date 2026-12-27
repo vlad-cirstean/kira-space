@@ -1,0 +1,193 @@
+{
+  "QueriesService.Delete": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "QueriesService.HistoryList": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "limit": 10,
+        "path": "database:main/table:users"
+      }
+    ],
+    "result": [
+      {
+        "connectionId": "<id:1>",
+        "id": "<id:2>",
+        "orderBy": null,
+        "path": "database:main/table:users",
+        "usedAt": "<time>",
+        "where": "id = 1"
+      },
+      {
+        "connectionId": "<id:1>",
+        "id": "<id:3>",
+        "orderBy": null,
+        "path": "database:main/table:users",
+        "usedAt": "<time>",
+        "where": "id = 2"
+      }
+    ]
+  },
+  "QueriesService.HistoryRecord": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "orderBy": null,
+        "path": "database:main/table:users",
+        "where": "id = 1"
+      }
+    ]
+  },
+  "QueriesService.List": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "path": "database:main/table:users"
+      }
+    ],
+    "result": [
+      {
+        "body": {
+          "orderBy": null,
+          "where": "id > 1"
+        },
+        "connectionId": "<id:1>",
+        "createdAt": "<time>",
+        "id": "<id:2>",
+        "kind": "filter",
+        "name": "recent two",
+        "path": "database:main/table:users",
+        "pinned": true,
+        "usedAt": "<time>"
+      }
+    ]
+  },
+  "QueriesService.ListConsole": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "path": "main"
+      }
+    ],
+    "result": [
+      {
+        "body": {
+          "text": "select id, name, email\nfrom users order by id"
+        },
+        "connectionId": "<id:1>",
+        "createdAt": "<time>",
+        "id": "<id:2>",
+        "kind": "console",
+        "name": "scratch formatted",
+        "path": "",
+        "pinned": false,
+        "usedAt": "<time>"
+      },
+      {
+        "body": {
+          "text": "select id, name, email from users order by id"
+        },
+        "connectionId": "<id:1>",
+        "createdAt": "<time>",
+        "id": "<id:3>",
+        "kind": "console",
+        "name": "scratch",
+        "path": "",
+        "pinned": false,
+        "usedAt": "<time>"
+      }
+    ]
+  },
+  "QueriesService.Save": {
+    "args": [
+      {
+        "body": {
+          "orderBy": null,
+          "where": "id > 1"
+        },
+        "connectionId": "<id:1>",
+        "name": "doomed",
+        "path": "database:main/table:users",
+        "pinned": false
+      }
+    ],
+    "result": {
+      "body": {
+        "orderBy": null,
+        "where": "id > 1"
+      },
+      "connectionId": "<id:1>",
+      "createdAt": "<time>",
+      "id": "<id:2>",
+      "kind": "filter",
+      "name": "doomed",
+      "path": "database:main/table:users",
+      "pinned": false,
+      "usedAt": "<time>"
+    }
+  },
+  "QueriesService.SaveConsole": {
+    "args": [
+      {
+        "body": {
+          "text": "select * from orders limit 5"
+        },
+        "connectionId": "<id:1>",
+        "name": "recent orders",
+        "path": "main",
+        "pinned": true
+      }
+    ],
+    "result": {
+      "body": {
+        "text": "select * from orders limit 5"
+      },
+      "connectionId": "<id:1>",
+      "createdAt": "<time>",
+      "id": "<id:2>",
+      "kind": "console",
+      "name": "recent orders",
+      "path": "main",
+      "pinned": true,
+      "usedAt": "<time>"
+    }
+  },
+  "QueriesService.Touch": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "QueriesService.Update": {
+    "args": [
+      {
+        "expect": {
+          "name": "report b",
+          "pinned": true
+        },
+        "id": "<id:1>",
+        "pinned": false
+      }
+    ],
+    "result": {
+      "body": {
+        "orderBy": null,
+        "where": "id > 1"
+      },
+      "connectionId": "<id:1>",
+      "createdAt": "<time>",
+      "id": "<id:2>",
+      "kind": "filter",
+      "name": "recent two",
+      "path": "database:main/table:users",
+      "pinned": true,
+      "usedAt": "<time>"
+    }
+  }
+}

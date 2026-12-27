@@ -1,8 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { type Browser, expect, type Page, webkit } from '@playwright/test';
 import sharp from 'sharp';
+import { FONT_FAMILIES } from './fontFamilies.ts';
 
 // Presentation screenshots. Not a test helper: nothing here asserts app behaviour.
 
@@ -10,19 +11,19 @@ const ROOT_DIR = resolve(__dirname, '../../../../..');
 const OUT_DIR = join(ROOT_DIR, 'screenshots');
 
 /** The apps' minimum window (`minWindowWidth`/`minWindowHeight`, internal/shell/window.go). */
-export const WINDOW = { width: 1024, height: 640 } as const;
+const WINDOW = { width: 1024, height: 640 } as const;
 export const SCALE = 2;
 /** macOS 26 window frame in CSS px at `SCALE`; provisional until applied from a macOS 26
  * reference screenshot. */
 export const FRAME = {
   radius: 16,
   /** Transparent canvas around the window; holds the baked shadow. */
-  margin: { top: 32, right: 56, bottom: 80, left: 56 },
+  margin: { top: 24, right: 24, bottom: 24, left: 24 },
   /** Traffic-light SVG box inside the window: first centre at 20,17. */
   lights: { x: 14, y: 11, width: 52, height: 12 },
   rim: 'inset 0 0 0 1px rgb(255 255 255 / 0.1)',
   outline: '0 0 0 0.5px rgb(0 0 0 / 0.5)',
-  shadow: '0 18px 48px rgb(0 0 0 / 0.45)',
+  shadow: '0 4px 20px rgb(0 0 0 / 0.45)',
 } as const;
 
 // Fontsource packages live in the site workspace, so resolve from there.
@@ -37,78 +38,82 @@ async function fontFile(pkg: string, file: string): Promise<string> {
 export async function installCaptureFonts(page: Page): Promise<void> {
   const faces = [
     {
-      family: 'Inter',
+      family: FONT_FAMILIES.ui,
       weight: '100 900',
       data: await fontFile('@fontsource-variable/inter', 'inter-latin-wght-normal.woff2'),
     },
     {
-      family: 'JetBrains Mono',
+      family: FONT_FAMILIES.data,
       weight: '400',
       data: await fontFile('@fontsource/jetbrains-mono', 'jetbrains-mono-latin-400-normal.woff2'),
     },
     {
-      family: 'JetBrains Mono',
+      family: FONT_FAMILIES.data,
       weight: '700',
       data: await fontFile('@fontsource/jetbrains-mono', 'jetbrains-mono-latin-700-normal.woff2'),
     },
   ];
-  await page.addInitScript((list) => {
-    for (const f of list) {
-      const face = new FontFace(f.family, `url(data:font/woff2;base64,${f.data})`, {
-        weight: f.weight,
-      });
-      document.fonts.add(face);
-      void face.load();
-    }
-    const apply = () => {
-      const style = document.createElement('style');
-      // :root:root outranks tokens.css's plain :root, which loads after this script.
-      style.textContent =
-        ":root:root{--kira-font-ui:'Inter',sans-serif;--kira-font-family:'JetBrains Mono',monospace}";
-      (document.head ?? document.documentElement).appendChild(style);
-    };
-    if (document.documentElement) {
-      apply();
-    } else {
-      new MutationObserver((_records, observer) => {
-        if (!document.documentElement) return;
-        observer.disconnect();
+  // :root:root outranks tokens.css's plain :root, which loads after this script.
+  const rule = `:root:root{--kira-font-ui:'${FONT_FAMILIES.ui}',sans-serif;--kira-font-family:'${FONT_FAMILIES.data}',monospace}`;
+  await page.addInitScript(
+    ({ list, rule }) => {
+      for (const f of list) {
+        const face = new FontFace(f.family, `url(data:font/woff2;base64,${f.data})`, {
+          weight: f.weight,
+        });
+        document.fonts.add(face);
+        void face.load();
+      }
+      const apply = () => {
+        const style = document.createElement('style');
+        style.textContent = rule;
+        (document.head ?? document.documentElement).appendChild(style);
+      };
+      if (document.documentElement) {
         apply();
-      }).observe(document, { childList: true });
-    }
-  }, faces);
+      } else {
+        new MutationObserver((_records, observer) => {
+          if (!document.documentElement) return;
+          observer.disconnect();
+          apply();
+        }).observe(document, { childList: true });
+      }
+    },
+    { list: faces, rule },
+  );
 }
 
 /** Tue 2026-09-22, the day the committed ADE fixtures are anchored to (`FIXED_NOW` in
  * apps/kira-space/tests/ui/support/adeV2.ts). */
 export const CAPTURE_NOW = 1_790_070_000_000;
 
-/** The `relaunch()` options every shot shares. */
+/** The `relaunch()` options every app shot shares. `pixels` gives the GPUI host a renderer. */
 export const CAPTURE_LAUNCH = {
   viewport: WINDOW,
-  deviceScaleFactor: SCALE,
   locale: 'en-US',
   timezoneId: 'UTC',
   clockTime: CAPTURE_NOW,
-  prepare: installCaptureFonts,
+  pixels: true,
 } as const;
 
-export interface ShotOptions {
-  readonly id: string;
-  /** The `consoleErrors` fixture of the run. */
-  readonly consoleErrors: readonly string[];
+/** A browser for compositing alone: the GPUI picture comes without one. */
+export async function composing<T>(run: (browser: Browser) => Promise<T>): Promise<T> {
+  const browser = await webkit.launch();
+  try {
+    return await run(browser);
+  } finally {
+    await browser.close();
+  }
 }
 
-async function frame(page: Page, raw: Buffer): Promise<Buffer> {
+/** The window's picture in the frame macOS draws around it. */
+export async function frame(browser: Browser, raw: Buffer): Promise<Buffer> {
   const lights = await readFile(join(OUT_DIR, 'assets', 'traffic-lights.svg'));
-  const browser = page.context().browser();
-  if (!browser) throw new Error('captureShot needs a page from browser.newPage');
   const { margin, radius, lights: box } = FRAME;
   const canvas = {
     width: WINDOW.width + margin.left + margin.right,
     height: WINDOW.height + margin.top + margin.bottom,
   };
-  // A page from browser.newPage owns its context, so framing needs a fresh one.
   const context = await browser.newContext({ viewport: canvas, deviceScaleFactor: SCALE });
   const shot = await context.newPage();
   try {
@@ -131,7 +136,7 @@ async function frame(page: Page, raw: Buffer): Promise<Buffer> {
 }
 
 /** Lossless WebP of a PNG buffer. Deterministic, so reruns leave git clean. */
-export function encodeWebp(png: Buffer): Promise<Buffer> {
+function encodeWebp(png: Buffer): Promise<Buffer> {
   return sharp(png).webp({ lossless: true, effort: 6 }).toBuffer();
 }
 
@@ -141,7 +146,7 @@ const TRIM_SAFETY = 8;
 
 /** Crops transparent margins where alpha exceeds `TRIM_ALPHA`, plus `TRIM_SAFETY` per side;
  * opaque images pass through. */
-export async function trimTransparent(png: Buffer): Promise<Buffer> {
+async function trimTransparent(png: Buffer): Promise<Buffer> {
   const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height, channels } = info;
   const min = Math.ceil(255 * TRIM_ALPHA);
@@ -173,53 +178,26 @@ export async function trimTransparent(png: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-export async function saveShot(name: string, png: Buffer): Promise<string> {
+/** `framed` pictures keep `FRAME.margin` as drawn: trimming follows the shadow's downward offset
+ * and leaves uneven borders. */
+export async function saveShot(
+  name: string,
+  png: Buffer,
+  { framed = false }: { framed?: boolean } = {},
+): Promise<string> {
   if (isAbsolute(name) || name.split('/').includes('..') || /\.[a-z0-9]+$/i.test(name)) {
     throw new Error(`saveShot name must be a relative path without extension: ${name}`);
   }
   const file = join(OUT_DIR, `${name}.webp`);
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, await encodeWebp(await trimTransparent(png)));
+  await writeFile(file, await encodeWebp(framed ? png : await trimTransparent(png)));
   return file;
 }
 
-/** Monaco tokenizes asynchronously: wait until token classes stop changing, or a frame may show
- * a half-coloured file. */
-async function settleMonacoTokens(page: Page): Promise<void> {
-  let last = '';
-  let steady = 0;
-  while (steady < 6) {
-    const sig = await page.evaluate(() =>
-      [...document.querySelectorAll('.monaco-editor .view-line span[class^="mtk"]')]
-        .map((el) => el.className)
-        .join('|'),
-    );
-    steady = sig === last ? steady + 1 : 0;
-    last = sig;
-    await page.waitForTimeout(100);
-  }
-}
-
-/** Readiness steps every capture needs before the first screenshot. */
+/** Readiness steps a web capture needs before its screenshot. */
 export async function prepareCapture(page: Page, consoleErrors: readonly string[]): Promise<void> {
   await page.mouse.move(0, 0);
-  // Monaco fades scrollbars on a JS timer, which `animations: 'disabled'` cannot freeze.
-  await page.addStyleTag({
-    content:
-      '.monaco-editor .scrollbar, .monaco-scrollable-element > .scrollbar, .minimap-slider, .decorationsOverviewRuler { opacity: 0 !important; }',
-  });
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('13px Inter'))).toBe(true);
-  await settleMonacoTokens(page);
   expect(consoleErrors).toEqual([]);
-}
-
-export async function captureShot(page: Page, options: ShotOptions): Promise<void> {
-  const { id, consoleErrors } = options;
-  await prepareCapture(page, consoleErrors);
-
-  const capture = { animations: 'disabled', caret: 'hide', scale: 'device' } as const;
-  const raw = await page.screenshot(capture);
-
-  await saveShot(join('framed', id), await frame(page, raw));
 }

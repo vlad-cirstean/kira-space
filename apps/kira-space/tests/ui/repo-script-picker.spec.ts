@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
 import { codeEditorText, replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { openAdeRepos, type openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -55,14 +54,14 @@ async function open(
 }
 
 // Waits until the draft holds `text`, so the next edit diffs against it.
-async function expectDraft(page: Page, text: string): Promise<void> {
+async function expectDraft(page: UiPage, text: string): Promise<void> {
   await page.locator(t('repo-file-tab-yaml')).click();
   await expect.poll(() => codeEditorText(page.locator(t('repo-file-text')))).toBe(text);
 }
 
-const toForm = (page: Page) => page.locator(t('repo-file-tab-form')).click();
+const toForm = (page: UiPage) => page.locator(t('repo-file-tab-form')).click();
 
-async function pickPrepare(page: Page): Promise<void> {
+async function pickPrepare(page: UiPage): Promise<void> {
   await page.locator(t('repo-prepare-mode-run')).click();
   await page.locator(t('repo-prepare-run-script')).selectOption('Install deps');
   await expectDraft(page, form('pick-prepare').text);
@@ -77,12 +76,12 @@ test('contract: the picker lists normal scripts only, grouped by collection', as
   const select = page.locator(t('repo-prepare-run-script'));
   const normal = list().scripts.filter((s) => s.kind === 'script');
   expect(normal.length).toBeGreaterThan(0);
-  await expect(select.locator('option')).toHaveText(['None', ...normal.map((s) => s.name)]);
-  await expect(select.locator('optgroup')).toHaveAttribute(
+  await expect(select.getByRole('option')).toHaveText(['None', ...normal.map((s) => s.name)]);
+  await expect(select.getByRole('group', { includeHidden: true })).toHaveAttribute(
     'label',
     normal.find((s) => s.collection)?.collection ?? '',
   );
-  await expect(select.locator('option', { hasText: 'Review' })).toHaveCount(0);
+  await expect(select.getByRole('option').filter({ hasText: 'Review' })).toHaveCount(0);
 });
 
 test('contract: picking a script writes prepare_run', async ({ relaunch }) => {
@@ -130,6 +129,7 @@ test('contract: an environment row picks a script', async ({ relaunch }) => {
   await expectDraft(page, form('pick-env').text);
   await toForm(page);
   await expect(rows.nth(1).locator(t('repo-env-script-run-script'))).toHaveValue('Prod sha');
+  await rows.nth(1).locator(t('repo-env-script-run-error')).scrollIntoViewIfNeeded();
   await expect(rows.nth(1).locator(t('repo-env-script-run-error'))).toBeVisible();
 });
 

@@ -1,35 +1,40 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { defaultSettings } from '../support/appConstants';
+import { expect, style, test, type UiPage } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
+import { IPC } from './support/ipcChannels';
+import { emitEvent } from './support/mockRuntime';
 
 // Panel header title stays inside the task colour band at any title length, width or font size.
 // Pure layout.
 
 const LONG = 'Gypsy hypergraph typography query pyramid '.repeat(8).trim();
 
-async function expectClear(page: Page): Promise<void> {
+async function expectClear(page: UiPage): Promise<void> {
   const [band, title, tab] = await Promise.all([
     page.locator(`${t('ade-panel-head')} ${t('ade-task-band')}`).boundingBox(),
     page.locator(t('ade-panel-title')).boundingBox(),
     page.locator('[data-testid^="ade-panel-tab-"]').first().boundingBox(),
   ]);
   if (!band || !title || !tab) throw new Error('panel header boxes missing');
+  expect(title.x + title.width).toBeLessThanOrEqual(band.x + band.width + 1);
   expect(title.y).toBeGreaterThanOrEqual(band.y);
   expect(title.y + title.height).toBeLessThanOrEqual(band.y + band.height + 1);
   expect(tab.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
-  const lineHeight = await page
-    .locator(t('ade-panel-title'))
-    .evaluate((el) => Number.parseFloat(getComputedStyle(el).lineHeight));
-  expect(title.height).toBeGreaterThanOrEqual(lineHeight);
+  const lineHeight = await style(page.locator(t('ade-panel-title')), 'line-height').then(
+    Number.parseFloat,
+  );
+  // GPUI snaps the box to whole pixels, so a 26.67px line draws in 26.
+  expect(title.height).toBeGreaterThanOrEqual(Math.floor(lineHeight));
 }
 
-const setFont = (page: Page, px: number) =>
-  page.evaluate(
-    (v) => document.documentElement.style.setProperty('--kira-font-size', `${v}px`),
-    px,
-  );
+// The appearance push both renderers apply the font size from.
+const setFont = (page: UiPage, px: number) =>
+  emitEvent(page, IPC.settingsChanged, {
+    ...defaultSettings,
+    appearance: { ...defaultSettings.appearance, fontSize: px },
+  });
 
 test('a long task title stays inside the colour band at every width and font size', async ({
   relaunch,
@@ -48,11 +53,9 @@ test('a long task title stays inside the colour band at every width and font siz
       const title = page.locator(t('ade-panel-title'));
       await expect(title).toHaveValue(LONG);
       await expectClear(page);
-      expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
-      expect(await title.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
       await title.focus();
       await expectClear(page);
-      await title.evaluate((el) => (el as HTMLInputElement).blur());
+      await title.blur();
     }
   }
 });

@@ -1,11 +1,13 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, type Relaunch, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { expectOn } from '../support/toggleGroup';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { editorText } from './support/editorText';
+import { stepListByKeys } from './support/menu';
 import {
   APP_PATH,
   ORDER_ITEMS_PATH,
@@ -119,23 +121,27 @@ const CONTROL: ControlSnapshot[] = [
   },
 ];
 
-async function switchToSource(view: import('@playwright/test').Locator) {
-  await view.locator('[data-testid="definition-pane-source"]').click();
-  await expect(view.locator('.monaco-host')).toBeVisible();
+async function openOrderItemsDefinition(relaunch: Relaunch) {
+  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
+  await connectAndExpand(page, 'Definition DB', 'blue');
+  await openRowMenu(page, ORDER_ITEMS_PATH);
+  await page.click('[data-testid="menu-item-open-definition"]');
+  return page;
 }
 
-async function switchToStructure(view: import('@playwright/test').Locator) {
+async function switchToSource(view: import('@workbench/testing/ui/driver/api').UiLocator) {
+  await view.locator('[data-testid="definition-pane-source"]').click();
+  await expect(view.locator(part('editor-host'))).toBeVisible();
+}
+
+async function switchToStructure(view: import('@workbench/testing/ui/driver/api').UiLocator) {
   await view.locator('[data-testid="definition-pane-structure"]').click();
 }
 
 test('Definition tab — Structure/Source, columns menu, notes, read-only, cache and refresh', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
-  await connectAndExpand(page, 'Definition DB', 'blue');
-
-  await openRowMenu(page, ORDER_ITEMS_PATH);
-  await page.click('[data-testid="menu-item-open-definition"]');
+  const page = await openOrderItemsDefinition(relaunch);
   const orderItemsTab = page.locator('[data-testid="tab"][data-active="true"]');
   await expect(orderItemsTab).toHaveAttribute('data-tab-kind', 'definition');
   const orderItemsTabId = (await orderItemsTab.getAttribute('data-tab-id')) as string;
@@ -145,11 +151,8 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await expect(definitionView).toHaveAttribute('data-path', ORDER_ITEMS_PATH);
   await expect(definitionView).toHaveAttribute('data-origin', 'composed', { timeout: 15_000 });
   await expect(definitionView).toHaveAttribute('data-source', 'server');
-  await expect(definitionView.locator('[data-testid="definition-pane-structure"]')).toHaveAttribute(
-    'data-state',
-    'on',
-  );
-  await expect(definitionView.locator('.monaco-host')).toHaveCount(0);
+  await expectOn(definitionView.locator('[data-testid="definition-pane-structure"]'));
+  await expect(definitionView.locator(part('editor-host'))).toHaveCount(0);
 
   const columnsSection = definitionView.locator('[data-testid="definition-columns"]');
   await expect(columnsSection).toBeVisible();
@@ -161,17 +164,19 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await expect(constraintsSection).toContainText('FK');
   await expect(constraintsSection).toContainText('Check');
 
-  const idColumnRow = columnsSection.locator('tr', { has: page.getByText('id', { exact: true }) });
+  const idColumnRow = columnsSection
+    .getByRole('row')
+    .filter({ has: page.getByText('id', { exact: true }) });
   await idColumnRow.scrollIntoViewIfNeeded();
   await settleFrames(page);
   await idColumnRow.click({ button: 'right' });
   const contextMenu = page.locator('[data-testid="context-menu"]');
   await expect(contextMenu).toBeVisible();
-  const menuIds = await contextMenu
-    .locator(':scope > div')
-    .evaluateAll((els) =>
-      els.map((el) => (el.getAttribute('data-testid') ?? '').replace('menu-item-', '')),
-    );
+  const menuIds = await Promise.all(
+    (await contextMenu.locator(':scope > *').all()).map(async (el) =>
+      ((await el.getAttribute('data-testid')) ?? '').replace('menu-item-', ''),
+    ),
+  );
   expect(menuIds).toEqual(['copy-name', 'add-to-projection', 'sort-by']);
   await page.click('[data-testid="menu-item-add-to-projection"]');
   const dataTabAfterProjection = page.locator('[data-testid="tab"][data-active="true"]');
@@ -207,12 +212,11 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await page.keyboard.press('Escape');
 
   await switchToSource(definitionView);
-  await expect(definitionView.locator('[data-testid="definition-pane-source"]')).toHaveAttribute(
-    'data-state',
-    'on',
-  );
+  await expectOn(definitionView.locator('[data-testid="definition-pane-source"]'));
   expect(await editorText(definitionView)).toContain('CREATE TABLE app.order_items');
-  expect(await definitionView.locator('.view-lines span').count()).toBeGreaterThan(0);
+  expect(
+    await definitionView.locator(`${part('editor-lines')} ${part('editor-token-span')}`).count(),
+  ).toBeGreaterThan(0);
 
   await page.click('[data-testid="definition-search-toggle"]');
   const findBar = definitionView.locator('[data-testid="http-find-bar"]');
@@ -234,7 +238,7 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await switchToSource(definitionView);
 
   const beforeType = await editorText(definitionView);
-  await definitionView.locator('.view-lines').click();
+  await definitionView.locator(part('editor-lines')).click();
   await page.keyboard.type('DROP TABLE x;');
   expect(await editorText(definitionView)).toBe(beforeType);
   await expect(definitionView).toHaveAttribute('data-read-only-reason', 'definition-not-editable');
@@ -251,7 +255,9 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await page.locator(`[data-testid="tab"][data-tab-id="${orderItemsTabId}"]`).click();
   await expect(definitionView).toHaveAttribute('data-path', ORDER_ITEMS_PATH);
 
-  await page.locator(`[data-testid="tab"][data-tab-id="${orderItemsTabId}"] .tab-close`).click();
+  await page
+    .locator(`[data-testid="tab"][data-tab-id="${orderItemsTabId}"] [data-testid="tab-close"]`)
+    .click();
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   await expect(definitionView).toHaveAttribute('data-path', ORDER_ITEMS_PATH);
@@ -367,4 +373,16 @@ test('Definition tab — Copy writes the contract DDL bytes', async ({ relaunch 
   await installClipboardSpy(page);
   await page.click('[data-testid="definition-copy"]');
   await expect.poll(() => lastClipboardWrite(page)).toBe(COPY);
+});
+
+// The web's definition rows take no focus, so only the desktop app is stepped through by keys.
+test('Definition tab — the columns by keys', async ({ relaunch }) => {
+  const page = await openOrderItemsDefinition(relaunch);
+  const rows = page
+    .locator('[data-testid="definition-columns"]')
+    .locator('[data-testid="definition-row"]');
+  await expect(rows).toHaveCount(4);
+
+  await stepListByKeys(page, rows);
+  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
 });

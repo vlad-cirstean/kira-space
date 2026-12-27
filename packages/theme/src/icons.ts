@@ -41,5 +41,3 @@ export const ICON = {
   info: 'info',
   success: 'check',
 } as const;
-
-export type IconConcept = keyof typeof ICON;

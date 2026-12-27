@@ -9,13 +9,16 @@ export interface Rule {
   body?: RegExp;
   /** Paths where the family's owner lives; matches there are the sanctioned implementation. */
   notIn?: RegExp;
+  /** Matched against all units of a file together, so one rule may read two functions. */
+  wholeFile?: boolean;
 }
 
 export interface Family {
   id: string;
   go?: Rule;
   ts?: Rule;
-  lib?: { go?: RegExp; ts?: RegExp };
+  rs?: Rule;
+  lib?: { go?: RegExp; ts?: RegExp; rs?: RegExp };
 }
 
 export interface Unit {
@@ -23,7 +26,7 @@ export interface Unit {
   file: string;
   start: number;
   end: number;
-  lang: 'go' | 'ts';
+  lang: 'go' | 'ts' | 'rs';
   body: string;
 }
 
@@ -32,14 +35,34 @@ const n = (src: string): RegExp => new RegExp(src, 'i');
 export const FAMILIES: readonly Family[] = [
   {
     id: 'debounce',
-    go: { name: n('debounce|throttle|coalesce'), body: /time\.AfterFunc|\.Reset\(/ },
+    go: {
+      name: n('debounce|throttle|coalesce'),
+      body: /time\.AfterFunc|\.Reset\(/,
+      // A one-shot cut on a wait budget that only runs down: no quiet period, so no `Debouncer`.
+      notIn: /(?:^|\/)internal\/drainread\//,
+    },
     ts: {
       name: n('debounce|throttle|coalesce'),
       body: /setTimeout[\s\S]*clearTimeout|clearTimeout[\s\S]*setTimeout/,
     },
+    rs: {
+      name: n('debounce|throttle|coalesce'),
+      // A timer task kept in a field: replacing it cancels the run before.
+      body: /\.\w+\s*=\s*(?:Some\(\s*)?cx\.spawn(?:_in)?\([\s\S]*?\.timer\(/,
+      // Owns the GPUI app's timers (below `kira-core` so every crate reaches them).
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/timer/,
+    },
     lib: {
       go: /fswatch\.NewDebouncer/,
       ts: /useDebounceFn|useThrottleFn|watchDebounced|refDebounced|useTimeoutFn/,
+    },
+  },
+  {
+    id: 'exit-drain',
+    go: {
+      // The wall-clock cut on a read after the child exited.
+      body: /Set(?:Read)?Deadline\(\s*time\.Now\(\)\.Add\(\s*[\w.]*[Dd]rain/,
+      notIn: /(?:^|\/)internal\/drainread\//,
     },
   },
   {
@@ -57,7 +80,13 @@ export const FAMILIES: readonly Family[] = [
     id: 'id-gen',
     go: { name: n('newid|genid|nanoid|uuid'), body: /rand\.Read\(/ },
     ts: { name: n('newid|genid|nanoid|uuid'), body: /crypto\.randomUUID\(/ },
-    lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/ },
+    rs: {
+      name: n('new_?id|gen_?id|next_?id|nanoid|uuid'),
+      body: /Uuid::new_v|getrandom::|rand::/,
+      // Owns the GPUI app's ids.
+      notIn: /(?:^|\/)crates\/kira-core\/src\/ids\.rs$/,
+    },
+    lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/, rs: /\bids::new_uuid/ },
   },
   {
     id: 'error-map',
@@ -72,7 +101,11 @@ export const FAMILIES: readonly Family[] = [
     id: 'quote-escape',
     go: { name: n('quote|escape|unescape|sanitize') },
     ts: { name: n('quote|escape|unescape|sanitize') },
-    lib: { go: /strconv\.Quote/ },
+    rs: {
+      name: n('quote_?(literal|string)|escape_?sql|sql_?escape'),
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/sql\//,
+    },
+    lib: { go: /strconv\.Quote/, rs: /\bsql::quote_literal\b/ },
   },
   {
     id: 'sql-ident',
@@ -81,6 +114,11 @@ export const FAMILIES: readonly Family[] = [
       body: /"\\""\s*\+[^\n]*\+\s*"\\""|`"`\s*\+[^\n]*\+\s*`"`|"`"\s*\+[^\n]*\+\s*"`"/,
     },
     ts: { name: n('quoteident|quoteidentifier|escapeident') },
+    rs: {
+      name: n('quote_?ident|escape_?ident'),
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/sql\//,
+    },
+    lib: { rs: /\bsql::quote_ident\b/ },
   },
   {
     id: 'json',
@@ -89,6 +127,12 @@ export const FAMILIES: readonly Family[] = [
       name: n('tojson|mustjson|parsejson|safejson'),
       body: /try\s*\{[\s\S]*JSON\.parse[\s\S]*\}\s*catch/,
     },
+  },
+  {
+    id: 'json-pretty',
+    // Printing parsed JSON rounds numbers to `f64`; `beautify` keeps each as typed.
+    rs: { body: /\bto_(?:string|vec|writer)_pretty\b/ },
+    lib: { rs: /\bbeautify::(?:indent|pretty)_json\b/ },
   },
   {
     id: 'path-glob',
@@ -107,6 +151,12 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)internal\/(?:shell|execcmd)\//,
     },
     ts: { name: n('spawn|runcmd|execcmd') },
+    rs: {
+      name: n('run_?cmd|exec_?cmd'),
+      body: /\bCommand::new\(/,
+      // Owns the sidecar child.
+      notIn: /(?:^|\/)crates\/kira-backend\/src\//,
+    },
   },
   {
     id: 'cache',
@@ -115,6 +165,10 @@ export const FAMILIES: readonly Family[] = [
       body: /sync\.(?:RW)?Mutex[\s\S]*map\[|map\[[\s\S]*\.Lock\(\)/,
     },
     ts: { name: n('cache|lru|memo'), body: /new Map\(\)[\s\S]*(?:ttl|expire|evict|\.delete\()/i },
+    rs: {
+      name: n('cache|lru|memo'),
+      body: /(?:Mutex|RwLock)<(?:Hash|BTree)Map|(?:Hash|BTree)Map[\s\S]*\.(?:pop_first|evict|retain)\(/,
+    },
     lib: { ts: /lru-cache/ },
   },
   {
@@ -133,7 +187,6 @@ export const FAMILIES: readonly Family[] = [
       name: n('emitter|bus|subscribe|listeners'),
       body: /listeners?\.(?:add|push)\([\s\S]*listeners?\.(?:delete|splice)/i,
     },
-    lib: { ts: /useEventBus/ },
   },
   {
     id: 'polling',
@@ -158,7 +211,6 @@ export const FAMILIES: readonly Family[] = [
       name: n('virtual|visiblerange|rowheight'),
       body: /scrollTop\s*\/\s*\w*(?:row|item)?height/i,
     },
-    lib: { ts: /@tanstack\/vue-virtual|useVirtualizer/ },
   },
   {
     id: 'dialog',
@@ -173,7 +225,7 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'clipboard',
     ts: { name: n('clipboard|copy'), body: /navigator\.clipboard/ },
-    lib: { ts: /useClipboard/ },
+    lib: { ts: /copyOrReportError/ },
   },
   {
     id: 'format',
@@ -197,14 +249,17 @@ export const FAMILIES: readonly Family[] = [
   },
   {
     id: 'case',
-    go: { name: n('camel|snake|kebab|titlecase|capitali[sz]e') },
+    go: {
+      name: n('camel|snake|kebab|titlecase|capitali[sz]e'),
+      // Owns how Go identifiers become Rust ones.
+      notIn: /(?:^|\/)cmd\/genwire\/names\.go$/,
+    },
     ts: { name: n('camel|snake|kebab|titlecase|capitali[sz]e') },
   },
   {
     id: 'diff',
     go: { name: n('diff|patch|hunk'), notIn: /(?:^|\/)internal\/git|(?:^|\/)githost\// },
     ts: { name: n('diff|patch|hunk'), notIn: /^packages\/git-/ },
-    lib: { ts: /@git-core|git-core/ },
   },
   {
     id: 'tree',
@@ -215,9 +270,299 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'reorder',
+    rs: {
+      name: n('^(move_?(id|key|block)|place_?ordered)$'),
+      notIn: /kira-ui\/src\/tree\/reorder\.rs|kira-core\/src\/behaviour\/reorder\.rs/,
+    },
+  },
+  {
+    id: 'hidden-text',
+    rs: {
+      // Zero width wraps the text one letter per line, drawn over the neighbours.
+      body: /size_0\(\)\s*\.child\(\s*(?:gpui::)?text\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$/,
+    },
+  },
+  {
+    id: 'gpui-text-size',
+    rs: {
+      // A token is the size at the default font: text, its line and its measure take `TextSize`.
+      body: /(?:(?:text_size|line_height)\(\s*px\(\s*|f(?:32|64)::from\(\s*|\*\s*)lengths::T_/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$/,
+    },
+  },
+  {
+    id: 'gpui-line-clamp',
+    rs: {
+      // Clamped text takes `KiraStyle::clamp_lines`: alone, `line_clamp` lets newlines past it.
+      body: /\.line_clamp\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$/,
+    },
+  },
+  {
+    id: 'gpui-appearance',
+    rs: {
+      // A row takes `style::row_height`, data text `DATA_FONT`: a token or a family name is the
+      // value at the default settings.
+      body: /lengths::ROW_HEIGHT\b|\bfont(?:_family)?\(\s*"JetBrains Mono"/,
+      // The owner, and the boxes kept at a fixed height.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-ui\/src\/(?:style|scale|controls\/(?:button|code_block)|forms\/choice|log\/(?:lines|oplog)|picker\/(?:combobox|popover))\.rs|kira-data\/src\/proof\/shot\/|kira-bench\/)|(?:^|\/)apps\/kira-space-gpui\/examples\//,
+    },
+  },
+  {
+    id: 'filter-match',
+    rs: {
+      body: /to(?:_ascii)?_lowercase\(\)\s*\.contains\((?!\s*")/,
+      // Owns the filter; `kira-ui` is below `kira-core`, so it cannot use it.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/behaviour\/query|kira-ui\/src\/forms\/field_table)\.rs$/,
+    },
+    lib: { rs: /\b(?:Needle::new|matches_query)\b/ },
+  },
+  {
+    id: 'base-name',
+    rs: {
+      body: /\.rsplit\('\/'\)\s*\.next\(\)/,
+      // `text.rs` owns the cut. `kira-ui` is below `kira-core`. `kira-ade-state` does not depend on
+      // it, and one line does not justify that edge. `curl.rs` cuts a shell command name, and
+      // `path.rs` a `kind:name` path.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/text|kira-ui\/src\/icon\/file|kira-api\/src\/curl|kira-studio\/src\/path|kira-ade-state\/src\/board\/timeline)\.rs$/,
+    },
+    lib: { rs: /\btext::base_name\b/ },
+  },
+  {
+    id: 'gpui-query-state',
+    // Loading and failed reads draw through `query_state`: one title, icon, spinner delay, Retry.
+    rs: {
+      body: /\bSTATE_(?:LOADING_LOADING|LOAD_FAILED_TITLE)\b|\bACTION_RETRY_LABEL\b|\baction_button\(\s*"query-retry"/,
+      // The drawing, the adapter that fills in its words, and the retries that repeat an action
+      // rather than a read.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/view\/(?:query_state|update|boot_failure)|kira-git-state\/src\/notice|kira-ui\/src\/controls\/query|kira-i18n\/.*)\.rs$/,
+    },
+    lib: { rs: /\bquery_state\(/ },
+  },
+  {
+    // A read is opened by `Query::open` or `watched`, which log a key that cannot be built.
+    id: 'gpui-query-open',
+    rs: {
+      body: /\.map\(\s*\|\w+(?::[^|]*)?\|\s*\{?\s*Query::(?:new|watched)\(/,
+      notIn: /(?:^|\/)crates\/kira-query\//,
+    },
+    lib: { rs: /\bQuery::(?:open|watched)\(/ },
+  },
+  {
+    // A box follows its model through `sync_value` or `Boxes`.
+    id: 'gpui-value-sync',
+    rs: {
+      body: /\.value\(\)\s*!=[^;{]*\{[^}]{0,200}\.set_value\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\bsync_value\(/ },
+  },
+  {
+    // The framed toggle row is `choice` or `framed_pick`.
+    id: 'gpui-framed-pick',
+    rs: {
+      body: /\bToggleSize::KiraLg\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/choice\.rs$)/,
+    },
+    lib: { rs: /\b(?:choice|framed_pick|choice_group)\(/ },
+  },
+  {
+    // A checkbox that writes into a view is `view_checkbox`.
+    id: 'gpui-view-checkbox',
+    rs: {
+      body: /\bform_checkbox\([^;]*?\.on_change\([^;]*?\.update\(/,
+      // The gallery demo binds through `&mut App`, with no `Context` of its view.
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/(?:forms\/choice\.rs$|gallery\/)/,
+    },
+    lib: { rs: /\bview_checkbox\(/ },
+  },
+  {
+    // A redraw each second while something runs is `each_second`.
+    id: 'gpui-second-tick',
+    rs: {
+      body: /\bInterval::new\(\s*(?:(?:std::time::)?Duration::from_secs\(1\)|second\b)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\beach_second\(/ },
+  },
+  {
+    // A form's error line is `field_error`, or `error_block` without a test id.
+    id: 'gpui-error-line',
+    rs: {
+      body: /\bdiv\(\)[^;{}]{0,40}?\.children\(\s*(?:\w+::)*error_text\(\s*\[/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\b(?:field_error|error_block)\(/ },
+  },
+  {
+    id: 'gpui-confirm',
+    // A question is built by `Question`'s constructors and asked by `ask` or `ask_view`.
+    rs: {
+      body: /\bQuestion\s*\{\s*(?:\w+::)*title\b|\.confirm\s*\.update\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/confirm\.rs$/,
+    },
+    lib: { rs: /\bask(?:_either)?(?:_view)?\(\s*Question::/ },
+  },
+  {
+    // The sentence saying a step cannot be undone is joined by `irreversible`.
+    id: 'gpui-irreversible',
+    rs: {
+      body: /\bCONFIRM_IRREVERSIBLE_BODY\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/dialogs\/confirm\.rs$/,
+    },
+  },
+  {
+    id: 'gpui-reveal-gate',
+    // A secret behind the OS gate is revealed by `reveal` or `gate`: no screen matches the answer.
+    rs: {
+      body: /"confirmation-required"/,
+      notIn: /(?:^|\/)crates\/kira-core\//,
+    },
+    lib: { rs: /\breveal::(?:gate|reveal)\(|\b(?:gate|reveal)\(\s*(?:ask|this|self)\b/ },
+  },
+  {
+    id: 'gpui-heap-release',
+    // Freed heap goes back through `kira_core::heap`: it owns the `unsafe` and the platform gate.
+    rs: {
+      body: /\bmalloc_trim\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/heap\.rs$/,
+    },
+    lib: { rs: /\bheap::release_(?:now|freed)\(/ },
+  },
+  {
+    id: 'gpui-config-error',
+    // Which problem a form field or tab shows is `config_pane`'s.
+    rs: {
+      body: /\b(?:config_draft|config_form)::covers\(|\bcovers\(&\w+\.path\b/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-editor\/src\/config_pane\.rs$|kira-core\/src\/behaviour\/config_draft\.rs$)/,
+    },
+    lib: { rs: /\bconfig_pane::(?:error_at|error_for|unclaimed)\b/ },
+  },
+  {
+    id: 'gpui-panel-popover',
+    // An option list opens through `picker_popover`, which closes on a pick by itself.
+    rs: {
+      body: /\bpanel_popover\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-git\/src\/toolbar\.rs$)/,
+    },
+    lib: { rs: /\bpicker_popover\(/ },
+  },
+  {
+    id: 'gpui-dialog-layer',
+    // A dialog's place in the overlay stack is its `DialogHost`'s.
+    rs: {
+      body: /\bLayerSlot::default\(/,
+      // The owner, then the overlays that are no one-model dialog host.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/|kira-shell\/src\/(?:settings|prompts)\/mod\.rs$|kira-data\/src\/objects\.rs$|kira-git\/src\/(?:view|repo_list)\.rs$|kira-ops\/src\/docker\/host\.rs$|kira-ade\/src\/plan\.rs$)/,
+    },
+    lib: { rs: /\b(?:DialogHost::new|follow_host)\(/ },
+  },
+  {
+    id: 'gpui-find-option',
+    // A find toggle flips through `FindOption::flip`, `FindOptions::toggle` or a `FindField`.
+    rs: { body: /\bFindOption::WholeWord\s*=>/, notIn: /(?:^|\/)crates\/kira-ui\// },
+    lib: { rs: /\b(?:flip|FindField::new)\(/ },
+  },
+  {
+    id: 'gpui-column-drag',
+    // A dragged column width is `ColumnSizes`'; the data grid resizes its own.
+    rs: { body: /\bstruct ColumnDrag\b/, notIn: /(?:^|\/)crates\/kira-(?:ui|grid)\// },
+    lib: { rs: /\bColumnSizes::new\(/ },
+  },
+  {
+    id: 'gpui-whole-number-check',
+    // A settings number is checked by `NumberField::ranged` or `range_error`.
+    rs: {
+      body: /\bENTER_WHOLE_NUMBER_ERROR\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-i18n\/|kira-shell\/src\/settings\/rows\.rs$)/,
+    },
+    lib: { rs: /\b(?:NumberField::ranged|range_error)\(/ },
+  },
+  {
+    id: 'gpui-submit-chord',
+    // Mod+Enter of a form is `submits`; a composer without a dialog shares its handler.
+    rs: {
+      body: /\.secondary\b(?!\s*\()|(?:\.secondary\(\w+\)|modifiers\.(?:platform|control)\b)[^;{}]{0,80}"enter"|"enter"[^;{}]{0,80}(?:\.secondary\(\w+\)|modifiers\.(?:platform|control)\b)/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/(?:chord|dialog_host)\.rs$)/,
+    },
+    lib: { rs: /\bsubmits\(/ },
+  },
+  {
+    id: 'gpui-table-head',
+    // A head fill over hand-built cells is a table; `table` and the grid own that.
+    rs: {
+      body: /\.bg\(colours::BG_(?:CHROME|ELEVATED)\.hsla\(\)\)(?:(?!;\n\n)[\s\S]){0,240}?\b(?:head_)?cell(?:_at)?\b\s*[(),]/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/table\.rs$/,
+    },
+    lib: { rs: /\btable::table\b|\btable\(\s*"/ },
+  },
+  {
+    id: 'gpui-table-head-fn',
+    // The same table, its head cells drawn by a local `head` closure.
+    rs: {
+      body: /\.bg\(colours::BG_(?:CHROME|ELEVATED)\.hsla\(\)\)(?:(?!;\n\n)[\s\S]){0,240}?\bhead\(/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/table\.rs$/,
+    },
+    lib: { rs: /\btable::table\b|\btable\(\s*"/ },
+  },
+  {
+    id: 'gpui-table-heads-fn',
+    // A page view's head row built from the head fill and cells of its own.
+    rs: {
+      body: /\bcolumn_heads\(\)/,
+      // Only the page views and the Docker pages: a detail panel and the gallery keep theirs.
+      notIn: /^(?!.*(?:^|\/)crates\/kira-(?:data|ops)\/)/,
+    },
+    lib: { rs: /\blist_table\(/ },
+  },
+  {
+    id: 'gpui-card',
+    // Hairline border, radius and padding on one box is a card or a chip; `card` and `badge` own
+    // those.
+    rs: {
+      // `.px()` of a scale value and `tokens.px("..")` are no padding.
+      body: /(?<![\w.]|fn )(?:div|row|column|grow|h_flex|v_flex)\((?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|grow|h_flex|v_flex)\()[\s\S])*?\.(?:border_1\(\)|border\(px\(HAIRLINE\)\)|edge\(\)))(?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|grow|h_flex|v_flex)\()[\s\S])*?\.(?:rounded\w*|round|radius\w*)\()(?=(?:(?!;|(?<![\w.]|fn )(?:div|row|column|grow|h_flex|v_flex)\()[\s\S])*?\.(?:p[trblxy]?_\d\w*\(|p[trblxy]?\((?![)"])|pad(?:_[xy])?\())/,
+      // Own `card`, `badge` and `chip`.
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/controls\/(?:surface|badge)\.rs$/,
+    },
+    lib: { rs: /\b(?:card|chip|badge)\(/ },
+  },
+  {
+    id: 'short-sha',
+    rs: {
+      body: /chars\(\)\.take\(7\)|\.get\(\.\.7\)|sha\w*(?:\(\))?\[\.\.7\]|truncate\(7\)/,
+      // Owns the cut.
+      notIn: /(?:^|\/)crates\/kira-core\/src\/text\.rs$/,
+    },
+    lib: { rs: /\btext::short_sha\b/ },
+  },
+  {
+    id: 'markdown-view',
+    // Documents draw through `kira-markdown`, which lets nothing in them load or leave.
+    rs: {
+      body: /\bTextView::(?:markdown|html|new)\(|\btext::(?:markdown|html)\(/,
+      notIn: /^apps\/kira-space-gpui\/crates\/kira-markdown\//,
+    },
+    lib: { rs: /\bkira_markdown::/ },
+  },
+  {
     id: 'natural-sort',
     go: { name: n('naturalcompare|collat') },
     ts: { name: n('naturalcompare|collat|localecompare'), body: /Intl\.Collator|localeCompare/ },
+    rs: {
+      name: n('naturalcompare|naturalcmp|collat'),
+      body: /Collator::try_new/,
+      notIn: /^apps\/kira-space-gpui\/crates\/kira-i18n\/src\/collate\.rs$/,
+    },
+    lib: { rs: /\bicu_collator::/ },
   },
   {
     id: 'url',
@@ -232,7 +577,7 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'storage-sync',
     ts: { name: n('localstorage|persist'), body: /localStorage\./ },
-    lib: { ts: /useStorage/ },
+    lib: { ts: /usePersistedState/ },
   },
   {
     id: 'resize-observe',
@@ -272,6 +617,11 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /procgroup\.RunSession\(/ },
   },
   {
+    id: 'pty-master',
+    go: { body: /pty\.Setsize\(/, notIn: /(?:^|\/)internal\/ptyfile\// },
+    lib: { go: /ptyfile\./ },
+  },
+  {
     id: 'sandbox-denies',
     go: {
       body: /"(?:Edit|Bash)\([^"]*"\s*\+|filepath\.Base\(\w+\) == "bin"/,
@@ -301,12 +651,28 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /hookhttp\./ },
   },
   {
-    id: 'monaco-edit-keys',
-    ts: {
-      body: /\.(?:undo|redo)\(\)|pushStackElement\(\)/,
-      notIn: /(?:^|\/)packages\/workbench\/src\/editor\/modelEditKeys\.ts$/,
+    id: 'frame-prefix',
+    go: {
+      body: /binary\.(?:PutUvarint|AppendUvarint|ReadUvarint)\(/,
+      // The journal frames its own checksummed records on disk; the sidecar codec writes the frame
+      // id inside a body `lenframe` delimits.
+      notIn:
+        /(?:^|\/)internal\/(?:lenframe|runner\/journal)\/|(?:^|\/)internal\/sidecar\/frame\.go$/,
     },
-    lib: { ts: /attachModelEditKeys|replaceAsUndoableEdit/ },
+    rs: {
+      body: /uvarint/i,
+      notIn: /(?:^|\/)crates\/kira-backend\/src\/frame\.rs$/,
+    },
+    lib: { go: /lenframe\./ },
+  },
+  {
+    id: 'clock',
+    rs: {
+      body: /Timestamp::now|SystemTime::now|Zoned::now|TimeZone::system/,
+      // Owns the GPUI app's time and zone.
+      notIn: /(?:^|\/)crates\/kira-core\/src\/clock\.rs$/,
+    },
+    lib: { rs: /\bClock::(?:now|zone|locale)/ },
   },
   {
     id: 'tooltip-body',
@@ -316,12 +682,488 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { ts: /TooltipDetails/ },
   },
+  {
+    id: 'gpui-tool-button',
+    rs: {
+      body: /^(?=[\s\S]*\bButtonVariant::Toolbar\b)(?=[\s\S]*\bButtonSize::KiraIcon\b)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\btool_button\(/ },
+  },
+  {
+    id: 'gpui-split-button',
+    rs: {
+      body: /\.size\(ButtonSize::KiraIcon\)\s*\.icon\("chevron-down"\)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\bsplit_button\(/ },
+  },
+  {
+    id: 'gpui-svg-text',
+    rs: {
+      body: /"<(?:svg|text)[\s>]/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-markdown\/|kira-ui\/build\.rs$|kira-data\/src\/proof\/shot\/canvas\.rs$)/,
+    },
+    lib: { rs: /\bCanvas::new\(/ },
+  },
+  {
+    id: 'gpui-bar',
+    rs: {
+      body: /\.h\(px\(\s*(?:\w+::)*lengths::(?:BAR_H|TABBAR_H)\b|\.tall\(Height::(?:Bar|TabBar)\)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\btoolbar\(\)/ },
+  },
+  {
+    // A helper that only returns a quiet line of text: `muted`, `hint` or `note`.
+    id: 'gpui-quiet-text',
+    rs: {
+      body: /^(?![\s\S]*(?<![\w.])(?:div|row|column|grow|h_flex|v_flex)\([\s\S]*(?<![\w.])(?:div|row|column|grow|h_flex|v_flex)\()[^{]*\{\s*(?:mark\([^;{]*,\s*)?(?:div|row|column|grow|h_flex|v_flex)\((?:\w+::\w+)?\)(?=[^;]*\.text_color\((?:\w+::)*colours::FG_(?:MUTED|SUBTLE)\b)(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\b(?:muted|muted_sm|hint|note|toned|data_text)\(/ },
+  },
+  {
+    // A helper that only cuts one line of text: `clipped`.
+    id: 'gpui-clipped-text',
+    rs: {
+      body: /^(?![\s\S]*(?<![\w.])(?:div|row|column|grow|h_flex|v_flex)\([\s\S]*(?<![\w.])(?:div|row|column|grow|h_flex|v_flex)\()[^{]*\{\s*(?:mark\([^;{]*,\s*)?(?:div|row|column|grow|h_flex|v_flex)\((?:\w+::\w+)?\)(?=[^;]*\.truncate(?:d\(Truncate::End\)|\(\)))(?=[^;]*\.child\(text\()[^;]*\}\s*$/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\bclipped\(/ },
+  },
+  {
+    // A menu or popover placed at the pointer: a key press leaves it anywhere.
+    id: 'gpui-pointer-anchor',
+    rs: {
+      body: /\bwindow\.mouse_position\(\)/,
+      // `kira-ui` owns hover and drag tracking; a drag follows the pointer by nature.
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-ade\/src\/plan\/drag\.rs$)/,
+    },
+  },
+  {
+    id: 'gpui-error-alert',
+    rs: {
+      body: /\balert\(\s*(?:\w+::)*AlertVariant::Error\)/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+  },
+  {
+    // A unit that spawns and clears a flag keeps a write's pending state by hand: `AsyncAction`.
+    id: 'gpui-hand-pending',
+    rs: {
+      body: /^(?=[\s\S]*\bspawn(?:_in)?\()(?=[\s\S]*\.(?:pending|busy|saving|removing|sending|loading|starting|opening|fetching|updating|copying|resuming|writing|retrying|running)\s*=\s*false\b)/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/(?:behaviour\/action|dialogs\/confirm)|kira-query\/src\/hydrate)/,
+    },
+  },
+  {
+    // A copy said by hand: `announce::copy`.
+    id: 'gpui-copy-announce',
+    rs: {
+      body: /\bwrite_to_clipboard\([\s\S]*?(?<!fn )\bannounce\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/announce/,
+    },
+    lib: { rs: /\bannounce::copy\(/ },
+  },
+  {
+    // An error with no engine code is `EngineError::local`.
+    id: 'gpui-engine-error',
+    rs: {
+      body: /EngineError\s*\{\s*code:\s*String::new\(\)/,
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/engine\.rs$/,
+    },
+    lib: { rs: /\bEngineError::local\(/ },
+  },
+  {
+    // A "Copied" mark timed by hand: `copy_button` or `Copied::keyed`.
+    id: 'gpui-copy-state',
+    rs: {
+      body: /\bclear_copied\b|\bcopied\s*=\s*true\b/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /\bCopied::keyed\(|(?<!fn )\bcopy_button\(/ },
+  },
+  {
+    // A copy button with words of its own is `worded_copy_button`.
+    id: 'gpui-worded-copy',
+    rs: {
+      body: /\bCopied::keyed\(/,
+      // `send_bar` takes its text from a later call.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/copy\.rs$|kira-review-window\/src\/review\/send_bar\.rs$)/,
+    },
+    lib: { rs: /\bworded_copy_button\(/ },
+  },
+  {
+    // Trimmed, non-empty parts of typed text are `filled`.
+    id: 'gpui-trimmed-parts',
+    rs: {
+      body: /\.map\(str::trim\)\s*\.filter\([^)]*is_empty\(\)\)\s*\.map\(str::to_owned\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/text\.rs$/,
+    },
+    lib: { rs: /\bfilled\(/ },
+  },
+  {
+    // A chip that names its kind is `value_chip` or `named_value_chip`.
+    id: 'gpui-value-chip',
+    rs: { body: /\.attr\(\s*"chip"/, notIn: /(?:^|\/)crates\/kira-ui\// },
+    lib: { rs: /\b(?:named_)?value_chip\(/ },
+  },
+  {
+    // An editor's family is `face`, which picks Monaco's own or the data font.
+    id: 'gpui-editor-face',
+    rs: {
+      body: /\bcode_font\(\)/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/src\/style\.rs|kira-editor\/src\/view\.rs)$/,
+    },
+    lib: { rs: /\bface\(/ },
+  },
+  {
+    // A terminal's start grid typed by hand: `START_SIZE`;
+    // an agent's terminal: `open_agent_terminal`.
+    id: 'gpui-start-size',
+    rs: {
+      body: /\bcols:\s*80\b|\(80,\s*24\)|\bconst (?:COLS|ROWS)\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/terminals|kira-terminal)\//,
+    },
+    lib: { rs: /\bSTART_SIZE\b|(?<!fn )\bopen_agent_terminal\(/ },
+  },
+  {
+    // A single-pick `toggle_group` hands out an empty list for a press on the chosen item.
+    id: 'gpui-single-pick',
+    rs: {
+      body: /(?<![.\w]|fn )toggle_group\((?![\s\S]*\.multiple\()/,
+      notIn: /(?:^|\/)crates\/kira-ui\//,
+    },
+    lib: { rs: /(?<!fn )\bsingle_pick\(/ },
+  },
+  {
+    // Screens are read per site by the `hand-press` kind of gpuiBlocks.ts.
+    id: 'gpui-hand-press',
+    rs: {
+      body: /\.on_click\(/,
+      notIn: /^(?!.*crates\/kira-(?:editor|graph|grid|markdown|terminal)\/)/,
+    },
+  },
+  {
+    id: 'gpui-list-keys',
+    // `NavRow` only, not `navigate(`: git review has an unrelated one.
+    rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },
+  },
+  {
+    // A list walked by matching key names, in a function that reads a key. The grid, the terminal
+    // and the editor read keys of their own.
+    id: 'gpui-list-key-arms',
+    rs: {
+      body: /^(?=[\s\S]*(?:\bkeystroke\b|\.key\b))(?=[\s\S]*"(?:up|down|home|end|pageup|pagedown)")/,
+      notIn:
+        /(?:^|\/)crates\/kira-(?:ui|grid|terminal|editor|testhost)\/|(?:^|\/)apps\/kira-space-gpui\/harness\//,
+    },
+    lib: { rs: /\bvirtual_list\(/ },
+  },
+  {
+    // A dialog built under `framed`, which adds what every window dialog needs.
+    id: 'gpui-raw-dialog',
+    rs: {
+      body: /(?<![\w.]|fn )dialog\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/dialog_host\.rs$)/,
+    },
+    lib: { rs: /\bframed\(/ },
+  },
+  {
+    // A window root built without the app's line height.
+    id: 'gpui-window-root',
+    rs: {
+      body: /\bRoot::new\(/,
+      notIn: /(?:^|\/)(?:crates\/kira-ui|examples|harness)\/|_tests\.rs$/,
+    },
+    lib: { rs: /\bwindow_root\(/ },
+  },
+  {
+    id: 'gpui-raw-control',
+    rs: {
+      body: /\b(?:Input|Textarea|Select|DatePicker)::new\(/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|editor)\//,
+    },
+    lib: { rs: /(?<!fn )\b(?:form_input|form_textarea|form_select|search_field|secret_input)\(/ },
+  },
+  {
+    // A second strict decoder. `kira-studio`'s tree path keeps a malformed escape as written.
+    id: 'gpui-percent-decode',
+    rs: {
+      body: /[!=]=\s*b'%'|\bb'%'\s*=>/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/percent|kira-studio\/src\/path)\.rs$/,
+    },
+    lib: { rs: /\bdecode_strict\(/ },
+  },
+  {
+    // A local calendar date formatted by hand.
+    id: 'gpui-local-date',
+    rs: {
+      body: /\bClock::zone\(cx\)\.to_datetime\([^;]*\.date\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/clock\.rs$/,
+    },
+  },
+  {
+    // A payload value turned into cell text by hand.
+    id: 'gpui-json-cell',
+    rs: {
+      body: /Value::String\((\w+)\) => Some\(\1\.clone\(\)\),\s*(\w+) => Some\(\2\.to_string\(\)\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/approvals\.rs$/,
+    },
+  },
+  {
+    // A previewed prompt joined by hand.
+    id: 'gpui-prompt-preview',
+    rs: {
+      body: /if \w+\.var\.is_empty\(\) \{\s*\w+\.text\.as_str\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/prompts\/mod\.rs$/,
+    },
+  },
+  {
+    // Offers kept whole or ranked, chosen by hand.
+    id: 'gpui-suggest-narrow',
+    rs: {
+      body: /else \{\s*(?:\w+::)*rank\(\w+, /,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/forms\/suggest\.rs$/,
+    },
+  },
+  {
+    // An object's dotted name built from its path by hand.
+    id: 'gpui-qualified-name',
+    rs: {
+      body: /\.split\('\/'\)[\s\S]{0,300}?\.join\("\."\)/,
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/path\.rs$/,
+    },
+  },
+  {
+    // A window's lazily made entity kept in a hand-written slot.
+    id: 'gpui-window-slot',
+    rs: {
+      body: /slot\.update\(cx, \|slot, _\| slot\.0 = Some\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/per_window\.rs$/,
+    },
+  },
+  {
+    // A request's stop or its key and value table spec written by hand.
+    id: 'gpui-request-flight',
+    rs: {
+      body: /kira_studio::data::cancel\([\s\S]{0,200}?\.task = None|enabled_name: say\(studio::KEY_VALUE_ENABLED_ARIA\)/,
+      notIn: /(?:^|\/)crates\/kira-api\/src\/request\/run\.rs$/,
+    },
+  },
+  {
+    // An app-wide store's first use written by hand.
+    id: 'gpui-shared-store',
+    rs: {
+      body: /\bShared(?:::<[^>]*>)?::try_get\(cx\)[\s\S]{0,300}?\bShared(?:::<[^>]*>)?::install\(/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/stores\.rs$/,
+    },
+  },
+  {
+    // A file or folder dialog asked by hand. The app's host answers the backend with GPUI's own.
+    id: 'gpui-file-dialog',
+    rs: {
+      body: /\bprompt_for_paths\b|\bFILES_SERVICE_CHOOSE_/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/folder\.rs$|kira-app\/src\/host\.rs$|kira-backend\/tests\/)/,
+    },
+  },
+  {
+    // A second encoder. curl's lower-case hex is its own rule.
+    id: 'gpui-percent-encode',
+    rs: {
+      // A loop over bytes: escaping chosen characters only is another job.
+      body: /\.bytes\(\)[\s\S]*"%\{\w*:02X\}/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/percent\.rs$/,
+    },
+  },
+  {
+    // A module's chord hold, which is taken once while shown and dropped when not.
+    id: 'gpui-module-chords',
+    rs: {
+      body: /\bchords\.is_empty\(\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/commands\.rs$/,
+    },
+  },
+  {
+    // A view that takes Tab from the window root by hand. `claim_tab` binds it once per app.
+    id: 'gpui-tab-claim',
+    rs: {
+      body: /\bKeyBinding::new\(\s*"(?:shift-)?tab",\s*NoAction\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/shortcuts\/mod\.rs$/,
+    },
+  },
+  {
+    // A terminal taken by a hand-built entry. `TerminalStore::claim` builds it.
+    id: 'gpui-terminal-claim',
+    rs: {
+      body: /\bstore\.adopt\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core|kira-testhost)\//,
+    },
+  },
+  {
+    // An inline edit built by hand, with its own weak view and focus.
+    id: 'gpui-inline-edit',
+    rs: {
+      body: /\bInlineEdit::new\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/view\/inline_edit\.rs$|kira-ui\/)/,
+    },
+    lib: { rs: /\b(?:inline|applied)_edit\(/ },
+  },
+  {
+    // A refused save's Refresh and Overwrite wired by hand. The review file view saves over a
+    // changed file from its own banner, a different case.
+    id: 'gpui-save-failure',
+    rs: {
+      body: /\.conflict\((?!\))/,
+      notIn:
+        /(?:^|\/)crates\/(?:kira-core\/src\/view\/save_failure\.rs$|kira-review\/src\/file_view\.rs$|kira-ui\/)/,
+    },
+    lib: { rs: /\bsave_failure\(/ },
+  },
+  {
+    // Hiding or removing a repository by hand: both also close its workspace and update
+    // `CodeRepos`.
+    id: 'gpui-repo-removal',
+    rs: {
+      body: /\bCODE_WORKSPACE_SERVICE_(?:SET_REPO_HIDDEN|REMOVE_REPO)\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/repos\.rs$|kira-wire\/|kira-testhost\/)/,
+    },
+  },
+  {
+    // State kept by window id outlives its window. `PerWindow` drops it on close.
+    id: 'gpui-per-window',
+    rs: {
+      body: /Map<\s*(?:gpui::)?WindowId\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/view\/overlays\.rs$/,
+    },
+  },
+  {
+    // A data view's Refresh, Stop or count button built by hand: the tooltip shortcut and the red
+    // tone drift.
+    id: 'gpui-data-read-buttons',
+    rs: {
+      body: /tool_button\(\s*"[\w-]+",\s*(?:"debug-stop"|"symbol-number"|"refresh",[\s\S]{0,200}?ShortcutId::ViewRefresh)/,
+      notIn: /^(?!.*crates\/kira-data\/)|crates\/kira-data\/src\/paged\.rs$/,
+    },
+  },
+  {
+    // A second filter history button, clear button or saved-list write.
+    id: 'gpui-saved-queries',
+    rs: {
+      body: /\bQUERIES_SERVICE_(?:DELETE|TOUCH)\b|"filter-history-button"[\s\S]{0,80}?tool_button/,
+      notIn: /^(?!.*crates\/kira-data\/)|crates\/kira-data\/src\/(?:saved_row|filter_history)\.rs$/,
+    },
+  },
+  {
+    // A menu item edited in place, or a menu opened past `open_menu`.
+    id: 'gpui-menu-item',
+    rs: {
+      body: /if let MenuItem::Item \{[^}]*\}\s*=\s*&mut|\bmenu\.open_at\(/,
+      notIn: /(?:^|\/)crates\/kira-core\//,
+    },
+  },
+  {
+    // A menu entry is built by `Entry::new` or `plain` and its setters, never by struct update.
+    id: 'gpui-menu-entry',
+    rs: {
+      body: /\.\.(?:\w+::)*Entry::(?:default|new|plain)\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/dialogs\/context_menu|kira-app\/src\/window)\.rs$/,
+    },
+  },
+  {
+    // A walk of the commit graph read by hand: the shared store copy and the credit loop.
+    id: 'gpui-commit-walk',
+    rs: {
+      body: /\bcredit_message\(/,
+      notIn: /(?:^|\/)crates\/kira-git-state\/src\/(?:walk_reader|graph_stream)\.rs$/,
+    },
+  },
+  {
+    // A mutation sent past the seam reaches no other tab on what it wrote.
+    id: 'gpui-committed-write',
+    rs: {
+      body: /\bdata::mutate\(/,
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/committed\.rs$/,
+    },
+  },
+  {
+    // A `data:` operation sent by hand. The engine lookup, decode and error texts live in
+    // `data.rs`.
+    id: 'gpui-data-request',
+    rs: {
+      body: /\.request\(\s*"data:/,
+      notIn: /(?:^|\/)crates\/(?:kira-studio\/src\/(?:data|engine)\.rs$|kira-testhost\/)/,
+    },
+  },
+  {
+    // Find toggles turned into a pattern by hand. `kira-git-state` matches commit fields by rules
+    // of
+    // its own.
+    id: 'gpui-search-pattern',
+    rs: {
+      body: /\bRegexBuilder::new\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/search_pattern\.rs$|kira-git-state\/)/,
+    },
+    lib: { rs: /\bsearch_pattern\(/ },
+  },
+  {
+    // A column grip by hand. The one of `resize_grip` takes arrow keys and shows its focus.
+    id: 'gpui-hand-grip',
+    rs: {
+      body: /\.cursor_col_resize\(\)/,
+      notIn: /(?:^|\/)crates\/kira-(?:ui|grid)\//,
+    },
+    lib: { rs: /\bresize_grip\(/ },
+  },
+  {
+    // A write's pending mark kept by hand beside its spawn. `AsyncAction` holds both.
+    id: 'gpui-hand-mark',
+    rs: {
+      body: /^(?=[\s\S]*\bspawn(?:_in)?\()[\s\S]*?\.\w*(?:pending|busy|saving|sending|submitting|reviewing|reading|taking)\w*(?:\s*=\s*true\b|\.insert\()/,
+      // Held to the ADE crate only: the other crates still keep their marks by hand.
+      notIn: /^(?!.*crates\/kira-ade\/)/,
+    },
+  },
+  {
+    // What a failed call says, and which code it carried.
+    id: 'gpui-call-error',
+    rs: {
+      name: /^error_text$/,
+      body: /matches!\([^;{]*CallError::Remote|CallError::Remote\(\w+\)\s*=>\s*\w+\.message|fn error_text\(\w+: &(?:\w+::)*CallError\)/,
+      notIn: /(?:^|\/)crates\/(?:kira-query\/src\/error|kira-ui\/src\/forms\/input)\.rs$/,
+    },
+  },
+  {
+    // A settings write outside the store skips its queue and can overtake a patch.
+    id: 'gpui-settings-write',
+    rs: {
+      body: /\bSETTINGS_SERVICE_SET\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/settings\.rs$/,
+    },
+    lib: { rs: /\bSettingsStore::(?:send|patch)\(/ },
+  },
+  {
+    id: 'gpui-row-menu',
+    rs: {
+      body: /"f10"|on_mouse_down\(\s*(?:\w+::)*MouseButton::Right\b/,
+      // The terminal, grid and graph canvases hit-test their own menus.
+      notIn: /(?:^|\/)crates\/kira-(?:ui|terminal|grid|graph)\//,
+    },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
 const TS_FUNC = /^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\*?\s+(\w+)/;
 const TS_CONST =
   /^(?:export\s+)?const\s+(\w+)(?:\s*:[^=]+)?\s*=\s*(?:async\s*)?(?:\(|function\b|\w+\s*=>)/;
+const RS_FUNC =
+  /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern\s+"C"\s+)?fn\s+(\w+)/;
+// Braced only: `mod tests;` keeps its code in another file.
+const RS_TEST_MOD = /^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{/;
 const CLOSERS = /^(?:\}|\)|\]);?\)?;?\s*$|^\}\)\);?\s*$/;
 
 /** End line (1-based) of the unit at 0-based `from`: next column-0 closer, or the line itself. */
@@ -340,13 +1182,47 @@ function unitEnd(lines: readonly string[], from: number, braceLang: boolean): nu
   return lines.length;
 }
 
-/** Line-based unit extractor for Go, TS/JS and Vue (one component unit per SFC). */
+/** Index of the `#[cfg(test)]` module that ends a Rust file, else the line count. */
+function rustTestsFrom(lines: readonly string[]): number {
+  const at = lines.findIndex(
+    (l, i) => l.trim() === '#[cfg(test)]' && RS_TEST_MOD.test(lines[i + 1] ?? ''),
+  );
+  return at < 0 ? lines.length : at;
+}
+
+/** Rust functions and methods, each ending at the brace of its own indentation. */
+function rustUnits(file: string, lines: readonly string[]): Unit[] {
+  const out: Unit[] = [];
+  const stop = rustTestsFrom(lines);
+  for (let i = 0; i < stop; i++) {
+    const m = RS_FUNC.exec(lines[i]);
+    if (!m) continue;
+    let end = i + 1;
+    // A signature ending in `;` (trait method) and a one-line body are the whole unit.
+    if (!/[;}]\s*$/.test(lines[i])) {
+      while (end < stop && lines[end] !== `${m[1]}}`) end++;
+      end++;
+    }
+    out.push({
+      name: m[2],
+      file,
+      start: i + 1,
+      end,
+      lang: 'rs',
+      body: lines.slice(i, end).join('\n'),
+    });
+  }
+  return out;
+}
+
+/** Line-based unit extractor for Go, Rust, TS/JS and Vue (one component unit per SFC). */
 export function extractUnits(file: string, text: string): Unit[] {
   const lines = text.split('\n');
   if (file.endsWith('.vue')) {
     const base = file.slice(file.lastIndexOf('/') + 1).replace(/\.vue$/, '');
     return [{ name: base, file, start: 1, end: lines.length, lang: 'ts', body: text }];
   }
+  if (file.endsWith('.rs')) return rustUnits(file, lines);
   const go = file.endsWith('.go');
   const out: Unit[] = [];
   lines.forEach((line, i) => {
@@ -371,12 +1247,25 @@ export interface FamilyMatch {
   handRolled: boolean;
 }
 
+/** One unit per file of `units`, for the rules that read a file as a whole. */
+function wholeFiles(units: readonly Unit[]): Unit[] {
+  const byFile = new Map<string, Unit>();
+  for (const u of units) {
+    const file = byFile.get(u.file);
+    if (file) file.body += `\n${u.body}`;
+    else byFile.set(u.file, { ...u, name: u.file, start: 1 });
+  }
+  return [...byFile.values()];
+}
+
 export function matchFamilies(units: readonly Unit[]): FamilyMatch[] {
   const out: FamilyMatch[] = [];
-  for (const unit of units) {
+  const files = wholeFiles(units).map((unit) => ({ unit, whole: true }));
+  for (const { unit, whole } of [...units.map((unit) => ({ unit, whole: false })), ...files]) {
     for (const f of FAMILIES) {
       const rule = f[unit.lang];
-      if (!rule || (rule.notIn?.test(unit.file) ?? false)) continue;
+      if (!rule || (rule.wholeFile ?? false) !== whole) continue;
+      if (rule.notIn?.test(unit.file) ?? false) continue;
       if (!(rule.name?.test(unit.name) || rule.body?.test(unit.body))) continue;
       const lib = f.lib?.[unit.lang];
       out.push({ family: f.id, unit, handRolled: !(lib?.test(unit.body) ?? false) });

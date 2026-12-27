@@ -3,7 +3,7 @@ import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/appro
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openConnectionTab } from './support/connectionForm';
+import { lastEdits, openConnectionTab } from './support/connectionForm';
 
 // Contract dbmcp-browse; backend half dbmcpflow TestDbMcpBrowsePrompt. The MCP tab's masked-read
 // row and its approval item.
@@ -18,21 +18,15 @@ async function openTab(
   const lines = ['name: Local', `kind: ${kind}`, 'mcp:'];
   for (const [k, v] of Object.entries(mcp)) lines.push(`  ${k}: ${v}`);
   const text = `${lines.join('\n')}\n`;
-  return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } });
+  return openConnectionTab(relaunch, {
+    text,
+    value: { name: 'Local', kind, mcp },
+    ...{ problem: null },
+  });
 }
 
-const masked = (page: import('@playwright/test').Page, value: string) =>
+const masked = (page: import('@workbench/testing/ui/driver/api').UiPage, value: string) =>
   page.locator(`[data-testid="connection-mcp-masked-${value}"]`);
-
-function lastEdits(control: { log(): { channel: string; args: unknown }[] }) {
-  const call = control
-    .log()
-    .filter((e) => e.channel === IPC.connectionConfigForm)
-    .at(-1)?.args as { edits: { path: string[]; value?: unknown; unset: boolean }[] } | undefined;
-  return call?.edits.map(
-    (e) => `${e.path.join('.')}=${e.unset ? 'unset' : JSON.stringify(e.value)}`,
-  );
-}
 
 test('the row sits above the mode rows and inherit names the read mode', async ({ relaunch }) => {
   const { page } = await openTab(relaunch, 'sqlite', { enabled: true, read: 'deny' });
@@ -64,7 +58,7 @@ test('Same as read unsets a stored value', async ({ relaunch }) => {
 });
 
 test('a kind without structured browse disables the row and says why', async ({ relaunch }) => {
-  const { page } = await openTab(relaunch, 'mongodb', { enabled: true });
+  const { page } = await openTab(relaunch, 'redis', { enabled: true });
   for (const v of ['inherit', 'deny', 'allow', 'prompt']) {
     await expect(masked(page, v)).toBeDisabled();
   }
@@ -72,6 +66,7 @@ test('a kind without structured browse disables the row and says why', async ({ 
     'no structured browse',
   );
   await expect(page.locator('[data-testid="connection-mcp-masked-enforce"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="connection-tab-privacy"]')).toHaveCount(0);
 });
 
 test('the enforcement lines state who enforces, what a violation does and the limits', async ({
@@ -82,7 +77,9 @@ test('the enforcement lines state who enforces, what a violation does and the li
   await expect(enforce).toContainText('builds every browse statement itself');
   await expect(enforce).toContainText('runs it read-only');
   await expect(enforce).toContainText('is refused with the reason');
-  await expect(enforce).toContainText('Masked columns only take is-empty filters');
+  await expect(enforce).toContainText(
+    'Masked columns only take “is null” and “is not null” filters',
+  );
   await expect(enforce).toContainText('row check, timeout and throttle apply');
   await expect(enforce).toContainText('Masking still matches by column name');
   await expect(enforce).toContainText('engines with no estimate (SQLite) skip the row check');
@@ -95,7 +92,7 @@ test('the review section gets a masked row, disabled on a kind without browse', 
   await expect(
     first.page.locator('[data-testid="connection-mcp-review-masked-send"]'),
   ).toBeEnabled();
-  const second = await openTab(relaunch, 'mongodb', { enabled: true });
+  const second = await openTab(relaunch, 'redis', { enabled: true });
   await expect(
     second.page.locator('[data-testid="connection-mcp-review-masked-send"]'),
   ).toBeDisabled();

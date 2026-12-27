@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-required-services.spec.ts",
+      "old": "8aa2c64b817c3460a12cc3255631c3d8fe0946fa",
+      "new": "548c26871dc7bd2b8351fc93a1299b7b8236fa64",
+      "reason": "add the services ask Run case"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-required-services.spec.ts",
+      "old": "548c26871dc7bd2b8351fc93a1299b7b8236fa64",
+      "new": "ccbbc85b7ac939a7e99a63f346d6cadde5a4f42a",
+      "reason": "share the two required-services starts"
+    }
+  ]
+}

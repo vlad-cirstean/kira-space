@@ -1,0 +1,132 @@
+{
+  "EnvironmentsService.AgentAccess": {
+    "result": [
+      {
+        "autoApproveReads": false,
+        "color": "none",
+        "description": "",
+        "id": "<id:1>",
+        "name": "Staging",
+        "variables": [
+          {
+            "hosts": ["staging.example.com"],
+            "name": "token",
+            "secret": true
+          }
+        ]
+      }
+    ]
+  },
+  "EnvironmentsService.Create": {
+    "args": [
+      {
+        "color": "green",
+        "description": "shared",
+        "name": "Stage Env"
+      }
+    ],
+    "result": {
+      "color": "green",
+      "description": "shared",
+      "file": "stage-env.environment.yaml",
+      "id": "<id:1>",
+      "isActive": false,
+      "name": "Stage Env",
+      "sortOrder": 2
+    }
+  },
+  "EnvironmentsService.Delete": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "EnvironmentsService.Duplicate": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "color": "green",
+      "description": "",
+      "file": "staging-copy.environment.yaml",
+      "id": "<id:1>",
+      "isActive": false,
+      "name": "Staging copy",
+      "sortOrder": 2
+    }
+  },
+  "EnvironmentsService.Effective": {
+    "args": [
+      {
+        "collectionId": "<id:1>",
+        "environmentId": "<id:2>"
+      }
+    ],
+    "result": [
+      {
+        "description": "",
+        "isSecret": false,
+        "name": "base_url",
+        "secretSet": false,
+        "source": "environment",
+        "value": "http://127.0.0.1:1/staging"
+      },
+      {
+        "description": "",
+        "isSecret": true,
+        "name": "token",
+        "secretSet": true,
+        "source": "environment",
+        "value": ""
+      }
+    ]
+  },
+  "EnvironmentsService.List": {
+    "result": [
+      {
+        "color": "none",
+        "description": "",
+        "file": "dev.environment.yaml",
+        "id": "<id:1>",
+        "isActive": false,
+        "name": "dev",
+        "sortOrder": 0
+      },
+      {
+        "color": "none",
+        "description": "",
+        "file": "prod.environment.yaml",
+        "id": "<id:2>",
+        "isActive": false,
+        "name": "prod",
+        "sortOrder": 1
+      },
+      {
+        "color": "green",
+        "description": "shared",
+        "file": "stage-env.environment.yaml",
+        "id": "<id:3>",
+        "isActive": false,
+        "name": "Stage Env",
+        "sortOrder": 2
+      }
+    ]
+  },
+  "EnvironmentsService.Reorder": {
+    "args": [
+      {
+        "ids": ["<id:1>", "<id:2>"]
+      }
+    ]
+  },
+  "EnvironmentsService.SetActive": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
@@ -55,8 +56,8 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   const search = page.locator('[data-testid="columns-menu-search"]');
   const rows = page.locator(ROWS);
   const row = (name: string) => page.locator(`${ROWS}[data-name="${name}"]`);
-  const names = () =>
-    rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-name') ?? ''));
+  const names = async () =>
+    Promise.all((await rows.all()).map(async (el) => (await el.getAttribute('data-name')) ?? ''));
   const isWideRead = (o: { payload: unknown }) =>
     (o.payload as { path: string }).path === WIDE_TABLE_PATH;
   const wideReads = async () =>
@@ -91,15 +92,12 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   await rows.locator('[data-testid="columns-menu-reveal"]').click();
   await expect.poll(inGrid).toBe(true);
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
-  await expect(rows.locator('[data-testid="columns-menu-item"]')).toHaveAttribute(
-    'data-state',
-    'checked',
-  );
+  await expect(rows.locator('[data-testid="columns-menu-item"]')).toBeChecked();
 
   const [a, b] = ['text_a', 'text_b'];
   await search.fill('text_');
-  const src = await rows.locator(`xpath=self::*[@data-name="${a}"]`).boundingBox();
-  const dst = await rows.locator(`xpath=self::*[@data-name="${b}"]`).boundingBox();
+  const src = await rows.and(page.locator(`[data-name="${a}"]`)).boundingBox();
+  const dst = await rows.and(page.locator(`[data-name="${b}"]`)).boundingBox();
   if (!src || !dst) throw new Error('columns menu row has no box');
   await sortableHover(page, boxCenter(src), {
     x: dst.x + dst.width / 2,
@@ -141,7 +139,7 @@ test('contract: Columns menu search and scroll to column, display-only', async (
 
   await page.locator('[data-testid="grid-cell"]').first().click();
   await expect(search).toHaveCount(0);
-  await page.keyboard.press('Meta+Shift+F');
+  await page.keyboard.press((await isMacUserAgent(page)) ? 'Meta+Shift+F' : 'Control+Shift+F');
   await expect(search).toBeFocused();
 
   const reads = await wideReads();

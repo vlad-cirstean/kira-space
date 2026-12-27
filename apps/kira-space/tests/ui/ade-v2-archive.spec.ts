@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { adeFixture, archivedTaskFx, emitAgentEvent, openPlan, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -7,7 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlMockHandle } from './support/mockRuntime';
 
-async function openArchive(page: Page): Promise<void> {
+async function openArchive(page: UiPage): Promise<void> {
   await selectTask(page, 'T_cart');
   await page.locator(t('ade-panel-more')).click();
   await page.locator(t('menu-item-ade-task-archive')).click();

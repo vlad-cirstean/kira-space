@@ -31,7 +31,7 @@ const PLAN_SETTINGS = {
   workdayHours: 6,
 };
 
-export type PairOutcome = 'approve' | 'deny' | 'timeout';
+type PairOutcome = 'approve' | 'deny' | 'timeout';
 
 interface State {
   auth: 'ok' | 'unauthorized' | 'revoked' | 'expired';

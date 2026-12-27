@@ -3,6 +3,8 @@ package mysqlfamily
 import (
 	"context"
 	"database/sql"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -92,6 +94,14 @@ func listDatabases(ctx context.Context, exec queryExec, currentDatabase string) 
 
 var tableTypeToNodeKind = map[string]string{"BASE TABLE": "table", "VIEW": "view", "SEQUENCE": "sequence"}
 
+// nodeKindFor reads any other TABLE_TYPE as a table.
+func nodeKindFor(tableType string) string {
+	if kind, ok := tableTypeToNodeKind[tableType]; ok {
+		return kind
+	}
+	return "table"
+}
+
 // listTablesAndRoutines lists a database's tables, views and routines; there is no schema level.
 func listTablesAndRoutines(ctx context.Context, exec queryExec, database string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
@@ -107,10 +117,7 @@ func listTablesAndRoutines(ctx context.Context, exec queryExec, database string)
 		if err := rows.Scan(&name, &tableType, &tableRows, &comment); err != nil {
 			return err
 		}
-		kind, ok := tableTypeToNodeKind[tableType]
-		if !ok {
-			kind = "table"
-		}
+		kind := nodeKindFor(tableType)
 		var detail *string
 		if kind == "table" && tableRows != nil {
 			d := "~" + adapters.AbbreviateCount(*tableRows)
@@ -181,6 +188,30 @@ func listColumns(ctx context.Context, exec queryExec, database, table string) ([
 		return nil
 	})
 	return columns, err
+}
+
+// markJSONChecked flags columns a MariaDB CHECK declares to hold JSON.
+func markJSONChecked(ctx context.Context, exec queryExec, database, table string, columns []model.ColumnMeta) error {
+	var clauses []string
+	err := exec(ctx, `SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS
+	 WHERE CONSTRAINT_SCHEMA = ? AND TABLE_NAME = ?`, []any{database, table}, func(rows *sql.Rows) error {
+		var clause string
+		if err := rows.Scan(&clause); err != nil {
+			return err
+		}
+		clauses = append(clauses, strings.ToLower(clause))
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for i, c := range columns {
+		call := "json_valid(" + strings.ToLower(quoteIdent(c.Name)) + ")"
+		if slices.ContainsFunc(clauses, func(clause string) bool { return strings.Contains(clause, call) }) {
+			columns[i].Nested = true
+		}
+	}
+	return nil
 }
 
 // listSchemaColumns widens listColumns schema-wide; COLUMN_KEY fills IsPrimaryKey without a

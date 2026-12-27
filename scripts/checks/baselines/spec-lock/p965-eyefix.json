@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/console.spec.ts",
+      "old": "25e43b69c2eb1dec9ae62202585568de6cc377a3",
+      "new": "9e81bdfcdabd1dd02323f63de974c012b02f600b",
+      "reason": "console spec also asserts the console tab wears its connection colour"
+    }
+  ]
+}

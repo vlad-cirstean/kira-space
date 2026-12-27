@@ -1,18 +1,24 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import {
+  codicon,
+  expect,
+  part,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+} from '../fixtures';
 import { contract } from '../support/contract';
 
 // Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Geometry and testids only, never note text.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (file: string, key: string) => contract<ApprovalItem>(file, key);
-const show = async (page: Page, file: string, key: string) => {
+const show = async (page: UiPage, file: string, key: string) => {
   await pushApprovals(page, [liveItem(item(file, key))]);
   await expect(page.locator(t('exec-approval-body'))).toBeVisible();
 };
-const left = async (page: Page, selector: string): Promise<number> => {
+const left = async (page: UiPage, selector: string): Promise<number> => {
   const box = await page.locator(selector).first().boundingBox();
   if (!box) throw new Error(`no box for ${selector}`);
   return box.x;
@@ -20,26 +26,35 @@ const left = async (page: Page, selector: string): Promise<number> => {
 
 type NoteGeometry = { left: number; centreInside: boolean; line: string };
 const VALUE_CELL = `${t('exec-approval-line')} > :first-child`;
-const noteGeometry = (page: Page): Promise<NoteGeometry[]> =>
-  page.locator(t('exec-approval-field-note')).evaluateAll((notes) =>
-    notes.map((note) => {
-      const value = note.parentElement?.firstElementChild;
-      if (!value) throw new Error('note without a value');
-      const n = note.getBoundingClientRect();
-      const glyph = note.firstElementChild?.getBoundingClientRect().left ?? n.left;
-      const v = value.getBoundingClientRect();
-      const centre = n.top + Math.min(8, n.height / 2); // the note's first line
+const boxOf = async (locator: UiLocator) => {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('element has no box');
+  return box;
+};
+const noteGeometry = async (page: UiPage): Promise<NoteGeometry[]> => {
+  const note = page.locator(t('exec-approval-field-note'));
+  const lines = await page.locator(t('exec-approval-line')).filter({ has: note }).all();
+  return Promise.all(
+    lines.map(async (line) => {
+      const own = line.locator(t('exec-approval-field-note'));
+      const value = line.locator(':scope > :first-child');
+      if ((await value.count()) === 0) throw new Error('note without a value');
+      const n = await boxOf(own);
+      const glyph = own.locator(':scope > :first-child');
+      const v = await boxOf(value);
+      const centre = n.y + Math.min(8, n.height / 2); // the note's first line
       return {
-        left: glyph,
-        centreInside: centre > v.top && centre < v.bottom,
-        line: value.textContent ?? '',
+        left: (await glyph.boundingBox())?.x ?? n.x,
+        centreInside: centre > v.y && centre < v.y + v.height,
+        line: (await value.textContent()) ?? '',
       };
     }),
   );
-const valueRight = (page: Page): Promise<number> =>
-  page
-    .locator(VALUE_CELL)
-    .evaluateAll((cells) => Math.max(...cells.map((c) => c.getBoundingClientRect().right)));
+};
+const rightEdges = async (locator: UiLocator): Promise<number[]> =>
+  Promise.all((await locator.all()).map(async (l) => boxOf(l).then((b) => b.x + b.width)));
+const valueRight = async (page: UiPage): Promise<number> =>
+  Math.max(...(await rightEdges(page.locator(VALUE_CELL))));
 
 const NOTES: { file: string; key: string; notes: number }[] = [
   { file: 'dbmcp-exec-cli', key: 'dockerRunMount', notes: 4 },
@@ -53,7 +68,7 @@ const NOTES: { file: string; key: string; notes: number }[] = [
 test('contract: a docker run card starts every line at one value edge', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
-  const edge = await left(page, `${t('exec-approval-field-action')} .font-data`);
+  const edge = await left(page, `${t('exec-approval-field-action')} ${part('exec-action-words')}`);
   for (const sel of [
     t('exec-approval-field-command'),
     t('exec-approval-field-ports'),
@@ -95,15 +110,17 @@ test('contract: the rw mount note is on the cache line', async ({ relaunch }) =>
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
   const mounts = page.locator(t('exec-approval-field-mounts'));
   await expect(mounts.locator(t('exec-approval-field-note'))).toHaveCount(1);
-  const line = mounts.locator('div:has(> [data-shape="mount"]):has(> [data-testid$="field-note"])');
+  const line = mounts.locator(
+    `${t('exec-approval-line')}:has(> [data-shape="mount"]):has(> [data-testid$="field-note"])`,
+  );
   await expect(line).toHaveCount(1);
   await expect(line).toContainText('cache');
 });
 
-const captionsMatchKeys = async (page: Page, expected: string[]) => {
+const captionsMatchKeys = async (page: UiPage, expected: string[]) => {
   const fields = page.locator(t('exec-approval-fields'));
-  await expect(fields.locator('dt .sr-only')).toHaveCount(0);
-  await expect(fields.locator('dt')).toHaveText(expected);
+  await expect(fields.locator(`${part('field-sr-label')}`)).toHaveCount(0);
+  await expect(fields.locator(t('exec-approval-caption'))).toHaveText(expected);
   await expect(page.locator(t('exec-approval-caption'))).toHaveText(expected);
   for (const c of await page.locator(t('exec-approval-caption')).all())
     await expect(c).toBeVisible();
@@ -112,9 +129,11 @@ const captionsMatchKeys = async (page: Page, expected: string[]) => {
 test('contract: every row and pill block shows its label', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
-  const keys = (await page.locator(`${t('exec-approval-fields')} dt`).allTextContents()).map((k) =>
-    k.trim(),
-  );
+  const keys = (
+    await page
+      .locator(`${t('exec-approval-fields')} ${t('exec-approval-caption')}`)
+      .allTextContents()
+  ).map((k) => k.trim());
   expect(keys).toHaveLength(5);
   await captionsMatchKeys(page, keys);
   await show(page, 'dbmcp-exec', 'scale');
@@ -132,20 +151,14 @@ test('contract: captions end at one x and icons share one centre with the action
 }) => {
   const { window: page } = await relaunch({});
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
-  const rights = await page
-    .locator(t('exec-approval-caption'))
-    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
+  const rights = await rightEdges(page.locator(t('exec-approval-caption')));
   for (const r of rights) expect(Math.abs(r - (rights[0] ?? 0))).toBeLessThanOrEqual(1);
-  const centres = await page
-    .locator(
-      `${t('exec-approval-fields')} dt .codicon, ${t('exec-approval-field-action')} .codicon`,
-    )
-    .evaluateAll((els) =>
-      els.map((e) => {
-        const b = e.getBoundingClientRect();
-        return b.left + b.width / 2;
-      }),
-    );
+  const glyphs = page.locator(
+    `${t('exec-approval-fields')} ${part('field-term-icon')}, ${t('exec-approval-field-action')} ${codicon()}`,
+  );
+  const centres = await Promise.all(
+    (await glyphs.all()).map(async (glyph) => boxOf(glyph).then((b) => b.x + b.width / 2)),
+  );
   expect(centres.length).toBeGreaterThanOrEqual(5);
   for (const c of centres) expect(Math.abs(c - (centres[0] ?? 0))).toBeLessThanOrEqual(1);
 });
@@ -181,9 +194,11 @@ test('contract: narrow triggers share one column right after the widest value', 
   const { window: page } = await relaunch({});
   await page.setViewportSize({ width: 560, height: 900 });
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
-  const xs = await page
-    .locator(t('exec-approval-note-trigger'))
-    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
+  const xs = await Promise.all(
+    (await page.locator(t('exec-approval-note-trigger')).all()).map(
+      async (l) => (await boxOf(l)).x,
+    ),
+  );
   expect(xs).toHaveLength(4);
   for (const x of xs) expect(Math.abs(x - (xs[0] ?? 0))).toBeLessThanOrEqual(1);
   expect((xs[0] ?? 0) - (await valueRight(page))).toBeGreaterThanOrEqual(8);
@@ -224,7 +239,7 @@ test('contract: notes that name no flag token fall back to the Flag notes row', 
   await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(0);
   const row = page.locator(t('exec-approval-notes'));
   await expect(row).toBeVisible();
-  await expect(row.locator('p')).toHaveCount(payload.notes.length);
+  await expect(row.getByRole('paragraph')).toHaveCount(payload.notes.length);
 });
 
 test('contract: the header names the curl host once and a CLI keeps tool and server', async ({
@@ -242,6 +257,12 @@ test('contract: the header names the curl host once and a CLI keeps tool and ser
   await expect(page.locator(`${t('approval-target-part')}[data-part="server"]`)).toHaveCount(1);
 });
 
+test('the raw command toggle is not upper-cased by style', async ({ relaunch }) => {
+  const { window: page } = await relaunch({});
+  await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
+  await expect(page.locator(t('exec-approval-raw-toggle'))).toHaveCSS('text-transform', 'none');
+});
+
 test('contract: the raw command toggle is sentence case at the value edge', async ({
   relaunch,
 }) => {
@@ -249,7 +270,6 @@ test('contract: the raw command toggle is sentence case at the value edge', asyn
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
   const toggle = page.locator(t('exec-approval-raw-toggle'));
   await expect(toggle).toHaveText('Raw command');
-  await expect(toggle).toHaveCSS('text-transform', 'none');
   const edge = await left(page, t('exec-approval-field-command'));
   const box = await toggle.boundingBox();
   expect(Math.abs((box?.x ?? 0) - edge)).toBeLessThanOrEqual(1);

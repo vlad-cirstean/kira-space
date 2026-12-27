@@ -1,9 +1,15 @@
-import type { Page } from '@playwright/test';
 import { scriptsSnapshotSchema } from '@shared/domain/scripts';
-import { expect, test } from './fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { test as baseTest, expect, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 const SCRIPT = {
   id: 'script-1',
@@ -22,6 +28,8 @@ const SCRIPT = {
   sortOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  environment: '',
+  mcp: null,
 };
 
 const FILE = {
@@ -40,6 +48,11 @@ const TERMINAL_OPEN_OK: ControlSnapshot = {
   response: { shell: '/bin/zsh' },
 };
 
+const REFUSED_CLAIM = {
+  channel: IPC.terminalClaim,
+  error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+};
+
 const RESOLVED_DIR: ControlSnapshot = {
   channel: IPC.scriptRunsResolveDir,
   response: {
@@ -52,21 +65,27 @@ const RESOLVED_DIR: ControlSnapshot = {
   },
 };
 
-function modeTab(page: Page) {
+function modeTab(page: UiPage) {
   return page.locator('[data-testid="mode-tab"][data-mode="automations"]');
 }
 
 test('the header + writes a new run file and opens it', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.windowsEnsure, response: { mode: 'automations' } },
       TERMINAL_OPEN_OK,
+      REFUSED_CLAIM,
       RESOLVED_DIR,
       { channel: IPC.customScriptsCreate, response: SCRIPT },
       { channel: IPC.customScriptsFile, response: FILE },
+      {
+        channel: IPC.customScriptsForm,
+        response: { text: 'name: x\n', value: null, problem: null },
+      },
     ],
   });
-  await expect(modeTab(page)).toHaveClass(/is-active/);
+  await expect(modeTab(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="automations-panel"]')).toContainText('No scripts');
 
   await page.locator('[data-testid="automations-add"]').click();
@@ -101,7 +120,9 @@ test('clicking a script opens a terminal tab titled with its name', async ({ rel
     control: [
       { channel: IPC.windowsEnsure, response: { mode: 'automations' } },
       TERMINAL_OPEN_OK,
+      REFUSED_CLAIM,
       RESOLVED_DIR,
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
     ],
   });
@@ -136,6 +157,7 @@ test('contract: a collection with its scripts shows after boot', async ({ relaun
   const { window: page } = await relaunch({
     control: [
       { channel: IPC.windowsEnsure, response: { mode: 'automations' } },
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: library },
     ],
   });

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import type { createContract } from '../contract';
 import type { UiFixturesOptions } from '../fixtures';
 import type { ControlMockHandle, ControlSnapshot } from '../mockRuntime';
@@ -7,7 +7,7 @@ import type { ControlMockHandle, ControlSnapshot } from '../mockRuntime';
 export interface ScenarioFixtures {
   relaunch: (
     options?: UiFixturesOptions & { control?: readonly ControlSnapshot[] },
-  ) => Promise<{ window: Page; control: ControlMockHandle }>;
+  ) => Promise<{ window: UiPage; control: ControlMockHandle }>;
 }
 
 export type ScenarioTest = (

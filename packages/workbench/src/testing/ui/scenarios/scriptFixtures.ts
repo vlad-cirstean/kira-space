@@ -18,6 +18,8 @@ export function customScript(id: string, collection: string, sortOrder: number) 
     sortOrder,
     createdAt: NOW,
     updatedAt: NOW,
+    environment: '',
+    mcp: null,
   };
 }
 

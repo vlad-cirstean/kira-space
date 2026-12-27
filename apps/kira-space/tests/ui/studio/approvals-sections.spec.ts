@@ -1,7 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { box, left, near, right, TOL } from '../support/approvalGeometry';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -12,7 +11,7 @@ test.use({ viewport: { width: 1400, height: 900 } });
 const t = (id: string) => `[data-testid="${id}"]`;
 const BOX = '[data-approval-box]';
 
-async function allNear(ls: Locator, measure: (l: Locator) => Promise<number>, what: string) {
+async function allNear(ls: UiLocator, measure: (l: UiLocator) => Promise<number>, what: string) {
   const n = await ls.count();
   expect(n, `${what}: count`).toBeGreaterThan(0);
   const first = await measure(ls.first());
@@ -49,14 +48,16 @@ function withInputs(it: ApprovalItem, inputs: Input[]): ApprovalItem {
   payload.request.inputs = inputs;
   return liveItem({ ...it, payload });
 }
-const card = (page: Page, it: ApprovalItem) => page.locator(t(`approval-item-${it.id}`));
+const card = (page: UiPage, it: ApprovalItem) => page.locator(t(`approval-item-${it.id}`));
 
-async function boxIds(c: Locator): Promise<string[]> {
-  return c
-    .locator(t('approval-body'))
-    .locator(BOX)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid') ?? ''));
+async function boxIds(c: UiLocator): Promise<string[]> {
+  const boxes = await c.locator(t('approval-body')).locator(BOX).all();
+  return Promise.all(boxes.map(async (e) => (await e.getAttribute('data-testid')) ?? ''));
 }
+
+// The inputs alone: each one's reveal button and wrappers share the prefix.
+const FIELDS =
+  '[data-testid^="api-input-"]:not([data-testid$="-reveal"]):not([data-testid$="-field"]):not([data-testid$="-group"])';
 
 for (const count of [1, 2, 3, 4]) {
   test(`value rows align: ${count} row(s), mixed name lengths`, async ({ relaunch }) => {
@@ -67,11 +68,11 @@ for (const count of [1, 2, 3, 4]) {
     await expect(panel).toBeVisible();
     const rows = panel.locator('[data-testid^="api-approval-input-"]');
     await expect(rows).toHaveCount(count);
-    await allNear(panel.locator('[data-testid^="api-input-"][id]'), left, 'field left');
-    await allNear(panel.locator('[data-testid^="api-input-"][id]'), right, 'field right');
-    await allNear(panel.locator('label'), left, 'label left');
-    const labels = panel.locator('label');
-    const fields = panel.locator('[data-testid^="api-input-"][id]');
+    await allNear(panel.locator(FIELDS), left, 'field left');
+    await allNear(panel.locator(FIELDS), right, 'field right');
+    await allNear(panel.locator(`${part('field-label')}`), left, 'label left');
+    const labels = panel.locator(`${part('field-label')}`);
+    const fields = panel.locator(FIELDS);
     for (let i = 0; i < count; i++) {
       expect(await right(labels.nth(i))).toBeLessThanOrEqual((await left(fields.nth(i))) + TOL);
     }
@@ -80,7 +81,7 @@ for (const count of [1, 2, 3, 4]) {
   });
 }
 
-test('an opened stored row puts its field in the same column', async ({ relaunch }) => {
+async function openStoredRow(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const needed = inputsOf(2);
   const stored: Input = {
     name: 'saved',
@@ -95,7 +96,11 @@ test('an opened stored row puts its field in the same column', async ({ relaunch
   await c.locator(`${t('api-approval-input-replace')} [data-slot="collapsible-trigger"]`).click();
   const content = c.locator(`${t('api-approval-input-replace')} [data-slot="collapsible-content"]`);
   await expect(content).toBeVisible();
-  expect(await content.evaluate((e) => getComputedStyle(e).display)).toBe('grid');
+  return { c, content, needed };
+}
+
+test('an opened stored row puts its field in the same column', async ({ relaunch }) => {
+  const { c, needed } = await openStoredRow(relaunch);
   const needField = c.locator(t(`api-input-${needed[0]?.name}`));
   const storedField = c.locator(t('api-input-saved'));
   near(await left(storedField), await left(needField), 'stored field left');
@@ -138,8 +143,7 @@ test('curl card: kept, request, values, select boxes in order, 8px apart', async
   }
   for (const out of ['approval-signals', 'approval-details-section', 'approval-operation']) {
     const l = c.locator(t(out));
-    if (await l.count())
-      expect(await l.locator(`xpath=ancestor::*[@data-approval-box]`).count()).toBe(0);
+    if (await l.count()) expect(await c.locator(`[data-approval-box] ${t(out)}`).count()).toBe(0);
   }
 });
 

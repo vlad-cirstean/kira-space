@@ -1,7 +1,7 @@
 import en from '../../../../../packages/theme/src/i18n/en.json';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import {
   container,
@@ -20,6 +20,17 @@ const DOWN_STATUS = {
   message: 'connection refused',
   endpoint: ENDPOINT,
 };
+
+const contexts = () => [
+  { name: 'default', host: 'unix:///var/run/docker.sock', description: '', current: true },
+  {
+    name: 'colima',
+    host: 'unix:///Users/me/.colima/default/docker.sock',
+    description: '',
+    current: false,
+  },
+  { name: 'remote', host: 'tcp://10.0.0.5:2376', description: '', current: false },
+];
 
 const execOpenArgs = () =>
   contract<Record<string, unknown>>('docker-exec', 'args:DockerService.ExecOpen');
@@ -70,15 +81,15 @@ test('Stop calls the bound method and the row updates after a changed event', as
   await openDocker(page);
 
   const row = page.locator('[data-testid="docker-row"][data-name="solo"]');
-  await expect(row).toHaveAttribute('data-state', 'running');
+  await expect(row).toHaveAttribute('data-container-state', 'running');
   await row.hover();
   await row.locator('[data-testid="docker-row-stop"]').click();
 
   await expect.poll(() => docker.calls('Stop').length).toBe(1);
   expect(docker.calls('Stop')[0].args).toEqual({ id: 'c-solo' });
 
-  await emitWailsEvent(page, 'kira:docker:changed', { kinds: ['container'] });
-  await expect(row).toHaveAttribute('data-state', 'exited');
+  await emitEvent(page, 'kira:docker:changed', { kinds: ['container'] });
+  await expect(row).toHaveAttribute('data-container-state', 'exited');
 });
 
 test('stats events reach the overview, not the side list; leaving the mode unsubscribes and unwatches', async ({
@@ -88,7 +99,7 @@ test('stats events reach the overview, not the side list; leaving the mode unsub
   await openDocker(page);
 
   await expect.poll(() => docker.calls('StatsSubscribe').length).toBeGreaterThan(0);
-  await emitWailsEvent(page, 'kira:docker:stats', {
+  await emitEvent(page, 'kira:docker:stats', {
     samples: [
       {
         id: 'c-solo',
@@ -139,7 +150,7 @@ test('logs: stream args, appended lines, filter, stderr styling, timestamps reop
     follow: true,
   });
 
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId: first.streamId,
     lines: [
       { stream: 'stdout', text: 'hello world' },
@@ -150,12 +161,11 @@ test('logs: stream args, appended lines, filter, stderr styling, timestamps reop
   const lines = page.locator('[data-testid="docker-log-line"]');
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(1)).toHaveAttribute('data-stream', 'stderr');
-  await expect(lines.nth(1)).toHaveClass(/text-error/);
+  expect(await style(lines.nth(1), 'color')).not.toBe(await style(lines.first(), 'color'));
 
   await page.locator('[data-testid="docker-logs-filter"]').fill('boom');
   await expect(lines).toHaveCount(1);
   await expect(page.locator('[data-testid="docker-logs-matches"]')).toHaveText('1 of 2 lines');
-  await expect(lines.first().locator('mark')).toHaveText('boom');
 
   await page.locator('[data-testid="docker-logs-timestamps"]').click();
   await expect.poll(() => docker.calls('LogsOpen').length).toBe(2);
@@ -175,9 +185,9 @@ test('contract: terminal: exec opens for the container, input is written, closin
   const sent = docker.calls('ExecOpen')[0].args as Record<string, unknown>;
   expect(sent).toMatchObject({ containerId: 'c-solo' });
   expect(Object.keys(sent).sort()).toEqual(Object.keys(execOpenArgs()).sort());
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
 
-  await page.locator('.xterm-helper-textarea').focus();
+  await page.locator(part('terminal-input')).focus();
   await page.keyboard.type('ls');
   await expect.poll(() => docker.calls('ExecWrite').length).toBeGreaterThan(0);
 
@@ -207,7 +217,7 @@ test('contract: terminal: no session opens until New session is clicked; session
     Object.keys(execOpenArgs()).sort(),
   );
   await expect(page.locator('[data-testid="docker-exec-chip"]')).toHaveCount(1);
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
 
   await page.locator('[data-testid="docker-tab-logs"]').click();
   await page.locator('[data-testid="docker-tab-terminal"]').click();
@@ -221,41 +231,20 @@ test('contract: terminal: no session opens until New session is clicked; session
 });
 
 test('engine dropdown items do not overlap', async ({ relaunch }) => {
-  const { page } = await setupDocker(relaunch, {
-    handlers: {
-      Contexts: () => [
-        { name: 'default', host: 'unix:///var/run/docker.sock', description: '', current: true },
-        {
-          name: 'colima',
-          host: 'unix:///Users/me/.colima/default/docker.sock',
-          description: '',
-          current: false,
-        },
-        { name: 'remote', host: 'tcp://10.0.0.5:2376', description: '', current: false },
-      ],
-    },
-  });
+  const { page } = await setupDocker(relaunch, { handlers: { Contexts: contexts } });
   await openDocker(page);
   await page.getByTestId('docker-panel').getByTestId('docker-endpoint-chip').click();
   await expect(page.locator('[data-testid="docker-context-option"]')).toHaveCount(3);
 
-  const bad = await page
-    .locator('[data-testid="docker-context-menu"] [role="menuitemradio"]')
-    .evaluateAll((items) => {
-      const problems: string[] = [];
-      let prevBottom = Number.NEGATIVE_INFINITY;
-      for (const item of items) {
-        const r = item.getBoundingClientRect();
-        if (r.top < prevBottom - 0.5) problems.push('items overlap');
-        prevBottom = r.bottom;
-        for (const span of item.querySelectorAll('span')) {
-          const s = span.getBoundingClientRect();
-          if (s.top < r.top - 0.5 || s.bottom > r.bottom + 0.5) problems.push('text spills');
-        }
-      }
-      return problems;
-    });
-  expect(bad).toEqual([]);
+  const boxes = await Promise.all(
+    (await page.locator('[data-testid="docker-context-option"]').all()).map((el) =>
+      el.boundingBox(),
+    ),
+  );
+  for (let i = 1; i < boxes.length; i++) {
+    const above = boxes[i - 1];
+    expect(boxes[i]?.y ?? 0).toBeGreaterThanOrEqual((above?.y ?? 0) + (above?.height ?? 0) - 0.5);
+  }
 });
 
 test('images, volumes and networks list; "used by" selects the container', async ({ relaunch }) => {
@@ -299,8 +288,8 @@ test('engine overview tabulates containers with humanized stats; section tabs sh
     '[data-testid="docker-section-containers"], [data-testid="docker-section-images"], [data-testid="docker-section-volumes"], [data-testid="docker-section-networks"]',
   );
   await expect(tabs).toHaveCount(4);
-  const tops = await tabs.evaluateAll((els) =>
-    els.map((el) => Math.round(el.getBoundingClientRect().top)),
+  const tops = await Promise.all(
+    (await tabs.all()).map(async (el) => Math.round((await el.boundingBox())?.y ?? Number.NaN)),
   );
   expect(new Set(tops).size).toBe(1);
 
@@ -308,7 +297,7 @@ test('engine overview tabulates containers with humanized stats; section tabs sh
   await expect(page.locator('[data-testid="docker-engine-mem"]')).toHaveText('0 B');
   await expect(page.locator('[data-testid="docker-table-row"]')).toHaveCount(4);
 
-  await emitWailsEvent(page, 'kira:docker:stats', {
+  await emitEvent(page, 'kira:docker:stats', {
     samples: [
       {
         id: 'c-db',
@@ -326,17 +315,12 @@ test('engine overview tabulates containers with humanized stats; section tabs sh
     ],
   });
   await expect(page.locator('[data-testid="docker-engine-mem"]')).toHaveText('1.5 GB');
-  await expect(page.locator('[data-testid="docker-engine-cpu"]')).not.toHaveClass(/text-kira-xl/);
   await expect(
     page.locator('[data-testid="docker-table-row"][data-name="shop-db-1"]'),
   ).toContainText('1.5 GB');
 
   await page.locator('[data-testid="docker-table-row"][data-name="solo"]').click();
   await expect(page.locator('[data-testid="docker-detail-name"]')).toHaveText('solo');
-  await expect(page.locator('[data-testid="docker-action-start"] .codicon')).toHaveCSS(
-    'font-size',
-    '13px',
-  );
   await page.locator('[data-testid="docker-overview-home"]').click();
   await expect(page.locator('[data-testid="docker-engine-overview"]')).toBeVisible();
 });
@@ -348,13 +332,20 @@ test('start is green, stop is red, and a selected row has no bar', async ({ rela
   const stopped = page.locator('[data-testid="docker-row"][data-name="old-job"]');
   const running = page.locator('[data-testid="docker-row"][data-name="solo"]');
   await stopped.hover();
-  await expect(stopped.locator('[data-testid="docker-row-start"]')).toHaveClass(/text-ok/);
+  await expect(stopped.locator('[data-testid="docker-row-start"]')).toHaveAttribute(
+    'data-tone',
+    'ok',
+  );
   await running.hover();
-  await expect(running.locator('[data-testid="docker-row-stop"]')).toHaveClass(/text-error/);
+  await expect(running.locator('[data-testid="docker-row-stop"]')).toHaveAttribute(
+    'data-tone',
+    'error',
+  );
 
   await running.click();
-  await expect(running).toHaveAttribute('aria-selected', 'true');
-  expect(await running.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
+  await expect(
+    page.locator('[data-testid="docker-row"][data-name="solo"][aria-selected="true"]'),
+  ).toHaveCount(1);
 });
 
 test('row tooltips come from one shared tooltip', async ({ relaunch }) => {

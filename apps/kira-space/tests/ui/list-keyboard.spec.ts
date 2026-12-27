@@ -1,12 +1,14 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
-import { expect, studioTest, taskFilesWindowTest, test } from './fixtures';
+import { expect, part, settle, studioTest, taskFilesWindowTest, test } from './fixtures';
 import {
   grpcTab,
+  httpResponse,
   modeTab,
   openHttpModeAndNewRequest,
   savedHttpRequest,
@@ -26,6 +28,7 @@ import {
   WIDGETS_PATH,
   widgetsFixture,
 } from './studio/support/mongoFixture';
+import { ordersTree } from './studio/support/ordersTree';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
@@ -34,6 +37,7 @@ import {
 import { openRedisBrowse, REDIS_DB0 } from './studio/support/redisFixture';
 import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './studio/support/tree';
 import {
+  adeV2Control,
   FILES_BRANCH,
   gotoAdeRepos,
   openFilesWindow,
@@ -42,7 +46,7 @@ import {
 } from './support/adeV2';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 const NOW = '2026-01-01T00:00:00.000Z';
@@ -68,7 +72,9 @@ test('operations list — roving tab stop, arrows, Home/End, Enter, Shift+F10 an
   await page.click('[data-testid="toggle-operations-panel"]');
   const rows = page.locator('[data-testid="op-row"]');
   await expect(rows).toHaveCount(IDS.length);
-  const ids = await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-op-id') ?? ''));
+  const ids = await Promise.all(
+    (await rows.all()).map(async (r) => (await r.getAttribute('data-op-id')) ?? ''),
+  );
 
   await expect(page.locator('[data-testid="op-row"][tabindex="0"]')).toHaveCount(1);
   const row = (i: number) => page.locator(`[data-testid="op-row"][data-op-id="${ids[i]}"]`);
@@ -130,6 +136,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 const REPO_2 = {
   ...REPO,
@@ -219,7 +226,10 @@ taskFilesWindowTest(
 test('git panel repo list — arrows, Home/End, Enter, Shift+F10 and inline rename with Esc', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({ control: REPO_CONTROL });
+  const { window: page } = await relaunch({
+    control: REPO_CONTROL,
+    gitStream: { repoId: REPO.repoId },
+  });
   const row = (id: string) => page.locator(`[data-testid="repo-row"][data-repo-id="${id}"]`);
   await expect(row('repo-1')).toBeVisible();
   await expect(page.locator('[data-testid="repo-row"][tabindex="0"]')).toHaveCount(1);
@@ -246,7 +256,7 @@ test('git panel repo list — arrows, Home/End, Enter, Shift+F10 and inline rena
 });
 
 test('repos page — arrows move the selected repository', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: REPO_CONTROL });
+  const { window: page } = await relaunch({ control: adeV2Control(REPO_CONTROL) });
   await gotoAdeRepos(page);
   const rows = page.locator('[data-testid="ade-repos-repo"]');
   await expect(rows).toHaveCount(2);
@@ -278,7 +288,7 @@ taskFilesWindowTest(
       truncatedStart: false,
       truncatedEnd: false,
     });
-    await emitWailsEvent(page, IPC.codeSearch, {
+    await emitEvent(page, IPC.codeSearch, {
       searchId: 'search-1',
       seq: 0,
       files: [
@@ -303,6 +313,27 @@ taskFilesWindowTest(
     await expect(page.locator('[data-testid="ade-files-search-row"]')).toHaveCount(1);
   },
 );
+
+/** Walks three history rows by keys, then views the second. */
+async function walkThenView(page: UiPage, testid: string): Promise<void> {
+  const row = `[data-testid="${testid}"]`;
+  const rows = page.locator(row);
+  await expect(rows).toHaveCount(3);
+
+  await rows.nth(0).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(1)).toBeFocused();
+  await expect(page.locator(`${row}[tabindex="0"]`)).toHaveCount(1);
+  await page.keyboard.press('End');
+  await expect(rows.nth(2)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(2)).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(rows.nth(0)).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+}
 
 studioTest.describe('databases module', () => {
   // One key set for every list; Left/Right and expansion are covered in tree.spec.ts.
@@ -361,50 +392,7 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  const NOW = '2026-01-01T00:00:00.000Z';
-  const COLLECTION_TREE = {
-    collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
-    ],
-    items: [
-      {
-        id: 'item-folder',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'folder',
-        name: 'Orders',
-        sortOrder: 0,
-        method: '',
-        url: '',
-        createdAt: NOW,
-        updatedAt: NOW,
-      },
-      {
-        id: 'item-create',
-        collectionId: 'col-1',
-        parentId: 'item-folder',
-        kind: 'request',
-        name: 'Create order',
-        sortOrder: 0,
-        method: 'POST',
-        url: 'https://api.example.com/v2/orders',
-        createdAt: NOW,
-        updatedAt: NOW,
-      },
-      {
-        id: 'item-health',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'request',
-        name: 'Health check',
-        sortOrder: 1,
-        method: 'GET',
-        url: 'https://api.example.com/healthz',
-        createdAt: NOW,
-        updatedAt: NOW,
-      },
-    ],
-  };
+  const COLLECTION_TREE = ordersTree('/home/test/api/collection.json');
   const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz', { bodyMode: 'code' });
 
   studioTest(
@@ -474,6 +462,28 @@ studioTest.describe('databases module', () => {
     };
   }
 
+  const httpSnapshot = {
+    entry: httpEntry('e2', 404, '2024-06-01T10:05:00.000Z'),
+    request: {
+      method: 'GET',
+      url: 'https://api.example.com/orders',
+      headers: [],
+      body: {
+        mode: 'none',
+        raw: '',
+        code: '',
+        codeLanguage: '',
+        urlEncoded: [],
+        formData: [],
+        file: '',
+      },
+    },
+    response: httpResponse({ status: 404, statusText: 'Not Found', body: 'gone', bodyBytes: 4 }),
+    bodyStored: true,
+    bodyStorageTruncated: false,
+    requestBodyStorageTruncated: false,
+  };
+
   studioTest(
     'http history — arrows, Home/End and Enter view the focused entry',
     async ({ relaunch }) => {
@@ -487,33 +497,19 @@ studioTest.describe('databases module', () => {
               httpEntry('e1', 200, '2024-06-01T10:00:00.000Z'),
             ],
           },
+          { channel: IPC.historyGet, response: httpSnapshot },
         ],
       });
       await openHttpModeAndNewRequest(page);
       await page.click('[data-testid="http-response-pane-history"]');
-      const rows = page.locator('[data-testid="http-history-row"]');
-      await expect(rows).toHaveCount(3);
-
-      await rows.nth(0).focus();
-      await page.keyboard.press('ArrowDown');
-      await expect(rows.nth(1)).toBeFocused();
-      await expect(page.locator('[data-testid="http-history-row"][tabindex="0"]')).toHaveCount(1);
-      await page.keyboard.press('End');
-      await expect(rows.nth(2)).toBeFocused();
-      await page.keyboard.press('ArrowDown');
-      await expect(rows.nth(2)).toBeFocused();
-      await page.keyboard.press('Home');
-      await expect(rows.nth(0)).toBeFocused();
-
-      await page.keyboard.press('ArrowDown');
-      await page.keyboard.press('Enter');
+      await walkThenView(page, 'http-history-row');
       await expect
         .poll(() => control.log().filter((e) => e.channel === IPC.historyGet).length)
         .toBeGreaterThan(0);
     },
   );
 
-  studioTest('grpc history — arrows and Home/End move between calls', async ({ relaunch }) => {
+  studioTest('grpc history — arrows, Home/End and Enter views a call', async ({ relaunch }) => {
     const entry = (id: string) => ({
       id,
       itemId: null,
@@ -532,7 +528,7 @@ studioTest.describe('databases module', () => {
       storedBytes: 20,
     });
     const scope = { itemId: '', tabId: 'tab-grpc-1' };
-    const { window: page } = await relaunch({
+    const { window: page, control } = await relaunch({
       control: [
         { channel: IPC.tabsList, response: [grpcTab({})] },
         {
@@ -540,20 +536,30 @@ studioTest.describe('databases module', () => {
           args: scope,
           response: [entry('c3'), entry('c2'), entry('c1')],
         },
+        {
+          channel: IPC.grpcHistoryGet,
+          args: { id: 'c2' },
+          response: {
+            entry: entry('c2'),
+            target: 'demo.example.com:443',
+            method: 'demo.Echo/SayHello',
+            streaming: 'unary',
+            message: '{}',
+            metadata: [],
+            messages: [],
+            requestMessageTruncated: false,
+            messagesElided: false,
+            metadataElided: false,
+            header: [],
+            trailer: [],
+          },
+        },
       ],
     });
     await modeTab(page, 'api').click();
-    const rows = page.locator('[data-testid="grpc-history-row"]');
-    await expect(rows).toHaveCount(3);
-
-    await rows.nth(0).focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(rows.nth(1)).toBeFocused();
-    await page.keyboard.press('End');
-    await expect(rows.nth(2)).toBeFocused();
-    await page.keyboard.press('Home');
-    await expect(rows.nth(0)).toBeFocused();
-    await expect(page.locator('[data-testid="grpc-history-row"][tabindex="0"]')).toHaveCount(1);
+    await walkThenView(page, 'grpc-history-row');
+    await expect(page.locator('[data-testid="grpc-history-band"]')).toBeVisible();
+    expect(control.log().filter((e) => e.channel === IPC.grpcHistoryGet)).toHaveLength(1);
   });
 
   const REDIS_USER_NS = `${REDIS_DB0}/namespace:user`;
@@ -747,7 +753,7 @@ studioTest.describe('databases module', () => {
       await openRowMenu(page, REDIS_DB0);
       await page.click('[data-testid="menu-item-open-console"]');
       const consoleView = page.locator('[data-testid="console-view"]');
-      await consoleView.locator('.view-lines').click();
+      await consoleView.locator(part('editor-lines')).click();
       await page.keyboard.type('DBSIZE');
       await page.click('[data-testid="console-run-statement"]');
       const rows = consoleView.locator('[data-testid="console-result-kv-row"]');
@@ -826,7 +832,7 @@ studioTest.describe('databases module', () => {
       await openRowMenu(page, 'database:kira_test');
       await page.click('[data-testid="menu-item-open-console"]');
       const consoleView = page.locator('[data-testid="console-view"]');
-      await consoleView.locator('.view-lines').click();
+      await consoleView.locator(part('editor-lines')).click();
       await page.keyboard.type(statement);
       await page.click('[data-testid="console-run-statement"]');
       const rows = consoleView.locator(
@@ -902,10 +908,10 @@ studioTest.describe('databases module', () => {
       await page.keyboard.press('b');
       await expect(entries.nth(2)).toBeFocused();
       // After the buffer resets, a two-letter prefix picks the matching row.
-      await page.waitForTimeout(600);
+      await settle(page, 'the type-ahead buffer resets only after its timeout', 600);
       await page.keyboard.type('be');
       await expect(entries.nth(3)).toBeFocused();
-      await page.waitForTimeout(600);
+      await settle(page, 'the type-ahead buffer resets only after its timeout', 600);
       await page.keyboard.press('a');
       await expect(entries.nth(0)).toBeFocused();
 

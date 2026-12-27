@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import {
   adeBoard,
   archivedTaskFx,
@@ -12,7 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Studio audit trail in the Details list. Contract ade-db-audit; backend half flows/adeflow
@@ -74,10 +73,10 @@ function snapshots(list: Entry[] = entries()): ControlSnapshot[] {
   ];
 }
 
-const toggle = (page: Page) => page.locator(t('ade-details-dbaudit-toggle'));
-const rows = (page: Page) => page.locator(t('ade-details-dbaudit-entry'));
+const toggle = (page: UiPage) => page.locator(t('ade-details-dbaudit-toggle'));
+const rows = (page: UiPage) => page.locator(t('ade-details-dbaudit-entry'));
 
-async function openActivity(page: Page): Promise<void> {
+async function openActivity(page: UiPage): Promise<void> {
   await openTask(page, 'T_alerts');
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
@@ -89,8 +88,8 @@ test('the toggle is on by default and counts the actions', async ({ relaunch }) 
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(toggle(page)).toContainText('Kira Studio (7)');
   await expect(rows(page)).toHaveCount(7);
-  const times = await rows(page).evaluateAll((els) =>
-    els.map((e) => e.getAttribute('data-status')),
+  const times = await Promise.all(
+    (await rows(page).all()).map((e) => e.getAttribute('data-status')),
   );
   expect(times).toEqual(['refused', 'refused', 'refused', 'ok', 'error', 'ok', 'ok']);
 });
@@ -100,7 +99,9 @@ test('contract: statuses and approval outcomes match the backend', async ({ rela
   await openActivity(page);
   const approvals = page.locator(t('ade-details-dbaudit-approval'));
   await expect
-    .poll(() => approvals.evaluateAll((els) => els.map((e) => e.getAttribute('data-outcome'))))
+    .poll(async () =>
+      Promise.all((await approvals.all()).map((e) => e.getAttribute('data-outcome'))),
+    )
     .toEqual(['denied', 'denied', 'approved']);
   const exemption = approvals.filter({ hasText: 'Exemption' }).first();
   await expect(exemption).toHaveAttribute('data-subject', 'db.exemption');
@@ -165,7 +166,7 @@ test('a dbAudit push refetches the trail', async ({ relaunch }) => {
   await openActivity(page);
   await expect.poll(() => calls(control, IPC.adeTaskDbAudit).length).toBeGreaterThan(0);
   const before = calls(control, IPC.adeTaskDbAudit).length;
-  await emitWailsEvent(page, IPC.adeTaskDbAuditChanged, { taskId: 'T_alerts' });
+  await emitEvent(page, IPC.adeTaskDbAuditChanged, { taskId: 'T_alerts' });
   await expect
     .poll(() => calls(control, IPC.adeTaskDbAudit).length, { timeout: 15_000 })
     .toBeGreaterThan(before);

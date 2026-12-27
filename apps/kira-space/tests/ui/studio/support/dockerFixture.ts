@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
-import { installDockerMocks } from '../../../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { expect, type studioTest as test } from '../../fixtures';
+import { installDockerMocks } from '@workbench/testing/ui/dockerMock';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import type { studioTest as test } from '../../fixtures';
 import { contract } from '../../support/contract';
 import { modeTab } from './apiMode';
 
@@ -50,18 +51,18 @@ export function seedContainers() {
   ];
 }
 
-export async function openDocker(page: Page): Promise<void> {
+export async function openDocker(page: UiPage): Promise<void> {
   await modeTab(page, 'docker').click();
   await expect(page.locator('[data-testid="docker-panel"]')).toBeVisible();
 }
 
-export async function openContainer(page: Page, name: string, tab?: string): Promise<void> {
+export async function openContainer(page: UiPage, name: string, tab?: string): Promise<void> {
   await page.locator(`[data-testid="docker-row"][data-name="${name}"]`).click();
   await expect(page.locator('[data-testid="docker-container-detail"]')).toBeVisible();
   if (tab) await page.locator(`[data-testid="docker-tab-${tab}"]`).click();
 }
 
-export const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
+const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
 export const ENDPOINT = {
   context: 'default',
@@ -91,7 +92,7 @@ export const OK_STATUS = {
   },
 };
 
-export const IMAGES = [
+const IMAGES = [
   {
     id: 'sha256:img1',
     tags: ['alpine:3.20'],
@@ -110,7 +111,7 @@ export const IMAGES = [
   },
 ];
 
-export const VOLUMES = [
+const VOLUMES = [
   {
     name: 'pgdata',
     driver: 'local',
@@ -122,7 +123,7 @@ export const VOLUMES = [
   },
 ];
 
-export const NETWORKS = [
+const NETWORKS = [
   {
     id: 'net1',
     name: 'shop_default',

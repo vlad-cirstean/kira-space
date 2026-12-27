@@ -1,6 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode } from './support/apiMode';
@@ -45,13 +45,13 @@ const list = (...trees: Tree[]): ControlSnapshot[] =>
 
 type Log = { log(): { channel: string; args?: unknown }[] };
 const calls = (control: Log, channel: string) => control.log().filter((e) => e.channel === channel);
-const rowIds = (page: Page) =>
-  page
-    .locator('[data-testid="collection-row"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-id')));
-const indicator = (page: Page) => page.locator('[data-testid="tree-drop-indicator"]');
-const menuItem = (page: Page, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
-const twisty = (row: Locator) => row.locator('[data-testid="tree-twisty"]');
+const rowIds = async (page: UiPage) => {
+  const found = await page.locator('[data-testid="collection-row"]').all();
+  return Promise.all(found.map((row) => row.getAttribute('data-id')));
+};
+const indicator = (page: UiPage) => page.locator('[data-testid="tree-drop-indicator"]');
+const menuItem = (page: UiPage, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
+const twisty = (row: UiLocator) => row.locator('[data-testid="tree-twisty"]');
 
 test('drag a collection above another: line on its header, one call, new order', async ({
   relaunch,
@@ -115,11 +115,7 @@ test('an active search or Escape starts no collection reorder; a mixed selection
 
   await collectionRow(page, M).click();
   await collectionRow(page, R1).click({
-    modifiers: [
-      await page.evaluate(() =>
-        navigator.userAgent.includes('Mac') ? ('Meta' as const) : ('Control' as const),
-      ),
-    ],
+    modifiers: [(await isMacUserAgent(page)) ? ('Meta' as const) : ('Control' as const)],
   });
   await dragRow(page, collectionRow(page, M), collectionRow(page, Z), 0.25);
   await expect(indicator(page)).toHaveCount(0);
@@ -232,7 +228,7 @@ const DEV = envId('dev');
 const PROD = envId('prod');
 const STAGE = envId('stage');
 
-async function openEnvironments(page: Page): Promise<void> {
+async function openEnvironments(page: UiPage): Promise<void> {
   await openHttpMode(page);
   await page.click('[data-testid="api-environments"]');
   await expect(page.locator(`[data-testid="matrix-col-${PROD}"]`)).toBeVisible();

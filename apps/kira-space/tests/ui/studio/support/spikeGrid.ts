@@ -1,8 +1,9 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
-import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
 import { connectAndExpand } from './connect';
 import { newConnectionControl, postgresCreateArgs } from './connectionArgs';
@@ -15,9 +16,9 @@ import {
 import { findRow } from './tree';
 
 // The 1000 x 61 grid the SlickGrid specs scroll.
-export const CONNECTION_ID = 'conn-slick-spike';
+const CONNECTION_ID = 'conn-slick-spike';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Slick Spike DB', 'magenta');
-export const SPIKE_GRID_PATH = `${APP_PATH}/table:spike_grid`;
+const SPIKE_GRID_PATH = `${APP_PATH}/table:spike_grid`;
 export const ROW_COUNT = 1000;
 const TEXT_COLUMNS = 57; // 60 data columns, 61 with the gutter
 
@@ -126,7 +127,14 @@ function spikeGridMeta() {
     foreignKeys: [],
     referencedBy: [],
     indexes: [
-      { name: 'spike_grid_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
+      {
+        name: 'spike_grid_pkey',
+        columns: ['id'],
+        unique: true,
+        primary: true,
+        method: 'btree',
+        partial: false,
+      },
     ],
     rowEstimate: ROW_COUNT,
     comment: null,
@@ -197,8 +205,8 @@ export const CONTROL: ControlSnapshot[] = [
 export const PORT: PortSnapshot[] = [readSnapshot(100), readSnapshot(1000)];
 
 export async function connectAndOpenSpikeGrid(
-  page: Page,
-  readySelector = '[data-testid="data-grid"] .slick-cell',
+  page: UiPage,
+  readySelector = `[data-testid="data-grid"] ${part('grid-cell')}`,
 ): Promise<void> {
   await connectAndExpand(page, 'Slick Spike DB');
 

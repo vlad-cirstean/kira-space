@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-workflow-playbooks.spec.ts",
+      "old": "3cf94148453ec458ca7d3c0264724e922e2142e4",
+      "new": "010690fa534f1f1afeb1ef99a38023f7f4c48043",
+      "reason": "UI specs for the editor findings: replace, line keys and cut, tab size, submit chord, blame hover"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-config-file.spec.ts",
+      "old": "8e701b318a77e4c8b1e0d0d0d9f22156e5671660",
+      "new": "a4e81046258fd86fcf6d14272b9535c1fb54e1fa",
+      "reason": "UI specs for the editor findings: replace, line keys and cut, tab size, submit chord, blame hover"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-edit.spec.ts",
+      "old": "e722bf3c75ed502f2a6c32e9fca2bf7132e2a699",
+      "new": "ab6c8fb11a84680bf0e6ab0831fc91d4795d0b82",
+      "reason": "UI specs for the editor findings: replace, line keys and cut, tab size, submit chord, blame hover"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts",
+      "old": "c1a51b1ecf546f98128d6d09fa6b4a12a0f6b81e",
+      "new": "3144a5e29291851ebf294b6c9e087e2c52adf7c8",
+      "reason": "UI specs for the editor findings: replace, line keys and cut, tab size, submit chord, blame hover"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "ebae465318890a5e23d88e75cab846a2ebb7c614",
+      "new": "5d5bde634fa5f6362ef43cd3d77b0429d663234f",
+      "reason": "UI specs for the editor findings: replace, line keys and cut, tab size, submit chord, blame hover"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts",
+      "old": "3144a5e29291851ebf294b6c9e087e2c52adf7c8",
+      "new": "81c5ba08aa92aa7c4f80a3ebca50969439046257",
+      "reason": "one helper opens the blamed file in both blame scenarios"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-config-file.spec.ts",
+      "old": "a4e81046258fd86fcf6d14272b9535c1fb54e1fa",
+      "new": "ada950069030e89b6a876aa7cbab9ad44f1d6af2",
+      "reason": "close a pair on a tokenized line, where Monaco does so reliably"
+    }
+  ]
+}

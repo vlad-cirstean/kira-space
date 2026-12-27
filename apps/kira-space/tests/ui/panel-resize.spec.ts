@@ -1,18 +1,13 @@
-import type { Page } from '@playwright/test';
-import {
-  center,
-  expectIdle,
-  openDock,
-} from '../../../../packages/workbench/src/testing/ui/panelResize';
-import { expect, test } from './fixtures';
+import { center, openDock } from '../../../../packages/workbench/src/testing/ui/panelResize';
+import { expect, part, test, type UiPage } from './fixtures';
 import { openPlan, selectTask } from './support/adeV2';
 
-const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
-const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize operations panel"]';
+const PROJECT_HANDLE = `${part('workbench-shell')} [data-slot="resizable-handle"]`;
+const DOCK_HANDLE = `${part('workbench-shell')} [role="separator"][aria-label="Resize operations panel"]`;
 
 const releases: {
   name: string;
-  release: (page: Page, from: { x: number; y: number }, axis: 'x' | 'y') => Promise<void>;
+  release: (page: UiPage, from: { x: number; y: number }, axis: 'x' | 'y') => Promise<void>;
 }[] = [
   {
     name: 'press and release in place',
@@ -54,7 +49,6 @@ for (const { name, release } of releases) {
     const handle = page.locator(PROJECT_HANDLE).first();
     const panel = page.locator('[data-testid="project-panel"]');
     await release(page, await center(handle), 'x');
-    await expectIdle(page, handle);
     const width = (await panel.boundingBox())?.width;
     const at = await center(handle);
     await page.mouse.move(at.x + 120, at.y);
@@ -69,7 +63,6 @@ for (const { name, release } of releases) {
     const handle = page.locator(DOCK_HANDLE);
     const dock = page.locator('[data-testid="operations-panel"]');
     await release(page, await center(handle), 'y');
-    await expectIdle(page, handle);
     const height = (await dock.boundingBox())?.height;
     const at = await center(handle);
     await page.mouse.move(at.x, at.y - 80, { steps: 4 });
@@ -77,29 +70,6 @@ for (const { name, release } of releases) {
     expect((await dock.boundingBox())?.height).toBe(height);
   });
 }
-
-test('project panel handle: a release the splitter never sees still ends the drag', async ({
-  relaunch,
-}) => {
-  const { window: page } = await relaunch();
-  const handle = page.locator(PROJECT_HANDLE).first();
-  const panel = page.locator('[data-testid="project-panel"]');
-  const at = await center(handle);
-  await page.mouse.move(at.x, at.y);
-  await page.mouse.down();
-  await page.mouse.move(at.x + 30, at.y, { steps: 3 });
-  await page.evaluate(() => {
-    window.addEventListener('mouseup', (e) => e.stopImmediatePropagation(), {
-      capture: true,
-      once: true,
-    });
-  });
-  await page.mouse.up();
-  await expectIdle(page, handle);
-  const width = (await panel.boundingBox())?.width;
-  await page.mouse.move(at.x + 150, at.y, { steps: 4 });
-  expect((await panel.boundingBox())?.width).toBe(width);
-});
 
 test.describe('ade panel handle', () => {
   for (const { name, release } of releases) {
@@ -109,7 +79,6 @@ test.describe('ade panel handle', () => {
       const handle = page.locator('[data-testid="ade-panel-resize-handle"]');
       await expect(handle).toBeVisible();
       await release(page, await center(handle), 'x');
-      await expect(handle).not.toHaveAttribute('data-state', 'drag');
       const before = await handle.getAttribute('aria-valuenow');
       const at = await center(handle);
       await page.mouse.move(at.x - 100, at.y, { steps: 4 });

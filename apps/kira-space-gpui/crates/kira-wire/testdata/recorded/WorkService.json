@@ -1,0 +1,44 @@
+{
+  "WorkService.AskStopAll": {
+    "args": [
+      {
+        "host": "<id:1>"
+      }
+    ]
+  },
+  "WorkService.DismissStopAll": {
+    "args": [
+      {
+        "host": "<id:1>"
+      }
+    ]
+  },
+  "WorkService.Live": {
+    "args": [
+      {
+        "host": "<id:1>"
+      }
+    ],
+    "result": {
+      "agents": 1,
+      "hosts": [
+        {
+          "host": "local",
+          "name": "",
+          "total": 3
+        }
+      ],
+      "keepable": 3,
+      "other": 1,
+      "runs": 0,
+      "scripts": 1
+    }
+  },
+  "WorkService.StopAll": {
+    "args": [
+      {
+        "host": "<id:1>"
+      }
+    ]
+  }
+}

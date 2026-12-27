@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { openPlan, openTask, selectTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
 import { t } from './support/capture';
@@ -9,8 +8,8 @@ import { IPC } from './support/ipcChannels';
 // Remove branch and archive run in the background: a chip shows progress; failures toast. Backend
 // half: adeflow TestArchiveRisk.
 
-const toast = (page: Page) => page.locator('[data-sonner-toast]');
-const chip = (page: Page) => page.locator(t('ade-op-status'));
+const toast = (page: UiPage) => page.locator('[data-sonner-toast]');
+const chip = (page: UiPage) => page.locator(t('ade-op-status'));
 
 test('a branch removal runs behind a chip, with no toast', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [

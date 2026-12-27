@@ -1,14 +1,13 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 
 // Contract approvals-exec-kept. Backend half: dbmcpflow TestExecKept.
 
 const base = () =>
   contract<ApprovalItem[]>('approvals-exec-kept', 'ApprovalsService.List')[0] as ApprovalItem;
-const card = (page: Page, it: ApprovalItem) =>
+const card = (page: UiPage, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
 
 interface KeptPayload {
@@ -47,7 +46,7 @@ test('contract: the reference is marked in the JSON body', async ({ relaunch }) 
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
   const body = card(page, it).locator('[data-testid="api-approval-body-text"]');
-  await expect(body.locator('.kira-ed-kept')).toHaveCount(1);
+  await expect(body.locator(part('editor-kept'))).toHaveCount(1);
 });
 
 test('contract: a variable that expires before the card does is flagged', async ({ relaunch }) => {

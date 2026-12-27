@@ -2,24 +2,10 @@
 // line up; widths go on wrapper cells.
 export const TASK_KEY = 'shrink-0 whitespace-nowrap font-data text-kira-sm text-subtle';
 export const TASK_LEAD = 'inline-flex w-6 shrink-0 justify-center';
-export const TASK_STATUS_CELL = 'flex w-20 shrink-0 min-w-0 items-center overflow-hidden';
-/** Estimate: spans the branch rows' PR and tag slots, right-aligned to the card edge. */
-export const TASK_TIME_CELL =
-  'flex w-[calc(var(--spacing-control)*2+--spacing(1.5))] shrink-0 min-w-0 items-center justify-end overflow-hidden';
-export const BRANCH_GRID =
-  'grid min-w-0 flex-1 grid-cols-[--spacing(20)_minmax(0,1fr)_auto_var(--spacing-control)_var(--spacing-control)] items-center gap-x-1.5 gap-y-0.5';
-export const SLOT = 'flex w-control shrink-0 items-center justify-center';
 /** Row ground for a hover overlay: the card sets it; a hovered or selected row overrides it. */
 export const GROUND_CARD = '[--row-ground:var(--color-chrome)]';
 /** 1px in the task colour (`--band`, set by `bandStyle`). */
 export const TASK_EDGE = 'border border-(--band)';
-/** The same 1px edge in fg, no reflow. */
-export const TASK_EDGE_SELECTED = 'border border-fg';
 /** The task band, lifted on hover. The card sets `--band` / `--band-hover`. */
 export const GROUND_HEAD =
   'bg-(--row-ground) [--row-ground:var(--band)] hover:[--row-ground:var(--band-hover)]';
-export const GROUND_HEAD_SELECTED = 'bg-(--row-ground) [--row-ground:var(--band-hover)]';
-export const GROUND_ROW = 'bg-(--row-ground) hover:[--row-ground:var(--color-field)]';
-/** No reflow when the actions appear. */
-export const HOVER_OVERLAY =
-  'absolute inset-y-0 right-0 items-center gap-0.5 pl-4 bg-linear-to-r from-transparent via-(--row-ground) via-35% to-(--row-ground)';

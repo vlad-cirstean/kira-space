@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "4b05eb5accfb569f5ca00069a1b604fd919180ca",
+      "new": "a8ac1653468dbc42efa2f1f579cf2f81157b019f",
+      "reason": "new cases: HEAD-vs-worktree diff rereads on tab return; definition of an earlier session stays stale"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/view-connection-drop.spec.ts",
+      "old": "5a6a2e469390e0248e4067da3c038e800f864a92",
+      "new": "da1da4780ca7c3072b8c23293c787b5508d0a619",
+      "reason": "new cases: HEAD-vs-worktree diff rereads on tab return; definition of an earlier session stays stale"
+    }
+  ]
+}

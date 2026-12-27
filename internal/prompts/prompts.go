@@ -15,6 +15,9 @@ const (
 	// KindMasking is a connection with columns that need a masking review
 	// (apps/kira-space/internal/maskreview); Ref is the connection id.
 	KindMasking Kind = "masking"
+	// KindMcpHeld is a connection the upgrade closed to agents, wholly or for query modes
+	// (apps/kira-space/internal/connections); Ref is the connection id.
+	KindMcpHeld Kind = "mcp-held"
 	// KindApproval is one pending agent approval (internal/approvals); Ref is the item id.
 	KindApproval Kind = "approval"
 	// KindPrepared is agent-prepared SQL, curl or script

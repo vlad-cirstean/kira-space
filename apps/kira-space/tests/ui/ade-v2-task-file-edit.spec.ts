@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, taskFilesWindowTest as test } from './fixtures';
+import { expect, part, taskFilesWindowTest as test, type UiPage, windowEvent } from './fixtures';
 import {
   adeBoardSnapshot,
   FILES_BRANCH,
@@ -12,6 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Same scenario as flows/adeflow TestTaskFileEdit: the task Files viewer edits a worktree file and
@@ -42,7 +42,7 @@ const CHANGED: Found = {
   stat: { hash: 'c'.repeat(64), size: 16 },
 };
 
-const lines = (page: Page) => page.locator(`${t('ade-files-viewer')} .view-lines`);
+const lines = (page: UiPage) => page.locator(`${t('ade-files-viewer')} ${part('editor-lines')}`);
 const writes = (control: { log(): { channel: string; args?: unknown }[] }) =>
   calls(control, IPC.adeTaskFileWrite);
 
@@ -69,7 +69,7 @@ const otherSnap: ControlSnapshot = {
   },
 };
 
-async function typeAtEnd(page: Page, text: string): Promise<void> {
+async function typeAtEnd(page: UiPage, text: string): Promise<void> {
   await lines(page).click();
   await page.keyboard.type(text);
 }
@@ -135,6 +135,26 @@ test('contract: a file changed on disk offers Refresh and Overwrite', async ({ r
   expect(writes(control).at(-1)?.args).toMatchObject({ baseHash: CHANGED.stat.hash });
 });
 
+test('unsaved edits are reported, and a held window close asks to discard them', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openFilesWindow(
+    relaunch,
+    taskFilesControl(readSnap(read)),
+  );
+  await openTaskFile(page, FILE);
+  await expect(lines(page)).toContainText('the needle is here');
+  await typeAtEnd(page, 'x');
+  await expect
+    .poll(() => calls(control, IPC.lifecycleSetUnsaved).at(-1)?.args)
+    .toMatchObject({ count: 1 });
+  await emitEvent(page, IPC.windowCloseHeld, null);
+  await expect(page.locator(t('confirm-dialog-message'))).toContainText('unsaved');
+  await page.locator(t('confirm-dialog-confirm')).click();
+  await expect.poll(() => calls(control, IPC.lifecycleCloseDiscarding)).toHaveLength(1);
+  await expect(page.locator(t('ade-files-unsaved'))).toHaveCount(0);
+});
+
 test('opening another file with unsaved edits asks; Cancel keeps the draft', async ({
   relaunch,
 }) => {
@@ -171,9 +191,7 @@ test('a focus refetch with a new hash while dirty shows the conflict strip', asy
   await expect(lines(page)).toContainText('the needle is here');
   await typeAtEnd(page, 'x');
   control.respond(IPC.adeTaskFileRead, CHANGED);
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
-  );
+  await windowEvent(page, 'visibilitychange');
   await expect(page.locator(t('ade-files-save-error'))).toBeVisible();
   await expect(lines(page)).toContainText('x');
 });
@@ -189,6 +207,8 @@ test('a host task opens its files read only', async ({ relaunch }) => {
       }),
     ]),
   );
+  // The panes read this computer's copy, and say so.
+  await expect(page.locator(t('host-pane-notice'))).toBeVisible();
   await openTaskFile(page, FILE);
   await expect(lines(page)).toContainText('the needle is here');
   await typeAtEnd(page, 'x');

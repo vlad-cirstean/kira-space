@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../../ipc/support/types';
-import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
 import { connectFirst } from './connect';
 import { connectionSummary } from './engineFixture';
@@ -98,7 +98,7 @@ export const s3Control: ControlSnapshot[] = [
   },
 ];
 
-export async function openS3Browse(page: Page): Promise<void> {
+export async function openS3Browse(page: UiPage): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, BUCKET_PATH)).dblclick();

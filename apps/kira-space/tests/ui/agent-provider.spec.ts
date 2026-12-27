@@ -1,10 +1,9 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // A second agent provider: names, models and roles come from AgentService.Info. Backend half:
 // harnessflow TestSecondProviderRegistered.
@@ -15,8 +14,8 @@ const fake = contract<{ headlessLabel: string; models: { id: string }[]; default
 );
 const info = [{ channel: IPC.agentInfo, response: fake }];
 
-async function openSettings(page: Page, section: string): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+async function openSettings(page: UiPage, section: string): Promise<void> {
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(`[data-testid="settings-section-${section}"]`).click();
 }
 
@@ -46,9 +45,8 @@ test('the Agent pane lists every provider, disables a missing one and saves the 
   await openSettings(page, 'Agent');
   const select = page.locator(t('settings-agent-provider'));
   await expect(select).toHaveValue('claude');
-  const options = await select
-    .locator('option')
-    .evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value));
+  const offered = await select.getByRole('option', { includeHidden: true }).all();
+  const options = await Promise.all(offered.map((o) => o.getAttribute('value')));
   expect(options).toEqual(both.map((e) => e.id));
   await select.selectOption('opencode');
   await page.locator(t('settings-save')).click();
@@ -88,7 +86,7 @@ test('a provider whose CLI is missing is disabled and says so', async ({ relaunc
     control: [{ channel: IPC.agentList, response: claudeOnly }],
   });
   await openSettings(page, 'Agent');
-  const missing = page.locator(`${t('settings-agent-provider')} option[value="opencode"]`);
+  const missing = page.locator(`${t('settings-agent-provider')} [value="opencode"]`);
   await expect(missing).toBeDisabled();
   await expect(missing).toHaveText('OpenCode (not found)');
 });

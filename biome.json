@@ -84,7 +84,6 @@
     {
       "includes": [
         "packages/workbench/src/bridge/log.ts",
-        "apps/kira-space/frontend/src/studio/views/shared/slick/scrollTrace.ts",
         "packages/workbench/src/testing/**",
         "**/tests/**",
         "**/test/**",

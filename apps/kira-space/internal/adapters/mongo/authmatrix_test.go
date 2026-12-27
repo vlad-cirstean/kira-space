@@ -56,6 +56,10 @@ func TestMongo_AuthMatrix(t *testing.T) {
 			Name:   "kira in kira_test, database=kira_test",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig { return c },
 			Expect: testsupport.Outcome{Succeed: true},
+			Then: []testsupport.Scenario{testsupport.ReadConditions(testsupport.DocumentConditions("mongodb",
+				testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase)),
+				testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "p972_cond")),
+			))},
 		},
 		{
 			Name: "kira in kira_test, database unset",

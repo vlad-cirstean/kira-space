@@ -1,5 +1,4 @@
-// Three disjoint groups. App: a webview's helpers are not ppid children of this process, so the app
-// matches by executable path substring.
+// Three disjoint groups: App, Agents, Scripts. App matches by executable path substring.
 package metrics
 
 import (
@@ -7,8 +6,6 @@ import (
 	"runtime"
 	"strings"
 	"time"
-
-	"github.com/shirou/gopsutil/v4/process"
 )
 
 // StatusBar.vue renders a plain "N%" in 4 characters without clamping, so a per-core sum would
@@ -164,25 +161,18 @@ type procEntry struct {
 	exe  string
 }
 
-// AppProcessSet splits helpers from anchors because a webview's helpers are not ppid children
-// (WKWebView's reparent to launchd), so a plain substring over-matches.
-func AppProcessSet(anchorNeedles, helperNeedles []string) ([]int32, error) {
-	set, err := ProcessSets(anchorNeedles, helperNeedles, nil, nil)
-	return set.App, err
-}
-
 // ProcessSets gives precedence Agents > Scripts > App: a sandbox helper in an agent tree counts
-// once, as an agent.
-func ProcessSets(anchorNeedles, helperNeedles []string, agentRoots, scriptRoots []int32) (ProcessSet, error) {
+// once, as an agent. App is matched by executable path substring.
+func ProcessSets(anchorNeedles []string, agentRoots, scriptRoots []int32) (ProcessSet, error) {
 	entries, err := listProcesses()
 	if err != nil {
 		return ProcessSet{}, err
 	}
-	return groupProcesses(entries, anchorNeedles, helperNeedles, agentRoots, scriptRoots, responsibilityTracked, responsiblePID), nil
+	return groupProcesses(entries, anchorNeedles, agentRoots, scriptRoots), nil
 }
 
 // groupProcesses is ProcessSets' pure core: tree walk plus precedence.
-func groupProcesses(entries []procEntry, anchorNeedles, helperNeedles []string, agentRoots, scriptRoots []int32, tracked bool, responsible func(int32) int32) ProcessSet {
+func groupProcesses(entries []procEntry, anchorNeedles []string, agentRoots, scriptRoots []int32) ProcessSet {
 	children := make(map[int32][]int32, len(entries))
 	present := make(map[int32]bool, len(entries))
 	for _, e := range entries {
@@ -216,38 +206,13 @@ func groupProcesses(entries []procEntry, anchorNeedles, helperNeedles []string, 
 	agents := walk(agentRoots)
 	scripts := walk(scriptRoots)
 
-	var anchors, helpers []int32
+	var app []int32
 	for _, e := range entries {
-		if e.exe == "" || claimed[e.pid] {
-			continue
-		}
-		switch {
-		case containsAny(e.exe, anchorNeedles):
-			anchors = append(anchors, e.pid)
-		case containsAny(e.exe, helperNeedles):
-			helpers = append(helpers, e.pid)
-		}
-	}
-
-	anchorSet := make(map[int32]bool, len(anchors))
-	for _, pid := range anchors {
-		anchorSet[pid] = true
-	}
-	app := append([]int32{}, anchors...)
-	for _, pid := range helpers {
-		if includeHelper(tracked, anchorSet[responsible(pid)]) {
-			app = append(app, pid)
+		if e.exe != "" && !claimed[e.pid] && containsAny(e.exe, anchorNeedles) {
+			app = append(app, e.pid)
 		}
 	}
 	return ProcessSet{App: app, Agents: agents, Scripts: scripts}
-}
-
-// includeHelper is AppProcessSet's inclusion rule, pure so both branches test everywhere.
-func includeHelper(tracked, isAnchor bool) bool {
-	if !tracked {
-		return true
-	}
-	return isAnchor
 }
 
 func containsAny(s string, needles []string) bool {
@@ -354,28 +319,4 @@ func processCreateTime(pid int32) (int64, bool) {
 		return 0, false
 	}
 	return ps.createTime, true
-}
-
-// gopsutilProbe is probe_other.go's defaultProbe body, used only under !darwin || !cgo, so
-// darwin+cgo lint misses it.
-//
-//nolint:unused // build-tag-only consumer, see above
-func gopsutilProbe(pid int32) (procSample, bool) {
-	p, err := process.NewProcess(pid)
-	if err != nil {
-		return procSample{}, false
-	}
-	mi, err := p.MemoryInfo()
-	if err != nil || mi == nil {
-		return procSample{}, false
-	}
-	times, err := p.Times()
-	if err != nil {
-		return procSample{}, false
-	}
-	createTime, err := p.CreateTime()
-	if err != nil {
-		return procSample{}, false
-	}
-	return procSample{cpuSeconds: times.User + times.System, memBytes: mi.RSS, createTime: createTime}, true
 }

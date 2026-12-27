@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { codicon, expect, test, type UiPage } from './fixtures';
 import {
   adeBoard,
   adeCard as card,
@@ -11,7 +10,7 @@ import {
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { OPEN } from './support/reviewWindow';
 
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
@@ -22,16 +21,17 @@ function calls(control: { log(): { channel: string; args?: unknown }[] }) {
 }
 
 // The Go menu accelerator pushes this event; no window keydown remains.
-async function pressReview(page: Page): Promise<void> {
-  await emitWailsEvent(page, IPC.reviewCode, null);
+async function pressReview(page: UiPage): Promise<void> {
+  await emitEvent(page, IPC.reviewCode, null);
 }
 
-async function pickerIds(page: Page): Promise<string[]> {
-  return page
-    .locator(
-      `${t('context-menu')} [data-testid^="menu-item-ade-review-pick-"]:not([data-testid$="-reason"])`,
-    )
-    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(25)));
+async function pickerIds(page: UiPage): Promise<string[]> {
+  const items = page.locator(
+    `${t('context-menu')} [data-testid^="menu-item-ade-review-pick-"]:not([data-testid$="-reason"])`,
+  );
+  return Promise.all(
+    (await items.all()).map(async (e) => ((await e.getAttribute('data-testid')) ?? '').slice(25)),
+  );
 }
 
 test('the branch row button opens its branch and previews branch and base', async ({
@@ -93,7 +93,7 @@ test('an uncreated branch is disabled in the panel button and its row', async ({
   await revealRow(page, 'd_alerts_api', 'board', 'ade-branch-review');
   const btn = page.locator(`${row('d_alerts_api')} ${t('ade-branch-review')}`);
   await expect(btn).toBeDisabled();
-  await btn.locator('xpath=..').hover();
+  await btn.hover({ force: true });
   await expect(page.locator(tip)).toContainText('Create the branch first');
   expect(calls(control)).toHaveLength(0);
 });
@@ -147,7 +147,9 @@ test('Cmd/Ctrl+Shift+R reviews the focused or selected target', async ({ relaunc
 test('the task panel header opens the review', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await selectTask(page, 'T_deps');
-  await expect(page.locator(t('ade-panel-review')).locator('.codicon-git-compare')).toBeVisible();
+  await expect(
+    page.locator(t('ade-panel-review')).locator(`${codicon('git-compare')}`),
+  ).toBeVisible();
   await page.locator(t('ade-panel-review')).click();
   await expect.poll(() => calls(control)).toHaveLength(1);
   expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_deps', agent: null });
@@ -235,7 +237,7 @@ for (const phase of ['uncommitted', 'committed'] as const) {
     ]);
     const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
     await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
-    await btn.locator('xpath=..').hover();
+    await btn.hover({ force: true });
     const tooltip = page.locator(tip);
     await expect(btn).toBeEnabled();
     if (phase === 'uncommitted') {

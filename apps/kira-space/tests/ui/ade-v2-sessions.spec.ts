@@ -12,15 +12,17 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 test('the task strip lists sessions by recency', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  const tabs = page.locator(`${t('ade-session-strip')} button`);
+  const tabs = page.locator(t('ade-session-strip')).getByRole('button', { includeHidden: true });
   await expect(tabs).toHaveCount(4);
-  const ids = await tabs.evaluateAll((els) =>
-    els.map((e) => e.getAttribute('data-testid')?.replace('ade-session-tab-', '')),
+  const ids = await Promise.all(
+    (await tabs.all()).map(async (e) =>
+      (await e.getAttribute('data-testid'))?.replace('ade-session-tab-', ''),
+    ),
   );
   expect(ids).toEqual(['b1c2', 'tk01', 'm111', '9d10']);
   await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('(resumed)');
@@ -93,14 +95,23 @@ test('the tab menu lists Restart, Close and Copy session ID in order', async ({ 
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
   await page.locator(t('ade-session-tab-tk01')).click({ button: 'right' });
-  const ids = await page
-    .locator('[data-testid^="menu-item-ade-session-"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+  const ids = await Promise.all(
+    (await page.locator('[data-testid^="menu-item-ade-session-"]').all()).map((el) =>
+      el.getAttribute('data-testid'),
+    ),
+  );
   expect(ids).toEqual([
     'menu-item-ade-session-restart',
     'menu-item-ade-session-close',
     'menu-item-ade-session-copy-id',
   ]);
+
+  const items = page.locator('[data-testid^="menu-item-ade-session-"]');
+  await page.keyboard.press('Escape');
+  await expect(items).toHaveCount(0);
+  await page.locator(t('ade-session-tab-tk01')).focus();
+  await page.keyboard.press('Shift+F10');
+  await expect(items).toHaveCount(3);
 });
 
 test('Close sends the session id, for a TUI and a background tab', async ({ relaunch }) => {
@@ -187,13 +198,15 @@ test('a refused Show toasts the error', async ({ relaunch }) => {
 test('opening the Sessions tab gives the keyboard to the agent terminal; reselecting does not', async ({
   relaunch,
 }) => {
-  const { window: page } = await openPlan(relaunch);
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.mobileLaunchOpened, response: null },
+  ]);
+  await emitEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
     branchId: 'b_billdash',
   });
-  const input = page.locator(`${t('repo-terminal-host')} textarea`);
+  const input = page.locator(t('repo-terminal-host')).getByRole('textbox');
   await expect(input).toBeFocused();
 
   await selectTask(page, 'T_cart');

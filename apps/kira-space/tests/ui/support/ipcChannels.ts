@@ -385,6 +385,7 @@ export const IPC = {
   connectionsCreate: 'kira:connections:create',
   connectionsUpdateCredentials: 'kira:connections:updateCredentials',
   connectionsDuplicate: 'kira:connections:duplicate',
+  connectionsDismissMcpNotice: 'kira:connections:dismissMcpNotice',
   connectionsDelete: 'kira:connections:delete',
   connectionsReorder: 'kira:connections:reorder',
   connectionsReveal: 'kira:connections:reveal',
@@ -394,6 +395,7 @@ export const IPC = {
   connectionsDisconnect: 'kira:connections:disconnect',
   connectionsStates: 'kira:connections:states',
   maskRulesList: 'kira:maskRules:list',
+  maskRulesChanged: 'kira:maskRules:changed',
   maskRulesUpsert: 'kira:maskRules:upsert',
   maskRulesDelete: 'kira:maskRules:delete',
   maskRulesRegenerateKey: 'kira:maskRules:regenerateKey',
@@ -540,7 +542,7 @@ export const IPC = {
   proofChooseShotLocation: 'kira:proof:chooseShotLocation',
   proofResetShotLocation: 'kira:proof:resetShotLocation',
   proofOpenShotFolder: 'kira:proof:openShotFolder',
-  proofSaveJpegTo: 'kira:proof:saveJpegTo',
+  proofSavePngTo: 'kira:proof:savePngTo',
   proofCloseShotFolder: 'kira:proof:closeShotFolder',
   proofRevealShotFolder: 'kira:proof:revealShotFolder',
   proofShotClipboard: 'kira:proof:shotClipboard',
@@ -549,7 +551,7 @@ export const IPC = {
   proofCommitShotClip: 'kira:proof:commitShotClip',
   proofCloseShotClip: 'kira:proof:closeShotClip',
   proofChanged: 'kira:proof:changed',
-  // Every API-client mutation broadcasts the scopes it touched via Emit, driven by emitWailsEvent.
+  // Every API-client mutation broadcasts the scopes it touched via Emit, driven by emitEvent.
   apiDataChanged: 'kira:api:dataChanged',
   environmentsChanged: 'kira:environments:changed',
   savedQueriesChanged: 'kira:savedQueries:changed',

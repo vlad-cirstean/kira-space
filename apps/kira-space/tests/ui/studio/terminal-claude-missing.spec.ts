@@ -1,7 +1,7 @@
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 
 // Contract terminal. Backend half: termflow TestClaudeCodeLaunchWithoutClaude.
 
@@ -37,6 +37,10 @@ const SMART = {
   sortOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  schedule: null,
+  environment: '',
+  mcp: null,
+  savedSecrets: [],
 };
 
 const PREVIEW = {
@@ -58,6 +62,9 @@ const PREVIEW = {
   hash: 'h1',
   needs: { tasks: [], branches: [] },
   ade: null,
+  secretIssue: '',
+  envSkipped: [],
+  envSecret: false,
 };
 
 const FAILED_RUN = {
@@ -89,6 +96,9 @@ const FAILED_RUN = {
   prompt: SMART.command,
   params: [],
   tools: { tools: ['Read'], allowedTools: PREVIEW.allowedTools, mcpServers: [] },
+  provider: '',
+  resumedFrom: '',
+  resumable: false,
 };
 
 test('contract: Continue in terminal without the claude CLI shows the install message', async ({
@@ -115,7 +125,7 @@ test('contract: Continue in terminal without the claude CLI shows the install me
   await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();
   await page.locator(`[data-testid="script-${SMART.id}"] [data-testid="script-play"]`).click();
   await page.locator('[data-testid="run-start"]').click();
-  await emitWailsEvent(page, IPC.scriptRunsChanged, FAILED_RUN);
+  await emitEvent(page, IPC.scriptRunsChanged, FAILED_RUN);
   await page.locator('[data-testid="run-continue"]').click();
   await expect(page.locator('[data-testid="repo-terminal-footer"]')).toContainText(failure.message);
 });

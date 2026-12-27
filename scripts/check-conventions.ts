@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N25. Every hit fails; no pending list.
+ * Code convention guard N1-N30. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -11,9 +11,8 @@
  *
  * N8 no spec helper (3+ lines) copied into 2+ specs or from a `support` or
  * `workbench/testing/ui` export. N9 no non-spec `.ts` under a package `components/` dir outside
- * `components/ui`. N10 a `.vue` over 600 lines needs a named engine-host exemption. N11 a
- * non-global `shortcut: '<id>'` in a `menu.ts` is bound in its feature dir. N12 a `state/` dir
- * holds 2+ files and menu builders live in `menu.ts`.
+ * `components/ui`. N10 a `.vue` over 600 lines needs a named engine-host exemption. N12 a
+ * `state/` dir holds 2+ files and menu builders live in `menu.ts`.
  *
  * N15 no tracked PNG under `screenshots/` or `site/` (product shots are WebP), no tracked WebP
  * under `screenshots/` (CI generates them); `-snapshots` baselines under `site/tests` stay PNG.
@@ -27,20 +26,18 @@
  * force `dialog-danger`; no `dialog*` variant takes a `text|bg|border-error|ok|warn` class.
  * Exception: `<!-- conventions-allow N17: reason -->` before the element.
  *
- * N18 selection stays neutral: selection and focus tokens are grey, Monaco and xterm read only
+ * N18 selection stays neutral: selection and focus tokens are grey, xterm reads only
  * grey tokens for selection keys, `::selection` is themed, and no selection variant or
  * `selected ?` expression picks a blue utility or CSS rule.
  *
- * N19 every `SHORTCUTS` id has a display site (`shortcut` prop or menu item field,
- * `moduleShortcut`, `ShortcutKbd`, Go menu accelerator) or a reason in `SHORTCUT_NO_CONTROL`;
- * a file binding an id (`useShortcut`, `shortcutKeydown`, `shortcutFor`, `registerCommand`)
- * displays it in its directory or is in `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: it cannot prove
- * the shown control runs the same handler; the UI spec does.
+ * N19 every generated `ShortcutId` has a display site in a GPUI crate or a reason in
+ * `SHORTCUT_NO_CONTROL`. Heuristic: it cannot prove the shown control runs the same handler; the
+ * UI spec does.
  *
  * N20 a `<style>` block in `.vue`/`.astro` starts with `Kept CSS: <reason>`, a template has no
  * static `style` attribute, and a tracked `.css` outside `docs/` is in `CSS_FILES_OK`.
  *
- * N21 no history in a comment of tracked Go, TS, Vue, CSS, Astro, shell, YAML or SQL: a phase
+ * N21 no history in a comment of tracked Go, Rust, TS, Vue, CSS, Astro, shell, YAML or SQL: a phase
  * id (`P` plus digits), plan section mark (except a living-doc ref such as `PACKAGING.md`), plan
  * iteration, plan or review decision id, or `docs/v<ch>/` and `plans/P` pointer. A comment that
  * must name one (a percentile such as `P99`) carries `conventions-allow N21: reason`.
@@ -62,10 +59,34 @@
  * the line allows of `AGENT_BLOCK_LINE_ALLOW` (owner-set rules rendered verbatim, owner-chosen
  * sandbox, the `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
  * Prompt text that forbids is caught by `checkprompts` (`offerProblems`), which sees each registry entry with its apps.
+ *
+ * N26 app code cannot tell it is under test, and no spec names its driver: outside the GPUI hook
+ * module and test hosts, tracked Rust has no hook or `test-support` feature gate, no hook switch and
+ * no `data-testid` literal; a spec under `tests/ui` never mentions GPUI or a driver switch. The
+ * proof-of-concept files in `N26_POC_ALLOW` start the hook until their crates replace them.
+ *
+ * N27 the `loopbacklan` build tag opens the phone server to loopback, so no build or packaging
+ * file names it: only its two `network*.go` files, the Rust integration tests, docs and this
+ * guard may.
+ *
+ * N30 app crates of the GPUI app read no system time or zone (`SystemTime`, `Instant`, `Timestamp`,
+ * `Zoned` `::now`, `TimeZone::system`): `kira-core/src/clock.rs` owns them. The backend crate and the
+ * test host are outside.
+ *
+ * N28 a spec under `tests/ui` names no browser: no `@playwright/test` import, page script, route or
+ * raw timeout, XPath, or class or tag selector (`parts.ts` owns those). Phone specs are exempt.
+ * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list. The same run checks the spec
+ * lock and that the GPUI pending list only shrinks.
+ *
+ * N29 UI text of the GPUI app is a constant of the generated catalog (`kira_i18n::messages::catalog`):
+ * outside `crates/kira-i18n/` no Rust builds a `Message` by hand, so a missing key stays a compile error.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pendingHits } from './checks/gpuiPending';
+import { LOCK_PATH, PENDING_PATH, specLockHits } from './checks/specLock';
+import { specNeutralViolations } from './checks/specNeutral';
 
 export type Rule =
   | 'N1'
@@ -78,7 +99,6 @@ export type Rule =
   | 'N8'
   | 'N9'
   | 'N10'
-  | 'N11'
   | 'N12'
   | 'N13'
   | 'N14'
@@ -92,7 +112,12 @@ export type Rule =
   | 'N22'
   | 'N23'
   | 'N24'
-  | 'N25';
+  | 'N25'
+  | 'N26'
+  | 'N27'
+  | 'N28'
+  | 'N29'
+  | 'N30';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -137,13 +162,8 @@ const SUPPORT_ROOTS = ['apps/kira-space/tests/ui/support', 'packages/workbench/s
 const STYLE_ROOTS = [...SOURCE_ROOTS, 'site/src'];
 // Every hand-written CSS file kept. A new one needs a reason here.
 const CSS_FILES_OK: Readonly<Record<string, string>> = {
-  'apps/kira-space/frontend/src/styles.css': 'Tailwind root: imports and @source',
   'apps/kira-space/frontend/mobile/styles.css': 'Tailwind root of the phone app',
   'apps/kira-space/frontend/src/ade/v2/tones.css': 'Tailwind tone utilities and tokens',
-  'apps/kira-space/frontend/src/studio/views/shared/slick/slickTheme.css':
-    'SlickGrid builds its own DOM; no template exists',
-  'apps/kira-space/tests/visual/support/pin-fonts.css': 'Playwright stylePath input; test infra',
-  'packages/git-ui/src/theme/git.css': 'graph tokens and SlickGrid commit grid DOM',
   'packages/theme/src/base.css': 'Tailwind root and document-wide baselines',
   'packages/theme/src/blame-annotation.css': 'Monaco decoration class names',
   'packages/theme/src/primitives.css': 'input auto-grow sizing; must stay unlayered',
@@ -151,25 +171,16 @@ const CSS_FILES_OK: Readonly<Record<string, string>> = {
   'packages/theme/src/shadcn-bridge.css': 'Tailwind config: shadcn token bridge',
   'packages/theme/src/tailwind-core.css': 'Tailwind config: @theme, @utility',
   'packages/theme/src/tokens.css': 'design tokens',
-  'packages/workbench/src/editor/edDecorations.css': 'Monaco tokenizer and v-html overlay markup',
-  'packages/workbench/src/workbench.css': 'Tailwind root of the workbench package',
   'site/src/styles/docs.css': 'Starlight overrides',
   'site/src/styles/global.css': 'Tailwind config: @theme, @utility, @keyframes',
   'site/src/styles/theme.css': 'site tokens',
 };
 const MAX_VUE_LINES = 600;
-// Engine hosts and shells: one file owns a whole third-party engine or app frame.
-const OVERSIZE_VUE_OK = new Set([
-  'SlickGridHost.vue',
-  'ConsoleSlickGrid.vue',
-  'CommitGrid.vue',
-  'MonacoHost.vue',
-  'packages/git-ui/src/App.vue',
-]);
-// Printed in a menu, bound by the grid engine itself rather than a shortcut call.
-const ENGINE_BOUND_SHORTCUTS = new Set(['grid.edit']);
-const SHORTCUTS_PATH = 'packages/shared/domain/shortcuts.ts';
-const MENU_ROOTS = ['apps/kira-space/frontend/src'];
+const STATE_ROOTS = ['apps/kira-space/frontend/src'];
+/** One-file state dirs that cannot be renamed; each needs a reason. */
+const ONE_FILE_STATE_OK: Readonly<Record<string, string>> = {
+  'apps/kira-space/frontend/src/ade/v2/state': 'the phone app imports `@ade/state/adeDetailsList`',
+};
 
 export function fileNameHit(path: string): Hit | undefined {
   const name = path.slice(path.lastIndexOf('/') + 1);
@@ -431,34 +442,7 @@ export function oversizeVueHit(path: string, source: string): Hit | undefined {
   if (!path.endsWith('.vue')) return undefined;
   const lines = source.split('\n').length;
   if (lines <= MAX_VUE_LINES) return undefined;
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  if (OVERSIZE_VUE_OK.has(name) || OVERSIZE_VUE_OK.has(path)) return undefined;
   return { rule: 'N10', path, message: `${lines} lines; split it (limit ${MAX_VUE_LINES})` };
-}
-
-export function menuShortcutHits(
-  menuPath: string,
-  menuSource: string,
-  featureSources: readonly string[],
-  scopes: ReadonlyMap<string, string>,
-): Hit[] {
-  const ids = new Set([...menuSource.matchAll(/\bshortcut:\s*'([^']+)'/g)].map((m) => m[1] ?? ''));
-  const binders = featureSources.filter((src) => /\b(?:useShortcut|shortcutFor)\(/.test(src));
-  const treeBinders = featureSources.filter((src) => /\buseTreeShortcuts\(/.test(src));
-  const treeBound = treeBinders.length > 0;
-  const hits: Hit[] = [];
-  for (const id of ids) {
-    if (scopes.get(id) === 'global' || ENGINE_BOUND_SHORTCUTS.has(id)) continue;
-    if (id.startsWith('tree.') && treeBound) continue;
-    if (treeBinders.some((src) => src.includes(`'${id}'`))) continue;
-    if (binders.some((src) => src.includes(`'${id}'`))) continue;
-    hits.push({
-      rule: 'N11',
-      path: menuPath,
-      message: `shortcut '${id}' is printed but no useShortcut/shortcutFor/useTreeShortcuts binds it in this feature dir`,
-    });
-  }
-  return hits;
 }
 
 /** N19: ids with no control to carry a hint; each needs a reason. */
@@ -472,114 +456,39 @@ export const SHORTCUT_NO_CONTROL: Readonly<Record<string, string>> = {
   'tree.selectAll': 'no Select all control',
 };
 
-/** N19: a binding file whose chord shows elsewhere. */
-export const SHORTCUT_SHOWN_ELSEWHERE: Readonly<Record<string, string | null>> = {
-  'apps/kira-space/frontend/src/studio/views/console/ConsoleSlickGrid.vue':
-    'apps/kira-space/frontend/src/studio/views/grid/menu.ts',
-  // Value auto-stages on edit; there is no Save or Submit control.
-  'apps/kira-space/frontend/src/studio/views/shared/celleditor/CellEditorView.vue': null,
-  // Monaco's own find widget answers the chord; no toolbar control runs it.
-  'apps/kira-space/frontend/src/views/repo/RepoDiffView.vue': null,
-  'apps/kira-space/frontend/src/views/repo/useReadonlyFileViewer.ts': null,
-  'packages/git-ui/src/lib/useReviewStepping.ts':
-    'packages/git-ui/src/components/review/ReviewFilesPane.vue',
-  'packages/workbench/src/behaviour/panelSearch.ts':
-    'apps/kira-space/frontend/src/studio/workbench/panels/ProjectPanel.vue',
-};
+const RUST_SHORTCUTS_PATH = 'apps/kira-space-gpui/crates/kira-core/src/shortcuts/generated.rs';
+const RUST_DISPLAY =
+  /(?:\b(?:chord|hint)\(\s*(?:[\w:]+\s*,\s*)?|\.chorded\(\s*|\bSome\(\s*)(?:\w+::)*ShortcutId::(\w+)/g;
 
-const SHORTCUT_SOURCE_ROOTS = ['packages/', 'apps/kira-space/frontend/src/'];
-const SHORTCUT_GO_MENUS = ['internal/shell/menu.go', 'apps/kira-space/internal/appshell/menu.go'];
-const REGISTRY_ID = /['"]([a-z]+\.[A-Za-z]+)['"]/g;
-
-/** Registry ids a source shows: `shortcut` prop or item field, `moduleShortcut`, `<ShortcutKbd>`,
- * or Go `Shortcuts["id"].Accelerator()`. */
-export function displayedShortcutIds(source: string): Set<string> {
-  const ids = new Set<string>();
-  for (const m of source.matchAll(/(?:\bshortcut:|:?\bshortcut=)([^\n]*)/g)) {
-    for (const q of (m[1] ?? '').matchAll(REGISTRY_ID)) ids.add(q[1] ?? '');
-  }
-  for (const m of source.matchAll(/\bmoduleShortcut\(\s*['"]\w+['"],\s*['"]([\w.]+)['"]/g))
-    ids.add(m[1] ?? '');
-  for (const m of source.matchAll(/<ShortcutKbd\s+id="([\w.]+)"/g)) ids.add(m[1] ?? '');
-  for (const m of source.matchAll(/Shortcuts\["([\w.]+)"\]\.Accelerator\(\)/g)) ids.add(m[1] ?? '');
-  return ids;
-}
-
-/** Registry ids a source binds through a literal id list or `registerCommand('id')`. */
-export function boundShortcutIds(source: string): Set<string> {
-  const ids = new Set<string>();
-  for (const m of source.matchAll(/\b(?:useShortcut|shortcutKeydown|shortcutFor)\(/g)) {
-    const rest = source.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 240);
-    const list = /\[([^\]]*)\]/.exec(rest);
-    for (const q of (list?.[1] ?? '').matchAll(REGISTRY_ID)) ids.add(q[1] ?? '');
-  }
-  for (const m of source.matchAll(/\bregisterCommand\(\s*['"]([\w.-]+)['"]/g)) ids.add(m[1] ?? '');
-  return ids;
-}
-
-function unmappedBindingHits(
-  path: string,
-  src: string,
-  scopes: ReadonlyMap<string, string>,
-  shown: ReadonlyMap<string, ReadonlySet<string>>,
-  noControl: Readonly<Record<string, string>>,
-  target: string | null | undefined,
-): Hit[] {
-  if (target === null) return [];
-  const dir = path.slice(0, path.lastIndexOf('/') + 1);
-  const hits: Hit[] = [];
-  for (const id of boundShortcutIds(src)) {
-    if (!scopes.has(id) || scopes.get(id) === 'global' || id in noControl) continue;
-    if ([...shown].some(([p, ids]) => p.startsWith(dir) && ids.has(id))) continue;
-    if (target !== undefined && shown.get(target)?.has(id)) continue;
-    hits.push({
-      rule: 'N19',
-      path,
-      message:
-        target === undefined
-          ? `binds '${id}' but nothing in ${dir} shows it; add a hint or map it in SHORTCUT_SHOWN_ELSEWHERE`
-          : `SHORTCUT_SHOWN_ELSEWHERE maps this file to ${target}, which does not show '${id}'`,
-    });
-  }
-  return hits;
-}
-
-export function shortcutDisplayHits(
-  scopes: ReadonlyMap<string, string>,
+/** N19: a tooltip or button (`chord`), a menu entry (`chorded`, `Some(id)`, the
+ * app menu's `chord(message, id)`) or a text (`hint`). `variants` maps a `ShortcutId` variant to
+ * its id. Test modules show nothing. */
+export function rustShortcutDisplayHits(
+  variants: ReadonlyMap<string, string>,
   sources: ReadonlyMap<string, string>,
   noControl: Readonly<Record<string, string>> = SHORTCUT_NO_CONTROL,
-  elsewhere: Readonly<Record<string, string | null>> = SHORTCUT_SHOWN_ELSEWHERE,
 ): Hit[] {
-  const hits: Hit[] = [];
-  const shown = new Map<string, Set<string>>();
-  const everywhere = new Set<string>();
-  for (const [path, src] of sources) {
-    const ids = displayedShortcutIds(src);
-    shown.set(path, ids);
-    for (const id of ids) everywhere.add(id);
+  const shown = new Set<string>();
+  for (const src of sources.values()) {
+    const shipped = src.split(/#\[cfg\(test\)\]\s*mod\s/)[0] ?? '';
+    for (const m of shipped.matchAll(RUST_DISPLAY)) shown.add(variants.get(m[1] ?? '') ?? '');
   }
-  for (const id of Object.keys(noControl)) {
-    if (!scopes.has(id)) {
-      hits.push({
-        rule: 'N19',
-        path: SHORTCUTS_PATH,
-        message: `SHORTCUT_NO_CONTROL names unknown id '${id}'`,
-      });
-    }
-  }
-  for (const id of scopes.keys()) {
-    if (everywhere.has(id) || id in noControl) continue;
-    hits.push({
-      rule: 'N19',
-      path: SHORTCUTS_PATH,
-      message: `shortcut '${id}' has no display site (shortcut prop, menu item shortcut, moduleShortcut, ShortcutKbd or Go accelerator); add one or a SHORTCUT_NO_CONTROL reason`,
-    });
-  }
-  for (const [path, src] of sources) {
-    if (!/\.(?:ts|vue)$/.test(path)) continue;
-    hits.push(...unmappedBindingHits(path, src, scopes, shown, noControl, elsewhere[path]));
-  }
-  return hits;
+  const ids = new Set(variants.values());
+  const unknown = Object.keys(noControl)
+    .filter((id) => !ids.has(id))
+    .map((id) => ({
+      rule: 'N19' as const,
+      path: RUST_SHORTCUTS_PATH,
+      message: `SHORTCUT_NO_CONTROL names unknown id '${id}'`,
+    }));
+  const hidden = [...ids]
+    .filter((id) => !shown.has(id) && !(id in noControl))
+    .map((id) => ({
+      rule: 'N19' as const,
+      path: RUST_SHORTCUTS_PATH,
+      message: `shortcut '${id}' has no display site (chord, hint, chorded or a menu entry); add one or a SHORTCUT_NO_CONTROL reason`,
+    }));
+  return [...unknown, ...hidden];
 }
 
 export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
@@ -598,7 +507,7 @@ export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
     }
   }
   for (const [dir, count] of stateFiles) {
-    if (count < 2)
+    if (count < 2 && !(dir in ONE_FILE_STATE_OK))
       hits.push({ rule: 'N12', path: dir, message: 'a one-file state dir is state.ts' });
   }
   return hits;
@@ -607,7 +516,8 @@ export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
 function walk(root: string, skip: ReadonlySet<string> = SKIP_DIR): string[] {
   const out: string[] = [];
   const base = join(REPO_ROOT, root);
-  if (!existsSync(base)) return out;
+  // A moved or deleted root must fail here: scanning nothing passes every rule.
+  if (!existsSync(base)) throw new Error(`check-conventions: scan root '${root}' is missing`);
   for (const rel of readdirSync(base, { recursive: true, encoding: 'utf8' })) {
     if (rel.split('/').some((seg) => skip.has(seg))) continue;
     out.push(`${root}/${rel}`);
@@ -631,53 +541,20 @@ function specHits(): Hit[] {
   return specHelperHits(readAll(specPaths), readAll(supportPaths));
 }
 
-function menuHits(allPaths: readonly string[]): Hit[] {
-  const scopes = new Map(
-    [
-      ...readFileSync(join(REPO_ROOT, SHORTCUTS_PATH), 'utf8').matchAll(
-        /'([\w.]+)':\s*\{\s*scope:\s*'(\w+)'/g,
-      ),
-    ].map((m) => [m[1] ?? '', m[2] ?? ''] as const),
+function shortcutHits(): Hit[] {
+  const table = readFileSync(join(REPO_ROOT, RUST_SHORTCUTS_PATH), 'utf8');
+  const variants = new Map(
+    [...table.matchAll(/Self::(\w+) => "([\w.]+)"/g)].map((m) => [m[1] ?? '', m[2] ?? '']),
   );
-  const hits: Hit[] = [];
-  for (const menuPath of allPaths.filter((p) => p.endsWith('/menu.ts'))) {
-    if (!MENU_ROOTS.some((r) => menuPath.startsWith(`${r}/`))) continue;
-    const dir = menuPath.slice(0, menuPath.lastIndexOf('/') + 1);
-    const sources = allPaths
-      .filter((p) => p.startsWith(dir) && !/\.(?:spec|test)\.ts$/.test(p))
-      .map((p) => readFileSync(join(REPO_ROOT, p), 'utf8'));
-    hits.push(
-      ...menuShortcutHits(
-        menuPath,
-        readFileSync(join(REPO_ROOT, menuPath), 'utf8'),
-        sources,
-        scopes,
-      ),
-    );
-  }
-  return hits;
-}
-
-function shortcutHits(allPaths: readonly string[]): Hit[] {
-  const scopes = new Map(
-    [
-      ...readFileSync(join(REPO_ROOT, SHORTCUTS_PATH), 'utf8').matchAll(
-        /'([\w.]+)':\s*\{\s*scope:\s*'(\w+)'/g,
-      ),
-    ].map((m) => [m[1] ?? '', m[2] ?? ''] as const),
-  );
-  const tsPaths = allPaths.filter(
+  // The test host and the generated table itself show nothing to the user.
+  const paths = walk('apps/kira-space-gpui/crates').filter(
     (p) =>
-      SHORTCUT_SOURCE_ROOTS.some((r) => p.startsWith(r)) &&
-      !p.includes('/node_modules/') &&
-      !/\.(?:spec|test)\.ts$/.test(p) &&
-      !p.includes('/testing/'),
+      p.endsWith('.rs') &&
+      p !== RUST_SHORTCUTS_PATH &&
+      !p.includes('/kira-testhost/') &&
+      !/(?:\/tests\/|tests\.rs$)/.test(p),
   );
-  const sources = readAll([
-    ...tsPaths,
-    ...SHORTCUT_GO_MENUS.filter((p) => existsSync(join(REPO_ROOT, p))),
-  ]);
-  return shortcutDisplayHits(scopes, sources);
+  return rustShortcutDisplayHits(variants, readAll(paths));
 }
 
 function fileHits(path: string, dirs: Set<string>): Hit[] {
@@ -920,32 +797,9 @@ const NEUTRAL_ALIAS_TARGETS = new Set([
 const ALIASED_TOKENS = ['--kira-control-edge'] as const;
 const NEUTRAL_SPREAD = 12;
 const NEUTRAL_READS = new Set<string>([...NEUTRAL_TOKENS, '--kira-fg']);
-const MONACO_THEME_PATH = 'packages/workbench/src/editor/monacoTheme.ts';
 const TERMINAL_PATH = 'packages/workbench/src/terminal/terminalRenderer.ts';
 const BASE_CSS_PATH = 'packages/theme/src/base.css';
 const TOKENS_CSS_PATH = 'packages/theme/src/tokens.css';
-const MONACO_SELECTION_KEY =
-  /[Ss]election|focusBackground|focusOutline|focusBorder|dropBackground|hoverHighlight|wordHighlight|inputOption\.active|peekView\.border/;
-const MONACO_REQUIRED_KEYS = [
-  'editor.selectionBackground',
-  'editor.inactiveSelectionBackground',
-  'editor.selectionHighlightBackground',
-  'editor.wordHighlightStrongBackground',
-  'editor.hoverHighlightBackground',
-  'editorSuggestWidget.selectedBackground',
-  'list.activeSelectionBackground',
-  'list.focusBackground',
-  'list.inactiveSelectionBackground',
-  'list.inactiveFocusBackground',
-  'list.dropBackground',
-  'peekViewResult.selectionBackground',
-  'inputOption.activeBackground',
-  'list.activeSelectionForeground',
-  'inputOption.activeForeground',
-  'inputOption.activeBorder',
-  'peekView.border',
-  'minimap.selectionHighlight',
-];
 const BLUE_UTILITY =
   '(?:bg|border|ring|outline|decoration|text|fill|stroke)-(?:focus|primary|info|accent|status-(?:blue|sky)|hue-(?:blue|sky)|task-status-(?:blue|cyan))(?:/\\d+)?(?![\\w-])';
 const SELECTION_VARIANT =
@@ -956,23 +810,13 @@ const BLUE_LITERAL = new RegExp(`['"\`][^'"\`]*(?<![\\w-])${BLUE_UTILITY}[^'"\`]
 // Swatch pickers paint the data colour when checked.
 const N18_CLASS_ALLOW = ['packages/theme/src/colour.ts'];
 // On-state controls paint the --kira-toggle-* / --kira-progress-fill greys, never --primary.
-const ON_STATE_FILES = [
-  'packages/theme/src/components/ui/checkbox/Checkbox.vue',
-  'packages/theme/src/components/ui/switch/Switch.vue',
-  'packages/theme/src/components/ui/radio-group/RadioGroupItem.vue',
-  'packages/theme/src/components/ui/progress/Progress.vue',
-];
+const ON_STATE_FILES = ['packages/theme/src/components/ui/progress/Progress.vue'];
 const BLUE_ON_STATE =
   /(?<![\w-])(?:bg|border|text|ring)-(?:primary|accent|info|focus)(?:-foreground)?(?![\w-])/;
-// An `as-child` tooltip trigger overwrites data-state, so on-state fills key on aria-checked.
-const STATE_KEYED_ON =
-  /data-\[state=(?:checked|indeterminate)\]:(?:bg-toggle-on|border-toggle-on-edge)(?![\w-])/;
 const N18_CLASS_DIRS = [
   'apps/kira-space/frontend/src',
   'apps/kira-space/frontend/mobile',
   'packages/workbench/src',
-  'packages/git-ui/src',
-  'packages/docker-ui/src',
   'packages/theme/src',
 ];
 const BLUE_REF =
@@ -1017,32 +861,8 @@ export function neutralTokenHits(tokensCss: string): Hit[] {
   return hits;
 }
 
-export function engineThemeHits(monacoTs: string, terminalTs: string, baseCss: string): Hit[] {
+export function engineThemeHits(terminalTs: string, baseCss: string): Hit[] {
   const hits: Hit[] = [];
-  const keys = new Map<string, string | undefined>();
-  for (const m of monacoTs.matchAll(/^\s*(?:'([\w.]+)'|(\w+)):\s*(.*)$/gm)) {
-    const key = m[1] ?? m[2] ?? '';
-    keys.set(key, /cssVar\(\s*'(--[\w-]+)'/.exec(m[3] ?? '')?.[1]);
-  }
-  for (const [key, token] of keys) {
-    if (!MONACO_SELECTION_KEY.test(key) || key.startsWith('editor.find')) continue;
-    if (token === undefined || !NEUTRAL_READS.has(token)) {
-      hits.push({
-        rule: 'N18',
-        path: MONACO_THEME_PATH,
-        message: `${key} must read a neutral selection token, not ${token ?? 'a literal'}`,
-      });
-    }
-  }
-  for (const key of MONACO_REQUIRED_KEYS) {
-    if (!keys.has(key)) {
-      hits.push({
-        rule: 'N18',
-        path: MONACO_THEME_PATH,
-        message: `${key} is not set; vs-dark's blue would show`,
-      });
-    }
-  }
   for (const m of terminalTs.matchAll(/(selection\w*Background):\s*(.*)$/gm)) {
     const token = /cssVar\(\s*'(--[\w-]+)'/.exec(m[2] ?? '')?.[1];
     if (token === undefined || !NEUTRAL_READS.has(token)) {
@@ -1077,15 +897,6 @@ export function selectionClassHits(path: string, source: string): Hit[] {
         rule: 'N18',
         path,
         message: `line ${i + 1}: on-state control uses ${blueOn}; use bg-toggle-on, border-toggle-on-edge, text-toggle-mark`,
-      });
-    }
-    const stateKeyed =
-      onState && !path.endsWith('Progress.vue') ? STATE_KEYED_ON.exec(line)?.[0] : undefined;
-    if (stateKeyed) {
-      hits.push({
-        rule: 'N18',
-        path,
-        message: `line ${i + 1}: ${stateKeyed} keys on data-state; use aria-checked or aria-[checked=mixed]`,
       });
     }
     const behind = BLUE_BEHIND_VARIANT.exec(line)?.[0];
@@ -1166,7 +977,7 @@ function selectionHits(): Hit[] {
   const read = (p: string) => readFileSync(join(REPO_ROOT, p), 'utf8');
   const hits = [
     ...neutralTokenHits(read(TOKENS_CSS_PATH)),
-    ...engineThemeHits(read(MONACO_THEME_PATH), read(TERMINAL_PATH), read(BASE_CSS_PATH)),
+    ...engineThemeHits(read(TERMINAL_PATH), read(BASE_CSS_PATH)),
   ];
   for (const root of N18_CLASS_DIRS) {
     for (const path of walk(root)) {
@@ -1237,6 +1048,7 @@ const N21_SKIP: readonly RegExp[] = [
   /^internal\/kiraschema\/kiraschema_gen\.go$/,
   /^packages\/shared\/protocol\/wire(\/|\.ts$)/,
   /^packages\/git-ipc\/src\/generated\//,
+  /^apps\/kira-space-gpui\/crates\/kira-wire\/src\/generated\//,
   /^packages\/theme\/src\/components\/ui\//,
   /\.fixture\.ts$/,
   /\.d\.ts$/,
@@ -1244,7 +1056,7 @@ const N21_SKIP: readonly RegExp[] = [
   /^apps\/kira-space\/tests\/unit\/support\/fixtures\/ade-v2-mockup-logic\.js$/,
   /^scripts\/check-conventions\.spec\.ts$/,
 ];
-const N21_EXT = /\.(?:go|tsx?|mts|m?js|vue|css|astro|sh|ya?ml|sql)$|^\.githooks\//;
+const N21_EXT = /\.(?:go|rs|tsx?|mts|m?js|vue|css|astro|sh|ya?ml|sql)$|^\.githooks\//;
 const N21_ALLOW = /conventions-allow N21:/;
 const N21_PATTERNS: readonly [RegExp, string][] = [
   [/\bP\d{2,4}[a-z]?\b/, 'phase id in a comment: say why, not when'],
@@ -1302,7 +1114,9 @@ function trailingCommentAt(path: string, line: string): number {
   const re = hash ? / # /g : / \/\/| \/\*|[ ]<!--/g;
   for (let m = re.exec(line); m; m = re.exec(line)) {
     const before = line.slice(0, m.index);
-    if (['"', "'", '`'].every((q) => (before.split(q).length - 1) % 2 === 0)) return m.index;
+    // `'` marks a lifetime in Rust, so only `"` quotes there.
+    const quotes = path.endsWith('.rs') ? ['"'] : ['"', "'", '`'];
+    if (quotes.every((q) => (before.split(q).length - 1) % 2 === 0)) return m.index;
   }
   return -1;
 }
@@ -1403,12 +1217,27 @@ export function brokenCommentHits(path: string, source: string): Hit[] {
 }
 
 const N23_ALLOW = /conventions-allow N23:/;
-const N23_DIRECTIVE = /^\s*(?:conventions-allow|wails:|kira-install-contract)/;
+const N23_DIRECTIVE = /^\s*(?:conventions-allow|kira-install-contract)/;
 
 function tabbedWidth(line: string): number {
   let col = 0;
   for (const ch of line) col += ch === '\t' ? 4 - (col % 4) : 1;
   return col;
+}
+
+/** Rust files with an over-long comment line still to rewrap. An entry only ever leaves. */
+export const N23_RUST_PENDING: readonly string[] = [];
+
+export function pendingWideCommentHits(
+  path: string,
+  source: string,
+  pending: readonly string[] = N23_RUST_PENDING,
+): Hit[] {
+  const hits = wideCommentHits(path, source);
+  if (!pending.includes(path)) return hits;
+  return hits.length > 0
+    ? []
+    : [{ rule: 'N23', path, message: 'no longer needs its N23_RUST_PENDING entry; remove it' }];
 }
 
 /** N23: comment-only lines over 100 columns; a trailing comment's width is set by its code. */
@@ -1745,10 +1574,73 @@ export function ownerSettingHits(path: string, source: string): Hit[] {
   return hits;
 }
 
+const N26_RUST = /^apps\/kira-space-gpui\/.+\.rs$/;
+/** The hook module and the test hosts, which may know a test drives them. */
+const N26_HOOK_OWNERS =
+  /^apps\/kira-space-gpui\/(?:harness\/src\/hook\.rs|crates\/kira-ui\/src\/mark(?:\.rs|\/.+)|crates\/kira-testhost\/.+)$/;
+const N26_UNDER_TEST =
+  /\bfeature\s*=\s*"(?:[\w-]*hook|test-support)"|\bhook::enabled\b|\bhook_enabled\b|\bKIRA_[A-Z0-9_]*HOOK\b|\bdata-testid\b/;
+const N26_SPEC = /^apps\/kira-space\/tests\/ui\/.+\.spec\.ts$/;
+const N26_DRIVER = /\bgpui\b|\bKIRA_(?:UI_)?DRIVER\b|\bdriver\w*\s*[!=]==?\s*['"]web['"]/i;
+export const N26_POC_ALLOW: readonly string[] = ['apps/kira-space-gpui/harness/src/lib.rs'];
+
+export function underTestHits(
+  path: string,
+  source: string,
+  allow: readonly string[] = N26_POC_ALLOW,
+): Hit[] {
+  const rust = N26_RUST.test(path) && !N26_HOOK_OWNERS.test(path);
+  if (!rust && !N26_SPEC.test(path)) return [];
+  const re = rust ? N26_UNDER_TEST : N26_DRIVER;
+  const hits: Hit[] = [];
+  source.split('\n').forEach((line, i) => {
+    if (/^\s*(?:\/\/|\/\*|\*\s)/.test(line) || !re.test(line)) return;
+    hits.push({
+      rule: 'N26',
+      path: `${path}:${i + 1}`,
+      message: rust
+        ? 'app code asks whether a test drives it; only the hook module and test hosts may'
+        : 'a spec names its driver; put the difference in the driver adapter',
+    });
+  });
+  if (!allow.includes(path)) return hits;
+  return hits.length > 0
+    ? []
+    : [{ rule: 'N26', path, message: 'no longer needs its N26_POC_ALLOW entry; remove it' }];
+}
+
+const N27_OWNERS =
+  /^(?:apps\/kira-space\/cmd\/kira-backend\/network(?:_loopback)?\.go|apps\/kira-space-gpui\/crates\/kira-backend\/tests\/.+|docs\/.+|scripts\/check-conventions(?:\.spec)?\.ts)$/;
+
+export function testTagHits(paths: readonly string[]): Hit[] {
+  return paths
+    .filter((path) => !N27_OWNERS.test(path))
+    .map((path) => ({
+      rule: 'N27',
+      path,
+      message: 'names the loopbacklan tag, which only the integration tests build with',
+    }));
+}
+
+/** Per-file entries whose file is gone. */
+export function staleAllowHits(tracked: ReadonlySet<string>): Hit[] {
+  const lists = [
+    ['N23', 'N23_RUST_PENDING', N23_RUST_PENDING],
+    ['N26', 'N26_POC_ALLOW', N26_POC_ALLOW],
+  ] as const;
+  return lists.flatMap(([rule, name, entries]) =>
+    entries
+      .filter((p) => !tracked.has(p))
+      .map((path) => ({ rule, path, message: `file is gone; remove its ${name} entry` })),
+  );
+}
+
 function historyHits(): Hit[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
   const hits: Hit[] = [];
-  for (const path of new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean)) {
+  const tracked = new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean);
+  hits.push(...staleAllowHits(new Set(tracked)));
+  for (const path of tracked) {
     if (!N21_EXT.test(path) || N21_SKIP.some((r) => r.test(path))) continue;
     const file = join(REPO_ROOT, path);
     if (!existsSync(file)) continue;
@@ -1757,10 +1649,12 @@ function historyHits(): Hit[] {
       continue;
     hits.push(...historyCommentHits(path, source));
     if (!path.endsWith('.sql')) hits.push(...brokenCommentHits(path, source));
-    hits.push(...wideCommentHits(path, source));
+    hits.push(...pendingWideCommentHits(path, source));
     hits.push(...modelLiteralHits(path, source));
     hits.push(...agentBlockHits(path, source));
     hits.push(...ownerSettingHits(path, source));
+    hits.push(...underTestHits(path, source));
+    hits.push(...clockReadHits(path, source));
   }
   return hits;
 }
@@ -1778,15 +1672,16 @@ function collectHits(): Hit[] {
   }
   for (const d of dirs) hits.push(JSON.parse(d) as Hit);
   hits.push(
-    ...stateAndMenuNameHits(allPaths.filter((p) => MENU_ROOTS.some((r) => p.startsWith(`${r}/`)))),
+    ...stateAndMenuNameHits(allPaths.filter((p) => STATE_ROOTS.some((r) => p.startsWith(`${r}/`)))),
   );
   hits.push(...specHits());
   hits.push(...rawSqlFileHits());
   hits.push(...selectionHits());
   hits.push(...styleHits());
   hits.push(...historyHits());
-  hits.push(...menuHits(allPaths));
-  hits.push(...shortcutHits(allPaths));
+  const tagged = Bun.spawnSync(['git', 'grep', '-l', '-z', 'loopbacklan'], { cwd: REPO_ROOT });
+  hits.push(...testTagHits(new TextDecoder().decode(tagged.stdout).split('\0').filter(Boolean)));
+  hits.push(...shortcutHits());
   for (const { path, literal } of EVENT_FILES) {
     hits.push(...eventHits(path, readFileSync(join(REPO_ROOT, path), 'utf8'), literal));
   }
@@ -1802,6 +1697,7 @@ function collectHits(): Hit[] {
       readFileSync(join(REPO_ROOT, TS_IDS_PATH), 'utf8'),
     ),
   );
+  hits.push(...catalogHits());
   const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', '*.png', '*.webp'], {
     cwd: REPO_ROOT,
   });
@@ -1816,8 +1712,68 @@ function collectHits(): Hit[] {
   return hits;
 }
 
+// N29: message catalog of the GPUI app.
+const N29_OWNER = /^apps\/kira-space-gpui\/crates\/kira-i18n\//;
+const N29_HAND_MADE = /\bMessage::new\s*\(/;
+
+/** UI text is a generated catalog constant; a hand-made `Message` skips the missing-key error. */
+export function messageHits(path: string, source: string): Hit[] {
+  if (!N26_RUST.test(path) || N29_OWNER.test(path) || !source.includes('kira_i18n')) return [];
+  const hits: Hit[] = [];
+  source.split('\n').forEach((line, i) => {
+    if (/^\s*(?:\/\/|\/\*|\*\s)/.test(line) || !N29_HAND_MADE.test(line)) return;
+    hits.push({
+      rule: 'N29',
+      path: `${path}:${i + 1}`,
+      message: 'a message is a constant of kira_i18n::messages::catalog, never built by hand',
+    });
+  });
+  return hits;
+}
+
+function catalogHits(): Hit[] {
+  const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', 'apps/kira-space-gpui/*.rs'], {
+    cwd: REPO_ROOT,
+  });
+  const hits: Hit[] = [];
+  for (const path of new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean)) {
+    const file = join(REPO_ROOT, path);
+    if (existsSync(file)) hits.push(...messageHits(path, readFileSync(file, 'utf8')));
+  }
+  return hits;
+}
+
+// N30: wall time and zone come from the app's clock.
+const N30_RUST =
+  /^apps\/kira-space-gpui\/crates\/(?!kira-backend\/|kira-testhost\/)[^/]+\/src\/.+\.rs$/;
+const N30_OWNER = /^apps\/kira-space-gpui\/crates\/kira-core\/src\/clock\.rs$/;
+const N30_READ = /\b(?:SystemTime|Instant|Timestamp|Zoned)::now\b|\bTimeZone::system\b/;
+
+export function clockReadHits(path: string, source: string): Hit[] {
+  if (!N30_RUST.test(path) || N30_OWNER.test(path)) return [];
+  const hits: Hit[] = [];
+  source.split('\n').forEach((line, i) => {
+    if (/^\s*(?:\/\/|\/\*|\*\s)/.test(line) || !N30_READ.test(line)) return;
+    hits.push({
+      rule: 'N30',
+      path: `${path}:${i + 1}`,
+      message: 'reads the system time or zone; use Clock::now, Clock::zone or the executor clock',
+    });
+  });
+  return hits;
+}
+
+function specGuardHits(): Hit[] {
+  const hit = (path: string, message: string): Hit => ({ rule: 'N28', path, message });
+  return [
+    ...specNeutralViolations().map((v) => hit(v.path, v.message)),
+    ...specLockHits().map((m) => hit(LOCK_PATH, m)),
+    ...pendingHits().map((m) => hit(PENDING_PATH, m)),
+  ];
+}
+
 function main(): number {
-  const hits = collectHits();
+  const hits = [...collectHits(), ...specGuardHits()];
   for (const h of hits) console.error(`check-conventions: ${h.path}: ${h.rule} ${h.message}`);
   if (hits.length > 0) {
     console.error(
@@ -1825,7 +1781,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N25).');
+  console.log('check-conventions: every convention holds.');
   return 0;
 }
 

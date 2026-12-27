@@ -6,7 +6,7 @@ import { POSTGRES_CAPS, SERVER_VERSION } from '../../../ui/studio/support/postgr
 // Fictional shop data for the presentation screenshots: no real people, no secrets.
 
 export const CONNECTION_ID = 'conn-acme-shop';
-export const CONNECTION_NAME = 'Acme shop';
+const CONNECTION_NAME = 'Acme shop';
 export const DB_PATH = 'database:acme_shop';
 export const SCHEMA_PATH = `${DB_PATH}/schema:public`;
 export const ORDERS_PATH = `${SCHEMA_PATH}/table:orders`;
@@ -54,7 +54,6 @@ export const ORDER_COLUMNS: ColumnDescriptor[] = [
   col('id', 'integer', 'number', true),
   col('customer', 'text', 'text'),
   col('status', 'text', 'text'),
-  col('items', 'integer', 'number'),
   col('total', 'numeric(10,2)', 'number'),
   col('shipped', 'boolean', 'boolean'),
   col('created_at', 'timestamp', 'temporal'),
@@ -72,18 +71,17 @@ const CUSTOMERS = [
 ];
 const STATUSES = ['paid', 'shipped', 'delivered', 'pending', 'delivered', 'shipped'];
 
-const ORDER_ROWS: (string | null)[][] = Array.from({ length: 30 }, (_, i) => {
+export const ORDER_ROWS: (string | null)[][] = Array.from({ length: 30 }, (_, i) => {
   const n = 4200 + i;
   const status = STATUSES[i % STATUSES.length] as string;
   const items = (i % 5) + 1;
   const total = (18.5 + ((i * 37) % 220) + items * 4.25).toFixed(2);
-  const day = String(1 + (i % 28)).padStart(2, '0');
+  const day = String(1 + i).padStart(2, '0');
   const hour = String(8 + (i % 11)).padStart(2, '0');
   return [
     String(n),
     CUSTOMERS[i % CUSTOMERS.length] as string,
     status,
-    String(items),
     total,
     status === 'shipped' || status === 'delivered' ? 'true' : 'false',
     `2026-09-${day} ${hour}:${String((i * 7) % 60).padStart(2, '0')}:00`,

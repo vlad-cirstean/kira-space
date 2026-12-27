@@ -1,0 +1,88 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-links.spec.ts",
+      "old": "1895d41a5caead6966ccf28b0baf5e2e074a8a2a",
+      "new": "8d6fc8cf25a466e564e93160da96c26f94bc574f",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sessions-menu.spec.ts",
+      "old": "e30ed8586ce31cd295f5e4afc0d81d5ecca3fbfb",
+      "new": "faceef8574f3f2ccc30a2235b0cc62e0a220dcff",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/hosts.spec.ts",
+      "old": "1cd0ed00fc613ec4b1b93e340dcc480ae2493f18",
+      "new": "14638def0fb5e83a8bf4fb4190071b14028af26b",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/running-ops-status.spec.ts",
+      "old": "fe0073e6ed278785dea41fa2b60a7d4fbf063d68",
+      "new": "29c8b1ff6b9c42b2ed6e546184b51d3ec7ee7b80",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-variables.spec.ts",
+      "old": "86d964b2272cd5ef383f10898f47b133c2166259",
+      "new": "52aad07964272612804e12424f2e1512007fa6a2",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ops-exec-stop.spec.ts",
+      "old": "5531dae934d2587fae6283a978bf12cb6dd83cce",
+      "new": "ee4e42a38d69c551c01734380195afc9497b72f9",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/saved-queries-sync.spec.ts",
+      "old": "3e4d84dd35746bd5bcc847f7a7a94700f0be24d4",
+      "new": "a9030f50095d2ed8abae025b0e0cee0defb2122b",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
+      "old": "765fc8852128832ffacdf0baf510b4b4fd449b45",
+      "new": "efe8800100bccad893b9c7cba98d8df6dab9f747",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-file-links.spec.ts",
+      "old": "d58ab07ee646b67f8344b59ceb825cfa8db0ad14",
+      "new": "62b5c2be5588d28904b93842f37278fad936742c",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/keyvalue-write-states.spec.ts",
+      "old": "b22d5b129847adae271e52c9e06017b2b802cfed",
+      "new": "da3cd527d177ce6248e19a26f1d3e4f154d3880d",
+      "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ops-exec-stop.spec.ts",
+      "old": "ee4e42a38d69c551c01734380195afc9497b72f9",
+      "new": "942addd94b725dca35e411e09e65dc491c05117d",
+      "reason": "P976: share the spec setup the duplication check flagged, saved menu second click on its existing open"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/saved-queries-sync.spec.ts",
+      "old": "a9030f50095d2ed8abae025b0e0cee0defb2122b",
+      "new": "30573628c93f1707a794e164b6ff2efb8d3bf7b4",
+      "reason": "P976: share the spec setup the duplication check flagged, saved menu second click on its existing open"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
+      "old": "efe8800100bccad893b9c7cba98d8df6dab9f747",
+      "new": "aeebd08f6089430b4e457c25487f66a2f4cf5e88",
+      "reason": "P976: share the spec setup the duplication check flagged, saved menu second click on its existing open"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-file-links.spec.ts",
+      "old": "62b5c2be5588d28904b93842f37278fad936742c",
+      "new": "f2a5694a70728cfa0c0477194907954675b67dd3",
+      "reason": "P976: share the spec setup the duplication check flagged, saved menu second click on its existing open"
+    }
+  ]
+}

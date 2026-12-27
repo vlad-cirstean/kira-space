@@ -3,7 +3,7 @@ import { adeBoard, openPlan, revealRow, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { GIT, reviewControl, t, target, webAppRepoControl } from './support/reviewHunkDiff';
 import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
@@ -35,7 +35,7 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
   await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeEnabled();
-  await btn.locator('xpath=..').hover();
+  await btn.hover({ force: true });
   const tooltip = page.locator(tip);
   await expect(tooltip).toContainText('uncommitted change');
   await expect(tooltip).toContainText('no commits yet');
@@ -49,8 +49,8 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   await expect.poll(() => openCalls(control)).toHaveLength(1);
   // The contract's args carry the backend's id; the fixture branch keeps its own.
   const sent = openCalls(control)[0]?.args as object;
-  expect(Object.keys(sent)).toEqual(
-    Object.keys(contract(SCENARIO, 'args:AdeTaskService.OpenReviewWindow')),
+  expect(Object.keys(sent).sort()).toEqual(
+    Object.keys(contract<object>(SCENARIO, 'args:AdeTaskService.OpenReviewWindow')).sort(),
   );
   expect(sent).toMatchObject({ branchId: 'b_deps', agent: null });
 });
@@ -61,7 +61,7 @@ test('a mixed branch says it adds uncommitted changes', async ({ relaunch }) => 
   const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
   await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeEnabled();
-  await btn.locator('xpath=..').hover();
+  await btn.hover({ force: true });
   await expect(page.locator(tip)).toContainText('plus 1 uncommitted change');
 });
 
@@ -73,9 +73,12 @@ test('a branch with nothing to review stays disabled', async ({ relaunch }) => {
   const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
   await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeDisabled();
-  await btn.locator('xpath=..').hover();
+  await btn.hover({ force: true });
   await expect(page.locator(tip)).toContainText('no uncommitted changes');
-  await emitWailsEvent(page, IPC.reviewCode, null);
+  // The menu command takes the selected task: it must be the one under test.
+  await selectTask(page, 'T_deps');
+  await emitEvent(page, IPC.reviewCode, null);
+  await expect(btn).toBeDisabled();
   expect(openCalls(control)).toHaveLength(0);
 });
 
@@ -110,6 +113,17 @@ const control = (files: object[]) =>
     },
     { channel: IPC.adeTaskReviewWorkingComments, response: { comments: [] } },
     { channel: IPC.adeTaskReviewWorkingDiff, response: diff },
+    // The diff's review layer reads the file's hunks.
+    {
+      channel: IPC.adeTaskReviewWorkingFile,
+      response: {
+        path: diff.path,
+        body: { kind: 'text', hunks: [] },
+        reviewedRanges: [],
+        lineCount: 0,
+        contentKind: 'text',
+      },
+    },
   ]);
 
 reviewTest('the review window shows uncommitted work with no commits', async ({ relaunch }) => {

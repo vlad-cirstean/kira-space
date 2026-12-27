@@ -1,0 +1,21 @@
+{
+  "KeepAwakeService.SetManual": {
+    "args": [
+      {
+        "enabled": true
+      }
+    ],
+    "result": {
+      "error": "",
+      "manual": true,
+      "supported": true
+    }
+  },
+  "KeepAwakeService.Status": {
+    "result": {
+      "error": "",
+      "manual": true,
+      "supported": true
+    }
+  }
+}

@@ -1,7 +1,12 @@
-import type { Page } from '@playwright/test';
 import { TIMING } from '@workbench/behaviour/timing';
-import { expect, test } from './fixtures';
-import { emitAgentEvent, emitOpenSession, openPlan, openSessions } from './support/adeV2';
+import { expect, settle, test, type UiPage } from './fixtures';
+import {
+  adeFixture,
+  emitAgentEvent,
+  emitOpenSession,
+  openPlan,
+  openSessions,
+} from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -11,10 +16,9 @@ import { IPC } from './support/ipcChannels';
 
 const rowOf = (id: string) => `${t('ade-sessions-row')}[data-session-id="${id}"]`;
 
-async function rowIds(page: Page): Promise<(string | null)[]> {
-  return page
-    .locator(`${t('ade-sessions-menu-popover')} ${t('ade-sessions-row')}`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-session-id')));
+async function rowIds(page: UiPage): Promise<(string | null)[]> {
+  const rows = page.locator(`${t('ade-sessions-menu-popover')} ${t('ade-sessions-row')}`);
+  return Promise.all((await rows.all()).map((e) => e.getAttribute('data-session-id')));
 }
 
 test('the trigger counts every session; the popover groups Running, then Stopped', async ({
@@ -59,6 +63,56 @@ test('the dropdown works from the keyboard and Take over runs on Enter', async (
   await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
   await expect.poll(() => calls(control, IPC.adeTaskTakeOver)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskTakeOver)[0]?.args).toMatchObject({ sessionId: 'sp11' });
+});
+
+test('a taken over session leaves the dropdown closed while the list still says stopped', async ({
+  relaunch,
+}) => {
+  const launch = { ...adeFixture<Record<string, unknown>>('launch'), sessionId: 'sp11' };
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskTakeOver, response: launch },
+  ]);
+  await openSessions(page, 'T_bill');
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await page.locator(rowOf('sp11')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskTakeOver)).toHaveLength(1);
+  await settle(page, 'the take over lands and the panel draws it', 300);
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+});
+
+test('a second click on the trigger closes the dropdown', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  const trigger = page.locator(t('ade-sessions-menu-trigger'));
+  await trigger.click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
+  await trigger.click();
+  await settle(page, 'a reopen would draw in the next frame');
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+});
+
+test('a press outside the dropdown closes it and reaches what is under', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  const tab = page.locator(t('ade-session-tab-m111'));
+  await expect(tab).not.toHaveAttribute('data-selected', 'true');
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
+  await tab.click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+  await expect(tab).toHaveAttribute('data-selected', 'true');
+});
+
+test('a right press on a branch row closes the dropdown and opens the row menu', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
+  await page.locator(`${t('ade-branch-row')}[data-branch-id="b_auth"]`).click({ button: 'right' });
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+  await expect(page.locator(t('context-menu'))).toBeVisible();
 });
 
 test('Escape closes the dropdown and returns focus to the trigger', async ({ relaunch }) => {
@@ -115,10 +169,12 @@ test('opening a stopped session reveals it checked and highlighted', async ({ re
 test('the row menu opens by right-click and Shift+F10', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  const menuIds = () =>
-    page
-      .locator('[data-testid^="menu-item-ade-session-"]')
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  const menuIds = async () =>
+    Promise.all(
+      (await page.locator('[data-testid^="menu-item-ade-session-"]').all()).map((e) =>
+        e.getAttribute('data-testid'),
+      ),
+    );
   await page.locator(t('ade-sessions-menu-trigger')).click();
   await page.locator(rowOf('sp11')).click({ button: 'right' });
   expect(await menuIds()).toEqual([
@@ -153,7 +209,7 @@ test('a running session that needs input flags the trigger until its tab is open
   await expect(page.locator(t('ade-sessions-menu-attention'))).toHaveCount(0);
 });
 
-const toast = (page: Page) => page.locator('[data-sonner-toast]');
+const toast = (page: UiPage) => page.locator('[data-sonner-toast]');
 const closeChip = `${t('ade-op-status')}[data-op="closeSession"]`;
 
 test('Close shows a chip on the strip tab and in the menu, and no toast even past 2 s', async ({

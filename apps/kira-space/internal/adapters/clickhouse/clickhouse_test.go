@@ -151,6 +151,11 @@ func TestClickHouse(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Describe: %v", err)
 		}
+		// The path's kind is the caller's claim; Describe answers with the catalog's.
+		view, err := a.Describe(context.Background(), nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "order_summary")), opCtx(t, "op-5v"))
+		if err != nil || view.Kind != "view" {
+			t.Errorf("view named as a table: kind = %q, err = %v, want view", view.Kind, err)
+		}
 		// A MergeTree PRIMARY KEY is a sparse index, not uniqueness: never claimed as
 		// ObjectMeta.PrimaryKey.
 		if meta.PrimaryKey != nil {
@@ -801,6 +806,10 @@ func TestClickHouse_ReadConditions(t *testing.T) {
 	testsupport.ClickHouseRun(t, fixture)
 	cfg := fixture.Config
 	testsupport.RunScenarios(t, connectedAdapter(t, cfg), cfg,
+		testsupport.ReadNoImplicitOrder(nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "nested_json"))),
+		testsupport.DescribeNested(nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "p972_nested")),
+			[]string{"CREATE TABLE p972_nested (id UInt32, name Nullable(String), a Array(String), m Map(String, String), t Tuple(a String), l LowCardinality(String)) ENGINE = MergeTree ORDER BY id"},
+			[]string{"DROP TABLE p972_nested"}, nodePath(cfg.ID), []string{"a", "m", "t"}),
 		testsupport.ReadConditions(testsupport.ConditionsCase{
 			Name: "clickhouse", Database: nodePath(cfg.ID),
 			Table: nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "p535_cond")),

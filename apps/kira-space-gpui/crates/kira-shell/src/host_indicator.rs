@@ -1,0 +1,119 @@
+//! The title bar's host item, shown while a host exists: the worst state on a dot, and the list.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui::{
+    App, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels, Point, Render,
+    Styled as _, Subscription, Window, div,
+};
+use kira_core::hosts::{HostList, state_dot, state_label, worst_state};
+use kira_core::text::t;
+use kira_i18n::messages::catalog::space;
+use kira_ui::controls::clipped;
+use kira_ui::controls::muted;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::mark::mark;
+use kira_ui::overlay::{point_popover, tooltip_card};
+
+use crate::settings_dialog;
+use crate::status::{popover_list, popover_row};
+
+pub(crate) struct HostIndicator {
+    key: String,
+    list: Entity<HostList>,
+    open: Option<Point<Pixels>>,
+    button: Rc<Cell<Bounds<Pixels>>>,
+    _subscription: Subscription,
+}
+
+impl HostIndicator {
+    pub(crate) fn new(key: String, cx: &mut Context<Self>) -> Self {
+        let list = HostList::shared(cx);
+        let _subscription = cx.observe(&list, |_, _, cx| cx.notify());
+        Self {
+            key,
+            list,
+            open: None,
+            button: Rc::default(),
+            _subscription,
+        }
+    }
+
+    fn show(&mut self, at: Option<Point<Pixels>>, cx: &mut Context<Self>) {
+        self.open = at;
+        cx.notify();
+    }
+
+    fn popover(&self, at: Point<Pixels>, cx: &mut Context<Self>) -> impl IntoElement {
+        let rows: Vec<_> = self
+            .list
+            .read(cx)
+            .all(cx)
+            .iter()
+            .map(|host| {
+                let line = popover_row()
+                    .child(state_dot(&host.state, cx))
+                    .child(clipped(host.name.clone()).flex_1().min_w_0())
+                    .child(muted(t(cx, state_label(&host.state), &[])).flex_none());
+                mark(format!("host-indicator-row-{}", host.id), line)
+            })
+            .collect();
+        let (close, settings) = (cx.entity(), cx.entity());
+        let footer = action_button("host-indicator-settings")
+            .icon("settings-gear")
+            .label(t(cx, space::HOSTS_INDICATOR_OPEN_SETTINGS_LABEL, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .on_press(move |_, cx| {
+                settings.update(cx, |this, cx| {
+                    this.show(None, cx);
+                    settings_dialog(&this.key, cx)
+                        .update(cx, |model, cx| model.open_at("Hosts", cx));
+                });
+            });
+        let popover = point_popover("host-indicator-menu", at)
+            .toggle(self.button.clone())
+            .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)));
+        popover_list(popover, "host-indicator-list", rows, footer)
+    }
+}
+
+impl Render for HostIndicator {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let hosts = self.list.read(cx).all(cx);
+        if hosts.is_empty() {
+            self.open = None;
+            return gpui::Empty.into_any_element();
+        }
+        let worst = worst_state(hosts);
+        let label = gpui::SharedString::from(t(cx, space::HOSTS_INDICATOR_TOOLTIP, &[]));
+        let entity = cx.entity();
+        let button = action_button("host-indicator")
+            .name(label.clone())
+            .icon("vm")
+            .variant(ButtonVariant::Title)
+            .size(ButtonSize::Title)
+            .data("host-state", worst)
+            .tooltip(tooltip_card(label))
+            .bounds_into(self.button.clone())
+            .on_press_at(move |drawn, _: &mut Window, cx: &mut App| {
+                let at = drawn.bottom_left();
+                entity.update(cx, |this, cx| {
+                    let next = this.open.is_none().then_some(at);
+                    this.show(next, cx);
+                });
+            });
+        let dot = div()
+            .absolute()
+            .right_0()
+            .bottom_0()
+            .child(state_dot(worst, cx));
+        let popover = self.open.map(|at| self.popover(at, cx));
+        div()
+            .relative()
+            .child(button)
+            .child(dot)
+            .children(popover)
+            .into_any_element()
+    }
+}

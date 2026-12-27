@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, createConnection } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -12,6 +12,7 @@ import {
   compositePkConnectAndOpen,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { expectToggledOn } from './support/states';
 import { connectionRow, expandRow, findRow } from './support/tree';
 
 const RO_CONNECTION_ID = 'conn-mutations-ro';
@@ -142,7 +143,7 @@ const PORT: PortSnapshot[] = [
 ];
 
 async function editCell(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   row: number,
   column: string,
   value: string,
@@ -172,7 +173,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
 
   const originalName = await cellText(page, 0, 'name');
   await editCell(page, 0, 'name', 'edited via UI');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('edited via UI');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeVisible();
   await expect(page.locator('[data-testid="toolbar-discard-changes"]')).toBeVisible();
@@ -180,22 +181,19 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="toolbar-preview-command"]');
   const diffPanel = page.locator('[data-testid="preview-command-panel"]');
   await expect(diffPanel).toBeVisible();
-  await expect(diffPanel.locator('[data-testid="preview-command-view-changes"]')).toHaveAttribute(
-    'data-state',
-    'on',
-  );
+  await expectToggledOn(diffPanel.locator('[data-testid="preview-command-view-changes"]'));
   const diffItems = diffPanel.locator('[data-testid="pending-diff-item"]');
   await expect(diffItems).toHaveCount(1);
   await expect(diffItems).toHaveAttribute('data-column', 'name');
+  await diffItems.focus();
+  await page.keyboard.press('Enter');
+  await expect(diffItems).toBeFocused();
   expect(await diffEditorText(diffPanel.locator('[data-testid="pending-diff"]'))).toEqual({
     original: originalName,
     modified: 'edited via UI',
   });
   const diffHost = diffPanel.locator('[data-testid="pending-diff"]');
-  await expect(
-    diffHost.locator('.editor.modified .view-line').filter({ hasText: 'edited via UI' }),
-  ).toBeVisible();
-  const diffBox = await diffHost.locator('.monaco-diff-editor').boundingBox();
+  const diffBox = await diffHost.locator(part('diff-editor')).boundingBox();
   expect(diffBox?.height ?? 0).toBeGreaterThan(200);
   await diffPanel.locator('[data-testid="preview-command-view-sql"]').click();
   await expect(diffPanel.locator('[data-testid="pending-diff"]')).toHaveCount(0);
@@ -211,7 +209,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await expect(insertRow).toHaveCount(1);
   const insertId = await insertRow.getAttribute('data-insert-id');
   expect(insertId).not.toBeNull();
-  const insertInputs = insertRow.locator('[data-testid="grid-cell-insert"] input');
+  const insertInputs = insertRow.locator('[data-testid="grid-cell-insert"]').getByRole('textbox');
   await insertInputs.nth(0).fill('9');
   await insertInputs.nth(1).fill('1');
   await insertInputs.nth(2).fill('inserted row');
@@ -219,7 +217,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="toolbar-preview-command"]');
   const previewPanel = page.locator('[data-testid="preview-command-panel"]');
   await expect(previewPanel).toBeVisible();
-  await expect(previewPanel.locator('.monaco-host')).toBeVisible({
+  await expect(previewPanel.locator(part('editor-host'))).toBeVisible({
     timeout: 10_000,
   });
   const previewText = await editorText(previewPanel);
@@ -234,7 +232,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await gutterCell(page, 1).click();
   await page.click('[data-testid="toolbar-delete-row"]');
   const deletedRow = page.locator('[data-testid="grid-row"][data-row="1"]');
-  await expect(deletedRow).toHaveClass(/pending-delete/);
+  await expect(deletedRow).toHaveAttribute('data-pending', 'deleted');
 
   const countButton = page.locator('[data-testid="toolbar-count"]');
   const countTip = page.locator('[data-slot="tooltip-content"]').first();
@@ -253,7 +251,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await editCell(page, 0, 'name', 'committed value');
   await page.click('[data-testid="toolbar-commit-changes"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   await expect(gridCell(page, 0, 'name')).toHaveText('committed value', { timeout: 10_000 });
   const remainingNames = await page
     .locator('[data-testid="grid-cell"][data-column="name"]')
@@ -279,7 +277,9 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="toolbar-add-row"]');
   const dupInsertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(dupInsertRow).toHaveCount(1);
-  const dupInsertInputs = dupInsertRow.locator('[data-testid="grid-cell-insert"] input');
+  const dupInsertInputs = dupInsertRow
+    .locator('[data-testid="grid-cell-insert"]')
+    .getByRole('textbox');
   await dupInsertInputs.nth(0).fill('1');
   await dupInsertInputs.nth(1).fill('1');
   await dupInsertInputs.nth(2).fill('duplicate key');
@@ -302,7 +302,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await expect(roConnRow).toBeVisible();
   await roConnRow.click({ button: 'right' });
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(roConnRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(roConnRow.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await roConnRow.locator('[data-testid="tree-twisty"]').click();
@@ -316,4 +316,37 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
     await expect(page.locator(`[data-testid="${testId}"]`)).toBeDisabled();
   }
   await expect(page.locator('[data-testid="toolbar-preview-command"]')).toHaveCount(0);
+});
+
+const PREVIEW_REFUSED = 'permission denied for table composite_pk';
+
+test('mutations — a preview the server refuses reads as an error', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: [
+      ...newConnectionControl(connectionCreateArgs('Mutations DB'), CONNECTION_SUMMARY),
+      ...FIXTURE.control,
+    ],
+    stream: [
+      ...FIXTURE.port,
+      {
+        op: DATA_OP.preview,
+        payload: {
+          connectionId: CONNECTION_ID,
+          path: COMPOSITE_PK_PATH,
+          ops: [{ kind: 'delete', key: { tenant_id: '1', entity_id: '2' } }],
+        },
+        error: { code: 'E_QUERY', message: PREVIEW_REFUSED },
+      },
+    ],
+  });
+  await connectAndExpand(page, 'Mutations DB');
+  await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
+  await gutterCell(page, 1).click();
+  await page.click('[data-testid="toolbar-delete-row"]');
+  await page.click('[data-testid="toolbar-preview-command"]');
+  const panel = page.locator('[data-testid="preview-command-panel"]');
+  await expect(panel.locator('[data-testid="preview-command-error"]')).toContainText(
+    PREVIEW_REFUSED,
+  );
+  await expect(panel.locator(part('editor-host'))).toHaveCount(0);
 });

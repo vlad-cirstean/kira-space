@@ -1,0 +1,581 @@
+{
+  "ScriptRunsService.ConfirmAccept": {
+    "args": [
+      {
+        "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "runId": "<id:1>",
+        "secrets": {
+          "token": ["<masked>"]
+        }
+      }
+    ],
+    "result": {
+      "runId": "<id:1>",
+      "terminal": null
+    }
+  },
+  "ScriptRunsService.ConfirmDecline": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "ScriptRunsService.Get": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "branchId": "<id:1>",
+      "branchLabel": "api · feat/api-login",
+      "color": "blue",
+      "command": "",
+      "createdAt": 1700000000000,
+      "cwd": "<home>/kira-space-wts/<id:2>/api/<wt>",
+      "finishedAt": 1700000000000,
+      "id": "<id:3>",
+      "kind": "smart",
+      "model": "sonnet",
+      "outcome": {
+        "exitCode": 0,
+        "reason": "",
+        "reported": true,
+        "source": "agent",
+        "status": "done",
+        "summary": "summary-done"
+      },
+      "params": [],
+      "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/<id:2>/api/<wt> for Fix login\n\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and th",
+      "provider": "claude",
+      "resumable": false,
+      "resumedFrom": "",
+      "scriptId": "audit",
+      "scriptName": "audit",
+      "sessionId": "<id:4>",
+      "startedAt": 1700000000000,
+      "state": "done",
+      "taskId": "<id:2>",
+      "taskTitle": "Fix login",
+      "terminalId": "",
+      "tools": {
+        "allowedTools": ["Read", "Grep", "Glob"],
+        "mcpServers": [],
+        "tools": ["Read", "Grep", "Glob"]
+      },
+      "trigger": "ade"
+    }
+  },
+  "ScriptRunsService.List": {
+    "args": [
+      {
+        "limit": 10,
+        "taskId": ""
+      }
+    ],
+    "result": [
+      {
+        "branchId": "",
+        "branchLabel": "",
+        "color": "blue",
+        "command": "sleep 60",
+        "createdAt": 1700000000000,
+        "cwd": "<space>/automations/plain",
+        "finishedAt": null,
+        "id": "<id:1>",
+        "kind": "script",
+        "model": "",
+        "outcome": null,
+        "params": [],
+        "prompt": "",
+        "provider": "",
+        "resumable": false,
+        "resumedFrom": "",
+        "scriptId": "plain",
+        "scriptName": "plain",
+        "sessionId": "",
+        "startedAt": 1700000000000,
+        "state": "running",
+        "taskId": "",
+        "taskTitle": "",
+        "terminalId": "t-plain2",
+        "tools": {
+          "allowedTools": [],
+          "mcpServers": [],
+          "tools": []
+        },
+        "trigger": "manual"
+      },
+      {
+        "branchId": "",
+        "branchLabel": "",
+        "color": "blue",
+        "command": "",
+        "createdAt": 1700000000000,
+        "cwd": "<space>/automations/smart",
+        "finishedAt": null,
+        "id": "<id:2>",
+        "kind": "smart",
+        "model": "sonnet",
+        "outcome": null,
+        "params": [],
+        "prompt": "Kira Space closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state before you redo or skip it. Then continue the task.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+        "provider": "claude",
+        "resumable": false,
+        "resumedFrom": "<id:3>",
+        "scriptId": "smart",
+        "scriptName": "smart",
+        "sessionId": "<id:4>",
+        "startedAt": 1700000000000,
+        "state": "running",
+        "taskId": "",
+        "taskTitle": "",
+        "terminalId": "",
+        "tools": {
+          "allowedTools": ["Read", "Grep", "Glob"],
+          "mcpServers": [],
+          "tools": ["Read", "Grep", "Glob"]
+        },
+        "trigger": "manual"
+      },
+      {
+        "branchId": "",
+        "branchLabel": "",
+        "color": "blue",
+        "command": "",
+        "createdAt": 1700000000000,
+        "cwd": "<space>/automations/smart",
+        "finishedAt": 1700000000000,
+        "id": "<id:3>",
+        "kind": "smart",
+        "model": "sonnet",
+        "outcome": {
+          "reason": "Kira Space quit while it ran",
+          "reported": false,
+          "source": "restart",
+          "status": "failed"
+        },
+        "params": [],
+        "prompt": "Say hi\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+        "provider": "claude",
+        "resumable": false,
+        "resumedFrom": "",
+        "scriptId": "smart",
+        "scriptName": "smart",
+        "sessionId": "<id:4>",
+        "startedAt": 1700000000000,
+        "state": "failed",
+        "taskId": "",
+        "taskTitle": "",
+        "terminalId": "",
+        "tools": {
+          "allowedTools": ["Read", "Grep", "Glob"],
+          "mcpServers": [],
+          "tools": ["Read", "Grep", "Glob"]
+        },
+        "trigger": "manual"
+      }
+    ]
+  },
+  "ScriptRunsService.McpServers": {
+    "result": {
+      "servers": [
+        {
+          "name": "fake",
+          "status": "connected",
+          "target": "fake-mcp",
+          "transport": "stdio"
+        },
+        {
+          "name": "other",
+          "status": "connected",
+          "target": "fake-mcp",
+          "transport": "stdio"
+        },
+        {
+          "name": "remote",
+          "status": "failed",
+          "target": "127.0.0.1:1",
+          "transport": "http"
+        }
+      ],
+      "source": "agent"
+    }
+  },
+  "ScriptRunsService.NextFires": {
+    "args": [
+      {
+        "count": 3,
+        "cron": "0 9 * * 1-5",
+        "timezone": "UTC"
+      }
+    ],
+    "result": [1700000000000, 1700000000000, 1700000000000]
+  },
+  "ScriptRunsService.Preview": {
+    "args": [
+      {
+        "branchId": "",
+        "listTasks": false,
+        "params": {
+          "topic": ["x"]
+        },
+        "prompt": "one-off for {topic}",
+        "scriptId": "ask",
+        "taskId": ""
+      }
+    ],
+    "result": {
+      "ade": {
+        "branchId": "<id:1>",
+        "branchLabel": "api · feat/api-login",
+        "taskId": "<id:2>",
+        "taskTitle": "Fix login"
+      },
+      "allowedTools": ["Read", "Grep", "Glob"],
+      "blocker": "",
+      "body": "Audit {branch} on {base} in {worktree} for {task}",
+      "command": "",
+      "dir": {
+        "base": "",
+        "blocker": "",
+        "branch": "api · feat/api-login",
+        "mode": "worktree",
+        "path": "<home>/kira-space-wts/<id:2>/api/<wt>",
+        "pending": false
+      },
+      "env": [
+        {
+          "fromVar": "task",
+          "name": "KIRA_TASK",
+          "saved": false,
+          "secret": false,
+          "value": "Fix login"
+        },
+        {
+          "fromVar": "jira",
+          "name": "KIRA_JIRA",
+          "saved": false,
+          "secret": false,
+          "value": ""
+        },
+        {
+          "fromVar": "repo",
+          "name": "KIRA_REPO",
+          "saved": false,
+          "secret": false,
+          "value": "api"
+        }
+      ],
+      "envSecret": false,
+      "envSkipped": [],
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "kind": "smart",
+      "maxBudgetUsd": 1,
+      "mcpServers": [],
+      "missing": [],
+      "model": "sonnet",
+      "needs": {
+        "branches": [],
+        "tasks": []
+      },
+      "prompt": [
+        {
+          "text": "Audit ",
+          "value": "",
+          "var": ""
+        },
+        {
+          "text": "",
+          "value": "feat/api-login",
+          "var": "branch"
+        },
+        {
+          "text": " on ",
+          "value": "",
+          "var": ""
+        }
+      ],
+      "secretIssue": "",
+      "suffix": "Git: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+      "timeout": "15m",
+      "tools": ["Read", "Grep", "Glob"]
+    }
+  },
+  "ScriptRunsService.ReadLog": {
+    "args": [
+      {
+        "afterSeq": 10000,
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "chunks": [
+        {
+          "seq": 2,
+          "stream": "stdout",
+          "text": "2"
+        },
+        {
+          "seq": 3,
+          "stream": "stdout",
+          "text": "3"
+        },
+        {
+          "seq": 4,
+          "stream": "stdout",
+          "text": "4"
+        }
+      ],
+      "truncated": true
+    }
+  },
+  "ScriptRunsService.ResolveDir": {
+    "args": [
+      {
+        "scriptId": "job"
+      }
+    ],
+    "result": {
+      "base": "",
+      "blocker": "<tmp>/gone does not exist.",
+      "branch": "",
+      "mode": "fixed",
+      "path": "<tmp>/gone",
+      "pending": false
+    }
+  },
+  "ScriptRunsService.Restore": {
+    "args": [
+      {
+        "items": [
+          {
+            "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+            "runId": "<id:1>"
+          },
+          {
+            "hash": "0000000000000000000000000000000000000000000000000000000000000002",
+            "runId": "<id:2>"
+          }
+        ]
+      }
+    ],
+    "result": {
+      "items": [
+        {
+          "code": "",
+          "error": "",
+          "runId": "<id:1>",
+          "started": {
+            "runId": "",
+            "terminal": {
+              "cwd": "<space>/automations/plain",
+              "token": "<masked>"
+            }
+          }
+        },
+        {
+          "code": "",
+          "error": "",
+          "runId": "<id:2>",
+          "started": {
+            "runId": "<id:3>",
+            "terminal": null
+          }
+        }
+      ]
+    }
+  },
+  "ScriptRunsService.RestoreState": {
+    "result": {
+      "items": [
+        {
+          "branchId": "",
+          "branchLabel": "",
+          "color": "blue",
+          "command": "Say hi",
+          "cwd": "<space>/automations/smart",
+          "endedAt": 1700000000000,
+          "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "kind": "smart",
+          "model": "sonnet",
+          "params": [],
+          "reason": "",
+          "resume": true,
+          "runId": "<id:1>",
+          "scriptId": "smart",
+          "scriptName": "smart",
+          "status": "ready",
+          "taskId": "",
+          "taskTitle": "",
+          "trigger": "manual"
+        },
+        {
+          "branchId": "",
+          "branchLabel": "",
+          "color": "blue",
+          "command": "sleep 60",
+          "cwd": "<space>/automations/plain",
+          "endedAt": 1700000000000,
+          "hash": "0000000000000000000000000000000000000000000000000000000000000002",
+          "kind": "script",
+          "model": "",
+          "params": [],
+          "reason": "",
+          "resume": false,
+          "runId": "<id:2>",
+          "scriptId": "plain",
+          "scriptName": "plain",
+          "status": "ready",
+          "taskId": "",
+          "taskTitle": "",
+          "trigger": "terminal"
+        },
+        {
+          "branchId": "",
+          "branchLabel": "",
+          "color": "blue",
+          "command": "sleep 60",
+          "cwd": "<space>/automations/param",
+          "endedAt": 1700000000000,
+          "hash": "0000000000000000000000000000000000000000000000000000000000000003",
+          "kind": "script",
+          "model": "",
+          "params": [
+            {
+              "name": "who",
+              "value": "world"
+            }
+          ],
+          "reason": "",
+          "resume": false,
+          "runId": "<id:3>",
+          "scriptId": "param",
+          "scriptName": "param",
+          "status": "ready",
+          "taskId": "",
+          "taskTitle": "",
+          "trigger": "manual"
+        }
+      ]
+    }
+  },
+  "ScriptRunsService.Resume": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "runId": "<id:1>",
+      "terminal": null
+    }
+  },
+  "ScriptRunsService.ResumeCommand": {
+    "args": [
+      {
+        "runId": "<id:1>"
+      }
+    ],
+    "result": {
+      "command": "claude --resume '<id:1>' '--mcp-config' '<space>/automations-mcp/<id:2>-app.mcp.json' '--settings' '<space>/automations-mcp/<id:2>-app.settings.json'",
+      "token": "<masked>"
+    }
+  },
+  "ScriptRunsService.RunScheduleNow": {
+    "args": [
+      {
+        "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "scriptId": "tick",
+        "secrets": {
+          "token": ["<masked>"]
+        }
+      }
+    ],
+    "result": {
+      "runId": "<id:1>",
+      "terminal": null
+    }
+  },
+  "ScriptRunsService.SchedulePreview": {
+    "args": [
+      {
+        "scriptId": "tick",
+        "secrets": {
+          "token": ["<masked>"]
+        }
+      }
+    ],
+    "result": {
+      "ade": null,
+      "allowedTools": [],
+      "blocker": "",
+      "body": "",
+      "command": "test \"$KIRA_PARAM_TOKEN\" = s3cret",
+      "dir": {
+        "base": "<space>",
+        "blocker": "",
+        "branch": "",
+        "mode": "kira",
+        "path": "<space>/automations/tick",
+        "pending": false
+      },
+      "env": [
+        {
+          "fromVar": "token",
+          "name": "KIRA_PARAM_TOKEN",
+          "saved": false,
+          "secret": true,
+          "value": ""
+        }
+      ],
+      "envSecret": false,
+      "envSkipped": [],
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "kind": "script",
+      "maxBudgetUsd": 0,
+      "mcpServers": [],
+      "missing": ["token"],
+      "model": "",
+      "needs": {
+        "branches": [],
+        "tasks": []
+      },
+      "prompt": [],
+      "secretIssue": "",
+      "suffix": "",
+      "timeout": "",
+      "tools": []
+    }
+  },
+  "ScriptRunsService.Start": {
+    "args": [
+      {
+        "branchId": "",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "listTasks": false,
+        "params": {
+          "topic": ["x"]
+        },
+        "prompt": "one-off for {topic}",
+        "scriptId": "ask",
+        "taskId": ""
+      }
+    ],
+    "result": {
+      "runId": "",
+      "terminal": {
+        "cwd": "<home>/kira-space-wts/<id:1>/api/<wt>",
+        "token": "<masked>"
+      }
+    }
+  },
+  "ScriptRunsService.Stop": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  }
+}

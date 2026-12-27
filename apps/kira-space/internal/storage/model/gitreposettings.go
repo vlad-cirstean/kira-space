@@ -33,8 +33,7 @@ type GitRepoSettings struct {
 	CheckoutAutoStash bool `json:"checkoutAutoStash"`
 }
 
-// DefaultGitRepoSettings mirrors packages/git-core/src/settings/schema.ts's own SETTINGS defaults
-// for the seven keys that moved here.
+// DefaultGitRepoSettings holds the default of every git repo setting.
 func DefaultGitRepoSettings() GitRepoSettings {
 	return GitRepoSettings{
 		GraphPageSize:          5000,

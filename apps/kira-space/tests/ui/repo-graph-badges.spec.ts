@@ -1,5 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, test, type UiLocator, type UiPage } from './fixtures';
 import {
   chunkedRows,
   manyRowShas,
@@ -14,15 +13,15 @@ import {
 // chip.
 
 const grid = '[data-testid="commit-grid"]';
-const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
-const message = (p: Page, n: number) => row(p, n).locator('.kira-cell-message');
-const detail = (p: Page) => p.locator('[data-testid="detail-region"]');
+const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
+const message = (p: UiPage, n: number) => row(p, n).locator(part('grid-cell-message'));
+const detail = (p: UiPage) => p.locator('[data-testid="detail-region"]');
 
 const SIX_REF_ROW = 0;
 const TWO_REF_ROW = 12;
 const PLAIN_ROW = 1;
 
-async function bootRealistic(relaunch: Relaunch): Promise<Page> {
+async function bootRealistic(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     control: PORT_CONTROL,
     chunks: chunkedRows(realisticRows(60), 60),
@@ -33,7 +32,7 @@ async function bootRealistic(relaunch: Relaunch): Promise<Page> {
   return page;
 }
 
-async function setDetailOpen(page: Page, open: boolean): Promise<void> {
+async function setDetailOpen(page: UiPage, open: boolean): Promise<void> {
   const isOpen = (await detail(page).count()) > 0;
   if (isOpen === open) return;
   if (open) await row(page, PLAIN_ROW).click();
@@ -42,58 +41,69 @@ async function setDetailOpen(page: Page, open: boolean): Promise<void> {
   await expect(row(page, TWO_REF_ROW)).toBeVisible();
 }
 
-const rect = (l: Locator) => l.evaluate((el) => el.getBoundingClientRect().toJSON());
+async function rect(l: UiLocator) {
+  const box = await l.boundingBox();
+  if (!box) throw new Error('element has no box');
+  const { x, y, width, height } = box;
+  return { left: x, right: x + width, top: y, bottom: y + height, width, height };
+}
 
-async function expectBadgeLineGeometry(page: Page): Promise<void> {
+async function expectBadgeLineGeometry(page: UiPage): Promise<void> {
   const plain = await rect(row(page, PLAIN_ROW));
   for (const n of [SIX_REF_ROW, TWO_REF_ROW]) {
     const decorated = await rect(row(page, n));
-    const strip = await rect(message(page, n).locator('> span').first());
+    const strip = await rect(message(page, n).locator('> *').first());
     const subject = await rect(message(page, n).locator('[data-testid="message-subject"]'));
     const badge = await rect(message(page, n).locator('[data-kira-tip]').first());
     expect(strip.bottom).toBeLessThanOrEqual(subject.top + 0.5);
     expect(Math.abs(decorated.height - (plain.height + badge.height))).toBeLessThanOrEqual(1);
 
-    const { cy, rowTop } = await row(page, n).evaluate((el) => ({
-      cy: Number(el.querySelector('[data-testid="graph-svg"] circle')?.getAttribute('cy')),
-      rowTop: el.getBoundingClientRect().top,
-    }));
-    expect(Math.abs(rowTop + cy - (subject.top + subject.height / 2))).toBeLessThanOrEqual(2);
+    const node = await rect(
+      row(page, n)
+        .locator(`[data-testid="graph-svg"] ${part('graph-node')}`)
+        .first(),
+    );
+    expect(
+      Math.abs(node.top + node.height / 2 - (subject.top + subject.height / 2)),
+    ).toBeLessThanOrEqual(2);
   }
 
-  const rows = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('[data-testid="commit-grid"] .slick-row'))
-      .map((el) => {
-        const r = el.getBoundingClientRect();
-        return { row: Number(el.getAttribute('data-row')), top: r.top, bottom: r.bottom };
-      })
-      .sort((a, b) => a.row - b.row),
+  const rows = await Promise.all(
+    (await page.locator(`${grid} ${part('grid-row')}`).all()).map(async (el) => ({
+      row: Number(await el.getAttribute('data-row')),
+      ...(await rect(el)),
+    })),
   );
+  rows.sort((a, b) => a.row - b.row);
   for (let i = 1; i < rows.length; i++) {
     expect(Math.abs(rows[i].top - rows[i - 1].bottom)).toBeLessThanOrEqual(1);
   }
 }
 
-async function expectBadgesWhole(page: Page): Promise<void> {
+async function expectBadgesWhole(page: UiPage): Promise<void> {
   for (const n of [SIX_REF_ROW, TWO_REF_ROW]) {
     const cell = await rect(message(page, n));
     const badges = message(page, n).locator('[data-kira-tip]');
     const count = await badges.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
-      const info = await badges.nth(i).evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        const label = el.querySelector(
-          ':scope > span:not([data-testid="badge-icon"]):not(.codicon)',
-        );
-        return {
-          left: box.left,
-          right: box.right,
-          boxClipped: el.scrollWidth > el.clientWidth + 1,
-          labelWidth: (label ?? el).getBoundingClientRect().width,
-          tip: el.getAttribute('data-kira-tip') ?? '',
-        };
-      });
+      const badge = badges.nth(i);
+      const box = await rect(badge);
+      // Content that overflows the badge ends right of its box.
+      const parts = await badge.locator('> *').all();
+      const widest = Math.max(
+        box.right,
+        ...(await Promise.all(parts.map(rect))).map((r) => r.right),
+      );
+      // The label follows the icon; the overflow chip has neither and is its own label.
+      const label = badge.locator('> :not([data-testid="badge-icon"])');
+      const info = {
+        left: box.left,
+        right: box.right,
+        boxClipped: widest > box.right + 1,
+        labelWidth: (await label.count()) > 0 ? (await rect(label.first())).width : box.width,
+        tip: (await badge.getAttribute('data-kira-tip')) ?? '',
+      };
       expect(info.left).toBeGreaterThanOrEqual(cell.left - 0.5);
       expect(info.right).toBeLessThanOrEqual(cell.right + 0.5);
       expect(info.boxClipped, info.tip).toBe(false);
@@ -102,7 +112,7 @@ async function expectBadgesWhole(page: Page): Promise<void> {
   }
 }
 
-async function expectPlusChip(page: Page): Promise<void> {
+async function expectPlusChip(page: UiPage): Promise<void> {
   const badges = message(page, SIX_REF_ROW).locator('[data-kira-tip]');
   await expect(badges).toHaveCount(4);
   const chip = badges.last();

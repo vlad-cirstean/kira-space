@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, part, test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -26,6 +26,8 @@ const SCRIPT = {
   sortOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  environment: '',
+  mcp: null,
 };
 
 const base = [
@@ -45,7 +47,7 @@ const base = [
   { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
 ];
 
-const play = (page: import('@playwright/test').Page) =>
+const play = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator(`[data-testid="script-${SCRIPT.id}"] [data-testid="script-play"]`).click();
 
 test('contract: a script tab claims its running terminal and shows the held output', async ({
@@ -56,7 +58,7 @@ test('contract: a script tab claims its running terminal and shows the held outp
   });
   await play(page);
   await expect.poll(() => calls(control, IPC.terminalClaim)).toHaveLength(1);
-  await expect(page.locator('.xterm-rows')).toContainText('before');
+  await expect(page.locator(part('terminal-rows'))).toContainText('before');
   expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
 });
 

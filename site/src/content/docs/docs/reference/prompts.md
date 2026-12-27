@@ -4,7 +4,7 @@ description: View and edit the prompts Kira Space send to Claude.
 sources:
   - internal/llmprompts/entry.go
   - internal/llmprompts/registry.go
-  - packages/workbench/src/llmPrompts
+  - apps/kira-space-gpui/crates/kira-shell/src/settings/llm.rs
   - docs/architecture/agents.md
   - packages/theme/src/i18n/en.json
 sidebar:

@@ -4,8 +4,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// TerminalService embeds terminal.BoundService because Wails builds binding FQNs from the
-// registered type's package; main.go sets ComposeAgent to ade.Tracker.Compose.
+// TerminalService embeds terminal.BoundService because genwire takes a service's wire module from
+// its type's package; app wiring sets ComposeAgent to ade.Tracker.Compose.
 type TerminalService struct {
 	*terminal.BoundService
 }

@@ -270,10 +270,22 @@ func TestWorktreePrepareConcurrent(t *testing.T) {
 	setPrepare(t, f.app, f.lib, "echo ran > prepared.marker")
 
 	first, second := f.prepare("lib"), f.prepare("lib")
+	// The other call must return while the ask is open: one still unplanned at the answer would
+	// ask anew.
+	var early prepOutcome
+	pending := second
+	select {
+	case early = <-first:
+	case early = <-second:
+		pending = first
+	}
 	answerTask(t, f.app, waitPrepItem(t, f.app), false)
+	if early.err != nil {
+		t.Fatalf("worktree.prepare: %v", early.err)
+	}
 	got := map[string]int{}
-	for _, c := range []<-chan prepOutcome{first, second} {
-		for _, it := range wantPrepare(t, c).Items {
+	for _, res := range []agentmcp.PrepareResult{early.res, wantPrepare(t, pending)} {
+		for _, it := range res.Items {
 			got[it.Status]++
 		}
 	}

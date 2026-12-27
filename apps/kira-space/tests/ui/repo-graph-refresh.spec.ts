@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
@@ -7,24 +7,27 @@ import {
   manyRowShas,
   manyRows,
   openPortGraph,
+  PICKER_RESULTS,
   PORT_REPO,
   persistedViewState,
   type Relaunch,
+  refRow,
   refsAtTip,
   restorePortGraph,
   rootRow,
   SHA_A,
   singleRowChunks,
 } from './support/gitUiPortFixtures';
+import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { trackErrors } from './support/pageErrors';
 
 // How the shared git-ui graph reacts to daemon events and restored state: which repo.changed kinds
 // refresh, and the stopped auto-fetch event.
 
 const grid = '[data-testid="commit-grid"]';
-const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
-const viewport = (p: Page) => p.locator(`${grid} .slick-viewport-top.slick-viewport-left`);
-const refreshes = async (p: Page) =>
+const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
+const viewport = (p: UiPage) => p.locator(`${grid} ${part('grid-viewport-top')}`).first();
+const refreshes = async (p: UiPage) =>
   (await gitStreamRequests(p)).filter((m) => m === 'graph.refresh').length;
 
 async function bootOne(relaunch: Relaunch) {
@@ -52,6 +55,65 @@ test('refsChanged for the open repo refreshes the graph; other kinds and other r
   await expect.poll(() => refreshes(page), { timeout: 15_000 }).toBe(before + 1);
 });
 
+test('a refs change dots the refresh button until a refresh ends', async ({ relaunch }) => {
+  const page = await bootOne(relaunch);
+  const button = page.getByRole('button', { name: 'Refresh', exact: true });
+  const dot = button.locator('[data-slot="status-dot"]');
+  await expect(dot).toHaveCount(0);
+  await freezeClock(page);
+
+  await gitStreamEmit(page, 'repo.changed', { repoId: PORT_REPO.repoId, kind: 'refsChanged' });
+  await expect(dot).toHaveCount(1);
+  await runCoalesceWindow(page);
+  await expect(dot).toHaveCount(0);
+});
+
+test('the fetch, stopped auto-fetch and load more buttons explain themselves', async ({
+  relaunch,
+}) => {
+  const page = await openPortGraph(relaunch, {
+    chunks: [
+      buildGraphStreamChunk(
+        PORT_REPO.repoId,
+        0,
+        buildPackedChunk([rootRow(SHA_A, 'Add the graph column fixture')], {
+          from: 0,
+          dictionary: ['Fake Author', 'fake@example.com'],
+        }),
+        { exhausted: false, remaining: 5, ...{ loaded: 0 } },
+      ),
+    ],
+    results: {
+      'refs.list': {
+        ...PICKER_RESULTS['refs.list'],
+        remoteBranches: [
+          refRow('origin/main', { refname: 'refs/remotes/origin/main', kind: 'remoteBranch' }),
+        ],
+      },
+    },
+  });
+  await expect(row(page, 0)).toBeVisible({ timeout: 15_000 });
+  const tooltip = page.getByRole('tooltip');
+
+  await page.locator('[data-testid="fetch-button"]').hover();
+  await expect(tooltip).toContainText('Fetch origin');
+
+  await page.getByRole('button', { name: /^Load / }).hover();
+  await expect(tooltip).toContainText('Alt-click to load everything remaining.');
+
+  await gitStreamEmit(page, 'autoFetch.changed', {
+    repoId: PORT_REPO.repoId,
+    autoFetch: {
+      state: 'stopped',
+      kind: 'AuthFailed',
+      message: 'denied',
+      at: '2026-01-01T00:00:00Z',
+    },
+  });
+  await page.locator('[data-testid="autofetch-stopped"]').hover();
+  await expect(tooltip).toContainText('Fetch to resume.');
+});
+
 test('a refresh keeps the scroll position', async ({ relaunch }) => {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks(manyRows(300)),
@@ -59,17 +121,29 @@ test('a refresh keeps the scroll position', async ({ relaunch }) => {
   });
   await expect(row(page, 0)).toBeVisible({ timeout: 15_000 });
   await expect
-    .poll(() => viewport(page).evaluate((el) => el.scrollHeight > el.clientHeight * 4), {
-      timeout: 15_000,
-    })
+    .poll(
+      () =>
+        scroll(viewport(page))
+          .read()
+          .then((s) => s.height > s.clientHeight * 4),
+      {
+        timeout: 15_000,
+      },
+    )
     .toBe(true);
-  await viewport(page).evaluate((el) => {
-    el.scrollTop = 2000;
-  });
-  await expect.poll(() => viewport(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(1500);
+  await scroll(viewport(page)).to({ top: 2000 });
+  await expect
+    .poll(() =>
+      scroll(viewport(page))
+        .read()
+        .then((s) => s.top),
+    )
+    .toBeGreaterThan(1500);
   // The grid reports its viewport only after repainting at the new offset.
   await expect(row(page, 0)).toHaveCount(0);
-  const before = await viewport(page).evaluate((el) => el.scrollTop);
+  const before = await scroll(viewport(page))
+    .read()
+    .then((s) => s.top);
   const calls = await refreshes(page);
 
   await freezeClock(page);
@@ -79,9 +153,17 @@ test('a refresh keeps the scroll position', async ({ relaunch }) => {
 
   const rowHeight = 28;
   await expect
-    .poll(async () => Math.abs((await viewport(page).evaluate((el) => el.scrollTop)) - before), {
-      timeout: 15_000,
-    })
+    .poll(
+      async () =>
+        Math.abs(
+          (await scroll(viewport(page))
+            .read()
+            .then((s) => s.top)) - before,
+        ),
+      {
+        timeout: 15_000,
+      },
+    )
     .toBeLessThanOrEqual(rowHeight);
 });
 
@@ -102,7 +184,12 @@ test('an autoFetch.changed event raises and clears the stopped marker', async ({
 
   await gitStreamEmit(page, 'autoFetch.changed', {
     repoId: PORT_REPO.repoId,
-    autoFetch: { state: 'stopped', kind: 'AuthFailed', message: 'denied', at: 1 },
+    autoFetch: {
+      state: 'stopped',
+      kind: 'AuthFailed',
+      message: 'denied',
+      at: '2026-01-01T00:00:00Z',
+    },
   });
   await expect(marker).toBeVisible();
 
@@ -131,16 +218,28 @@ test('a restored scrollRow beyond the history clamps to the last row', async ({ 
     { 'refs.list': refsAtTip(manyRowShas(0)) },
   );
   const errors = trackErrors(page);
-  await expect(page.locator(`${grid} .slick-row`).first()).toBeVisible({
+  await expect(page.locator(`${grid} ${part('grid-row')}`).first()).toBeVisible({
     timeout: 15_000,
   });
   await expect
-    .poll(() => viewport(page).evaluate((el) => el.scrollHeight > el.clientHeight), {
-      timeout: 15_000,
-    })
+    .poll(
+      () =>
+        scroll(viewport(page))
+          .read()
+          .then((s) => s.height > s.clientHeight),
+      {
+        timeout: 15_000,
+      },
+    )
     .toBe(true);
   await expect
-    .poll(() => viewport(page).evaluate((el) => el.scrollTop), { timeout: 15_000 })
+    .poll(
+      () =>
+        scroll(viewport(page))
+          .read()
+          .then((s) => s.top),
+      { timeout: 15_000 },
+    )
     .toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

@@ -1,7 +1,8 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { openConnectionTab } from './support/connectionForm';
 import { connectionSummary } from './support/engineFixture';
 import { connectionRow } from './support/tree';
 
@@ -46,11 +47,21 @@ test('preconnect — a failing script aborts the connect before the adapter is c
   const failRow = await connectionRow(page, 'Preconnect Test');
   await failRow.click({ button: 'right' });
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(failRow.locator('.status-dot')).toHaveAttribute('data-status', 'error', {
+  await expect(failRow.locator(part('status-dot'))).toHaveAttribute('data-status', 'error', {
     timeout: 10_000,
   });
-  await failRow.locator('.status-dot').hover();
+  await failRow.locator(part('status-dot')).hover();
   const statusTooltip = page.locator('[data-slot="tooltip-content"]').first();
   await expect(statusTooltip).toContainText(/exit 3/);
   await expect(statusTooltip).toContainText(/nope/);
+});
+
+test('a pre-connect delay out of range shows the range error', async ({ relaunch }) => {
+  const preconnect = { command: 'true', delay_sec: 301 };
+  const text = 'name: Pg\nkind: postgres\npreconnect:\n  command: "true"\n  delay_sec: 301\n';
+  const value = { name: 'Pg', kind: 'postgres', preconnect };
+  const { page } = await openConnectionTab(relaunch, { text, value }, 'preconnect');
+  await expect(page.locator('[data-testid="connection-preconnect-delay-error"]')).toContainText(
+    'Whole seconds, 0–300',
+  );
 });

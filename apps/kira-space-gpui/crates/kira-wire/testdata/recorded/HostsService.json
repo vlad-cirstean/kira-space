@@ -1,0 +1,190 @@
+{
+  "HostsService.Add": {
+    "args": [
+      {
+        "image": {
+          "kind": "kira-dev"
+        },
+        "name": "build box",
+        "seedDepth": 50
+      }
+    ],
+    "result": {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "build box",
+      "reason": "",
+      "recreatePending": false,
+      "remote": false,
+      "runnerVersion": "",
+      "seedDepth": 50,
+      "state": "absent"
+    }
+  },
+  "HostsService.Build": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "rebuild box",
+      "reason": "",
+      "recreatePending": false,
+      "remote": false,
+      "runnerVersion": "dev",
+      "seedDepth": null,
+      "state": "connected"
+    }
+  },
+  "HostsService.BuildLog": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": "built stand-in image\n"
+  },
+  "HostsService.List": {
+    "result": [
+      {
+        "id": "<id:1>",
+        "image": {
+          "kind": "kira-dev"
+        },
+        "kind": "docker",
+        "name": "build box",
+        "reason": "",
+        "recreatePending": false,
+        "remote": false,
+        "runnerVersion": "dev",
+        "seedDepth": 50,
+        "state": "connected"
+      }
+    ]
+  },
+  "HostsService.Ops": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": [
+      {
+        "branch": "feat/host-offline",
+        "createdMs": 1700000000000,
+        "doneMs": 1700000000000,
+        "op": "push",
+        "opId": 1,
+        "reason": "push origin feat/host-offline: rejected (non-fast-forward)",
+        "replayed": true,
+        "repoId": "<id:1>",
+        "state": "blocked"
+      }
+    ]
+  },
+  "HostsService.Recreate": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "rebuild box",
+      "reason": "",
+      "recreatePending": false,
+      "remote": false,
+      "runnerVersion": "dev",
+      "seedDepth": null,
+      "state": "connected"
+    }
+  },
+  "HostsService.Remove": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "HostsService.Start": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "build box",
+      "reason": "",
+      "recreatePending": false,
+      "remote": false,
+      "runnerVersion": "dev",
+      "seedDepth": 50,
+      "state": "connected"
+    }
+  },
+  "HostsService.Stop": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "broken box",
+      "reason": "",
+      "recreatePending": false,
+      "remote": false,
+      "runnerVersion": "",
+      "seedDepth": null,
+      "state": "stopped"
+    }
+  },
+  "HostsService.Update": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "image": {
+          "kind": "kira-dev"
+        },
+        "name": "ci box",
+        "seedDepth": null
+      }
+    ],
+    "result": {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "ci box",
+      "reason": "",
+      "recreatePending": false,
+      "remote": false,
+      "runnerVersion": "dev",
+      "seedDepth": null,
+      "state": "connected"
+    }
+  }
+}

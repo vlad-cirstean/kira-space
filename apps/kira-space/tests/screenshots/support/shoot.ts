@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
-import { captureShot } from '@workbench/testing/screenshots/capture';
-import { captureCrop } from '@workbench/testing/screenshots/crop';
+import { captureCrop, captureWindow } from '@workbench/testing/screenshots/app';
 import { capturePhone } from '@workbench/testing/screenshots/phone';
 import {
   SHOT_CAPTURE,
@@ -16,7 +15,7 @@ export async function shoot(
 ): Promise<void> {
   const capture: ShotCapture = SHOT_CAPTURE[id];
   if (capture.kind === 'window') {
-    await captureShot(page, { id, consoleErrors });
+    await captureWindow(page, id, consoleErrors);
     return;
   }
   if (capture.kind === 'phone') {
@@ -31,15 +30,5 @@ export async function shoot(
     top: capture.kind === 'region' ? capture.top : undefined,
     bottom: capture.kind === 'region' ? capture.bottom : undefined,
     consoleErrors,
-  });
-}
-
-/**
- * Lets the approvals dialog grow to its content; the app pins it at 640 px. Needs a tall viewport.
- */
-export async function expandApprovalsDialog(page: Page): Promise<void> {
-  await page.addStyleTag({
-    content:
-      '[data-testid="approvals-dialog"]{height:auto!important;max-height:none!important}[data-testid="approvals-dialog"] *{max-height:none!important}',
   });
 }

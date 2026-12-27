@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, reviewTest } from './fixtures';
+import { expect, part, reviewTest, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -47,7 +46,7 @@ const diffText = 'one\n';
 const workingDiff = {
   path: WORKING,
   language: 'plaintext',
-  head: { kind: 'absent' },
+  head: { kind: 'missing', text: '', bytes: 0, limitBytes: 8_388_608 },
   worktree: { kind: 'found', text: diffText, bytes: diffText.length, limitBytes: 8_388_608 },
   contentHash: changed.contentHashes[WORKING],
 };
@@ -77,9 +76,9 @@ const git = (files: object) => ({
   },
 });
 
-const committedRow = (page: Page, name: string) =>
+const committedRow = (page: UiPage, name: string) =>
   page.locator(`${t('review-files-tree')} ${t('file-tree-row')}`).filter({ hasText: name });
-const workingRow = (page: Page) =>
+const workingRow = (page: UiPage) =>
   page.locator(`${t('review-working-tree')} ${t('file-tree-row')}`).filter({ hasText: WORKING });
 
 reviewTest(
@@ -179,7 +178,7 @@ reviewTest('next and previous walk the files still to review', async ({ relaunch
   await expect(committedRow(page, COMMITTED)).toHaveAttribute('aria-selected', 'true');
 
   await workingRow(page).click();
-  await page.locator(t('repo-diff-editor')).locator('.editor.modified').click();
+  await page.locator(t('repo-diff-editor')).locator(part('diff-modified')).click();
   await page.keyboard.press('Alt+F8');
   await expect(committedRow(page, 'a.txt')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Shift+Alt+F8');

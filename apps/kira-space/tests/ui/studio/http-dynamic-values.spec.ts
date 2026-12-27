@@ -1,7 +1,8 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { clipboard, expect, part, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, modeTab, openHttpRequestView } from './support/apiMode';
+import { installClipboardShim } from './support/clipboard';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,7 +40,7 @@ test('per-occurrence freshness: two {{$guid}}s in one send differ, and a second 
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/echo');
   await page.click('[data-testid="http-request-pane-body"]');
   await page.click('[data-testid="http-body-mode-raw"]');
-  const editor = page.locator('[data-testid="http-request-pane"]').locator('.view-lines');
+  const editor = page.locator('[data-testid="http-request-pane"]').locator(part('editor-lines'));
   await editor.click();
   await page.keyboard.insertText('{{$guid}} {{$guid}}');
 
@@ -95,12 +96,21 @@ test('the reference dialog lists 58 names with live samples, regenerated on reop
 }) => {
   const TREE = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [],
   };
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.collectionsList, response: TREE }];
   const { window: page } = await relaunch({ control: CONTROL });
+  await installClipboardShim(page);
 
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="collection-row"][data-id="col-1"]')).toBeVisible();
@@ -136,4 +146,8 @@ test('the reference dialog lists 58 names with live samples, regenerated on reop
   const secondSample = await guidRow.locator('[data-testid="dynamic-values-sample"]').innerText();
   expect(secondSample).toMatch(UUID_RE);
   expect(secondSample).not.toBe(firstSample);
+
+  await emailRow.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => clipboard.read(page)).toBe('{{fake.internet.email}}');
 });

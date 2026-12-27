@@ -1,5 +1,5 @@
 // Package scripts is the script store and bound surface both apps share: record type, validation,
-// SQL repo and Wails service.
+// SQL repo and bound service.
 package scripts
 
 import (

@@ -1,11 +1,16 @@
-import { expect, type Locator, type Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { appNow, lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/driver/helpers';
+import type { ControlSnapshot } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'terminalClaim'
+  | 'scriptRunsRestoreState'
   | 'scriptRunsChanged'
   | 'scriptRunsConfirmDecline'
   | 'scriptRunsList'
@@ -17,13 +22,14 @@ type Env = ScenarioEnv<
 
 export interface Options {
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => Locator;
+  modeTab: (page: UiPage) => UiLocator;
 }
 
 // Automation runs in the Operations panel. Backend half: termflow TestScriptRunNonZeroExit stores
 // the failed run and output tail.
 export function registerOpsScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const script = contract('automations', 'CustomScriptsService.Create#failed', {
     schema: customScriptSchema,
@@ -42,9 +48,14 @@ export function registerOpsScenarios(env: Env, options: Options): void {
 
   const BASE: ControlSnapshot[] = [
     ...options.extraBase,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
     { channel: IPC.scriptRunsResolveDir, response: DIR },
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    {
+      channel: IPC.terminalClaim,
+      error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+    },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
     { channel: IPC.scriptRunsStop, response: null },
     { channel: IPC.scriptRunsConfirmDecline, response: null },
@@ -82,13 +93,13 @@ export function registerOpsScenarios(env: Env, options: Options): void {
       },
     });
 
-  const ops = (page: Page) => page.locator('[data-testid="operations-panel"]');
-  const opRow = (page: Page, id: string) => ops(page).locator(`[data-op-id="run:${id}"]`);
-  async function openOps(page: Page): Promise<void> {
+  const ops = (page: UiPage) => page.locator('[data-testid="operations-panel"]');
+  const opRow = (page: UiPage, id: string) => ops(page).locator(`[data-op-id="run:${id}"]`);
+  async function openOps(page: UiPage): Promise<void> {
     await page.locator('[data-testid="toggle-operations-panel"]').click();
     await expect(ops(page)).toBeVisible();
   }
-  async function menu(page: Page, id: string, item: string): Promise<void> {
+  async function menu(page: UiPage, id: string, item: string): Promise<void> {
     await opRow(page, id).click({ button: 'right' });
     await page.locator(`[data-testid="menu-item-${item}"]`).click();
   }
@@ -130,25 +141,10 @@ export function registerOpsScenarios(env: Env, options: Options): void {
       control: [...BASE, { channel: IPC.scriptRunsList, response: [failed] }],
     });
     await openOps(page);
-    await page.evaluate(() => {
-      const w = window as unknown as { __clipboard: string[] };
-      w.__clipboard = [];
-      navigator.clipboard.writeText = (text: string) => {
-        w.__clipboard.push(text);
-        return Promise.resolve();
-      };
-    });
+    await recordClipboard(page);
     await menu(page, failed.id, 'copy-for-agent');
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => (window as unknown as { __clipboard: string[] }).__clipboard.at(-1) ?? '',
-        ),
-      )
-      .toContain('boom');
-    const copied = await page.evaluate(
-      () => (window as unknown as { __clipboard: string[] }).__clipboard.at(-1) ?? '',
-    );
+    await expect.poll(() => lastClipboardWrite(page)).toContain('boom');
+    const copied = await lastClipboardWrite(page);
     expect(copied).toContain(`Script: ${failed.scriptName}`);
     expect(copied).toContain('Exit code: 3');
   });
@@ -158,10 +154,10 @@ export function registerOpsScenarios(env: Env, options: Options): void {
   }) => {
     const { window: page, control } = await relaunch({ control: BASE });
     await openOps(page);
-    const now = await page.evaluate(() => Date.now());
+    const now = await appNow(page);
     const at = { createdAt: now, startedAt: now };
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('run-r', 'running', at));
-    await emitWailsEvent(
+    await emitComplete(page, IPC.scriptRunsChanged, run('run-r', 'running', at));
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       run('run-w', 'waiting', { ...at, startedAt: null }),
@@ -187,8 +183,8 @@ export function registerOpsScenarios(env: Env, options: Options): void {
     await expect(opRow(page, failed.id)).toBeVisible();
     await ops(page).getByRole('button', { name: 'Clear' }).click();
     await expect(opRow(page, failed.id)).toHaveCount(0);
-    const now = await page.evaluate(() => Date.now());
-    await emitWailsEvent(
+    const now = await appNow(page);
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       run('run-late', 'failed', { createdAt: now + 60_000, startedAt: now + 60_000 }),
@@ -232,8 +228,8 @@ export function registerOpsScenarios(env: Env, options: Options): void {
     const rows = page.locator('[data-testid="runs-section"] [data-testid="run-row"]');
     await expect(page.locator('[data-testid="runs-empty"]')).toBeVisible();
     await expect(rows).toHaveCount(0);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('run-r', 'running'));
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('run-w', 'waiting', { startedAt: null }));
+    await emitComplete(page, IPC.scriptRunsChanged, run('run-r', 'running'));
+    await emitComplete(page, IPC.scriptRunsChanged, run('run-w', 'waiting', { startedAt: null }));
     await expect(rows).toHaveCount(2);
     await expect(page.locator('[data-testid="runs-empty"]')).toHaveCount(0);
   });

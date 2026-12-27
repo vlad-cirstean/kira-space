@@ -2,7 +2,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, test } from './fixtures';
 import { editorText } from './studio/support/editorText';
-import { dbQueryItem } from './support/approvalItems';
+import { responseReview } from './support/approvalItems';
 import { contract } from './support/contract';
 
 // Frontend half of adeflow TestOrchestratorSpawn and dbmcpflow TestDbMcpExplainApproval: Go
@@ -58,22 +58,24 @@ test('a payload the kind cannot read shows an error and Deny, never a blank card
   await expect(page.locator(t(`approval-approve-${it.id}`))).toHaveCount(0);
 });
 
-// Monaco and its worker cost tens of MB: only kinds that render in it may load it.
-const monacoLoaded = (page: import('@playwright/test').Page) =>
-  page.evaluate(() => 'MonacoEnvironment' in self);
+test('the response table columns resize by key, between their bounds', async ({ relaunch }) => {
+  const { item, control } = responseReview();
+  const { window: page } = await relaunch({ control });
+  await pushApprovals(page, [item]);
+  const handle = page.locator('[data-testid="db-mcp-preview-column-resize"]').first();
+  await expect(handle).toBeVisible();
+  const read = async (name: string): Promise<number> => Number(await handle.getAttribute(name));
+  const [start, min, max] = [
+    await read('aria-valuenow'),
+    await read('aria-valuemin'),
+    await read('aria-valuemax'),
+  ];
 
-test('an ADE approval does not load Monaco', async ({ relaunch }) => {
-  const it = first('ade-orchestrator', 'ApprovalsService.List#taskCreateNoBase');
-  const { window: page } = await relaunch({});
-  await pushApprovals(page, [it]);
-  await expect(page.locator(t(`approval-item-${it.id}`))).toBeVisible();
-  expect(await monacoLoaded(page)).toBe(false);
-});
-
-test('a db.query approval loads Monaco', async ({ relaunch }) => {
-  const it = dbQueryItem('db.query:1', 3);
-  const { window: page } = await relaunch({});
-  await pushApprovals(page, [it]);
-  await expect(page.locator(t(`approval-item-${it.id}`))).toBeVisible();
-  await expect.poll(() => monacoLoaded(page)).toBe(true);
+  await handle.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => read('aria-valuenow')).toBeGreaterThan(start);
+  await page.keyboard.press('Home');
+  await expect.poll(() => read('aria-valuenow')).toBe(min);
+  await page.keyboard.press('End');
+  await expect.poll(() => read('aria-valuenow')).toBe(max);
 });

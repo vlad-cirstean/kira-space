@@ -1,6 +1,6 @@
 import { scriptRunLogPageSchema, scriptRunSchema } from '@shared/domain/scriptRuns';
 import { scriptsSnapshotSchema } from '@shared/domain/scripts';
-import { expect, studioTest as test } from '../fixtures';
+import { clipboard, expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
@@ -65,4 +65,13 @@ test('contract: after the process exits the run shows its failed exit state', as
   const view = page.locator('[data-testid="script-run-view"]');
   await expect(view.locator('[data-testid="run-outcome-exit"]')).toContainText('4');
   await expect(view.locator('[data-testid="run-stop"]')).toHaveCount(0);
+});
+
+test('contract: copying an ended run for an agent says so', async ({ relaunch }) => {
+  const page = await openRun(relaunch, [{ ...ended(), id: 'run-long' }]);
+  const copy = page.locator('[data-testid="script-run-view"] [data-testid="run-copy"]');
+  await expect(copy).toContainText('Copy for agent');
+  await copy.click();
+  await expect(copy).toContainText('Copied');
+  expect(await clipboard.read(page)).not.toBe('');
 });

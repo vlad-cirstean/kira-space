@@ -1,26 +1,19 @@
-import type { Page } from '@playwright/test';
 import {
   runFormResultSchema,
   scriptFileViewSchema,
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
-import { expect, test } from './fixtures';
+import { expect, part, settle, test, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
-import {
-  openPortGraph,
-  PICKER_RESULTS,
-  rootRow,
-  SHA_A,
-  singleRowChunks,
-} from './support/gitUiPortFixtures';
+import { openWorktreeAddGraph } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
 // UI half only: each group keeps a value selected and sends the same IPC args.
 
-const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
+const tid = (page: UiPage, id: string) => page.locator(`[data-testid="${id}"]`);
 
 const form = (key: string) => contract('runs-form', `form#${key}`, { schema: runFormResultSchema });
 const file = contract('runs-form', 'file#read', { schema: scriptFileViewSchema });
@@ -46,6 +39,17 @@ test('RunFolderTab: Kira folder is on, picking a fixed folder sends dir once, a 
       },
       { channel: IPC.customScriptsFile, response: file },
       { channel: IPC.customScriptsForm, response: read },
+      {
+        channel: IPC.scriptRunsResolveDir,
+        response: {
+          path: '/tmp/kira/automations/ship',
+          mode: 'kira',
+          base: '/tmp/kira',
+          blocker: '',
+          branch: '',
+          pending: false,
+        },
+      },
     ],
   });
   await modeTab(page, 'automations').click();
@@ -71,29 +75,15 @@ test('RunFolderTab: Kira folder is on, picking a fixed folder sends dir once, a 
   await expect(dialog.locator('[data-testid="script-dialog-workingdir-choose"]')).toBeVisible();
   await expect.poll(dirEdits).toEqual([expect.objectContaining({ value: 'fixed' })]);
   await expectStaysOnAfterClick(fixed);
-  await page.waitForTimeout(500);
+  await settle(page, 'a second edit from the same click would be sent in this time', 500);
   expect(dirEdits()).toHaveLength(1);
 });
 
 test('WorktreeDialog: the start-from mode stays selected and drives the preflight', async ({
   relaunch,
 }) => {
-  const page = await openPortGraph(relaunch, {
-    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
-    results: {
-      ...PICKER_RESULTS,
-      'preflight.worktreeAdd': {
-        path: '/tmp/port-repo-worktree',
-        mode: 'detach',
-        branch: undefined,
-        blockers: [],
-        notes: [],
-        verdict: 'clean',
-        routes: [],
-      },
-    },
-  });
-  await page.locator('.slick-row[data-row="0"] [data-testid="message-subject"]').click({
+  const page = await openWorktreeAddGraph(relaunch);
+  await page.locator(`${part('grid-row')}[data-row="0"] [data-testid="message-subject"]`).click({
     button: 'right',
   });
   await tid(page, 'menu-item-createWorktreeHere').click();

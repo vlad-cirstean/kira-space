@@ -1,5 +1,7 @@
-import { buildPackedChunk, type PackedChunkRow } from '@kira/git-core/testing/packedChunk';
-import { expect, type Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { buildPackedChunk, type PackedChunkRow } from '@workbench/testing/ui/packedChunk';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { installGitStreamMock } from './gitStreamMock';
 import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStreamFixture';
@@ -19,6 +21,7 @@ export const PORT_REPO = {
 
 export const PORT_CONTROL: ControlSnapshot[] = [
   { channel: IPC.codeWorkspaceListRepos, response: [PORT_REPO] },
+  { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
 ];
 
 export const PORT_REPO_OPEN = {
@@ -54,7 +57,7 @@ export function refRow(shortName: string, extra: Record<string, unknown> = {}) {
   };
 }
 
-export const MAIN_REFS = {
+const MAIN_REFS = {
   branches: [refRow('main')],
   remoteBranches: [],
   tags: [],
@@ -64,7 +67,6 @@ export const MAIN_REFS = {
 export const BASE_RESULTS = {
   'repo.open': PORT_REPO_OPEN,
   'refs.list': MAIN_REFS,
-  'graph.refresh': {},
   'graph.status': { loaded: 0, remaining: 0, exhausted: true },
 };
 
@@ -81,7 +83,7 @@ export function singleRowChunks(rows: readonly PackedChunkRow[]): GraphStreamChu
           ? { from: 0, dictionary: IDENTITIES }
           : { from: i, dictionary: [], dictionaryBase: IDENTITIES.length },
       ),
-      { exhausted: i === rows.length - 1, remaining: rows.length - 1 - i },
+      { exhausted: i === rows.length - 1, remaining: rows.length - 1 - i, ...{ loaded: 0 } },
     ),
   );
 }
@@ -101,7 +103,7 @@ export function chunkedRows(
           ? { from: 0, dictionary: IDENTITIES }
           : { from: i * size, dictionary: [], dictionaryBase: IDENTITIES.length },
       ),
-      { exhausted: i === count - 1, remaining: count - 1 - i },
+      { exhausted: i === count - 1, remaining: count - 1 - i, ...{ loaded: 0 } },
     ),
   );
 }
@@ -112,7 +114,7 @@ export function oneChunk(rows: readonly PackedChunkRow[]): GraphStreamChunkFixtu
       PORT_REPO.repoId,
       0,
       buildPackedChunk(rows, { from: 0, dictionary: IDENTITIES }),
-      { exhausted: true, remaining: 0 },
+      { exhausted: true, remaining: 0, ...{ loaded: 0 } },
     ),
   ];
 }
@@ -154,17 +156,17 @@ export const realisticRows = (count: number): PackedChunkRow[] =>
     const decoration: NonNullable<PackedChunkRow['decoration']>[number][] = [];
     if (n === 0) {
       decoration.push(
-        { kind: 'branch', name: 'main', isHead: true },
+        { kind: 'branch', name: 'main', isHead: true, ...{ index: 0 } },
         { kind: 'remoteBranch', name: 'origin/main' },
-        { kind: 'branch', name: LONG_BRANCHES[0], isHead: false },
+        { kind: 'branch', name: LONG_BRANCHES[0], isHead: false, ...{ index: 0 } },
         { kind: 'remoteBranch', name: `origin/${LONG_BRANCHES[0]}` },
         { kind: 'tag', name: 'v2.0.0-rc.1' },
-        { kind: 'branch', name: LONG_BRANCHES[1], isHead: false },
+        { kind: 'branch', name: LONG_BRANCHES[1], isHead: false, ...{ index: 0 } },
       );
     } else if (n % 12 === 0) {
       const branch = LONG_BRANCHES[(n / 12) % LONG_BRANCHES.length];
       decoration.push(
-        { kind: 'branch', name: branch, isHead: false },
+        { kind: 'branch', name: branch, isHead: false, ...{ index: 0 } },
         { kind: 'remoteBranch', name: `origin/${branch}` },
       );
     } else if (n % 30 === 5) {
@@ -192,7 +194,10 @@ export interface OpenGraphOptions {
   readonly control?: ControlSnapshot[];
 }
 
-export async function openPortGraph(relaunch: Relaunch, options: OpenGraphOptions): Promise<Page> {
+export async function openPortGraph(
+  relaunch: Relaunch,
+  options: OpenGraphOptions,
+): Promise<UiPage> {
   const { window: page } = await relaunch({ control: options.control ?? PORT_CONTROL });
   await installGitStreamMock(
     page,
@@ -232,7 +237,7 @@ export async function restorePortGraph(
   viewState: Record<string, unknown>,
   chunks: readonly GraphStreamChunkFixture[],
   results: Record<string, unknown> = {},
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({
     control: [
       ...PORT_CONTROL,
@@ -284,17 +289,17 @@ export const COMMIT_DETAIL = {
     { token: 'Signed-off-by', value: 'Fake Author <fake@example.com>' },
   ],
   signature: { status: 'N', signer: '' },
-  decoration: [{ kind: 'branch', name: 'main', isHead: true }],
+  decoration: [{ kind: 'branch', name: 'main', isHead: true, ...{ index: 0 } }],
   parentIndex: 0,
   files: [file('modified', 'src/example.ts'), file('added', 'README.md')],
 };
 
-export async function openCommitDetail(relaunch: Relaunch): Promise<Page> {
+export async function openCommitDetail(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
     results: { 'commit.detail': COMMIT_DETAIL },
   });
-  const row = page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+  const row = page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.locator('[data-testid="meta-subject"]')).toBeVisible();
@@ -313,7 +318,7 @@ export const PICKER_RESULTS = {
   'stash.list': {
     entries: [
       {
-        index: 0,
+        ...{ index: 0 },
         sha: STASH_SHA,
         baseSha: SHA_A,
         baseSubject: 'A commit',
@@ -345,12 +350,17 @@ export const PICKER_RESULTS = {
   },
 };
 
-export async function openRefsPopover(relaunch: Relaunch): Promise<Page> {
+export async function openRefsPopover(
+  relaunch: Relaunch,
+  results: Record<string, unknown> = {},
+): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
-    results: PICKER_RESULTS,
+    results: { ...PICKER_RESULTS, ...results },
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await page.locator('[data-testid="branch-trigger"]').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   return page;
@@ -361,7 +371,7 @@ export const REVIEW_FILE_NONE = 'src/pending.ts';
 export const REVIEW_FILE_PARTIAL = 'src/halfway.ts';
 export const REVIEW_FILE_FULL = 'src/done.ts';
 
-export const reviewFile = (path: string, kind: 'none' | 'partial' | 'full') => ({
+const reviewFile = (path: string, kind: 'none' | 'partial' | 'full') => ({
   change: {
     kind: 'modified',
     path,
@@ -404,7 +414,7 @@ export const REVIEW_RESULTS = {
       reviewFile(REVIEW_FILE_FULL, 'full'),
     ],
   },
-  'review.mark': {},
+  'review.mark': { review: reviewFile(REVIEW_FILE_FULL, 'full').review },
   'review.markMany': { results: [] },
   'review.removed.list': { entries: [] },
   'review.removed.dismiss': { dismissed: 0 },
@@ -414,12 +424,14 @@ export const REVIEW_RESULTS = {
 export async function openReviewListing(
   relaunch: Relaunch,
   options: { chunks?: readonly GraphStreamChunkFixture[]; results?: Record<string, unknown> } = {},
-): Promise<Page> {
+): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: options.chunks ?? singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
     results: { ...REVIEW_RESULTS, ...options.results },
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await page.locator('[data-testid="git-panel-tab-review"]').click();
   const host = page.locator('[data-testid="repo-review-host"]');
   await host.locator(`[data-testid="review-branch-option-${REVIEW_BRANCH}"]`).click();
@@ -430,7 +442,7 @@ export async function openReviewListing(
 }
 
 /** Restored tabs of the port repo: the pinned graph and one file. */
-export function restoredFileTabs(path: string, fileActive = true): ControlSnapshot {
+function restoredFileTabs(path: string, fileActive = true): ControlSnapshot {
   const base = { connectionId: null, workspaceId: PORT_REPO.id };
   return {
     channel: IPC.tabsList,
@@ -465,7 +477,7 @@ export interface OpenGraphWithFileOptions extends OpenGraphOptions {
 export async function openPortGraphWithFile(
   relaunch: Relaunch,
   options: OpenGraphWithFileOptions,
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({
     control: [
       ...(options.control ?? PORT_CONTROL),
@@ -479,4 +491,23 @@ export async function openPortGraphWithFile(
     },
   });
   return page;
+}
+
+/** A graph of one commit whose worktree preflight allows a detached checkout. */
+export function openWorktreeAddGraph(relaunch: Parameters<typeof openPortGraph>[0]) {
+  return openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
+    results: {
+      ...PICKER_RESULTS,
+      'preflight.worktreeAdd': {
+        path: '/tmp/port-repo-worktree',
+        mode: 'detach',
+        branch: undefined,
+        blockers: [],
+        notes: [],
+        verdict: 'clean',
+        routes: [],
+      },
+    },
+  });
 }

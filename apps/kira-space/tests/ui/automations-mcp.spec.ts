@@ -7,13 +7,28 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, type KiraApp, type RelaunchOptions, test } from './fixtures';
+import { selectedText } from '@workbench/testing/ui/driver/ops';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import {
+  test as baseTest,
+  expect,
+  type KiraApp,
+  type RelaunchOptions,
+  scroll,
+  settle,
+} from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { openSettings } from './studio/support/settings';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { dragSelect, longLog, longLogText, openRunLog, stubClipboard } from './support/logSpecs';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 const file = (key: string) =>
   contract('runs-form', `file#${key}`, { schema: scriptFileViewSchema });
@@ -32,6 +47,7 @@ function base(
   extra: readonly { channel: string; response?: unknown }[] = [],
 ) {
   return [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: list() },
     { channel: IPC.customScriptsFile, response: file('read') },
     { channel: IPC.customScriptsForm, response: formResponse },
@@ -39,10 +55,10 @@ function base(
   ];
 }
 
-const dialog = (page: import('@playwright/test').Page) =>
+const dialog = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="run-file-dialog"]');
 
-async function openDialog(page: import('@playwright/test').Page): Promise<void> {
+async function openDialog(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await modeTab(page, 'automations').click();
   await page.locator('[data-testid="script-ship"]').dblclick();
   await expect(dialog(page)).toBeVisible();
@@ -178,7 +194,7 @@ test('contract: the run and mode choices are single-select toggles; arrows move 
     .poll(() => mcpEdits('mcp.run'))
     .toEqual([expect.objectContaining({ value: 'allow', unset: false })]);
   await expectStaysOnAfterClick(allow);
-  await page.waitForTimeout(500);
+  await settle(page, 'a second edit from the same click would be sent in this time', 500);
   expect(mcpEdits('mcp.run')).toHaveLength(1);
 
   const short = dialog(page).locator('[data-testid="script-mcp-short"]');
@@ -188,7 +204,7 @@ test('contract: the run and mode choices are single-select toggles; arrows move 
   await page.keyboard.press('ArrowRight');
   await expect(long).toBeFocused();
   await expectOn(short);
-  await expect(long).toHaveAttribute('data-state', 'off');
+  await expect(long).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('Space');
   await expect
     .poll(() => mcpEdits('mcp.mode'))
@@ -232,6 +248,21 @@ test('contract: the settings switch reads the file, applies the edit and saves o
   });
 });
 
+test('Mod+Enter saves the run file from the dialog', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: base(form('mcp'), [{ channel: IPC.customScriptsSaveFile, response: file('saved') }]),
+  });
+  await openDialog(page);
+  await dialog(page).locator('[data-testid="run-file-tab-mcp"]').click();
+  await dialog(page).locator('[data-testid="script-mcp-enabled"]').click();
+  await expect(dialog(page).locator('[data-testid="run-file-save"]')).toBeEnabled();
+  // The web test build's user agent reads as a Mac; the GPUI driver takes Meta as the primary key.
+  await page.keyboard.press('Meta+Enter');
+  await expect
+    .poll(() => control.log().find((e) => e.channel === IPC.customScriptsSaveFile)?.args)
+    .toEqual({ file: 'ship.yaml', text: form('mcp').text, baseHash: file('read').hash });
+});
+
 test('contract: a run started by an agent reads Agent run in Operations', async ({ relaunch }) => {
   const script = contract('automations', 'CustomScriptsService.Create#failed', {
     schema: customScriptSchema,
@@ -252,6 +283,7 @@ test('contract: a run started by an agent reads Agent run in Operations', async 
   };
   const { window: page } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
       { channel: IPC.scriptRunsList, response: [running] },
     ],
@@ -290,25 +322,30 @@ test("an agent run's log tab scrolls inside the tab", async ({ relaunch }) => {
   const main = await page.locator('[data-testid="main-view"]').boundingBox();
   const box = await log.boundingBox();
   expect(box!.y + box!.height).toBeLessThanOrEqual(main!.y + main!.height + 1);
-  expect(await log.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  const size = await scroll(log).read();
+  expect(size.height > size.clientHeight).toBe(true);
   await log.hover();
   await page.mouse.wheel(0, 2000);
-  await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  await log.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  await expect
+    .poll(() =>
+      scroll(log)
+        .read()
+        .then((s) => s.top),
+    )
+    .toBeGreaterThan(0);
+  await scroll(log).to({ top: (await scroll(log).read()).height });
   await expect(log).toContainText('line 300 of the log');
 });
 
 test("an agent run's log text selects", async ({ relaunch }) => {
   const { page, log } = await openAgentRunLog(relaunch);
   const rows = log.locator('[data-testid="run-log-line"]');
-  expect(await log.evaluate((el) => getComputedStyle(el).userSelect)).toBe('text');
   const text = await dragSelect(page, rows);
   expect(text).toContain('line 2 of the log');
   expect(text).toContain('line 3 of the log');
   const command = page.locator('[data-testid="script-run-command"]');
-  expect(await command.evaluate((el) => getComputedStyle(el).userSelect)).toBe('text');
+  await command.click({ clickCount: 3 });
+  expect(await selectedText(page)).toContain(((await command.textContent()) ?? '').trim());
 });
 
 test('Copy log copies the whole agent run log as plain text', async ({ relaunch }) => {

@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem } from '@workbench/testing/ui/approvals';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { scroll } from '@workbench/testing/ui/driver/ops';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { contract } from '../../support/contract';
 
 const pick = (file: string, key: string): ApprovalItem => {
@@ -100,25 +102,37 @@ export function exemptionItem(over: { sql: string; plan?: typeof PLAN_OVER | nul
 
 const DIALOG_BODY = '[data-testid="approvals-dialog"] [data-slot="dialog-body"]';
 
-export async function scrollBodyToEnd(page: Page): Promise<{
+export async function scrollBodyToEnd(page: UiPage): Promise<{
   scrollable: boolean;
   scrollTop: number;
 }> {
-  return page.locator(DIALOG_BODY).evaluate((el) => {
-    const scrollable = el.scrollHeight > el.clientHeight;
-    el.scrollTop = el.scrollHeight;
-    return { scrollable, scrollTop: el.scrollTop };
-  });
+  const body = scroll(page.locator(DIALOG_BODY));
+  const before = await body.read();
+  await body.to({ top: before.height });
+  return { scrollable: before.height > before.clientHeight, scrollTop: (await body.read()).top };
 }
 
-export function editorOverflows(page: Page): Promise<number[]> {
-  return page.locator('[data-testid="approvals-dialog"] .monaco-editor').evaluateAll((els) =>
-    els.map((el) => {
-      const right = el.getBoundingClientRect().right;
-      const ends = [...el.querySelectorAll('.view-line span')].map(
-        (s) => s.getBoundingClientRect().right,
-      );
-      return Math.max(0, ...ends) - right;
+export async function editorOverflows(page: UiPage): Promise<number[]> {
+  const editors = page.locator(`[data-testid="approvals-dialog"] ${part('editor')}`);
+  return Promise.all((await editors.all()).map(unwrappedBy));
+}
+
+/** A line mark is as wide as its unbroken text and starts where the editor draws the line,
+ * so a wider line must push the next one down by the rows it wraps to. */
+async function unwrappedBy(editor: UiLocator): Promise<number> {
+  const width = (await editor.boundingBox())?.width ?? 0;
+  const lines = await Promise.all(
+    (await editor.locator(part('editor-line')).all()).map(async (line) => {
+      const box = await line.boundingBox();
+      if (!box) throw new Error('an editor line has no box');
+      return box;
+    }),
+  );
+  return Math.max(
+    0,
+    ...lines.slice(0, -1).map((line, at) => {
+      const rows = Math.round((lines[at + 1].y - line.y) / line.height);
+      return rows >= Math.ceil(line.width / width) ? 0 : line.width - width;
     }),
   );
 }

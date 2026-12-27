@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
-import { adeBoard, adeCard as card, menuItem as item, openPlan } from './support/adeV2';
+import { expect, test, type UiPage } from './fixtures';
+import { adeBoard, adeCard as card, menuItem as item, openPlan, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -9,10 +8,11 @@ import { stubClipboard } from './support/logSpecs';
 
 // The task context menu: right-click, Shift+F10 and the panel's More button.
 
-async function menuIds(page: Page): Promise<string[]> {
-  return page
-    .locator(`${t('context-menu')} [data-testid^="menu-item-"]`)
-    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(10)));
+async function menuIds(page: UiPage): Promise<string[]> {
+  const items = page.locator(`${t('context-menu')} [data-testid^="menu-item-"]`);
+  return Promise.all(
+    (await items.all()).map(async (e) => ((await e.getAttribute('data-testid')) ?? '').slice(10)),
+  );
 }
 
 test('Kind No git tracking, Copy task id and Archive call their backends', async ({ relaunch }) => {
@@ -129,4 +129,13 @@ test('Shift+F10 on the card head and the panel More button open it', async ({ re
 
   await page.locator(t('ade-panel-more')).click();
   await expect(page.locator(item('ade-task-sessions'))).toBeVisible();
+});
+
+test('the panel head opens the task menu from a focused control', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await selectTask(page, 'T_cart');
+  const title = page.locator(t('ade-panel-title'));
+  // A browser turns the menu keys into its right-click event itself; a synthetic press does not.
+  await title.press('Shift+F10');
+  await expect(page.locator(item('ade-task-archive'))).toBeVisible();
 });

@@ -1,0 +1,228 @@
+//! One value of an exec field, drawn by its shape, in the theme's syntax colours.
+
+use gpui::{AnyElement, IntoElement as _, ParentElement as _, Styled as _, div};
+use kira_core::view::method::method_colour;
+use kira_ui::controls::inked;
+use kira_ui::controls::inked_semibold;
+use kira_ui::controls::muted;
+use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::data_line;
+use kira_ui::icon::icon;
+use kira_ui::mark::{mark, text};
+use kira_ui::scale::IconSize;
+use kira_ui::scale::Space;
+use kira_ui::tokens::{Colour, colours};
+
+use super::exec::{Token, Value};
+use super::exec_glyphs::kind_icon;
+
+const NUMBERED: [&str; 3] = ["pullRequest", "issue", "number"];
+
+fn colour(kind: &str) -> Colour {
+    match kind {
+        "verb" => colours::SYNTAX_KEYWORD,
+        "path" => colours::SYNTAX_FUNCTION,
+        "flag" => colours::SYNTAX_ATTRIBUTE,
+        "value" | "body" => colours::SYNTAX_STRING,
+        "var" => colours::VAR_RESOLVED,
+        "masked" => colours::FG_MUTED,
+        "sep" => colours::SYNTAX_META,
+        "number" => colours::SYNTAX_NUMBER,
+        _ => colours::FG,
+    }
+}
+
+/// One token, with the space before it unless it joins the previous one.
+fn token(token: &Token, first: bool) -> AnyElement {
+    let words = if first || token.join {
+        token.text.clone()
+    } else {
+        format!(" {}", token.text)
+    };
+    let ink = colour(&token.kind);
+    let el = if matches!(token.kind.as_str(), "bin" | "verb") {
+        inked_semibold(ink, words)
+    } else {
+        inked(ink, words)
+    };
+    let el = el.min_w_0();
+    mark("exec-token", el)
+        .data("token", token.kind.clone())
+        .into_any_element()
+}
+
+pub(super) fn tokens(tokens: &[Token]) -> gpui::Div {
+    data_line(Space::S0)
+        .items_stretch()
+        .flex_wrap()
+        .children(tokens.iter().enumerate().map(|(at, t)| token(t, at == 0)))
+}
+
+fn joined(tokens: &[Token]) -> String {
+    let mut out = String::new();
+    for (at, t) in tokens.iter().enumerate() {
+        if at > 0 && !t.join {
+            out.push(' ');
+        }
+        out.push_str(&t.text);
+    }
+    out
+}
+
+/// The parts cut at separator tokens: `segments[i]` and `segments[i + 1]` sit around `seps[i]`.
+fn split(parts: &[Token]) -> (Vec<&[Token]>, Vec<&str>) {
+    let segments = parts.split(|t| t.kind == "sep").collect();
+    let seps = parts
+        .iter()
+        .filter(|t| t.kind == "sep")
+        .map(|t| t.text.as_str())
+        .collect();
+    (segments, seps)
+}
+
+fn line() -> gpui::Div {
+    data_line(Space::S2).flex_wrap()
+}
+
+fn arrow() -> AnyElement {
+    icon("arrow-right").sized(IconSize::Xs).into_any_element()
+}
+
+fn shaped(shape: &'static str, el: gpui::Div) -> AnyElement {
+    mark("exec-value", el)
+        .data("shape", shape)
+        .into_any_element()
+}
+
+fn chip(testid: &'static str) -> kira_ui::controls::Badge {
+    badge(testid)
+        .variant(BadgeVariant::Chip)
+        .fill(colours::BG_INPUT.hsla())
+        .data_font(true)
+}
+
+fn mount(value: &Value) -> Option<AnyElement> {
+    let (segments, _) = split(&value.parts);
+    let [source, target, rest @ ..] = segments.as_slice() else {
+        return None;
+    };
+    let ro = rest.first().is_some_and(|mode| joined(mode) == "ro");
+    let mode = badge("exec-mount-mode")
+        .variant(if ro {
+            BadgeVariant::Ok
+        } else {
+            BadgeVariant::Warn
+        })
+        .icon(if ro { "lock" } else { "unlock" })
+        .label(if ro { "ro" } else { "rw" });
+    let el = line()
+        .child(tokens(source))
+        .child(arrow())
+        .child(tokens(target))
+        .child(mode);
+    Some(shaped("mount", el))
+}
+
+fn port(value: &Value) -> Option<AnyElement> {
+    let (mut segments, seps) = split(&value.parts);
+    let protocol = (seps.last() == Some(&"/"))
+        .then(|| segments.pop())
+        .flatten();
+    let (ip, host, container) = match *segments.as_slice() {
+        [container] => (None, None, container),
+        [host, container] => (None, Some(host), container),
+        [ip, host, container] => (Some(ip), Some(host), container),
+        _ => return None,
+    };
+    let mut el = line();
+    if let Some(ip) = ip.filter(|ip| !ip.is_empty()) {
+        el = el.child(tokens(ip)).child(text("·"));
+    }
+    if let Some(host) = host {
+        el = el.child(tokens(host)).child(arrow());
+    }
+    el = el.child(tokens(container));
+    if let Some(protocol) = protocol {
+        el = el.child(
+            badge("exec-port-protocol")
+                .data_font(true)
+                .label(joined(protocol)),
+        );
+    }
+    Some(shaped("port", el))
+}
+
+fn pair(value: &Value) -> Option<AnyElement> {
+    let (segments, seps) = split(&value.parts);
+    let [key, val] = segments.as_slice() else {
+        return None;
+    };
+    if seps.first() != Some(&"=") {
+        return None;
+    }
+    let el = chip("exec-kv-chip")
+        .child(inked(colours::SYNTAX_ATTRIBUTE, joined(key)))
+        .child(inked(colours::SYNTAX_META, "="))
+        .child(tokens(val));
+    Some(shaped("kv", div().flex().child(el)))
+}
+
+fn kinds(value: &Value) -> AnyElement {
+    let (segments, seps) = split(&value.parts);
+    let slash = seps.iter().position(|s| *s == "/");
+    let words = slash.map_or(segments.len(), |at| at + 1);
+    let chips = segments.iter().take(words).map(|segment| {
+        let word = joined(segment);
+        chip("exec-kind-chip")
+            .icon(kind_icon(&word))
+            .child(inked(colours::SYNTAX_KEYWORD, word))
+    });
+    let mut el = line().children(chips);
+    if let Some(name) = slash.and_then(|at| segments.get(at + 1)) {
+        el = el.child(tokens(name));
+    }
+    shaped("kind", el)
+}
+
+/// A single short word that is not a path, body or command.
+fn single(value: &Value) -> Option<&Token> {
+    let [only] = value.parts.as_slice() else {
+        return None;
+    };
+    let long = only.text.chars().count() > 32 || only.text.contains(char::is_whitespace);
+    (!long && !matches!(only.kind.as_str(), "path" | "body" | "cmd")).then_some(only)
+}
+
+pub(super) fn value(value: &Value, shape: &str, field: &str) -> AnyElement {
+    let shaped = match shape {
+        "mount" => mount(value),
+        "port" => port(value),
+        "kv" => pair(value),
+        "kind" => Some(kinds(value)),
+        _ => None,
+    };
+    if let Some(shaped) = shaped {
+        return shaped;
+    }
+    let Some(only) = single(value) else {
+        return tokens(&value.parts).into_any_element();
+    };
+    if field == "method" {
+        let words = inked(method_colour(&only.text), only.text.clone());
+        let pill = chip("exec-chip").attr("token", "method").child(words);
+        return div().flex().child(pill).into_any_element();
+    }
+    if only.kind == "number" && NUMBERED.contains(&field) {
+        let hash = muted("#");
+        return line()
+            .gap_0()
+            .child(hash)
+            .child(token(only, true))
+            .into_any_element();
+    }
+    let words = inked(colour(&only.kind), only.text.clone());
+    let pill = chip("exec-chip")
+        .attr("token", only.kind.clone())
+        .child(words);
+    div().flex().min_w_0().child(pill).into_any_element()
+}

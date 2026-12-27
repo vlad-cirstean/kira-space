@@ -1,0 +1,239 @@
+{
+  "protocol": 1,
+  "maxChunk": 65536,
+  "frames": [
+    {
+      "name": "hello",
+      "hex": "3900007b2274223a2268656c6c6f222c2270726f746f636f6c223a312c22736368656d61223a22616263222c22617070223a22302e342e36227d",
+      "lane": 0,
+      "more": false,
+      "id": 0,
+      "text": "{\"t\":\"hello\",\"protocol\":1,\"schema\":\"abc\",\"app\":\"0.4.6\"}"
+    },
+    {
+      "name": "call",
+      "hex": "3800017b2274223a2263616c6c222c226d6574686f64223a224c61796f7574536572766963652e476574416c6c222c2261726773223a5b5d7d",
+      "lane": 0,
+      "more": false,
+      "id": 1,
+      "text": "{\"t\":\"call\",\"method\":\"LayoutService.GetAll\",\"args\":[]}"
+    },
+    {
+      "name": "cancel",
+      "hex": "1000017b2274223a2263616e63656c227d",
+      "lane": 0,
+      "more": false,
+      "id": 1,
+      "text": "{\"t\":\"cancel\"}"
+    },
+    {
+      "name": "result",
+      "hex": "2400017b2274223a22726573756c74222c2276616c7565223a7b226f6b223a747275657d7d",
+      "lane": 0,
+      "more": false,
+      "id": 1,
+      "text": "{\"t\":\"result\",\"value\":{\"ok\":true}}"
+    },
+    {
+      "name": "error",
+      "hex": "3f00017b2274223a226572726f72222c226572726f72223a7b22636f6465223a22455f554e415641494c41424c45222c226d657373616765223a226e6f227d7d",
+      "lane": 0,
+      "more": false,
+      "id": 1,
+      "text": "{\"t\":\"error\",\"error\":{\"code\":\"E_UNAVAILABLE\",\"message\":\"no\"}}"
+    },
+    {
+      "name": "open engine stream",
+      "hex": "2000027b2274223a226f70656e222c2273747265616d223a22656e67696e65227d",
+      "lane": 0,
+      "more": false,
+      "id": 2,
+      "text": "{\"t\":\"open\",\"stream\":\"engine\"}"
+    },
+    {
+      "name": "close graph stream",
+      "hex": "2300037b2274223a22636c6f7365222c2273747265616d223a226769746772617068227d",
+      "lane": 0,
+      "more": false,
+      "id": 3,
+      "text": "{\"t\":\"close\",\"stream\":\"gitgraph\"}"
+    },
+    {
+      "name": "window report",
+      "hex": "2d00047b2274223a2277696e646f77222c226576656e74223a22666f6375736564222c226b6579223a227731227d",
+      "lane": 0,
+      "more": false,
+      "id": 4,
+      "text": "{\"t\":\"window\",\"event\":\"focused\",\"key\":\"w1\"}"
+    },
+    {
+      "name": "quit",
+      "hex": "0e00057b2274223a2271756974227d",
+      "lane": 0,
+      "more": false,
+      "id": 5,
+      "text": "{\"t\":\"quit\"}"
+    },
+    {
+      "name": "event",
+      "hex": "3e01097b226368616e6e656c223a226b6972613a6c61796f75743a6368616e676564222c2277696e646f77223a227731222c227061796c6f6164223a7b7d7d",
+      "lane": 1,
+      "more": false,
+      "id": 9,
+      "text": "{\"channel\":\"kira:layout:changed\",\"window\":\"w1\",\"payload\":{}}"
+    },
+    {
+      "name": "host call",
+      "hex": "3202017b2274223a2263616c6c222c226d6574686f64223a22636c6970626f6172642e74657874222c2261726773223a7b7d7d",
+      "lane": 2,
+      "more": false,
+      "id": 1,
+      "text": "{\"t\":\"call\",\"method\":\"clipboard.text\",\"args\":{}}"
+    },
+    {
+      "name": "host result",
+      "hex": "2f02017b2274223a22726573756c74222c2276616c7565223a7b2274657874223a2261222c226f6b223a747275657d7d",
+      "lane": 2,
+      "more": false,
+      "id": 1,
+      "text": "{\"t\":\"result\",\"value\":{\"text\":\"a\",\"ok\":true}}"
+    },
+    {
+      "name": "host error",
+      "hex": "3b02027b2274223a226572726f72222c226572726f72223a7b22636f6465223a22455f494e5445524e414c222c226d657373616765223a2278227d7d",
+      "lane": 2,
+      "more": false,
+      "id": 2,
+      "text": "{\"t\":\"error\",\"error\":{\"code\":\"E_INTERNAL\",\"message\":\"x\"}}"
+    },
+    {
+      "name": "host cancel",
+      "hex": "1002037b2274223a2263616e63656c227d",
+      "lane": 2,
+      "more": false,
+      "id": 3,
+      "text": "{\"t\":\"cancel\"}"
+    },
+    {
+      "name": "engine bytes",
+      "hex": "05030200ff10",
+      "lane": 3,
+      "more": false,
+      "id": 2,
+      "payloadHex": "00ff10"
+    },
+    {
+      "name": "graph bytes",
+      "hex": "060403deadbeef",
+      "lane": 4,
+      "more": false,
+      "id": 3,
+      "payloadHex": "deadbeef"
+    },
+    {
+      "name": "empty payload",
+      "hex": "020302",
+      "lane": 3,
+      "more": false,
+      "id": 2,
+      "payloadHex": ""
+    },
+    {
+      "name": "multi-byte id",
+      "hex": "0403ac0201",
+      "lane": 3,
+      "more": false,
+      "id": 300,
+      "payloadHex": "01"
+    },
+    {
+      "name": "largest id",
+      "hex": "1900ffffffffffffffffff017b2274223a2263616e63656c227d",
+      "lane": 0,
+      "more": false,
+      "id": 18446744073709551615,
+      "text": "{\"t\":\"cancel\"}"
+    }
+  ],
+  "chunked": {
+    "frames": [
+      "0c83076368756e6b2d6f6e657c",
+      "0884086f746865727c",
+      "0c83076368756e6b2d74776f7c",
+      "0604087461696c",
+      "050307656e64"
+    ],
+    "messages": [
+      {
+        "name": "graph, ends first",
+        "lane": 4,
+        "id": 8,
+        "payloadHex": "6f746865727c7461696c"
+      },
+      {
+        "name": "engine, ends last",
+        "lane": 3,
+        "id": 7,
+        "payloadHex": "6368756e6b2d6f6e657c6368756e6b2d74776f7c656e64"
+      }
+    ]
+  },
+  "bad": [
+    {
+      "name": "clean end",
+      "hex": "",
+      "error": "eof"
+    },
+    {
+      "name": "cut length",
+      "hex": "80",
+      "error": "truncated"
+    },
+    {
+      "name": "cut body",
+      "hex": "05030100",
+      "error": "truncated"
+    },
+    {
+      "name": "zero length",
+      "hex": "00",
+      "error": "malformed"
+    },
+    {
+      "name": "length overflow",
+      "hex": "ffffffffffffffffffffff",
+      "error": "malformed"
+    },
+    {
+      "name": "lane without id",
+      "hex": "0100",
+      "error": "malformed"
+    },
+    {
+      "name": "unknown lane",
+      "hex": "020501",
+      "error": "malformed"
+    },
+    {
+      "name": "cut id",
+      "hex": "020080",
+      "error": "malformed"
+    },
+    {
+      "name": "id overflow",
+      "hex": "0c00ffffffffffffffffffff01",
+      "error": "malformed"
+    },
+    {
+      "name": "length over limit",
+      "hex": "8c80040301",
+      "error": "too-large"
+    },
+    {
+      "name": "payload over limit",
+      "hex": "8380040301",
+      "error": "too-large",
+      "zeros": 65537
+    }
+  ]
+}

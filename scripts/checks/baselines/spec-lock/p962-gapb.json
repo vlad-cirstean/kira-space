@@ -1,0 +1,130 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-view-readonly.spec.ts",
+      "old": "fe8adcc36f88b5a5a070bba8d3df7a7a9d6cfe0c",
+      "new": "cf9036c0b4c9e9519c307b8019c4b8e66a35b3e1",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-copy-truncated.spec.ts",
+      "old": "72eab2e9a5efcaa65b23aaa1849f24d667082eb6",
+      "new": "5dd910daef002a4c3abc7fa08a0980aea7a72e62",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/redis-edit.spec.ts",
+      "old": "60726e46a123e0025783fbabe2f147391a175a58",
+      "new": "f06cf82af6e66a8e1d236e88350ebcdefb6c9572",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-copy.spec.ts",
+      "old": "f386bbd37443032e03cbef5aa6303d6be1913c23",
+      "new": "b475791036c432b6a2e8ac6d2d4d53f3e6f05ec5",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mockStream.ts",
+      "old": "9f9b84305c9e2f7c239044b74c6a40c23c9b38ad",
+      "new": "685bf1f2caa635f3426ebe89516c38ae7dd75d64",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tooltip.ts",
+      "old": "7ff541cb2b04931abcb02e60c5a32d20d04cc995",
+      "new": "0dc7290b7e4c6199ed6dbbce038b9a3007ec714e",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "74e24d3f4948b4033d8f2da8b36e6ebcaf1c75f6",
+      "new": "b16a6eaf43721a47688b4666a467a6f9254dabf2",
+      "reason": "cut-value tips: new cases, shared open helpers and tip helper"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-format.spec.ts",
+      "old": "0e35d8c8d460563d745a7f63c306d0de33a867b7",
+      "new": "547d20bd3c06f94e444158eae533727e064c9b4d",
+      "reason": "large-script format case; pasteText works on both drivers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "b16a6eaf43721a47688b4666a467a6f9254dabf2",
+      "new": "fe7114ed01cd9ae5859ecb716a588f5110e91487",
+      "reason": "large-script format case; pasteText works on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/redis-edit.spec.ts",
+      "old": "f06cf82af6e66a8e1d236e88350ebcdefb6c9572",
+      "new": "76db565b737a723bec25a4b83d0e30b0548da75c",
+      "reason": "key-value row menu cases"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mutations.spec.ts",
+      "old": "877c96be1957f3e6853126fc001b9bf9d7fff577",
+      "new": "f3e565c36db92fc02efbc32a7d7e32f88ca85c91",
+      "reason": "preview failure case"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mutations.spec.ts",
+      "old": "f3e565c36db92fc02efbc32a7d7e32f88ca85c91",
+      "new": "dd59c0717dc202bc487eb8c8f3136ed2237e8eca",
+      "reason": "preview failure case: unguarded delete payload"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "d50c614a4e3b92351f746d7e2d5bbcedeb27b3df",
+      "new": "7a84c50a23e0761753f3c9f1816ec7586635f573",
+      "reason": "delete row reason assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mask-preview.spec.ts",
+      "old": "f10d4f51ecd670c235b737d699e4bba0f67f0958",
+      "new": "aa86e9f8b4ddb06135d299b9ee8b4ffc92317aef",
+      "reason": "delete row reason assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tooltip.ts",
+      "old": "0dc7290b7e4c6199ed6dbbce038b9a3007ec714e",
+      "new": "5f52c05cecf12fac4bf50132504113e37d144c64",
+      "reason": "delete row reason assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-explain.spec.ts",
+      "old": "e8caaf9184735926061b07fddd177ee10b4fc34f",
+      "new": "cd2445781c316d74dd8de8c0540d0a29c559f78a",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-format.spec.ts",
+      "old": "547d20bd3c06f94e444158eae533727e064c9b4d",
+      "new": "59421879c17005828911fc0d2311aae3b7e530a6",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view.spec.ts",
+      "old": "df5e3154891c05ba2303e9f9cf9926254f1306d7",
+      "new": "228f9c83e68f4a1ed892dae6b370b5c4a5bc3c38",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-view-readonly.spec.ts",
+      "old": "cf9036c0b4c9e9519c307b8019c4b8e66a35b3e1",
+      "new": "ffb1855ad3166033d595d25a855d950926e0ff6a",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "fe7114ed01cd9ae5859ecb716a588f5110e91487",
+      "new": "395da34bff194850a2760edb0cbd639ea1ef0423",
+      "reason": "relock after merging the chapter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "7a84c50a23e0761753f3c9f1816ec7586635f573",
+      "new": "cf41f31b16a89a142f10f37d7f336ba704471e6a",
+      "reason": "lost connection assertion: stray arguments removed"
+    }
+  ]
+}

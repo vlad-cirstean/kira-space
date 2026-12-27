@@ -45,5 +45,6 @@ export async function capturePhone(page: Page, options: PhoneOptions): Promise<v
   const size = page.viewportSize();
   if (!size) throw new Error('capturePhone needs a viewport');
   const raw = await page.screenshot(CAPTURE);
-  await saveShot(`phone/${id}`, await compose(page, raw, size.width, size.height));
+  const png = await compose(page, raw, size.width, size.height);
+  await saveShot(`phone/${id}`, png, { framed: true });
 }

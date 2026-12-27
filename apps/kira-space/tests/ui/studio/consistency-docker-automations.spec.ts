@@ -1,6 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { codicon, expect, part, style, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import {
   container,
@@ -90,17 +91,39 @@ test('docker unavailable state is an empty state with a Retry button', async ({ 
 });
 
 test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) => {
-  const page = await dockerPage(relaunch);
+  const { page, docker } = await setupDocker(relaunch, {
+    containers: CONTAINERS,
+    detail: {},
+    handlers: NO_RESOURCES,
+  });
   await openDocker(page);
 
   const icon = page.locator('[data-testid="docker-group-icon"]').first();
   await expect(icon).toBeVisible();
-  await expect(icon.locator('.codicon')).toBeVisible();
-  // shadcn's checkbox draws its check mark with lucide; every other glyph is a codicon.
-  const stray = await page
-    .locator('[data-testid="docker-panel"] svg.lucide')
-    .evaluateAll((els) => els.filter((el) => !el.closest('[data-slot^="checkbox"]')).length);
-  expect(stray).toBe(0);
+  await expect(icon.locator(`${codicon()}`)).toBeVisible();
+
+  const running = page.locator('[data-testid="docker-row"][data-name="shop-web-1"]');
+  await running.click();
+  const start = page.locator(`[data-testid="docker-action-start"] ${codicon()}`);
+  await expect(start).toHaveCSS('width', '13px');
+
+  await page.locator('[data-testid="docker-tab-logs"]').click();
+  await expect.poll(() => docker.calls('LogsOpen').length).toBe(1);
+  const { streamId } = docker.calls('LogsOpen')[0].args as { streamId: string };
+  await emitEvent(page, 'kira:docker:logs', {
+    streamId,
+    lines: [
+      { stream: 'stdout', text: 'all fine' },
+      { stream: 'stderr', text: 'boom failure' },
+    ],
+    ended: false,
+  });
+  const lines = page.locator('[data-testid="docker-log-line"]');
+  const fine = lines.filter({ hasText: 'all fine' });
+  const failed = lines.filter({ hasText: 'boom failure' });
+  expect(await style(failed, 'color')).not.toBe(await style(fine, 'color'));
+  await page.locator('[data-testid="docker-logs-filter"]').fill('boom');
+  await expect(failed.locator(part('text-mark'))).toHaveText('boom');
 });
 
 test('a failed container start shows the catalog text from the backend', async ({ relaunch }) => {

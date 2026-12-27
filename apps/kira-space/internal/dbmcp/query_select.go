@@ -17,9 +17,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// select and keep run after masking and column review and read only the masked rendered result,
-// never changing the statement or verdict. The statement is literal agent text, so the user
-// approves exactly what runs.
+// select and keep read only the rendered result, never changing the statement or verdict. The
+// statement is literal agent text, so the user approves exactly what runs.
 const queryNothingRan = "Nothing ran."
 
 // queryFilters are the compiled select and keep of one run_query call.
@@ -185,16 +184,16 @@ func (s *Server) keptSourceOfQuery(ctx context.Context, args runQueryArgs, rv qu
 
 // deliverQuery finalizes the agent result: review first, then store staged keeps; other exits drop
 // them.
-func (s *Server) deliverQuery(ctx context.Context, args runQueryArgs, rv queryResolution, rendered maskset, res *mcp.CallToolResult, out any, err error, o *queryOutcome) (*mcp.CallToolResult, any, error) {
+func (s *Server) deliverQuery(ctx context.Context, args runQueryArgs, rv queryResolution, res *mcp.CallToolResult, out any, err error, o *queryOutcome) (*mcp.CallToolResult, any, error) {
 	if o != nil {
 		defer o.staged.drop()
 	}
 	// Read after the run: the user may change the setting meanwhile.
 	if rv.reviewRequested || s.reviewFor(rv.summary, rv.mode, rv.class) {
 		if o == nil {
-			return s.reviewResponse(ctx, args, rv, rendered, res, out, err)
+			return s.reviewResponse(ctx, args, rv, maskset{}, res, out, err)
 		}
-		if refusal := s.holdResponse(ctx, args, rv, rendered, o.heldOf(rv, res, err)); refusal != "" {
+		if refusal := s.holdResponse(ctx, args, rv, maskset{}, o.heldOf(rv, res, err)); refusal != "" {
 			return errResult(refusal)
 		}
 	}

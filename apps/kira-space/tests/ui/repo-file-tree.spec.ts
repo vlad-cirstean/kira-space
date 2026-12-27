@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, style, test, type UiLocator, type UiPage } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
-const diffTabs = (p: Page) =>
+const diffTabs = (p: UiPage) =>
   p.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="repo-diff"]');
 
 async function fileTreeRows(relaunch: Parameters<typeof openCommitDetail>[0]) {
@@ -22,11 +21,22 @@ test('a single click opens one preview diff tab', async ({ relaunch }) => {
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'true');
 });
 
-test('a double click event opens a pinned diff tab', async ({ relaunch }) => {
+test('a double click on a preview tab keeps it open', async ({ relaunch }) => {
   const { page, fileRow } = await fileTreeRows(relaunch);
+  await fileRow.click();
+  await expect(diffTabs(page)).toHaveAttribute('data-preview', 'true');
 
-  // Space switches to the diff tab on the first open, so dispatch the dblclick alone.
-  await fileRow.dispatchEvent('dblclick');
+  await diffTabs(page).dblclick();
+  await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');
+});
+
+test('a double click on a tree row pins its diff tab', async ({ relaunch }) => {
+  const { page, fileRow } = await fileTreeRows(relaunch);
+  await fileRow.click();
+  await expect(diffTabs(page)).toHaveAttribute('data-preview', 'true');
+  await page.locator('[data-testid="tab"][data-tab-kind="repo-graph"]').click();
+
+  await fileRow.dblclick();
   await expect(diffTabs(page)).toHaveCount(1);
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');
 });
@@ -34,13 +44,8 @@ test('a double click event opens a pinned diff tab', async ({ relaunch }) => {
 test('the status letter is smaller than its row', async ({ relaunch }) => {
   const { fileRow } = await fileTreeRows(relaunch);
 
-  const { status, row } = await fileRow.evaluate((el) => {
-    const letter = el.querySelector('[data-testid="file-tree-status"]');
-    if (!letter) throw new Error('[data-testid="file-tree-status"] not found');
-    return {
-      status: Number.parseFloat(getComputedStyle(letter).fontSize),
-      row: Number.parseFloat(getComputedStyle(el).fontSize),
-    };
-  });
+  const fontSize = async (of: UiLocator) => Number.parseFloat(await style(of, 'font-size'));
+  const status = await fontSize(fileRow.locator('[data-testid="file-tree-status"]'));
+  const row = await fontSize(fileRow.locator('[data-testid="file-tree-name"]'));
   expect(status).toBeLessThan(row);
 });

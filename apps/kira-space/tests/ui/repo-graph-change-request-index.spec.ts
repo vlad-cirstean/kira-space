@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, part, settle, test, windowEvent } from './fixtures';
 import {
   gitStreamEmit,
   gitStreamParams,
@@ -22,6 +22,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
@@ -71,15 +72,15 @@ const SECOND_INDEX = {
   ],
 };
 
-function badge(page: import('@playwright/test').Page, row: number) {
+function badge(page: import('@workbench/testing/ui/driver/api').UiPage, row: number) {
   return page
     .locator(
-      `[data-testid="commit-grid"] .slick-row[data-row="${row}"] .kira-cell-message [data-testid="badge-change-request"]`,
+      `[data-testid="commit-grid"] ${part('grid-row')}[data-row="${row}"] ${part('grid-cell-message')} [data-testid="badge-change-request"]`,
     )
     .first();
 }
 
-async function open(page: import('@playwright/test').Page) {
+async function open(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await installGitStreamMock(
     page,
     REPO.repoId,
@@ -141,14 +142,14 @@ test('a quick blur and focus sends one sync request', async ({ relaunch }) => {
   await open(page);
   await expect(badge(page, OLDER_TIP_ROW)).toBeVisible();
 
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await windowEvent(page, 'blur');
+  await windowEvent(page, 'focus');
 
   await expect
     .poll(async () => (await gitStreamParams(page, 'branch.syncChangeRequests')).length)
     .toBe(1);
   // Absence of a second sync: spans the throttle window of real time.
-  await page.waitForTimeout(1500);
+  await settle(page, 'a second sync would fire inside the throttle window of real time', 1500);
   const calls = (await gitStreamParams(page, 'branch.syncChangeRequests')) as {
     focused?: boolean;
   }[];

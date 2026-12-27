@@ -1,7 +1,6 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -103,28 +102,30 @@ const readFails = (): PortSnapshot => ({
 const COMMIT = '[data-testid="toolbar-commit-changes"]';
 const DIALOG = '[data-testid="confirm-dialog"]';
 
-async function openGrid(page: Page): Promise<void> {
+async function openGrid(page: UiPage): Promise<void> {
   await connectAndExpand(page, 'Lost ack DB', 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(gridCell(page, 0, 'name')).toBeVisible();
 }
 
-async function stageEdit(page: Page): Promise<void> {
+async function stageEdit(page: UiPage): Promise<void> {
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('mine');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 }
 
-async function stageInsert(page: Page): Promise<void> {
+async function stageInsert(page: UiPage): Promise<void> {
   await page.click('[data-testid="toolbar-add-row"]');
   await page
-    .locator('[data-testid="grid-row-insert"] [data-testid="grid-cell-insert"] input')
+    .locator(
+      '[data-testid="grid-row-insert"] [data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]',
+    )
     .nth(2)
     .fill('serial');
 }
 
-async function expectUnknownOutcomeShown(page: Page): Promise<void> {
+async function expectUnknownOutcomeShown(page: UiPage): Promise<void> {
   const error = page.locator('[data-testid="data-action-error"]');
   await expect(error).toContainText('may or may not be saved');
   await expect(error).toContainText(LOST.Message);
@@ -151,7 +152,7 @@ test('a lost acknowledgement whose commit the table already holds clears the sta
 
   await expectUnknownOutcomeShown(page);
   await expect(gridCell(page, 0, 'name')).toHaveText('mine');
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   await expect(page.locator(COMMIT)).toHaveCount(0);
   await expect(page.locator(DIALOG)).toHaveCount(0);
   expect(await sentMutates(stream)).toHaveLength(1);
@@ -169,7 +170,7 @@ test('a lost acknowledgement whose commit the table does not hold keeps the stag
   await page.click(COMMIT);
 
   await expectUnknownOutcomeShown(page);
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await expect(gridCell(page, 0, 'name')).toHaveText('mine');
   await expect(page.locator(COMMIT)).toBeVisible();
   await expect(page.locator(DIALOG)).toHaveCount(0);
@@ -258,7 +259,7 @@ test('a reload whose read fails never settles against the old page', async ({ re
   const error = page.locator('[data-testid="data-action-error"]');
   await expect(error).toContainText('couldn’t be reloaded');
   await expect(error).toContainText('read timed out');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
   const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
   expect(await reads()).toBe(2);
@@ -266,9 +267,30 @@ test('a reload whose read fails never settles against the old page', async ({ re
   await page.click(COMMIT);
   await expect.poll(reads).toBe(3);
   await expect(page.locator(DIALOG)).toHaveCount(0);
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
   expect(await sentMutates(stream)).toHaveLength(1);
+});
+
+test('the commit error leaves on Refresh', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: CONTROL,
+    stream: [
+      ...FIXTURE.port,
+      lostAck(EDIT_OPS),
+      invalidated,
+      reloaded(ORIGINAL),
+      { ...invalidated, payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH } },
+      reloaded(ORIGINAL),
+    ],
+  });
+  await openGrid(page);
+  await stageEdit(page);
+  await page.click(COMMIT);
+  await expectUnknownOutcomeShown(page);
+
+  await page.click('[data-testid="toolbar-refresh"]');
+  await expect(page.locator('[data-testid="data-action-error"]')).toHaveCount(0);
 });
 
 test('a lost acknowledgement on the resend after a confirmed overwrite is reconciled', async ({
@@ -292,7 +314,7 @@ test('a lost acknowledgement on the resend after a confirmed overwrite is reconc
 
   await expectUnknownOutcomeShown(page);
   await expect(gridCell(page, 0, 'name')).toHaveText('mine');
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   await expect(page.locator(COMMIT)).toHaveCount(0);
   expect(await sentMutates(stream)).toHaveLength(2);
 });
@@ -314,11 +336,11 @@ test('a row another client changed during the lost acknowledgement still asks be
   await stageEdit(page);
   await page.click(COMMIT);
   await expectUnknownOutcomeShown(page);
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
   await page.click(COMMIT);
   await expect(page.locator(DIALOG)).toContainText(CONFLICT.Message);
   await page.click('[data-testid="confirm-dialog-close"]');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await sentMutates(stream)).toHaveLength(2);
 });

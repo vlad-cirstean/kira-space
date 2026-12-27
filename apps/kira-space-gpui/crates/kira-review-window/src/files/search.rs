@@ -1,0 +1,575 @@
+//! Content search of the worktree: the query, its options and the matches as they stream in.
+
+use gpui_component::v_flex;
+use kira_ui::controls::clipped;
+use kira_ui::controls::muted;
+use kira_ui::controls::muted_sm;
+use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::panel::{ToolbarKind, toolbar};
+use kira_ui::scale::Height;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tree::row_box;
+use std::collections::HashSet;
+use std::ops::Range;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, HighlightStyle,
+    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
+    Stateful, Styled as _, Subscription, Window, div,
+};
+use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::tabs::repo::Reveal;
+use kira_core::text::base_name;
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, space, workbench};
+use kira_query::client;
+use kira_query::hub;
+use kira_review::file_view::byte_at;
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::forms::search_field;
+use kira_ui::icon::{file_icon, icon};
+use kira_ui::list::{ListHandle, ListRow, virtual_list};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip_card;
+use kira_ui::tokens::colours;
+use kira_wire::adewire::BranchArgs;
+use kira_wire::bridge::{
+    ADE_TASK_SERVICE_TASK_FILES_CANCEL_SEARCH, ADE_TASK_SERVICE_TASK_FILES_SEARCH,
+    AdeTaskFilesSearchArgs, CodeSearchEvent,
+};
+use kira_wire::channels::CODE_SEARCH;
+use kira_wire::filesearch::{FileMatches, Match, Stats};
+
+const PREFIX: &str = "ade-files-search";
+
+pub(super) enum SearchEvent {
+    /// Show this file with these columns selected.
+    Open {
+        path: String,
+        at: Reveal,
+    },
+    Menu {
+        path: String,
+        at: Point<Pixels>,
+    },
+}
+
+#[derive(Clone, Copy, Default)]
+struct Options {
+    regex: bool,
+    case_sensitive: bool,
+    whole_word: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Row {
+    File(usize),
+    Match(usize, usize),
+}
+
+#[derive(Clone)]
+struct Built {
+    rows: Rc<Vec<Row>>,
+    list: Rc<Vec<ListRow>>,
+    files: Rc<Vec<Rc<FileMatches>>>,
+    collapsed: Rc<HashSet<String>>,
+}
+
+pub(super) struct Search {
+    branch_id: String,
+    window_key: String,
+    input: Entity<InputState>,
+    options: Options,
+    /// Set by the start's reply, cleared by the last batch.
+    search_id: Option<String>,
+    /// The start in flight; a newer one drops the older reply.
+    starting: AsyncAction,
+    /// Batches that overtook their start's reply.
+    early: Vec<CodeSearchEvent>,
+    /// Each group shared with the rows drawn from it, so a batch copies no match.
+    files: Vec<Rc<FileMatches>>,
+    /// The rows of `files`, rebuilt after a batch or a fold.
+    built: Option<Built>,
+    collapsed: HashSet<String>,
+    stats: Option<Stats>,
+    error: Option<SharedString>,
+    selected: Option<SharedString>,
+    handle: ListHandle,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl EventEmitter<SearchEvent> for Search {}
+
+/// Workers answer out of order: each group goes to its place by path, replacing its own.
+fn insert_by_path(files: &mut Vec<Rc<FileMatches>>, group: FileMatches) {
+    match files.binary_search_by(|held| held.path.cmp(&group.path)) {
+        Ok(at) => files[at] = Rc::new(group),
+        Err(at) => files.insert(at, Rc::new(group)),
+    }
+}
+
+fn match_range(found: &Match) -> Range<usize> {
+    let start = byte_at(&found.preview, found.preview_match_start);
+    start..byte_at(&found.preview, found.preview_match_end).max(start)
+}
+
+impl Search {
+    pub(super) fn new(
+        branch_id: String,
+        window_key: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let input = cx.new(|cx| InputState::new(window, cx));
+        let me = cx.weak_entity();
+        let subscriptions = vec![
+            cx.subscribe(&input, |this: &mut Self, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    this.start(cx);
+                }
+            }),
+            hub::subscribe(CODE_SEARCH, cx, move |push, cx| {
+                if let Ok(event) = push.payload {
+                    me.update(cx, |this, cx| this.take(event, cx)).ok();
+                }
+            }),
+        ];
+        Self {
+            branch_id,
+            window_key,
+            input,
+            options: Options::default(),
+            search_id: None,
+            starting: AsyncAction::default(),
+            early: Vec::new(),
+            files: Vec::new(),
+            built: None,
+            collapsed: HashSet::new(),
+            stats: None,
+            error: None,
+            selected: None,
+            handle: ListHandle::default(),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn running(&self) -> bool {
+        self.starting.pending() || self.search_id.is_some()
+    }
+
+    fn start(&mut self, cx: &mut Context<Self>) {
+        let query = self.input.read(cx).value().to_string();
+        if query.trim().is_empty() {
+            return;
+        }
+        self.files.clear();
+        self.built = None;
+        self.collapsed.clear();
+        self.stats = None;
+        self.error = None;
+        self.search_id = None;
+        self.early.clear();
+        let args = AdeTaskFilesSearchArgs {
+            branch_id: self.branch_id.clone(),
+            window_key: self.window_key.clone(),
+            query,
+            regex: self.options.regex,
+            case_sensitive: self.options.case_sensitive,
+            whole_word: self.options.whole_word,
+        };
+        self.starting.run_latest(
+            cx,
+            |this: &mut Self| &mut this.starting,
+            |cx| client::call(ADE_TASK_SERVICE_TASK_FILES_SEARCH, (args,), cx).wait(),
+            |handle, this, cx| {
+                this.search_id = Some(handle.search_id);
+                for event in std::mem::take(&mut this.early) {
+                    this.take(event, cx);
+                }
+            },
+        );
+    }
+
+    fn take(&mut self, event: CodeSearchEvent, cx: &mut Context<Self>) {
+        if self.search_id.as_deref() != Some(event.search_id.as_str()) {
+            // A superseded search's late batch is dropped.
+            if self.starting.pending() {
+                self.early.push(event);
+            }
+            return;
+        }
+        if !event.files.is_empty() {
+            for group in event.files {
+                insert_by_path(&mut self.files, group);
+            }
+            self.built = None;
+        }
+        if event.done {
+            self.stats = event.stats;
+            self.error = event.error.map(|error| error.message.into());
+            self.search_id = None;
+        }
+        cx.notify();
+    }
+
+    /// The terminal batch the run still owes clears `running`.
+    fn cancel(&mut self, cx: &mut Context<Self>) {
+        let args = BranchArgs {
+            branch_id: self.branch_id.clone(),
+        };
+        let call = client::call(ADE_TASK_SERVICE_TASK_FILES_CANCEL_SEARCH, (args,), cx);
+        cx.background_executor().spawn(call.wait()).detach();
+    }
+
+    fn rows(&self) -> Vec<Row> {
+        let mut rows = Vec::new();
+        for (at, group) in self.files.iter().enumerate() {
+            rows.push(Row::File(at));
+            if !self.collapsed.contains(&group.path) {
+                rows.extend((0..group.matches.len()).map(|n| Row::Match(at, n)));
+            }
+        }
+        rows
+    }
+
+    fn key(&self, row: Row) -> SharedString {
+        match row {
+            Row::File(at) => format!("file:{}", self.files[at].path).into(),
+            Row::Match(at, n) => format!("match:{}:{n}", self.files[at].path).into(),
+        }
+    }
+
+    fn built(&mut self) -> Built {
+        if let Some(built) = &self.built {
+            return built.clone();
+        }
+        let rows = self.rows();
+        let list = rows.iter().map(|row| {
+            let mark = match row {
+                Row::File(_) => "ade-files-search-file-row",
+                Row::Match(..) => "ade-files-search-row",
+            };
+            ListRow::new(self.key(*row), mark)
+        });
+        let built = Built {
+            list: Rc::new(list.collect()),
+            rows: Rc::new(rows),
+            files: Rc::new(self.files.clone()),
+            collapsed: Rc::new(self.collapsed.clone()),
+        };
+        self.built = Some(built.clone());
+        built
+    }
+
+    fn toggle(&mut self, path: &str) {
+        self.built = None;
+        if !self.collapsed.remove(path) {
+            self.collapsed.insert(path.to_owned());
+        }
+    }
+
+    /// A click or Space: a header folds, a match opens. `enter` is the open gesture, which a
+    /// double click also raises after its two clicks.
+    fn activate(&mut self, row: Row, enter: bool, keyboard: bool, cx: &mut Context<Self>) {
+        self.selected = Some(self.key(row));
+        match row {
+            Row::File(at) => {
+                if !enter || keyboard {
+                    let path = self.files[at].path.clone();
+                    self.toggle(&path);
+                }
+            }
+            Row::Match(at, n) => {
+                let group = &self.files[at];
+                let found = &group.matches[n];
+                let at = Reveal {
+                    line: found.line,
+                    column: Some(found.column),
+                    end_column: Some(found.end_column),
+                };
+                let path = group.path.clone();
+                cx.emit(SearchEvent::Open { path, at });
+            }
+        }
+        cx.notify();
+    }
+
+    fn status_line(&self, cx: &App) -> Option<String> {
+        if self.running() {
+            return Some(t(cx, common::SEARCHING_LOADING, &[]));
+        }
+        let stats = self.stats.as_ref()?;
+        let files = t(
+            cx,
+            common::FILE_COUNT_LABEL,
+            &[("count", Arg::Count(stats.files_matched))],
+        );
+        let mut line = t(
+            cx,
+            space::ADE_FILES_SEARCH_SUMMARY_STATUS,
+            &[
+                ("count", Arg::Count(stats.matches)),
+                ("files", files.into()),
+            ],
+        );
+        if stats.truncated {
+            line = t(
+                cx,
+                space::ADE_FILES_SEARCH_STOPPED_STATUS,
+                &[("summary", line.into())],
+            );
+        }
+        if stats.files_skipped > 0 {
+            let skipped = t(
+                cx,
+                common::FILES_SKIPPED_LABEL,
+                &[("count", Arg::Count(stats.files_skipped))],
+            );
+            line = t(
+                cx,
+                common::DASH_PAIR_LABEL,
+                &[("first", line.into()), ("second", skipped.into())],
+            );
+        }
+        Some(line)
+    }
+
+    fn bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let option = |id: &'static str, glyph, label, on: bool, flip: fn(&mut Options)| {
+            let press = cx.listener(move |this: &mut Self, (): &(), _, cx| {
+                flip(&mut this.options);
+                cx.notify();
+            });
+            let label = SharedString::from(t(cx, label, &[]));
+            action_button(format!("{PREFIX}-{id}"))
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::IconSm)
+                .icon(glyph)
+                .pressed(on)
+                .tooltip(tooltip_card(label.clone()))
+                .name(label)
+                .on_press(move |window, cx| press(&(), window, cx))
+        };
+        let options = [
+            option(
+                "case",
+                "case-sensitive",
+                workbench::SEARCH_MATCH_CASE_LABEL,
+                self.options.case_sensitive,
+                |o| o.case_sensitive ^= true,
+            ),
+            option(
+                "whole-word",
+                "whole-word",
+                workbench::SEARCH_WHOLE_WORD_LABEL,
+                self.options.whole_word,
+                |o| o.whole_word ^= true,
+            ),
+            option(
+                "regex",
+                "regex",
+                workbench::SEARCH_REGEX_LABEL,
+                self.options.regex,
+                |o| o.regex ^= true,
+            ),
+        ];
+        let running = self.running();
+        let (id, glyph, label) = if running {
+            ("stop", "debug-stop", common::ACTION_STOP_LABEL)
+        } else {
+            ("run", "search", common::ACTION_SEARCH_LABEL)
+        };
+        let press = cx.listener(move |this, (): &(), _, cx| {
+            if running {
+                this.cancel(cx);
+            } else {
+                this.start(cx);
+            }
+        });
+        let label = SharedString::from(t(cx, label, &[]));
+        let run = action_button(format!("{PREFIX}-{id}"))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::IconSm)
+            .icon(glyph)
+            .tooltip(tooltip_card(label.clone()))
+            .name(label)
+            .on_press(move |window, cx| press(&(), window, cx));
+        let field = search_field(
+            "ade-files-search-input",
+            &self.input,
+            t(cx, common::ACTION_SEARCH_LABEL, &[]),
+            t(cx, common::ACTION_CLEAR_SEARCH_LABEL, &[]),
+        );
+        toolbar()
+            .kind(ToolbarKind::Panel)
+            .wrap()
+            .child(div().flex_1().min_w_0().child(field))
+            .children(options)
+            .child(run)
+    }
+
+    fn results(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let Built {
+            rows,
+            list: list_rows,
+            files,
+            collapsed,
+        } = self.built();
+        let selected = self.selected.clone();
+        let (drawn, stops) = (rows.clone(), self.handle.clone());
+        let keys = list_rows.clone();
+        let list = virtual_list(
+            PREFIX,
+            list_rows.clone(),
+            Height::Row.px(),
+            move |at, _, cx| {
+                let key = &keys[at.index].key;
+                let focus = stops.row_focus(key, at.active, cx);
+                let chosen = selected.as_ref() == Some(key);
+                let depth = usize::from(matches!(drawn[at.index], Row::Match(..)));
+                let name = SharedString::from(format!("{PREFIX}-row:{key}"));
+                let body = row_box(name, depth, chosen)
+                    .track_focus(&focus)
+                    .gap_by(Space::S2);
+                let marked = match drawn[at.index] {
+                    Row::File(file) => {
+                        let group = &files[file];
+                        let tip = t(cx, space::ADE_FILES_SEARCH_TRUNCATED_TOOLTIP, &[]);
+                        file_row(group, !collapsed.contains(&group.path), tip, body)
+                    }
+                    Row::Match(file, n) => match_row(&files[file], n, body),
+                };
+                marked
+                    .selected(chosen)
+                    .focused(at.active && at.focused)
+                    .focus(&focus)
+                    .into_any_element()
+            },
+        )
+        .handle(&self.handle);
+        let me = cx.weak_entity();
+        let select = {
+            let (me, rows) = (me.clone(), rows.clone());
+            move |at: usize, window: &mut Window, cx: &mut App| {
+                let keyboard = window.last_input_was_keyboard();
+                me.update(cx, |this, cx| this.activate(rows[at], false, keyboard, cx))
+                    .ok();
+            }
+        };
+        let open = {
+            let (me, rows) = (me.clone(), rows.clone());
+            move |at: usize, window: &mut Window, cx: &mut App| {
+                let keyboard = window.last_input_was_keyboard();
+                me.update(cx, |this, cx| this.activate(rows[at], true, keyboard, cx))
+                    .ok();
+            }
+        };
+        let moved = {
+            let (me, rows) = (me.clone(), rows.clone());
+            move |at: usize, _: &mut Window, cx: &mut App| {
+                me.update(cx, |this, cx| {
+                    this.selected = Some(this.key(rows[at]));
+                    cx.notify();
+                })
+                .ok();
+            }
+        };
+        let menu = move |at: usize, point: Point<Pixels>, _: &mut Window, cx: &mut App| {
+            me.update(cx, |this, cx| {
+                this.selected = Some(this.key(rows[at]));
+                let (Row::File(file) | Row::Match(file, _)) = rows[at];
+                let path = this.files[file].path.clone();
+                cx.emit(SearchEvent::Menu { path, at: point });
+                cx.notify();
+            })
+            .ok();
+        };
+        list.on_select(select)
+            .on_open(open)
+            .on_move(moved)
+            .on_menu(menu)
+            .into_any_element()
+    }
+}
+
+fn file_row(
+    group: &FileMatches,
+    open: bool,
+    cut_tip: String,
+    body: Stateful<Div>,
+) -> kira_ui::mark::Mark<Stateful<Div>> {
+    let name = base_name(&group.path);
+    let chevron = if open {
+        "chevron-down"
+    } else {
+        "chevron-right"
+    };
+    let count = muted_sm(group.matches.len().to_string());
+    let cut = group.truncated.then(|| {
+        let plus = muted("+")
+            .id(SharedString::from(format!("{PREFIX}-cut:{}", group.path)))
+            .delayed_tooltip(kira_ui::overlay::tooltip(cut_tip, None));
+        mark("ade-files-search-cut", plus)
+    });
+    let row = body
+        .child(icon(chevron))
+        .child(file_icon(group.path.clone()))
+        .child(clipped(name.to_owned()).flex_1())
+        .child(mark("ade-files-search-count", count))
+        .children(cut);
+    mark("ade-files-search-file-row", row).data("path", group.path.clone())
+}
+
+fn match_row(
+    group: &FileMatches,
+    n: usize,
+    body: Stateful<Div>,
+) -> kira_ui::mark::Mark<Stateful<Div>> {
+    let found = &group.matches[n];
+    let at = format!("{}:{}", found.line, found.column);
+    let style = HighlightStyle {
+        background_color: Some(colours::SELECT.hsla()),
+        ..HighlightStyle::default()
+    };
+    let preview =
+        text(SharedString::from(found.preview.clone())).highlights([(match_range(found), style)]);
+    let row = body
+        .child(
+            muted_sm(SharedString::from(at))
+                .flex_none()
+                .min_w(Width::W10.px()),
+        )
+        .child(div().min_w_0().truncate().child(preview));
+    mark("ade-files-search-row", row)
+        .data("path", group.path.clone())
+        .data("line", found.line.to_string())
+}
+
+impl Render for Search {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let failed = self.starting.error().map(SharedString::from);
+        let strip = if let Some(error) = failed.or_else(|| self.error.clone()) {
+            Some(("ade-files-search-error", AlertVariant::Error, error))
+        } else {
+            self.status_line(cx)
+                .map(|line| ("ade-files-search-status", AlertVariant::Info, line.into()))
+        };
+        let strip = strip.map(|(id, variant, message)| {
+            mark(
+                id,
+                div().child(alert(variant).strip(true).child(text(message))),
+            )
+        });
+        v_flex()
+            .size_full()
+            .min_h_0()
+            .child(self.bar(cx))
+            .children(strip)
+            .child(div().flex_1().min_h_0().child(self.results(cx)))
+    }
+}

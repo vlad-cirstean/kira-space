@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "53e0c4874497db25327914a3032e259e6c562973",
+      "new": "fa5cb2e55d8c61994d1e8c6c6f55542c2d2567e4",
+      "reason": "app.rs: leak check advances one caret blink period after window removal"
+    }
+  ]
+}

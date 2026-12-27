@@ -1,7 +1,7 @@
-import { defaultSettings } from '../../frontend/src/state/settingsDomain';
+import { defaultSettings } from '../support/appConstants';
 import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Settings stored by v0.3.18 still carry the removed memory module's leaves. Backend half: appflow
 // TestSettingsLegacyMemoryKeys.
@@ -19,7 +19,7 @@ test('legacy memory settings keys load, show no pane and never reach a save', as
     control: [{ channel: IPC.settingsGetAll, response: legacy }],
   });
   await expect(page.locator('[data-testid="mode-tab"][data-mode="memory"]')).toHaveCount(0);
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
   await expect(page.locator('[data-testid="settings-section-Memory"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="settings-section-Experimental"]')).toHaveCount(0);

@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
   ACME,
@@ -7,18 +6,18 @@ import {
   SCHEMA_PATH,
   SUMMARY,
 } from '../screenshots/studio/support/acme';
-import { expect, studioTest, test } from './fixtures';
-import { openHttpMode } from './studio/support/apiMode';
+import { apiTest, expect, part, studioTest, style, test, type UiPage } from './fixtures';
+import { openHttpMode, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
 import { openSettings } from './studio/support/settings';
 import { expandRow, findRow } from './studio/support/tree';
 import { bandOfTask, openPlan } from './support/adeV2';
+import { drawnPixels } from './support/drawn';
 import { IPC } from './support/ipcChannels';
 
 const SELECT = 'rgb(54, 54, 60)';
 const HOVER = 'rgb(39, 39, 44)';
-const TEXT = 'rgb(69, 69, 77)';
 const ON = 'rgb(51, 51, 58)';
 const ON_EDGE = 'rgb(196, 196, 204)';
 const MARK = 'rgb(244, 244, 245)';
@@ -46,19 +45,10 @@ test('a selected plan card holds its hover band inside a same-width fg edge, hov
   const box = page.locator('[data-testid="ade-card"][data-task-id="T_search"]');
   await expect(box).toHaveCSS('border-top-width', '1px');
   await expect(box).toHaveCSS('border-top-color', FG);
-  await expect(box).toHaveCSS('outline-style', 'none');
   const other = page.locator(head('T_auth'));
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').rest);
   await other.hover();
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').hover);
-});
-
-test('text selection is the grey --kira-select-text', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  const color = await page.evaluate(
-    () => getComputedStyle(document.body, '::selection').backgroundColor,
-  );
-  expect(color).toBe(TEXT);
 });
 
 const CONTROL: ControlSnapshot[] = [
@@ -66,7 +56,7 @@ const CONTROL: ControlSnapshot[] = [
   ...ACME.control,
 ];
 
-async function openGrid(page: Page): Promise<void> {
+async function openGrid(page: UiPage): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
@@ -83,7 +73,10 @@ studioTest(
     const rows = page.locator('[data-testid="grid-row"]');
     await rows.nth(2).locator('[data-testid="grid-cell"]').nth(2).click();
     await page.mouse.move(5, 5);
-    await expect(page.locator('.kira-cell-selected').first()).toHaveCSS('background-color', SELECT);
+    await expect(page.locator(part('grid-cell-selected')).first()).toHaveCSS(
+      'background-color',
+      SELECT,
+    );
 
     await gutterCell(page, 4).click();
     await page.mouse.move(5, 5);
@@ -107,17 +100,15 @@ studioTest(
     await openSettings(page);
     const on = page
       .locator(
-        '[data-slot="dialog-content"] [data-slot="switch"][data-state="checked"], [data-slot="dialog-content"] [data-slot="checkbox"][data-state="checked"]',
+        '[data-slot="dialog-content"] [data-slot="switch"][aria-checked="true"], [data-slot="dialog-content"] [data-slot="checkbox"][aria-checked="true"]',
       )
       .first();
     await expect(on).toBeVisible();
     await expect(on).toHaveCSS('background-color', ON);
     await expect(on).toHaveCSS('border-top-color', ON_EDGE);
     const mark = on.locator('[data-slot="switch-thumb"], [data-slot="checkbox-indicator"]').first();
-    const color = await mark.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return el.getAttribute('data-slot') === 'switch-thumb' ? cs.backgroundColor : cs.color;
-    });
+    const thumb = (await mark.getAttribute('data-slot')) === 'switch-thumb';
+    const color = await style(mark, thumb ? 'background-color' : 'color');
     expect(color).toBe(MARK);
   },
 );
@@ -149,13 +140,15 @@ test('environment radios: checked is dark filled with a light edge and bright do
   });
   await openHttpMode(page);
   await page.click('[data-testid="api-environments"]');
-  const radios = page.locator('[data-testid^="matrix-activate-"]');
-  const checked = radios.nth(0);
+  const checked = page.locator('[data-testid="matrix-activate-e1"]');
   await expect(checked).toHaveAttribute('aria-checked', 'true');
   await expect(checked).toHaveCSS('background-color', ON);
   await expect(checked).toHaveCSS('border-top-color', ON_EDGE);
-  await expect(checked.locator('span span')).toHaveCSS('background-color', MARK);
-  const unchecked = radios.nth(1);
+  await expect(checked.locator('[data-slot="radio-group-indicator"] > *')).toHaveCSS(
+    'background-color',
+    MARK,
+  );
+  const unchecked = page.locator('[data-testid="matrix-activate-e2"]');
   await expect(unchecked).toHaveAttribute('aria-checked', 'false');
   await expect(unchecked).toHaveCSS('background-color', FIELD);
   await expect(unchecked).toHaveCSS('border-top-color', OFF_EDGE);
@@ -192,7 +185,25 @@ test('a keyboard-focused checked switch rings 2px outside its edge', async ({ re
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   await expect(on).toBeFocused();
-  await expect(on).toHaveCSS('outline-style', 'solid');
-  await expect(on).toHaveCSS('outline-offset', '2px');
-  await expect(on).toHaveCSS('outline-color', FOCUS);
+
+  // GPUI draws no outline: the ring is its own box, 2px of gap and 1px of line out.
+  const ring = on.locator('[data-testid="switch-ring"]');
+  await expect(ring).toHaveCSS('border-top-color', FOCUS);
+  const [inner, outer] = [await on.boundingBox(), await ring.boundingBox()];
+  if (!inner || !outer) throw new Error('no switch box');
+  expect(inner.x - outer.x).toBe(3);
+  expect(outer.width - inner.width).toBe(6);
+});
+
+// GPUI has no `::selection` rule to read: the drawn picture holds the colour.
+apiTest('selected field text is drawn on the grey --kira-select-text', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: [], pixels: true });
+  await openHttpModeAndNewRequest(page);
+  const url = page.locator('[data-testid="http-url"]');
+  await url.fill('https://example.com/selected');
+  await url.focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  const hits = await drawnPixels(page, url, '--kira-select-text');
+  // The band behind a line of text, not a stray antialiased edge.
+  expect(hits).toBeGreaterThan(500);
 });

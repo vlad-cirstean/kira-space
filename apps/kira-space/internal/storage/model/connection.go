@@ -33,6 +33,9 @@ type ConnectionFields struct {
 	// Exposes this connection to the local DB MCP server; deny by default; first-class column, see
 	// the migration.
 	McpEnabled bool `json:"mcpEnabled"`
+	// McpHeld says MCP is off because the file has mask rules on a kind without masking; derived
+	// from the file, never written into it.
+	McpHeld bool `json:"mcpHeld,omitempty"`
 	// M2: free-text "what this DB is for", passed to an AI client as connection metadata; never
 	// interpreted by this app.
 	McpDescription string `json:"mcpDescription"`
@@ -54,7 +57,7 @@ type ConnectionFields struct {
 	McpStatementTimeoutSec int `json:"mcpStatementTimeoutSec"`
 	// MCP-allowed relations as tableref entries: nil = all including later ones; non-nil = exactly
 	// those; unused for redis, kafka, s3, sqs.
-	McpTables []string `json:"mcpTables"`
+	McpTables []string `json:"mcpTables" genwire:"nullable"`
 	// Column review is on: unmasked, unreviewed columns are withheld from MCP results; the list
 	// lives in repos.MaskReviewRepo.
 	MaskReviewOn bool `json:"maskReviewOn"`
@@ -65,10 +68,12 @@ type ConnectionSummary struct {
 	ID string `json:"id"`
 	ConnectionFields
 	// File is the name of the connection's config file in the connections folder.
-	File      string `json:"file"`
-	SortOrder int    `json:"sortOrder"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+	File string `json:"file"`
+	// McpQueriesHeld says the upgrade turned the query modes off on this restricted connection.
+	McpQueriesHeld bool   `json:"mcpQueriesHeld,omitempty"`
+	SortOrder      int    `json:"sortOrder"`
+	CreatedAt      string `json:"createdAt"`
+	UpdatedAt      string `json:"updatedAt"`
 }
 
 // ConnectionState is the in-memory connection state the connections service keeps.

@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/async-outlive.spec.ts",
+      "old": null,
+      "new": "32809df63c34d4f31d331413e1da9465e0c692b3",
+      "reason": "a prompt's late status read leaves a pressed button inert"
+    }
+  ]
+}

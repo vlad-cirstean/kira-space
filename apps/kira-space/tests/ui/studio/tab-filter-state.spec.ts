@@ -1,4 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
@@ -6,11 +7,12 @@ import {
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectFirst, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
+import { gridCell } from './support/grid';
 import type { StudioPortSnapshot } from './support/mockStream';
 import {
   APP_PATH,
@@ -98,6 +100,16 @@ const PORT: StudioPortSnapshot[] = [
   },
 ];
 
+/** A tab on the big table, then one on the NULLs table. */
+async function openTwoGrids(page: UiPage) {
+  const tabs = page.locator('[data-testid="tab"]');
+  await (await findRow(page, BIG_ROWS_PATH)).dblclick();
+  await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
+  await (await findRow(page, NULLS_PATH)).dblclick();
+  await expect(tabs).toHaveCount(2);
+  return tabs;
+}
+
 test('grid find: query, options and filtered rows survive a tab switch; closing clears them', async ({
   relaunch,
 }) => {
@@ -105,11 +117,7 @@ test('grid find: query, options and filtered rows survive a tab switch; closing 
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Tab Filter DB', 'green');
 
-  const tabs = page.locator('[data-testid="tab"]');
-  await (await findRow(page, BIG_ROWS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-  await (await findRow(page, NULLS_PATH)).dblclick();
-  await expect(tabs).toHaveCount(2);
+  const tabs = await openTwoGrids(page);
 
   await tabs.nth(0).click();
   await page.click('[data-testid="toolbar-search"]');
@@ -163,6 +171,18 @@ test('grid find: query, options and filtered rows survive a tab switch; closing 
     'aria-pressed',
     'false',
   );
+});
+
+test('the find chord opens the grid search bar, then closes it', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndExpand(page, 'Tab Filter DB', 'green');
+  await (await findRow(page, NULLS_PATH)).dblclick();
+  await gridCell(page, 0, 'id').click();
+
+  await emitEvent(page, IPC.viewFind, undefined);
+  await expect(page.locator('[data-testid="search-bar"]')).toBeVisible();
+  await emitEvent(page, IPC.viewFind, undefined);
+  await expect(page.locator('[data-testid="search-bar"]')).toHaveCount(0);
 });
 
 test('stream find: query and filtered rows survive a tab switch', async ({ relaunch }) => {
@@ -292,11 +312,7 @@ test('grid WHERE draft survives a shortcut tab switch without being applied', as
   const { window: page, stream } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Tab Filter DB', 'green');
 
-  const tabs = page.locator('[data-testid="tab"]');
-  await (await findRow(page, BIG_ROWS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-  await (await findRow(page, NULLS_PATH)).dblclick();
-  await expect(tabs).toHaveCount(2);
+  const tabs = await openTwoGrids(page);
   await tabs.nth(0).click();
 
   const where = page.locator('[data-testid="filter-where-input"]');
@@ -304,9 +320,9 @@ test('grid WHERE draft survives a shortcut tab switch without being applied', as
   await where.fill('id < 4');
 
   // A shortcut switch fires no blur, so the draft is never applied.
-  await emitWailsEvent(page, IPC.tabNext, null);
+  await emitEvent(page, IPC.tabNext, null);
   await expect(tabs.nth(1)).toHaveAttribute('data-active', 'true');
-  await emitWailsEvent(page, IPC.tabPrev, null);
+  await emitEvent(page, IPC.tabPrev, null);
   await expect(tabs.nth(0)).toHaveAttribute('data-active', 'true');
 
   await expect(where).toHaveValue('id < 4');

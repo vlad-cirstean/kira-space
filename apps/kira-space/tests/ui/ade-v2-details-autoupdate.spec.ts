@@ -1,11 +1,10 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, settle, test, type UiPage } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Contract ade-details-autoupdate; backend half: flows/adeflow TestDetailsAutoUpdateAgentProofEdit
 // (detailsautoupdate_test.go).
@@ -48,7 +47,7 @@ const editedProofs = () => {
   };
 };
 
-async function expandProof(page: Page): Promise<void> {
+async function expandProof(page: UiPage): Promise<void> {
   const toggle = page.locator(t('ade-proof-toggle')).first();
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -74,7 +73,7 @@ test('contract: a board push refetches the task proofs and redraws the edited pr
 
   const before = calls(control, IPC.adeTaskProofs).length;
   control.respond(IPC.adeTaskProofs, editedProofs());
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#proofEdit'));
+  await emitEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#proofEdit'));
   await expect.poll(() => calls(control, IPC.adeTaskProofs).length).toBeGreaterThan(before);
   await expect(steps).toHaveCount(1);
   await expect(page.locator(`${t('ade-proof-step')}[data-view="markdown"]`)).toHaveCount(0);
@@ -93,8 +92,12 @@ test('a board push for another task does not refetch this task proofs', async ({
   await expandProof(page);
   await expect(page.locator(`${t('ade-task-chain')} ${t('ade-proof-step')}`)).toHaveCount(2);
   const before = calls(control, IPC.adeTaskProofs).length;
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_other'] });
-  await page.waitForTimeout(500);
+  await emitEvent(page, IPC.adeTaskBoardChanged, {
+    refs: false,
+    taskIds: ['T_other'],
+    history: false,
+  });
+  await settle(page, 'a push for another task must not refetch the proofs', 500);
   expect(calls(control, IPC.adeTaskProofs).length).toBe(before);
 });
 
@@ -114,7 +117,7 @@ test('a board push moves an open markdown step to the bumped rev', async ({ rela
   expect(stepRevs()).not.toContain(2);
   const bumped = oldProofs();
   control.respond(IPC.adeTaskProofs, { proofs: bumped.proofs.map((p) => ({ ...p, rev: 2 })) });
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#proofEdit'));
+  await emitEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#proofEdit'));
   await expect.poll(stepRevs).toContain(2);
 });
 
@@ -128,13 +131,17 @@ test('contract: an AddNote push refetches this task handovers and artifacts, not
   const artifacts = () => calls(control, IPC.adeTaskArtifacts).length;
   const [h0, a0] = [handovers(), artifacts()];
 
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#scopedPush'));
+  await emitEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#scopedPush'));
   await expect.poll(handovers).toBeGreaterThan(h0);
   await expect.poll(artifacts).toBeGreaterThan(a0);
 
   const [h1, a1] = [handovers(), artifacts()];
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_other'] });
-  await page.waitForTimeout(500);
+  await emitEvent(page, IPC.adeTaskBoardChanged, {
+    refs: false,
+    taskIds: ['T_other'],
+    history: false,
+  });
+  await settle(page, 'a push for another task must not refetch handovers or artifacts', 500);
   expect([handovers(), artifacts()]).toEqual([h1, a1]);
 });
 
@@ -148,8 +155,8 @@ test('a hidden Activity tab skips the push and refetches the artifacts when show
   const artifacts = () => calls(control, IPC.adeTaskArtifacts).length;
   const hidden = artifacts();
 
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#scopedPush'));
-  await page.waitForTimeout(500);
+  await emitEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#scopedPush'));
+  await settle(page, 'a hidden Activity tab must not refetch on a push', 500);
   expect(artifacts()).toBe(hidden);
 
   await page.locator(t('ade-panel-tab-activity')).click();

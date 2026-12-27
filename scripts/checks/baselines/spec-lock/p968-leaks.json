@@ -1,0 +1,65 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "545c9499adcd5a5fb2cdc3ac9ac63a636634c1d7",
+      "new": "c6880fa03e622d6c47eafc74606d756e0ed41d9f",
+      "reason": "Retained-entity driver command: closing tabs of every kind returns the live entities to baseline; rows fill the viewport after a fast scroll"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs",
+      "old": "939cb7ab8714664aa2e27de89d8a9aaaf339d3c4",
+      "new": "f0a3b6345ef0e65a914bb937c1b4913dccb1dad9",
+      "reason": "Retained-entity driver command: closing tabs of every kind returns the live entities to baseline; rows fill the viewport after a fast scroll"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "3b7755393d3db197094441dd81d96ade850b7042",
+      "new": "23c13ee6d531095c96ff11444b5667c534ce2c0c",
+      "reason": "Retained-entity driver command: closing tabs of every kind returns the live entities to baseline; rows fill the viewport after a fast scroll"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/leaks.spec.ts",
+      "old": "6e5c9ea81001daf63df60fd29de1ecb293074133",
+      "new": "5ed7c1085f386888f15c3572eefa45c5cb8e4621",
+      "reason": "Retained-entity driver command: closing tabs of every kind returns the live entities to baseline; rows fill the viewport after a fast scroll"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/slick-grid.spec.ts",
+      "old": "c88cd49dc29cee377e7275b12e702e8d9a7a8eaa",
+      "new": "a88346ce63c95cf11e931e512402ef23233732e0",
+      "reason": "Retained-entity driver command: closing tabs of every kind returns the live entities to baseline; rows fill the viewport after a fast scroll"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "fe3e10f2ad08fe5bfc8738560dee8f80d56780a0",
+      "new": "5f475ba9522bd4958a4adb1cbd706049a46ee81b",
+      "reason": "Retained-entity driver command: closing tabs of every kind returns the live entities to baseline; rows fill the viewport after a fast scroll"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "53f0e2e5793bb97a252c6b266e98ad6b6673e351",
+      "new": "62ac477bf38a830f7f34922bcb3d8354dd70a792",
+      "reason": "Retained-entity driver command: closing tabs of every kind returns the live entities to baseline; rows fill the viewport after a fast scroll"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "b5e62993ba4b93148811ba41862485fe286f8afa",
+      "new": "79c1d9cb86399bded10610c97ae6b9068451c926",
+      "reason": "Retained-entity driver command: closing tabs of every kind returns the live entities to baseline; rows fill the viewport after a fast scroll"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "c6880fa03e622d6c47eafc74606d756e0ed41d9f",
+      "new": "be156fae2b4e0be2a2a8ae9796207f34f0692744",
+      "reason": "chain the retention command onto the merged test host"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "23c13ee6d531095c96ff11444b5667c534ce2c0c",
+      "new": "46e36c96c2ccf8e865a04b9ee672cf64cc0b7d91",
+      "reason": "chain the retention command onto the merged test host"
+    }
+  ],
+  "desktopAdded": 6
+}

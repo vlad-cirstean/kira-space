@@ -1,5 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { expect, part, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse as buildHttpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { editorText } from './support/editorText';
@@ -87,7 +87,7 @@ test('Http raw — the inspector, http2 and masked', async ({ relaunch }) => {
 
   const fidelity = page.locator('[data-testid="http-wire-fidelity"]');
   await expect(fidelity).toContainText('HTTP/2');
-  await expect(fidelity).toHaveClass(/warn/);
+  await expect(fidelity).toHaveAttribute('data-tone', 'warn');
 
   const maskingNote = page.locator('[data-testid="http-wire-masking-note"]');
   await expect(maskingNote).toContainText('2 secret values are shown as');
@@ -161,8 +161,8 @@ test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ 
   expect(await editorText(responseEditor)).toContain('{"id":1,"name":"Ada"}');
 
   await page.click('[data-testid="http-response-pane-body"]');
-  const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
-  await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
+  const bodyEditor = page.locator(`[data-testid="http-response-pane"] ${part('response-body')}`);
+  await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
 });
 
@@ -183,7 +183,7 @@ test('Http raw — the editor', async ({ relaunch }) => {
   expect(initialText).toContain('{{base_url}}');
   expect(initialText).toContain('GET https://{{base_url}}/v2/orders HTTP/1.1');
 
-  const editor = editorHost.locator('.view-lines');
+  const editor = editorHost.locator(part('editor-lines'));
   await editor.click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('PUT https://{{base_url}}/v2/orders HTTP/1.1\nX-Added: yes\n\n');
@@ -230,6 +230,7 @@ test('Http raw — a no-edit Apply keeps disabled header rows and descriptions',
   const RESTORED_TAB = {
     id: 'tab-raw-merge',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,

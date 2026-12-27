@@ -1,0 +1,731 @@
+//! The Agents page: the context and the settings file every agent Kira starts reads, the secrets
+//! the settings reference, and what each provider receives.
+
+use kira_core::clock::Clock;
+use kira_i18n::format::count;
+use kira_ui::controls::sized_of;
+use kira_ui::controls::{code_block, data_of, error_alert, subtle};
+use kira_ui::forms::error_block;
+use kira_ui::forms::section_heading;
+use kira_ui::row;
+use kira_ui::scale::{Extent, Space, Width};
+use kira_ui::style::{KiraStyle as _, TextSize};
+use serde::de::DeserializeOwned;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Task, Window, div,
+};
+use kira_core::behaviour::draft::Source;
+use kira_core::text::t;
+use kira_core::view::config_secrets::{
+    ConfigSecrets, SecretChange, SecretList, SecretRow, SecretWrite,
+};
+use kira_editor::{EditorLanguage, EditorOptions};
+use kira_i18n::Arg;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::client::{self, Keep};
+use kira_query::client::{Call, CallError};
+use kira_query::key::Key;
+use kira_query::query::Query;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::panel::{TabSpec, panel, tabs};
+use kira_ui::scroll::ScrollThumbs as _;
+use kira_ui::{mark, text};
+use kira_wire::agentport::PortProvider;
+use kira_wire::{agentcfg, agentctx, bridge};
+
+use crate::draft_editor::{DraftEditor, DraftPage, DraftPane, form_scope};
+use crate::port::{PortDialog, PortHost, PortKind};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Sub {
+    Context,
+    Settings,
+}
+
+/// What the pane reads of either file's view.
+struct FileView {
+    exists: bool,
+    editable: bool,
+    text: String,
+    hash: String,
+    max_bytes: usize,
+    broken: bool,
+    last_good: bool,
+}
+
+enum File {
+    Context(Query<agentctx::View>),
+    Settings {
+        query: Query<agentcfg::View>,
+        secrets: Entity<ConfigSecrets>,
+        /// The shown provider's id; the first one until picked.
+        provider: String,
+        /// The providers whose own config Kira can read and write.
+        ports: Option<Box<Query<Vec<PortProvider>>>>,
+        dialog: Entity<PortHost>,
+    },
+}
+
+/// The read of one of the two files.
+enum Read {
+    Context(Key<[(); 0], agentctx::View>),
+    Settings(Key<[(); 0], agentcfg::View>),
+}
+
+impl Read {
+    fn of(sub: Sub) -> Result<Self, serde_json::Error> {
+        Ok(match sub {
+            Sub::Context => Self::Context(Key::new(bridge::AGENT_CONTEXT_SERVICE_GET, &[])?),
+            Sub::Settings => Self::Settings(Key::new(bridge::AGENT_SETTINGS_SERVICE_GET, &[])?),
+        })
+    }
+}
+
+/// The settings' cache entry takes what a write answered.
+fn put_settings(view: agentcfg::View, cx: &mut App) {
+    client::set_answer(bridge::AGENT_SETTINGS_SERVICE_GET, [(); 0], view, cx);
+}
+
+fn put_context(view: agentctx::View, cx: &mut App) {
+    client::set_answer(bridge::AGENT_CONTEXT_SERVICE_GET, [(); 0], view, cx);
+}
+
+/// The two file answers share their fields but not their type.
+macro_rules! file_view {
+    ($query:expr, $cx:expr) => {
+        $query.state($cx).data.map(|v| FileView {
+            exists: v.exists,
+            editable: v.editable,
+            text: v.text.clone(),
+            hash: v.hash.clone(),
+            max_bytes: usize::try_from(v.max_bytes).unwrap_or(0),
+            broken: v.problem.is_some(),
+            last_good: v.last_good,
+        })
+    };
+}
+
+/// Reads a file again, caches the answer and returns what a draft is checked against.
+macro_rules! reread {
+    ($method:expr, $put:ident, $cx:expr) => {{
+        let call = client::call($method, [(); 0], $cx);
+        $cx.spawn(async move |_, cx| {
+            call.wait().await.map(|v| {
+                let source = Source {
+                    value: v.text.clone(),
+                    hash: v.hash.clone(),
+                };
+                cx.update(|cx| $put(v, cx));
+                source
+            })
+        })
+    }};
+}
+
+fn secret_write() -> SecretWrite {
+    Rc::new(|change, cx| {
+        let call = match change {
+            SecretChange::Set { name, mut value } => client::call(
+                bridge::AGENT_SETTINGS_SERVICE_SET_SECRET,
+                (agentcfg::SetSecretArgs {
+                    name,
+                    value: value.take(),
+                },),
+                cx,
+            ),
+            SecretChange::Delete { name } => client::call(
+                bridge::AGENT_SETTINGS_SERVICE_DELETE_SECRET,
+                (agentcfg::DeleteSecretArgs { name },),
+                cx,
+            ),
+        };
+        let cx = cx.to_async();
+        Box::pin(async move {
+            let view = call.wait().await?;
+            cx.update(|cx| put_settings(view, cx));
+            Ok(())
+        })
+    })
+}
+
+struct FilePane {
+    file: File,
+    doc: DraftEditor,
+    language: &'static str,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl FilePane {
+    fn new(read: Read, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut subscriptions = Vec::new();
+        let (file, language, label) = match read {
+            Read::Context(key) => {
+                let query = Query::new(&key, Keep::Idle, cx);
+                subscriptions.push(query.observe(cx));
+                (
+                    File::Context(query),
+                    EditorLanguage::Markdown,
+                    space::ADE_CONTEXT_FIELD_ARIA,
+                )
+            }
+            Read::Settings(key) => {
+                let query = Query::new(&key, Keep::Idle, cx);
+                subscriptions.push(query.observe(cx));
+                let hint = t(
+                    cx,
+                    space::ADE_SETTINGS_SECRETS_HINT,
+                    &[("ref", "${secret:name}".into())],
+                );
+                let secrets = cx.new(|cx| {
+                    ConfigSecrets::new("ade-settings-secret", hint, secret_write(), window, cx)
+                });
+                let ports = match Key::<[(); 0], Vec<PortProvider>>::new(
+                    bridge::AGENT_PORT_SERVICE_LIST,
+                    &[],
+                ) {
+                    Ok(key) => {
+                        let ports = Query::new(&key, Keep::Idle, cx);
+                        subscriptions.push(ports.observe(cx));
+                        Some(Box::new(ports))
+                    }
+                    Err(error) => {
+                        kira_core::log::warn("ade", "agent port providers", Some(&error));
+                        None
+                    }
+                };
+                let dialog = cx.new(|cx| PortHost::new(window, cx));
+                (
+                    File::Settings {
+                        query,
+                        secrets,
+                        provider: String::new(),
+                        ports,
+                        dialog,
+                    },
+                    EditorLanguage::Yaml,
+                    space::ADE_SETTINGS_FIELD_ARIA,
+                )
+            }
+        };
+        let options = EditorOptions {
+            language,
+            label: t(cx, label, &[]).into(),
+            ..EditorOptions::code_text()
+        };
+        Self {
+            file,
+            doc: DraftEditor::new(options, window, cx),
+            language: language.id(),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn view(&self, cx: &App) -> Option<FileView> {
+        match &self.file {
+            File::Context(query) => file_view!(query, cx),
+            File::Settings { query, .. } => file_view!(query, cx),
+        }
+    }
+
+    fn over(&self, view: &FileView) -> bool {
+        self.doc.draft.draft().len() > view.max_bytes
+    }
+
+    fn can_save(&self, cx: &App) -> bool {
+        self.doc.draft.can_save() && self.view(cx).is_some_and(|v| !self.over(&v))
+    }
+
+    fn write<T: DeserializeOwned + 'static>(
+        &mut self,
+        cx: &mut Context<Self>,
+        send: impl FnOnce(String, String, &mut App) -> Call<T> + 'static,
+        hash: fn(&T) -> String,
+        store: fn(T, &mut App),
+    ) {
+        self.doc.draft.save_call(
+            cx,
+            |this: &mut Self| &mut this.doc.draft,
+            send,
+            move |view, cx| {
+                let next = hash(&view);
+                store(view, cx);
+                next
+            },
+            |_, _| {},
+        );
+    }
+
+    fn save_bar(&self, view: &FileView, cx: &mut Context<Self>) -> AnyElement {
+        let over = self.over(view);
+        let grouped = |n: usize, cx: &App| count(Clock::locale(cx), i64::try_from(n).unwrap_or(0));
+        let max = Arg::Text(grouped(view.max_bytes, cx));
+        let size = if over {
+            let key = match self.file {
+                File::Context(_) => space::ADE_CONTEXT_OVER_SIZE_ERROR,
+                File::Settings { .. } => space::ADE_SETTINGS_OVER_SIZE_ERROR,
+            };
+            error_block(t(cx, key, &[("max", max)]))
+        } else {
+            let used = Arg::Text(grouped(self.doc.draft.draft().len(), cx));
+            let words = t(
+                cx,
+                space::ADE_AGENT_FILE_SIZE_STATUS,
+                &[("used", used), ("max", max)],
+            );
+            div().child(text(words))
+        };
+        let prefix = self.prefix();
+        self.doc
+            .bar(prefix, cx)
+            .can_save(self.can_save(cx))
+            .child(mark(format!("{prefix}-size"), size))
+            .into_any_element()
+    }
+
+    fn prefix(&self) -> &'static str {
+        match self.file {
+            File::Context(_) => "ade-context",
+            File::Settings { .. } => "ade-settings",
+        }
+    }
+
+    /// The notes above the editor.
+    fn notes(&self, view: &FileView, cx: &App) -> Vec<AnyElement> {
+        let prefix = self.prefix();
+        let (none, last_good, applies) = match self.file {
+            File::Context(_) => (
+                space::ADE_CONTEXT_NONE_HINT,
+                space::ADE_CONTEXT_LAST_GOOD_HINT,
+                space::ADE_CONTEXT_APPLIES_HINT,
+            ),
+            File::Settings { .. } => (
+                space::ADE_SETTINGS_NONE_HINT,
+                space::ADE_SETTINGS_LAST_GOOD_HINT,
+                space::ADE_SETTINGS_APPLIES_HINT,
+            ),
+        };
+        let note = |id: &str, body: String| {
+            mark(format!("{prefix}-{id}"), subtle(body)).into_any_element()
+        };
+        let mut notes = Vec::new();
+        if !view.exists {
+            notes.push(note("none", t(cx, none, &[])));
+        } else if view.broken {
+            let line = error_alert(
+                "config-file-problem",
+                Some(t(cx, common::CONFIG_FORM_UNREADABLE_STATUS, &[])),
+            );
+            notes.extend(line.into_iter().map(IntoElement::into_any_element));
+        }
+        if view.last_good {
+            notes.push(note("last-good", t(cx, last_good, &[])));
+        }
+        let mut body = kira_ui::column(Space::S2).child(subtle(t(cx, applies, &[])));
+        if let File::Context(query) = &self.file {
+            let labels = query.state(cx).data.map(|v| v.keeps_on_resume.clone());
+            for label in labels.unwrap_or_default() {
+                let hint = t(
+                    cx,
+                    space::ADE_CONTEXT_RESUME_HINT,
+                    &[("label", Arg::Text(label))],
+                );
+                body = body.child(mark("ade-context-resume", subtle(hint)));
+            }
+        }
+        notes.push(mark(format!("{prefix}-note"), body).into_any_element());
+        if !view.editable {
+            notes.push(note(
+                "read-only",
+                t(cx, common::CONTENT_READ_ONLY_HINT, &[]),
+            ));
+        }
+        notes
+    }
+
+    fn result(
+        providers: &[agentcfg::ProviderView],
+        picked: &str,
+        ports: &[PortProvider],
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let current = providers
+            .iter()
+            .find(|p| p.id == picked)
+            .or_else(|| providers.first());
+        let mut column = kira_ui::column(Space::S5)
+            .flex_1()
+            .min_w_0()
+            .child(section_heading(t(cx, common::FIELD_RESULT_LABEL, &[])).flush())
+            .child(subtle(t(cx, space::ADE_SETTINGS_RESULT_HINT, &[])));
+        if providers.len() > 1 {
+            let specs = providers
+                .iter()
+                .map(|p| TabSpec::new(p.id.clone(), p.label.clone()))
+                .collect();
+            let this = cx.entity().downgrade();
+            let selected = current.map(|p| p.id.clone()).unwrap_or_default();
+            let row =
+                tabs("ade-settings-providers", specs, selected).on_select(move |id, _, cx| {
+                    let id = id.to_string();
+                    this.update(cx, |this, cx| {
+                        if let File::Settings { provider, .. } = &mut this.file {
+                            *provider = id;
+                            cx.notify();
+                        }
+                    })
+                    .ok();
+                });
+            column = column.child(row);
+        }
+        if let Some(provider) = current {
+            let mut shown = kira_ui::column(Space::S5).min_w_0();
+            if let Some(port) = ports.iter().find(|p| p.id == provider.id) {
+                shown = shown.child(Self::port_links(port, cx));
+            }
+            shown = shown.child(received(provider, cx));
+            column = column.child(mark("ade-settings-provider", shown));
+        }
+        mark("ade-settings-result", column).into_any_element()
+    }
+
+    /// Import and Export read and write the provider's own user-level files.
+    fn port_links(port: &PortProvider, cx: &mut Context<Self>) -> impl IntoElement {
+        let agent = [("agent", Arg::Text(port.label.clone()))];
+        let link = |id, label: String, kind, cx: &mut Context<Self>| {
+            let (this, port) = (cx.entity(), port.clone());
+            action_button(id)
+                .label(label)
+                .variant(ButtonVariant::Link)
+                .size(ButtonSize::Inline)
+                .on_press(move |window, cx| {
+                    let port = port.clone();
+                    this.update(cx, |this, cx| this.open_port(kind, port, window, cx));
+                })
+        };
+        let row = row(Space::S5)
+            .child(link(
+                "ade-port-import",
+                t(cx, space::ADE_PORT_IMPORT_BUTTON_LABEL, &agent),
+                PortKind::Import,
+                cx,
+            ))
+            .child(link(
+                "ade-port-export",
+                t(cx, space::ADE_PORT_EXPORT_BUTTON_LABEL, &agent),
+                PortKind::Export,
+                cx,
+            ))
+            .child(link(
+                "ade-port-backups-open",
+                t(cx, space::ADE_PORT_BACKUPS_LABEL, &[]),
+                PortKind::Backups,
+                cx,
+            ));
+        mark("ade-settings-port", row)
+    }
+
+    fn open_port(
+        &mut self,
+        kind: PortKind,
+        port: PortProvider,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let File::Settings { dialog, .. } = &self.file {
+            dialog.update(cx, |host, cx| {
+                host.open(
+                    |host, window, cx| PortDialog::new(kind, port, host, window, cx),
+                    window,
+                    cx,
+                );
+            });
+        }
+    }
+}
+
+fn lines<'a>(id: &'static str, items: impl Iterator<Item = &'a str>) -> impl IntoElement {
+    mark(
+        id,
+        kira_ui::column(Space::S1).children(items.map(|item| div().child(text(item.to_owned())))),
+    )
+}
+
+/// What one provider receives, as the launch would write it.
+fn received(provider: &agentcfg::ProviderView, cx: &App) -> Div {
+    let mut column = kira_ui::column(Space::S5).min_w_0();
+    for file in &provider.files {
+        let testid = format!("ade-settings-file-text-{}", file.name);
+        let body = kira_ui::column(Space::S2)
+            .child(section_heading(file.name.clone()).flush().data())
+            .child(code_block(testid, file.text.clone()));
+        column = column.child(mark("ade-settings-file", body));
+    }
+    if !provider.env.is_empty() {
+        let env: Vec<String> = provider
+            .env
+            .iter()
+            .map(|e| format!("{}={}", e.name, e.value))
+            .collect();
+        let block = kira_ui::column(Space::S2)
+            .child(section_heading(t(cx, common::FIELD_ENVIRONMENT_LABEL, &[])).flush())
+            .child(data_of(lines(
+                "ade-settings-env",
+                env.iter().map(String::as_str),
+            )));
+        column = column.child(block);
+    }
+    if provider.files.is_empty() && provider.env.is_empty() {
+        column = column.child(mark(
+            "ade-settings-empty",
+            subtle(t(cx, space::ADE_SETTINGS_RESULT_EMPTY_HINT, &[])),
+        ));
+    }
+    if !provider.notes.is_empty() {
+        column = column.child(lines(
+            "ade-settings-notes",
+            provider.notes.iter().map(String::as_str),
+        ));
+    }
+    if !provider.kira.is_empty() {
+        let block = kira_ui::column(Space::S2)
+            .child(section_heading(t(cx, space::ADE_SETTINGS_RESULT_KIRA_LABEL, &[])).flush())
+            .child(lines(
+                "ade-settings-kira",
+                provider.kira.iter().map(String::as_str),
+            ));
+        column = column.child(block);
+    }
+    column
+}
+
+impl DraftPane for FilePane {
+    fn doc(&mut self) -> &mut DraftEditor {
+        &mut self.doc
+    }
+
+    fn save(&mut self, cx: &mut Context<Self>) {
+        if !self.can_save(cx) {
+            return;
+        }
+        match &self.file {
+            File::Context(_) => {
+                let method = bridge::AGENT_CONTEXT_SERVICE_SAVE;
+                self.write(
+                    cx,
+                    move |text, base_hash, cx| {
+                        client::call(method, (agentctx::SaveArgs { text, base_hash },), cx)
+                    },
+                    |v| v.hash.clone(),
+                    put_context,
+                );
+            }
+            File::Settings { .. } => {
+                let method = bridge::AGENT_SETTINGS_SERVICE_SAVE;
+                self.write(
+                    cx,
+                    move |text, base_hash, cx| {
+                        client::call(method, (agentcfg::SaveArgs { text, base_hash },), cx)
+                    },
+                    |v| v.hash.clone(),
+                    put_settings,
+                );
+            }
+        }
+        cx.notify();
+    }
+
+    fn discard(&mut self, cx: &mut Context<Self>) {
+        let source = self.view(cx).map(|v| Source {
+            value: v.text,
+            hash: v.hash,
+        });
+        self.doc.draft.reset_to(source.as_ref());
+        cx.notify();
+    }
+
+    const RELOAD: &'static str = "agent file reload";
+
+    fn reread(&mut self, cx: &mut Context<Self>) -> Task<Result<Source<String>, CallError>> {
+        match &self.file {
+            File::Context(_) => reread!(bridge::AGENT_CONTEXT_SERVICE_GET, put_context, cx),
+            File::Settings { .. } => {
+                reread!(bridge::AGENT_SETTINGS_SERVICE_GET, put_settings, cx)
+            }
+        }
+    }
+}
+
+impl Render for FilePane {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let view = self.view(cx);
+        let source = view.as_ref().map(|view| Source {
+            value: view.text.clone(),
+            hash: view.hash.clone(),
+        });
+        self.doc.follow(source.as_ref(), window, cx);
+        let prefix = self.prefix();
+        let mut left = kira_ui::column(Space::S5).flex_1().min_w_0();
+        let mut aside = None;
+        if let Some(view) = &view {
+            if let File::Context(_) = self.file {
+                left = left.max_wide(Width::W224);
+            }
+            left = left.children(self.notes(view, cx));
+            if view.editable {
+                let height = match self.file {
+                    File::Context(_) => Extent::H40,
+                    File::Settings { .. } => Extent::H72,
+                };
+                let text = mark(
+                    format!("{prefix}-text"),
+                    div().h(height.px()).child(self.doc.editor.clone()),
+                )
+                .data("language", self.language);
+                left = left.child(text).child(self.save_bar(view, cx));
+            }
+            left = left.children(self.doc.failure(prefix, cx));
+        }
+        if let File::Settings {
+            query,
+            secrets,
+            provider,
+            ports,
+            dialog,
+        } = &self.file
+        {
+            let data = query.state(cx).data.cloned();
+            if let Some(data) = data {
+                let list = SecretList {
+                    rows: data
+                        .secrets
+                        .iter()
+                        .map(|s| SecretRow {
+                            name: s.name.clone(),
+                            set: s.set,
+                            referenced: s.referenced,
+                        })
+                        .collect(),
+                    available: data.storage.available,
+                    reason: data.storage.reason.clone().filter(|r| !r.is_empty()),
+                };
+                secrets.update(cx, |secrets, cx| secrets.show(list, cx));
+                left = left.child(secrets.clone());
+                let (providers, picked) = (data.providers.clone(), provider.clone());
+                let ports = ports
+                    .as_ref()
+                    .and_then(|q| q.state(cx).data.cloned())
+                    .unwrap_or_default();
+                let dialog = dialog.clone();
+                aside = Some(
+                    kira_ui::column(Space::S0)
+                        .flex_1()
+                        .min_w_0()
+                        .child(Self::result(&providers, &picked, &ports, cx))
+                        .child(dialog)
+                        .into_any_element(),
+                );
+            }
+        }
+        let body = row(Space::S5)
+            .id(SharedString::from(format!("{prefix}-scroll")))
+            .size_full()
+            .overflow_y_scroll()
+            .pad(Space::S5)
+            .items_start()
+            .child(left)
+            .children(aside)
+            .thumbs();
+        // The web pane's words are small; its controls set their own size.
+        let body = sized_of(TextSize::Sm, mark(prefix, body)).size_full();
+        form_scope().flex_1().min_h_0().child(body)
+    }
+}
+
+pub(crate) struct AgentsPage {
+    sub: Sub,
+    pane: Option<(Sub, Entity<FilePane>)>,
+}
+
+impl AgentsPage {
+    pub(crate) fn new() -> Self {
+        Self {
+            sub: Sub::Context,
+            pane: None,
+        }
+    }
+
+    fn open(&mut self, sub: Sub, window: &mut Window, cx: &mut Context<Self>) {
+        if sub != self.sub {
+            self.leave(
+                move |this, cx| {
+                    this.sub = sub;
+                    cx.notify();
+                },
+                window.window_handle().window_id(),
+                cx,
+            );
+        }
+    }
+}
+
+impl DraftPage for AgentsPage {
+    fn dirty(&self, cx: &App) -> bool {
+        self.pane
+            .as_ref()
+            .is_some_and(|(_, pane)| pane.read(cx).doc.draft.dirty())
+    }
+
+    fn discard_body(&self) -> Message {
+        match self.sub {
+            Sub::Context => space::ADE_CONTEXT_DISCARD_CONFIRM_BODY,
+            Sub::Settings => space::ADE_SETTINGS_DISCARD_CONFIRM_BODY,
+        }
+    }
+
+    fn drop_pane(&mut self) {
+        self.pane = None;
+    }
+}
+
+impl Render for AgentsPage {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let sub = self.sub;
+        if self.pane.as_ref().is_none_or(|(shown, _)| *shown != sub) {
+            match Read::of(sub) {
+                Ok(read) => {
+                    let pane = cx.new(|cx| FilePane::new(read, window, cx));
+                    self.pane = Some((sub, pane));
+                }
+                Err(error) => kira_core::log::warn("ade", "agent file read", Some(&error)),
+            }
+        }
+        let specs = vec![
+            TabSpec::new("context", t(cx, space::ADE_CONTEXT_TAB_LABEL, &[]))
+                .testid("ade-agents-tab-context"),
+            TabSpec::new("settings", t(cx, common::MODULE_SETTINGS_LABEL, &[]))
+                .testid("ade-agents-tab-settings"),
+        ];
+        let selected = match sub {
+            Sub::Context => "context",
+            Sub::Settings => "settings",
+        };
+        let this = cx.entity().downgrade();
+        let header = tabs("ade-agents-tabs", specs, selected).on_select(move |id, window, cx| {
+            let to = if id == "context" {
+                Sub::Context
+            } else {
+                Sub::Settings
+            };
+            this.update(cx, |this, cx| this.open(to, window, cx)).ok();
+        });
+        let pane = self.pane.as_ref().map(|(_, pane)| pane.clone());
+        panel("ade-agents", "")
+            .start(header)
+            .body(kira_ui::column(Space::S0).size_full().children(pane))
+    }
+}

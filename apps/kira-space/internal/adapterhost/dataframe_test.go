@@ -300,3 +300,19 @@ func TestRespond_OversizedPageIsRejectedBeforeEncoding(t *testing.T) {
 		t.Fatalf("resp error = %+v, want code %s", errObj, adapters.CodeQuery)
 	}
 }
+
+// A strict session answers the id of an envelope it cannot read in full.
+func TestHandleDataFrame_StrictUnknownEnvelopeField(t *testing.T) {
+	r := newTestRouter()
+	conn := newFakeConn()
+	session, detach := r.AttachStream(conn)
+	defer detach()
+	session.RequireKnownFields()
+
+	r.HandleDataFrame(session, mustFrame(t, map[string]any{"kind": "req", "id": 7, "op": "ping", "extra": true}))
+
+	resp := readSentFrame(t, conn)
+	if resp.Id() != 7 || resp.Ok() {
+		t.Fatalf("resp = id:%d ok:%v, want 7/false", resp.Id(), resp.Ok())
+	}
+}

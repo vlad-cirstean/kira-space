@@ -1,8 +1,9 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { defaultSettings } from '../../support/appConstants';
+import { codicon, expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -19,6 +20,7 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { assertTooltipShows } from './support/tooltip';
 
 const JOIN_SQL = 'SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3';
 
@@ -78,11 +80,11 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
   await expect(view).toBeVisible();
 
   await typeInto(view, page, JOIN_SQL);
-  await page.keyboard.press('Meta+Shift+X');
+  await page.keyboard.press((await isMacUserAgent(page)) ? 'Meta+Shift+X' : 'Control+Shift+X');
 
   const resultTab = view.locator('[data-testid="console-result-tab"]');
   await expect(resultTab).toHaveCount(1);
-  await expect(resultTab.locator('.codicon-list-tree')).toBeVisible();
+  await expect(resultTab.locator(`${codicon('list-tree')}`)).toBeVisible();
 
   const explainView = view.locator('[data-testid="explain-result-view"]');
   await expect(explainView).toBeVisible();
@@ -120,6 +122,11 @@ test('Query console — the threshold flags a wide scan, and a higher threshold 
   const verdict = view.locator('[data-testid="explain-verdict"]');
   await expect(verdict).toContainText(`${plan.estimatedRowsRead} rows`);
   await expect(verdict).toHaveAttribute('data-over-threshold', 'true');
+  await assertTooltipShows(
+    page,
+    view.locator('[data-testid="explain-native-cost"]'),
+    'Cost units differ between engines',
+  );
   await expect(view.locator('[data-testid="explain-issues"]')).toContainText(
     plan.issues.find((i) => i.code === 'wide-scan')?.message ?? '',
   );

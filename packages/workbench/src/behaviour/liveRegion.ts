@@ -22,10 +22,6 @@ function createRegion(): { text: Ref<string>; announce: (message: string) => voi
   return { text, announce };
 }
 
-export function useLiveRegion(): { text: Ref<string>; announce: (message: string) => void } {
-  return createRegion();
-}
-
 // The app-level polite region, one per shell (`AppLiveRegion.vue`): announces async outcomes with
 // no visible home (a menu copy, a failed load).
 const appRegion = createRegion();
@@ -33,5 +29,3 @@ const appRegion = createRegion();
 export function announceApp(message: string): void {
   appRegion.announce(message);
 }
-
-export const appAnnouncement: Ref<string> = appRegion.text;

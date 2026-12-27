@@ -1,0 +1,41 @@
+"(root)" {"box":[0,0,260,836],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+  "docker-panel-title" {"box":[6,8.5,46,16.5],"bg":"#1b1b1e"}
+    text "DOCKER" {"x":6,"right":51.76,"cy":16.75,"runs":[[0,6,"#a1a1aa",11,500,"ui"]]}
+  "docker-endpoint-chip" {"box":[56,6,91,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    text "default" {"x":79,"right":119.13,"cy":17,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+    "docker-status-dot" {"box":[65,13,8,8],"bg":"#57bc8a","painted":true,"radius":[4,4,4,4]}
+      "status-dot" {"box":[65,13,8,8],"bg":"#57bc8a","painted":true,"radius":[4,4,4,4]}
+    "icon" {"attrs":{"data-icon":"chevron-down"},"box":[126,11,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+  "toggle-search" {"box":[180,6,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"search"},"box":[184.5,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "docker-overview-home" {"box":[206,6,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"dashboard"},"box":[210.5,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "docker-refresh" {"box":[232,6,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"refresh"},"box":[236.5,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "docker-sections" {"box":[0,34,260,30],"bg":"#1b1b1e"}
+    "docker-section" {"box":[6,38,322,22],"cut":[6,38,254,22],"bg":"#1b1b1e"}
+      "docker-section-containers" {"box":[6,38,91,22],"bg":"#1b1b1e"}
+        text "Containers" {"x":14,"right":76.62,"cy":49,"runs":[[0,10,"#a1a1aa",12,500,"ui"]]}
+        "docker-section-count" {"box":[81,40.5,8,16.5],"bg":"#1b1b1e"}
+          text "4" {"x":81,"right":88.22,"cy":48.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+      "docker-section-images" {"box":[99,38,69,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+        text "Images" {"x":107,"right":148.69,"cy":49,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+        "docker-section-count" {"box":[153,40.5,7,16.5],"bg":"#36363c"}
+          text "2" {"x":153,"right":159.78,"cy":48.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+      "docker-section-volumes" {"box":[170,38,75,22],"bg":"#1b1b1e"}
+        text "Volumes" {"x":178,"right":227.52,"cy":49,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
+        "docker-section-count" {"box":[232,40.5,5,16.5],"bg":"#1b1b1e"}
+          text "1" {"x":232,"right":236.57,"cy":48.75,"runs":[[0,1,"#a1a1aa",11,500,"ui"]]}
+      "docker-section-networks" {"box":[247,38,81,22],"cut":[247,38,13,22],"bg":"#1b1b1e"}
+        text "Networks" {"x":255,"right":310.41,"cy":49,"cut":[255,40,5,18],"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
+  "docker-image-list" {"box":[0,64,260,772],"bg":"#1b1b1e"}
+    "docker-row" {"box":[0,64,260,28],"bg":"#1b1b1e"}
+      text "alpine:3.20" {"x":25,"right":87.93,"cy":78,"runs":[[0,11,"#d4d4d8",12,400,"ui"]]}
+      text "2" {"x":176.65,"right":183.36,"cy":77.75,"runs":[[0,1,"#a1a1aa",11,400,"ui"]]}
+      text "7.6 MB" {"x":214.4,"right":254,"cy":77.75,"runs":[[0,6,"#a1a1aa",11,400,"data"]]}
+      "icon" {"attrs":{"data-icon":"package"},"box":[6,71.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+    "docker-row" {"box":[0,92,260,28],"bg":"#1b1b1e"}
+      text "local/app:dev" {"x":25,"right":101.79,"cy":106,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+      text "" {"x":180,"right":180,"cy":105.75,"runs":[]}
+      text "977 KB" {"x":214.4,"right":254,"cy":105.75,"runs":[[0,6,"#a1a1aa",11,400,"data"]]}
+      "icon" {"attrs":{"data-icon":"package"},"box":[6,99.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}

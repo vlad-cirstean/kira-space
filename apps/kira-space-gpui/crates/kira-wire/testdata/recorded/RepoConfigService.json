@@ -1,0 +1,124 @@
+{
+  "RepoConfigService.File": {
+    "args": [
+      {
+        "file": "",
+        "path": "<work>/proj"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "exists": true,
+      "file": "api.yaml",
+      "filePath": "<space>/config/repos/api.yaml",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "lastGood": false,
+      "path": "<work>/api",
+      "problem": null,
+      "text": "path: <work>/api\nservices:\n  - script: Dev DB\n    params:\n      port: \"5432\"\n  - script: Dev server\n  - script: Ghost\n"
+    }
+  },
+  "RepoConfigService.Form": {
+    "args": [
+      {
+        "edits": [
+          {
+            "path": ["worktree", "prepare_run"],
+            "unset": false,
+            "value": {
+              "params": {
+                "flags": ["a", "b"],
+                "mode": "ci"
+              },
+              "script": "Install deps"
+            }
+          },
+          {
+            "path": ["worktree", "prepare_script"],
+            "unset": true,
+            "value": null
+          }
+        ],
+        "file": "proj.yaml",
+        "text": "# Settings of the web repo.\npath: <work>/proj\nnickname: Web # shown in the board\nenvironments:\n  - name: staging\n    deployed_sha_script: curl -fsS https://staging.example.com/version\n  - name: prod\n    deployed_sha_run:\n      script: Prod sha\nworktree:\n  prepare_run:\n    script: Install deps\n"
+      }
+    ],
+    "result": {
+      "problem": null,
+      "text": "# Settings of the web repo.\npath: <work>/proj\nnickname: Web # shown in the board\nenvironments:\n  - name: staging\n    deployed_sha_script: curl -fsS https://staging.example.com/version\n  - name: prod\n    deployed_sha_run:\n      script: Prod sha\nworktree:\n  prepare_run:\n    params:\n      flags:\n        - a\n        - b\n      mode: ci\n    script: Install deps\n",
+      "value": {
+        "environments": [
+          {
+            "deployed_sha_script": "curl -fsS https://staging.example.com/version",
+            "name": "staging"
+          },
+          {
+            "deployed_sha_run": {
+              "script": "Prod sha"
+            },
+            "name": "prod"
+          }
+        ],
+        "nickname": "Web",
+        "path": "<work>/proj",
+        "worktree": {
+          "prepare_run": {
+            "params": {
+              "flags": ["a", "b"],
+              "mode": "ci"
+            },
+            "script": "Install deps"
+          }
+        }
+      }
+    }
+  },
+  "RepoConfigService.List": {
+    "result": {
+      "dir": "<space>/config/repos",
+      "files": [
+        {
+          "file": "proj.yaml",
+          "lastGood": false,
+          "path": "<work>/proj",
+          "problem": null,
+          "repo": "<id:1>"
+        },
+        {
+          "file": "zz-duplicate.yaml",
+          "lastGood": false,
+          "path": "<work>/proj",
+          "problem": {
+            "line": 1,
+            "message": "Other settings already configure this repository, so these apply nothing."
+          },
+          "repo": ""
+        }
+      ]
+    }
+  },
+  "RepoConfigService.SaveFile": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "file": "api.yaml",
+        "path": "<work>/api",
+        "text": "path: <work>/api\nservices:\n  - script: Dev DB\n    params:\n      port: \"5432\"\n  - script: Dev server\n"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "exists": true,
+      "file": "proj.yaml",
+      "filePath": "<space>/config/repos/proj.yaml",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "lastGood": true,
+      "path": "<work>/proj",
+      "problem": {
+        "line": 3,
+        "message": "A param name is lowercase letters, digits and underscores, starting with a letter, at most 32 characters."
+      },
+      "text": "path: <work>/proj\nworktree:\n  prepare_run: { script: Install deps, params: { Mode: ci } }\n"
+    }
+  }
+}

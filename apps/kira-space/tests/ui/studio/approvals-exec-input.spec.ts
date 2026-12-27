@@ -1,7 +1,6 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
@@ -13,7 +12,7 @@ const item = (key = '') =>
     'approvals-exec-input',
     `ApprovalsService.List${key}`,
   )[0] as ApprovalItem;
-const card = (page: Page, it: ApprovalItem) =>
+const card = (page: UiPage, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
 
 function storedItem() {
@@ -68,7 +67,7 @@ test('contract: Send carries the typed value with the answer; the page keeps no 
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
     .toEqual({ ids: answer.ids, approve: true, options: answer.options });
-  await expect(page.locator('body')).not.toContainText(TYPED);
+  await expect(page.locator(':root')).not.toContainText(TYPED);
   expect(logs.filter((l) => l.includes(TYPED))).toEqual([]);
 });
 

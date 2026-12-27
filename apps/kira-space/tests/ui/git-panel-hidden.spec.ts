@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import { type RepoSummary, repoSummarySchema } from '@shared/domain/repo';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
+import { installGitStreamMock } from './support/gitStreamMock';
+import { BASE_RESULTS } from './support/gitUiPortFixtures';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -31,7 +32,8 @@ function listRepos(...records: ReturnType<typeof record>[]): ControlSnapshot {
   return { channel: IPC.codeWorkspaceListRepos, response: records };
 }
 
-const repoRow = (page: Page, id: string) => page.locator(`${t('repo-row')}[data-repo-id="${id}"]`);
+const repoRow = (page: UiPage, id: string) =>
+  page.locator(`${t('repo-row')}[data-repo-id="${id}"]`);
 
 test('a hidden repo is absent until Show hidden reveals it, marked', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [listRepos(SHOWN, HIDDEN)] });
@@ -66,6 +68,8 @@ test('contract: menu Hide sends SetRepoHidden and closes the open workspace', as
       },
     ],
   });
+  // Opening the repo boots its graph.
+  await installGitStreamMock(page, SHOWN.repoId, BASE_RESULTS, []);
   await repoRow(page, SHOWN.id).click();
   await expect(page.locator(t('tab-strip-wrapper'))).toBeVisible();
   await page.locator(t('git-panel-tab-repos')).click();
@@ -134,7 +138,9 @@ test('all repos hidden shows the empty state without a button; the header toggle
   await expect(page.locator(t('repos-all-hidden'))).toContainText('All repositories are hidden');
   await expect(page.locator(t('repo-row'))).toHaveCount(0);
   expect(calls(control, IPC.codeWorkspaceRepoHeads)).toHaveLength(0);
-  await expect(page.locator(t('repos-all-hidden')).locator('button')).toHaveCount(0);
+  await expect(
+    page.locator(t('repos-all-hidden')).getByRole('button', { includeHidden: true }),
+  ).toHaveCount(0);
   await page.locator(t('repos-show-hidden')).click();
   await expect(repoRow(page, HIDDEN.id)).toBeVisible();
 });

@@ -1,0 +1,265 @@
+//! Status dot, progress bar and skeleton block.
+//!
+//! gpui-component's `Progress` and `Skeleton` take the theme's colours and have no `data-*`
+//! values or the 4 px track of the web; they are drawn here from tokens.
+
+use std::time::Duration;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    Animation, AnimationExt as _, AnyElement, App, Div, ElementId, InteractiveElement as _,
+    IntoElement, ParentElement as _, PathBuilder, Role, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Toggled, Window, canvas, div, px, relative,
+};
+
+use super::tone::{Tone, tint};
+use crate::mark::{Mark, Widget, mark};
+use crate::overlay::{DelayedTooltip as _, tooltip};
+use crate::scale::{SWATCH, SWATCH_RING_INSET};
+use crate::style::KiraStyle as _;
+use crate::tokens::{Colour, colours, lengths};
+
+const PULSE: Duration = Duration::from_millis(2000);
+const SLASH: f32 = 1.5;
+
+/// The web's `animate-pulse`: full at both ends, half in the middle. Reduced motion rests at an
+/// end, so a pulsing mark stays solid.
+fn pulse_alpha(delta: f32) -> f32 {
+    0.75 + 0.25 * (delta * std::f32::consts::TAU).cos()
+}
+
+/// One 8 px status dot. `pulse` marks a transitional state; `label` names it for a spec.
+pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<AnyElement> {
+    let dot = div()
+        .flex_none()
+        .size(px(lengths::S_4))
+        .rounded_full()
+        .bg(tone.colour().hsla());
+    let drawn = if pulse {
+        dot.with_animation(
+            "status-pulse",
+            Animation::new(PULSE).repeat().with_easing(pulse_alpha),
+            |dot, alpha| dot.opacity(alpha),
+        )
+        .into_any_element()
+    } else {
+        dot.into_any_element()
+    };
+    mark("status-dot", drawn)
+        .data("slot", "status-dot")
+        .tone(tone.name())
+        .flag("pulse", pulse)
+        .widget(Widget {
+            role: label.is_some().then_some(Role::Image),
+            label,
+            ..Widget::default()
+        })
+}
+
+/// A bar of `value` percent (0 to 100). The value is the mark's native `value`.
+pub fn progress(value: f32) -> impl IntoElement {
+    progress_toned(value, None)
+}
+
+/// `progress` whose filled part takes the tone's colour.
+pub fn progress_toned(value: f32, tone: Option<Tone>) -> impl IntoElement {
+    let value = value.clamp(0.0, 100.0);
+    let fill = tone.map_or(colours::PROGRESS_FILL, Tone::colour);
+    mark(
+        "progress",
+        div()
+            .flex()
+            .w_full()
+            .h(px(lengths::S_2))
+            .rounded_full()
+            .overflow_hidden()
+            .bg(tint(colours::CONTROL_EDGE, 0.5))
+            .child(
+                mark(
+                    "progress-indicator",
+                    div().h_full().w(relative(value / 100.0)).bg(fill.hsla()),
+                )
+                .data("slot", "progress-indicator"),
+            ),
+    )
+    .widget(Widget {
+        role: Some(Role::ProgressIndicator),
+        value: Some(format!("{value}").into()),
+        ..Widget::default()
+    })
+}
+
+/// A thin rounded bar filled by `parts`, each a share of the whole and its colour: usage against a
+/// limit, or a split. It carries no role, as the web's hides it from assistive readers.
+pub fn meter(height: gpui::Pixels, parts: impl IntoIterator<Item = (f32, Colour)>) -> Div {
+    // The track does not clip its fill to its round ends, so the outer parts round their own.
+    let parts: Vec<_> = parts
+        .into_iter()
+        .filter(|(share, _)| *share > 0.0)
+        .collect();
+    let last = parts.len().saturating_sub(1);
+    div()
+        .flex()
+        .w_full()
+        .h(height)
+        .rounded_full()
+        .overflow_hidden()
+        .bg(colours::BG_INPUT.hsla())
+        .children(
+            parts
+                .into_iter()
+                .enumerate()
+                .map(move |(at, (share, fill))| {
+                    div()
+                        .h_full()
+                        .w(relative(share))
+                        .when(at == 0, |el| el.rounded_l_full())
+                        .when(at == last, |el| el.rounded_r_full())
+                        .bg(fill.hsla())
+                }),
+        )
+}
+
+/// A pulsing placeholder block of the field colour.
+pub fn skeleton(width: gpui::Pixels, height: gpui::Pixels) -> impl IntoElement {
+    mark(
+        "skeleton",
+        div()
+            .id("skeleton")
+            .w(width)
+            .h(height)
+            .radius_sm()
+            .bg(colours::BG_INPUT.hsla())
+            .with_animation(
+                "skeleton-pulse",
+                Animation::new(PULSE).repeat().with_easing(pulse_alpha),
+                |block, alpha| block.opacity(alpha),
+            ),
+    )
+}
+
+/// A round mark around a glyph or a letter, outlined in `colour`, which also inks what it holds.
+pub fn ring_mark(size: gpui::Pixels, colour: Colour, thick: bool) -> Div {
+    let ring = round_mark(size);
+    let ring = if thick {
+        ring.framed_thick()
+    } else {
+        ring.framed()
+    };
+    ring.border_color(colour.hsla()).text_color(colour.hsla())
+}
+
+/// [`ring_mark`] filled solid, for a state that asks for attention.
+pub fn filled_mark(size: gpui::Pixels, fill: Colour) -> Div {
+    round_mark(size)
+        .bg(fill.hsla())
+        .text_color(colours::BG_CHROME.hsla())
+}
+
+fn round_mark(size: gpui::Pixels) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(size)
+        .rounded_full()
+}
+
+/// The dot of a record colour: its band, or the slash that stands for no colour.
+pub fn colour_dot(size: f32, fill: Option<Colour>) -> Div {
+    let dot = div().flex_none().size(px(size)).rounded_full();
+    match fill {
+        Some(colour) => dot.bg(colour.hsla()),
+        None => dot
+            .border(px(SLASH))
+            .border_color(colours::FG_MUTED.hsla())
+            .child(
+                canvas(
+                    |_, _, _| (),
+                    |at, (), window, _| {
+                        let mut path = PathBuilder::stroke(px(SLASH));
+                        path.move_to(at.bottom_left());
+                        path.line_to(at.top_right());
+                        if let Ok(path) = path.build() {
+                            window.paint_path(path, colours::FG_MUTED.hsla());
+                        }
+                    },
+                )
+                .size_full(),
+            ),
+    }
+}
+
+/// One radio of a row of record colours: the dot, ringed while chosen, named by its tooltip.
+pub fn swatch(
+    id: impl Into<ElementId>,
+    fill: Option<Colour>,
+    checked: bool,
+    label: impl Into<SharedString>,
+    press: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let label = label.into();
+    let ring = checked.then(|| {
+        div()
+            .absolute()
+            .inset(px(SWATCH_RING_INSET))
+            .rounded_full()
+            .framed_thick()
+            .border_color(colours::FG.hsla())
+    });
+    colour_dot(SWATCH, fill)
+        .relative()
+        .when(fill.is_some(), |el| {
+            el.framed().border_color(colours::BORDER.hsla())
+        })
+        .children(ring)
+        .id(id.into())
+        .role(Role::RadioButton)
+        .aria_toggled(if checked {
+            Toggled::True
+        } else {
+            Toggled::False
+        })
+        .aria_label(label.clone())
+        .tab_index(0)
+        .delayed_tooltip(tooltip(label, None))
+        .on_click(move |_, window, cx| press(window, cx))
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{Context, IntoElement, Render, TestAppContext, Window};
+
+    use super::{Tone, status_dot};
+
+    struct Host;
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            status_dot(Tone::Warn, true, None)
+        }
+    }
+
+    /// Frames a window with one pulsing dot asks for after its first draw.
+    fn frames(cx: &mut TestAppContext, reduce_motion: bool) -> usize {
+        cx.update(|app| {
+            app.set_reduce_motion(reduce_motion);
+            gpui_component::init(app);
+            crate::theme::apply(app);
+        });
+        let (_, cx) = cx.add_window_view(|_, _| Host);
+        cx.run_until_parked();
+        cx.update(|window, app| window.simulate_next_frame(app))
+    }
+
+    #[gpui::test]
+    fn a_pulsing_dot_animates(cx: &mut TestAppContext) {
+        assert!(frames(cx, false) > 0);
+    }
+
+    #[gpui::test]
+    fn reduced_motion_stops_the_pulse(cx: &mut TestAppContext) {
+        assert_eq!(frames(cx, true), 0);
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/copy-coverage-git.spec.ts",
+      "old": "27b8c92d225214cbed7e2a341562f05e4e9deb3b",
+      "new": "c40e90f0b28bdd38b5c4376349d68df2709e871e",
+      "reason": "assert the flags of the stash dialog labels"
+    }
+  ]
+}

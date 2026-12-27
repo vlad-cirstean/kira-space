@@ -1,9 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // UI half of appflow's TestAboutGitHubLink: the About pane in Settings. Contract settings-about.
 
@@ -16,13 +15,13 @@ const id = (s: string) => `[data-testid="${s}"]`;
 const snapshot = () => [
   {
     channel: IPC.appInfo,
-    response: { ...about(), go: 'go1.0', wails: 'v3.0.0', kiraHome: '/home/u/.kira-space' },
+    response: { ...about(), go: 'go1.0', kiraHome: '/home/u/.kira-space' },
   },
   { channel: IPC.linkOpenExternal, response: null },
 ];
 
-async function openPane(page: Page): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+async function openPane(page: UiPage): Promise<void> {
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(id('settings-section-About')).click();
 }
 

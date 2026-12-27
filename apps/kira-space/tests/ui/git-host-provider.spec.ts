@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { adeBoard, adeFixture, openPlan, selectTask } from './support/adeV2';
 import {
   COMMIT_DETAIL,
@@ -30,7 +29,7 @@ const t = (id: string) => `[data-testid="${id}"]`;
 
 const GIT_HOST = { 'gitHost.info': { host: FORGE }, 'gitHost.providers': PROVIDERS };
 
-async function openForgeCommit(relaunch: Parameters<typeof openPortGraph>[0]): Promise<Page> {
+async function openForgeCommit(relaunch: Parameters<typeof openPortGraph>[0]): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
     results: {
@@ -53,7 +52,7 @@ async function openForgeCommit(relaunch: Parameters<typeof openPortGraph>[0]): P
       },
     },
   });
-  await page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]').click();
+  await page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`).click();
   await expect(page.locator(t('meta-subject'))).toBeVisible();
   return page;
 }
@@ -91,7 +90,7 @@ test('the repository settings offer every registered host', async ({ relaunch })
   });
   await page.locator(t('repo-settings-button')).click();
   const select = page.getByLabel('Show status from');
-  await expect(select.locator('option')).toHaveText([
+  await expect(select.getByRole('option')).toHaveText([
     'Detect from remote',
     'Off',
     'GitHub',
@@ -108,7 +107,14 @@ function forgeChangeRequests() {
     branchUrls: Record<string, string>;
   }>('change-requests');
   for (const r of fx.repos) if (r.host) r.host = FORGE;
-  fx.branches.b_auth = { number: 7, title: 'Fix login', state: 'Open', url: MR_URL };
+  fx.branches.b_auth = {
+    number: 7,
+    title: 'Fix login',
+    state: 'Open',
+    url: MR_URL,
+    baseRef: '',
+    checksState: '',
+  };
   fx.branchUrls.b_auth = 'https://forge.test/acme/web-app/-/tree/feat/oauth-login';
   return fx;
 }

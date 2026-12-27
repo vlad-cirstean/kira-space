@@ -58,42 +58,31 @@ func TestDbMcpEngineMasking(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		// run_query and browse_table both mask.
-		r := e.run(t, sess, f.connID, sel, "read")
-		if r.IsError || strings.Contains(text(r), baseline) || firstCell(t, r) != "[redacted]" {
-			t.Fatalf("%s masked run_query = %q, want [redacted] and no %q", e.kind, text(r), baseline)
+		// browse_table masks; a custom query reads stored values.
+		browseCustomers := func(args map[string]any) *mcp.CallToolResult {
+			t.Helper()
+			a := map[string]any{"path": e.customersPathOr()}
+			for k, v := range args {
+				a[k] = v
+			}
+			return browse(t, sess, f.connID, a)
 		}
-		res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "browse_table", Arguments: map[string]any{"connectionId": f.connID, "path": e.customersPathOr()}})
-		if err != nil {
-			t.Fatal(err)
+		if r := e.run(t, sess, f.connID, sel, "read"); r.IsError || firstCell(t, r) != baseline {
+			t.Fatalf("%s run_query under a mask rule = %q, want %q", e.kind, text(r), baseline)
 		}
-		if out := decodeBrowse(t, res); len(out.Rows) == 0 || strings.Contains(text(res), baseline) {
+		res := browseCustomers(nil)
+		if out := decodeBrowse(t, res); len(out.Rows) == 0 || strings.Contains(text(res), baseline) || !strings.Contains(text(res), "[redacted]") {
 			t.Fatalf("%s masked browse = %q", e.kind, text(res))
 		}
-
-		// A failing statement keeps its engine message back.
-		if r := e.run(t, sess, f.connID, e.castErr, "read"); !r.IsError || !strings.Contains(text(r), "query failed (message withheld") {
-			t.Fatalf("%s castErr under mask = %q, want a withheld message", e.kind, text(r))
+		if e.kind == "postgres" {
+			// A failing browse keeps its engine message back.
+			bad := browseCustomers(map[string]any{"filters": []any{map[string]any{"column": "id", "op": "eq", "value": "zz-not-an-id"}}})
+			if !bad.IsError || !strings.Contains(text(bad), "message withheld") || strings.Contains(text(bad), "zz-not-an-id") {
+				t.Fatalf("%s failing browse under mask = %q, want a withheld message", e.kind, text(bad))
+			}
 		}
 
-		// The plan carries no statement text, no raw document and no row data.
-		pr := call(t, sess, mergeArgs(e.args(f.connID, sel, "read"), map[string]any{"explain": true}))
-		if pr.IsError {
-			t.Fatalf("%s explain under mask = %q", e.kind, text(pr))
-		}
-		if strings.Contains(text(pr), baseline) {
-			t.Fatalf("%s explain leaks %q: %q", e.kind, baseline, text(pr))
-		}
-		var plan map[string]any
-		if err := json.Unmarshal([]byte(text(pr)), &plan); err != nil {
-			t.Fatal(err)
-		}
-		if _, ok := plan["raw"]; ok {
-			t.Fatalf("%s explain under mask kept raw: %q", e.kind, text(pr))
-		}
-		assertBlankDetail(t, e.kind, plan["root"])
-
-		// Column review: only id reviewed, so every other column is withheld from select *.
+		// Column review: only id reviewed, so every other column is withheld from a browse.
 		rules, err := f.app.W.MaskRules.List(bridge.MaskRulesListArgs{ConnectionID: f.connID})
 		if err != nil || len(rules) != 1 {
 			t.Fatalf("rules = %v (%v)", rules, err)
@@ -106,22 +95,22 @@ func TestDbMcpEngineMasking(t *testing.T) {
 		testx.WaitUntil(t, 10*time.Second, func() bool {
 			return len(f.columnReview(t, sess)) == len(all)-1
 		})
-		star := e.run(t, sess, f.connID, "select * from "+qualified, "read")
+		star := browseCustomers(nil)
 		cols, withheld := f.resultColumns(t, star)
 		if star.IsError || len(cols) != 1 || len(withheld) != len(all)-1 || strings.Contains(text(star), baseline) {
-			t.Fatalf("%s select * with review = %v withheld %v (%q), want id only", e.kind, cols, withheld, text(star))
+			t.Fatalf("%s browse with review = %v withheld %v (%q), want id only", e.kind, cols, withheld, text(star))
 		}
 		reviewed := []string{prefix + "id", prefix + column}
 		f.setReviewed(t, reviewed...)
 		f.refreshColumns(t)
-		star = e.run(t, sess, f.connID, "select * from "+qualified, "read")
+		star = browseCustomers(nil)
 		cols, _ = f.resultColumns(t, star)
 		found := false
 		for _, c := range cols {
 			found = found || c == column
 		}
 		if !found {
-			t.Fatalf("%s select * after reviewing %s = %v, want it returned", e.kind, column, cols)
+			t.Fatalf("%s browse after reviewing %s = %v, want it returned", e.kind, column, cols)
 		}
 	})
 }
@@ -131,20 +120,4 @@ func (e engine) customersPathOr() string {
 		return e.customersPath
 	}
 	return tablePath("main", "notes")
-}
-
-// assertBlankDetail walks a plan tree and fails on any node with statement text.
-func assertBlankDetail(t *testing.T, kind string, node any) {
-	t.Helper()
-	m, ok := node.(map[string]any)
-	if !ok {
-		return
-	}
-	if d, _ := m["detail"].(string); d != "" {
-		t.Fatalf("%s plan node detail = %q, want blank under masking", kind, d)
-	}
-	kids, _ := m["children"].([]any)
-	for _, k := range kids {
-		assertBlankDetail(t, kind, k)
-	}
 }

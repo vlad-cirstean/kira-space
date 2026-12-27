@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
@@ -13,7 +12,7 @@ import {
 // Contract git-worktree-remove; backend half: flows/gitflow TestWorktreeRemoveInline
 // (worktree_remove_test.go).
 
-const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
+const tid = (page: UiPage, id: string) => page.locator(`[data-testid="${id}"]`);
 
 const WORKTREE = '/tmp/port-repo-wt';
 
@@ -97,6 +96,9 @@ test('contract: a dirty worktree shows an inline refusal and removes only on Dis
 
 test('a blocked worktree shows its reason and offers no discard', async ({ relaunch }) => {
   const page = await openWorktrees(relaunch, {
+    path: '/work/wt',
+    requiresTypedConfirmation: false,
+    routes: [],
     verdict: 'blocked',
     blockers: [{ kind: 'locked', reason: 'usb' }],
   } as unknown as Preflight);

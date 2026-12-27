@@ -1,5 +1,8 @@
-import { expect, type Page } from '@playwright/test';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/ops';
+import type { ControlSnapshot } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 import { customScript, scriptCollection } from './scriptFixtures';
 
@@ -7,13 +10,14 @@ type Env = ScenarioEnv<
   | 'customScriptsChanged'
   | 'customScriptsDeleteCollection'
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'customScriptsMove'
   | 'customScriptsRenameCollection'
 >;
 
 export interface Options {
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => ReturnType<Page['locator']>;
+  modeTab: (page: UiPage) => ReturnType<UiPage['locator']>;
 }
 
 const SNAPSHOT = {
@@ -26,12 +30,13 @@ const SNAPSHOT = {
     customScript('a2', 'A', 2),
     customScript('b1', 'B', 3),
   ],
+  secretStorage: { available: true, backend: 'keychain', insecureFallback: false, reason: null },
 };
 
-const row = (page: Page, id: string) => page.locator(`[data-testid="script-${id}"]`);
-const header = (page: Page, name: string) =>
+const row = (page: UiPage, id: string) => page.locator(`[data-testid="script-${id}"]`);
+const header = (page: UiPage, name: string) =>
   page.locator(`[data-testid="script-group"][data-name="${name}"]`);
-const menuItem = (page: Page, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
+const menuItem = (page: UiPage, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
 const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control
     .log()
@@ -40,18 +45,20 @@ const calls = (control: { log(): { channel: string; args?: unknown }[] }, channe
 
 // Run collections are names in run files. Backend half: termflow TestRunsLifecycle.
 export function registerLifecycleScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
   const args = (name: string) =>
     contract<object>('runs-lifecycle', `args:CustomScriptsService.${name}`);
 
   const control = [
     ...options.extraBase,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: SNAPSHOT },
     { channel: IPC.customScriptsMove },
     { channel: IPC.customScriptsRenameCollection },
     { channel: IPC.customScriptsDeleteCollection },
   ];
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }
@@ -113,7 +120,7 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
       .toEqual({ ...args('Move'), id: 'a1', collection: 'New collection', beforeId: null });
 
     // The file change returns as a snapshot; the new collection then shows its name field.
-    await emitWailsEvent(page, IPC.customScriptsChanged, {
+    await emitComplete(page, IPC.customScriptsChanged, {
       ...SNAPSHOT,
       collections: [...SNAPSHOT.collections, scriptCollection('New collection', 2)],
       scripts: [
@@ -147,10 +154,11 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
     await expect(async () => {
       nudge += 1;
       await page.mouse.move(end.x + (nudge % 4), end.y, { steps: 2 });
-      await page.waitForTimeout(80);
-      ids = await page
+      await settle(page, 'Sortable samples the pointer on its own interval', 80);
+      const entries = await page
         .locator('[data-group-entry]:last-child [data-nav-key^="script:"]')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('data-nav-key')));
+        .all();
+      ids = await Promise.all(entries.map((entry) => entry.getAttribute('data-nav-key')));
       expect(ids).toContain('script:u1');
     }).toPass({ timeout: 10_000 });
     // The drop lands where the placeholder sits: before the run that follows it.

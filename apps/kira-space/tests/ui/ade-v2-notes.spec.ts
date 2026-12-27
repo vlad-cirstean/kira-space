@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, scroll, test, type UiLocator, type UiPage } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import {
   adeFixture,
@@ -10,6 +9,8 @@ import {
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
+import { copyFirstLine } from './support/copyLine';
+import { paddingTop } from './support/drawn';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -34,10 +35,29 @@ function chainSnapshot(taskId: string): ControlSnapshot {
   return { channel: IPC.adeTaskHandovers, response: { handovers: chain(taskId) } };
 }
 
-async function openActivity(page: Page, taskId = 'T_alerts'): Promise<void> {
+/** Notes are plain Markdown: there is no toolbar. */
+async function expectToolbar(buttons: UiLocator): Promise<void> {
+  await expect(buttons).toHaveCount(0);
+}
+
+async function openActivity(page: UiPage, taskId = 'T_alerts'): Promise<void> {
   await openTask(page, taskId);
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
+}
+
+/** The task chain with the newest note's body replaced, and the browser opener mocked. */
+async function openUserNote(relaunch: Parameters<typeof openPlan>[0], body: string) {
+  const [first, ...rest] = chain('T_alerts');
+  const opened = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskHandovers,
+      response: { handovers: [{ ...first, source: 'user', body }, ...rest] },
+    },
+    { channel: IPC.linkOpenExternal, response: null },
+  ]);
+  await openActivity(opened.window);
+  return opened;
 }
 
 test('contract: the chain lists notes and the agent handover newest first, marked by author', async ({
@@ -47,12 +67,12 @@ test('contract: the chain lists notes and the agent handover newest first, marke
   await openActivity(page);
   const entries = page.locator(`${t('ade-task-chain')} [data-author]`);
   await expect(entries).toHaveCount(4);
-  expect(await entries.evaluateAll((els) => els.map((e) => e.getAttribute('data-author')))).toEqual(
-    ['user', 'agent', 'user', 'user'],
-  );
+  expect(
+    await Promise.all((await entries.all()).map((e) => e.getAttribute('data-author'))),
+  ).toEqual(['user', 'agent', 'user', 'user']);
   await expect(entries.first()).toContainText('Ship on Friday.');
   await expect(entries.nth(1)).toContainText('Form wired.');
-  await expect(entries.nth(2).locator('strong')).toHaveText('new');
+  await expect(entries.nth(2).getByRole('strong')).toHaveText('new');
   await expect(entries.nth(2).locator(t('ade-note-stage'))).toHaveCount(0);
   await expect(page.locator(t('ade-note-composer'))).toHaveCount(0);
   await expect(page.locator(t('ade-notes-toolbar-btn'))).toHaveCount(0);
@@ -81,8 +101,8 @@ test('Add note reveals the composer; Mod+Enter sends AddNote with Markdown and h
   await openActivity(page);
   await page.locator(t('ade-note-add')).click();
   await expect(page.locator(t('ade-note-composer'))).toBeVisible();
-  await expect(page.locator(t('ade-notes-toolbar-btn')).first()).toBeVisible();
-  await page.locator(`${t('ade-note-composer')} .ProseMirror`).click();
+  await expectToolbar(page.locator(t('ade-notes-toolbar-btn')));
+  await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
   await page.keyboard.type('Check **digest**');
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => calls(control, IPC.adeTaskAddNote)).toHaveLength(1);
@@ -97,12 +117,14 @@ test('the composer draft survives a switch to the Sessions tab and back', async 
   const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
   await openActivity(page);
   await page.locator(t('ade-note-add')).click();
-  await page.locator(`${t('ade-note-composer')} .ProseMirror`).click();
+  await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
   await page.keyboard.type('half a thought');
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await page.locator(t('ade-panel-tab-activity')).click();
-  await expect(page.locator(`${t('ade-note-composer')} .ProseMirror`)).toHaveText('half a thought');
+  await expect(page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`)).toHaveText(
+    'half a thought',
+  );
 });
 
 test("editing the user's own note uses the same editor and sends UpdateHandover", async ({
@@ -112,8 +134,8 @@ test("editing the user's own note uses the same editor and sends UpdateHandover"
   await openActivity(page);
   const row = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}`).first();
   await row.locator(t('ade-handover-edit')).click();
-  await expect(page.locator(t('ade-notes-toolbar-btn')).first()).toBeVisible();
-  await row.locator('.ProseMirror').fill('Corrected handover.');
+  await expectToolbar(page.locator(t('ade-notes-toolbar-btn')));
+  await row.locator(part('rich-editor')).fill('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toEqual({
@@ -133,11 +155,11 @@ test('a save refused for a changed row keeps the text and the next save resends'
   await openActivity(page);
   const row = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}`).first();
   await row.locator(t('ade-handover-edit')).click();
-  await row.locator('.ProseMirror').fill('Corrected handover.');
+  await row.locator(part('rich-editor')).fill('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
   await expect(row.locator(t('ade-handover-error'))).toBeVisible();
-  await expect(row.locator('.ProseMirror')).toHaveText('Corrected handover.');
+  await expect(row.locator(part('rich-editor'))).toHaveText('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(2);
 });
@@ -168,10 +190,10 @@ test('the Add popover notes field is the rich editor and CreateTask carries its 
   ]);
   await page.locator(t('ade-add')).click();
   await page.locator(t('ade-nw-title')).fill('Export CSV');
-  await expect(
-    page.locator(`${t('ade-nw-notes')} ${t('ade-notes-toolbar-btn')}`).first(),
-  ).toBeVisible();
-  await page.locator(`${t('ade-nw-notes')} .ProseMirror`).click();
+  await expectToolbar(page.locator(`${t('ade-nw-notes')} ${t('ade-notes-toolbar-btn')}`));
+  // GPUI's field is the shared code editor, not the web's prose one.
+  const editor = t('editor');
+  await page.locator(`${t('ade-nw-notes')} ${editor}`).click();
   await page.keyboard.type('Mind the **header** row');
   await page.locator(t('ade-nw-add')).click();
   await expect.poll(() => calls(control, IPC.adeTaskCreateTask)).toHaveLength(1);
@@ -196,29 +218,41 @@ test('a read-only body renders its Markdown statically and links open only with 
     'line one',
     'line two [site](https://example.com/a) [bad](javascript:alert(1))',
   ].join('\n');
-  const [first, ...rest] = chain('T_alerts');
-  const { window: page, control } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskHandovers,
-      response: { handovers: [{ ...first, source: 'user', body }, ...rest] },
-    },
-    { channel: IPC.linkOpenExternal, response: null },
-  ]);
-  await openActivity(page);
+  const { window: page, control } = await openUserNote(relaunch, body);
   const view = page.locator(`${t('ade-task-chain')} ${t('ade-handover-body')}`).first();
-  await expect(view.locator('h1')).toHaveText('Plan');
-  await expect(view.locator('ul:not([data-type]) li')).toHaveCount(2);
-  await expect(view.locator('input[type="checkbox"]')).toHaveCount(2);
-  await expect(view.locator('input[type="checkbox"]').first()).toBeDisabled();
+  await expect(view.getByRole('heading', { level: 1, includeHidden: true })).toHaveText('Plan');
+  const items = view.getByRole('listitem', { includeHidden: true });
+  const checkbox = page.getByRole('checkbox', { includeHidden: true });
+  await expect(items.filter({ hasNot: checkbox })).toHaveCount(2);
+  const boxes = view.getByRole('checkbox', { includeHidden: true });
+  await expect(boxes).toHaveCount(2);
+  await expect(boxes.first()).toBeDisabled();
   await expect(view.locator('[contenteditable]')).toHaveCount(0);
-  const link = view.locator('a', { hasText: 'site' });
+  // The link is past the clamp: a user opens the note before reaching it.
+  await page.locator(t('ade-handover-more')).first().click();
+  const link = view.getByRole('link').filter({ hasText: 'site' });
   await link.click();
   expect(calls(control, IPC.linkOpenExternal)).toHaveLength(0);
   await link.click({ modifiers: ['Meta'] });
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({ url: 'https://example.com/a' });
-  const bad = view.locator('a', { hasText: 'bad' });
+  const bad = view.getByText('bad', { exact: true });
   expect(await bad.getAttribute('href')).toBeFalsy();
+});
+
+test('a note link opens in the browser on a modifier click only', async ({ relaunch }) => {
+  const { window: page, control } = await openUserNote(
+    relaunch,
+    'See [site](https://example.com/a) first.',
+  );
+  const link = page
+    .locator(`${t('ade-task-chain')} ${t('ade-handover-body')}`)
+    .first()
+    .getByRole('link');
+  await link.click();
+  await link.click({ modifiers: ['Meta'] });
+  await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
+  expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({ url: 'https://example.com/a' });
 });
 
 test('contract: Copy puts the stored note on the clipboard byte for byte; a selection copies only itself', async ({
@@ -241,25 +275,10 @@ test('contract: Copy puts the stored note on the clipboard byte for byte; a sele
   await expect.poll(() => lastClipboardWrite(page)).toBe(note.body);
 
   const body = page.locator(`${t('ade-task-chain')} ${t('ade-handover-body')}`).first();
-  await body.evaluate((el) => {
-    const w = window as unknown as { __selectionCopied: string[] };
-    w.__selectionCopied = [];
-    document.addEventListener('copy', () => w.__selectionCopied.push(String(getSelection())));
-    const first = el.querySelector('p, li, h1, h2, div') ?? el;
-    const range = document.createRange();
-    range.selectNodeContents(first);
-    getSelection()?.removeAllRanges();
-    getSelection()?.addRange(range);
-  });
-  const selected = await page.evaluate(() => String(getSelection()));
+  const { selected, copies } = await copyFirstLine(page, body);
   expect(selected.length).toBeGreaterThan(0);
   expect(selected.length).toBeLessThan(note.body.length);
-  await page.keyboard.press('ControlOrMeta+C');
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __selectionCopied: string[] }).__selectionCopied),
-    )
-    .toEqual([selected]);
+  await expect.poll(copies).toEqual([selected]);
 });
 
 test('contract: a long note shows its first lines; Show more expands it and the choice survives a tab switch', async ({
@@ -280,7 +299,10 @@ test('contract: a long note shows its first lines; Show more expands it and the 
   const box = page.locator(`${t('ade-handover-clamp')} [data-slot="clamped-content-box"]`);
   await expect(more).toHaveText('Show more');
   await expect(more).toHaveAttribute('aria-expanded', 'false');
-  const sizes = () => box.evaluate((el) => ({ h: el.clientHeight, s: el.scrollHeight }));
+  const sizes = async () => {
+    const { clientHeight, height } = await scroll(box).read();
+    return { h: clientHeight, s: height };
+  };
   const clamped = await sizes();
   expect(clamped.h).toBeLessThan(200);
   expect(clamped.s).toBeGreaterThan(clamped.h);
@@ -296,6 +318,14 @@ test('contract: a long note shows its first lines; Show more expands it and the 
   await expect(more).toHaveText('Show more');
 });
 
+test('a note entry is padded 6px', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
+  await openActivity(page);
+  const first = page.locator(`${t('ade-task-chain')} [data-kind="handover"]`).first();
+  const copy = first.locator('[data-testid="ade-handover-copy"]');
+  expect(await paddingTop(first, copy)).toBeCloseTo(6, 0);
+});
+
 test('contract: short notes show in full with no Show more; entries sit close', async ({
   relaunch,
 }) => {
@@ -304,22 +334,18 @@ test('contract: short notes show in full with no Show more; entries sit close', 
   await expect(page.locator(t('ade-handover-more'))).toHaveCount(0);
   const cards = page.locator(`${t('ade-task-chain')} [data-kind="handover"]`);
   const first = cards.first();
-  const geometry = await first.evaluate((card) => {
-    const left = (el: Element | null) => (el ? el.getBoundingClientRect().left : Number.NaN);
-    const header = card.firstElementChild;
-    const body = card.querySelector('[data-testid="ade-handover-body"]');
-    return {
-      headerInset: left(header) - left(card),
-      bodyInset: left(body) - left(card),
-      paddingTop: getComputedStyle(card).paddingTop,
-    };
-  });
+  const left = async (el: UiLocator) => (await el.boundingBox())?.x ?? Number.NaN;
+  const header = first.locator(':scope > :first-child');
+  const body = first.locator(t('ade-handover-body'));
+  const geometry = {
+    headerInset: (await left(header)) - (await left(first)),
+    bodyInset: (await left(body)) - (await left(first)),
+  };
   expect(Math.abs(geometry.bodyInset - geometry.headerInset)).toBeLessThanOrEqual(1);
-  expect(geometry.paddingTop).toBe('6px');
-  const boxes = await cards.evaluateAll((els) =>
-    els.map((e) => {
-      const r = e.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom };
+  const boxes = await Promise.all(
+    (await cards.all()).map(async (e) => {
+      const r = await e.boundingBox();
+      return { top: r?.y ?? 0, bottom: r ? r.y + r.height : 0 };
     }),
   );
   for (let i = 1; i < boxes.length; i++) {

@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -85,8 +85,8 @@ test('contract: the footer buttons are the stock variants, chords shown, no rest
   await expect(deny).toHaveAttribute('data-variant', 'dialog-deny');
   await expect(approve.locator('[data-shortcut="form.submit"]')).toBeVisible();
   await expect(deny.locator('[data-shortcut="prompt.deny"]')).toBeVisible();
-  const background = (el: import('@playwright/test').Locator) =>
-    el.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const background = (el: import('@workbench/testing/ui/driver/api').UiLocator) =>
+    style(el, 'background-color');
   expect(await background(approve)).toBe('rgba(0, 0, 0, 0)');
   expect(await background(deny)).toBe('rgba(0, 0, 0, 0)');
   await approve.hover();
@@ -129,8 +129,8 @@ test('contract: the target colour fills the dialog header edge to edge', async (
 });
 
 const tooltipText = async (
-  page: import('@playwright/test').Page,
-  target: import('@playwright/test').Locator,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+  target: import('@workbench/testing/ui/driver/api').UiLocator,
 ) => {
   await target.hover();
   const tip = page.locator('[data-slot="tooltip-content"]').first();
@@ -145,7 +145,7 @@ test('contract: a read shows one badge with a lock, the enforcement in its toolt
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session' })]);
   const op = page.locator('[data-testid="approval-operation"]');
   await expect(op).toHaveText('Read');
-  await expect(op).toHaveClass(/text-status-green/);
+  await expect(op).toHaveAttribute('data-hue', 'read');
   await expect(op.locator('[data-testid="approval-operation-lock"]')).toBeVisible();
   await expect(page.locator('[data-testid="approval-fact"]')).toHaveCount(0);
   expect(await tooltipText(page, op)).toContain('database');
@@ -176,7 +176,7 @@ test('contract: Kira-checked reads keep their own badge, no lock', async ({ rela
   await expect(op.locator('[data-testid="approval-operation-lock"]')).toHaveCount(0);
   const fact = page.locator('[data-testid="approval-fact"]');
   await expect(fact).toHaveText('Checked by Kira');
-  await expect(fact).toHaveClass(/text-status-orange/);
+  await expect(fact).toHaveAttribute('data-tone', 'caution');
   expect(await tooltipText(page, fact)).toContain('not the database');
 });
 
@@ -203,13 +203,13 @@ test('contract: kinds have their own hue; Delete and Schema change are not Write
   const { window: page } = await relaunch({});
   const op = page.locator('[data-testid="approval-operation"]');
   await pushApprovals(page, [dbItem({ cls: 'write', sql: WRITE_SQL })]);
-  await expect(op).toHaveClass(/text-status-amber/);
+  await expect(op).toHaveAttribute('data-hue', 'write');
   await pushApprovals(page, [dbItem({ cls: 'ddl', sql: 'drop table customers' })]);
   await expect(op).toHaveText('Schema change');
-  await expect(op).toHaveClass(/text-status-purple/);
+  await expect(op).toHaveAttribute('data-hue', 'schema');
   await pushApprovals(page, [withPayload(recorded('dbmcp-explain-approval'), {})]);
   await expect(op).toHaveText('Explain');
-  await expect(op).toHaveClass(/text-status-blue/);
+  await expect(op).toHaveAttribute('data-hue', 'explain');
 });
 
 test('contract: explain asks show the Explain badge, no extra fact and no Review result', async ({
@@ -250,8 +250,8 @@ test('contract: a plan frames the warnings; a clean plan adds nothing', async ({
     dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session', plan: PLAN_OVER }),
   ]);
   await expect(rows).toHaveText('Estimated ~1,240,000 rows, over the 100,000 row limit');
-  await expect(issues.nth(0)).toHaveClass(/text-warn/);
-  await expect(issues.nth(1)).not.toHaveClass(/text-warn/);
+  await expect(issues.nth(0)).toHaveAttribute('data-tone', 'warn');
+  await expect(issues.nth(1)).not.toHaveAttribute('data-tone', 'warn');
 });
 
 test('contract: a lifted limit leads with the reason and keeps a Read-only badge', async ({
@@ -261,14 +261,14 @@ test('contract: a lifted limit leads with the reason and keeps a Read-only badge
   await pushApprovals(page, [exemptionItem({ sql: READ_SQL, plan: PLAN_OVER })]);
   await expect(page.locator('[data-testid="approval-operation"]')).toHaveText('Lift limit');
   await expect(page.locator('[data-testid="approval-fact"]')).toHaveText('Read-only');
-  const signals = page.locator('[data-testid="approval-signals"] li');
+  const signals = page.locator('[data-testid="approval-signals"]').getByRole('listitem');
   await expect(signals.first()).toContainText('The monthly churn report needs every order');
   await expect(page.locator('[data-testid="db-mcp-exemption-limit"]')).toHaveText(
     'Estimated 1,240,000 rows, over the 100,000 row limit (explain ran before asking)',
   );
 });
 
-test('contract: a long statement scrolls the body, wraps, and shows the divider only while more is below', async ({
+test('contract: a long statement scrolls the body and shows the divider only while more is below', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({});
@@ -283,19 +283,34 @@ test('contract: a long statement scrolls the body, wraps, and shows the divider 
   expect(end.scrollable).toBe(true);
   expect(end.scrollTop).toBeGreaterThan(0);
   await expect(footer).toHaveAttribute('data-more-below', 'false');
-  for (const overflow of await editorOverflows(page)) expect(overflow).toBeLessThanOrEqual(1);
   await expect(page.locator('[data-testid="approval-details-toggle"]')).toBeInViewport();
   await expect(page.locator('[data-testid="approval-origin"]')).toBeInViewport();
+});
+
+test('a long statement wraps inside its editor', async ({ relaunch }) => {
+  const { window: page } = await relaunch({});
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await pushApprovals(page, [
+    dbItem({ cls: 'read', sql: LONG_SQL, enforcement: 'session', plan: PLAN_OVER }),
+  ]);
+  await page.click('[data-testid="approval-details-toggle"]');
+  await scrollBodyToEnd(page);
+  const overflows = await editorOverflows(page);
+  expect(overflows.length).toBeGreaterThan(0);
+  for (const overflow of overflows) expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test('contract: the statement is syntax highlighted', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session' })]);
   const tokens = page.locator(
-    '[data-testid="db-mcp-approval-statement"] .monaco-editor .view-line span[class*="mtk"]',
+    `[data-testid="db-mcp-approval-statement"] ${part('editor')} ${part('editor-line')} ${part('editor-token-any')}`,
   );
   await expect
-    .poll(async () => new Set(await tokens.evaluateAll((els) => els.map((e) => e.className))).size)
+    .poll(async () => {
+      const colours = await Promise.all((await tokens.all()).map((t) => style(t, 'color')));
+      return new Set(colours).size;
+    })
     .toBeGreaterThan(1);
 });
 

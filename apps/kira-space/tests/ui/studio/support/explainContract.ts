@@ -5,12 +5,12 @@ import { IPC } from '../../support/ipcChannels';
 // The mock answers consoleExplain from the contract scenario, so the renderer is checked against
 // Go.
 
-export interface ContractPlanNode {
+interface ContractPlanNode {
   label: string;
   detail?: string;
 }
 
-export interface ContractPlan {
+interface ContractPlan {
   kind: string;
   root: ContractPlanNode;
   issues: Array<{ severity: string; code: string; message: string }>;

@@ -1,56 +1,19 @@
 // ADE v2 wire contract; mirrors apps/kira-space/internal/bridge/adewire. Changing a key, type or
 // value set is a contract change.
 
-import type {
-  FileChange,
-  FileDiffBody,
-  GitHostInfo,
-  LineRange,
-  ReviewComment,
-  ReviewCommentKind,
-  ReviewFileStatus,
-} from '@kira/git-ipc';
-import type { FileStatusCode } from '@shared/domain/repo';
-import type { TabTerminalPayload } from '@workbench/bridge/wireTypes';
+import type { GitHostInfo } from '@kira/git-ipc';
 
-/** One folder entry read from disk; a symlink is a file entry. */
-export interface TaskFileEntry {
-  name: string;
-  dir: boolean;
-}
-/** One folder of a branch's worktree and its root; main when that root is the main worktree. */
-export interface TaskFileDir {
-  entries: TaskFileEntry[];
-  truncated: boolean;
-  root: string;
-  main: boolean;
-}
-/** Worktree paths whose name holds the filter. */
-export interface TaskFoundPaths {
-  paths: { path: string; dir: boolean }[];
-  truncated: boolean;
-}
-export type TaskFileStatus = Record<string, FileStatusCode>;
-export interface TaskFilesDirArgs {
-  branchId: string;
-  dir: string;
-}
-export interface Jira {
+interface Jira {
   key: string;
   url: string;
 }
 /** The task's Jira slot as the backend sends it, with how the row reads. */
-export interface TaskJira extends Jira {
+interface TaskJira extends Jira {
   face: LinkFace;
 }
 interface DirtyEntry {
   code: string;
   path: string;
-}
-export interface RemoteOpError {
-  kind: string;
-  message: string;
-  remoteMessage: string | null;
 }
 
 interface Environment {
@@ -76,7 +39,7 @@ interface RepoProblem {
   line: number;
   message: string;
 }
-export interface Folder {
+interface Folder {
   path: string;
   watch: boolean;
   hidden: boolean;
@@ -87,12 +50,8 @@ export interface ReposResult {
   repos: Repo[];
   folders: Folder[];
 }
-export interface FolderImportResult {
-  folder: Folder;
-  imported: string[] /* codeRepoIds */;
-}
 
-export interface WorkflowError {
+interface WorkflowError {
   line: number /* 0 = not line-specific */;
   message: string;
 }
@@ -107,21 +66,15 @@ interface Playbook {
   name: string;
   phases: string[];
 }
-export interface PlaybookEntry {
+interface PlaybookEntry {
   fileName: string;
   path: string;
   hash: string;
   playbook: Playbook | null /* null when the file cannot be read as text */;
   error: WorkflowError | null;
 }
-export interface PlaybookText {
-  fileName: string;
-  path: string;
-  text: string;
-  hash: string /* identifies text; Save sends it back as baseHash */;
-}
 
-export interface WorktreeSetup {
+interface WorktreeSetup {
   state: 'running' | 'ready' | 'failed';
   startedAt: number;
   finishedAt: number | null;
@@ -258,13 +211,6 @@ interface RunSandboxBadge {
   denials: number;
   last: string;
 }
-export interface ReviewEvent {
-  taskId: string;
-  branchId: string;
-  /** A comment write names its review session here; taskId and branchId are then empty. */
-  gitRepoId?: string;
-  branch?: string;
-}
 /** A code host provider's display text. */
 export type HostInfo = GitHostInfo;
 export interface HostProviders {
@@ -342,7 +288,7 @@ interface OrchestratorInfo {
   waiting: number;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
-export interface Handover {
+interface Handover {
   id: string;
   taskId: string;
   fromStepId: string;
@@ -366,94 +312,14 @@ export interface Handover {
   createdAt: number;
   updatedAt: number;
 }
-/** Something a task produced or points at; detected rows have an empty `id`. */
-export interface Artifact {
-  id: string;
-  kind: 'changeRequest' | 'issue' | 'branch' | 'deployment' | 'doc' | 'link';
-  title: string;
-  url: string;
-  ref: string;
-  status: string;
-  repo: string;
-  source: 'task' | 'host' | 'git' | 'agent' | 'user' | 'notes' | (string & {});
-  /** The Kira session that reported it; '' = user, detected or unknown. */
-  sessionId: string;
-  createdAt: number;
-  /** Where a found link appears, newest first. */
-  foundIn?: ArtifactFound[];
-  /** The link strip section the link files under. */
-  category: LinkCategory;
-  /** Host line and primary text, computed by the backend. */
-  face: LinkFace;
-}
-export type LinkCategory =
-  | 'changeRequest'
-  | 'issue'
-  | 'branch'
-  | 'deployment'
-  | 'docs'
-  | 'chat'
-  | 'design'
-  | 'other';
 /** How a link row reads; `hostKind` `repo` is a repo nickname, `jira` the tracker name. */
-export interface LinkFace {
+interface LinkFace {
   host: string;
   hostKind: 'web' | 'code' | 'repo' | 'jira' | '';
   primary: string;
   /** The primary text is an identifier (key, ref, branch, path): data font. */
   mono: boolean;
   secondary: string;
-}
-/** One note or handover that holds a found link. */
-export interface ArtifactFound {
-  handoverId: string;
-  state: 'note' | 'draft' | 'handed' | (string & {});
-  fromStep: string;
-  toStep: string;
-  /** The child task behind a mirrored note; '' otherwise. */
-  fromTask: string;
-  createdAt: number;
-}
-export interface ArtifactGap {
-  source: string;
-  repo: string;
-}
-export interface ArtifactsResult {
-  artifacts: Artifact[];
-  gaps: ArtifactGap[];
-}
-export interface AddLinkArgs {
-  taskId: string;
-  text: string;
-}
-export interface EditLinkArgs {
-  taskId: string;
-  slot: 'jira' | 'host' | 'stored';
-  /** '' unless `slot` is 'stored'. */
-  id: string;
-  /** '' when `kind` is set. */
-  text: string;
-  kind: '' | Artifact['kind'];
-}
-/** Where a link landed: a task slot, a stored row, or `known` (already shown). */
-export interface LinkResult {
-  filed: 'jira' | 'host' | 'stored' | 'known';
-  kind: Artifact['kind'];
-  artifact: Artifact | null;
-}
-export interface RemoveArtifactArgs {
-  taskId: string;
-  id: string;
-}
-export interface DismissFoundLinkArgs {
-  taskId: string;
-  url: string;
-}
-export interface DetailsFolder {
-  path: string;
-}
-export interface HandoversResult {
-  handovers: Handover[];
 }
 type TimelineEventKind =
   | 'steps.set'
@@ -604,102 +470,6 @@ export interface TaskTimeline {
   playbook?: string;
   playbookFound?: boolean;
 }
-/** One step of an attached proof session; data stays in the proof window's store. */
-interface TaskProofStep {
-  ordinal: number;
-  id: string;
-  description: string;
-  view: 'table' | 'document' | 'keyvalue' | 'markdown' | 'image';
-  source: string;
-}
-/** A task's proof: folder `proofs/<slug>/` and its cache; `sessionId` wrote it. */
-export interface TaskProof {
-  proofId: string;
-  name: string;
-  summary: string;
-  closedAt: number;
-  linkedAt: number;
-  slug: string;
-  sessionId: string;
-  rev: number;
-  steps: TaskProofStep[];
-}
-export interface TaskProofsResult {
-  proofs: TaskProof[];
-}
-/** A limit an exemption request asks to lift. */
-interface DbAuditLimit {
-  name: string;
-  threshold: string;
-}
-/** An approval raised inside a DB MCP call. */
-export interface DbAuditApproval {
-  id: string;
-  /** The approvals kind: db.query, db.response, db.exemption, kube.read, kube.response,
-   * script.run, api.request or api.response. */
-  subject: string;
-  reason: string;
-  stage: string;
-  outcome:
-    | 'pending'
-    | 'approved'
-    | 'denied'
-    | 'timedOut'
-    | 'abandoned'
-    | 'queueFull'
-    | 'tooLarge'
-    | 'heldFull';
-  raisedAt: number;
-  resolvedAt: number | null;
-  exemptionLimits: DbAuditLimit[];
-  exemptionReason: string;
-}
-/** One tool call of an agent session on the DB MCP session server; the statement has no
- * literals. */
-export interface DbAuditEntry {
-  id: string;
-  sessionId: string;
-  stepId: string;
-  stepName: string;
-  tool: string;
-  connectionName: string;
-  mode: string;
-  target: string;
-  statement: string;
-  statementLen: number;
-  statementWithheld: boolean;
-  statementTruncated: boolean;
-  summary: string;
-  status: 'running' | 'ok' | 'error' | 'refused' | 'cancelled';
-  error: string;
-  startedAt: number;
-  durationMs: number | null;
-  approvals: DbAuditApproval[];
-}
-export interface DbAuditArgs {
-  taskId: string;
-  /** 0 asks for the default page. */
-  limit: number;
-}
-export interface DbAuditResult {
-  entries: DbAuditEntry[];
-  /** Every call the task holds; above entries.length means older calls remain. */
-  total: number;
-}
-export interface DbAuditEvent {
-  taskId: string;
-}
-export interface AddNoteArgs {
-  taskId: string;
-  body: string;
-}
-export interface UpdateHandoverArgs {
-  id: string;
-  /** '' deletes the row. A note row may reach 1 MiB, other rows 16 KiB. */
-  body: string;
-  /** The row's `updatedAt` when the edit began; a newer row refuses the write. 0 skips it. */
-  updatedAt: number;
-}
 export interface Plan {
   day: Record<string, string> /* taskId -> ISO date; absent = Later */;
   order: string[] /* taskIds */;
@@ -776,81 +546,6 @@ export interface ChangeRequestsResult {
   branchUrls: Record<string, string> /* branchId -> web page; absent without a host */;
 }
 
-export interface CandidateBranch {
-  codeRepoId: string;
-  name: string;
-  author: string;
-  lastCommitAt: number;
-  remoteOnly: boolean;
-  mine: boolean;
-  /** Tracked remote branch (`origin/feat-x`), '' for none. */
-  upstream: string;
-  /** Checked out in the repo's main worktree. */
-  current: boolean;
-  /** Tip commit's first line. */
-  subject: string;
-  /** Checked out in some worktree. */
-  worktree: boolean;
-}
-export interface CandidateBranchesArgs {
-  /** '' = every repo. */
-  codeRepoId: string;
-}
-export interface CandidateBranchesResult {
-  branches: CandidateBranch[] /* newest first */;
-}
-export interface AddExistingBranchResult {
-  task: Task;
-  branch: Branch;
-}
-interface MergedInto {
-  branchId: string;
-  target: string;
-}
-interface RepoRefresh {
-  codeRepoId: string;
-  refsChanged: number;
-  mergedInto: MergedInto[];
-  error: RemoteOpError | null;
-}
-export interface RefreshResult {
-  repos: RepoRefresh[];
-}
-export interface ForcePushResult {
-  branchId: string;
-  error: RemoteOpError | null;
-}
-export interface BranchRisk {
-  branchId: string;
-  worktree: string;
-  dirty: DirtyEntry[];
-  unmerged: number;
-  blocked: string;
-  /** Fingerprint of `dirty`; '' when nothing is uncommitted. */
-  dirtyToken: string;
-}
-export interface ArchiveRisk {
-  taskId: string;
-  branches: BranchRisk[];
-}
-
-export type RequiredServiceState = 'running' | 'stopped' | 'noWorktree' | 'invalid';
-export interface RequiredService {
-  codeRepoId: string;
-  /** Empty for a service that runs in its own folder. */
-  branchId: string;
-  script: string;
-  /** Empty when the state is invalid. */
-  scriptId: string;
-  params: Record<string, string[]>;
-  state: RequiredServiceState;
-  runId: string;
-  problem: string;
-}
-export interface RequiredServices {
-  items: RequiredService[];
-}
-
 export type LogKind = 'run' | 'setup';
 export interface LogChunk {
   seq: number;
@@ -901,180 +596,6 @@ export interface Session {
 export interface SessionsResult {
   sessions: Session[];
 }
-export interface Launch {
-  terminalId: string;
-  sessionId: string;
-  command: string;
-  cwd: string;
-}
-
-export interface WindowKeyArgs {
-  windowKey: string;
-}
-/** The orchestrator terminal the caller hands to the review window. */
-export interface ReviewAgentMove {
-  sessionId: string;
-  terminalId: string;
-  terminal: TabTerminalPayload | null;
-}
-export interface OpenReviewWindowResult {
-  opened: boolean;
-  agentMoved: boolean;
-}
-/** A terminal handed to this window; `terminal` is absent when no window kept a snapshot. */
-export interface ReviewAgentArrival {
-  terminalId: string;
-  cwd: string;
-  terminal?: TabTerminalPayload;
-}
-export interface ReturnReviewAgentArgs {
-  windowKey: string;
-  terminalId: string;
-  terminal: TabTerminalPayload | null;
-}
-/** A file a Files window opens, at a 1-based line when set. */
-export interface FileOpen {
-  path: string;
-  line?: number;
-}
-/** Opens the branch row's Files window; path (and line) also opens that file there. */
-export interface FilesWindowArgs {
-  branchId: string;
-  path?: string;
-  line?: number;
-}
-export interface TaskFileGoToTargetArgs {
-  branchId: string;
-  rev: string;
-  path: string;
-}
-/** The branch row a Files window shows; open is a file to show at boot, served once. */
-export interface TaskFilesWindowTarget {
-  taskId: string;
-  branchId: string;
-  open?: FileOpen;
-}
-export interface ReviewWindowTarget {
-  taskId: string;
-  branchId: string;
-  codeRepoId: string;
-  gitRepoId: string;
-  branch: string;
-  base: string;
-  worktree: string;
-  changeRequest: number /* the task link's change request; 0 = find it by branch */;
-}
-export interface ReviewWorking {
-  worktree: string /* '' = the branch has no worktree */;
-  head: string;
-  files: FileChange[];
-  reviews: Record<string, ReviewFileStatus> /* uncommitted review status by path */;
-  promoted: string[] /* paths whose uncommitted review moved onto a commit in this call */;
-  contentHashes: Record<string, string> /* worktree content hash by path; echo it on a list mark */;
-}
-export interface ReviewWorkingDiffArgs {
-  branchId: string;
-  path: string;
-}
-export interface ReviewWorkingFileReview {
-  path: string;
-  body: FileDiffBody;
-  reviewedRanges: LineRange[] /* worktree line numbers */;
-  lineCount: number;
-  contentKind: string /* 'text' | 'binary' | 'tooLarge' | 'absent' */;
-}
-export interface ReviewWorkingMarkArgs {
-  branchId: string;
-  paths: string[];
-  reviewed: boolean;
-  ranges: LineRange[] | null /* one path only; null = the whole file */;
-  contentHashes?: Record<
-    string,
-    string
-  > /* hash the user saw by path; E_CONFLICT, nothing marked, when any changed */;
-}
-export interface ReviewWorkingStampArgs {
-  branchId: string;
-  paths: string[];
-}
-export interface ReviewWorkingStamp {
-  stamp: string /* digest of size, mtime and mode of the listed worktree files; '' without a worktree */;
-}
-/** One ref of a review against its remote twin; counts are local refs as of the last fetch. */
-export interface RefSync {
-  name: string /* spelling the review uses: feat/x or origin/feat/x */;
-  short: string /* branch name without remote */;
-  local: boolean;
-  twin: string /* '' when none */;
-  ahead: number;
-  behind: number;
-  state: 'current' | 'behind' | 'ahead' | 'diverged' | 'remote' | 'noRemote';
-  worktree: string /* where name is checked out; '' when nowhere */;
-}
-export interface ReviewSync {
-  remote: string /* default remote; '' when none */;
-  lastFetchAt: number | null;
-  branch: RefSync;
-  base: RefSync;
-}
-export interface ReviewUpdateLocalArgs {
-  branchId: string;
-  side: 'branch' | 'base';
-}
-export interface ReviewFetchResult {
-  error: RemoteOpError | null;
-}
-export interface ReviewWorkingMarkResult {
-  files: { path: string; review: ReviewFileStatus }[];
-}
-export interface ReviewWorkingCommentsResult {
-  comments: ReviewComment[];
-}
-export interface ReviewWorkingCommentAddArgs {
-  branchId: string;
-  path: string;
-  range: LineRange;
-  body: string;
-  kind: ReviewCommentKind;
-  contentHash?: string /* E_CONFLICT when the file changed since */;
-}
-export interface ReviewForwardText {
-  text: string;
-}
-/** Approve also approves the branch, with or without comments. */
-export interface ForwardReviewArgs {
-  branchId: string;
-  approve: boolean;
-}
-export interface ForwardReviewResult {
-  count: number;
-}
-interface PanelForwardItem {
-  key: string;
-  kind: 'note' | 'handover' | 'link' | 'field';
-  label: string;
-  at: number;
-}
-interface ForwardTarget {
-  sessionId: string;
-  badge: string;
-}
-export interface PanelForward {
-  items: PanelForwardItem[];
-  targets: ForwardTarget[];
-  unreachable: number /* running sessions that take no message */;
-  dropped: number;
-  preview: string;
-}
-interface PanelForwardFailure {
-  sessionId: string;
-  error: string;
-}
-export interface PanelForwardResult {
-  sent: string[];
-  ended: string[];
-  failed: PanelForwardFailure[];
-}
 
 /** What a board push changed; absent on an older backend reads as everything
  * (`normalizeBoardEvent`). */
@@ -1091,272 +612,16 @@ export interface LogEvent {
   id: string;
   chunks: LogChunk[];
 }
-export interface OpenSessionEvent {
-  taskId: string;
-  sessionId: string;
-}
-
-/** A phone started this launch; the window opens its terminal and answers with
- * `mobileLaunchOpened`. */
-export interface WindowOpenLaunchEvent {
-  launch: Launch;
-  taskId: string;
-  branchId: string;
-  /** Kira started the agent: open its terminal and keep the selection. */
-  background?: boolean;
-}
-
-export interface CreateTaskArgs {
-  title: string;
-  jira: Jira | null;
-  /** A pasted issue or PR link or Jira key; the backend reads it and refuses anything else. */
-  linkText?: string;
-  hostUrl: string;
-  /** The first note; '' adds none. */
-  notes: string;
-  codeRepoIds: string[];
-  bases: Record<string, BaseChoice>;
-  /** Plan day (YYYY-MM-DD) the task lands on; null lands in Later. */
-  day: string | null;
-  /** Runs the task in this Docker host; absent is Local. Fixed for the task's life. */
-  hostId?: string;
-}
 /** A base: a planner branch (branchId), a git ref (ref), or both empty for the repo main. */
 export interface BaseChoice {
   ref: string;
   branchId: string;
-}
-export interface SetBranchBaseArgs {
-  branchId: string;
-  base: BaseChoice;
-}
-export interface SetBranchTempArgs {
-  branchId: string;
-  temp: boolean;
-}
-export interface OntoArgs {
-  branchId: string;
-  /** null = the current base. */
-  onto: BaseChoice | null;
-  /** A review branch id: rebase onto it and queue after it. */
-  queueWith: string;
-  push: boolean;
-  autostash: boolean;
-}
-interface RebaseStackItem {
-  branchId: string;
-  name: string;
-  worktree: string;
-  ontoRef: string;
-}
-type RebaseBlockerKind =
-  | 'dirty'
-  | 'running'
-  | 'inProgress'
-  | 'baseMissing'
-  | 'parentDraft'
-  | 'noWorktree'
-  | 'attachedElsewhere'
-  | 'setup';
-export interface RebaseBlocker {
-  branchId: string;
-  kind: RebaseBlockerKind;
-  text: string;
-}
-export interface RebasePreview {
-  prompt: string;
-  stack: RebaseStackItem[];
-  blockers: RebaseBlocker[];
-  noOp: boolean;
-}
-export interface AskArgs {
-  branchId: string;
-  request: KiraRequestKind;
-  onto: BaseChoice | null;
-  queueWith: string;
-  push: boolean;
-  autostash: boolean;
-  message: string;
-}
-/** delivered: the orchestrator took the request now; noOp: nothing needed doing. */
-export interface AskResult {
-  delivered: boolean;
-  noOp: boolean;
-}
-export interface RepoBranchesArgs {
-  codeRepoId: string;
-  branchId: string;
-}
-export type BaseExclusion = '' | 'self' | 'stacked';
-interface BasePick {
-  name: string;
-  local: boolean;
-  remote: boolean;
-  branchId: string;
-  taskId: string;
-  taskTitle: string;
-  draft: boolean;
-  /** Why it cannot be chosen; '' = choosable. */
-  excluded: BaseExclusion;
-}
-export interface RepoBranches {
-  mainName: string;
-  previous: string;
-  branches: BasePick[];
-}
-export interface TaskPatch {
-  title: string | null;
-  jira: Jira | null;
-  clearJira: boolean;
-  hostUrl: string | null;
-  est: string | null;
-  color: number | null;
-  kind: 'task' | 'review' | 'parked' | null;
-  /** A hand edit appends a waiting line; '' clears it. */
-  waitingOn: string | null;
-  /** Mark the task done or open again. */
-  done: boolean | null;
-  /** The task's sandbox, for the sessions started after it; absent = unchanged. */
-  sandbox: LaunchSandbox | null;
-}
-export interface UpdateTaskArgs {
-  taskId: string;
-  patch: TaskPatch;
-} // null field = unchanged
-export interface AddTaskRepoArgs {
-  taskId: string;
-  codeRepoId: string;
-  base: BaseChoice | null;
-}
-export interface SetTaskBranchArgs {
-  branchId: string;
-  name: string;
-  /** true = attach the git branch `name`; false = create a branch of that name. */
-  existing: boolean;
-  /** The `Branch.dirtyToken` the user saw; deletes exactly that set. '' discards nothing. */
-  discardToken: string;
-}
-export interface RemoveTaskRowArgs {
-  branchId: string;
-  /** The `Branch.dirtyToken` the user saw; deletes exactly that set. '' discards nothing. */
-  discardToken: string;
-}
-export interface AckSandboxDenialArgs {
-  taskId: string;
-}
-export interface AttachWorktreeArgs {
-  taskId: string;
-  codeRepoId: string;
-  path: string;
-}
-export interface ArchiveTaskArgs {
-  taskId: string;
-  /** Branch id to the confirmed `BranchRisk.dirtyToken`; a dirty worktree without a matching
-   * token refuses the archive. */
-  discardTokens: Record<string, string>;
-}
-export interface UpdateTaskRepoArgs {
-  branchId: string;
-  codeRepoId: string;
-}
-export interface AddExistingBranchArgs {
-  codeRepoId: string;
-  name: string;
-  taskId: string /* '' = new task */;
-}
-export interface HostLinkArgs {
-  url: string;
-  taskId: string /* '' = new task; ResolveHostLink ignores it */;
-}
-export interface LinkTextArgs {
-  text: string;
-}
-/** What pasted text is: "changeRequest", "issue", "jira", "branch" (a tree link) or "". */
-export interface LinkReading {
-  kind: '' | 'changeRequest' | 'issue' | 'jira' | 'branch';
-  label: string;
-}
-export interface HostLinkTarget {
-  codeRepoId: string;
-  remote: string;
-  branch: string /* local name AddHostLink attaches */;
-  headOwner: string /* '' unless fork */;
-  fork: boolean;
-  author: string /* change request author login; '' for a branch link */;
-  changeRequest: ChangeRequest | null;
-  onTaskId: string /* live task already holding branch */;
-}
-export interface SetPlanArgs {
-  /** `plan.orderRev` the order was built from; a changed order refuses the write. */
-  orderRev: string;
-  order: string[];
-  days: Record<string, string | null> /* null = Later */;
-}
-export interface SetQueuedAfterArgs {
-  branchId: string;
-  afterBranchId: string /* '' = clear */;
-}
-export interface RefreshArgs {
-  codeRepoIds: string[] /* [] = every repo used by tasks */;
-}
-export interface BranchArgs {
-  branchId: string;
-}
-
-export interface TaskFilesLaunchers {
-  reveal: 'finder' | 'explorer' | 'fileManager' | 'none';
-  editor: boolean;
 }
 export type Shelf = 'later' | 'backlog';
 export interface ShelveTaskArgs {
   taskId: string;
   shelf: Shelf;
   beforeId: string /* '' = end of the shelf */;
-}
-export interface CaptureTaskArgs {
-  title: string;
-  /** A tracker link or Jira key the task is created linked to. */
-  link?: string;
-  day: string | null;
-}
-export interface FileNameArgs {
-  fileName: string;
-}
-export interface SavePlaybookArgs {
-  fileName: string;
-  text: string;
-  baseHash: string /* the text hash it was edited from; '' skips the check */;
-}
-/** A .md playbook file. */
-export interface ImportPlaybookArgs {
-  path: string;
-}
-export interface NewPlaybookArgs {
-  name: string;
-}
-export interface FolderArgs {
-  path: string;
-  watch: boolean;
-}
-export interface FolderHiddenArgs {
-  path: string;
-  hidden: boolean;
-}
-export interface PathArgs {
-  path: string;
-}
-export interface RecordMergeArgs {
-  branchId: string;
-  target: string;
-}
-export interface BeginMergeArgs {
-  branchId: string;
-  target: string;
-  push: boolean;
-}
-
-export interface MarkSessionSeenArgs {
-  sessionId: string;
 }
 export interface TaskArgs {
   taskId: string;
@@ -1365,36 +630,4 @@ export interface ReadLogArgs {
   kind: LogKind;
   id: string;
   afterSeq: number;
-}
-export interface TakeOverArgs {
-  sessionId: string;
-  stopIfRunning: boolean /* false on a running run = E_BAD_REQUEST */;
-}
-export interface RestartSessionArgs {
-  sessionId: string;
-}
-export interface CloseSessionArgs {
-  sessionId: string;
-}
-export interface StartAdHocArgs {
-  branchId: string;
-  /** Provider id; '' = the Agent setting. */
-  provider: string;
-}
-export interface StartTaskArgs {
-  taskId: string;
-  /** Provider id; '' = the Agent setting. */
-  provider: string;
-}
-export interface StartBranchArgs {
-  branchId: string;
-  message: string;
-}
-export interface SendArgs {
-  sessionId: string;
-  message: string;
-}
-export interface FocusSessionArgs {
-  sessionId: string;
-  taskId: string;
 }

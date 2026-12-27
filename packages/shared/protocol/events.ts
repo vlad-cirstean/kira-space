@@ -1,6 +1,3 @@
-import type { MaskRule } from '../domain/mask';
-import type { VariableScope } from '../domain/variables';
-
 /**
  * Go-to-renderer push channels (`apps/kira-space/internal/bridge/events.go` constants, verbatim);
  * bound-call wire types come from generated bindings.
@@ -120,7 +117,7 @@ export const CHANNEL = {
  * not macOS Activity Monitor's per-core sum; memoryBytes is RSS except on darwin, where it is
  * phys_footprint.
  */
-export interface AppMetricsUsage {
+interface AppMetricsUsage {
   cpuPercent: number;
   memoryBytes: number;
   processCount: number;
@@ -134,51 +131,4 @@ export interface AppMetricsSample {
   app: AppMetricsUsage;
   agents: AppMetricsUsage;
   scripts: AppMetricsUsage;
-}
-
-// Never a bound-call arg or return type, so there is no generated binding to reuse.
-export type ApiDataChange =
-  | { kind: 'tree' }
-  | { kind: 'savedRequest'; itemId: string }
-  | { kind: 'variables'; scope: VariableScope; ownerId: string }
-  | { kind: 'environments' }
-  | { kind: 'config' };
-
-export interface ApiDataChangedEvent {
-  changes: ApiDataChange[];
-}
-
-/**
- * `kira:terminal:data` payload (internal/bridge/terminal.go's TerminalEvent): one coalesced output
- * chunk or the exit. Hand-written: never a bound-call arg or return, never restored, so no zod
- * schema.
- */
-export interface TerminalEvent {
-  terminalId: string;
-  data?: string; // base64, absent on the exit event
-  end: number;
-  exited: boolean;
-  exitCode?: number;
-  error?: string;
-}
-
-export interface SavedQueriesChangedEvent {
-  connectionId: string;
-  kind: string;
-}
-
-export interface FilterHistoryChangedEvent {
-  connectionId: string;
-  path: string;
-}
-
-/**
- * `kira:maskRules:changed` payload: one connection's whole rule set per
- * Upsert/Remove/RegenerateKey; `keyRegenerated` is set only by RegenerateKey, when applyRemote must
- * also drop the cached correlation key.
- */
-export interface MaskRulesChangedEvent {
-  connectionId: string;
-  rules: MaskRule[];
-  keyRegenerated: boolean;
 }

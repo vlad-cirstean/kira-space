@@ -1,33 +1,8 @@
 import { z } from 'zod';
 
 // Six kinds; no `id` kind (internal ids are not PII); an untouched column carries no rule.
-export const maskKindSchema = /*#__PURE__*/ z.enum([
-  'name',
-  'email',
-  'text',
-  'number',
-  'date',
-  'redact',
-]);
-export type MaskKind = z.infer<typeof maskKindSchema>;
-
-// Mirrors model.MaskRuleFields, what the Upsert bridge call accepts.
-export const maskRuleFieldsSchema = /*#__PURE__*/ z.object({
-  tableName: z.string(),
-  columnName: z.string(),
-  kind: maskKindSchema,
-  keepHint: z.boolean(),
-  correlate: z.boolean(),
-});
-export type MaskRuleFields = z.infer<typeof maskRuleFieldsSchema>;
-
-export const maskRuleSchema = /*#__PURE__*/ maskRuleFieldsSchema.extend({
-  id: z.string(),
-  connectionId: z.string(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-export type MaskRule = z.infer<typeof maskRuleSchema>;
+const maskKindSchema = /*#__PURE__*/ z.enum(['name', 'email', 'text', 'number', 'date', 'redact']);
+type MaskKind = z.infer<typeof maskKindSchema>;
 
 // Bare {kind, keepHint, correlate} triple internal/mask.Rule carries; no table/column name
 // (matching happens before masking).
@@ -243,11 +218,11 @@ export function applyVisible(rule: MaskingRule, value: string): string {
 
 // Excludes I, L, O, U so a tag never reads as a word or confuses 0/O; same alphabet as
 // internal/mask.
-export const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 // Mirrors Go's encoding/base32 bit-packing (5 bits per character, MSB first, no padding), checked
 // against internal/mask.tag by the parity fixtures.
-export function crockfordBase32(bytes: Uint8Array): string {
+function crockfordBase32(bytes: Uint8Array): string {
   let bitBuffer = 0;
   let bitCount = 0;
   let out = '';
@@ -285,18 +260,14 @@ function importHmacKey(key: Uint8Array): Promise<CryptoKey> {
 
 // `"#" + crockfordBase32(HMAC-SHA256(key, value))[0:6]`, internal/mask's formula; the HMAC message
 // is value's raw UTF-8 bytes alone.
-export async function tag(key: Uint8Array, value: string): Promise<string> {
+async function tag(key: Uint8Array, value: string): Promise<string> {
   const cryptoKey = await importHmacKey(key);
   const signature = await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(value));
   const encoded = crockfordBase32(new Uint8Array(signature));
   return `#${encoded.slice(0, 6)}`;
 }
 
-export async function apply(
-  rule: MaskingRule,
-  key: Uint8Array | null,
-  value: string,
-): Promise<string> {
+async function apply(rule: MaskingRule, key: Uint8Array | null, value: string): Promise<string> {
   if (value === '') return '';
   const visible = applyVisible(rule, value);
   if (rule.kind === 'number' || !rule.correlate || key === null || key.length === 0) {
@@ -313,43 +284,4 @@ export async function maskNullable(
 ): Promise<string | null> {
   if (value === null) return null;
   return apply(rule, key, value);
-}
-
-// Most to least redacting (conflict-folding order): redact > text > date > number > name > email;
-// lower rank wins.
-const KIND_STRICTNESS: Record<MaskKind, number> = {
-  redact: 0,
-  text: 1,
-  date: 2,
-  number: 3,
-  name: 4,
-  email: 5,
-};
-
-// Two rules matching the same column name (under different tables) must never resolve to the more
-// permissive option on any axis.
-export function stricter(a: MaskingRule, b: MaskingRule): MaskingRule {
-  const ra = KIND_STRICTNESS[a.kind] ?? KIND_STRICTNESS.redact;
-  const rb = KIND_STRICTNESS[b.kind] ?? KIND_STRICTNESS.redact;
-  const kind = rb < ra ? b.kind : a.kind;
-  return {
-    kind,
-    keepHint: a.keepHint && b.keepHint,
-    correlate: a.correlate && b.correlate,
-  };
-}
-
-export function foldRulesByColumn(rules: MaskRuleFields[]): Map<string, MaskingRule> {
-  const folded = new Map<string, MaskingRule>();
-  for (const rule of rules) {
-    const key = rule.columnName.toLowerCase();
-    const bare: MaskingRule = {
-      kind: rule.kind,
-      keepHint: rule.keepHint,
-      correlate: rule.correlate,
-    };
-    const existing = folded.get(key);
-    folded.set(key, existing ? stricter(existing, bare) : bare);
-  }
-  return folded;
 }

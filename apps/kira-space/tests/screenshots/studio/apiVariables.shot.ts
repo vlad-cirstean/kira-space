@@ -1,4 +1,4 @@
-import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
+import { CAPTURE_LAUNCH } from '@workbench/testing/screenshots/capture';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { openHttpMode } from '../../ui/studio/support/apiMode';
@@ -79,6 +79,7 @@ test('api variables tab', async ({ relaunch, consoleErrors }) => {
               sortOrder: 0,
               createdAt: NOW,
               updatedAt: NOW,
+              environment: '',
             },
           ],
           items: [],
@@ -99,6 +100,6 @@ test('api variables tab', async ({ relaunch, consoleErrors }) => {
   await openHttpMode(page);
   await openVariablesTab(page);
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
-  await page.clock.setFixedTime(CAPTURE_NOW + 1000);
+  await page.clock.runFor(1000);
   await shoot(page, 'studio-api-variables', consoleErrors);
 });

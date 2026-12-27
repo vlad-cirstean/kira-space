@@ -30,6 +30,8 @@ linters:
             - "!$test"
             - "!**/apps/kira-space/internal/adapters/**"
             - "!**/internal/sqlitex/**"
+            # Uses the driver's bson codec alone, to walk a document; it opens no connection.
+            - "!**/apps/kira-space/internal/mask/document.go"
           deny:
             - pkg: github.com/jackc/pgx
               desc: DB drivers are imported only under internal/adapters (and sqlitex for SQLite).
@@ -64,11 +66,14 @@ linters:
             - $gostd
             - github.com/kirathecat/kira-studio/internal/runner
             - github.com/kirathecat/kira-studio/internal/procgroup
+            - github.com/kirathecat/kira-studio/internal/drainread
+            - github.com/kirathecat/kira-studio/internal/ptyfile
             - github.com/kirathecat/kira-studio/internal/loginshell
             - github.com/kirathecat/kira-studio/internal/fswatch
             - github.com/kirathecat/kira-studio/internal/ids
             - github.com/kirathecat/kira-studio/internal/fileservice
             - github.com/kirathecat/kira-studio/internal/bytering
+            - github.com/kirathecat/kira-studio/internal/lenframe
             - github.com/kirathecat/kira-studio/internal/kirapaths
             - github.com/kirathecat/kira-studio/internal/filelock
             - github.com/kirathecat/kira-studio/internal/localsock
@@ -106,7 +111,7 @@ linters:
         text: dupSubExpr
         linters: [gocritic]
 
-# Guard: gofmt drift otherwise lands silently until pre-push runs it.
+# Guard: gofmt drift otherwise lands silently. The git hooks check it too.
 formatters:
   enable:
     - gofmt

@@ -1,5 +1,5 @@
-import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
+import { presetStorage } from '@workbench/testing/ui/driver/ops';
 import {
   createUiFixtures,
   type Relaunch as RelaunchOf,
@@ -14,8 +14,6 @@ import { mergeBootSnapshots } from './support/bootSnapshots';
 import { type GitStreamMockArgs, installGitStreamMockOnInit } from './support/gitStreamMock';
 import { type ControlMockHandle, installControlMocks } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
-
-const DIST_DIR = resolve(__dirname, '../../frontend/dist');
 
 interface KiraAppExtra {
   control: ControlMockHandle;
@@ -40,11 +38,7 @@ export type Relaunch = RelaunchOf<KiraAppExtra, RelaunchOptions>;
 const installMocks = async (page: Page, options?: RelaunchOptions): Promise<KiraAppExtra> => {
   const control = await installControlMocks(page, mergeBootSnapshots(options?.control ?? []));
   const stream = await installMockStream(page, options?.stream ?? []);
-  if (options?.storage) {
-    await page.addInitScript((entries: Record<string, string>) => {
-      for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
-    }, options.storage);
-  }
+  if (options?.storage) await presetStorage(page, options.storage);
   if (options?.gitStream) {
     await installGitStreamMockOnInit(page, options.gitStream);
   }
@@ -52,7 +46,6 @@ const installMocks = async (page: Page, options?: RelaunchOptions): Promise<Kira
 };
 
 export const test = createUiFixtures<KiraAppExtra, RelaunchOptions>({
-  distDir: DIST_DIR,
   installMocks,
 });
 
@@ -81,27 +74,57 @@ export const apiTest = test.extend<{ relaunch: Relaunch }>({
 });
 
 export const reviewTest = createUiFixtures<KiraAppExtra, RelaunchOptions>({
-  distDir: DIST_DIR,
   installMocks,
   readySelector: '[data-testid="ade-review-window"]',
+  view: 'ade-review-window',
 });
 
 export const filesTest = createUiFixtures<KiraAppExtra, RelaunchOptions>({
-  distDir: DIST_DIR,
   installMocks,
   readySelector: '[data-testid="opened-files-window"]',
+  view: 'opened-files-window',
 });
 
 export const taskFilesWindowTest = createUiFixtures<KiraAppExtra, RelaunchOptions>({
-  distDir: DIST_DIR,
   installMocks,
   readySelector: '[data-testid="ade-files-window"]',
+  view: 'ade-files-window',
 });
 
 export const configSyncReviewTest = createUiFixtures<KiraAppExtra, RelaunchOptions>({
-  distDir: DIST_DIR,
   installMocks,
   readySelector: '[data-testid="config-sync-window"]',
+  view: 'config-sync-window',
 });
 
-export { expect } from '@playwright/test';
+/** The driver contract's page: the `probe` view. */
+export const probeTest = createUiFixtures<{ control: ControlMockHandle }, RelaunchOptions>({
+  installMocks: async (page, options) => ({
+    control: await installControlMocks(page, options?.control ?? []),
+  }),
+  readySelector: '[data-testid="probe"]',
+  view: 'probe',
+});
+
+// The driver surface a spec imports, so that it needs this one module only.
+export type * from '@workbench/testing/ui/driver/api';
+export { expect } from '@workbench/testing/ui/driver/expect';
+export {
+  classList,
+  dividerDrawn,
+  domClick,
+  fileIcon,
+  insideAt,
+  storedItem,
+  windowEvent,
+} from '@workbench/testing/ui/driver/helpers';
+export {
+  blurFocused,
+  clipboard,
+  holdWork,
+  scroll,
+  settle,
+  style,
+} from '@workbench/testing/ui/driver/ops';
+export { codicon, part } from '@workbench/testing/ui/driver/parts';
+export { look } from '@workbench/testing/ui/look';

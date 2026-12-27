@@ -1,0 +1,370 @@
+//! The dialog that posts a review or a conversation comment to the change request.
+
+use gpui::{
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    SharedString, Styled as _, Subscription, WeakEntity, Window, div, px,
+};
+use gpui_component::input::{InputEvent, TextareaState};
+use gpui_component::v_flex;
+use kira_core::dialogs::confirm::Tone;
+use kira_core::text::short_sha;
+use kira_core::text::t;
+use kira_core::view::dialog_host::{
+    DialogHost, DialogView, SubmitFooter, discard_and_close, framed, guarded, submits,
+};
+use kira_git_state::review_request::{Post, ReviewRequest, closed_hint};
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, space};
+use kira_ui::column;
+use kira_ui::controls::{
+    AlertVariant, ButtonVariant, action_button, alert, error_alert, muted_sm, sized,
+};
+use kira_ui::forms::form_textarea;
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::DialogSize;
+use kira_ui::scale::SUBMIT_BODY_MIN_H;
+use kira_ui::scale::Space;
+use kira_ui::style::TextSize;
+use kira_wire::gitrpc::ChangeRequestReviewStateResult;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Mode {
+    Approve,
+    Comment,
+    RequestChanges,
+    Conversation,
+}
+
+impl Mode {
+    pub(crate) const REVIEWS: [Self; 3] = [Self::Comment, Self::Approve, Self::RequestChanges];
+
+    /// The host's word for the event; also the mark of its menu row.
+    pub(crate) fn event(self) -> &'static str {
+        match self {
+            Self::Approve => "approve",
+            Self::Comment | Self::Conversation => "comment",
+            Self::RequestChanges => "requestChanges",
+        }
+    }
+}
+
+/// The host's short word for a change request, or the neutral one before the host is known.
+pub(crate) fn short(state: Option<&ChangeRequestReviewStateResult>, cx: &gpui::App) -> String {
+    state
+        .map(|s| s.host.change_request_short.clone())
+        .filter(|short| !short.is_empty())
+        .unwrap_or_else(|| t(cx, common::GIT_HOST_CHANGE_REQUEST_SHORT_LABEL, &[]))
+}
+
+/// The head of the request is not the local branch's; false when the branch is gone locally.
+pub(crate) fn head_stale(state: &ChangeRequestReviewStateResult) -> bool {
+    !state.local_head_sha.is_empty() && state.local_head_sha != state.head_sha
+}
+
+/// Why `mode` cannot be posted, if it cannot.
+pub(crate) fn blocked(
+    state: &ChangeRequestReviewStateResult,
+    mode: Mode,
+    cx: &gpui::App,
+) -> Option<String> {
+    if mode == Mode::Conversation {
+        return None;
+    }
+    let message = match closed_hint(&state.state) {
+        Some(message) => message,
+        None if state.own && mode != Mode::Comment => space::ADE_REVIEW_ACTIONS_OWN_HINT,
+        None => return None,
+    };
+    Some(t(
+        cx,
+        message,
+        &[("short", Arg::Text(short(Some(state), cx)))],
+    ))
+}
+
+/// Said after a post succeeded.
+pub(crate) type Posted = std::rc::Rc<dyn Fn(Mode, &mut gpui::App)>;
+
+pub(crate) struct Submit {
+    owner: WeakEntity<DialogHost<Self>>,
+    requests: Entity<ReviewRequest>,
+    mode: Mode,
+    body: Entity<TextareaState>,
+    posting: bool,
+    error: SharedString,
+    posted: Posted,
+    top: bool,
+    _subscriptions: [Subscription; 2],
+}
+
+impl DialogView for Submit {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
+impl Submit {
+    pub(crate) fn new(
+        owner: WeakEntity<DialogHost<Self>>,
+        requests: Entity<ReviewRequest>,
+        mode: Mode,
+        posted: Posted,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let body = cx.new(|cx| TextareaState::new(window, cx));
+        let placeholder = t(cx, space::ADE_REVIEW_ACTIONS_DIALOG_BODY_PLACEHOLDER, &[]);
+        body.update(cx, |state, cx| {
+            state.set_placeholder(placeholder, window, cx)
+        });
+        let subscriptions = [
+            cx.subscribe(&body, |_, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            }),
+            cx.observe(&requests, |_, _, cx| cx.notify()),
+        ];
+        // Submit waits for this read, so a moved head or a merged request is never posted against.
+        requests.update(cx, |requests, cx| requests.reload(cx));
+        Self {
+            owner,
+            requests,
+            mode,
+            body,
+            posting: false,
+            error: SharedString::default(),
+            posted,
+            top: true,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.owner
+            .update(cx, |owner, cx| owner.close(window, cx))
+            .ok();
+    }
+
+    fn words(&self, cx: &gpui::App) -> String {
+        self.body.read(cx).value().to_string()
+    }
+
+    /// Why the last read of the request cannot be trusted; empty while one runs.
+    fn refresh_error(&self, cx: &gpui::App) -> String {
+        let requests = self.requests.read(cx);
+        if requests.fetching() {
+            return String::new();
+        }
+        if let Some(error) = requests.error() {
+            return error.to_owned();
+        }
+        requests
+            .state()
+            .filter(|state| state.kind == "unavailable")
+            .and_then(|state| state.status.as_ref())
+            .map(|status| status.reason.clone())
+            .unwrap_or_default()
+    }
+
+    fn ready(&self, cx: &gpui::App) -> bool {
+        let requests = self.requests.read(cx);
+        let Some(state) = requests.state().filter(|state| state.kind == "ok") else {
+            return false;
+        };
+        !self.posting
+            && !requests.fetching()
+            && self.refresh_error(cx).is_empty()
+            && blocked(state, self.mode, cx).is_none()
+            && (self.mode == Mode::Approve || !self.words(cx).trim().is_empty())
+    }
+
+    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.ready(cx) {
+            return;
+        }
+        let Some(state) = self.requests.read(cx).state().cloned() else {
+            return;
+        };
+        let body = self.words(cx);
+        let post = if self.mode == Mode::Conversation {
+            Post::Comment {
+                number: state.number,
+                body,
+            }
+        } else {
+            Post::Review {
+                number: state.number,
+                event: self.mode.event(),
+                body,
+                head_sha: state.head_sha,
+            }
+        };
+        self.posting = true;
+        self.error = SharedString::default();
+        let call = self
+            .requests
+            .update(cx, |requests, cx| requests.post(post, cx));
+        cx.spawn_in(window, async move |this, cx| {
+            let answer = call.await;
+            this.update_in(cx, |this, window, cx| {
+                this.posting = false;
+                let refused = match answer {
+                    Ok(result) if result.kind == "ok" => {
+                        (this.posted.clone())(this.mode, cx);
+                        this.close(window, cx);
+                        return;
+                    }
+                    Ok(result) => result
+                        .status
+                        .map(|status| status.reason)
+                        .unwrap_or_else(|| {
+                            t(cx, space::ADE_REVIEW_ACTIONS_ERROR_DISABLED_BODY, &[])
+                        }),
+                    Err(error) => error,
+                };
+                this.error = refused.into();
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn head_alert(
+        &self,
+        state: &ChangeRequestReviewStateResult,
+        cx: &gpui::App,
+    ) -> Option<AnyElement> {
+        if self.mode == Mode::Conversation || !head_stale(state) {
+            return None;
+        }
+        let params = [("short", Arg::Text(short(Some(state), cx)))];
+        let hint = t(cx, space::ADE_REVIEW_ACTIONS_HEAD_DIFFERS_HINT, &params);
+        let moved = format!(
+            "{} \u{2192} {}",
+            short_sha(&state.local_head_sha),
+            short_sha(&state.head_sha)
+        );
+        Some(
+            mark(
+                "ade-review-submit-head",
+                div().child(
+                    alert(AlertVariant::Warn).child(
+                        column(Space::S1)
+                            .child(text(hint))
+                            .child(sized(TextSize::Sm, moved)),
+                    ),
+                ),
+            )
+            .into_any_element(),
+        )
+    }
+}
+
+fn failure(testid: &'static str, said: impl Into<SharedString>) -> gpui::Div {
+    div().children(error_alert(testid, Some(said.into())))
+}
+
+impl Render for Submit {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let requests = self.requests.read(cx);
+        let fetching = requests.fetching();
+        let state = requests.state().cloned().unwrap_or_default();
+        let (title, label) = match self.mode {
+            Mode::Approve => (
+                space::ADE_REVIEW_ACTIONS_DIALOG_APPROVE_TITLE,
+                common::ACTION_APPROVE_LABEL,
+            ),
+            Mode::Comment => (
+                space::ADE_REVIEW_ACTIONS_DIALOG_COMMENT_TITLE,
+                space::ADE_REVIEW_ACTIONS_SUBMIT_REVIEW_LABEL,
+            ),
+            Mode::RequestChanges => (
+                space::ADE_REVIEW_ACTIONS_DIALOG_REQUEST_CHANGES_TITLE,
+                space::ADE_REVIEW_ACTIONS_REQUEST_CHANGES_LABEL,
+            ),
+            Mode::Conversation => (
+                space::ADE_REVIEW_ACTIONS_DIALOG_CONVERSATION_TITLE,
+                common::COMMENT_LABEL,
+            ),
+        };
+        let params = [
+            ("short", Arg::Text(short(Some(&state), cx))),
+            ("number", Arg::Count(state.number)),
+        ];
+        let gate = blocked(&state, self.mode, cx);
+        let note = gate.clone().unwrap_or_else(|| {
+            let message = if self.mode == Mode::Approve {
+                space::ADE_REVIEW_ACTIONS_OPTIONAL_HINT
+            } else {
+                space::ADE_REVIEW_ACTIONS_REQUIRED_HINT
+            };
+            t(cx, message, &[])
+        });
+        let note = muted_sm(note);
+        let note = if gate.is_some() {
+            mark("ade-review-submit-gate", note).into_any_element()
+        } else {
+            note.into_any_element()
+        };
+        let refresh = self.refresh_error(cx);
+        let dirty = !self.words(cx).trim().is_empty();
+        let ready = self.ready(cx);
+        let surface = framed("ade-review-submit-dialog", t(cx, title, &params), cx)
+            .size(DialogSize::Md)
+            .resizable(
+                t(cx, common::DIALOG_RESIZE_WIDTH_LABEL, &[]),
+                t(cx, common::DIALOG_RESIZE_HEIGHT_LABEL, &[]),
+            )
+            .top(self.top)
+            .dirty(dirty)
+            .initial_focus(&gpui::Focusable::focus_handle(self.body.read(cx), cx))
+            .body(
+                column(Space::S2)
+                    .flex_1()
+                    .min_h_0()
+                    .children(self.head_alert(&state, cx))
+                    .child(
+                        v_flex().flex_1().min_h(px(SUBMIT_BODY_MIN_H)).child(
+                            form_textarea("ade-review-submit-body", &self.body)
+                                .label(t(cx, common::MESSAGE_LABEL, &[]))
+                                .fill(),
+                        ),
+                    )
+                    .child(note)
+                    .children((!refresh.is_empty()).then(|| {
+                        let params = [("reason", Arg::Text(refresh.clone()))];
+                        let said = t(cx, space::ADE_REVIEW_ACTIONS_STATE_FAILED_HINT, &params);
+                        failure("ade-review-submit-refresh-error", said)
+                    }))
+                    .children((!self.error.is_empty()).then(|| {
+                        let number = state.number;
+                        let requests = self.requests.clone();
+                        let params = [("short", Arg::Text(short(Some(&state), cx)))];
+                        failure("ade-review-submit-error", self.error.clone()).child(
+                            action_button("ade-review-submit-open")
+                                .variant(ButtonVariant::Toolbar)
+                                .icon("go-to-file")
+                                .label(t(cx, space::ADE_REVIEW_ACTIONS_OPEN_LABEL, &params))
+                                .on_press(move |_, cx| {
+                                    requests
+                                        .update(cx, |requests, cx| requests.open_page(number, cx));
+                                }),
+                        )
+                    })),
+            );
+        let footer = SubmitFooter {
+            testid: "ade-review-submit".into(),
+            label: t(cx, label, &[]).into(),
+            tone: Tone::Primary,
+            ready,
+            pending: self.posting || fetching,
+        };
+        let surface = footer.on(surface, Self::submit, cx);
+        let surface =
+            guarded(surface, Self::close, cx).on_discard(discard_and_close(self.owner.clone()));
+        submits(surface, Self::submit, cx)
+    }
+}

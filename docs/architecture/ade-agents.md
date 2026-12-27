@@ -67,7 +67,7 @@ agent PTY) and the headless rate-limit feed (smart-script runs, which have no ho
 - Terminal tabs are not persisted, so no tab title exists to use as the notification name.
 - Finished notes skip while any app window (review windows included) is the key window (WindowRegistry.AnyFocused, native, checked at decision time; P359).
 - Other kinds are suppressed while the owning window is focused and shows that terminal (ActiveTerminalID) or that ADE task.
-- Each window reports focus through AgentNotifyService.ReportFocus, debounced 150 ms (state/agentNotify.ts).
+- Each window reports focus through AgentNotifyService.ReportFocus, debounced 150 ms (`kira-shell/src/notify.rs`).
 - Agent notifications have a cooldown of 10 s per (terminal or run, kind).
 - A note id is <kind>:<id> so a newer note replaces the older one.
 
@@ -81,14 +81,14 @@ Each agent session keeps the text of its newest reply, shown beside the session.
 - Push: a stored text always fires the payload-free `ChannelSessions` signal; `Session.lastMessage`, `lastMessageAt` ride the existing `Sessions` read (desktop and phone `GET /api/ade/sessions`).
 - Lifetime: never cleared. Survives session stop, app restart and Restart; a Take over or resume record starts empty. The text is the previous turn's until the current turn ends.
 - Privacy: local only, in `kira.db` (denied to agent sandboxes) and the `Sessions` read. Never in slog, the task timeline, oplog, session facts, the mailbox, the restart brief, MCP tools or notifications beyond the `finished` body above.
-- Surfaces, all `AdeLastSaid.vue` (plain text, never markdown; box always two lines tall via `line-clamp-2`, `leading-snug`, `min-h-[2.75em]`, empty reserves the space with `data-empty`; plan card and phone list card render it only when text exists): desktop Main tab `ade-main-last-said` per own session (`AdeMainAgents.vue`: running first, first 5, then `ade-main-sessions-all` opens the Sessions tab), plan card `ade-card-last-said` (`lastSaidOf`: own session with the newest text), Sessions tab row `ade-session-last-said`; phone list card `plan-last-said`, task screen `plan-session-last-said`. A running session without text shows "No reply yet" on the Main tab and the phone task screen.
+- Surfaces (plain text, never markdown; box always two lines tall, empty reserves the space; plan card and phone list card render it only when text exists): desktop Main tab `ade-main-last-said` per own session (`kira-ade/src/main_agents.rs`: running first, first 5, then `ade-main-sessions-all` opens the Sessions tab), plan card `ade-card-last-said` (own session with the newest text, `plan/said.rs`), Sessions tab row `ade-session-last-said`; phone list card `plan-last-said`, task screen `plan-session-last-said`. A running session without text shows "No reply yet" on the Main tab and the phone task screen.
 - opencode: no equivalent. `plugin.js` posts `session.idle` with `{type, sessionID}` only, so opencode sessions show "No reply yet" while running.
 - Tests: flow `TestSessionLastSaid` (contract `ade-last-said`), desktop `ade-v2-last-said.spec.ts`, phone `mobile/last-said.spec.ts` (incl. a subagent stop leaving the own reply).
 - Settings agent.notifyEnabled (master), notifyOnFinished, notifyOnNeedsInput, notifyOnRunEnded and notifyIncludeMessage all default to on.
 - SendTest ignores focus suppression and cooldown.
 - Notifier.Click focuses the window and pushes kira:agent:revealTerminal or kira:agent:revealTask (EmitTo, Space only); an ADE record goes through FocusSession.
-- notify_darwin.go (darwin && !server) registers the Wails v3 notifications service; its sink WailsSink lives in internal/desknotify, shared with prompt notifications (P246).
-- notify_other.go returns no service, so Linux and -tags server builds post no notifications.
+- The sidecar posts through `desknotify.Sink`; `hostadapter.Notifier` passes each note to the shell, which shows it as a system notification (`kira-app/src/os_events.rs`).
+- macOS drops notifications of a process outside an app bundle.
 - Notification message text only goes to the local notification centre.
 - AgentNotifyService is a Kira Space bound service.
 - Agent notification tests: flows/notifyflow (hook events through the real shim) and tests/ui/settings-agent-notify.spec.ts.
@@ -113,7 +113,7 @@ answers. Bound as `PromptsService` (`List`, `MainWindow`, `Claim`, `Raise`, `Dis
 - A registry change calls Reroute, so a queued prompt lands on the next window.
 - The push kira:prompts:changed carries the full routed list; kira:prompts:reveal carries one id for a window.
 - Claim(id, windowKey) pins a prompt to a window (used by 'Review and run').
-- PromptHost (packages/workbench/src/prompts/) is mounted once in each App.vue and shows the oldest prompt whose target is its window.
+- PromptHost (kira-shell/src/prompts/) is one per window and shows the oldest prompt whose target is that window.
 - A kind dialog takes entry, renders its owner's state and emits hide on Escape; hidden prompts stay in the list until the owner closes them.
 - Prompt notifications are per kind, with id prompt:<kind> and thread kira-prompts; sent on open when the target window is not focused, with a count title when several wait, and removed when the last of the kind closes.
 - Prompt notifications are gated by advanced.notifyPrompts, which defaults to on.
@@ -123,9 +123,9 @@ answers. Bound as `PromptsService` (`List`, `MainWindow`, `Claim`, `Raise`, `Dis
 - Activation trace (P396): internal/shell.AttachActivationTrace and Attach log app and window activation events at Debug (scope=window); WindowRegistry.Focus logs "window raise" and Router.Open logs "prompt raise" at Info.
 - shell.WindowRegistry.Focus calls App.Show first on darwin only (unhide after Cmd+H); on Windows and Linux App.Show re-shows every window, so it is skipped there. A window Studio hid on last close comes back through Show.
 - Platform behaviour of a raise. macOS: unhide, un-minimise, show, activate; macOS switches to the window's Space under the default Mission Control setting "When switching to an application, switch to a Space with open windows". Windows: best effort; foreground lock usually refuses SetForegroundWindow from a background app and the taskbar button flashes; a window on another virtual desktop is not switched to. Linux: best effort; gtk_window_present, Wayland compositors usually show "is ready" instead of focusing, workspace switch depends on the window manager.
-- The notification sink is internal/desknotify (Sink, WailsSink), shared with internal/agentnotify; it is Darwin only, like P238.
+- The notification sink is internal/desknotify.Sink, delivered through the desktop shell by internal/sidecar/hostadapter (Notifier) and shared with internal/agentnotify; macOS shows them only for an app bundle.
 - The stream no longer carries credential.request or credential.provide (contract 47); the relay snapshot kira:git:credential plus GitCredentialService.Provide is the only path for Git credentials.
-- Prompt routing is tested by flows/promptflow in both apps, dbmcpflow TestDbMcpApprovalRoutes and TestDbMcpApprovalFocus, Space gitflow TestCredentialRoutes, mobileflow TestMobilePairingRoutes, tests/ui/prompts.spec.ts and tests/e2e-real/prompts-two-windows-real.spec.ts; the recording sink is internal/flowtest/notifysink.
+- Prompt routing is tested by flows/promptflow in both apps, dbmcpflow TestDbMcpApprovalRoutes and TestDbMcpApprovalFocus, Space gitflow TestCredentialRoutes, mobileflow TestMobilePairingRoutes, tests/ui/prompts.spec.ts; the recording sink is internal/flowtest/notifysink.
 
 ### Agent usage limits (P239, P316)
 
@@ -147,9 +147,9 @@ One feed: the interactive tab's statusline `rate_limits.five_hour` and `seven_da
 - Usage states are ok, waiting (nothing yet: Usage: –, hint "Start a Claude Code session to see usage") and off.
 - A usage window whose reset time has passed is dropped on read.
 - The last usage numbers persist atomically to <KIRA_SPACE_HOME>/agent-usage.json (0600) and reload at start.
-- Agent rules (Settings, Agent): bool leaves `agent.stopGate`, `confirmTaskCreate` (default off), `stepAgentsSpawn` (default on), read fresh through `TaskBoardDeps.AgentRules`; `AgentPane.vue` renders them from one `rules` array through the draft and reset path. Effects in `ade.md` and `task-files.md`.
+- Agent rules (Settings, Agent): bool leaves `agent.stopGate`, `confirmTaskCreate` (default off), `stepAgentsSpawn` (default on), read fresh through `TaskBoardDeps.AgentRules`; `kira-shell/src/settings/agent.rs` renders them through the draft and reset path. Effects in `ade.md` and `task-files.md`.
 - Setting agent.usageEnabled (default on): when off, no statusLine is injected into new launches, the usage item is hidden, and Get returns off; it applies only to launches after the change.
-- Frontend usage display: state/agentUsage.ts (TanStack Query, 60 s poll, push replaces the cache) and workbench/AgentUsageItem.vue (StatusBarItem; tooltip rows for session window and weekly, tones at 80 and 95 percent), shown in ADE mode only, in the status bar left group; the bar labels are `5h` and `7d` from `format.relative.*`, the long names stay in the aria-label and tooltip. The bar splits label (muted) from value (medium weight, `text-fg`, tone colour at 80 and 95 percent) with a subtle `·`; tooltip values use the same weight and tone.
+- Usage display: `kira-core/src/agents.rs` (60 s poll while shown, the push replaces the value) and `kira-shell/src/agent_usage.rs` (a status bar item; tooltip rows for session window and weekly, tones at 80 and 95 percent), shown in ADE mode only, in the status bar left group; the bar labels are `5h` and `7d` from `format.relative.*`, the long names stay in the accessible name and tooltip. The bar splits label (muted) from value (medium weight, foreground, tone colour at 80 and 95 percent) with a subtle `·`; tooltip values use the same weight and tone.
 - Usage limit tests: flows/usageflow (statusline through the real shim and socket), `TestUsageAfterRestart` (runner agent keeps reporting after a desktop restart) and tests/ui/agent-usage.spec.ts.
 
 ### Worktree setup
@@ -161,7 +161,7 @@ One feed: the interactive tab's statusline `rate_limits.five_hour` and `seven_da
 - Attaching a remote-only branch creates a local branch from <remote>/<name> (origin preferred) that tracks it, implemented in ade/setup.go ensureWorktree (P231).
 - Every start path (StartBranch, TakeOver, AddExistingBranch, RetrySetup, Bash worktree adoption) records a setup failure reason in ade_worktree_setup.note (wire WorktreeSetup.note, recordSetupFailure) (P202).
 - A launch blocked by a pending setup returns E_PREPARING (ErrSetupPending), and the UI waits (useSetupWait) and starts when the worktree is ready.
-- One ScriptProgress component in packages/theme (running, ready, failed, elapsed, actions slot) serves both ADE (AdeSetupProgress, AdeWorktreeSetup) and git-ui (WorktreeDialog, toolbar strip with an Output popover via PrepareOutput.vue, Cancel while running).
+- One `script_progress` control (`kira-ui/src/controls/script_progress.rs`: running, ready, failed, elapsed, actions) draws ADE's worktree setup (`kira-ade/src/setup.rs`).
 - OpsState keeps worktreePrepareStatus, StartedAt, FinishedAt and LastPath; a prepare failure stays until dismissWorktreePrepareResult() is called, while success fades after 5 s.
 - The Space Git window refuses worktree.prepare by design.
 
@@ -170,7 +170,7 @@ One feed: the interactive tab's statusline `rate_limits.five_hour` and `seven_da
 - Declaration: repo file key `services`, a list of `ScriptRef` (max 10, normal Run scripts only, unique script names; a duplicate is a problem at `/services/<i>/script`). Shared files may carry it and `configsync` syncs it as one list.
 - Detection counts only runs Kira started. A script with "run in ADE worktree" off is running when any `running` run of it exists, whichever task started it. A script with it on is per mine branch of the task: each branch of the task in that repo is one row; a branch with no worktree is `noWorktree`. A ref that does not resolve is `invalid` with the `findRefScript` reason. `Service.Recover` keeps `running` trustworthy after a restart.
 - States: `running`, `stopped`, `noWorktree`, `invalid`. Wire: `AdeTaskService.RequiredServices(taskId)` returns `items` (`codeRepoId`, `branchId`, `script`, `scriptId`, `params`, `state`, `problem`, `runId`); built in `ade/services.go` from `TaskBoardDeps.ScriptRuns` and `RepoServices`.
-- Gate (frontend): Pinia store `adeServicesGate` (request, in-memory skipped set, `ask`, `proceed`, `cancel`, `run`), composable `useServicesGate.ensureServices`, TanStack Query `services/requiredServices.ts` (fresh fetch per ask; invalidated by script-run and repo-config pushes), dialog `AdeServicesGateDialog.vue` mounted in `AdeShell`.
+- Gate (UI): `ServicesGate` (`kira-core/src/view/agent_start.rs`) holds the open ask and an in-memory skipped set per window, reads `RequiredServices` fresh per ask and draws `services_dialog`; `ensure_services` runs it before a start. A failed read never blocks the start.
 - Asks before Run, session launch, branch Start, Take over, and row `!` actions. The phone never asks. Continue starts anyway and skips the task until restart; the X cancels; a row Run closes the gate and opens the script run dialog with the task, branch and params prefilled. No Cancel button beside the X.
 - Read failures: the ask is advisory. A branch whose worktree or run state cannot be read is that row's `invalid` state with the error as `problem`; a failure of the whole call (task, repo or script list) makes `ensureServices` return true, so the start goes on and no caller needs its own catch.
 - Tests: flow `TestRequiredServices` (adeflow, contract `ade-required-services.json`), `TestRepoServicesFile` (repoflow, contract `repo-services.json`); UI `ade-v2-required-services.spec.ts`, `repo-services.spec.ts`.

@@ -1,9 +1,8 @@
-import type { Page } from '@playwright/test';
 import {
   expectCatalogText,
   setPseudoLocale,
 } from '../../../../packages/workbench/src/testing/ui/copyCoverage';
-import { expect, test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import {
   COMMIT_DETAIL,
   openPortGraph,
@@ -33,9 +32,9 @@ const GIT_DATA = [
   /^src$/,
 ];
 
-const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
-const gridRow = (page: Page) =>
-  page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+const tid = (page: UiPage, id: string) => page.locator(`[data-testid="${id}"]`);
+const gridRow = (page: UiPage) =>
+  page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
 
 const STATUS = {
   head: { kind: 'branch', name: 'main' },
@@ -50,7 +49,10 @@ const STATUS = {
 
 const REFS = {
   branches: [
-    refRow('main', { upstream: 'refs/remotes/origin/main', track: { ahead: 0, behind: 0 } }),
+    refRow('main', {
+      upstream: 'refs/remotes/origin/main',
+      track: { ahead: 0, behind: 0, name: 'origin/main' },
+    }),
     refRow('feature-auth'),
   ],
   remoteBranches: [
@@ -111,6 +113,7 @@ const RESULTS = {
     fastForward: false,
     resolvedBranch: 'main',
   },
+  'gitHost.providers': { providers: [] },
   'remote.pullPreflight': {
     strategy: 'merge',
     source: 'default',
@@ -126,12 +129,12 @@ const RESULTS = {
 
 const DECORATED_ROW = rootRow(SHA_A, 'A commit', {
   decoration: [
-    { kind: 'branch', name: 'main', isHead: true },
-    { kind: 'branch', name: 'feature-auth', isHead: false },
+    { kind: 'branch', name: 'main', isHead: true, ...{ index: 0 } },
+    { kind: 'branch', name: 'feature-auth', isHead: false, ...{ index: 0 } },
   ],
 });
 
-async function openGraph(relaunch: Relaunch): Promise<Page> {
+async function openGraph(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([DECORATED_ROW]),
     results: RESULTS,
@@ -141,12 +144,12 @@ async function openGraph(relaunch: Relaunch): Promise<Page> {
   return page;
 }
 
-async function openCommitMenu(page: Page): Promise<void> {
+async function openCommitMenu(page: UiPage): Promise<void> {
   await gridRow(page).locator('[data-testid="message-subject"]').click({ button: 'right' });
   await expect(tid(page, 'context-menu')).toBeVisible();
 }
 
-async function expectDialogCatalog(page: Page): Promise<void> {
+async function expectDialogCatalog(page: UiPage): Promise<void> {
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expectCatalogText(dialog, { allow: GIT_DATA });
@@ -167,7 +170,7 @@ test('branch picker tabs and row menu use catalog text', async ({ relaunch }) =>
   await tid(page, 'branch-trigger').click();
   const picker = page.getByRole('dialog');
   await expect(picker).toBeVisible();
-  const tabs = tid(page, 'branch-tabs').locator('button');
+  const tabs = tid(page, 'branch-tabs').getByRole('button', { includeHidden: true });
   await expect(tabs).toHaveCount(4);
   for (let i = 0; i < 4; i++) {
     await tabs.nth(i).click();
@@ -230,6 +233,8 @@ test('stash dialog uses catalog text', async ({ relaunch }) => {
   const page = await openGraph(relaunch);
 
   await tid(page, 'stash-changes-button').click();
+  const code = page.getByRole('dialog').locator('[data-testid="checkbox-code"]');
+  await expect(code).toHaveText(['-u', '--keep-index']);
   await expectDialogCatalog(page);
 });
 

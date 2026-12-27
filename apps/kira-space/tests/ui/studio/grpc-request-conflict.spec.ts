@@ -1,12 +1,19 @@
 // UI half of apiflow.TestSavedGrpcRequestTwoWindows: another window's gRPC save is not overwritten
 // unseen.
+
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { withGrpcHistory } from './grpcHistory';
 import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
+
+const test = studioTest.extend({
+  relaunch: async ({ relaunch }, use) =>
+    use((options) => relaunch({ ...options, control: withGrpcHistory(options?.control) })),
+});
 
 const scenario = 'api-grpc-two-windows';
 const conflict = contract<{ code: string; message: string; details: { changed: boolean } }>(
@@ -42,6 +49,7 @@ const TREE = {
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
+      environment: '',
     },
   ],
   items: [ITEM],
@@ -72,7 +80,7 @@ const CONTROL: ControlSnapshot[] = [
   },
   {
     channel: IPC.collectionsSaveGrpcRequest,
-    args: { ...SAVE_ARGS, expect: null, expectName: null },
+    args: SAVE_ARGS,
     response: ITEM,
   },
 ];
@@ -87,7 +95,7 @@ test('a gRPC Save over a request another window saved asks first and writes only
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
 
   const saves = () => control.log().filter((e) => e.channel === IPC.collectionsSaveGrpcRequest);
-  await page.locator('[data-testid="grpc-message-editor"] .view-lines').click();
+  await page.locator(`[data-testid="grpc-message-editor"] ${part('editor-lines')}`).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' ');
   await expect(page.locator('[data-testid="grpc-dirty"]')).toBeVisible();
@@ -106,5 +114,6 @@ test('a gRPC Save over a request another window saved asks first and writes only
   await acceptConfirm(page);
   await expect(page.locator('[data-testid="grpc-dirty"]')).toHaveCount(0);
   expect(saves()).toHaveLength(3);
-  expect(saves()[2].args).toMatchObject({ expect: null, expectName: null });
+  expect(saves()[2].args).not.toHaveProperty('expect');
+  expect(saves()[2].args).not.toHaveProperty('expectName');
 });

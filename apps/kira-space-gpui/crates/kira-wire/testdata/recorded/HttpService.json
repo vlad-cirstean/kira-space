@@ -1,0 +1,100 @@
+{
+  "HttpService.Send": {
+    "args": [
+      {
+        "body": {
+          "code": "",
+          "codeLanguage": "",
+          "file": "",
+          "formData": [
+            {
+              "contentType": "",
+              "kind": "text",
+              "name": "note",
+              "path": "",
+              "value": "@hello"
+            },
+            {
+              "contentType": "application/json",
+              "kind": "text",
+              "name": "meta",
+              "path": "",
+              "value": "{}"
+            },
+            {
+              "contentType": "text/csv",
+              "kind": "file",
+              "name": "report",
+              "path": "<tmp>/report.csv",
+              "value": ""
+            }
+          ],
+          "mode": "formdata",
+          "raw": "",
+          "urlEncoded": null
+        },
+        "collectionId": "",
+        "environmentId": "",
+        "headers": [
+          {
+            "name": "X-Mode",
+            "value": "formdata"
+          }
+        ],
+        "incognito": false,
+        "itemId": "",
+        "method": "POST",
+        "opId": "<id:1>",
+        "options": {},
+        "tabId": "tab-1",
+        "url": "http://127.0.0.1:1/echo?m=formdata"
+      }
+    ],
+    "result": {
+      "body": "{\"body\":\"\",\"bodyLen\":0,\"bodySha256\":\"0000000000000000000000000000000000000000000000000000000000000001\",\"header\":{\"Accept-Encoding\":[\"gzip\"],\"Referer\":[\"http://127.0.0.1:1/redirect?n=0\\u0026code=302\"],\"User-Agent\":[\"Kira Space/0.0.0-dev\"]},\"host\":\"127.0.0.1:1\",\"method\":\"GET\",\"path\":\"/echo\",\"proto\":\"HTTP/1.1\",\"query\":\"\"}\n",
+      "bodyBytes": 329,
+      "bodyEncoding": "utf8",
+      "bodyTruncated": false,
+      "elapsedMs": 1,
+      "finalUrl": "http://127.0.0.1:1/echo",
+      "headers": [
+        {
+          "name": "Content-Length",
+          "value": "329"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Date",
+          "value": "Mon, 01 Jan 2024 00:00:00 GMT"
+        }
+      ],
+      "proto": "HTTP/1.1",
+      "redirects": [
+        {
+          "status": 302,
+          "url": "http://127.0.0.1:1/redirect?n=99&code=302"
+        },
+        {
+          "status": 302,
+          "url": "http://127.0.0.1:1/redirect?n=98&code=302"
+        },
+        {
+          "status": 302,
+          "url": "http://127.0.0.1:1/redirect?n=97&code=302"
+        }
+      ],
+      "status": 200,
+      "statusText": "OK",
+      "wire": {
+        "fidelity": "exact",
+        "maskedSecrets": 0,
+        "request": "GET /redirect?n=99&code=302 HTTP/1.1\r\nHost: 127.0.0.1:1\r\nUser-Agent: Kira Space/0.0.0-dev\r\nAccept-Encoding: gzip\r\n\r\n",
+        "requestBodyElided": false,
+        "responseHead": "HTTP/1.1 200 OK\r\nContent-Length: 329\r\nContent-Type: application/json\r\nDate: Mon, 01 Jan 2024 00:00:00 GMT\r\n\r\n"
+      }
+    }
+  }
+}

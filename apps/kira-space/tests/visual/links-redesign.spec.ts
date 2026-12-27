@@ -1,8 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../ui/fixtures';
 import { adeBoard, openPlan, openTask } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
-import { settleFonts } from './studio/support/settle';
+import { shot } from './support/shot';
 
 // Links redesign visuals: a task with 14 links, plus a 24-link case with 10 PRs, at
 // deviceScaleFactor 2.
@@ -215,12 +214,6 @@ const control = (taskId: string, rows: Row[] = ROWS) => [
   { channel: IPC.adeTaskArtifacts, response: { artifacts: artifacts(rows), gaps: [] } },
 ];
 
-async function shot(page: Page, target: Locator, name: string): Promise<void> {
-  await settleFonts(page);
-  await page.mouse.move(2, 2);
-  await expect(target).toHaveScreenshot(`${name}.png`, { scale: 'device' });
-}
-
 test('links: wide Main tab', async ({ relaunch }) => {
   const { window: page } = await open(relaunch, control('T_alerts'), {
     width: 1500,
@@ -232,10 +225,6 @@ test('links: wide Main tab', async ({ relaunch }) => {
   await expect(
     page.locator('[data-testid="ade-links-row"], [data-testid="ade-links-pill"]').first(),
   ).toBeVisible();
-  const cols = await page
-    .locator('[data-testid="ade-links-row"]')
-    .evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
-  console.log(`COLUMNS wide ${cols}`);
   await shot(page, strip, 'links-wide-details');
 });
 

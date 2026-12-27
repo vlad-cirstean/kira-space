@@ -17,12 +17,12 @@ function fileOf({ kind, mcp, readOnly }: Spec) {
   const lines = [`name: Pg`, `kind: ${kind}`];
   if (readOnly) lines.push('read_only: true');
   lines.push('mcp:', '  enabled: true', ...Object.entries(mcp).map(([k, v]) => `  ${k}: ${v}`));
-  return { text: `${lines.join('\n')}\n`, value };
+  return { text: `${lines.join('\n')}\n`, value, problem: null };
 }
 
 async function open(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], spec: Spec) {
   const { text, value } = fileOf(spec);
-  const { page } = await openConnectionTab(relaunch, { text, value });
+  const { page } = await openConnectionTab(relaunch, { text, value, ...{ problem: null } });
   return page;
 }
 
@@ -31,7 +31,7 @@ test('contract: a SQL engine reads on a database-enforced lane and names its lim
 }) => {
   const page = await open(relaunch, {
     kind: 'sqlite',
-    mcp: { read: 'allow', write: 'prompt', ddl: 'deny' },
+    mcp: { read: 'allow', write: 'prompt', ddl: 'deny', masked: 'inherit' },
   });
   const expected = rows().find((r) => r.Name === 'notes db');
   expect(expected?.Enforcement).toBe('session');
@@ -50,7 +50,7 @@ test('contract: a SQL engine reads on a database-enforced lane and names its lim
 test('the DDL note hides while write and DDL are both denied', async ({ relaunch }) => {
   const page = await open(relaunch, {
     kind: 'postgres',
-    mcp: { read: 'allow', write: 'deny', ddl: 'deny' },
+    mcp: { read: 'allow', write: 'deny', ddl: 'deny', masked: 'inherit' },
   });
   await expect(page.locator('[data-testid="connection-mcp-access-summary"]')).toContainText(
     'read.',
@@ -62,7 +62,7 @@ test('the DDL note hides while write and DDL are both denied', async ({ relaunch
 test('a document engine says reads are checked by Kira, not the database', async ({ relaunch }) => {
   const page = await open(relaunch, {
     kind: 'mongodb',
-    mcp: { read: 'allow', write: 'prompt', ddl: 'deny' },
+    mcp: { read: 'allow', write: 'prompt', ddl: 'deny', masked: 'inherit' },
   });
   await expect(page.locator('[data-testid="connection-mcp-access-enforcement"]')).toContainText(
     'checked by Kira',
@@ -76,12 +76,14 @@ test('a kind without a write console disables write and DDL, never hides them', 
 }) => {
   const page = await open(relaunch, {
     kind: 'kafka',
-    mcp: { read: 'allow', write: 'prompt', ddl: 'prompt' },
+    mcp: { read: 'allow', write: 'prompt', ddl: 'prompt', masked: 'inherit' },
   });
   await expect(page.locator('[data-testid="connection-mcp-access-summary"]')).toContainText(
     'read.',
   );
-  await expect(page.locator('[data-testid="connection-mcp-note-noWriteConsole"]')).toBeVisible();
+  const note = page.locator('[data-testid="connection-mcp-note-noWriteConsole"]');
+  await note.scrollIntoViewIfNeeded();
+  await expect(note).toBeVisible();
   await expect(page.locator('[data-testid="connection-mcp-note-limitDdl"]')).toHaveCount(0);
   for (const cls of ['write', 'ddl']) {
     await expect(page.locator(`[data-testid="connection-mcp-${cls}-allow"]`)).toBeDisabled();
@@ -97,7 +99,7 @@ test('modes, DDL, exemption, throttle and rows lines render for a SQL engine, ma
 }) => {
   const page = await open(relaunch, {
     kind: 'sqlite',
-    mcp: { read: 'allow', write: 'prompt', ddl: 'deny' },
+    mcp: { read: 'allow', write: 'prompt', ddl: 'deny', masked: 'inherit' },
   });
   await expect(line(page, 'modes')).toContainText('Kira checks the mode before any query runs');
   await expect(line(page, 'modes')).toContainText('no answer in 10 minutes refuses it');
@@ -117,6 +119,7 @@ test('the DDL line hides for a kind without a write console, the rest stay', asy
 }) => {
   const page = await open(relaunch, { kind: 'kafka', mcp: { read: 'allow' } });
   await expect(line(page, 'ddl')).toHaveCount(0);
+  await line(page, 'modes').scrollIntoViewIfNeeded();
   await expect(line(page, 'modes')).toBeVisible();
 });
 
@@ -127,15 +130,16 @@ test('the exemption, throttle, rows and masking lines hide while MCP is off', as
   for (const id of ['exemption', 'throttle', 'rows', 'masking']) {
     await expect(line(page, id)).toHaveCount(0);
   }
+  await line(page, 'modes').scrollIntoViewIfNeeded();
   await expect(line(page, 'modes')).toBeVisible();
 });
 
 test('the Privacy tab holds the masking enforcement text', async ({ relaunch }) => {
   const page = await open(relaunch, { kind: 'sqlite', mcp: {} });
   await page.locator('[data-testid="connection-tab-privacy"]').click();
-  await page.locator('[data-testid="connection-privacy-limits"] button').click();
+  await page.locator('[data-testid="connection-privacy-limits"]').getByRole('button').click();
   const masking = page.locator('[data-testid="connection-privacy-enforce-masking"]');
   await expect(masking).toContainText('column name');
   await expect(masking).toContainText('table is ignored');
-  await expect(masking).toContainText('Best effort');
+  await expect(masking).toContainText('Queries and scripts are not masked');
 });

@@ -1,4 +1,4 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
@@ -14,6 +14,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 const SHA = 'ab'.repeat(20);
 
@@ -40,7 +41,7 @@ const refsWithRemote = {
       shortName: 'main',
       objectId: SHA,
       upstream: 'refs/remotes/origin/main',
-      track: { ahead: 0, behind: 0 },
+      track: { ahead: 0, behind: 0, name: 'origin/main' },
       committerDate: 0,
       isHead: true,
     },
@@ -62,8 +63,11 @@ const refsWithRemote = {
 function status(autoFetch: unknown): unknown {
   return {
     head: { kind: 'branch', name: 'main' },
+    isClean: true,
+    dirtyPaths: [],
+    dirtyTruncated: false,
     inProgress: null,
-    counts: { staged: 0, unstaged: 0, untracked: 0, conflicted: 0 },
+    counts: { staged: 0, unstaged: 0, untracked: 0, unmerged: 0 },
     autoFetch,
   };
 }
@@ -71,14 +75,12 @@ function status(autoFetch: unknown): unknown {
 const base = { 'repo.open': repoOpen, 'refs.list': refsWithRemote };
 const goodChunks = [buildGraphStreamChunk(REPO.repoId, 0, buildOneCommitChunk(SHA, 'one'))];
 
-function openGraph(page: import('@playwright/test').Page) {
+function openGraph(page: import('@workbench/testing/ui/driver/api').UiPage) {
   return page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
 }
 
-test('a failed remote op shows the banner, hint, and an Operations shortcut', async ({
-  relaunch,
-}) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+/** The graph of a repository whose remote rejects every run. */
+async function openRejectingRemote(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await installGitStreamMock(
     page,
     REPO.repoId,
@@ -96,6 +98,13 @@ test('a failed remote op shows the banner, hint, and an Operations shortcut', as
     goodChunks,
   );
   await openGraph(page);
+}
+
+test('a failed remote op shows the banner, hint, and an Operations shortcut', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL });
+  await openRejectingRemote(page);
   const fetch = page.locator('[data-testid="fetch-button"]');
   await expect(fetch).toBeEnabled();
   await fetch.click();
@@ -112,6 +121,22 @@ test('a failed remote op shows the banner, hint, and an Operations shortcut', as
   await expect(page.locator('[data-testid="operations-panel"]')).toBeVisible();
 });
 
+test('a dismissed failure comes back when the same write fails again', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL });
+  await openRejectingRemote(page);
+  const fetch = page.locator('[data-testid="fetch-button"]');
+  const banner = page.locator('[data-testid="failure-banner"]');
+
+  await fetch.click();
+  await expect(banner).toBeVisible();
+  await page.locator('[data-testid="failure-banner-dismiss"]').click();
+  await expect(banner).toHaveCount(0);
+
+  await expect(fetch).toBeEnabled();
+  await fetch.click();
+  await expect(banner).toBeVisible();
+});
+
 test('a stopped auto-fetch shows the marker', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await installGitStreamMock(
@@ -123,7 +148,7 @@ test('a stopped auto-fetch shows the marker', async ({ relaunch }) => {
         state: 'stopped',
         kind: 'AuthFailed',
         message: 'denied',
-        at: 1,
+        at: '2026-01-01T00:00:00Z',
       }),
     },
     goodChunks,

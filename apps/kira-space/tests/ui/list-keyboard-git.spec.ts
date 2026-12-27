@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import {
   manyRowShas,
   manyRows,
@@ -12,7 +11,7 @@ import {
 // Git lists bound through useListNavigation: commit file tree, branch picker, review commit list;
 // the menu returns focus to its row.
 
-const menu = (p: Page) => p.locator('[data-testid="context-menu"]');
+const menu = (p: UiPage) => p.locator('[data-testid="context-menu"]');
 
 test('commit file tree — roving tab stop, Left/Right on a folder, Shift+F10 on a file and focus return', async ({
   relaunch,
@@ -58,7 +57,7 @@ test('branch picker — filter hands off to rows, arrows and Home/End move, Shif
   relaunch,
 }) => {
   const page = await openRefsPopover(relaunch);
-  const filter = page.locator('input[aria-label="Filter branches"]');
+  const filter = page.locator('[aria-label="Filter branches"]');
   const main = page.locator('[data-row-id="branch:refs/heads/main"]');
   const auth = page.locator('[data-row-id="branch:refs/heads/feature-auth"]');
   await expect(filter).toBeFocused();

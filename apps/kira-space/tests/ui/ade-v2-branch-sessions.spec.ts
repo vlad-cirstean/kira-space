@@ -44,7 +44,10 @@ test('contract: the row holding a session shows its glyph, the other row none', 
 }) => {
   const { window: page } = await open(relaunch);
   const withRow = await openBranchRow(page, TASK, WITH);
-  await expect(withRow.locator(t('ade-branch-sessions'))).toHaveAttribute('data-state', 'running');
+  await expect(withRow.locator(t('ade-branch-sessions'))).toHaveAttribute(
+    'data-sessions',
+    'running',
+  );
   const withoutRow = page.locator(`${t('ade-task-branch')}[data-branch-id="${WITHOUT}"]`);
   await expect(withoutRow).toBeVisible();
   await expect(withoutRow.locator(t('ade-branch-sessions'))).toHaveCount(0);

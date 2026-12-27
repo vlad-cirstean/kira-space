@@ -1,68 +1,20 @@
 import { CHANNEL } from '@shared/protocol/events';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
+import { ordersTree } from './support/ordersTree';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
-const TREE = {
-  collections: [
-    {
-      id: 'col-1',
-      name: 'Orders API',
-      file: 'orders-api.yaml',
-      sortOrder: 0,
-      createdAt: NOW,
-      updatedAt: NOW,
-    },
-  ],
-  items: [
-    {
-      id: 'item-folder',
-      collectionId: 'col-1',
-      parentId: null,
-      kind: 'folder',
-      name: 'Orders',
-      sortOrder: 0,
-      method: '',
-      url: '',
-      createdAt: NOW,
-      updatedAt: NOW,
-    },
-    {
-      id: 'item-create',
-      collectionId: 'col-1',
-      parentId: 'item-folder',
-      kind: 'request',
-      name: 'Create order',
-      sortOrder: 0,
-      method: 'POST',
-      url: 'https://api.example.com/v2/orders',
-      createdAt: NOW,
-      updatedAt: NOW,
-    },
-    {
-      id: 'item-health',
-      collectionId: 'col-1',
-      parentId: null,
-      kind: 'request',
-      name: 'Health check',
-      sortOrder: 1,
-      method: 'GET',
-      url: 'https://api.example.com/healthz',
-      createdAt: NOW,
-      updatedAt: NOW,
-    },
-  ],
-};
+const TREE = ordersTree('orders-api.yaml');
 
 const CREATE_ORDER_REQUEST = savedHttpRequest('https://api.example.com/v2/orders', {
   method: 'POST',
-  headers: [{ name: 'Content-Type', value: 'application/json', enabled: true }],
+  headers: [{ name: 'Content-Type', value: 'application/json', enabled: true, description: '' }],
   bodyMode: 'code',
   code: '{"sku":"widget"}',
 });
@@ -89,13 +41,19 @@ test('collections — the tree renders and a request opens into the existing tab
   await expect(collectionRow(page, 'col-1')).toHaveAttribute('data-depth', '0');
   await expect(collectionRow(page, 'item-health')).toHaveAttribute('data-depth', '1');
 
-  await expect(collectionRow(page, 'item-health').locator('.method')).toHaveText('GET');
-  await expect(collectionRow(page, 'item-folder').locator('.method')).toHaveCount(0);
+  await expect(collectionRow(page, 'item-health').locator(`${part('method-label')}`)).toHaveText(
+    'GET',
+  );
+  await expect(collectionRow(page, 'item-folder').locator(`${part('method-label')}`)).toHaveCount(
+    0,
+  );
 
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-create')).toBeVisible();
   await expect(collectionRow(page, 'item-create')).toHaveAttribute('data-depth', '2');
-  await expect(collectionRow(page, 'item-create').locator('.method')).toHaveText('POST');
+  await expect(collectionRow(page, 'item-create').locator(`${part('method-label')}`)).toHaveText(
+    'POST',
+  );
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
 
@@ -130,6 +88,7 @@ test('collections — editing marks the request dirty, and Save clears it', asyn
     url: 'https://api.example.com/v2/orders/edited',
     createdAt: NOW,
     updatedAt: NOW,
+    protocol: 'http',
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
@@ -193,6 +152,7 @@ test('collections — import reports what it did, and no file contents cross the
     name: 'Orders API',
     folders: 1,
     requests: 2,
+    secretsUnset: [],
     warnings: [
       {
         kind: 'scripts_inert',
@@ -247,16 +207,16 @@ test('collections — import reports what it did, and no file contents cross the
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  await emitWailsEvent(page, CHANNEL.importPostman, undefined);
+  await emitEvent(page, CHANNEL.importPostman, undefined);
 
   const strip = page.locator('[data-testid="import-report"]');
   await expect(strip).toBeVisible();
   await expect(page.locator('[data-testid="import-report-summary"]')).toHaveText(
     'Imported “Orders API”: 2 requests, 1 folder.',
   );
-  await expect(strip.locator('li[data-kind="scripts_inert"]')).toContainText('are not run');
-  await expect(strip.locator('li[data-kind="auth_inert"]')).toContainText('not applied');
-  await expect(strip.locator('li[data-kind="graphql_body"]')).toContainText('JSON bodies');
+  await expect(strip.locator('[data-kind="scripts_inert"]')).toContainText('are not run');
+  await expect(strip.locator('[data-kind="auth_inert"]')).toContainText('not applied');
+  await expect(strip.locator('[data-kind="graphql_body"]')).toContainText('JSON bodies');
 
   const listCalls = control.log().filter((e) => e.channel === IPC.collectionsList);
   expect(listCalls.length).toBeGreaterThanOrEqual(2);
@@ -294,7 +254,9 @@ test('collections — search filters the tree, keeps ancestors, and restores the
   await expect(collectionRow(page, 'col-1')).toBeVisible();
   await expect(collectionRow(page, 'item-folder')).toBeVisible();
   await expect(collectionRow(page, 'item-health')).toHaveCount(0);
-  await expect(collectionRow(page, 'item-create').locator('mark')).toHaveText('Create');
+  await expect(collectionRow(page, 'item-create').locator(`${part('text-mark')}`)).toHaveText(
+    'Create',
+  );
 
   await page.fill('[data-testid="tree-search"]', 'healthz');
   await expect(collectionRow(page, 'item-health')).toBeVisible();
@@ -313,6 +275,8 @@ const ENVIRONMENTS = [
     sortOrder: 0,
     isActive: true,
     color: 'green',
+    description: '',
+    file: '',
   },
   {
     id: 'env-staging',
@@ -320,6 +284,8 @@ const ENVIRONMENTS = [
     sortOrder: 1,
     isActive: false,
     color: 'amber',
+    description: '',
+    file: '',
   },
 ];
 
@@ -388,7 +354,7 @@ test('collections — Postman import builds the contract tree and export asks fo
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  await emitWailsEvent(page, CHANNEL.importPostman, undefined);
+  await emitEvent(page, CHANNEL.importPostman, undefined);
   await expect(page.locator('[data-testid="import-report-summary"]')).toHaveText(
     `Imported “${report.name}”: ${report.requests} requests, ${report.folders} folder.`,
   );
@@ -423,27 +389,27 @@ test('collections — Postman import of a collection, an environment and a bad f
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  await emitWailsEvent(page, CHANNEL.importPostman, undefined);
+  await emitEvent(page, CHANNEL.importPostman, undefined);
 
   const files = page.locator('[data-testid="import-report-file"]');
   await expect(files).toHaveCount(4);
   await expect(files.nth(0)).toHaveAttribute('data-kind', 'collection');
   await expect(files.nth(0)).toContainText('Imported “Multi”: 2 requests, 0 folders.');
-  await expect(files.nth(0).locator('li[data-kind="empty_values"]')).toContainText(
+  await expect(files.nth(0).locator('[data-kind="empty_values"]')).toContainText(
     '1 variables were imported without a value. Postman exports only shared values; fill them in here.',
   );
-  await expect(files.nth(0).locator('li[data-kind="unnamed_variables"]')).toContainText(
+  await expect(files.nth(0).locator('[data-kind="unnamed_variables"]')).toContainText(
     '1 variables had no name and were imported as unnamed_1, unnamed_2 and so on.',
   );
-  await expect(files.nth(0).locator('li[data-kind="missing_request"]')).toContainText(
+  await expect(files.nth(0).locator('[data-kind="missing_request"]')).toContainText(
     '1 items had no request and were imported as empty GET requests.',
   );
   await expect(files.nth(1)).toHaveAttribute('data-kind', 'environment');
   await expect(files.nth(1)).toContainText('Imported environment “Staging”: 6 variables.');
-  await expect(files.nth(1).locator('li[data-kind="disabled_variables"]')).toContainText(
+  await expect(files.nth(1).locator('[data-kind="disabled_variables"]')).toContainText(
     '1 disabled variables were skipped.',
   );
-  await expect(files.nth(1).locator('li[data-kind="empty_values"]')).toContainText(
+  await expect(files.nth(1).locator('[data-kind="empty_values"]')).toContainText(
     '1 variables were imported without a value.',
   );
   await expect(files.nth(2)).toHaveAttribute('data-kind', 'failed');
@@ -452,10 +418,10 @@ test('collections — Postman import of a collection, an environment and a bad f
   );
   await expect(files.nth(3)).toHaveAttribute('data-kind', 'environment');
   await expect(files.nth(3)).toContainText('Imported environment “Wrapped”: 3 variables.');
-  await expect(files.nth(3).locator('li[data-kind="empty_values"]')).toContainText(
+  await expect(files.nth(3).locator('[data-kind="empty_values"]')).toContainText(
     '1 variables were imported without a value.',
   );
-  await expect(files.nth(3).locator('li[data-kind="unnamed_variables"]')).toContainText(
+  await expect(files.nth(3).locator('[data-kind="unnamed_variables"]')).toContainText(
     '1 variables had no name',
   );
   const importCalls = control.log().filter((e) => e.channel === IPC.collectionsImport);

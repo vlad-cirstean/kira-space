@@ -1,0 +1,118 @@
+//! The main window's notice of a new commit: review it or dismiss it until the next one. The
+//! corner column of prompts draws it.
+
+use gpui::{
+    AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
+    Styled as _, Subscription, div,
+};
+use kira_core::behaviour::action::{AsyncAction, held};
+use kira_core::slices::SliceWindow;
+use kira_core::text::t;
+use kira_core::windows::WindowRole;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::client;
+use kira_ui::column;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, close_button};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::surface::floating_card;
+use kira_ui::scale;
+use kira_ui::scale::Space;
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::colours;
+use kira_wire::bridge::{CONFIG_SYNC_SERVICE_DISMISS, ConfigSyncDismissArgs};
+
+use super::{ConfigSync, open_review};
+
+pub(crate) struct ToastHost {
+    /// `None` outside the main window, which alone shows the toast.
+    shared: Option<Entity<ConfigSync>>,
+    dismissing: AsyncAction,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl ToastHost {
+    pub(crate) fn new(win: &SliceWindow, cx: &mut Context<Self>) -> Self {
+        let shared = (win.role(cx) == WindowRole::Main).then(|| ConfigSync::shared(cx));
+        let _subscriptions = shared
+            .iter()
+            .map(|shared| cx.observe(shared, |_, _, cx| cx.notify()))
+            .collect();
+        Self {
+            shared,
+            dismissing: AsyncAction::default(),
+            _subscriptions,
+        }
+    }
+
+    fn dismiss(&mut self, sha: String, cx: &mut Context<Self>) {
+        let call = client::call(
+            CONFIG_SYNC_SERVICE_DISMISS,
+            (ConfigSyncDismissArgs { sha },),
+            cx,
+        );
+        let shared = self.shared.clone();
+        self.dismissing.run(
+            cx,
+            |this| &mut this.dismissing,
+            move |cx| {
+                held(cx, call.wait(), move |result, cx| {
+                    if let (Ok(status), Some(shared)) = (result, shared) {
+                        shared.update(cx, |shared, cx| shared.set(status.clone(), cx));
+                    }
+                })
+            },
+            |_, _, _| {},
+        );
+    }
+}
+
+impl ToastHost {
+    /// The chip, while there is a commit to tell about.
+    pub(crate) fn chip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let status = self
+            .shared
+            .as_ref()
+            .and_then(|shared| shared.read(cx).status(cx))
+            .filter(|status| status.show_toast)?;
+        let sha = status.fetched.clone();
+        let count = t(
+            cx,
+            space::CONFIG_SYNC_TOAST_COUNT_STATUS,
+            &[("count", status.changes.into())],
+        );
+        let review = action_button("config-sync-toast-review")
+            .label(t(cx, space::CONFIG_SYNC_TOAST_REVIEW_LABEL, &[]))
+            .variant(ButtonVariant::DialogPrimary)
+            .size(ButtonSize::KiraLg)
+            .on_press(|_, cx| open_review(cx));
+        let dismiss_label = t(cx, common::ACTION_DISMISS_LABEL, &[]);
+        let me = cx.entity();
+        let dismiss =
+            close_button("config-sync-toast-dismiss", dismiss_label).on_press(move |_, cx| {
+                let sha = sha.clone();
+                if !sha.is_empty() {
+                    me.update(cx, |this, cx| this.dismiss(sha, cx));
+                }
+            });
+        let words = column(Space::S0)
+            .child(text(t(cx, space::CONFIG_SYNC_TOAST_TITLE_STATUS, &[])))
+            .child(mark(
+                "config-sync-toast-count",
+                div()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(count))
+                    .text_scale(TextSize::Sm)
+                    .line_height(gpui::relative(scale::BODY_LINE)),
+            ));
+        let card = floating_card()
+            .occlude()
+            .child(words)
+            .child(review)
+            .child(dismiss);
+        Some(
+            mark("config-sync-toast", card)
+                .role(gpui::Role::Status, "")
+                .into_any_element(),
+        )
+    }
+}

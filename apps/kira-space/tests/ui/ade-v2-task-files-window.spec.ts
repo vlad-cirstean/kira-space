@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, taskFilesWindowTest, test } from './fixtures';
+import { codicon, expect, part, style, taskFilesWindowTest, test, type UiPage } from './fixtures';
 import {
   adeFixture,
   BAND_RGB,
@@ -20,24 +19,33 @@ import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 // A task's Files window opened from the task panel header icon, and its boot state. Backend half:
 // adeflow TestTaskFilesWindow.
 
+const CONTROL_H = 22;
+
 test('contract: the header icon opens the task Files window once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskOpenFilesWindow, response: true },
   ]);
   await openTask(page, FILES_TASK);
   const icon = page.locator(t('ade-panel-files'));
-  await expect(icon.locator('.codicon-list-tree')).toBeVisible();
-  await expect(icon.locator('.codicon-files')).toHaveCount(0);
+  await expect(icon.locator(`${codicon('list-tree')}`)).toBeVisible();
+  await expect(icon.locator(`${codicon('files')}`)).toHaveCount(0);
   await expect(icon).toHaveText('Files');
   await expect(icon).toBeEnabled();
-  const order = await page
-    .locator(`${t('ade-panel-review')}, ${t('ade-panel-files')}, ${t('ade-panel-more')}`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  const actions = page.locator(
+    `${t('ade-panel-review')}, ${t('ade-panel-files')}, ${t('ade-panel-more')}`,
+  );
+  const order = await Promise.all((await actions.all()).map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['ade-panel-review', 'ade-panel-files', 'ade-panel-more']);
   // The labelled toolbar buttons share one component, variant and size.
   const review = page.locator(t('ade-panel-review'));
-  expect(await review.getAttribute('class')).toBe(await icon.getAttribute('class'));
-  expect(await icon.getAttribute('class')).toContain('h-control');
+  for (const name of ['data-slot', 'data-variant', 'data-size']) {
+    const value = await icon.getAttribute(name);
+    expect(value).toBeTruthy();
+    expect(await review.getAttribute(name)).toBe(value);
+  }
+  for (const button of [review, icon]) {
+    expect((await button.boundingBox())?.height).toBeCloseTo(CONTROL_H, 0);
+  }
   await expect(review).toHaveText('Review code');
   await icon.click();
   await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
@@ -59,9 +67,10 @@ test('contract: a task with several rows asks which branch, then opens that row'
   await openTask(page, 'T_bill');
   const icon = page.locator(t('ade-panel-files'));
   await icon.click();
-  const ids = await page
-    .locator(`${t('context-menu')} [data-testid^="menu-item-ade-files-pick-"]`)
-    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(25)));
+  const picks = page.locator(`${t('context-menu')} [data-testid^="menu-item-ade-files-pick-"]`);
+  const ids = await Promise.all(
+    (await picks.all()).map(async (e) => ((await e.getAttribute('data-testid')) ?? '').slice(25)),
+  );
   expect(ids.length).toBeGreaterThan(1);
   expect(calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(0);
   const pick = ids[ids.length - 1] as string;
@@ -118,12 +127,13 @@ test('a task with no repo row shows no Files button', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-files'))).toHaveCount(0);
 });
 
-async function moreMenuIds(page: Page): Promise<string[]> {
+async function moreMenuIds(page: UiPage): Promise<string[]> {
   await page.locator(t('ade-panel-more')).click();
   await expect(page.locator(t('context-menu'))).toBeVisible();
-  return page
-    .locator(`${t('context-menu')} [data-testid^="menu-item-"]`)
-    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(10)));
+  const items = page.locator(`${t('context-menu')} [data-testid^="menu-item-"]`);
+  return Promise.all(
+    (await items.all()).map(async (e) => ((await e.getAttribute('data-testid')) ?? '').slice(10)),
+  );
 }
 
 test('contract: the More menu reveals and opens the worktree', async ({ relaunch }) => {
@@ -204,8 +214,11 @@ taskFilesWindowTest(
     await expect(page.locator(t('ade-plan'))).toHaveCount(0);
     // The title bar sits on the task band; no colour line under it.
     const band = page.locator(t('ade-task-band'));
-    expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
-    await expect(page.locator('.wails-drag')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect(BAND_RGB).toContain(await style(band, 'background-color'));
+    await expect(page.locator(part('title-drag'))).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    );
     await expect(page.locator(t('ade-task-line'))).toHaveCount(0);
   },
 );

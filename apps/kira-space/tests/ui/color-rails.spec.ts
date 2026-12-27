@@ -1,10 +1,10 @@
-import type { Locator } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
-import { expect, studioTest, test } from './fixtures';
+import { customScript } from '@workbench/testing/ui/scenarios/scriptFixtures';
+import { codicon, expect, part, studioTest, style, test, type UiLocator } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { connectionSummary } from './studio/support/engineFixture';
-import { gotoAdeRepos, hueBand, openAdeRepos } from './support/adeV2';
-import { installGitStreamMock } from './support/gitStreamMock';
+import { adeV2Control, gotoAdeRepos, hueBand, openAdeRepos } from './support/adeV2';
+import { repoOpenOk } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { restoredRepoTabs } from './support/repoFiles';
 
@@ -18,18 +18,22 @@ const REPO = {
   sortOrder: 1,
   color: 'cyan',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
+// The test answers these itself.
+const OWN: readonly string[] = [
+  IPC.windowsEnsure,
+  IPC.codeWorkspaceListRepos,
+  IPC.customScriptsList,
+];
+
 const SCRIPT = {
-  id: 'script-rail',
+  ...customScript('script-rail', '', 0),
   name: 'Rail script',
   command: 'npm run dev',
   workingDir: '',
   color: 'cyan',
-  collection: '',
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 const WORKTREE_LIST_RESULT = {
@@ -61,21 +65,25 @@ const WORKTREE_LIST_RESULT = {
   ],
 };
 
-const paintOf = (el: Locator) => el.evaluate((n) => getComputedStyle(n).backgroundColor);
+const GIT = {
+  repoId: REPO.repoId,
+  extraResults: { 'repo.open': repoOpenOk(REPO), 'worktree.list': WORKTREE_LIST_RESULT },
+};
+
+const paintOf = (el: UiLocator) => style(el, 'background-color');
 
 test('repo, worktree, script and nav rows and the repo tab share one band ground', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({
+    gitStream: GIT,
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
       restoredRepoTabs(REPO.id, [{ kind: 'repo-file', path: 'a.ts' }]),
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
+      // What the Repositories page reads on the way.
+      ...adeV2Control().filter((e) => !OWN.includes(e.channel)),
     ],
-  });
-  await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
-    'worktree.list': WORKTREE_LIST_RESULT,
   });
   const sky = hueBand('sky');
 
@@ -134,7 +142,7 @@ test('a colour swatch paints the band its owner wears', async ({ relaunch }) => 
   const group = page.locator('[data-testid="repo-color"]');
   const red = group.locator('[data-testid="color-red"]');
   const sky = group.locator('[data-testid="color-sky"]');
-  const border = (el: Locator) => el.evaluate((n) => getComputedStyle(n).borderTopColor);
+  const border = (el: UiLocator) => style(el, 'border-top-color');
   await expect(red).toBeVisible();
   expect(await paintOf(red)).toBe(hueBand('red').rest);
   expect(await border(red)).not.toBe('rgba(0, 0, 0, 0)');
@@ -144,7 +152,7 @@ test('a colour swatch paints the band its owner wears', async ({ relaunch }) => 
   await expect(navRow).toHaveAttribute('data-hue', 'sky');
   await page.mouse.move(2, 2);
   // Checked swatch keeps its band and border; the owner's row wears the same hue.
-  await expect(sky).toHaveAttribute('data-state', 'checked');
+  await expect(sky).toBeChecked();
   expect(await paintOf(sky)).toBe(hueBand('sky').rest);
   expect(await border(sky)).not.toBe('rgba(0, 0, 0, 0)');
   // The selected row wears the hover band, an idle one the rest band the swatch paints.
@@ -157,7 +165,11 @@ test('a colour swatch paints the band its owner wears', async ({ relaunch }) => 
     page.locator(`[data-testid="menu-item-${id}"] [data-testid="menu-swatch"]`);
   await expect(swatchOf('color-red')).toBeVisible();
   expect(await paintOf(swatchOf('color-red'))).toBe(hueBand('red').rest);
-  await expect(swatchOf('color-none')).toHaveClass(/swatch-none/);
+  await expect(
+    page.locator(
+      `[data-testid="menu-item-color-none"] [data-testid="menu-swatch"]${part('swatch-none')}`,
+    ),
+  ).toHaveCount(1);
 });
 
 test('a linked worktree tab takes its anchor repo colour', async ({ relaunch }) => {
@@ -171,6 +183,7 @@ test('a linked worktree tab takes its anchor repo colour', async ({ relaunch }) 
     color: 'amber',
   };
   const { window: page } = await relaunch({
+    gitStream: GIT,
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [REPO, worktree] },
       {
@@ -183,10 +196,6 @@ test('a linked worktree tab takes its anchor repo colour', async ({ relaunch }) 
       { channel: IPC.codeWorkspaceImportRepo, args: { path: worktree.repoId }, response: worktree },
       restoredRepoTabs(worktree.id, [{ kind: 'repo-file', path: 'a.ts' }]),
     ],
-  });
-  await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
-    'worktree.list': WORKTREE_LIST_RESULT,
   });
 
   const repoRow = page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`);
@@ -219,6 +228,15 @@ studioTest.describe('databases module', () => {
       name: `Script ${id}`,
       command: 'npm run dev',
       workingDir: '/tmp/demo-repo',
+      dirMode: 'fixed',
+      useAdeDir: false,
+      kind: 'script',
+      params: [],
+      smart: null,
+      schedule: null,
+      mcp: null,
+      savedSecrets: [],
+      environment: '',
       color,
       collection: '',
       sortOrder,
@@ -255,6 +273,6 @@ studioTest.describe('databases module', () => {
 
     const plain = page.locator('[data-testid="script-b"]');
     await expect(plain).toHaveAttribute('data-hue', '');
-    await expect(plain.locator('.codicon-play')).toBeVisible();
+    await expect(plain.locator(`${codicon('play')}`)).toBeVisible();
   });
 });

@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-base-rebase.spec.ts",
+      "old": "4af05d031a8090fd3501a4bcb359ae441a19e558",
+      "new": "6c08c67c5b2ffe57c446b8fc543c5a112d478a43",
+      "reason": "assert the Change base picker shows the current base"
+    }
+  ]
+}

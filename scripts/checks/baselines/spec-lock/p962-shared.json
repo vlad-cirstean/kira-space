@@ -1,0 +1,64 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/agent-usage.spec.ts",
+      "old": "377e53682db9ba4cf6d7c5bbc365bc2d615117a7",
+      "new": "57ea3ee0c5616bc2106c0c78d375358ba7842f94",
+      "reason": "agent usage: colour and class checks ported to marks, gap checks covered by the boxes; driver reads font size and weight"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "2159360ca7c45b0699ad98c79ecaa8f4453bcb47",
+      "new": "b5fedfc82bae785d0be55f66249616cb5f841974",
+      "reason": "agent usage: colour and class checks ported to marks, gap checks covered by the boxes; driver reads font size and weight"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/host-offline.spec.ts",
+      "old": "8722b2f5ed0bcf72f1f3b9a03df59f8fdda0274f",
+      "new": "54da2aae8a6f70823dee5b54645bca5ede3a90a5",
+      "reason": "class and data-state checks ported to data-* and computed colours; saved query fixture made contract valid"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/panel-resize.spec.ts",
+      "old": "8a5ad078f73c48a7df0e8f4b6d77c04de37652c2",
+      "new": "49df980b6e96a841a34566277dc2ff8b379b8904",
+      "reason": "class and data-state checks ported to data-* and computed colours; saved query fixture made contract valid"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "35e77168209331e71725a116e9ba61d1f354b71f",
+      "new": "8fafe46403d5644f49513a6c4c2b4137164064d9",
+      "reason": "class and data-state checks ported to data-* and computed colours; saved query fixture made contract valid"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/copyCoverage.ts",
+      "old": "a7a2e0f2781d7433b2bae16b188052f62e8ea1f6",
+      "new": "a5d4d170e22001fcfa5737d62c6f18a632388a7f",
+      "reason": "fix(gpui): do not loop when the Repositories page takes its ask; mark the shell tabs selected"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency.spec.ts",
+      "old": "d355485d639aa3bfb61848748915ce8b7a868828",
+      "new": "7593150410f3f47402e47caef0b58718535856ee",
+      "reason": "consistency: mock the git open the diff tab makes; read the empty icon's size as width"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "7f1d77b97ab311b2a279c9aafe3aab8d4a459f61",
+      "new": "364f45cf138e9259bb9bea005e6fc4330f4dce32",
+      "reason": "selection-colour: matrix radios by id; the outline assertion stays web only, GPUI draws no outline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "364f45cf138e9259bb9bea005e6fc4330f4dce32",
+      "new": "cf8d3f1b2e41518f8dd6517540f7be9c8af52058",
+      "reason": "selection-colour: matrix radios by id; the outline assertion moves into the web-only selection test, GPUI draws no outline"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/agent-usage.spec.ts",
+      "old": "57ea3ee0c5616bc2106c0c78d375358ba7842f94",
+      "new": "30d1b126e4a3b63f923a0ee185ad885c3ba7895c",
+      "reason": "agent-usage: the neighbouring status item draws no text, so its colour is read from its icon"
+    }
+  ]
+}

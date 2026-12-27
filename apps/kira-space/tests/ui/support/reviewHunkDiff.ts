@@ -1,7 +1,9 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { reviewTest } from '../fixtures';
 import { adeFixture, adeV2Control } from './adeV2';
 import { contract } from './contract';
+import { repoOpenOk } from './gitStreamMock';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
@@ -47,7 +49,7 @@ export const GIT = {
     },
     'review.files': REVIEW_FILES,
     'review.session.load': null,
-    'repo.open': null,
+    'repo.open': repoOpenOk({ repoId: target.gitRepoId, root: target.worktree }),
   },
 };
 
@@ -74,21 +76,22 @@ export function webAppRepoControl(color = 'none'): ControlSnapshot[] {
           sortOrder: 1,
           color,
           createdAt: '2026-01-01T00:00:00.000Z',
+          hidden: false,
         },
       ],
     },
   ];
 }
 
-export const boxOf = async (l: Locator) => {
+export const boxOf = async (l: UiLocator) => {
   const b = await l.boundingBox();
   if (!b) throw new Error('no box');
   return b;
 };
 
-export const renderedLine = (modified: Locator, text: string) =>
+export const renderedLine = (modified: UiLocator, text: string) =>
   modified
-    .locator('.view-lines .view-line')
+    .locator(`${part('editor-lines')} ${part('editor-line')}`)
     .filter({ hasText: new RegExp(`^\\s*${text.replace(' ', '\\s')}`) });
 
 export type Relaunch = Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'];
@@ -106,6 +109,7 @@ export const HUNK_COMMENT = {
   reply: '',
   repliedAt: null,
   sentAt: null,
+  origin: 'user',
 };
 
 export interface HunkDiffOptions {
@@ -118,7 +122,7 @@ export interface HunkDiffOptions {
 export async function openHunkDiff(
   relaunch: Relaunch,
   opts: HunkDiffOptions = {},
-): Promise<{ page: Page; modified: Locator }> {
+): Promise<{ page: UiPage; modified: UiLocator }> {
   const read = (side: 'left' | 'right') => {
     const blob = contract<{ content: string }>('git-review-hunks', `git:file.read#${side}`);
     if (opts.line101 === undefined) return blob;
@@ -150,7 +154,7 @@ export async function openHunkDiff(
   await page
     .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'pending.ts' })
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   return { page, modified };
 }
 
@@ -159,7 +163,7 @@ export async function openDiffWindow(
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
   files: readonly string[],
   extraResults: Record<string, unknown>,
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({
     control: reviewControl([...webAppRepoControl()]),
     gitStream: {
@@ -186,3 +190,13 @@ export async function openDiffWindow(
   await page.locator(t('ade-review-window')).waitFor();
   return page;
 }
+
+/** How the diff draws its sides: the new side starts at the middle, or at the left edge. */
+export const diffLayout = async (diff: UiLocator): Promise<'side-by-side' | 'inline'> => {
+  const [all, modified] = await Promise.all([
+    diff.boundingBox(),
+    diff.locator(part('diff-modified')).boundingBox(),
+  ]);
+  if (!all || !modified) throw new Error('no diff drawn');
+  return modified.x - all.x > all.width / 4 ? 'side-by-side' : 'inline';
+};

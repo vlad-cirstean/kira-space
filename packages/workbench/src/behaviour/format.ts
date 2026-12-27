@@ -4,22 +4,9 @@ import type { MaybeRefOrGetter } from 'vue';
 
 // Formatting lives in `@theme/format`; this module re-exports it and keeps the reactive helper.
 export {
-  displayValue,
-  formatAbsoluteUtc,
-  formatAgeCompact,
-  formatBytes,
-  formatClockTime,
   formatCompactDuration,
-  formatCount,
-  formatCurrency,
-  formatDateTime,
   formatDuration,
   formatElapsed,
-  formatPercent,
-  formatRelative,
-  formatWeekdayDate,
-  formatZonedWeekdayClock,
-  localTimezone,
   monthNames,
   weekdayNames,
 } from '@theme/format';

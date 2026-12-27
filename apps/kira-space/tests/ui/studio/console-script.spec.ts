@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
@@ -13,6 +13,7 @@ import { newConnectionControl } from './support/connectionArgs';
 import { textPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import { connectAndExpandControl, connectionSummary } from './support/engineFixture';
+import { pasteIntoEditor } from './support/states';
 
 interface PageSummary {
   columns: string[];
@@ -69,7 +70,7 @@ test('a typed SQLite script runs as the contract statement list and renders its 
     stream: [run(statements, pages), run([dup.statement], [dup.page])],
   });
 
-  await installClipboardSpy(page, { lazy: true });
+  await installClipboardSpy(page);
   await createConnection(page, 'sqlite', 'Script DB', 'script.db');
   await connectFirst(page);
   await openConsoleFromMenu(page, '');
@@ -85,7 +86,7 @@ test('a typed SQLite script runs as the contract statement list and renders its 
     last.rows[last.rows.length - 1][0],
   );
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText(dup.statement);
   await page.click('[data-testid="console-run-all"]');
@@ -144,17 +145,8 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
 
   const view = page.locator('[data-testid="console-view"]');
   // A paste event, not insertText: Monaco auto-indents inserted lines, changing the text.
-  await view.locator('.view-lines').click();
-  await view
-    .locator('textarea')
-    .first()
-    .evaluate((el, text) => {
-      const data = new DataTransfer();
-      data.setData('text/plain', text);
-      el.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-      );
-    }, delimiterScript);
+  await view.locator(part('editor-lines')).click();
+  await pasteIntoEditor(page, delimiterScript);
   await page.click('[data-testid="console-run-all"]');
   const tabs = view.locator('[data-testid="console-result-tab"]');
   await expect(tabs).toHaveCount(delimiterStatements.length);

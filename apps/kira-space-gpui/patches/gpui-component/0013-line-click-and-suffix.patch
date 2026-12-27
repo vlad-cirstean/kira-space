@@ -1,0 +1,100 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:26 +0000
+Subject: line-click-and-suffix
+
+`Diff::line_suffix` draws app content after one line's text (inline blame), and a line with
+`on_line_click` takes the click across its whole row, not only over its text. Drop when a gpui-component
+release covers it.
+
+diff --git a/src/diff/mod.rs b/src/diff/mod.rs
+index ed6491e4af4f26f3e347863910f6b59e1fef0849..241cc6e4dca286a115b07397303df1ede084c541 100644
+--- a/src/diff/mod.rs
++++ b/src/diff/mod.rs
+@@ -267,6 +267,10 @@ type FileRenderer = Rc<dyn Fn(&DiffFile, &mut Window, &mut App) -> AnyElement>;
+ type AnnotationRenderer = Rc<dyn Fn(&DiffAnnotation, &mut Window, &mut App) -> AnyElement>;
+ type MarkerRenderer = Rc<dyn Fn(&DiffGutterMarker, &mut Window, &mut App) -> AnyElement>;
+ type RangeHandler = Rc<dyn Fn(&DiffLineRange, &mut Window, &mut App)>;
++type LineSuffix = (
++    DiffLinePosition,
++    Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>,
++);
+ type ClickHandler = Rc<dyn Fn(&DiffLinePosition, &ClickEvent, &mut Window, &mut App)>;
+ type HoverHandler = Rc<dyn Fn(Option<&DiffLinePosition>, &mut Window, &mut App)>;
+ type TextHoverHandler =
+@@ -320,6 +324,7 @@ pub struct Diff {
+     line_span_highlights: Option<LineSpans>,
+     gutter_markers: Rc<GutterMarkers>,
+     gutter_marker_content: Option<MarkerRenderer>,
++    line_suffix: Option<LineSuffix>,
+     on_box_layout: Option<BoxHandler>,
+     on_add_annotation: Option<RangeHandler>,
+     on_line_click: Option<ClickHandler>,
+@@ -362,6 +367,7 @@ impl Diff {
+             line_span_highlights: None,
+             gutter_markers: Rc::default(),
+             gutter_marker_content: None,
++            line_suffix: None,
+             on_box_layout: None,
+             on_add_annotation: None,
+             on_line_click: None,
+@@ -629,6 +635,16 @@ impl Diff {
+         F: Fn(&DiffLineRange, &mut Window, &mut App) + 'static,
+     {
+         self.on_add_annotation = Some(Rc::new(handler));
++    /// Draws content after the text of one line.
++    pub fn line_suffix<F, E>(mut self, position: DiffLinePosition, render: F) -> Self
++    where
++        F: Fn(&mut Window, &mut App) -> E + 'static,
++        E: IntoElement,
++    {
++        self.line_suffix = Some((
++            position,
++            Rc::new(move |window, cx| render(window, cx).into_any_element()),
++        ));
+         self
+     }
+     /// Handles a click on a line's code, outside a text-selection drag.
+@@ -808,6 +824,7 @@ fn render_diff(
+         line_span_highlights: props.line_span_highlights,
+         gutter_markers: props.gutter_markers,
+         gutter_marker_content: props.gutter_marker_content.filter(|_| marker_lane),
++        line_suffix: props.line_suffix,
+         on_box_layout: props.on_box_layout,
+         lane_width,
+         on_add_annotation: props.on_add_annotation,
+@@ -1136,6 +1153,7 @@ struct CodePresentation {
+     /// Set only while the marker lane is shown.
+     gutter_marker_content: Option<MarkerRenderer>,
+     on_box_layout: Option<BoxHandler>,
++    line_suffix: Option<LineSuffix>,
+     lane_width: Pixels,
+     on_add_annotation: Option<RangeHandler>,
+     on_line_click: Option<ClickHandler>,
+@@ -2311,6 +2329,11 @@ fn code_line(
+             }
+         })
+         .when_some(split_offset, |this, offset| this.relative().left(-offset))
++        // A click anywhere on the line is a click on the line.
++        .when(code.on_line_click.is_some(), |this| this.flex_grow(1.))
++        .when(code.line_suffix.is_some() && !code.soft_wrap, |this| {
++            this.flex()
++        })
+         // A `Label` node is named by its value, not its label.
+         .role(gpui::accesskit::Role::Label)
+         .aria_value(SharedString::from(source_line.text().to_owned()))
+@@ -2383,7 +2406,13 @@ fn code_line(
+                 None => this.relative().children(probe),
+             }
+         })
+-        .child(text);
++        .child(text)
++        .children(
++            code.line_suffix
++                .as_ref()
++                .filter(|(at, _)| positions.contains(at))
++                .map(|(_, render)| render(window, cx)),
++        );
+     h_flex()
+         .id("line-row")
+         .group("diff-line")

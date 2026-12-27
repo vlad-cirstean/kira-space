@@ -1174,3 +1174,25 @@ func TestMongo_Ping(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture), fixture.Config, testsupport.PingAnswers())
 }
+
+// Structured conditions bind as BSON and filter on real MongoDB; the matrix runs every operator.
+func TestMongo_ReadCondition(t *testing.T) {
+	fixture := testsupport.StartMongo(t)
+	a := connectedAdapter(t, fixture)
+	path := nodePath(fixture, seg("database", testsupport.MongoDatabase), seg("collection", "widgets"))
+	conds := []model.Condition{{Column: "active", Op: model.CondEq, Values: []any{true}}}
+	read, err := a.Read(context.Background(), adapters.ReadRequest{
+		Path: path, PageSize: testsupport.WidgetCount, Cursor: model.PageCursor{Mode: "offset"}, Conditions: conds,
+	}, adapters.NewOpCtx("op-condition-read"))
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	count, err := a.Count(context.Background(), adapters.CountRequest{Path: path, Conditions: conds}, adapters.NewOpCtx("op-condition-count"))
+	if err != nil {
+		t.Fatalf("Count: %v", err)
+	}
+	if read.Rows() != 13 || count.Value != 13 || !count.Exact {
+		t.Errorf("rows = %d, count = %+v, want 13 exact", read.Rows(), count)
+	}
+	testsupport.RunScenarios(t, a, fixture.Config, testsupport.ReadNoImplicitOrder(path))
+}

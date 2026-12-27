@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/cell-editor.spec.ts",
+      "old": "1341b4e0a4d3d4a75f536e690f37616a91072f92",
+      "new": "1994185a9221766dfe816c1643c25cf00416d1f7",
+      "reason": "the cell editor scenario checks that a long line wraps in the diff, as the web's editor wraps it"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/cell-editor.spec.ts",
+      "old": "1994185a9221766dfe816c1643c25cf00416d1f7",
+      "new": "c808a2a83e1636887a50bffbfd242759905785e1",
+      "reason": "the diff side is typed as the two part names"
+    }
+  ]
+}

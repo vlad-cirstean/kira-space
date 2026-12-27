@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, style, test, type UiLocator, type UiPage } from './fixtures';
 import { type AdeBoardFx, adeBoard, adeFixture, menuItem as item, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
@@ -9,7 +8,7 @@ import { IPC } from './support/ipcChannels';
 
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
-const fixItem = (page: Page) => page.locator('[data-testid^="menu-item-ade-fix-"]').first();
+const fixItem = (page: UiPage) => page.locator('[data-testid^="menu-item-ade-fix-"]').first();
 
 type Edit = (b: AdeBoardFx) => void;
 
@@ -34,6 +33,10 @@ async function open(relaunch: Parameters<typeof openPlan>[0], edit: Edit) {
   return openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }]);
 }
 
+/** Left edge of the PR slot, read by position: the grid cell has no mark of its own. */
+const prSlotLeft = async (row: UiLocator) =>
+  (await row.locator(t('ade-branch-pr-slot')).boundingBox())?.x;
+
 test('the left action column is gone', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await expect(page.locator(t('ade-task'))).not.toHaveCount(0);
@@ -51,11 +54,10 @@ test('the task tag is an icon in the head line', async ({ relaunch }) => {
   ]);
   const head = page.locator(`${task('T_auth')} ${t('ade-card-head')}`);
   await expect(head.locator(t('ade-status-cell'))).toHaveCount(1);
-  const order = await head.evaluate((el) => {
-    const idx = (id: string) =>
-      [...el.querySelectorAll('*')].findIndex((e) => e.getAttribute('data-testid') === id);
-    return { tag: idx('ade-status-cell'), meta: idx('ade-card-meta') };
-  });
+  const ids = await Promise.all(
+    (await head.locator('[data-testid]').all()).map((e) => e.getAttribute('data-testid')),
+  );
+  const order = { tag: ids.indexOf('ade-status-cell'), meta: ids.indexOf('ade-card-meta') };
   expect(order.tag).toBeGreaterThanOrEqual(0);
   expect(order.tag).toBeLessThan(order.meta);
 });
@@ -74,14 +76,17 @@ test('each branch row has one tag; kinds map to glyphs and urgent ones are solid
       .count();
     await expect(rows.nth(i).locator(t('ade-tag'))).toHaveCount(prMerged ? 0 : 1);
   }
-  const tags = await page.locator(`${t('ade-branch-row')} ${t('ade-tag')}`).evaluateAll((els) =>
-    els.map((e) => ({
-      kind: e.getAttribute('data-kind') ?? '',
-      icon: e.getAttribute('data-icon') ?? '',
-      urgent: e.hasAttribute('data-urgent'),
-      solid: /-solid/.test(e.className),
-    })),
-  );
+  const tags: { kind: string; icon: string; urgent: boolean; solid: boolean }[] = [];
+  for (const e of await page.locator(`${t('ade-branch-row')} ${t('ade-tag')}`).all()) {
+    // A colour reads off what is painted, so the tag is on screen first.
+    await e.scrollIntoViewIfNeeded();
+    tags.push({
+      kind: (await e.getAttribute('data-kind')) ?? '',
+      icon: (await e.getAttribute('data-icon')) ?? '',
+      urgent: (await e.getAttribute('data-urgent')) !== null,
+      solid: (await style(e, 'background-color')) !== 'rgba(0, 0, 0, 0)',
+    });
+  }
   const conflictFamily = new Set(['conflict', 'rebaseConflicts', 'reviewConflict']);
   const byIcon = new Map<string, Set<string>>();
   for (const x of tags) {
@@ -92,7 +97,9 @@ test('each branch row has one tag; kinds map to glyphs and urgent ones are solid
   for (const kinds of byIcon.values()) expect(kinds.size).toBe(1);
   expect(tags.some((x) => x.urgent)).toBe(true);
   expect(tags.some((x) => !x.urgent)).toBe(true);
-  await expect(page.locator(`${row('b_search')} ${t('ade-tag')}`).first()).toBeVisible();
+  const searchTag = page.locator(`${row('b_search')} ${t('ade-tag')}`).first();
+  await searchTag.scrollIntoViewIfNeeded();
+  await expect(searchTag).toBeVisible();
 });
 
 test('a pending-base row shows the tag and one action', async ({ relaunch }) => {
@@ -114,7 +121,7 @@ test('state glyphs and danger actions stay visible; the action cluster shows on 
   const idleVisible = [r.locator(t('ade-tag')), danger];
   for (const el of idleVisible) {
     await expect(el).toBeVisible();
-    expect(await el.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+    expect(await style(el, 'opacity')).toBe('1');
   }
   const rowCluster = r.locator(t('ade-task-branch-menu'));
   const headCluster = head.locator(t('ade-card-add'));
@@ -165,7 +172,7 @@ test('hover actions sit right', async ({ relaunch }) => {
   const name = await r.locator(t('ade-branch-name')).boundingBox();
   const rb = await rowActions.boundingBox();
   // Left edge of the PR slot, the first fixed column right of the text.
-  const prSlotX = await r.evaluate((el) => el.children[1]?.children[3]?.getBoundingClientRect().x);
+  const prSlotX = await prSlotLeft(r);
   if (!name || !rb || prSlotX === undefined) throw new Error('no box');
   expect(rb.x + rb.width).toBeLessThanOrEqual(prSlotX + 1);
   expect(name).toEqual(nameBefore);

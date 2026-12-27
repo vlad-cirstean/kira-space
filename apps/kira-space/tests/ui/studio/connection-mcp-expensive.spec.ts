@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { expensiveQueryCheckOf } from '@shared/domain/dbmcp';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { openConnectionTab } from './support/connectionForm';
 import { openSettings } from './support/settings';
@@ -24,7 +23,7 @@ function fileOf({ kind, autoExplain }: Spec) {
     mcp.auto_explain = autoExplain;
     lines.push(`  auto_explain: ${autoExplain}`);
   }
-  return { text: `${lines.join('\n')}\n`, value: { name: 'Pg', kind, mcp } };
+  return { text: `${lines.join('\n')}\n`, value: { name: 'Pg', kind, mcp }, problem: null };
 }
 
 async function openMcpTab(
@@ -32,11 +31,11 @@ async function openMcpTab(
   spec: Spec,
 ) {
   const { text, value } = fileOf(spec);
-  const { page } = await openConnectionTab(relaunch, { text, value });
+  const { page } = await openConnectionTab(relaunch, { text, value, ...{ problem: null } });
   return page;
 }
 
-const at = (page: Page, id: string) => page.locator(`[data-testid="connection-mcp-rows-${id}"]`);
+const at = (page: UiPage, id: string) => page.locator(`[data-testid="connection-mcp-rows-${id}"]`);
 
 test('postgres: the check says who enforces, what a hit does and its limits, and repeats no threshold text', async ({
   relaunch,

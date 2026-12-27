@@ -70,7 +70,7 @@ func (a *App) DataStream(t testing.TB) *DataStream {
 	s.wg.Add(2)
 	go func() {
 		defer s.wg.Done()
-		bridge.ServeEngineStream(a.W.Router, server)
+		bridge.ServeEngineStream(a.W.Router, server, true)
 		server.closeOut()
 	}()
 	go func() {

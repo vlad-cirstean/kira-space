@@ -1,7 +1,7 @@
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { apiTest, expect, studioTest as test } from '../fixtures';
+import { apiTest, expect, part, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { roundTrip } from '../support/moduleRoundTrip';
 import { scrollTo, scrollTop } from '../support/scroll';
 import { httpResponse, modeTab } from './support/apiMode';
@@ -100,6 +100,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
         sortOrder: 0,
         createdAt: NOW,
         updatedAt: NOW,
+        environment: '',
       },
     ],
     items: Array.from({ length: 40 }, (_, i) => ({
@@ -113,6 +114,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
       url: `https://api.example.com/r/${i}`,
       createdAt: NOW,
       updatedAt: NOW,
+      protocol: 'http',
     })),
   };
   const control: ControlSnapshot[] = [
@@ -135,7 +137,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
   await page.locator(t('toggle-search')).click();
   await page.locator(t('tree-search')).fill('Request');
   await page.locator(`${t('collection-row')}[data-id="col-1"] ${t('tree-twisty')}`).click();
-  const apiTree = page.locator(`${t('tree-background')} .virtual-list`);
+  const apiTree = page.locator(`${t('tree-background')} ${part('tree-list')}`);
   const treeScrolled = await scrollTo(apiTree, 300);
   await page.click(t('new-request-start'));
   await page.fill(t('http-url'), 'https://api.example.com/items');
@@ -146,20 +148,22 @@ apiTest('API: response find and body scroll survive a module round trip', async 
   await page.locator(t('http-find-input')).fill('item-3');
 
   // Monaco scrolls by wheel; its first rendered line moves.
-  const firstLine = () =>
-    page.locator(`${t('http-request-view')} .monaco-editor .view-line`).evaluateAll(
-      (els) =>
-        els
-          .map((e) => ({
-            top: Number.parseFloat((e as HTMLElement).style.top),
-            text: e.textContent,
-          }))
-          .sort((a, b) => a.top - b.top)[0]?.text,
+  const firstLine = async () => {
+    const lines = await page
+      .locator(`${t('http-request-view')} ${part('editor')} ${part('editor-line')}`)
+      .all();
+    const placed = await Promise.all(
+      lines.map(async (l) => ({
+        top: (await l.boundingBox())?.y ?? Number.POSITIVE_INFINITY,
+        text: await l.textContent(),
+      })),
     );
+    return placed.sort((a, b) => a.top - b.top)[0]?.text;
+  };
   // The find reveals its match asynchronously after typing: wait for the first line to hold still.
   const atTop = await settledLine(firstLine);
   await page
-    .locator(`${t('http-request-view')} .monaco-editor`)
+    .locator(`${t('http-request-view')} ${part('editor')}`)
     .last()
     .hover();
   await page.mouse.wheel(0, 2400);
@@ -172,7 +176,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
 
   await expect(page.locator(t('tree-search'))).toHaveValue('Request');
   await expect
-    .poll(() => scrollTop(page.locator(`${t('tree-background')} .virtual-list`)))
+    .poll(() => scrollTop(page.locator(`${t('tree-background')} ${part('tree-list')}`)))
     .toBe(treeScrolled);
   await expect(page.locator(t('http-find-input'))).toHaveValue('item-3');
   await expect.poll(firstLine).toBe(scrolled);
@@ -207,5 +211,5 @@ test('Docker: panel search, list scroll and logs query survive a module round tr
   await expect(page.locator(t('tree-search'))).toHaveValue('o');
   await expect.poll(() => scrollTop(page.locator(t('docker-container-list')))).toBe(scrolled);
   await expect(page.locator(t('docker-logs-filter'))).toHaveValue('boom');
-  await emitWailsEvent(page, 'kira:docker:logs', { streamId: 'none', lines: [], ended: false });
+  await emitEvent(page, 'kira:docker:logs', { streamId: 'none', lines: [], ended: false });
 });

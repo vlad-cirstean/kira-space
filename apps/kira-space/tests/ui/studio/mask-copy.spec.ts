@@ -1,10 +1,9 @@
-import type { Page } from '@playwright/test';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
-import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
+import { clipboardRead, clipboardReset } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { gridCell, gutterCell } from './support/grid';
@@ -61,24 +60,24 @@ const CONTROL: ControlSnapshot[] = [
   connectionsDisconnectSnapshot(CONNECTION_ID),
 ];
 
-async function copyRows(page: Page, browserName: string, id: string): Promise<string> {
-  await clipboardReset(page, browserName);
+async function copyRows(page: UiPage, id: string): Promise<string> {
+  await clipboardReset(page);
   await gridCell(page, 3, 'name').click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-rows"]').hover();
   await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
   await page.click(`[data-testid="menu-item-${id}"]`);
-  return clipboardRead(page, browserName);
+  return clipboardRead(page);
 }
 
-async function keyboardCopy(page: Page, browserName: string): Promise<string> {
-  await clipboardReset(page, browserName);
+async function keyboardCopy(page: UiPage): Promise<string> {
+  await clipboardReset(page);
   await page
-    .locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]')
+    .locator(`[data-testid="data-grid"] ${part('grid-focus')}`)
     .first()
-    .evaluate((el) => (el as HTMLElement).focus());
+    .focus();
   await page.keyboard.press(await primaryChord(page, 'c'));
-  return clipboardRead(page, browserName);
+  return clipboardRead(page);
 }
 
 function expectNoRealName(text: string) {
@@ -88,13 +87,11 @@ function expectNoRealName(text: string) {
 
 test('mask preview copies masked text in every format, stale included; only preview-off copies real values', async ({
   relaunch,
-  browserName,
 }) => {
   test.setTimeout(180_000);
   const { window: page } = await relaunch({
     control: CONTROL,
     stream: PORT,
-    prepare: (p) => prepareRealClipboard(p, browserName),
   });
   await connectAndExpand(page, 'Mask Copy DB', 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
@@ -107,24 +104,24 @@ test('mask preview copies masked text in every format, stale included; only prev
 
   await gutterCell(page, 0).click();
   await gutterCell(page, ROWS.length - 1).click({ modifiers: ['Shift'] });
-  expect(await keyboardCopy(page, browserName)).toBe(RAW_TSV);
+  expect(await keyboardCopy(page)).toBe(RAW_TSV);
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/cell-masked/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-masked', 'true');
   await gutterCell(page, 0).click();
   await gutterCell(page, ROWS.length - 1).click({ modifiers: ['Shift'] });
-  const keyboard = await keyboardCopy(page, browserName);
+  const keyboard = await keyboardCopy(page);
   expect(keyboard).toBe(MASKED_TSV);
   const formats: string[] = [keyboard];
   for (const id of ['copy-rows-tsv', 'copy-rows-csv', 'copy-rows-json', 'copy-rows-insert']) {
-    formats.push(await copyRows(page, browserName, id));
+    formats.push(await copyRows(page, id));
   }
   expect(formats[1]).toBe(MASKED_TSV);
   for (const text of formats) expectNoRealName(text);
 
   await gridCell(page, 0, 'name').click();
-  expectNoRealName(await keyboardCopy(page, browserName));
+  expectNoRealName(await keyboardCopy(page));
 
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-disconnect"]');
@@ -132,14 +129,14 @@ test('mask preview copies masked text in every format, stale included; only prev
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await gutterCell(page, 0).click();
   await gutterCell(page, ROWS.length - 1).click({ modifiers: ['Shift'] });
-  expect(await keyboardCopy(page, browserName)).toBe(MASKED_TSV);
+  expect(await keyboardCopy(page)).toBe(MASKED_TSV);
   for (const id of ['copy-rows-csv', 'copy-rows-json', 'copy-rows-insert']) {
-    expectNoRealName(await copyRows(page, browserName, id));
+    expectNoRealName(await copyRows(page, id));
   }
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await gutterCell(page, 0).click();
   await gutterCell(page, ROWS.length - 1).click({ modifiers: ['Shift'] });
-  expect(await keyboardCopy(page, browserName)).toBe(RAW_TSV);
+  expect(await keyboardCopy(page)).toBe(RAW_TSV);
 });

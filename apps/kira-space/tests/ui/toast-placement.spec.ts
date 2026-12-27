@@ -1,7 +1,6 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, test } from './fixtures';
+import { expect, insideAt, test, type UiPage } from './fixtures';
 import { FIXED_NOW, openPlan, openTask } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { pick } from './support/branchMenu';
@@ -36,14 +35,14 @@ function item(): ApprovalItem {
   return liveItem(it, 1800, FIXED_NOW);
 }
 
-async function box(page: Page, selector: string): Promise<Box> {
+async function box(page: UiPage, selector: string): Promise<Box> {
   const b = await page.locator(selector).first().boundingBox();
   if (!b) throw new Error(`no box for ${selector}`);
   return b;
 }
 
 // Sonner's enter animation moves the toast; wait until its box stops changing.
-async function settledToast(page: Page): Promise<Box> {
+async function settledToast(page: UiPage): Promise<Box> {
   let prev = '';
   await expect
     .poll(async () => {
@@ -56,13 +55,13 @@ async function settledToast(page: Page): Promise<Box> {
   return box(page, '[data-sonner-toast]');
 }
 
-const titlebarBottom = async (page: Page) => {
-  const b = await page.locator(t('titlebar-app-title')).locator('..').boundingBox();
+const titlebarBottom = async (page: UiPage) => {
+  const b = await page.locator(`:has(> ${t('titlebar-app-title')})`).boundingBox();
   if (!b) throw new Error('no title bar');
   return b.y + b.height;
 };
 
-async function holdToast(page: Page) {
+async function holdToast(page: UiPage) {
   await openTask(page, 'T_cart');
   await pick(page, 'b_cart', 'ade-task-branch-remove');
   const toast = page.locator('[data-sonner-toast]');
@@ -152,10 +151,6 @@ test('clicks pass through the column outside the chips', async ({ relaunch }) =>
   const sync = await box(page, t('config-sync-toast'));
   const y = Math.min(approvals.y + approvals.height, sync.y) + GAP / 2;
   const x = stack.x + stack.width / 2;
-  const inside = await page.evaluate(
-    ([px, py]) =>
-      !!document.elementFromPoint(px ?? 0, py ?? 0)?.closest('[data-testid="corner-stack"]'),
-    [x, y],
-  );
+  const inside = await insideAt(page, x, y, 'corner-stack');
   expect(inside).toBe(false);
 });

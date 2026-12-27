@@ -1,7 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect } from '../../fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 
-export const tooltipContent = (page: Page): Locator =>
+export const tooltipContent = (page: UiPage): UiLocator =>
   page.locator('[data-slot="tooltip-content"]');
 
 /**
@@ -15,16 +15,18 @@ const ATTEMPT_TIMEOUT_MS = 600;
  * span). Retries after moving the pointer: reka opens on `pointermove`.
  */
 export async function assertTooltipShows(
-  page: Page,
-  trigger: Locator,
+  page: UiPage,
+  trigger: UiLocator,
   text: string | RegExp,
   timeoutMs = 1_000,
+  /** Skips the actionability wait, which a disabled trigger never passes. */
+  force = false,
 ): Promise<void> {
   const content = tooltipContent(page);
   const deadline = Date.now() + Math.max(timeoutMs, 4_000);
   for (;;) {
     await page.mouse.move(4, 4);
-    await trigger.hover();
+    await trigger.hover({ force });
     try {
       await expect(content).toBeVisible({ timeout: ATTEMPT_TIMEOUT_MS });
       break;
@@ -34,3 +36,6 @@ export async function assertTooltipShows(
   }
   await expect(content).toContainText(text, { timeout: timeoutMs });
 }
+
+/** Why a cut value is cut: the badge's or the cell's own tip. */
+export const CUT_TIP = /Value truncated at 64(\.0)? KB/;

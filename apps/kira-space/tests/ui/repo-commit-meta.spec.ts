@@ -1,6 +1,7 @@
-import { expect, test } from './fixtures';
+import { expect, part, scroll, test } from './fixtures';
 import { contract } from './support/contract';
 import {
+  COMMIT_DETAIL,
   openCommitDetail,
   openPortGraph,
   rootRow,
@@ -28,24 +29,22 @@ test('collapsed, the pane shows the title, a short SHA and Open all changes, and
     ),
   ).toHaveCount(0);
 
-  const { pane, tree } = await page.evaluate(() => {
-    const height = (sel: string) =>
-      document.querySelector(sel)?.getBoundingClientRect().height ?? 0;
-    return {
-      pane: height('[data-testid="detail-pane"]'),
-      tree: height('[data-testid="file-tree"]'),
-    };
-  });
+  const height = async (id: string) =>
+    (await page.locator(`[data-testid="${id}"]`).boundingBox())?.height ?? 0;
+  const pane = await height('detail-pane');
+  const tree = await height('file-tree');
   expect(pane).toBeGreaterThan(0);
   expect(tree / pane).toBeGreaterThanOrEqual(0.75);
 });
 
-test('Show more reveals the full body, trailers, identities and refs, and the pane scrolls', async ({
+test('Show more reveals the full body, trailers, identities and refs, and the pane grows', async ({
   relaunch,
 }) => {
   const page = await openCommitDetail(relaunch);
   const meta = page.locator('[data-testid="commit-meta"]');
-  const collapsedHeight = await meta.evaluate((el) => el.clientHeight);
+  const collapsedHeight = await scroll(meta)
+    .read()
+    .then((s) => s.clientHeight);
 
   const toggle = page.locator('[data-testid="meta-body-toggle"]');
   await toggle.click();
@@ -53,10 +52,7 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
 
   const body = page.locator('[data-testid="meta-body"]');
   await expect(body).toBeVisible();
-  const { scrollHeight, clientHeight } = await body.evaluate((el) => ({
-    scrollHeight: el.scrollHeight,
-    clientHeight: el.clientHeight,
-  }));
+  const { height: scrollHeight, clientHeight } = await scroll(body).read();
   expect(clientHeight).toBe(scrollHeight);
 
   const trailers = page.locator('[data-testid="meta-trailers"]');
@@ -67,15 +63,34 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
   await expect(identity).toHaveCount(2);
   await expect(identity.first()).toContainText('Fake Author');
   await expect(identity.last()).toContainText('Fake Committer');
-  await expect(page.locator('dt', { hasText: 'Refs' })).toBeVisible();
+  const refsTerm = page.getByRole('term').filter({ hasText: 'Refs' });
+  await refsTerm.scrollIntoViewIfNeeded();
+  await expect(refsTerm).toBeVisible();
   await expect(page.locator('[data-testid="meta-refs"]')).toContainText('main');
   await expect(page.locator('[data-testid="commit-meta-sha"]')).toHaveText('2222222');
 
   // The meta root grows; the scroll container is the inner body wrapper.
-  const expandedHeight = await meta.evaluate((el) => el.clientHeight);
+  const expandedHeight = await scroll(meta)
+    .read()
+    .then((s) => s.clientHeight);
   expect(expandedHeight).toBeGreaterThan(collapsedHeight);
-  const scroller = page.locator('[data-testid="meta-body"]').locator('xpath=..');
-  expect(await scroller.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+});
+
+test('the expanded commit body sits in a pane that scrolls', async ({ relaunch }) => {
+  const body = Array.from({ length: 80 }, (_, n) => `Body line ${n}.`).join('\n');
+  const page = await openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
+    results: { 'commit.detail': { ...COMMIT_DETAIL, body } },
+  });
+  await page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`).click();
+  await page.locator('[data-testid="meta-body-toggle"]').click();
+
+  const pane = page.locator('[data-testid="commit-meta-scroll"]');
+  await expect(page.locator('[data-testid="meta-body"]')).toBeVisible();
+  const before = await scroll(pane).read();
+  expect(before.height).toBeGreaterThan(before.clientHeight);
+  await scroll(pane).to({ top: before.height });
+  await expect.poll(async () => (await scroll(pane).read()).top).toBeGreaterThan(0);
 });
 
 test('the view head and the detail head are Studio 34px toolbars', async ({ relaunch }) => {
@@ -86,7 +101,7 @@ test('the view head and the detail head are Studio 34px toolbars', async ({ rela
   const detailHead = page.locator('[data-testid="detail-head"]');
   await expect(detailHead).toBeVisible();
   for (const head of [viewHead, detailHead]) {
-    expect(await head.evaluate((el) => el.getBoundingClientRect().height)).toBe(34);
+    expect(await head.boundingBox().then((b) => b?.height ?? Number.NaN)).toBe(34);
   }
 });
 

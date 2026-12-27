@@ -365,6 +365,20 @@ func (r *AdeSessionsRepo) MarkRestore(marks map[string]bool) error {
 	return nil
 }
 
+// MarkRestoreCrashed flags a crashed TUI row, already stopped, whose relaunch the quit cut off:
+// its agent counts as mid-turn.
+func (r *AdeSessionsRepo) MarkRestoreCrashed(id string) error {
+	c := kiraschema.AdeSessions
+	ub := r.Dialect.Update(c.Table)
+	ub.Set(ub.Assign(c.RestorePending, 1), ub.Assign(c.RestoreWorking, 1)).
+		Where(ub.Equal(c.ID, id), ub.Equal(c.State, model.AdeSessionStateStopped), ub.Equal(c.Mode, model.AdeSessionModeTUI))
+	res, err := sqlb.Exec(r.DB, ub)
+	if err != nil {
+		return fmt.Errorf("repos: mark crashed ade session %s for restore: %w", id, err)
+	}
+	return sqlitex.RequireOneRow(res, "ade session "+id)
+}
+
 // TakeRestoreSessions clears every restore mark and returns the marked rows, oldest start first.
 func (r *AdeSessionsRepo) TakeRestoreSessions() ([]RestoreMark, error) {
 	c := kiraschema.AdeSessions

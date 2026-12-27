@@ -1,12 +1,12 @@
-import type { Page } from '@playwright/test';
 import { dragTab } from '@workbench/testing/ui/drag';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import type { ControlSnapshot } from '../support/types';
 import { modeTab } from './support/apiMode';
+import { attributeOfEach } from './support/attributes';
 import { cancelConfirm } from './support/dialogs';
 import {
   dataTab,
@@ -43,15 +43,11 @@ function setup(tabs: unknown[], extra: ControlSnapshot[] = []): ControlSnapshot[
   ];
 }
 
-const ids = (page: Page) =>
-  page
-    .locator('[data-testid="tab"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
-const selectedIds = (page: Page) =>
-  page
-    .locator('[data-testid="tab"][data-selected="true"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
-const addTo = (page: Page, id: string) => toggleSelect(page, tabLocator(page, id));
+const tabIds = (tabs: UiLocator) => attributeOfEach(tabs, 'data-tab-id');
+const ids = (page: UiPage) => tabIds(page.locator('[data-testid="tab"]'));
+const selectedIds = (page: UiPage) =>
+  tabIds(page.locator('[data-testid="tab"][data-selected="true"]'));
+const addTo = (page: UiPage, id: string) => toggleSelect(page, tabLocator(page, id));
 
 test('Cmd/Ctrl-click toggles, Shift-click ranges, Esc and a plain click clear', async ({
   relaunch,
@@ -65,7 +61,7 @@ test('Cmd/Ctrl-click toggles, Shift-click ranges, Esc and a plain click clear', 
   await tabLocator(page, 'd').click({ modifiers: ['Shift'] });
   await expect.poll(() => selectedIds(page)).toEqual(['c', 'd']);
 
-  await tabLocator(page, 'b').locator('button').first().focus();
+  await tabLocator(page, 'b').getByRole('button').first().focus();
   await page.keyboard.press('Escape');
   await expect.poll(() => selectedIds(page)).toEqual([]);
 
@@ -116,7 +112,7 @@ test('the close-tab chord closes the set holding the active tab, else only the a
   const { window: page } = await relaunch({ control: setup(FOUR) });
   await addTo(page, 'b');
   await addTo(page, 'c');
-  await emitWailsEvent(page, IPC.tabClose, null);
+  await emitEvent(page, IPC.tabClose, null);
   await expect.poll(() => ids(page)).toEqual(['d']);
 
   const second = await relaunch({ control: setup(FOUR) });
@@ -125,7 +121,7 @@ test('the close-tab chord closes the set holding the active tab, else only the a
   await addTo(other, 'a');
   await addTo(other, 'c');
   await expect.poll(() => selectedIds(other)).toEqual(['b', 'c']);
-  await emitWailsEvent(other, IPC.tabClose, null);
+  await emitEvent(other, IPC.tabClose, null);
   await expect.poll(() => ids(other)).toEqual(['b', 'c', 'd']);
 });
 
@@ -180,9 +176,9 @@ test('dragging a selected tab out moves the whole set; an unselected one moves a
   const hint = page.locator('[data-testid="tab-tearoff-hint"]');
   await holdOutside(page, tabLocator(page, 'b'));
   await expect(hint).toHaveText('Release to move 3 tabs to another window.');
-  await expect(tabLocator(page, 'a')).toHaveClass(/opacity-50/);
-  await expect(tabLocator(page, 'c')).toHaveClass(/opacity-50/);
-  await expect(tabLocator(page, 'd')).not.toHaveClass(/opacity-50/);
+  await expect(tabLocator(page, 'a')).toHaveAttribute('data-dragging', 'true');
+  await expect(tabLocator(page, 'c')).toHaveAttribute('data-dragging', 'true');
+  await expect(tabLocator(page, 'd')).not.toHaveAttribute('data-dragging', 'true');
   await page.mouse.up();
   await expect.poll(() => ids(page)).toEqual(['d']);
   const [move] = sentMoves(control);
@@ -232,11 +228,11 @@ test('a set handed over by another window arrives last, in order, the focused on
       tab: httpTab(`i${i + 1}`, 0),
     })),
   );
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect.poll(() => ids(page)).toEqual(['a', 'i1', 'i2', 'i3']);
   await expect(tabLocator(page, 'i2')).toHaveAttribute('data-active', 'true');
   await expect(page.locator('[data-testid="tab"][data-active="true"]')).toHaveCount(1);
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => lastSave(control)).toEqual(['a', 'i1', 'i2']);
 });
 
@@ -246,14 +242,14 @@ const TERMINAL_OPEN: ControlSnapshot = {
   response: { shell: '/bin/zsh' },
 };
 
-async function openTerminal(page: Page): Promise<string> {
+async function openTerminal(page: UiPage): Promise<string> {
   const before = await ids(page);
   await page.locator('[data-testid="tab-strip-new"]').click();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(before.length + 1);
   const now = await ids(page);
   const id = now.find((x) => !before.includes(x));
   if (!id) throw new Error('terminal tab has no id');
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: id,
     data: b64(`out-${id.slice(0, 4)}\r\n`),
     end: 9,
@@ -266,18 +262,18 @@ test('two live Runs terminals move together; a refused move releases both', asyn
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({
-    control: setup(
-      [],
-      [
-        TERMINAL_OPEN,
-        { channel: IPC.terminalHold, response: hold },
-        { channel: IPC.terminalRelease, response: null },
-        {
-          channel: IPC.tabsMove,
-          error: { code: 'E_CONTRACT', message: 'terminal is already moving' },
-        },
-      ],
-    ),
+    // One snapshot for the move, so the first call gets the refusal on every host.
+    control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+      ...setup([]).filter((s) => s.channel !== IPC.tabsMove),
+      TERMINAL_OPEN,
+      { channel: IPC.terminalHold, response: hold },
+      { channel: IPC.terminalRelease, response: null },
+      {
+        channel: IPC.tabsMove,
+        error: { code: 'E_CONTRACT', message: 'terminal is already moving' },
+      },
+    ],
   });
   await modeTab(page, 'automations').click();
   const first = await openTerminal(page);

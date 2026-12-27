@@ -1,11 +1,9 @@
 import { z } from 'zod';
 
-export const approvalOperationToneSchema = /*#__PURE__*/ z.enum(['neutral', 'caution', 'danger']);
-export type ApprovalOperationTone = z.infer<typeof approvalOperationToneSchema>;
-
+const approvalOperationToneSchema = /*#__PURE__*/ z.enum(['neutral', 'caution', 'danger']);
 // One pending agent approval (internal/approvals.Item); `kind` keys the body renderer, `payload` is
 // validated per kind.
-export const approvalItemSchema = /*#__PURE__*/ z.object({
+const approvalItemSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   kind: z.string(),
   createdAt: z.number(),
@@ -35,7 +33,7 @@ export const approvalItemSchema = /*#__PURE__*/ z.object({
 });
 export type ApprovalItem = z.infer<typeof approvalItemSchema>;
 
-export const approvalResultSchema = /*#__PURE__*/ z.object({
+const approvalResultSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   code: z.string(),
   error: z.string(),

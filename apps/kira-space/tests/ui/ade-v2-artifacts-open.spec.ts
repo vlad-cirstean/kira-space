@@ -1,11 +1,11 @@
-import { expect, test } from './fixtures';
+import { expect, settle, test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { row, section } from './support/links';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Opening Details never waits on the host: Artifacts answers without the PR, a scoped push brings
 // it.
@@ -51,7 +51,7 @@ test('contract: Main shows the stored and notes links before the host answered, 
 
   const prFacts = calls(control, IPC.adeTaskChangeRequests).length;
   control.respond(IPC.adeTaskArtifacts, warm());
-  await emitWailsEvent(
+  await emitEvent(
     page,
     IPC.adeTaskBoardChanged,
     contract(SCENARIO, 'event:kira:adetask:board#hostRefresh'),
@@ -75,7 +75,7 @@ test('returning to Activity keeps the links', async ({ relaunch }) => {
   await expect(page.locator(t('ade-activity-tab'))).toBeHidden();
   await expect(row(page, 'Fix login')).toBeVisible();
   const artifacts = calls(control, IPC.adeTaskArtifacts).length;
-  await page.waitForTimeout(500);
+  await settle(page, 'leaving the Activity tab must not refetch the artifacts', 500);
 
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();

@@ -1,11 +1,10 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { adeBoard, adeFixture, openBranchRow, openBranchTip, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { addLine, openCard } from './support/links';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // The Plan's right-hand panel: task fields, notes, branch details, force push, resize.
 
@@ -17,10 +16,10 @@ interface BoardFx {
   }[];
 }
 
-const card = (page: Page, id: string) =>
+const card = (page: UiPage, id: string) =>
   page.locator(`[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`);
 
-async function openTask(page: Page, id: string): Promise<void> {
+async function openTask(page: UiPage, id: string): Promise<void> {
   await card(page, id).click();
   await expect(page.locator(`[data-testid="ade-card"][data-task-id="${id}"]`)).toHaveAttribute(
     'aria-current',
@@ -198,9 +197,10 @@ test('Main tab has no notes rows; notes live in the Activity tab', async ({ rela
     },
   ]);
   await openTask(page, 'T_bill');
-  const labels = (await page.locator('[data-testid="ade-main-tab"] dt').allTextContents()).map(
-    (s) => s.trim(),
-  );
+  const terms = page
+    .locator('[data-testid="ade-main-tab"]')
+    .getByRole('term', { includeHidden: true });
+  const labels = (await terms.allTextContents()).map((s) => s.trim());
   for (const label of ['Issue', 'PR', 'Notes']) expect(labels).not.toContain(label);
   await expect(page.locator('[data-testid="ade-task-notes-row"]')).toHaveCount(0);
   await page.locator('[data-testid="ade-panel-tab-activity"]').click();
@@ -210,11 +210,17 @@ test('Main tab has no notes rows; notes live in the Activity tab', async ({ rela
 });
 
 test('a note typed in the composer is sent once, as AddNote', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
+  const [added] = contract<{ handovers: object[] }>(
+    'ade-notes',
+    'AdeTaskService.Handovers#chain',
+  ).handovers;
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskAddNote, response: added },
+  ]);
   await openTask(page, 'T_notif');
   await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await page.locator('[data-testid="ade-note-add"]').click();
-  await page.locator('[data-testid="ade-note-composer"] .ProseMirror').click();
+  await page.locator(`[data-testid="ade-note-composer"] ${part('rich-editor')}`).click();
   await page.keyboard.type('check the digest', { delay: 20 });
   await page.locator('[data-testid="ade-note-save"]').click();
   await expect
@@ -358,7 +364,7 @@ test('the Advanced switch saves ade.headlessSettingSources with the dialog', asy
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Advanced"]').click();
   const sw = page.locator('[data-testid="settings-ade-headless-sources"]');
   await expect(sw).toHaveAttribute('aria-checked', 'false');
@@ -484,10 +490,31 @@ test('a change request link opens in the browser', async ({ relaunch }) => {
     { channel: IPC.linkOpenExternal, response: null },
   ]);
   await openTask(page, 'T_bill');
+  // The branches push the link strip below the fold: wheel the tab to it.
+  await page.locator('[data-testid="ade-main-tab"]').hover();
+  await page.mouse.wheel(0, 600);
   const card = await openCard(page, 'acme/web-app#7');
   await card.locator('[data-testid="ade-links-card-title"]').click();
   await expect
     .poll(() => control.log().filter((e) => e.channel === IPC.linkOpenExternal))
     .toHaveLength(1);
   expect(control.log().find((e) => e.channel === IPC.linkOpenExternal)?.args).toEqual({ url });
+});
+
+test('a menu opened by keyboard hangs from its button, not the pointer', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openTask(page, 'T_auth');
+  const more = page.locator('[data-testid="ade-panel-more"]');
+  await page.mouse.move(2, 2);
+  await more.press('Enter');
+  const item = page.locator('[data-testid^="menu-item-"]').first();
+  await expect(item).toBeVisible();
+  const button = await more.boundingBox();
+  const entry = await item.boundingBox();
+  if (!button || !entry) {
+    throw new Error('missing bounding box');
+  }
+  expect(entry.y).toBeGreaterThanOrEqual(button.y);
+  expect(Math.abs(entry.y - button.y)).toBeLessThan(80);
+  expect(Math.abs(entry.x - button.x)).toBeLessThan(320);
 });

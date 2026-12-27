@@ -1,25 +1,27 @@
-import type { Page } from '@playwright/test';
-import {
-  defaultSettings,
-  defaultSettings as spaceDefaults,
-} from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { emitEvent } from '../support/mockRuntime';
+import { postgresConnectionSummary } from './support/postgresFixture';
 import { openSettings } from './support/settings';
 
-// A settings change is observable via the CSS custom property applyAppearance() writes:
-// --kira-row-height.
+// A live settings change is observable through the height of a project tree row.
+const CONNECTIONS = {
+  channel: IPC.connectionsList,
+  response: [postgresConnectionSummary('conn-density', 'Density DB', 'blue')],
+};
 
-function dialog(page: Page) {
+function dialog(page: UiPage) {
   return page.locator('[data-testid="settings-dialog"]');
 }
 
-function densityButton(page: Page, density: 'compact' | 'comfortable') {
+function densityButton(page: UiPage, density: 'compact' | 'comfortable') {
   return dialog(page).locator(`[data-testid="settings-appearance-rowDensity-${density}"]`);
 }
 
-function rowHeightVar(page: Page): Promise<string> {
-  return page.evaluate(() => document.documentElement.style.getPropertyValue('--kira-row-height'));
+async function rowHeight(page: UiPage): Promise<number> {
+  const box = await page.locator('[data-testid="tree-row"]').first().boundingBox();
+  return Math.round(box?.height ?? 0);
 }
 
 function settingsSetCalls(control: { log(): { channel: string; args: unknown }[] }) {
@@ -27,7 +29,7 @@ function settingsSetCalls(control: { log(): { channel: string; args: unknown }[]
 }
 
 test('staged changes reach nothing until Save', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch();
+  const { window: page, control } = await relaunch({ control: [CONNECTIONS] });
   await openSettings(page);
 
   await densityButton(page, 'compact').click();
@@ -35,7 +37,7 @@ test('staged changes reach nothing until Save', async ({ relaunch }) => {
   await page.click('[data-testid="settings-row-coloring"]');
 
   expect(settingsSetCalls(control)).toHaveLength(0);
-  expect(await rowHeightVar(page)).toBe('28px');
+  expect(await rowHeight(page)).toBe(28);
 });
 
 test('Save commits once, carrying only the leaves that changed', async ({ relaunch }) => {
@@ -44,7 +46,7 @@ test('Save commits once, carrying only the leaves that changed', async ({ relaun
     appearance: { ...spaceDefaults.appearance, rowDensity: 'compact' as const, wordWrap: false },
   };
   const { window: page, control } = await relaunch({
-    control: [{ channel: IPC.settingsSet, response: flipped }],
+    control: [CONNECTIONS, { channel: IPC.settingsSet, response: flipped }],
   });
   await openSettings(page);
 
@@ -53,23 +55,25 @@ test('Save commits once, carrying only the leaves that changed', async ({ relaun
   await page.click('[data-testid="settings-save"]');
 
   await expect(dialog(page)).toHaveCount(0);
+  // The backend pushes the merged settings after every write (bridge/settings.go).
+  await emitEvent(page, IPC.settingsChanged, flipped);
   const calls = settingsSetCalls(control);
   expect(calls).toHaveLength(1);
   expect(calls[0].args).toEqual({
     patch: { appearance: { rowDensity: 'compact', wordWrap: false } },
   });
-  expect(await rowHeightVar(page)).toBe('22px');
+  expect(await rowHeight(page)).toBe(22);
 });
 
 test('Cancel and Escape both discard the draft', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch();
+  const { window: page, control } = await relaunch({ control: [CONNECTIONS] });
 
   await openSettings(page);
   await densityButton(page, 'compact').click();
   await page.click('[data-testid="settings-cancel"]');
   await expect(dialog(page)).toHaveCount(0);
   expect(settingsSetCalls(control)).toHaveLength(0);
-  expect(await rowHeightVar(page)).toBe('28px');
+  expect(await rowHeight(page)).toBe(28);
 
   await openSettings(page);
   await densityButton(page, 'compact').click();
@@ -77,7 +81,7 @@ test('Cancel and Escape both discard the draft', async ({ relaunch }) => {
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(dialog(page)).toHaveCount(0);
   expect(settingsSetCalls(control)).toHaveLength(0);
-  expect(await rowHeightVar(page)).toBe('28px');
+  expect(await rowHeight(page)).toBe(28);
 
   await openSettings(page);
   await expect(densityButton(page, 'comfortable')).toHaveAttribute('aria-pressed', 'true');
@@ -90,7 +94,7 @@ test('a per-setting reset stages only that leaf', async ({ relaunch }) => {
     ...defaultSettings,
     appearance: { ...spaceDefaults.appearance, rowDensity: 'compact' as const, wordWrap: false },
     cache: { l2BudgetMb: 512 },
-    advanced: { opLogRetentionDays: 7 },
+    advanced: { ...defaultSettings.advanced, opLogRetentionDays: 7, gitLogLevel: 'info' },
   };
   const { window: page, control } = await relaunch({
     control: [{ channel: IPC.settingsGetAll, response: nonDefault }],
@@ -130,6 +134,7 @@ test('a leaf reset button is disabled once the draft matches the default', async
 test('a rejected Save leaves the live value alone and shows the error', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     control: [
+      CONNECTIONS,
       {
         channel: IPC.settingsSet,
         error: { code: 'E_QUERY', message: 'settings write failed' },
@@ -147,7 +152,7 @@ test('a rejected Save leaves the live value alone and shows the error', async ({
   await expect(dialog(page)).toBeVisible(); // stays open on a rejection
   expect(settingsSetCalls(control)).toHaveLength(1);
   // No live change from an unconfirmed patch, in this window or any other.
-  expect(await rowHeightVar(page)).toBe('28px');
+  expect(await rowHeight(page)).toBe(28);
 });
 
 test('an out-of-range value blocks Save until corrected', async ({ relaunch }) => {
@@ -171,7 +176,8 @@ test('the font-family select is 26px, matching its own row (D6)', async ({ relau
 
   const height = await page
     .locator('[data-testid="settings-font-family"]')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
+    .boundingBox()
+    .then((b) => Math.round(b?.height ?? Number.NaN));
   expect(height).toBe(26);
 });
 
@@ -213,7 +219,7 @@ test('the log-level choice shows its real value on open (P117 S2)', async ({ rel
 
   await page.click('[data-testid="settings-section-Advanced"]');
   await expect(page.locator('[data-testid="settings-git-log-level-info"]')).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
 });

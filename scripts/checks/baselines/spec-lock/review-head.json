@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "f024ec4c4583e40c5b03d36302054b27d479a7e2",
+      "new": "2e163144235fa37480f4abac2ac941d109c220e2",
+      "reason": "assert the review sidebar names its repository"
+    }
+  ]
+}

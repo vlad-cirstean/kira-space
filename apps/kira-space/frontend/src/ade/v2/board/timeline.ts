@@ -21,8 +21,8 @@ export type { TimelineEntry };
 
 // Pure model over the wire types; no clock read: `today` and `localDayOf` are inputs.
 
-export const ITEM_LIMIT = 10;
-export const WINDOW_DAYS = 7;
+const ITEM_LIMIT = 10;
+const WINDOW_DAYS = 7;
 
 const bandKey = (e: TimelineEntry): number =>
   e.day === LATER || e.day >= WINDOW_DAYS ? LATER : e.day;

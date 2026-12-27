@@ -14,7 +14,7 @@ const KEEP_TASKS = new Set([STORY.taskId, 'T_notif', 'T_deps']);
 const KEEP_BRANCHES = new Set([STORY.apiBranchId, STORY.webBranchId, 'b_notif', 'b_deps']);
 
 /** The story board without the other fixture tasks. */
-export function phoneBoard(): Rec {
+function phoneBoard(): Rec {
   const board = storyBoardFx() as unknown as Rec & {
     tasks: Rec[];
     branches: Rec[];

@@ -4,13 +4,19 @@ import {
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, windowEvent } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectFirst } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
-import { readOnlySqsSnapshots, SQS_QUEUE_PATH, SQS_REDRIVE_LIMIT } from './support/sqsFixture';
+import {
+  openQueue,
+  readOnlySqsSnapshots,
+  SQS_QUEUE_PATH,
+  SQS_REDRIVE_LIMIT,
+} from './support/sqsFixture';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
+import { invalidateSnapshot, mutateSnapshot, sentMutates } from './support/writes';
 
 // A read-only SQS tab sets its poll hide time in the toolbar; the value rides the read request's
 // filter.
@@ -69,50 +75,43 @@ test('read-only sqs poll hide time: validated field, confirm text, filter on the
 // J-STR-012, UI half: only Poll reads, and the engine's refusal texts reach the screen.
 const SQS_ID = 'test-sqs';
 const POLL = sqsPorts.find((p) => p.op === DATA_OP.read) as PortSnapshot;
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: SQS_ID, path: SQS_QUEUE_PATH },
-  response: { kind: 'invalidate' },
-};
-const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: SQS_ID, path: SQS_QUEUE_PATH, ops },
-    ...reply,
-  }) as PortSnapshot;
+const INVALIDATE = invalidateSnapshot(SQS_ID, SQS_QUEUE_PATH);
+const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>) =>
+  mutateSnapshot(SQS_ID, SQS_QUEUE_PATH, ops, reply);
 
-async function openQueue(page: import('@playwright/test').Page) {
-  await connectFirst(page);
-  await expandRow(page, '');
-  await (await findRow(page, SQS_QUEUE_PATH)).dblclick();
-  return page.locator(`[data-testid="stream-view"][data-path="${SQS_QUEUE_PATH}"]`);
-}
-
-test('opening the tab and moving window focus never polls; only Poll reads', async ({
-  relaunch,
-}) => {
+test('opening the tab never polls; only Poll reads', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({
     control: sqsControl as ControlSnapshot[],
     stream: [INVALIDATE, POLL, ...sqsPorts],
   });
   const view = await openQueue(page);
   await expect(view.locator('[data-testid="stream-poll"]')).toBeEnabled();
-  await page.evaluate(() => {
-    window.dispatchEvent(new Event('blur'));
-    window.dispatchEvent(new Event('focus'));
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  await page.bringToFront();
   const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
   expect(await reads()).toBe(0);
 
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({ timeout: 15_000 });
   expect(await reads()).toBe(1);
-  await page.evaluate(() => {
-    window.dispatchEvent(new Event('blur'));
-    window.dispatchEvent(new Event('focus'));
+});
+
+test('moving window focus never polls', async ({ relaunch }) => {
+  const { window: page, stream } = await relaunch({
+    control: sqsControl as ControlSnapshot[],
+    stream: [INVALIDATE, POLL, ...sqsPorts],
   });
+  const view = await openQueue(page);
+  await expect(view.locator('[data-testid="stream-poll"]')).toBeEnabled();
+  await windowEvent(page, 'blur');
+  await windowEvent(page, 'focus');
+  await windowEvent(page, 'visibilitychange');
+  const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
+  expect(await reads()).toBe(0);
+
+  await view.locator('[data-testid="stream-poll"]').click();
+  await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({ timeout: 15_000 });
+  expect(await reads()).toBe(1);
+  await windowEvent(page, 'blur');
+  await windowEvent(page, 'focus');
   expect(await reads()).toBe(1);
 });
 
@@ -177,5 +176,5 @@ test('a repeated attribute name is refused with the engine text and nothing is s
   await expect(page.locator('[data-testid="stream-add-message-headers"]')).toHaveValue(
     values.$headers,
   );
-  expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
 });

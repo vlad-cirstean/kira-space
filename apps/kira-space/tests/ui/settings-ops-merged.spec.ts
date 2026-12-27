@@ -32,6 +32,11 @@ const GIT_OP = {
   steps: [],
   stepsDropped: 0,
   cancellable: false,
+  connectionId: null,
+  tabId: null,
+  rows: null,
+  commandTruncated: false,
+  path: null,
 };
 
 function dbRecord(id: string, connectionId: string, command: string) {

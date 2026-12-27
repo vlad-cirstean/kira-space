@@ -15,8 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinels from packages/shared/domain/objectStore.ts: edit, delete and upload ride the mutate
-// path through RowValues.
+// Sentinels: edit, delete and upload ride the mutate path through RowValues.
 const (
 	objectKeySentinel  = "_key"
 	objectFileSentinel = "$file"

@@ -1,22 +1,36 @@
-import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import {
+  apiTest,
+  codicon,
+  dividerDrawn,
+  expect,
+  part,
+  type Relaunch,
+  scroll,
+  type UiPage,
+} from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { CHANNEL_TO_FQN, emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
+import { withGrpcHistory } from './grpcHistory';
 import { grpcTab as buildGrpcTab, modeTab, UNARY_SCHEMA } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
 
+const test = apiTest.extend({
+  relaunch: async ({ relaunch }, use) =>
+    use((options) => relaunch({ ...options, control: withGrpcHistory(options?.control) })),
+});
+
 // Located by row id: collections.spec.ts's helper over `collection-row`, a different tree from
 // support/tree.ts's `tree-row`.
 
 // Both wire planes are mocked: `Call` via installControlMocks' snapshots, the pushed channel via
-// `emitWailsEvent`.
+// `emitEvent`.
 
-async function openHttpModeAndNewGrpcRequest(page: Page): Promise<void> {
+async function openHttpModeAndNewGrpcRequest(page: UiPage): Promise<void> {
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
   await page.click('[data-testid="new-grpc-request-start"]');
@@ -94,12 +108,17 @@ test('gRPC request — open a tab and browse a schema', async ({ relaunch }) => 
   await expect(view).toBeVisible();
 
   await expect
-    .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
-    .not.toBe('none');
+    .poll(() =>
+      dividerDrawn(
+        view.locator(`${part('request-splitter')}`),
+        view.locator('[data-testid="request-splitter-pane-0"]'),
+      ),
+    )
+    .toBe(true);
 
   const tab = page.locator('[data-testid="tab"]');
   await expect(tab).toHaveCount(1);
-  await expect(tab.locator('.codicon-symbol-interface')).toBeVisible();
+  await expect(tab.locator(`${codicon('symbol-interface')}`)).toBeVisible();
 
   await page.fill('[data-testid="grpc-target"]', 'demo.example.com:443');
   await expect(tab).toContainText('demo.example.com:443');
@@ -190,6 +209,14 @@ test('gRPC request — choosing a method seeds the Message editor with its templ
   await expect(page.locator('[data-testid="grpc-method-chip"]')).toContainText(
     'demo.Items/ListItems',
   );
+
+  // The same list answers the keyboard.
+  await page.click('[data-testid="grpc-request-pane-schema"]');
+  await page.locator('[data-testid="grpc-method-row"]').nth(0).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-testid="grpc-method-chip"]')).toContainText(
+    'demo.Echo/SayHello',
+  );
 });
 
 test('gRPC request — a unary call renders its status, message and metadata', async ({
@@ -223,14 +250,14 @@ test('gRPC request — a unary call renders its status, message and metadata', a
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
 
   await page.click('[data-testid="grpc-call"]');
 
   const chip = page.locator('[data-testid="grpc-status-chip"]');
   await expect(chip).toContainText('OK (0)');
-  await expect(chip).toHaveClass(/ok/);
+  await expect(chip).toHaveAttribute('data-tone', 'ok');
 
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(1);
   const messageBody = page.locator('[data-testid="grpc-message-entry"]');
@@ -250,11 +277,14 @@ test('gRPC request — a unary call renders its status, message and metadata', a
   await expect(findBar).toBeVisible();
   await page.fill('[data-testid="http-find-input"]', 'Ada');
   await expect(page.locator('[data-testid="http-find-count"]')).toContainText('1 of 1');
-  await expect(messageBody.locator('.kira-ed-find-match-current')).toHaveCount(1);
+  await expect(messageBody.locator(part('editor-find-current'))).toHaveCount(1);
 
   await page.keyboard.press('Escape');
   await expect(findBar).toHaveCount(0);
-  await expect(page.locator('[data-testid="grpc-find-toggle"]')).not.toHaveClass(/is-active/);
+  await expect(page.locator('[data-testid="grpc-find-toggle"]')).not.toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('gRPC request — a non-OK status is a result, not an error', async ({ relaunch }) => {
@@ -290,36 +320,20 @@ test('gRPC request — a non-OK status is a result, not an error', async ({ rela
 
   const chip = page.locator('[data-testid="grpc-status-chip"]');
   await expect(chip).toContainText('PermissionDenied (7)');
-  await expect(chip).toHaveClass(/err/);
+  await expect(chip).toHaveAttribute('data-tone', 'error');
   await expect(page.locator('[data-testid="grpc-call-error"]')).toHaveCount(0);
 });
 
-/**
- * Holds `GrpcService.Call` open, as the real `runServerStream` blocks for the stream's life;
- * registered after `relaunch()` so it wins (routes evaluate in reverse order).
- */
-async function holdGrpcCallPending(page: Page): Promise<() => string | undefined> {
-  let opId: string | undefined;
-  await page.route('**/wails/runtime', async (route, request) => {
-    if (request.method() !== 'POST') {
-      await route.fallback();
-      return;
-    }
-    const body = JSON.parse(request.postData() ?? '{}') as {
-      args?: { methodName?: string; args?: [{ opId?: string }] };
-    };
-    if (body.args?.methodName === CHANNEL_TO_FQN[IPC.grpcCall]) {
-      opId = body.args.args?.[0]?.opId;
-      return;
-    }
-    await route.fallback();
-  });
-  return () => opId;
-}
+/** Holds `GrpcService.Call` open, as the real `runServerStream` blocks for the stream's life. */
+const HELD_CALL: ControlSnapshot = { channel: IPC.grpcCall, hold: true, response: null };
 
-test('gRPC request — a server-streaming call appends messages as they arrive', async ({
-  relaunch,
-}) => {
+/** The op id the held call carried, once the app made it. */
+const grpcCallOpId = (control: { log(): { channel: string; args?: unknown }[] }) => () =>
+  (control.log().find((e) => e.channel === IPC.grpcCall)?.args as { opId?: string } | undefined)
+    ?.opId;
+
+/** Opens a server-streaming tab, starts its held call and hands back the op id. */
+async function startHeldStream(relaunch: Relaunch) {
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -333,16 +347,24 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
       ],
     },
     { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
+    HELD_CALL,
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
-  const getOpId = await holdGrpcCallPending(page);
+  const { window: page, control } = await relaunch({ control: CONTROL });
+  const getOpId = grpcCallOpId(control);
 
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
   await page.click('[data-testid="grpc-call"]');
   await expect.poll(getOpId).toBeTruthy();
   const callId = getOpId() as string;
+  return { page, control, callId };
+}
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+test('gRPC request — a server-streaming call appends messages as they arrive', async ({
+  relaunch,
+}) => {
+  const { page, callId } = await startHeldStream(relaunch);
+
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 0,
     messages: [
@@ -354,7 +376,7 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(2);
   await expect(page.locator('[data-testid="grpc-message-offset"]').first()).toHaveText('At 4ms');
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 2,
     messages: [{ seq: 2, json: '{"item":"c"}', wireBytes: 14, offsetMs: 19 }],
@@ -363,7 +385,7 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(3);
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeEnabled();
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 3,
     messages: [],
@@ -388,27 +410,7 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
 test('gRPC request — the live message list caps at 10,000 and shows the true total', async ({
   relaunch,
 }) => {
-  const CONTROL: ControlSnapshot[] = [
-    {
-      channel: IPC.tabsList,
-      response: [
-        grpcTab({
-          target: 'demo.example.com:443',
-          service: 'demo.Items',
-          method: 'ListItems',
-          message: '{"pageSize":10}',
-        }),
-      ],
-    },
-    { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
-  ];
-  const { window: page } = await relaunch({ control: CONTROL });
-  const getOpId = await holdGrpcCallPending(page);
-
-  await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
-  await page.click('[data-testid="grpc-call"]');
-  await expect.poll(getOpId).toBeTruthy();
-  const callId = getOpId() as string;
+  const { page, callId } = await startHeldStream(relaunch);
 
   const total = 10_037;
   const batch = Array.from({ length: total }, (_, i) => ({
@@ -417,7 +419,7 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
     wireBytes: 10,
     offsetMs: i,
   }));
-  await emitWailsEvent(page, IPC.grpcCall, { callId, seq: 0, messages: batch, done: false });
+  await emitEvent(page, IPC.grpcCall, { callId, seq: 0, messages: batch, done: false });
 
   await expect(page.locator('[data-testid="grpc-live-messages-elided"]')).toHaveText(
     `Showing the most recent 10,000 of ${total.toLocaleString('en-US')} messages.`,
@@ -425,7 +427,7 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
   // The oldest 37 messages are dropped, not the newest a live user is watching.
   await expect(page.locator('[data-testid="grpc-message-offset"]').first()).toHaveText('At 37ms');
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: total,
     messages: [],
@@ -456,29 +458,9 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
 test('gRPC request — Stop cancels an in-flight stream and keeps what arrived', async ({
   relaunch,
 }) => {
-  const CONTROL: ControlSnapshot[] = [
-    {
-      channel: IPC.tabsList,
-      response: [
-        grpcTab({
-          target: 'demo.example.com:443',
-          service: 'demo.Items',
-          method: 'ListItems',
-          message: '{"pageSize":10}',
-        }),
-      ],
-    },
-    { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
-  ];
-  const { window: page, control } = await relaunch({ control: CONTROL });
-  const getOpId = await holdGrpcCallPending(page);
+  const { page, control, callId } = await startHeldStream(relaunch);
 
-  await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
-  await page.click('[data-testid="grpc-call"]');
-  await expect.poll(getOpId).toBeTruthy();
-  const callId = getOpId() as string;
-
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 0,
     messages: [
@@ -492,7 +474,7 @@ test('gRPC request — Stop cancels an in-flight stream and keeps what arrived',
   await page.click('[data-testid="grpc-request-stop"]');
   await expect.poll(() => control.log().some((e) => e.channel === IPC.opsCancel)).toBe(true);
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 2,
     messages: [],
@@ -522,7 +504,17 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
 }) => {
   const NOW = '2026-01-01T00:00:00.000Z';
   const TREE_EMPTY = {
-    collections: [{ id: 'col-1', name: 'Demo API', sortOrder: 0, createdAt: NOW, updatedAt: NOW }],
+    collections: [
+      {
+        id: 'col-1',
+        name: 'Demo API',
+        file: 'demo-api.collection.yaml',
+        environment: '',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+      },
+    ],
     items: [] as unknown[],
   };
   const CREATED_ITEM = {
@@ -595,7 +587,7 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
   if (!targetBoxBefore || !saveBoxBefore) throw new Error('target/save button has no box');
   expect(targetBoxBefore.x + targetBoxBefore.width).toBeLessThanOrEqual(saveBoxBefore.x);
 
-  const messageEditor = page.locator('[data-testid="grpc-message-editor"] .view-lines');
+  const messageEditor = page.locator(`[data-testid="grpc-message-editor"] ${part('editor-lines')}`);
   await messageEditor.click();
   await page.keyboard.press('End');
   await page.keyboard.type('0');
@@ -631,7 +623,7 @@ test('gRPC request — one undo after Beautify undoes only the beautify, not the
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
 
   const editor = page.locator('[data-testid="grpc-message-editor"]');
-  await editor.locator('.view-lines').click();
+  await editor.locator(part('editor-lines')).click();
   await page.keyboard.press('End');
   await page.keyboard.press('Backspace'); // drop the seed's own closing '}' before extending it
   await page.keyboard.type(',"b":2}');
@@ -642,7 +634,7 @@ test('gRPC request — one undo after Beautify undoes only the beautify, not the
   const BEAUTIFIED = '{\n  "a": 1,\n  "b": 2\n}';
   await expect.poll(() => editorText(editor)).toBe(BEAUTIFIED);
 
-  await editor.locator('.view-lines').click();
+  await editor.locator(part('editor-lines')).click();
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
   expect(await editorText(editor)).toBe(TYPED);
 });
@@ -750,6 +742,7 @@ test('gRPC request — a stored streaming history entry with elided messages sho
       offsetMs: i,
       truncated: false,
     })),
+    requestMessageTruncated: false,
     messagesElided: true,
     metadataElided: true,
     header: [],
@@ -849,8 +842,8 @@ test('gRPC request — the history list refreshes after a call made while anothe
 
   // Both calls happen with Messages showing, so both take the lazy branch.
   await expect(page.locator('[data-testid="grpc-response-pane-messages"]')).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
   await page.click('[data-testid="grpc-call"]');
   await expect(page.locator('[data-testid="grpc-status-chip"]')).toContainText('OK (0)');
@@ -892,6 +885,7 @@ test('gRPC request — calling while viewing a stored call shows the new one (P1
     message: '{}',
     metadata: [],
     messages: [],
+    requestMessageTruncated: false,
     messagesElided: false,
     header: [],
     trailer: [],
@@ -1000,17 +994,19 @@ test('the gRPC target field fills the toolbar row (P18 D14)', async ({ relaunch 
   });
 
   const target = page.locator('[data-testid="grpc-target"]');
-  const widthAt = () => target.evaluate((el) => el.getBoundingClientRect().width);
+  const widthAt = () => target.boundingBox().then((b) => b?.width ?? Number.NaN);
   // The method select is `flex: 1` like the address field, so both share added width; guards a
   // no-op `flex: 1` on the target field.
   const methodWidthAt = () =>
     page
       .locator('[data-testid="grpc-method-select"]')
-      .evaluate((el) => el.getBoundingClientRect().width);
+      .boundingBox()
+      .then((b) => b?.width ?? Number.NaN);
   const tlsWidthAt = () =>
     page
       .locator('[data-testid="grpc-tls-toggle"]')
-      .evaluate((el) => el.getBoundingClientRect().width);
+      .boundingBox()
+      .then((b) => b?.width ?? Number.NaN);
 
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('no viewport');
@@ -1091,6 +1087,7 @@ test('gRPC request — a new metadata row scrolls into view when it appears (D16
     name: `x-meta-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [grpcTab({ requestPane: 'metadata', metadata })] },
@@ -1119,6 +1116,7 @@ test('gRPC request — deleting a metadata row does not scroll (D16 guard)', asy
     name: `x-meta-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [grpcTab({ requestPane: 'metadata', metadata })] },
@@ -1127,15 +1125,20 @@ test('gRPC request — deleting a metadata row does not scroll (D16 guard)', asy
 
   const table = page.locator('[data-testid="grpc-metadata-table"]');
   await expect(table).toBeVisible();
-  await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(table)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="grpc-metadata-row"]');
-  await rows
-    .nth(20)
-    .locator('[data-testid="grpc-metadata-remove"]')
-    .evaluate((el: HTMLElement) => el.click());
+  await rows.nth(1).locator('[data-testid="grpc-metadata-remove"]').click();
   await expect(rows).toHaveCount(30);
-  await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(table)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 });
 
 // Contract api-grpc; backend half: grpcflow TestDescribeReflection, TestUnaryMetadataAndStatus,
@@ -1225,21 +1228,22 @@ test('gRPC contract — a server stream delivers messages and Stop ends it', asy
       ],
     },
     { channel: IPC.grpcDescribe, response: schema },
+    HELD_CALL,
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
-  const getOpId = await holdGrpcCallPending(page);
+  const getOpId = grpcCallOpId(control);
 
   await page.click('[data-testid="grpc-call"]');
   await expect.poll(getOpId).toBeTruthy();
   const callId = getOpId() as string;
 
-  await emitWailsEvent(page, IPC.grpcCall, { ...message, callId });
+  await emitEvent(page, IPC.grpcCall, { ...message, callId });
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeEnabled();
 
   await page.click('[data-testid="grpc-request-stop"]');
   await expect.poll(() => control.log().some((e) => e.channel === IPC.opsCancel)).toBe(true);
-  await emitWailsEvent(page, IPC.grpcCall, { ...cancelled, callId });
+  await emitEvent(page, IPC.grpcCall, { ...cancelled, callId });
 
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeDisabled();
   await expect(page.locator('[data-testid="grpc-stopped-strip"]')).toContainText('Stopped after');

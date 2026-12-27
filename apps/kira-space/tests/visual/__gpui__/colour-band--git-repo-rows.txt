@@ -1,0 +1,24 @@
+"(root)" {"box":[0,0,260,702],"bg":"#131315"}
+  "repo-row" {"box":[0,0,260,28],"bg":"#2b2143","painted":true,"borders":{"top":[1,"#d4d4d8"],"right":[1,"#d4d4d8"],"bottom":[1,"#d4d4d8"],"left":[1,"#d4d4d8"]}}
+    text "acme-web" {"x":37,"right":97.57,"cy":14,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
+    "repo-row-expand" {"box":[6,7,14,14],"bg":"#2b2143"}
+      "icon" {"attrs":{"data-icon":"chevron-down"},"box":[6.5,7.5,13,13],"bg":"#2b2143","ink":"#a1a1aa"}
+    "icon" {"attrs":{"data-icon":"source-control"},"box":[22,7.5,13,13],"bg":"#2b2143","ink":"#d4d4d8"}
+  "repo-worktree-row" {"box":[0,28,260,28],"bg":"#2b2143","painted":true,"borders":{"top":[1,"#d4d4d8"],"right":[1,"#d4d4d8"],"bottom":[1,"#d4d4d8"],"left":[1,"#d4d4d8"]}}
+    text "main" {"x":37,"right":64.25,"cy":42,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"git-branch"},"box":[20,35.5,13,13],"bg":"#2b2143","ink":"#d4d4d8"}
+    "worktree-badge" {"box":[228,33.5,26,16.5],"bg":"#2b2143"}
+      text "Main" {"x":228,"right":253.28,"cy":41.75,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+  "repo-worktree-row" {"box":[0,56,260,28],"bg":"#271d3f","painted":true}
+    text "feature" {"x":37,"right":77.28,"cy":70,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"git-branch"},"box":[20,63.5,13,13],"bg":"#271d3f","ink":"#a1a1aa"}
+  "repo-row" {"box":[0,84,260,28],"bg":"#271c02","painted":true}
+    text "acme-api" {"x":37,"right":90.61,"cy":98,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
+    "repo-row-expand" {"box":[6,91,14,14],"bg":"#271c02"}
+      "icon" {"attrs":{"data-icon":"chevron-right"},"box":[6.5,91.5,13,13],"bg":"#271c02","ink":"#a1a1aa"}
+    "icon" {"attrs":{"data-icon":"source-control"},"box":[22,91.5,13,13],"bg":"#271c02","ink":"#a1a1aa"}
+  "repo-row" {"box":[0,112,260,28],"bg":"#131315"}
+    text "acme-docs" {"x":37,"right":101.35,"cy":126,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
+    "repo-row-expand" {"box":[6,119,14,14],"bg":"#131315"}
+      "icon" {"attrs":{"data-icon":"chevron-right"},"box":[6.5,119.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
+    "icon" {"attrs":{"data-icon":"source-control"},"box":[22,119.5,13,13],"bg":"#131315","ink":"#a1a1aa"}

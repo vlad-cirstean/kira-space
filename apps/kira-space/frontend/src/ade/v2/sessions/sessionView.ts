@@ -59,16 +59,3 @@ export function sessionAgoAt(s: Session): number {
 export function byRecent(a: Session, b: Session): number {
   return b.lastActiveAt - a.lastActiveAt || compareNatural(a.id, b.id);
 }
-
-/** Reuses the cached view when every derived field is unchanged, so rows keep props across board
- * pushes. */
-export function reuseView(cache: WeakMap<Session, SessionView>, fresh: SessionView): SessionView {
-  const prev = cache.get(fresh.session);
-  if (
-    prev &&
-    (Object.keys(fresh) as (keyof SessionView)[]).every((k) => Object.is(prev[k], fresh[k]))
-  )
-    return prev;
-  cache.set(fresh.session, fresh);
-  return fresh;
-}

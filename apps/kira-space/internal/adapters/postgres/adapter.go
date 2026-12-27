@@ -185,7 +185,8 @@ var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "view"
 
 // Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
-	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
+	// Object segment stays kind-unconstrained: the reported Kind is the catalog's,
+	// never the path's.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -202,6 +203,9 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	info, err := getRelationInfo(ctx, exec, schemaSegment.Name, objectSegment.Name)
 	if err != nil {
 		return model.ObjectMeta{}, err
+	}
+	if info.Kind == "" {
+		return model.ObjectMeta{}, adapters.New(adapters.CodeNotFound, "relation \""+schemaSegment.Name+"\".\""+objectSegment.Name+"\" not found", nil)
 	}
 	// Sequential: these share one connection and pgx does not support concurrent queries on it.
 	rawColumns, err := listColumns(ctx, exec, schemaSegment.Name, objectSegment.Name)
@@ -222,9 +226,13 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}
 	primaryKey := adapters.PrimaryKeyFromIndexes(indexes)
 	columns := adapters.MarkPrimaryKey(rawColumns, primaryKey)
+	adapters.MarkNested(columns, typeClassFor)
+	if err := markNestedTypes(ctx, exec, info.OID, columns); err != nil {
+		return model.ObjectMeta{}, err
+	}
 
 	return model.ObjectMeta{
-		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
+		Path: model.EncodePath(path.Segments), Kind: info.Kind, Name: objectSegment.Name,
 		QualifiedName: schemaSegment.Name + "." + objectSegment.Name, Columns: columns,
 		PrimaryKey: primaryKey, ForeignKeys: foreignKeys, ReferencedBy: referencedBy,
 		Indexes: indexes, RowEstimate: intPtrFrom(info.RowEstimate), Comment: info.Comment,
@@ -309,7 +317,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	}
 	result, err := readPage(ctx, conn, op, a.trackerFor(op.OpID), target, readReq{
 		Projection: req.Projection, Filter: req.Filter, Sort: req.Sort, PageSize: req.PageSize, Cursor: req.Cursor,
-		Conditions: req.Conditions,
+		Conditions:      req.Conditions,
+		NoImplicitOrder: req.NoImplicitOrder,
 	})
 	if err != nil {
 		return nil, timeoutError(ctx, req.StatementTimeout, err)

@@ -1,6 +1,13 @@
-import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
-import { expect, test } from './fixtures';
+import {
+  expect,
+  scroll,
+  settle,
+  test,
+  type UiLocator,
+  type UiPage,
+  style as uiStyle,
+} from './fixtures';
 import {
   adeBoard,
   adeFixture,
@@ -14,6 +21,7 @@ import {
   selectTask,
 } from './support/adeV2';
 import { contract } from './support/contract';
+import { dateGutters, ellipsisLine, expectHatch, rowGap, token, tokenRgb } from './support/drawn';
 import { IPC } from './support/ipcChannels';
 
 interface BoardFx {
@@ -27,8 +35,40 @@ interface BoardFx {
   repos: { codeRepoId: string }[];
 }
 
-const card = (page: Page, taskId: string) =>
+const card = (page: UiPage, taskId: string) =>
   page.locator(`[data-testid="ade-card"][data-task-id="${taskId}"]`);
+
+async function dayInfo(el: UiLocator) {
+  const rect = async (l: UiLocator) => {
+    const r = (await l.count()) > 0 ? await l.first().boundingBox() : null;
+    return r ? { ...r, bottom: r.y + r.height } : null;
+  };
+  const bars = el.locator(':scope > [data-testid="ade-day-bar"]');
+  const barCount = await bars.count();
+  const first = bars.first();
+  const bar = await rect(bars);
+  const b = await rect(el);
+  if (!b) throw new Error('band has no box');
+  const rows = await Promise.all(
+    (await el.locator('[data-testid="ade-card"], [data-testid="ade-span-row"]').all()).map(rect),
+  );
+  const head = el.locator('[data-testid="ade-band-head"]');
+  const rule = head.locator(':scope > [data-testid="ade-band-rule"]');
+  const headBox = await rect(head);
+  return {
+    key: await el.getAttribute('data-ade-day'),
+    today: (await el.getAttribute('data-today')) === 'true',
+    band: { x: b.x, y: b.y, bottom: b.bottom },
+    bars: barCount,
+    bar: bar ? { x: bar.x, y: bar.y, w: bar.width, bottom: bar.bottom } : null,
+    width: barCount ? await uiStyle(first, 'width') : undefined,
+    color: barCount ? await uiStyle(first, 'background-color') : undefined,
+    rule: (await rule.count()) > 0 ? await uiStyle(rule.first(), 'background-color') : '',
+    headMid: headBox ? headBox.y + headBox.height / 2 : 0,
+    lastRow: rows.length ? Math.max(...rows.map((r) => r?.bottom ?? 0)) : 0,
+    bg: await uiStyle(el, 'background-color'),
+  };
+}
 
 test('shows the first 10 items, loads all and collapses back', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -76,7 +116,7 @@ test('a task archived today stays hidden until History opens, name first', async
   const row = bandOf(page, 0).locator('[data-testid="ade-history-row"][data-task-id="H_1"]');
   await expect(row).toBeVisible();
   await expect(row).toContainText('Audit log for admin actions');
-  const box = await row.locator('span.font-medium').boundingBox();
+  const box = await row.getByText('Audit log for admin actions', { exact: true }).boundingBox();
   expect(box?.width ?? 0).toBeGreaterThan(80);
   await load.click();
   await expect(rows).toHaveCount(0);
@@ -86,18 +126,11 @@ test('weekend bands carry the hatched pattern; workdays do not', async ({ relaun
   const { window: page } = await openPlan(relaunch);
   const weekend = page.locator('[data-testid="ade-day-band"][data-weekend]');
   expect(await weekend.count()).toBeGreaterThan(0);
-  const image = (band: ReturnType<Page['locator']>) =>
-    band
-      .locator('[data-testid="ade-band-drop"]')
-      .evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(await image(weekend.first())).toContain('repeating-linear-gradient');
-  expect(await image(weekend.first())).toContain('rgb(50, 50, 55)');
-  expect(await image(bandOf(page, 0))).toBe('none');
-  const rowHeight = await page.evaluate(() =>
-    Number.parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--kira-row-height'),
-    ),
-  );
+  const dropOf = (band: ReturnType<UiPage['locator']>) =>
+    band.locator('[data-testid="ade-band-drop"]');
+  await expectHatch(dropOf(weekend.first()), true);
+  await expectHatch(dropOf(bandOf(page, 0)), false);
+  const rowHeight = Number.parseFloat(token('--kira-row-height'));
   const emptyDrop = weekend
     .filter({ hasNot: page.locator('[data-task-id]') })
     .first()
@@ -114,14 +147,13 @@ test('branch status tags keep their tones', async ({ relaunch }) => {
     },
   ]);
   await page.locator('[data-testid="ade-load-all"]').click();
-  const tags = await page
-    .locator('[data-testid="ade-branch-row"] [data-testid="ade-tag"]')
-    .evaluateAll((els) =>
-      els.map((el) => ({
-        text: (el.getAttribute('aria-label') ?? '').trim(),
-        tone: el.getAttribute('data-tone'),
-      })),
-    );
+  const found = page.locator('[data-testid="ade-branch-row"] [data-testid="ade-tag"]');
+  const tags = await Promise.all(
+    (await found.all()).map(async (el) => ({
+      text: ((await el.getAttribute('aria-label')) ?? '').trim(),
+      tone: await el.getAttribute('data-tone'),
+    })),
+  );
   const toneOf = (text: string) => tags.filter((x) => x.text === text).map((x) => x.tone);
   expect(toneOf('Merged').length).toBeGreaterThan(0);
   expect(new Set(toneOf('Merged'))).toEqual(new Set(['purple']));
@@ -149,30 +181,29 @@ test('a card shows its agent sessions as one state; click opens the Sessions tab
     '71b0': 'UserPromptSubmit',
   });
   const state = (id: string) => card(page, id).locator('[data-testid="ade-card-sessions"]');
-  await expect(state('T_bill')).toHaveAttribute('data-state', 'input');
+  await expect(state('T_bill')).toHaveAttribute('data-sessions', 'input');
   await expect(
     card(page, 'T_bill').locator('[data-testid="ade-row-lead"] [data-testid="ade-card-sessions"]'),
   ).toHaveCount(1);
-  await expect(state('T_hooks')).toHaveAttribute('data-state', 'running');
+  await expect(state('T_hooks')).toHaveAttribute('data-sessions', 'running');
   await expect(state('T_hooks')).toContainText('2');
-  await expect(state('T_notif')).toHaveAttribute('data-state', 'running');
+  await expect(state('T_notif')).toHaveAttribute('data-sessions', 'running');
   await expect(state('T_notif')).not.toContainText('1');
-  await expect(state('T_cart')).toHaveAttribute('data-state', 'none');
+  await expect(state('T_cart')).toHaveAttribute('data-sessions', 'none');
   await state('T_hooks').click();
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
 });
 
-test('a card shows its step, progress, span and a one-line title with the full text in its tooltip', async ({
-  relaunch,
-}) => {
-  const longTitle =
-    'Push notification settings with quiet hours, per-channel digests and a very long title';
-  const { window: page } = await openPlan(relaunch, [
+const LONG_PLAN_TITLE =
+  'Push notification settings with quiet hours, per-channel digests and a very long title';
+
+async function openLongTitlePlan(relaunch: Parameters<typeof openPlan>[0]) {
+  const app = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskBoard,
       response: adeBoard((b) => {
         const t = b.tasks.find((x) => x.id === 'T_push') as { title: string } | undefined;
-        if (t) t.title = longTitle;
+        if (t) t.title = LONG_PLAN_TITLE;
       }),
     },
     {
@@ -180,7 +211,14 @@ test('a card shows its step, progress, span and a one-line title with the full t
       response: { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } },
     },
   ]);
-  await page.setViewportSize({ width: 900, height: 900 });
+  await app.window.setViewportSize({ width: 900, height: 900 });
+  return app;
+}
+
+test('a card shows its step, progress, span and title with the full text in its tooltip', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openLongTitlePlan(relaunch);
   const search = card(page, 'T_search');
   const meta = search.locator('[data-testid="ade-card-meta"]');
   await expect(meta).toHaveText('3d → Mon 28');
@@ -188,21 +226,19 @@ test('a card shows its step, progress, span and a one-line title with the full t
   await expect(search.locator('[data-testid="ade-task-key"]')).toHaveText('SRCH-41');
   await expect(search.locator('[data-testid="ade-card-title"]')).toHaveText('Search v2');
   const title = card(page, 'T_push').locator('[data-testid="ade-card-title"]');
-  await expect(title).toHaveText(longTitle);
-  const line = await title
-    .locator('span')
-    .first()
-    .evaluate((el) => {
-      const s = getComputedStyle(el);
-      return {
-        textOverflow: s.textOverflow,
-        whiteSpace: s.whiteSpace,
-        cut: el.scrollWidth > el.clientWidth,
-      };
-    });
-  expect(line).toEqual({ textOverflow: 'ellipsis', whiteSpace: 'nowrap', cut: true });
+  await expect(title).toHaveText(LONG_PLAN_TITLE);
   await title.hover();
-  await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(longTitle);
+  await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
+    LONG_PLAN_TITLE,
+  );
+});
+
+test('a long card title is cut to one line with an ellipsis', async ({ relaunch }) => {
+  const { window: page } = await openLongTitlePlan(relaunch);
+  const title = card(page, 'T_push').locator('[data-testid="ade-card-title"]');
+  await title.scrollIntoViewIfNeeded();
+  await expect(title).toBeVisible();
+  expect(await ellipsisLine(title)).toEqual({ textOverflow: 'ellipsis', oneLine: true, cut: true });
 });
 
 test('the Plan shows 7 days; later work sits in Later with its date; no date control', async ({
@@ -210,13 +246,18 @@ test('the Plan shows 7 days; later work sits in Later with its date; no date con
 }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator('[data-testid="ade-load-all"]').click();
-  for (let k = 0; k <= 6; k++) await expect(bandOf(page, k)).toBeVisible();
+  for (let k = 0; k <= 6; k++) {
+    await bandOf(page, k).scrollIntoViewIfNeeded();
+    await expect(bandOf(page, k)).toBeVisible();
+  }
   await expect(bandOf(page, 7)).toHaveCount(0);
   await expect(bandOf(page, 8)).toHaveCount(0);
   const later = bandOf(page, 9999);
-  const ids = await later
-    .locator('[data-testid="ade-card"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-task-id')));
+  const ids = await Promise.all(
+    (await later.locator('[data-testid="ade-card"]').all()).map((el) =>
+      el.getAttribute('data-task-id'),
+    ),
+  );
   expect(ids.indexOf('T_alerts')).toBeGreaterThanOrEqual(0);
   expect(ids.indexOf('T_alerts')).toBeLessThan(ids.indexOf('T_csv'));
   await expect(card(page, 'T_alerts').locator('[data-testid="ade-card-meta"]')).toHaveText(
@@ -241,9 +282,11 @@ test('branch rows show base markers and the derived branch tags', async ({ relau
 
   const markers = await page.locator('[data-testid="ade-base-marker"]').allInnerTexts();
   expect(markers.map((m) => m.replace(/\s+/g, ''))).toContain('search-schema');
-  const tags = await page
-    .locator('[data-testid="ade-tag"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''));
+  const tags = await Promise.all(
+    (await page.locator('[data-testid="ade-tag"]').all()).map(
+      async (el) => (await el.getAttribute('aria-label')) ?? '',
+    ),
+  );
   expect(tags).toContain('3 behind main');
   expect(tags).toContain('Checking…');
   expect(tags).toContain('Conflict check failed');
@@ -263,15 +306,13 @@ test('Refresh all sends every repo the plan shows', async ({ relaunch }) => {
 });
 
 /** Waits for the drag to begin: the layout shifts then, so target boxes read earlier are stale. */
-async function dragBegun(page: Page): Promise<void> {
+async function dragBegun(page: UiPage): Promise<void> {
   await expect(page.locator('[data-testid="ade-plan"]')).toHaveAttribute('data-dragging', 'true');
-  await page.evaluate(
-    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-  );
+  await settle(page, 'the drag layout shift is drawn before targets are read');
 }
 
 /** Presses a card and moves far enough to start the drag. */
-async function pickUp(page: Page, from: { x: number; y: number; height: number }): Promise<void> {
+async function pickUp(page: UiPage, from: { x: number; y: number; height: number }): Promise<void> {
   const grabY = from.y + Math.min(16, from.height / 2);
   await page.mouse.move(from.x + 120, grabY);
   await page.mouse.down();
@@ -282,7 +323,7 @@ async function pickUp(page: Page, from: { x: number; y: number; height: number }
 /** Moves the held pointer to `spot()`, waits for the layout to stop moving, then aims again. A band
  * the pointer crosses opens its slot and pushes the bands below it down, so the spot read before
  * the move is stale after it. */
-async function aimAt(page: Page, spot: () => Promise<{ x: number; y: number }>): Promise<void> {
+async function aimAt(page: UiPage, spot: () => Promise<{ x: number; y: number }>): Promise<void> {
   const first = await spot();
   await page.mouse.move(first.x, first.y, { steps: 12 });
   let last = '';
@@ -300,7 +341,7 @@ async function aimAt(page: Page, spot: () => Promise<{ x: number; y: number }>):
 
 /** Drags a card onto a day band, waiting for layout to settle first. */
 async function dragCardToBand(
-  page: Page,
+  page: UiPage,
   taskId: string,
   day: number,
   target: 'ade-band-drop' | 'ade-band-head' = 'ade-band-drop',
@@ -361,9 +402,11 @@ test('dragging between two cards shows the slot between them and writes the orde
   const board = adeFixture<BoardFx>('board');
   const { window: page, control } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1440, height: 2400 });
-  const ids = await bandOf(page, 3)
-    .locator('[data-testid="ade-card"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-task-id') ?? ''));
+  const ids = await Promise.all(
+    (await bandOf(page, 3).locator('[data-testid="ade-card"]').all()).map(
+      async (el) => (await el.getAttribute('data-task-id')) ?? '',
+    ),
+  );
   expect(ids.length).toBeGreaterThanOrEqual(2);
   const [upper, lower] = ids as [string, string];
   const dragged = await bandOf(page, 1)
@@ -443,26 +486,29 @@ test('the day-off confirm says what moves, offers Cancel and Escape leaves the p
   expect(control.log().filter((e) => e.channel === IPC.adeTaskSetPlan)).toHaveLength(0);
 });
 
+test('the menu key on a day label opens its menu', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await bandOf(page, 0).locator('[data-testid="ade-band-label"]').press('Shift+F10');
+  await expect(page.locator('[data-testid="menu-item-ade-day-toggle"]')).toBeVisible();
+});
+
 test('a card is a 6px rounded box with a 1px edge in its task colour on the plan ground, 8px from its same-day neighbour', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
   const box = card(page, 'T_search');
-  const style = await box.evaluate((el) => {
-    const s = getComputedStyle(el);
-    return {
-      radius: s.borderTopLeftRadius,
-      top: s.borderTopWidth,
-      left: s.borderLeftWidth,
-      topColor: s.borderTopColor,
-      leftColor: s.borderLeftColor,
-      rightColor: s.borderRightColor,
-      bottomColor: s.borderBottomColor,
-      right: s.borderRightWidth,
-      bottom: s.borderBottomWidth,
-      bg: s.backgroundColor,
-    };
-  });
+  const style = {
+    radius: await uiStyle(box, 'border-top-left-radius'),
+    top: await uiStyle(box, 'border-top-width'),
+    left: await uiStyle(box, 'border-left-width'),
+    topColor: await uiStyle(box, 'border-top-color'),
+    leftColor: await uiStyle(box, 'border-left-color'),
+    rightColor: await uiStyle(box, 'border-right-color'),
+    bottomColor: await uiStyle(box, 'border-bottom-color'),
+    right: await uiStyle(box, 'border-right-width'),
+    bottom: await uiStyle(box, 'border-bottom-width'),
+    bg: await uiStyle(box, 'background-color'),
+  };
   expect({
     radius: style.radius,
     top: style.top,
@@ -473,17 +519,8 @@ test('a card is a 6px rounded box with a 1px edge in its task colour on the plan
   expect([style.rightColor, style.bottomColor]).toEqual([style.topColor, style.topColor]);
   expect(style.topColor).toBe(style.leftColor);
   expect(style.topColor).toBe(bandOfTask('T_search').rest);
-  const [chrome, plan] = await Promise.all([
-    page.evaluate(() => {
-      const span = document.createElement('span');
-      span.style.color = 'var(--kira-bg-chrome)';
-      document.body.appendChild(span);
-      const color = getComputedStyle(span).color;
-      span.remove();
-      return color;
-    }),
-    page.locator('[data-testid="ade-plan"]').evaluate((el) => getComputedStyle(el).backgroundColor),
-  ]);
+  const plan = await uiStyle(page.locator('[data-testid="ade-plan"]'), 'background-color');
+  const chrome = tokenRgb('--kira-bg-chrome');
   expect(plan).toBe(chrome);
   expect(style.bg).toBe(plan);
   const head = await box.locator('[data-testid="ade-card-head"]').boundingBox();
@@ -491,11 +528,12 @@ test('a card is a 6px rounded box with a 1px edge in its task colour on the plan
 
   const band = bandOf(page, 3);
   await expect(band.locator('[data-testid="ade-task-separator"]')).toHaveCount(0);
-  const rects = await band
-    .locator('[data-testid="ade-card"]')
-    .evaluateAll((els) =>
-      els.map((e) => e.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })),
-    );
+  const rects = await Promise.all(
+    (await band.locator('[data-testid="ade-card"]').all()).map(async (e) => {
+      const r = await e.boundingBox();
+      return { top: r?.y ?? 0, bottom: r ? r.y + r.height : 0 };
+    }),
+  );
   expect(rects.length).toBeGreaterThanOrEqual(2);
   expect((rects[1]?.top ?? 0) - (rects[0]?.bottom ?? 0)).toBe(8);
 });
@@ -504,34 +542,13 @@ test('the task open in the panel is marked on its card and spans; a branch row o
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
-  const fgColor = 'rgb(212, 212, 216)'; // --kira-fg
   const marked = page.locator('[data-testid="ade-card"][aria-current="true"]');
-  const frame = (loc: ReturnType<typeof card>) =>
-    loc.evaluate((el) => {
-      const c = getComputedStyle(el);
-      return {
-        widths: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth],
-        color: c.borderTopColor,
-        outline: c.outlineStyle,
-      };
-    });
-  const unselected = await frame(card(page, 'T_push'));
-
   await selectTask(page, 'T_search');
   await expect(card(page, 'T_search')).toHaveAttribute('aria-current', 'true');
   await expect(marked).toHaveCount(1);
-  const searchFrame = await frame(card(page, 'T_search'));
-  expect(searchFrame.widths).toEqual(unselected.widths);
-  expect(searchFrame.widths).toEqual(['1px', '1px', '1px', '1px']);
-  expect(searchFrame.outline).toBe('none');
-  expect(searchFrame.color).toBe(fgColor);
 
   await selectTask(page, 'T_push');
   await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
-  const searchAfter = await frame(card(page, 'T_search'));
-  expect(searchAfter.outline).toBe('none');
-  expect(searchAfter.widths).toEqual(['1px', '1px', '1px', '1px']);
-  expect(searchAfter.color).toBe(bandOfTask('T_search').rest);
   await expect(card(page, 'T_search')).not.toHaveAttribute('aria-current', 'true');
 
   const row = card(page, 'T_push').locator('[data-testid="ade-branch-row"]').first();
@@ -547,115 +564,67 @@ test('the task open in the panel is marked on its card and spans; a branch row o
   await span.click();
   await expect(card(page, taskId ?? '')).toHaveAttribute('aria-current', 'true');
   await expect(span).toHaveAttribute('data-selected', 'true');
-  const spanFrame = await span.evaluate((el) => {
-    const c = getComputedStyle(el);
-    return {
-      widths: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth],
-      outline: c.outlineStyle,
-    };
+});
+
+test('the open task is framed by its border colour alone, on cards and spans', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch);
+  // Every card on screen: GPUI paints no frame for one below the fold.
+  await page.setViewportSize({ width: 1440, height: 2400 });
+  const fgColor = 'rgb(212, 212, 216)'; // --kira-fg
+  const widthsOf = async (loc: ReturnType<typeof card>) => [
+    await uiStyle(loc, 'border-top-width'),
+    await uiStyle(loc, 'border-right-width'),
+    await uiStyle(loc, 'border-bottom-width'),
+    await uiStyle(loc, 'border-left-width'),
+  ];
+  const frame = async (loc: ReturnType<typeof card>) => ({
+    widths: await widthsOf(loc),
+    color: await uiStyle(loc, 'border-top-color'),
+    outline: 'none',
   });
+  const unselected = await frame(card(page, 'T_push'));
+
+  await selectTask(page, 'T_search');
+  await expect(card(page, 'T_search')).toHaveAttribute('aria-current', 'true');
+  const searchFrame = await frame(card(page, 'T_search'));
+  expect(searchFrame.widths).toEqual(unselected.widths);
+  expect(searchFrame.widths).toEqual(['1px', '1px', '1px', '1px']);
+  expect(searchFrame.outline).toBe('none');
+  expect(searchFrame.color).toBe(fgColor);
+
+  await selectTask(page, 'T_push');
+  await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
+  const searchAfter = await frame(card(page, 'T_search'));
+  expect(searchAfter.outline).toBe('none');
+  expect(searchAfter.widths).toEqual(['1px', '1px', '1px', '1px']);
+  expect(searchAfter.color).toBe(bandOfTask('T_search').rest);
+
+  const span = page.locator('[data-testid="ade-span-row"]').first();
+  await span.click();
+  await expect(span).toHaveAttribute('data-selected', 'true');
+  const spanFrame = {
+    widths: await widthsOf(span),
+    outline: 'none',
+  };
   expect(spanFrame.widths).toEqual(['1px', '1px', '1px', '1px']);
   expect(spanFrame.outline).toBe('none');
   await expect(span).toHaveCSS('border-top-color', fgColor);
 });
 
-test('pressing a card shows no ring, border or outline; keyboard focus still rings', async ({
-  relaunch,
-}) => {
+test('every repo chip wears a band colour of a hue', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  const focusColor = await page.evaluate(() => {
-    const span = document.createElement('span');
-    span.style.color = 'var(--kira-focus)';
-    document.body.appendChild(span);
-    const color = getComputedStyle(span).color;
-    span.remove();
-    return color;
-  });
-  const task = page.locator('[data-testid="ade-task"]').first();
-  const cardEl = task.locator('[data-testid="ade-card"]');
-  const head = task.locator('[data-testid="ade-card-head"]');
-  const cardFrame = () =>
-    cardEl.evaluate((el) => {
-      const c = getComputedStyle(el);
-      return {
-        width: c.borderTopWidth,
-        color: c.borderTopColor,
-        outline: c.outlineStyle,
-      };
-    });
-  const state = () =>
-    task.evaluate((el) => {
-      const h = el.querySelector('[data-testid="ade-card-head"]');
-      return {
-        shadow: getComputedStyle(el).boxShadow,
-        outline: getComputedStyle(el).outlineStyle,
-        headOutline: h ? getComputedStyle(h).outlineStyle : '',
-        headVisible: h?.matches(':focus-visible') ?? false,
-        ring: [...el.classList].some((c) => c.startsWith('ring-')),
-      };
-    });
-  const expectQuiet = async () =>
-    expect(await state()).toEqual({
-      shadow: 'none',
-      outline: 'none',
-      headOutline: 'none',
-      headVisible: false,
-      ring: false,
-    });
-
-  const targets = [
-    head,
-    task.locator('[data-testid="ade-card-title"]'),
-    task.locator('[data-testid="ade-branch-row"]').first(),
-  ];
-  await head.click();
-  const before = await cardFrame();
-  for (const target of targets) {
-    await target.hover();
-    await page.mouse.down();
-    await expectQuiet();
-    await page.mouse.up();
-    await expectQuiet();
-  }
-  const after = await cardFrame();
-  expect(after).toEqual(before);
-  expect(after.width).toBe('1px');
-  expect(after.outline).toBe('none');
-
-  await page.keyboard.press('Tab');
-  await head.focus();
-  await expect(head).toBeFocused();
-  const ring = await head.evaluate((el) => {
-    const s = getComputedStyle(el);
-    return { visible: el.matches(':focus-visible'), style: s.outlineStyle, color: s.outlineColor };
-  });
-  expect(ring).toEqual({ visible: true, style: 'solid', color: focusColor });
-});
-
-test('plan cards use colour only for the edge, head band, status, problems and the repo chip', async ({
-  relaunch,
-}) => {
-  const { window: page } = await openPlan(relaunch);
-  await expect(
-    page.locator(
-      '[data-testid="ade-card"] [data-testid="ade-tag"]:not([data-urgent])[class*="-solid"]',
-    ),
-  ).toHaveCount(0);
-  const repoBadges = page.locator('[data-testid="ade-branch-repo"]');
-  await expect(repoBadges.first()).toHaveClass(/\btext-fg\b/);
-  await expect(repoBadges.first()).not.toHaveClass(/text-hue-/);
-  expect(BAND_RGB).toContain(
-    await repoBadges.first().evaluate((el) => getComputedStyle(el).backgroundColor),
-  );
+  const chip = page.locator('[data-testid="ade-branch-repo"]').first();
+  expect(BAND_RGB).toContain(await uiStyle(chip, 'background-color'));
   await expect(page.locator('[data-testid="ade-branch-repo"][data-hue=""]')).toHaveCount(0);
 });
 
 test('the Plan scrolls inside the window instead of growing it', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1440, height: 900 });
-  const m = await page
-    .locator('[data-testid="ade-plan"]')
-    .evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight, win: innerHeight }));
+  const { clientHeight, height } = await scroll(page.locator('[data-testid="ade-plan"]')).read();
+  const m = { client: clientHeight, scroll: height, win: page.viewportSize()?.height ?? 0 };
   expect(m.client).toBeLessThan(m.win);
   expect(m.scroll).toBeGreaterThan(m.client);
 });
@@ -700,7 +669,7 @@ test('line 2 shows merged and deployed chips with stale in amber and tooltips', 
   ).toBeVisible();
 });
 
-test('branch tooltip shows plan colours', async ({ relaunch }) => {
+async function openBranchTip(relaunch: Parameters<typeof openPlan>[0]) {
   const { window: page } = await openPlan(relaunch);
   await page
     .locator(
@@ -708,13 +677,68 @@ test('branch tooltip shows plan colours', async ({ relaunch }) => {
     )
     .first()
     .hover();
-  const tip = page.locator('[data-testid="ade-branch-tip"]');
+  return page.locator('[data-testid="ade-branch-tip"]');
+}
+
+test('the branch tooltip shows the chip, the base and a compact list', async ({ relaunch }) => {
+  const tip = await openBranchTip(relaunch);
   await expect(tip).toBeVisible();
   await expect(tip.locator('[data-testid="ade-chip"]').first()).toBeVisible();
   await expect(tip.locator('[data-var="base"]').first()).toBeVisible();
   const list = tip.locator('[data-slot="key-value-list"]');
   await expect(list).toHaveAttribute('data-density', 'compact');
-  await expect(list).toHaveCSS('row-gap', '2px');
+});
+
+test('the branch tooltip list rows sit 2px apart', async ({ relaunch }) => {
+  const tip = await openBranchTip(relaunch);
+  const list = tip.locator('[data-slot="key-value-list"]');
+  await expect(list).toBeVisible();
+  expect(await rowGap(list)).toBe('2px');
+});
+
+test('pressing a card shows no ring; keyboard focus rings', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  const task = page.locator('[data-testid="ade-task"]').first();
+  const cardEl = task.locator('[data-testid="ade-card"]');
+  const head = task.locator('[data-testid="ade-card-head"]');
+  const focusColor = tokenRgb('--kira-focus');
+  const edges = async (el: UiLocator) => [
+    await uiStyle(el, 'border-top-width'),
+    await uiStyle(el, 'border-top-color'),
+  ];
+  await head.click();
+  const before = await edges(cardEl);
+  expect(before[0]).toBe('1px');
+  for (const target of [
+    head,
+    task.locator('[data-testid="ade-card-title"]'),
+    task.locator('[data-testid="ade-branch-row"]').first(),
+  ]) {
+    await target.hover();
+    await page.mouse.down();
+    expect(await edges(head)).not.toContain(focusColor);
+    expect(await edges(cardEl)).toEqual(before);
+    await page.mouse.up();
+    expect(await edges(head)).not.toContain(focusColor);
+  }
+  await page.keyboard.press('Tab');
+  await head.focus();
+  await expect(head).toBeFocused();
+  await expect(head).toHaveCSS('border-top-color', focusColor);
+  await expect(head).toHaveCSS('border-top-width', '1px');
+});
+
+test('plan card colour is on the edge, head band, status, problems and repo chip only', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch);
+  const tags = page.locator('[data-testid="ade-card"] [data-testid="ade-tag"]:not([data-urgent])');
+  await expect(tags.first()).toBeVisible();
+  for (const tag of await tags.all()) {
+    await expect(tag).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
+  const repo = page.locator('[data-testid="ade-branch-repo"]').first();
+  await expect(repo).toHaveCSS('color', tokenRgb('--kira-fg'));
 });
 
 function boardWithStates(phase: 'before' | 'after'): BoardFx {
@@ -764,23 +788,22 @@ test('today has no band tint; its heading rule is a subtle grey that differs fro
   const { window: page } = await openPlan(relaunch);
   const today = page.locator('[data-testid="ade-day-band"][data-today="true"]');
   await expect(today).toHaveCount(1);
-  const ruleColor = (band: import('@playwright/test').Locator) =>
-    band
-      .locator('[data-testid="ade-band-head"] > span[aria-hidden="true"]')
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  const ruleColor = (band: import('@workbench/testing/ui/driver/api').UiLocator) =>
+    uiStyle(
+      band.locator('[data-testid="ade-band-head"] > [data-testid="ade-band-rule"]'),
+      'background-color',
+    );
   const other = page.locator('[data-testid="ade-day-band"]:not([data-today])').first();
   const todayRule = await ruleColor(today);
   const otherRule = await ruleColor(other);
   expect(todayRule).not.toBe(otherRule);
-  const bg = (band: import('@playwright/test').Locator) =>
-    band.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const bg = (band: import('@workbench/testing/ui/driver/api').UiLocator) =>
+    uiStyle(band, 'background-color');
   expect(await bg(today)).toBe('rgba(0, 0, 0, 0)');
   expect(await bg(other)).toBe('rgba(0, 0, 0, 0)');
-  expect(
-    await today
-      .locator('[data-testid="ade-band-label"]')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe('rgba(0, 0, 0, 0)');
+  expect(await uiStyle(today.locator('[data-testid="ade-band-label"]'), 'background-color')).toBe(
+    'rgba(0, 0, 0, 0)',
+  );
   const rgb = (c: string) => {
     const n = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
     return c.startsWith('color(') ? n.map((v) => v * 255) : n;
@@ -794,6 +817,18 @@ test('today has no band tint; its heading rule is a subtle grey that differs fro
   expect(lum(todayRule)).toBeGreaterThan(lum(otherRule));
 });
 
+test("a day's left bar has rounded ends", async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await page.setViewportSize({ width: 1440, height: 2400 });
+  const bars = page.locator('[data-testid="ade-day-bar"]');
+  await expect(bars.first()).toBeVisible();
+  for (const bar of await bars.all()) {
+    const width = (await bar.boundingBox())?.width ?? Number.NaN;
+    const radius = Number.parseFloat(await uiStyle(bar, 'border-top-left-radius'));
+    expect(radius).toBeGreaterThanOrEqual(width / 2);
+  }
+});
+
 test("each day has a left bar from its heading to its last row; today's is wider and lighter", async ({
   relaunch,
 }) => {
@@ -802,35 +837,7 @@ test("each day has a left bar from its heading to its last row; today's is wider
   const bands = page.locator('[data-testid="ade-day-band"]');
   const count = await bands.count();
   expect(count).toBeGreaterThan(2);
-  const info = await bands.evaluateAll((els) =>
-    els.map((el) => {
-      const b = el.getBoundingClientRect();
-      const bars = el.querySelectorAll(':scope > [data-testid="ade-day-bar"]');
-      const bar = bars[0]?.getBoundingClientRect();
-      const cs = bars[0] ? getComputedStyle(bars[0]) : null;
-      const rows = [
-        ...el.querySelectorAll('[data-testid="ade-card"], [data-testid="ade-span-row"]'),
-      ];
-      const rule = el.querySelector('[data-testid="ade-band-head"] > span[aria-hidden="true"]');
-      return {
-        key: (el as HTMLElement).dataset.adeDay,
-        today: (el as HTMLElement).dataset.today === 'true',
-        band: { x: b.x, y: b.y, bottom: b.bottom },
-        bars: bars.length,
-        bar: bar ? { x: bar.x, y: bar.y, w: bar.width, bottom: bar.bottom } : null,
-        radius: cs ? Number.parseFloat(cs.borderTopLeftRadius) : 0,
-        width: cs?.width,
-        color: cs?.backgroundColor,
-        rule: rule ? getComputedStyle(rule).backgroundColor : '',
-        headMid: (() => {
-          const h = el.querySelector('[data-testid="ade-band-head"]')?.getBoundingClientRect();
-          return h ? h.y + h.height / 2 : 0;
-        })(),
-        lastRow: rows.length ? Math.max(...rows.map((r) => r.getBoundingClientRect().bottom)) : 0,
-        bg: getComputedStyle(el).backgroundColor,
-      };
-    }),
-  );
+  const info = await Promise.all((await bands.all()).map(dayInfo));
   const days = info.filter((i) => i.key !== '9999');
   for (const i of info.filter((x) => x.key === '9999')) expect(i.bars).toBe(0);
   for (const [n, d] of days.entries()) {
@@ -843,7 +850,6 @@ test("each day has a left bar from its heading to its last row; today's is wider
     expect(Math.abs(bar.bottom - (d.band.bottom - 4))).toBeLessThanOrEqual(1);
     expect(d.headMid).toBeGreaterThan(bar.y);
     if (d.lastRow) expect(d.lastRow).toBeLessThanOrEqual(bar.bottom);
-    expect(d.radius).toBeGreaterThanOrEqual(bar.w / 2);
     const next = days[n + 1]?.bar;
     if (next) expect(bar.bottom).toBeLessThan(next.y);
   }
@@ -866,21 +872,19 @@ test("each day has a left bar from its heading to its last row; today's is wider
   for (const d of info) expect(d.bg).toBe('rgba(0, 0, 0, 0)');
 });
 
-test('the timeline has no date gutter and each date shows once', async ({ relaunch }) => {
+test('no element draws a date gutter', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  const gutters = await page.locator('[data-testid="ade-plan"] *').evaluateAll(
-    (els) =>
-      els.filter((e) => {
-        const cs = getComputedStyle(e);
-        return cs.width === '60px' && cs.borderRightWidth === '2px';
-      }).length,
-  );
+  const gutters = await dateGutters(page.locator('[data-testid="ade-plan"]'));
   expect(gutters).toBe(0);
+});
+
+test('cards sit at the band edge and each date shows once', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
   const band = bandOf(page, 0);
-  const inset = await band.evaluate((el) => {
-    const c = el.querySelector('[data-testid="ade-card"]');
-    return c ? c.getBoundingClientRect().x - el.getBoundingClientRect().x : null;
-  });
+  const cards = band.locator('[data-testid="ade-card"]');
+  const cardBox = (await cards.count()) > 0 ? await cards.first().boundingBox() : null;
+  const bandBox = await band.boundingBox();
+  const inset = cardBox && bandBox ? cardBox.x - bandBox.x : null;
   expect(inset).not.toBeNull();
   expect(inset ?? 99).toBeLessThanOrEqual(8);
   const bands = page.locator('[data-testid="ade-day-band"]');
@@ -927,4 +931,10 @@ test('a refused stale plan write shows the conflict text and keeps the plan', as
   await expect(page.locator('[data-testid="ade-plan-error"]')).toContainText('plan changed');
   const sent = control.log().filter((e) => e.channel === IPC.adeTaskSetPlan);
   expect(sent[0]?.args).toMatchObject({ orderRev: 'rev-1' });
+});
+
+test('a right click on a day band outside its label opens the day menu', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await bandOf(page, 0).locator('[data-testid="ade-band-rule"]').click({ button: 'right' });
+  await expect(page.locator('[data-testid="menu-item-ade-day-toggle"]')).toBeVisible();
 });

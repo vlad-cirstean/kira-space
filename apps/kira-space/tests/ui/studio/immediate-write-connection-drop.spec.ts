@@ -4,18 +4,21 @@ import {
   portSnapshots as redisPorts,
 } from '../../ipc/redis/redis.fixture';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
-import { connectFirst, createConnection, disconnectConnection } from './support/connect';
+import { expect, settle, studioTest as test } from '../fixtures';
+import { calls } from '../support/ipcCalls';
+import { IPC } from '../support/ipcChannels';
+import { disconnectConnection } from './support/connect';
 import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
+import { swapSession } from './support/connectionState';
 import {
-  DB_PATH as MONGO_DB_PATH,
+  CAPS as MONGO_CAPS,
   mongoConnectionSummary,
-  WIDGETS_PATH,
+  openWidgets,
   widgetsFixture,
 } from './support/mongoFixture';
 import { connectionsDisconnectSnapshot } from './support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
-import { expandRow, findRow, openBrowseLeaf } from './support/tree';
+import { openBrowseLeaf } from './support/tree';
 
 // Documents, KeyValue and Browse keep data on a connection drop, read-only behind the stale strip.
 
@@ -30,6 +33,39 @@ const MONGO_CONTROL: ControlSnapshot[] = [
   connectionsDisconnectSnapshot(MONGO_ID),
 ];
 
+test('documents under a new session stay stale until Reconnect or Refresh reads them', async ({
+  relaunch,
+}) => {
+  const {
+    window: page,
+    stream,
+    control,
+  } = await relaunch({ control: MONGO_CONTROL, stream: MONGO_FIXTURE.port });
+  await openWidgets(page, 'Mongo Drop');
+  const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
+  const connects = () => calls(control, IPC.connectionsConnect).length;
+  const loaded = await reads();
+  const connected = connects();
+
+  await swapSession(page, MONGO_ID, MONGO_CAPS);
+  await expect(page.locator('[data-testid="document-stale"]')).toBeVisible();
+  await expect(page.locator('[data-testid="document-add"]')).toBeDisabled();
+  await settle(page, 'a new session must not read by itself', 300);
+  expect(await reads()).toBe(loaded);
+
+  await page.click('[data-testid="document-stale-reconnect"]');
+  await expect(page.locator('[data-testid="document-stale"]')).toHaveCount(0);
+  await expect.poll(reads).toBe(loaded + 1);
+  expect(connects()).toBe(connected);
+
+  await disconnectConnection(page);
+  await expect(page.locator('[data-testid="document-stale"]')).toBeVisible();
+  await page.click('[data-testid="document-refresh"]');
+  await expect(page.locator('[data-testid="document-stale"]')).toHaveCount(0);
+  await expect.poll(reads).toBe(loaded + 2);
+  expect(connects()).toBe(connected + 1);
+});
+
 const REDIS_CONTROL: ControlSnapshot[] = [
   ...redisControl,
   connectionsDisconnectSnapshot('test-redis'),
@@ -42,14 +78,7 @@ test('documents keep rows and the open editor read-only after a drop', async ({ 
     control: MONGO_CONTROL,
     stream: MONGO_FIXTURE.port,
   });
-  await createConnection(page, 'mongodb', 'Mongo Drop');
-  await connectFirst(page);
-  await expandRow(page, '');
-  await expandRow(page, MONGO_DB_PATH);
-  await (await findRow(page, WIDGETS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
-    timeout: 15_000,
-  });
+  await openWidgets(page, 'Mongo Drop');
 
   await page.locator('[data-testid="document-edit"]').first().click();
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();

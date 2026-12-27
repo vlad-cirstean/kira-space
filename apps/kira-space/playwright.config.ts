@@ -1,12 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Titles of tests with a real-millisecond wall-clock assertion. `ui-timing` selects exactly these;
-// `ui` excludes them, so nothing runs twice.
-const wallClockBudgetTitles =
-  /150ms sandbox gate|interaction budgets|perf tripwires|stays responsive|cancels on Stop without a freeze/;
-
-// Every project runs the same test build (`bun run build:test`) or `-tags server` binary; `webkit`
-// matches the packaged embed (WKWebView, WebKitGTK).
+// The phone app and its pictures, the one part a browser still runs. The GPUI app's UI specs are
+// `playwright.gpui.config.ts`.
 export default defineConfig({
   // Pool size; a project's own `workers` can only narrow it.
   workers: '100%',
@@ -18,69 +13,6 @@ export default defineConfig({
   use: { screenshot: 'only-on-failure', trace: 'on-first-retry' },
   outputDir: 'test-results',
   projects: [
-    {
-      name: 'ui',
-      testDir: './tests/ui',
-      testIgnore: [
-        'studio/budgets.spec.ts',
-        'studio/perf.spec.ts',
-        'studio/slick-grid-layers.spec.ts',
-        'ade-v2-retention.spec.ts',
-      ],
-      grepInvert: wallClockBudgetTitles,
-      use: { browserName: 'webkit' },
-      fullyParallel: true,
-      workers: '100%',
-    },
-    // grid-copy-menu.spec.ts reads the real clipboard, which only Chromium allows; `ui` (WebKit)
-    // runs it against a recorder (studio/support/clipboard.ts).
-    {
-      name: 'ui-clipboard',
-      testDir: './tests/ui',
-      testMatch: [
-        'studio/grid-copy-menu.spec.ts',
-        'studio/grid-clipboard-roundtrip.spec.ts',
-        'studio/grid-clipboard-bytes.spec.ts',
-        'studio/grid-copy-insert.spec.ts',
-        'studio/native-copy.spec.ts',
-      ],
-      use: { browserName: 'chromium' },
-      fullyParallel: true,
-      workers: '100%',
-    },
-    // These read Chromium-only CDP state (DOM counters, GC, layer tree), which WebKit lacks.
-    {
-      name: 'ui-heap',
-      testDir: './tests/ui',
-      testMatch: ['ade-v2-retention.spec.ts', 'studio/slick-grid-layers.spec.ts'],
-      use: { browserName: 'chromium' },
-      fullyParallel: true,
-      workers: '100%',
-    },
-    // Wall-clock specs measure real milliseconds, so they run alone and serially after `ui`; CI
-    // passes `--no-deps`.
-    {
-      name: 'ui-timing',
-      testDir: './tests/ui',
-      testMatch: [
-        'studio/budgets.spec.ts',
-        'studio/perf.spec.ts',
-        'studio/slick-grid.spec.ts',
-        'studio/console-large-result.spec.ts',
-      ],
-      grep: wallClockBudgetTitles,
-      use: { browserName: 'webkit' },
-      fullyParallel: false,
-      workers: 1,
-      dependencies: ['ui'],
-    },
-    {
-      name: 'ipc-frontend',
-      testDir: './tests/ipc',
-      testMatch: '**/*.frontend.spec.ts',
-      fullyParallel: true,
-      workers: '100%',
-    },
     // The phone app, on a phone-sized iOS (WebKit) profile.
     {
       name: 'mobile-ios',
@@ -101,36 +33,13 @@ export default defineConfig({
         launchOptions: { args: ['--host-resolver-rules=MAP kira-lan.test 127.0.0.1'] },
       },
     },
-    // Real Go server and adapters, fake claude/gh: only what cannot split at the IPC boundary. Each
-    // test gets its own homes and port.
-    {
-      name: 'e2e-real',
-      testDir: './tests/e2e-real',
-      use: { browserName: 'chromium' },
-      fullyParallel: true,
-      workers: 2,
-    },
-    // `animations: 'disabled'` freezes CSS animations; `stylePath` collapses font stacks to generic
-    // keywords, removing fontconfig ambiguity on the CI image, which owns the baselines.
-    {
-      name: 'visual',
-      testDir: './tests/visual',
-      use: { browserName: 'webkit' },
-      fullyParallel: true,
-      workers: '100%',
-      expect: {
-        toHaveScreenshot: {
-          animations: 'disabled',
-          stylePath: './tests/visual/support/pin-fonts.css',
-        },
-      },
-    },
-    // Presentation screenshots (`bun run screenshots`); `.shot.ts` keeps them out of `ui` and
-    // `visual`. Parallel: each shot writes its own files, byte-identical to serial.
+    // Presentation screenshots (`bun run screenshots`); parallel: each shot writes its own files,
+    // byte-identical to serial.
     {
       name: 'screenshots',
       testDir: './tests/screenshots',
-      testMatch: '**/*.shot.ts',
+      // The app's own shots run on `playwright.gpui.config.ts`.
+      testMatch: '**/phone.shot.ts',
       use: { browserName: 'webkit' },
       fullyParallel: true,
       workers: 3,

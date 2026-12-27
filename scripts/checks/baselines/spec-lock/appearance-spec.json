@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/appearance-apply.spec.ts",
+      "old": null,
+      "new": "8488e19ab9def91f7b5195870bd4413ba2ddd1b2",
+      "reason": "new spec: Appearance row density, font size and word wrap reach real screens"
+    }
+  ]
+}

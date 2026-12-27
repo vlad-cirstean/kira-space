@@ -14,9 +14,9 @@
   },
   "typescript": true,
   "aliases": {
-    "components": "@/components",
+    "components": "@theme/components",
     "ui": "@theme/components/ui",
-    "composables": "@/composables",
+    "composables": "@theme/composables",
     "lib": "@theme/lib",
     "utils": "@theme/lib/utils"
   },

@@ -1,0 +1,56 @@
+{
+  "id": 7,
+  "page": {
+    "attrs": {
+      "binary": [],
+      "data": [123, 125],
+      "nulls": [0],
+      "offsets": [0, 2],
+      "truncated": []
+    },
+    "bodies": {
+      "binary": [],
+      "data": [],
+      "nulls": [0],
+      "offsets": [0, 0],
+      "truncated": []
+    },
+    "byteSize": 49,
+    "fetchedAt": 1700000000000,
+    "headers": {
+      "binary": [],
+      "data": [123, 125],
+      "nulls": [0],
+      "offsets": [0, 2],
+      "truncated": []
+    },
+    "keys": {
+      "binary": [],
+      "data": [],
+      "nulls": [1],
+      "offsets": [0, 0],
+      "truncated": []
+    },
+    "maxReceiveCount": null,
+    "position": {
+      "hasMore": false,
+      "nextToken": null,
+      "offset": 0,
+      "pageSize": 1,
+      "prevToken": null,
+      "strategy": "offsetWindow",
+      "truncated": false
+    },
+    "rowCount": 1,
+    "timestamps": {
+      "binary": [],
+      "data": [],
+      "nulls": [1],
+      "offsets": [0, 0],
+      "truncated": []
+    },
+    "type": "stream",
+    "visibilityTimeoutSeconds": null
+  },
+  "source": "server"
+}

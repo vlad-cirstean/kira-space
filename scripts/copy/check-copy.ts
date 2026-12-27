@@ -16,13 +16,9 @@ const SCAN_DIRS = [
   'apps/kira-space/frontend/src',
   'apps/kira-space/frontend/mobile',
   'packages/workbench/src',
-  'packages/git-ui/src',
-  'packages/docker-ui/src',
   'packages/theme/src',
   'packages/shared',
-  'packages/git-core/src',
   'packages/git-ipc/src',
-  'packages/api-core/src',
 ];
 const SKIP_PATH =
   /(?:^|\/)(?:node_modules|dist|testing|tests?|__tests__)\/|^packages\/theme\/src\/i18n\/|^packages\/shared\/protocol\/wire(?:\/|\.ts$)|\.(?:spec|test)\.ts$|\.d\.ts$/;
@@ -33,7 +29,8 @@ function listSources(): string[] {
   const out: string[] = [];
   for (const dir of SCAN_DIRS) {
     const base = join(REPO_ROOT, dir);
-    if (!existsSync(base)) continue;
+    // A moved or deleted root must fail here: scanning nothing passes every rule.
+    if (!existsSync(base)) throw new Error(`check-copy: scan root '${dir}' is missing`);
     for (const rel of readdirSync(base, { recursive: true, encoding: 'utf8' })) {
       const path = `${dir}/${rel}`;
       if (/\.(?:vue|ts)$/.test(rel) && !SKIP_PATH.test(path)) out.push(path);

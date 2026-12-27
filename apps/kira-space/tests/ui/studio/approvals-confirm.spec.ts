@@ -15,7 +15,7 @@ const item = (key = 'ApprovalsService.List') => {
   if (!found) throw new Error(`contract has no ${key}`);
   return found;
 };
-const card = (page: import('@playwright/test').Page, it: ApprovalItem) =>
+const card = (page: import('@workbench/testing/ui/driver/api').UiPage, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
 
 test('contract: a confirm item shows the agent sentence and that settings allow it', async ({

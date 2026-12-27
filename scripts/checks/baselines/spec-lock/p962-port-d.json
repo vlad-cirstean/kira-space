@@ -1,0 +1,52 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-tree.spec.ts",
+      "old": "c0c5592d7a0b45a42dea900006544f2249962b37",
+      "new": "ca0a8244fb1afa8925aae4cf6e8ffe2613190092",
+      "reason": "specs for preview-tab double click, the focused tab's keyboard menu and selection wrapping in plain fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console.spec.ts",
+      "old": "0229d4c691f9f75b722b95243ff7a384dc91fa4d",
+      "new": "25e43b69c2eb1dec9ae62202585568de6cc377a3",
+      "reason": "specs for preview-tab double click, the focused tab's keyboard menu and selection wrapping in plain fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "471f3dd28da74ee28b212c52cf1307fc9839eacc",
+      "new": "d50c614a4e3b92351f746d7e2d5bbcedeb27b3df",
+      "reason": "specs for preview-tab double click, the focused tab's keyboard menu and selection wrapping in plain fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/secrets.spec.ts",
+      "old": "9d95537e87db9106ce839a5fe8397fe8c7c9e9c7",
+      "new": "87517422080c5a18cae38328feeadcbd179a0bd2",
+      "reason": "specs for preview-tab double click, the focused tab's keyboard menu and selection wrapping in plain fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
+      "old": "e27b8daa4bfd95a31afff37ecfe65b244cf969db",
+      "new": "39b77997418059edf3234af20944e0b16a96c9b6",
+      "reason": "specs for preview-tab double click, the focused tab's keyboard menu and selection wrapping in plain fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "63a11796009a254f0c76b04cf549515ce2e885b1",
+      "new": "c12f262efeca42c7bd1395a2fd79a277c9ca4f2f",
+      "reason": "specs for preview-tab double click, the focused tab's keyboard menu and selection wrapping in plain fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/wrapSelection.ts",
+      "old": null,
+      "new": "c0ed412abc52e27fcf922897d3b613b87cac7d7a",
+      "reason": "specs for preview-tab double click, the focused tab's keyboard menu and selection wrapping in plain fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/wrap-selection.spec.ts",
+      "old": null,
+      "new": "2d2f88c071319d264b244e080cb3a56649eca98f",
+      "reason": "specs for preview-tab double click, the focused tab's keyboard menu and selection wrapping in plain fields"
+    }
+  ]
+}

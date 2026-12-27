@@ -11,7 +11,11 @@
     "Unlicense",
     "BlueOak-1.0.0",
     "Python-2.0",
-    "PSF-2.0"
+    "PSF-2.0",
+    "Zlib",
+    "Unicode-3.0",
+    "BSL-1.0",
+    "NCSA"
   ],
   "deny": [
     "BUSL-1.1",
@@ -33,6 +37,7 @@
         "note": "v1.2.1 LICENSE is MIT No Attribution (verified in the module cache); the classifier reports Unknown. No NOTICES.md entry needed."
       }
     },
+    "rust": {},
     "js": {
       "khroma": {
         "license": "MIT",
@@ -40,11 +45,208 @@
       }
     }
   },
-  "direct": {
-    "go": {
-      "github.com/AfterShip/clickhouse-sql-parser": {
-        "reviewed": "baseline"
+  "accepted": {
+    "go": {},
+    "js": {},
+    "rust": {
+      "cbindgen": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
       },
+      "cssparser": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "cssparser-macros": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "dtoa-short": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "dwrote": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "option-ext": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      }
+    }
+  },
+  "direct": {
+    "rust": {
+      "alacritty_terminal": {
+        "reviewed": "2026-12-22"
+      },
+      "anyhow": {
+        "reviewed": "2026-12-22"
+      },
+      "arc-swap": {
+        "reviewed": "2026-12-24"
+      },
+      "ashpd": {
+        "reviewed": "2026-12-26"
+      },
+      "async-channel": {
+        "reviewed": "2026-12-22"
+      },
+      "base64": {
+        "reviewed": "2026-12-22"
+      },
+      "block2": {
+        "reviewed": "2026-12-26"
+      },
+      "core-foundation-sys": {
+        "reviewed": "2026-12-27"
+      },
+      "fancy-regex": {
+        "reviewed": "2026-12-24"
+      },
+      "flatbuffers": {
+        "reviewed": "2026-12-22"
+      },
+      "futures-util": {
+        "reviewed": "2026-12-26"
+      },
+      "global-hotkey": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui-base": {
+        "reviewed": "2026-12-24"
+      },
+      "gpui-component": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui-kit-assets": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui_platform": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui_renderer_wgpu": {
+        "reviewed": "2026-12-22"
+      },
+      "hdrhistogram": {
+        "reviewed": "2026-12-22"
+      },
+      "hmac": {
+        "reviewed": "2026-12-23"
+      },
+      "icu_collator": {
+        "reviewed": "2026-12-23"
+      },
+      "icu_datetime": {
+        "reviewed": "2026-12-23"
+      },
+      "icu_decimal": {
+        "reviewed": "2026-12-23"
+      },
+      "icu_list": {
+        "reviewed": "2026-12-23"
+      },
+      "icu_locale_core": {
+        "reviewed": "2026-12-23"
+      },
+      "jiff": {
+        "reviewed": "2026-12-23"
+      },
+      "libc": {
+        "reviewed": "2026-12-26"
+      },
+      "log": {
+        "reviewed": "2026-12-22"
+      },
+      "lsp-types": {
+        "reviewed": "2026-12-22"
+      },
+      "markdown": {
+        "reviewed": "2026-12-24"
+      },
+      "merman": {
+        "reviewed": "2026-12-22"
+      },
+      "objc2": {
+        "reviewed": "2026-12-24"
+      },
+      "objc2-app-kit": {
+        "reviewed": "2026-12-24"
+      },
+      "objc2-core-graphics": {
+        "reviewed": "2026-12-26"
+      },
+      "objc2-foundation": {
+        "reviewed": "2026-12-26"
+      },
+      "qrcode": {
+        "reviewed": "2026-12-24"
+      },
+      "raw-window-handle": {
+        "reviewed": "2026-12-24"
+      },
+      "regex": {
+        "reviewed": "2026-12-23"
+      },
+      "resvg": {
+        "reviewed": "2026-12-26"
+      },
+      "roxmltree": {
+        "reviewed": "2026-12-22"
+      },
+      "serde": {
+        "reviewed": "2026-12-22"
+      },
+      "serde_json": {
+        "reviewed": "2026-12-22"
+      },
+      "sha2": {
+        "reviewed": "2026-12-23"
+      },
+      "similar": {
+        "reviewed": "2026-12-22"
+      },
+      "sqlformat": {
+        "reviewed": "2026-12-23"
+      },
+      "swr-core": {
+        "reviewed": "2026-12-23"
+      },
+      "swr-gpui": {
+        "reviewed": "2026-12-23"
+      },
+      "sys-locale": {
+        "reviewed": "2026-12-23"
+      },
+      "tree-sitter": {
+        "reviewed": "2026-12-22"
+      },
+      "unicode-normalization": {
+        "reviewed": "2026-12-23"
+      },
+      "unicode-segmentation": {
+        "reviewed": "2026-12-23"
+      },
+      "unicode-width": {
+        "reviewed": "2026-12-26"
+      },
+      "url": {
+        "reviewed": "2026-12-24"
+      },
+      "uuid": {
+        "reviewed": "2026-12-23"
+      },
+      "vte": {
+        "reviewed": "2026-12-23"
+      },
+      "x11rb": {
+        "reviewed": "2026-12-22"
+      }
+    },
+    "go": {
       "github.com/adhocore/gronx": {
         "reviewed": "baseline"
       },
@@ -108,6 +310,9 @@
       "github.com/go-sql-driver/mysql": {
         "reviewed": "baseline"
       },
+      "github.com/godbus/dbus/v5": {
+        "reviewed": "2026-12-26"
+      },
       "github.com/google/flatbuffers": {
         "reviewed": "baseline"
       },
@@ -153,16 +358,10 @@
       "github.com/modelcontextprotocol/go-sdk": {
         "reviewed": "baseline"
       },
-      "github.com/pingcap/tidb/pkg/parser": {
-        "reviewed": "baseline"
-      },
       "github.com/redis/go-redis/v9": {
         "reviewed": "baseline"
       },
       "github.com/rivo/uniseg": {
-        "reviewed": "baseline"
-      },
-      "github.com/rqlite/sql": {
         "reviewed": "baseline"
       },
       "github.com/santhosh-tekuri/jsonschema/v6": {
@@ -204,12 +403,6 @@
       "github.com/vektah/gqlparser/v2": {
         "reviewed": "baseline"
       },
-      "github.com/wailsapp/wails/v3": {
-        "reviewed": "baseline"
-      },
-      "github.com/wasilibs/go-pgquery": {
-        "reviewed": "baseline"
-      },
       "github.com/xtaci/smux": {
         "reviewed": "2026-12-08"
       },
@@ -246,6 +439,9 @@
       "golang.org/x/time": {
         "reviewed": "baseline"
       },
+      "golang.org/x/tools": {
+        "reviewed": "2026-12-23"
+      },
       "google.golang.org/grpc": {
         "reviewed": "baseline"
       },
@@ -281,9 +477,6 @@
       "@biomejs/biome": {
         "reviewed": "baseline"
       },
-      "@faker-js/faker": {
-        "reviewed": "baseline"
-      },
       "@fontsource-variable/inter": {
         "reviewed": "baseline"
       },
@@ -296,9 +489,6 @@
       "@leeoniya/ufuzzy": {
         "reviewed": "2026-12-11"
       },
-      "@lucide/vue": {
-        "reviewed": "baseline"
-      },
       "@playwright/test": {
         "reviewed": "baseline"
       },
@@ -308,40 +498,7 @@
       "@tanstack/vue-query": {
         "reviewed": "baseline"
       },
-      "@tanstack/vue-virtual": {
-        "reviewed": "baseline"
-      },
-      "@testcontainers/kafka": {
-        "reviewed": "baseline"
-      },
-      "@testcontainers/mariadb": {
-        "reviewed": "baseline"
-      },
-      "@testcontainers/postgresql": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/core": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/extension-list": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/extensions": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/markdown": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/starter-kit": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/vue-3": {
-        "reviewed": "baseline"
-      },
       "@types/node": {
-        "reviewed": "baseline"
-      },
-      "@types/pg": {
         "reviewed": "baseline"
       },
       "@typescript/native-preview": {
@@ -362,9 +519,6 @@
       "@vueuse/core": {
         "reviewed": "baseline"
       },
-      "@wailsio/runtime": {
-        "reviewed": "baseline"
-      },
       "@xterm/addon-fit": {
         "reviewed": "baseline"
       },
@@ -375,9 +529,6 @@
         "reviewed": "baseline"
       },
       "@xterm/xterm": {
-        "reviewed": "baseline"
-      },
-      "anser": {
         "reviewed": "baseline"
       },
       "astro": {
@@ -392,52 +543,28 @@
       "clsx": {
         "reviewed": "baseline"
       },
+      "css-select": {
+        "reviewed": "2026-12-22"
+      },
+      "css-what": {
+        "reviewed": "2026-12-23"
+      },
       "dependency-cruiser": {
         "reviewed": "2026-12-08"
       },
-      "dompurify": {
-        "reviewed": "baseline"
+      "domhandler": {
+        "reviewed": "2026-12-22"
       },
       "flatbuffers": {
-        "reviewed": "baseline"
-      },
-      "flatqueue": {
-        "reviewed": "baseline"
-      },
-      "heap-snapshot-toolkit": {
-        "reviewed": "baseline"
-      },
-      "htmlparser2": {
         "reviewed": "baseline"
       },
       "jscpd": {
         "reviewed": "baseline"
       },
-      "jsonc-parser": {
-        "reviewed": "baseline"
-      },
       "knip": {
         "reviewed": "baseline"
       },
-      "markdown-it": {
-        "reviewed": "baseline"
-      },
-      "mermaid": {
-        "reviewed": "baseline"
-      },
-      "modern-screenshot": {
-        "reviewed": "baseline"
-      },
-      "monaco-editor": {
-        "reviewed": "baseline"
-      },
-      "mysql2": {
-        "reviewed": "2026-12-08"
-      },
       "nanoid": {
-        "reviewed": "baseline"
-      },
-      "pg": {
         "reviewed": "baseline"
       },
       "pinia": {
@@ -467,28 +594,16 @@
       "sharp": {
         "reviewed": "baseline"
       },
-      "shlex": {
-        "reviewed": "baseline"
-      },
       "simple-icons": {
-        "reviewed": "baseline"
-      },
-      "slickgrid": {
         "reviewed": "baseline"
       },
       "spdx-expression-parse": {
         "reviewed": "2026-12-08"
       },
-      "sql-formatter": {
-        "reviewed": "baseline"
-      },
       "tailwind-merge": {
         "reviewed": "baseline"
       },
       "tailwindcss": {
-        "reviewed": "baseline"
-      },
-      "testcontainers": {
         "reviewed": "baseline"
       },
       "tw-animate-css": {
@@ -498,9 +613,6 @@
         "reviewed": "baseline"
       },
       "unified": {
-        "reviewed": "baseline"
-      },
-      "uqr": {
         "reviewed": "baseline"
       },
       "uuid": {
@@ -519,9 +631,6 @@
         "reviewed": "baseline"
       },
       "vue-router": {
-        "reviewed": "baseline"
-      },
-      "vue-sonner": {
         "reviewed": "baseline"
       },
       "vue-tsc": {

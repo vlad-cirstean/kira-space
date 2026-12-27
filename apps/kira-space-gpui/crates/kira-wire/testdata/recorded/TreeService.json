@@ -1,0 +1,262 @@
+{
+  "TreeService.Children": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "path": "",
+        "refresh": true
+      }
+    ],
+    "result": {
+      "nodes": [
+        {
+          "detail": "connected",
+          "hasChildren": true,
+          "kind": "database",
+          "name": "def_clone",
+          "path": "database:def_clone"
+        },
+        {
+          "hasChildren": true,
+          "kind": "database",
+          "name": "kira_test",
+          "path": "database:kira_test"
+        },
+        {
+          "hasChildren": true,
+          "kind": "database",
+          "name": "postgres",
+          "path": "database:postgres"
+        }
+      ],
+      "source": "cache",
+      "truncated": false
+    }
+  },
+  "TreeService.Definition": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "path": "database:def_clone/schema:app/table:def_child",
+        "refresh": true,
+        "tabId": null
+      }
+    ],
+    "result": {
+      "definition": {
+        "constraints": [
+          {
+            "definition": "(\"id\")",
+            "name": "def_child_pkey",
+            "type": "primaryKey"
+          },
+          {
+            "definition": "(\"parent_id\", \"label\")",
+            "name": "sqlite_autoindex_def_child_1",
+            "type": "unique"
+          },
+          {
+            "definition": "(\"parent_id\") REFERENCES \"def_parent\" (\"id\")",
+            "name": "def_child_parent_id_fkey",
+            "type": "foreignKey"
+          }
+        ],
+        "documentSchema": null,
+        "generatedAt": "<time>",
+        "kind": "table",
+        "language": "sql",
+        "notes": [
+          "CHECK constraints, if any, appear only in the Source text above — SQLite has no separate catalog for them.",
+          "Triggers are not included."
+        ],
+        "origin": "server",
+        "path": "database:main/table:def_child",
+        "qualifiedName": "main.def_child",
+        "sections": [],
+        "statements": [
+          "CREATE TABLE def_child (\n  id integer primary key autoincrement,\n  parent_id integer not null references def_parent(id) on delete cascade,\n  qty integer not null default 1 check (qty > 0),\n  label text default 'n/a' collate nocase,\n  price real default 0.5,\n  slug text generated always as (lower(label)) stored,\n  unique (parent_id, label),\n  constraint qty_cap check (qty < 1000)\n)",
+          "CREATE INDEX def_child_label_idx on def_child (label desc)",
+          "CREATE INDEX def_child_part_idx on def_child (qty) where qty > 10"
+        ]
+      },
+      "source": "server"
+    }
+  },
+  "TreeService.Describe": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "path": "database:def_clone/schema:app/table:def_child",
+        "refresh": true,
+        "tabId": null
+      }
+    ],
+    "result": {
+      "meta": {
+        "columns": [
+          {
+            "comment": null,
+            "dataType": "integer",
+            "defaultExpr": null,
+            "isPrimaryKey": true,
+            "name": "id",
+            "nullable": false,
+            "position": 1
+          },
+          {
+            "comment": null,
+            "dataType": "integer",
+            "defaultExpr": null,
+            "isPrimaryKey": false,
+            "name": "parent_id",
+            "nullable": false,
+            "position": 2
+          },
+          {
+            "comment": null,
+            "dataType": "integer",
+            "defaultExpr": "1",
+            "isPrimaryKey": false,
+            "name": "qty",
+            "nullable": false,
+            "position": 3
+          }
+        ],
+        "comment": "children",
+        "foreignKeys": [
+          {
+            "columns": ["parent_id"],
+            "name": "def_child_parent_id_fkey",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "referencedColumns": ["id"],
+            "referencedPath": "database:def_clone/schema:app/table:def_parent"
+          }
+        ],
+        "indexes": [
+          {
+            "columns": ["id"],
+            "method": "btree",
+            "name": "def_child_pkey",
+            "partial": false,
+            "primary": true,
+            "unique": true
+          },
+          {
+            "columns": ["parent_id", "label"],
+            "method": "btree",
+            "name": "def_child_parent_id_label_key",
+            "partial": false,
+            "primary": false,
+            "unique": true
+          },
+          {
+            "columns": ["lower(label)"],
+            "method": "btree",
+            "name": "def_child_expr_idx",
+            "partial": false,
+            "primary": false,
+            "unique": false
+          }
+        ],
+        "kind": "table",
+        "name": "def_child",
+        "path": "database:def_clone/schema:app/table:def_child",
+        "primaryKey": ["id"],
+        "qualifiedName": "app.def_child",
+        "referencedBy": [],
+        "rowEstimate": null
+      },
+      "source": "server"
+    }
+  },
+  "TreeService.Invalidate": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "path": null
+      }
+    ]
+  },
+  "TreeService.KeyTypes": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "paths": ["database:main/table:users"]
+      }
+    ],
+    "result": ["string", "hash"]
+  },
+  "TreeService.SchemaColumns": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "path": "database:main",
+        "refresh": false,
+        "tabId": null
+      }
+    ],
+    "result": {
+      "relations": [
+        {
+          "columns": [
+            {
+              "comment": null,
+              "dataType": "INTEGER",
+              "defaultExpr": null,
+              "isPrimaryKey": false,
+              "name": "id",
+              "nullable": true,
+              "position": 0
+            },
+            {
+              "comment": null,
+              "dataType": "TEXT",
+              "defaultExpr": null,
+              "isPrimaryKey": false,
+              "name": "name",
+              "nullable": true,
+              "position": 1
+            }
+          ],
+          "kind": "view",
+          "name": "named_users"
+        },
+        {
+          "columns": [
+            {
+              "comment": null,
+              "dataType": "INTEGER",
+              "defaultExpr": null,
+              "isPrimaryKey": true,
+              "name": "id",
+              "nullable": true,
+              "position": 0
+            },
+            {
+              "comment": null,
+              "dataType": "TEXT",
+              "defaultExpr": null,
+              "isPrimaryKey": false,
+              "name": "name",
+              "nullable": false,
+              "position": 1
+            },
+            {
+              "comment": null,
+              "dataType": "TEXT",
+              "defaultExpr": null,
+              "isPrimaryKey": false,
+              "name": "email",
+              "nullable": true,
+              "position": 2
+            }
+          ],
+          "kind": "table",
+          "name": "users"
+        }
+      ],
+      "source": "server"
+    }
+  }
+}

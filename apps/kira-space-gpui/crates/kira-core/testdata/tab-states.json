@@ -1,0 +1,121 @@
+{
+  "defaults": {
+    "repo-graph": { "viewState": null, "reviewSession": null },
+    "repo-file": { "revealLine": null, "markdownReading": false, "rev": null },
+    "local-file": { "revealLine": null, "markdownReading": false },
+    "repo-diff": {
+      "left": null,
+      "right": null,
+      "leftLabel": null,
+      "rightLabel": null,
+      "review": null,
+      "working": null
+    },
+    "repo-multi-diff": {
+      "left": "",
+      "right": "",
+      "leftLabel": "",
+      "rightLabel": "",
+      "files": [],
+      "review": null
+    },
+    "terminal": {
+      "cwd": "",
+      "codeRepoId": "",
+      "command": "",
+      "label": "",
+      "color": "none",
+      "launchKind": "shell",
+      "scriptId": "",
+      "launchToken": "",
+      "taskId": "",
+      "branchId": "",
+      "prepared": ""
+    },
+    "script-run": { "runId": "", "label": "", "scriptId": "", "taskId": "", "branchId": "" }
+  },
+  "parses": [
+    { "kind": "repo-graph", "stored": {}, "parsed": { "viewState": null, "reviewSession": null } },
+    {
+      "kind": "repo-graph",
+      "stored": { "viewState": { "zoom": 2 }, "x": 1 },
+      "parsed": { "viewState": { "zoom": 2 }, "reviewSession": null }
+    },
+    {
+      "kind": "repo-file",
+      "stored": {},
+      "parsed": { "revealLine": null, "markdownReading": false, "rev": null }
+    },
+    {
+      "kind": "repo-file",
+      "stored": { "revealLine": 5, "junk": true },
+      "parsed": { "revealLine": 5, "markdownReading": false, "rev": null }
+    },
+    {
+      "kind": "local-file",
+      "stored": { "markdownReading": true },
+      "parsed": { "revealLine": null, "markdownReading": true }
+    },
+    {
+      "kind": "repo-diff",
+      "stored": {
+        "left": "a1",
+        "right": "b2",
+        "review": { "branch": "feat", "branchTip": "b2", "leftLabel": "main" }
+      },
+      "parsed": {
+        "left": "a1",
+        "right": "b2",
+        "leftLabel": null,
+        "rightLabel": null,
+        "review": { "branch": "feat", "branchTip": "b2", "leftLabel": "main" },
+        "working": null
+      }
+    },
+    {
+      "kind": "repo-multi-diff",
+      "stored": { "left": "a", "right": "b", "leftLabel": "A", "rightLabel": "B" },
+      "parsed": {
+        "left": "a",
+        "right": "b",
+        "leftLabel": "A",
+        "rightLabel": "B",
+        "files": [],
+        "review": null
+      }
+    },
+    {
+      "kind": "terminal",
+      "stored": { "cwd": "/work", "codeRepoId": "r1" },
+      "parsed": {
+        "cwd": "/work",
+        "codeRepoId": "r1",
+        "command": "",
+        "label": "",
+        "color": "none",
+        "launchKind": "shell",
+        "scriptId": "",
+        "launchToken": "",
+        "taskId": "",
+        "branchId": "",
+        "prepared": ""
+      }
+    },
+    {
+      "kind": "script-run",
+      "stored": { "runId": "run1", "label": "Build" },
+      "parsed": { "runId": "run1", "label": "Build", "scriptId": "", "taskId": "", "branchId": "" }
+    }
+  ],
+  "unreadable": [
+    { "kind": "repo-file", "stored": { "revealLine": 0 } },
+    { "kind": "repo-file", "stored": { "revealLine": 1.5 } },
+    { "kind": "repo-file", "stored": { "markdownReading": "yes" } },
+    { "kind": "repo-multi-diff", "stored": { "left": "a" } },
+    { "kind": "terminal", "stored": {} },
+    { "kind": "terminal", "stored": { "cwd": "/a", "codeRepoId": "r", "color": "mauve" } },
+    { "kind": "terminal", "stored": { "cwd": "/a", "codeRepoId": "r", "launchKind": "cron" } },
+    { "kind": "script-run", "stored": { "label": "x" } },
+    { "kind": "repo-diff", "stored": { "review": { "branch": "only" } } }
+  ]
+}

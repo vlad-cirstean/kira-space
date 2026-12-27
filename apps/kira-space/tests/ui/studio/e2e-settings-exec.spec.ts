@@ -1,4 +1,4 @@
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
+import { defaultSettings } from '../../support/appConstants';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';

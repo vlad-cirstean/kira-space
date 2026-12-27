@@ -4,6 +4,7 @@ import { liveItem } from '@workbench/testing/ui/approvals';
 import { adeBoard, adeFixture, adeV2Control } from '../../ui/support/adeV2';
 import { contract } from '../../ui/support/contract';
 import type { GitStreamMockArgs } from '../../ui/support/gitStreamMock';
+import { repoOpenOk } from '../../ui/support/gitStreamMock';
 import { IPC } from '../../ui/support/ipcChannels';
 import type { ControlSnapshot } from '../../ui/support/types';
 
@@ -56,7 +57,7 @@ export function storyBoardFx() {
 
 const PLAYBOOK_PHASES = ['Plan', 'Implement', 'Test', 'Review'];
 
-export const STORY_PLAYBOOK_TEXT = `# ${STORY.workflowName}
+const STORY_PLAYBOOK_TEXT = `# ${STORY.workflowName}
 
 Take a task from idea to a reviewed change. Follow the phases in order unless the work calls for another path.
 
@@ -207,7 +208,7 @@ interface HandoverFx extends Rec {
   id: string;
 }
 
-export function storyHandoverDraft(): HandoverFx {
+function storyHandoverDraft(): HandoverFx {
   const board = contract<{ tasks: { handoverDrafts: HandoverFx[] }[] }>(
     'ade-notes',
     'AdeTaskBoard.Board#notes',
@@ -360,6 +361,7 @@ const codeLine = (n: number, changed: boolean) =>
   n === 100 && changed ? CHANGED_100 : (CODE[n] ?? '');
 
 const blob = (changed: boolean) => ({
+  kind: 'found',
   content: Array.from({ length: 140 }, (_, i) => codeLine(i + 1, changed)).join('\n'),
 });
 
@@ -402,10 +404,11 @@ const comment = (id: number, over: Rec = {}): Rec => ({
   reply: '',
   repliedAt: null,
   sentAt: null,
+  origin: 'user',
   ...over,
 });
 
-export const STORY_COMMENTS: Rec[] = [
+const STORY_COMMENTS: Rec[] = [
   comment(1, {
     range: { start: 100, end: 100 },
     body: 'Excel expects CRLF line ends and a trailing newline.',
@@ -466,6 +469,7 @@ export function storyReview(): {
             sortOrder: 1,
             color: 'none',
             createdAt: '2026-01-01T00:00:00.000Z',
+            hidden: false,
           },
         ],
       },
@@ -482,7 +486,7 @@ export function storyReview(): {
         },
         'review.files': REVIEW_FILES,
         'review.session.load': null,
-        'repo.open': null,
+        'repo.open': repoOpenOk({ repoId: target.gitRepoId, root: target.worktree }),
         'file.read': { __sequence: [blob(false), blob(true)] },
         'review.snapshot': { kind: 'none', text: null, reviewedAtSha: null },
         'review.fileDiff': storyDiff(),

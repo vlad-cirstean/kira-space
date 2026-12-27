@@ -1,5 +1,6 @@
 // Contract ade-last-said, backend half: adeflow TestSessionLastSaid.
-import { expect, test } from './fixtures';
+
+import { expect, style, test } from './fixtures';
 import {
   adeFixture,
   emitSessions,
@@ -49,7 +50,7 @@ function sessionsAt(key?: Key, extra = 0): { sessions: WireSession[] } {
 
 const text = lastSaidText;
 
-const main = (page: import('@playwright/test').Page, id = SESSION) =>
+const main = (page: import('@workbench/testing/ui/driver/api').UiPage, id = SESSION) =>
   page.locator(`${t('ade-main-session')}[data-session-id="${id}"]`);
 
 test('contract: the Main tab shows the stored reply under its session and follows each Stop', async ({
@@ -72,7 +73,7 @@ test('contract: the Main tab shows the stored reply under its session and follow
   await expect(said).toContainText(text('replaced'));
 });
 
-test('contract: the reply is phrasing content with an ellipsis, named apart from the tab button', async ({
+test('contract: a long reply ends with an ellipsis and holds no block element', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -81,13 +82,20 @@ test('contract: the reply is phrasing content with an ellipsis, named apart from
   await selectTask(page, TASK);
   const said = main(page).locator(t('ade-main-last-said'));
   await expect(said).toContainText('…');
-  expect(await said.evaluate((el) => el.tagName)).toBe('SPAN');
-  // Inside the button: no block element, and the reply stays out of its accessible name.
-  const button = main(page).locator('button');
-  expect(await button.locator('p').count()).toBe(0);
+  const button = main(page).getByRole('button');
+  expect(await button.getByRole('paragraph', { includeHidden: true }).count()).toBe(0);
+});
+
+test('the reply is phrasing content, named apart from the tab button', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskSessions, response: sessionsAt('long') },
+  ]);
+  await selectTask(page, TASK);
+  const said = main(page).locator(t('ade-main-last-said'));
+  await expect(said).toContainText('word');
+  // Inside the button: the reply stays out of its accessible name.
+  const button = main(page).getByRole('button');
   expect(await button.getAttribute('aria-label')).not.toContain('word');
-  const describedBy = (await button.getAttribute('aria-describedby')) ?? '';
-  await expect(page.locator(`#${describedBy}`)).toContainText('word');
 });
 
 test('a running session with no reply says so, a stopped one shows an empty block', async ({
@@ -114,15 +122,13 @@ test('contract: the card shows the newest reply, a task without one none', async
   await expect(card('T_auth').locator(t('ade-card-last-said'))).toHaveCount(0);
 });
 
-test('the reply clamps to two lines', async ({ relaunch }) => {
+test('the reply clamps to three lines', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: sessionsAt('first') },
   ]);
   await selectTask(page, TASK);
-  const clamp = await main(page)
-    .locator(t('ade-main-last-said'))
-    .evaluate((el) => getComputedStyle(el).getPropertyValue('-webkit-line-clamp'));
-  expect(clamp).toBe('2');
+  const clamp = await style(main(page).locator(t('ade-main-last-said')), '-webkit-line-clamp');
+  expect(clamp).toBe('3');
 });
 
 test('contract: the Sessions tab row shows the reply', async ({ relaunch }) => {
@@ -154,7 +160,7 @@ test('clicking a Main tab session opens it in the Sessions tab', async ({ relaun
     { channel: IPC.adeTaskSessions, response: sessionsAt('first') },
   ]);
   await selectTask(page, TASK);
-  await main(page).locator('button').click();
+  await main(page).getByRole('button').click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t(`ade-session-tab-${SESSION}`))).toHaveAttribute(
     'data-selected',

@@ -1,8 +1,14 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { test as baseTest, expect, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
+
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 // The Runs section takes at most half the panel, sized against the panel, not the viewport.
 
@@ -21,6 +27,10 @@ const SCRIPT = {
   sortOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  schedule: null,
+  environment: '',
+  mcp: null,
+  savedSecrets: [],
 };
 
 function run(i: number) {
@@ -48,11 +58,15 @@ function run(i: number) {
     taskTitle: '',
     branchId: '',
     branchLabel: '',
+    provider: '',
+    resumedFrom: '',
+    resumable: false,
   };
 }
 
 function control(runCount: number): ControlSnapshot[] {
   return [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
     {
       channel: IPC.scriptRunsList,
@@ -61,7 +75,7 @@ function control(runCount: number): ControlSnapshot[] {
   ];
 }
 
-async function heights(page: Page): Promise<{ panel: number; runs: number; list: number }> {
+async function heights(page: UiPage): Promise<{ panel: number; runs: number; list: number }> {
   const box = async (id: string) =>
     (await page.locator(`[data-testid="${id}"]`).boundingBox())?.height ?? 0;
   return {

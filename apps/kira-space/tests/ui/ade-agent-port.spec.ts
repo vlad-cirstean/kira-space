@@ -1,5 +1,4 @@
-import type { Locator } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, scroll, settle, test, type UiLocator } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -35,6 +34,20 @@ const journeyRestore = contract<{ written: string[]; backups: string[] }>(
   'agent-port-journey',
   'restore',
 );
+// The page opens on the context tab, which reads its own file first.
+const context = {
+  folder: 'agent',
+  file: 'context.md',
+  path: '~/.kira-space/config/agent/context.md',
+  exists: false,
+  text: '',
+  hash: '',
+  editable: true,
+  problem: null,
+  lastGood: false,
+  maxBytes: 32768,
+  keepsOnResume: [],
+};
 const providers = [
   { id: 'claude', label: 'Claude', files: [] },
   { id: 'opencode', label: 'OpenCode', files: [] },
@@ -53,7 +66,10 @@ async function openSettings(
 ) {
   const app = await openPlan(relaunch, [
     { channel: IPC.agentSettingsGet, response: settings },
+    { channel: IPC.agentContextGet, response: context },
     { channel: IPC.agentPortList, response: providers },
+    // Closing a dialog before its apply drops the preview.
+    { channel: IPC.agentPortCancel, response: null },
     ...extra,
   ]);
   await app.window.locator(t('ade-tab-agents')).click();
@@ -62,15 +78,11 @@ async function openSettings(
   return app;
 }
 
-async function reveal(dialog: Locator, id: string) {
+async function reveal(dialog: UiLocator, id: string) {
   const list = dialog.locator(t('ade-port-items'));
   const row = dialog.locator(t(`ade-port-item-${id}`));
-  await list.evaluate((el) => {
-    el.scrollTop = 0;
-    return new Promise<void>((done) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => done())),
-    );
-  });
+  await scroll(list).to({ top: 0 });
+  await settle(list.page(), 'the virtualized list mounts its first rows');
   // Each poll step scrolls on until the virtualized list mounts the row; no fixed settle wait.
   await expect
     .poll(
@@ -81,12 +93,8 @@ async function reveal(dialog: Locator, id: string) {
           return row.isVisible();
         }
         // Two frames let the virtualizer render the new window before the next look.
-        await list.evaluate((el) => {
-          el.scrollTop += 150;
-          return new Promise<void>((done) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => done())),
-          );
-        });
+        await scroll(list).to({ top: (await scroll(list).read()).top + 150 });
+        await settle(list.page(), 'the virtualized list mounts the next window of rows');
         return false;
       },
       { timeout: 30_000, intervals: [50, 80] },
@@ -125,12 +133,12 @@ test('Import lists the items with states, secrets as dots, and sends the picked 
   await expect(row('env/JIRA_TOKEN').locator(t('ade-port-secret'))).toContainText('••••');
   await expect(dialog).not.toContainText('sk-p454-');
   await reveal(dialog, 'mcp/notes');
-  await expect(row('mcp/notes')).toHaveAttribute('data-state', 'new');
+  await expect(row('mcp/notes')).toHaveAttribute('data-item-state', 'new');
   await expect(check('mcp/notes')).toBeChecked();
-  await expect(row('mcp/gh')).toHaveAttribute('data-state', 'conflict');
+  await expect(row('mcp/gh')).toHaveAttribute('data-item-state', 'conflict');
   await expect(check('mcp/gh')).not.toBeChecked();
   await reveal(dialog, 'mcp/old');
-  await expect(row('mcp/old')).toHaveAttribute('data-state', 'skipped');
+  await expect(row('mcp/old')).toHaveAttribute('data-item-state', 'skipped');
   await expect(check('mcp/old')).toBeDisabled();
   await reveal(dialog, 'mcp/notes');
   await expect(row('mcp/notes').locator(t('ade-port-secret'))).toContainText('••••');
@@ -161,7 +169,8 @@ test('a preview that went stale offers Preview again', async ({ relaunch }) => {
   ]);
   await page.locator(t('ade-port-import')).click();
   const dialog = page.locator(t('ade-port-import-dialog'));
-  await dialog.locator(t('ade-port-apply')).click();
+  // Mod+Enter is the GPUI dialog's own; the web one has no chord.
+  await page.keyboard.press('Control+Enter');
   await expect(dialog.locator(t('ade-port-error'))).toContainText('changed since the preview');
   await dialog.locator(t('ade-port-retry')).click();
   await expect.poll(() => calls(control, IPC.agentPortImportPreview)).toHaveLength(2);
@@ -229,12 +238,13 @@ test('journey: import masks secrets, export shows statusline and skips, backups 
   await imp.locator(t('ade-port-items')).waitFor();
   await reveal(imp, 'mcp/gh');
   const slots = imp.locator(t('ade-port-secret'));
-  await expect(slots.first()).toBeVisible();
+  const revealed = imp.locator(t('ade-port-item-mcp/gh')).locator(t('ade-port-secret')).first();
+  await expect(revealed).toBeVisible();
   for (const text of await slots.allTextContents()) expect(text).toContain('••••');
   await expect(imp).not.toContainText('p635-');
   await reveal(imp, 'claude/status_line');
   await expect(imp.locator(t('ade-port-item-claude/status_line'))).toHaveAttribute(
-    'data-state',
+    'data-item-state',
     'new',
   );
   await imp.locator(t('ade-port-close')).click();
@@ -253,9 +263,9 @@ test('journey: import masks secrets, export shows statusline and skips, backups 
   await page.locator(t('ade-port-backups-open')).click();
   const dialog = page.locator(t('ade-port-backups-dialog'));
   await dialog.locator(t('ade-port-backup-list')).waitFor();
-  const ids = await dialog
-    .locator('[data-role]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+  const ids = await Promise.all(
+    (await dialog.locator('[data-role]').all()).map((el) => el.getAttribute('data-testid')),
+  );
   expect(ids).toEqual(journeyBackups.map((b) => `ade-port-backup-${b.file}`));
   const mcp = journeyBackups.find((b) => b.role === 'mcp');
   if (!mcp) throw new Error('no mcp backup in the contract');

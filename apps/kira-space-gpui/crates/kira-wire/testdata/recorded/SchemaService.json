@@ -1,0 +1,27 @@
+{
+  "SchemaService.Get": {
+    "args": [
+      {
+        "connectionId": "<id:1>"
+      }
+    ],
+    "result": {
+      "connectionId": "<id:1>",
+      "ddl": "create table t (id integer);",
+      "updatedAt": "<time>"
+    }
+  },
+  "SchemaService.Set": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "ddl": "create table t (id integer);"
+      }
+    ],
+    "result": {
+      "connectionId": "<id:1>",
+      "ddl": "create table t (id integer);",
+      "updatedAt": "<time>"
+    }
+  }
+}

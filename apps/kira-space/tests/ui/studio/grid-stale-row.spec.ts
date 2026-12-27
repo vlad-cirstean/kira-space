@@ -93,14 +93,16 @@ const OVERWRITE_PORT: PortSnapshot[] = [
   },
 ];
 
-async function stageAndCommit(page: import('@playwright/test').Page): Promise<void> {
+async function stageAndCommit(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await connectAndExpand(page, 'Stale DB', 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(gridCell(page, 0, 'name')).toBeVisible();
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('mine');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await page.click('[data-testid="toolbar-commit-changes"]');
   const dialog = page.locator('[data-testid="confirm-dialog"]');
   await expect(dialog).toBeVisible();
@@ -130,7 +132,7 @@ test('cancelling the overwrite keeps the staged edit and sends nothing more', as
   await stageAndCommit(page);
   await page.click('[data-testid="confirm-dialog-close"]');
   await expect(page.locator('[data-testid="confirm-dialog"]')).toHaveCount(0);
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeVisible();
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeEnabled();
   await expect(page.locator('[data-testid="data-action-error"]')).toHaveCount(0);

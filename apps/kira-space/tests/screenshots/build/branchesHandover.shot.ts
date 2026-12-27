@@ -36,6 +36,9 @@ test('build branches: add branch form', async ({ relaunch, consoleErrors }) => {
   });
   await win.locator(t('ade-plan')).waitFor();
   await win.locator(head).click();
+  // The main tab has no scroll position to reveal by: wheel to its end.
+  await win.locator(t('ade-main-tab')).hover();
+  await win.mouse.wheel(0, 2000);
   await win.locator(t('ade-add-branch')).click();
   await expect(win.locator(t('ade-add-popover'))).toBeVisible();
   await expect(win.locator('[data-testid^="ade-branch-option-"]').first()).toBeVisible();
@@ -59,6 +62,8 @@ test('build handover and artifacts', async ({ relaunch, consoleErrors }) => {
   await expect(chain.locator(t('ade-note-row'))).toHaveCount(1);
   await shoot(win, 'build-handover-notes', consoleErrors);
   await win.locator(t('ade-panel-tab-main')).click();
+  await win.locator(t('ade-main-tab')).hover();
+  await win.mouse.wheel(0, 2000);
   await expect(win.locator(t('ade-links'))).toBeVisible();
   await shoot(win, 'build-artifacts-list', consoleErrors);
 });

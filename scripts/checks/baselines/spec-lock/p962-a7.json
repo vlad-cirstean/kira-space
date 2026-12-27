@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "5ce8781223b6968348edac10b7cd8a3f4cac8d00",
+      "new": "387838da72eabf81afa14aa5a791bdab10872d96",
+      "reason": "copy coverage: the mark scan skips font-data subtrees, as the web walk does"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/copyCoverage.ts",
+      "old": "cb3dee4af2100adaeaffe13fc69b1a808460b362",
+      "new": "a7a2e0f2781d7433b2bae16b188052f62e8ea1f6",
+      "reason": "copy coverage: the mark scan skips font-data subtrees, as the web walk does"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { CHANNEL } from '@shared/protocol/events';
-import { emitWailsEvent } from './mockRuntime';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { emitEvent } from './mockRuntime';
 import { emitPrompts, routed } from './prompts';
 
 /** A recorded item given a live clock: it expires `seconds` from now. */
@@ -10,8 +10,8 @@ export function liveItem(item: ApprovalItem, seconds = 600, createdAt = Date.now
 }
 
 /** Pushes the queue's whole list and router entries targeting the UI suite's window. */
-export async function pushApprovals(page: Page, items: ApprovalItem[]): Promise<void> {
-  await emitWailsEvent(page, CHANNEL.approvalsChanged, items);
+export async function pushApprovals(page: UiPage, items: ApprovalItem[]): Promise<void> {
+  await emitEvent(page, CHANNEL.approvalsChanged, items);
   await emitPrompts(
     page,
     items.map((i) => routed('approval', i.id)),
@@ -20,9 +20,9 @@ export async function pushApprovals(page: Page, items: ApprovalItem[]): Promise<
 
 /** Launches the app and queues `item` live; returns the window. */
 export async function relaunchWithApproval(
-  relaunch: (options: Record<string, never>) => Promise<{ window: Page }>,
+  relaunch: (options: Record<string, never>) => Promise<{ window: UiPage }>,
   item: ApprovalItem,
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(item)]);
   return page;

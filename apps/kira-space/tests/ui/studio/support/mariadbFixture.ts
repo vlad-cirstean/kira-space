@@ -36,7 +36,7 @@ const CAPS = {
   fileTransfer: false,
 };
 
-export const ROOT_CHILDREN = [
+const ROOT_CHILDREN = [
   { kind: 'database', name: 'kira_analytics', path: 'database:kira_analytics', hasChildren: true },
   {
     kind: 'database',
@@ -48,7 +48,7 @@ export const ROOT_CHILDREN = [
 ];
 
 // The real capture's full app.kira_test child list, kept whole so any sibling node lists correctly.
-export const DB_CHILDREN = [
+const DB_CHILDREN = [
   {
     kind: 'table',
     name: 'big_rows',
@@ -168,7 +168,7 @@ export const DB_CHILDREN = [
   },
 ];
 
-export const ORDER_ITEMS_COLUMNS: ColumnDescriptor[] = [
+const ORDER_ITEMS_COLUMNS: ColumnDescriptor[] = [
   {
     name: 'id',
     dataType: 'int(11)',
@@ -203,7 +203,7 @@ export const ORDER_ITEMS_COLUMNS: ColumnDescriptor[] = [
   },
 ];
 
-export const ORDER_ITEMS_META = {
+const ORDER_ITEMS_META = {
   path: ORDER_ITEMS_PATH,
   kind: 'table' as const,
   name: 'order_items',
@@ -273,6 +273,7 @@ export const ORDER_ITEMS_META = {
       unique: false,
       primary: false,
       method: 'BTREE',
+      partial: false,
     },
     {
       name: 'order_items_order_product_idx',
@@ -280,8 +281,16 @@ export const ORDER_ITEMS_META = {
       unique: true,
       primary: false,
       method: 'BTREE',
+      partial: false,
     },
-    { name: 'PRIMARY', columns: ['id'], unique: true, primary: true, method: 'BTREE' },
+    {
+      name: 'PRIMARY',
+      columns: ['id'],
+      unique: true,
+      primary: true,
+      method: 'BTREE',
+      partial: false,
+    },
   ],
   rowEstimate: 3,
   comment: null,

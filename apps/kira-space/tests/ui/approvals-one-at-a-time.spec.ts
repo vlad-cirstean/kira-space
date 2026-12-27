@@ -1,10 +1,10 @@
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from './fixtures';
+import { expect, part, scroll, studioTest as test } from './fixtures';
 import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // One approval at a time with a fixed footer; only a long body scrolls.
 
@@ -29,7 +29,9 @@ test('one item shows at a time, the footer stays put and a long body scrolls', a
 
   const approve = dialog.locator('[data-testid^="approval-approve-"]');
   const bodyOf = () =>
-    dialog.locator('[data-slot="dialog-body"]').evaluate((e) => e.scrollHeight > e.clientHeight);
+    scroll(dialog.locator('[data-slot="dialog-body"]'))
+      .read()
+      .then((s) => s.height > s.clientHeight);
   await expect.poll(bodyOf).toBe(false);
   const first = await approve.boundingBox();
 
@@ -39,7 +41,7 @@ test('one item shows at a time, the footer stays put and a long body scrolls', a
   await expect(dialog.locator(t(`approval-item-${request.id}`))).toBeVisible();
   await expect(dialog.locator(t('approvals-position'))).toHaveCount(0);
   await expect.poll(bodyOf).toBe(true);
-  const lines = dialog.locator(t('api-approval-body-text')).locator('.view-line');
+  const lines = dialog.locator(t('api-approval-body-text')).locator(part('editor-line'));
   await expect.poll(() => lines.count()).toBeGreaterThan(12);
   const second = await approve.boundingBox();
   // Labels differ per kind, so the right edge is the stable anchor.
@@ -55,7 +57,7 @@ test('a reveal of the second item shows it first', async ({ relaunch }) => {
   await pushApprovals(page, [query, request]);
   const dialog = page.locator(t('approvals-dialog'));
   await expect(dialog.locator(t(`approval-item-${query.id}`))).toBeVisible();
-  await emitWailsEvent(page, CHANNEL.promptsReveal, { id: `approval:${request.id}` });
+  await emitEvent(page, CHANNEL.promptsReveal, { id: `approval:${request.id}` });
   await expect(dialog.locator(t(`approval-item-${request.id}`))).toBeVisible();
   await expect(dialog.locator(t('approvals-position'))).toHaveText('2 of 2');
 });

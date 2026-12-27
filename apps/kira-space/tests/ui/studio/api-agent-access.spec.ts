@@ -108,10 +108,7 @@ test('contract: the matrix marks the variables agents may use', async ({ relaunc
 
 test('contract: Edit opens the dialog on Agent access', async ({ relaunch }) => {
   const { window: page } = await openAgentTab(relaunch);
-  await expect(page.locator('[data-testid="api-agent-available-token"]')).toHaveAttribute(
-    'data-state',
-    'unchecked',
-  );
+  await expect(page.locator('[data-testid="api-agent-available-token"]')).not.toBeChecked();
 });
 
 test('contract: sharing a secret prefills its host and the YAML tab follows', async ({
@@ -120,6 +117,12 @@ test('contract: sharing a secret prefills its host and the YAML tab follows', as
   const { window: page, control } = await openAgentTab(relaunch, [
     agentFormCall('share'),
     { channel: IPC.apiConfigSaveFile, response: file('saved') },
+    // The saved file is read back and decoded.
+    {
+      channel: IPC.apiConfigForm,
+      args: { file: ENV_FILE, text: file('saved').text, edits: [] },
+      response: form('share'),
+    },
   ]);
   await page.locator('[data-testid="api-agent-available-token"]').click();
   await expect(page.locator('[data-testid="api-agent-hosts-token"]')).toContainText(
@@ -141,9 +144,7 @@ test('contract: removing the last host shows the required error', async ({ relau
     agentFormCall('no-hosts'),
   ]);
   await page.locator('[data-testid="api-agent-available-token"]').click();
-  await page
-    .locator('[data-testid="api-agent-hosts-token"] [data-slot="tags-input-item-delete"]')
-    .click();
+  await page.locator('[data-testid="api-agent-hosts-token-remove-0"]').click();
   await expect(page.locator('[data-testid="api-agent-hosts-error-token"]')).toBeVisible();
 });
 
@@ -165,21 +166,18 @@ test('contract: a YAML edit sharing a variable shows in the form', async ({ rela
     form('yaml').text,
   );
   await page.locator('[data-testid="api-tab-agent"]').click();
-  await expect(page.locator('[data-testid="api-agent-available-base_url"]')).toHaveAttribute(
-    'data-state',
-    'checked',
-  );
+  await expect(page.locator('[data-testid="api-agent-available-base_url"]')).toBeChecked();
 });
 
 test('contract: the review choice per class edits agentReview', async ({ relaunch }) => {
   const { window: page } = await openAgentTab(relaunch, [agentFormCall('review-both')]);
   const read = (v: string) => page.locator(`[data-testid="api-agent-review-read-${v}"]`);
   const write = (v: string) => page.locator(`[data-testid="api-agent-review-write-${v}"]`);
-  await expect(read('inherit')).toHaveAttribute('data-state', 'on');
+  await expect(read('inherit')).toHaveAttribute('aria-pressed', 'true');
   await read('review').click();
-  await expect(read('review')).toHaveAttribute('data-state', 'on');
+  await expect(read('review')).toHaveAttribute('aria-pressed', 'true');
   await write('send').click();
-  await expect(write('send')).toHaveAttribute('data-state', 'on');
+  await expect(write('send')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('[data-testid="api-tab-yaml"]').click();
   await expect
     .poll(() => codeEditorText(page.locator('[data-testid="api-variables-text"]')))

@@ -43,7 +43,7 @@ type OpRequest struct {
 	Checkout   bool    `json:"checkout,omitempty"`
 	Track      *string `json:"track,omitempty"`
 
-	Force bool `json:"force,omitempty"` // branchDelete, tagCreate
+	Force bool `json:"force"` // branchDelete, tagCreate
 
 	From string `json:"from,omitempty"` // branchRename
 	To   string `json:"to,omitempty"`

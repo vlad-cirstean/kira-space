@@ -1,28 +1,35 @@
-import { expect, type Page } from '@playwright/test';
 import { scriptFileViewSchema, scriptsSnapshotSchema } from '@shared/domain/scripts';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { codeEditorText, expectHighlighted, replaceCodeEditorText } from '../codeEditor';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
-  'customScriptsFile' | 'customScriptsForm' | 'customScriptsList' | 'customScriptsSaveFile'
+  | 'customScriptsFile'
+  | 'customScriptsForm'
+  | 'customScriptsList'
+  | 'scriptRunsRestoreState'
+  | 'customScriptsSaveFile'
 >;
 
 export interface Options {
   extraBase: readonly { channel: string; response?: unknown }[];
-  modeTab: (page: Page) => ReturnType<Page['locator']>;
+  modeTab: (page: UiPage) => ReturnType<UiPage['locator']>;
 }
 
 // A run is a YAML file. Backend half: termflow TestRunsConfigFile writes a valid file, one edited
 // to error on line 3, and the fix.
 export function registerFileScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const snapshot = (key: string) =>
     contract('runs-file', `snapshot#${key}`, { schema: scriptsSnapshotSchema });
   const file = (key: string) =>
     contract('runs-file', `file#${key}`, { schema: scriptFileViewSchema });
 
-  const dialog = (page: Page) => page.locator('[data-testid="run-file-dialog"]');
+  const dialog = (page: UiPage) => page.locator('[data-testid="run-file-dialog"]');
   // Form decode of a loaded file: the YAML tab is the subject, the form only has to load.
   const decoded = (view: ReturnType<typeof file>) => ({
     text: view.text,
@@ -31,6 +38,7 @@ export function registerFileScenarios(env: Env, options: Options): void {
   });
   const base = (list: unknown, view?: ReturnType<typeof file>) => [
     ...options.extraBase,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: list },
     ...(view
       ? [
@@ -39,9 +47,9 @@ export function registerFileScenarios(env: Env, options: Options): void {
         ]
       : []),
   ];
-  const yamlTab = (page: Page) => dialog(page).locator('[data-testid="run-file-tab-yaml"]');
+  const yamlTab = (page: UiPage) => dialog(page).locator('[data-testid="run-file-tab-yaml"]');
 
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }
@@ -144,7 +152,7 @@ export function registerFileScenarios(env: Env, options: Options): void {
       file: 'Bad Name.yaml',
       id: '',
       lastGood: false,
-      problem: { line: 0, message: 'Invalid file name.' },
+      problem: { line: 0, col: 0, path: '', message: 'Invalid file name.' },
     };
     const { window: page } = await relaunch({ control: base(list, view) });
     await openPanel(page);

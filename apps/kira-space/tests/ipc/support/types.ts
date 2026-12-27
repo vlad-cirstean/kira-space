@@ -24,6 +24,8 @@ export interface PortSnapshot {
   response?: LogicalPortResponse;
   error?: { code: string; message: string; details?: string };
   delayMs?: number;
+  /** The reply waits for the stream handle's `release()`. */
+  hold?: boolean;
 }
 
 export type LogicalPortResponse =
@@ -42,9 +44,11 @@ export type LogicalPortResponse =
 
 interface LogicalPageBase {
   position: PagePosition;
+  /** Document, key-value and stream pages: the rows whose body or value was cut. */
+  cutRows?: number[];
 }
 
-export interface LogicalTabularPage extends LogicalPageBase {
+interface LogicalTabularPage extends LogicalPageBase {
   kind: 'tabular';
   columns: ColumnDescriptor[];
   rows: (string | null)[][];
@@ -52,13 +56,13 @@ export interface LogicalTabularPage extends LogicalPageBase {
   truncatedRows?: number[][];
 }
 
-export interface LogicalDocumentPage extends LogicalPageBase {
+interface LogicalDocumentPage extends LogicalPageBase {
   kind: 'document';
   ids: (string | null)[];
   bodies: (string | null)[];
 }
 
-export interface LogicalKeyValuePage extends LogicalPageBase {
+interface LogicalKeyValuePage extends LogicalPageBase {
   kind: 'keyvalue';
   redisType: 'string' | 'hash' | 'list' | 'set' | 'zset' | 'stream' | 'object';
   ttlMs: number | null;
@@ -67,7 +71,7 @@ export interface LogicalKeyValuePage extends LogicalPageBase {
   values: (string | null)[];
 }
 
-export interface LogicalStreamPage extends LogicalPageBase {
+interface LogicalStreamPage extends LogicalPageBase {
   kind: 'stream';
   keys: (string | null)[];
   headers: (string | null)[];

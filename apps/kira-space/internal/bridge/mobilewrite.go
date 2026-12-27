@@ -8,7 +8,7 @@ import (
 )
 
 // MobileWriter is the phone's write path, forwarding to the AdeTaskService methods desktop calls so
-// rules and errors match; never bound to Wails.
+// rules and errors match; never bound.
 type MobileWriter struct {
 	Svc      *AdeTaskService
 	Launches *WindowLaunches

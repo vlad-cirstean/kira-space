@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/playwright.gpui.config.ts",
+      "old": "893cad5f254f97a8a9810047b1ca340ba94dfe69",
+      "new": "2164530c788d81665a2752dbe783618c31264e99",
+      "reason": "look run takes KIRA_LOOK=baseline or update: default dump dir, teardown holds the run against the committed GPUI dumps; no spec, filter or limit changes"
+    }
+  ]
+}

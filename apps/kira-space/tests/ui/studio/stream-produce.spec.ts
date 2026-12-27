@@ -4,11 +4,13 @@ import {
   portSnapshots as kafkaPorts,
 } from '../../ipc/kafka/kafka.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, settle, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
+import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectFirst } from './support/connect';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
+import { invalidateSnapshot, mutateSnapshot, sentMutates, sentOps } from './support/writes';
 
 // J-STR-011, UI half. The composer needs a non-empty body; empty and absent bodies are engine-only.
 
@@ -23,23 +25,15 @@ const MALFORMED = contract<{ Code: string; Message: string }>(
 );
 const values = (op: unknown) => (op as { values: Record<string, string | null> }).values;
 
-const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: 'test-kafka', path: TOPIC_PATH, ops },
-    ...reply,
-  }) as PortSnapshot;
+const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>) =>
+  mutateSnapshot('test-kafka', TOPIC_PATH, ops, reply);
 
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: 'test-kafka', path: TOPIC_PATH },
-  response: { kind: 'invalidate' },
-};
+const INVALIDATE = invalidateSnapshot('test-kafka', TOPIC_PATH);
 const READ = kafkaPorts.find(
   (s) => s.op === DATA_OP.read && (s.payload as { path: string }).path === TOPIC_PATH,
 ) as PortSnapshot;
 
-async function openTopic(page: import('@playwright/test').Page) {
+async function openStream(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, TOPIC_PATH)).dblclick();
@@ -47,11 +41,16 @@ async function openTopic(page: import('@playwright/test').Page) {
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({
     timeout: 15_000,
   });
+  return view;
+}
+
+async function openTopic(page: import('@workbench/testing/ui/driver/api').UiPage) {
+  await openStream(page);
   await page.click('[data-testid="stream-add-message"]');
 }
 
 async function compose(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   fields: { key?: string; body: string; headers?: string },
 ) {
   if (fields.key) await page.fill('[data-testid="stream-add-message-key"]', fields.key);
@@ -91,8 +90,7 @@ test('composing a message with repeated headers sends the contract insert', asyn
   await page.click('[data-testid="stream-add-message-submit"]');
   await expect(page.locator('[data-testid="stream-add-message-panel"]')).toHaveCount(0);
 
-  const sent = (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
-  expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([SEND, SEND_NO_KEY]);
+  expect(await sentOps(stream)).toEqual([SEND, SEND_NO_KEY]);
 });
 
 test('a malformed headers object is refused with the engine text and nothing is sent twice', async ({
@@ -116,5 +114,50 @@ test('a malformed headers object is refused with the engine text and nothing is 
     MALFORMED.Message,
   );
   await expect(page.locator('[data-testid="stream-add-message-body"]')).toHaveValue('b');
-  expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
+});
+
+test('a bracket or quote typed over a selection wraps it in the composer fields', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: kafkaControl as ControlSnapshot[],
+    stream: [READ],
+  });
+  await openTopic(page);
+  await expectWrapsSelection(page, page.locator('[data-testid="stream-add-message-body"]'));
+  await expectWrapsSelection(page, page.locator('[data-testid="stream-add-message-headers"]'));
+});
+
+test('Enter in the key field sends nothing', async ({ relaunch }) => {
+  const { window: page, stream } = await relaunch({
+    control: kafkaControl as ControlSnapshot[],
+    stream: [...kafkaPorts],
+  });
+  await openTopic(page);
+  await compose(page, { key: 'k1', body: 'hello' });
+  await page.locator('[data-testid="stream-add-message-key"]').press('Enter');
+  await expect(page.locator('[data-testid="stream-add-message-submit"]')).toBeEnabled();
+  expect(await sentMutates(stream)).toHaveLength(0);
+});
+
+test('a second click on the partition and calendar buttons closes their popover', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: kafkaControl as ControlSnapshot[],
+    stream: kafkaPorts,
+  });
+  const view = await openStream(page);
+  for (const [button, popover] of [
+    ['stream-filter-partition', 'stream-partition-menu'],
+    ['stream-filter-timestamp-calendar', 'stream-filter-timestamp-calendar-popover'],
+  ]) {
+    const toggle = view.locator(`[data-testid="${button}"]`);
+    await toggle.click();
+    await expect(page.locator(`[data-testid="${popover}"]`)).toBeVisible();
+    await toggle.click();
+    await settle(page, 'a reopen would draw in the next frame');
+    await expect(page.locator(`[data-testid="${popover}"]`)).toHaveCount(0);
+  }
 });

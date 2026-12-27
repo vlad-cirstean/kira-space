@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures';
 import { adeBoard, openActivity, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
 import { contract } from './support/contract';
+import { expectCutAt20ch } from './support/drawn';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -41,11 +42,12 @@ test('contract: the step leads the cell, the wait chip follows and the tooltip l
   await expect(page.locator(`${cell(TASK)} ${t('ade-task-status')}`)).toHaveText(
     'Review requested',
   );
-  const order = await page.locator(cell(TASK)).evaluate((el) => {
-    const at = (id: string) =>
-      [...el.querySelectorAll('*')].findIndex((e) => e.getAttribute('data-testid') === id);
-    return { step: at('ade-task-step'), chip: at('ade-task-status') };
-  });
+  const ids = await Promise.all(
+    (await page.locator(cell(TASK)).locator('[data-testid]').all()).map((e) =>
+      e.getAttribute('data-testid'),
+    ),
+  );
+  const order = { step: ids.indexOf('ade-task-step'), chip: ids.indexOf('ade-task-status') };
   expect(order.step).toBeGreaterThanOrEqual(0);
   expect(order.step).toBeLessThan(order.chip);
   await expect(page.locator(`${cell(TASK)} ${t('ade-task-waiting-on')}`)).toHaveCount(1);
@@ -67,10 +69,17 @@ test('a long step is cut to 20 characters and its tooltip holds the full name', 
   relaunch,
 }) => {
   const name = 'Reconcile the ledger exports with the bank statements';
-  const { window: page } = await openPlan(relaunch, [board({ step: name, waitingOn: '' })]);
+  const digits = '0000000000';
+  const { window: page } = await openPlan(relaunch, [
+    board({ step: digits, waitingOn: '' }, (task) => {
+      task.step = name;
+    }),
+  ]);
   const step = page.locator(`${cell(TASK)} ${t('ade-task-step')}`);
-  await expect(step).toHaveClass(/max-w-\[20ch\]/);
+  // The hover scrolls the card into view; off screen it is clipped, neither visible nor hidden.
   await step.hover();
+  await expect(step).toBeVisible();
+  await expectCutAt20ch(step, page.locator(t('ade-task-step')).filter({ hasText: digits }).first());
   await expect(page.locator(t('tooltip-details'))).toContainText(name);
 });
 

@@ -30,6 +30,19 @@ const CONTROL: ControlSnapshot[] = [
   { channel: IPC.collectionsList, response: tree },
   { channel: IPC.variablesListEnvironments, response: [] },
   { channel: IPC.apiConfigView, response: view },
+  {
+    channel: IPC.apiConfigFile,
+    response: {
+      file: collection.file,
+      path: collection.file,
+      text: '',
+      hash: '',
+      problem: null,
+      lastGood: false,
+      editable: true,
+      kind: 'collection',
+    },
+  },
 ];
 
 test('api collection skipped — valid items load, the skipped item is listed with its line, Edit opens the variables dialog', async ({

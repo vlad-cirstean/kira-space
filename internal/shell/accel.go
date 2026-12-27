@@ -2,8 +2,8 @@ package shell
 
 import "strings"
 
-// Chord ports shortcuts.ts's chord shape for the native menu's global bindings; Wails accepts
-// "Ctrl", never "Control", and silently drops an unparseable accelerator.
+// Chord ports shortcuts.ts's chord shape for global bindings; an accelerator says "Ctrl",
+// never "Control".
 type Chord struct {
 	Key       string // "N", "Return", "Tab", "F5", ","
 	CmdOrCtrl bool

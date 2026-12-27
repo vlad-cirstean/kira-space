@@ -24,7 +24,7 @@ async function open(
     value.explain_threshold_rows = threshold;
   }
   const text = `${lines.join('\n')}\n`;
-  const { page } = await openConnectionTab(relaunch, { text, value }, tab);
+  const { page } = await openConnectionTab(relaunch, { text, value, ...{ problem: null } }, tab);
   return page;
 }
 

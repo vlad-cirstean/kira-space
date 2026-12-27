@@ -51,18 +51,24 @@ export function parseStepsText(text: string): { lines: StepLine[]; total: string
 
 /** The rendered rail items (every depth, document order) in the shape of `parseStepsText`. */
 export async function renderedSteps(items: Locator): Promise<StepLine[]> {
-  return items.evaluateAll((els) =>
-    els.map((el) => ({
-      depth: Number(el.getAttribute('data-depth')),
-      path: el.getAttribute('data-path') ?? '',
-      mark: el.getAttribute('data-mark') ?? '',
-      n: el.getAttribute('data-n') ?? '',
-      name: el.querySelector('[data-testid="ade-step-rail-name"]')?.textContent?.trim() ?? '',
+  // Attribute and text reads only, so the desktop's native driver can answer them too.
+  const lines: StepLine[] = [];
+  for (const el of await items.all()) {
+    const attr = async (name: string) => (await el.getAttribute(`data-${name}`)) ?? '';
+    // A nested step's name follows its parent's own.
+    const name = el.locator('[data-testid="ade-step-rail-name"]').first();
+    lines.push({
+      depth: Number(await attr('depth')),
+      path: await attr('path'),
+      mark: await attr('mark'),
+      n: await attr('n'),
+      name: (await name.textContent())?.trim() ?? '',
       // the text prints a count only above one
-      repeats: String(Math.max(1, Number(el.getAttribute('data-repeats')))),
-      progress: el.getAttribute('data-progress') ?? '',
-      onFail: el.getAttribute('data-on-fail') ?? '',
-      reason: el.getAttribute('data-reason') ?? '',
-    })),
-  );
+      repeats: String(Math.max(1, Number(await attr('repeats')))),
+      progress: await attr('progress'),
+      onFail: await attr('on-fail'),
+      reason: await attr('reason'),
+    });
+  }
+  return lines;
 }

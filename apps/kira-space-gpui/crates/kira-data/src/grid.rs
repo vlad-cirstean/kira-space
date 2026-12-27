@@ -1,0 +1,714 @@
+//! The grid data view: the `data` tab of a table or view.
+
+mod carry;
+mod cell;
+mod columns;
+mod edit;
+mod fk;
+mod menu;
+mod preview;
+pub(crate) mod privacy;
+mod search;
+pub(crate) mod source;
+mod sql;
+mod suggest;
+mod tips;
+mod tools;
+
+use kira_ui::controls::error_alert;
+use kira_ui::{Space, column};
+use std::cell::Cell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::prelude::*;
+use gpui::{App, Bounds, Context, Entity, Pixels, SharedString, Subscription, Window, div};
+use gpui_component::input::InputState;
+use kira_core::commands::Registration;
+use kira_core::layout::LayoutStore;
+use kira_core::settings::SettingsStore;
+use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
+use kira_core::tabs::store::TabsStore;
+use kira_core::tabs::{Redraw, TabIcon, TabKind};
+use kira_grid::{GridEvent, GridView, RowSource};
+use kira_i18n::messages::catalog::studio;
+use kira_query::{client, hub};
+use kira_studio::committed;
+use kira_studio::data::Read;
+use kira_studio::page::{Page, TabularPage};
+use kira_studio::pending::{Pending, RowIndex};
+use kira_studio::view_op::{Move, PagedState, text_sort_terms};
+use kira_studio::{Connections, path};
+use kira_ui::controls::{AlertVariant, alert};
+use kira_ui::{mark, text};
+use kira_wire::Json;
+use kira_wire::bridge::{TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
+use kira_wire::channels::MASK_RULES_CHANGED;
+use kira_wire::model::{ObjectMeta, SortSpec, SortTerm, TabRecord};
+use serde_json::json;
+
+use crate::celleditor::{self, CellPanel};
+use crate::dirty;
+use crate::filter_history::History;
+use crate::find::{self, Find};
+use crate::paged::{
+    self, Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host, whole_read,
+};
+use crate::pager::{self, Paged, page_size_of, sync_jump, tab_page_size};
+use crate::view::say;
+use crate::view::{self, patch_tab};
+use kira_core::dialogs::context_menu::MenuItem;
+use kira_studio::tab_requests::{TabRequest, TabRequests};
+use kira_studio::tree::reveal_menu;
+use source::{Empty, Meta, PageSource, column_order};
+
+pub(crate) const KIND: &str = "data";
+
+pub(crate) struct DataKind;
+
+fn state_of(page_size: i64, page_index: i64) -> Json {
+    json!({
+        "pageSize": page_size,
+        "pageIndex": page_index,
+        "filter": null,
+        "sort": null,
+        "projection": null,
+        "columnWidths": {},
+        "columnOrder": null,
+        "scrollTop": 0,
+        "scrollLeft": 0,
+    })
+}
+
+fn page_index_of(state: &Json) -> i64 {
+    state
+        .get("pageIndex")
+        .and_then(Json::as_i64)
+        .map_or(0, |index| index.max(0))
+}
+
+impl TabKind for DataKind {
+    fn kind(&self) -> &'static str {
+        KIND
+    }
+
+    fn parse(&self, stored: Json) -> Option<Json> {
+        let state = state_of(page_size_of(&stored, 100), page_index_of(&stored));
+        view::merge_stored(&stored, state)
+    }
+
+    fn default_state(&self) -> Json {
+        state_of(100, 0)
+    }
+
+    /// A copy starts from the first page, unfiltered.
+    fn duplicate(&self, tab: &TabRecord) -> Json {
+        state_of(page_size_of(&tab.state, 100), 0)
+    }
+
+    view::node_tab_methods!();
+
+    fn icon(&self, tab: &TabRecord, _cx: &App) -> TabIcon {
+        TabIcon::Named(match path::tail(&tab.path) {
+            Some(("view", _)) => "eye".into(),
+            Some(("matview", _)) => "symbol-structure".into(),
+            _ => "table".into(),
+        })
+    }
+
+    view::dirty_tab_methods!();
+}
+
+/// What a finished load tells whoever asked for it: whether the page arrived.
+type Then = Box<dyn FnOnce(&mut DataView, bool, &mut Context<DataView>)>;
+
+fn widths_of(state: &Json) -> HashMap<SharedString, f64> {
+    let saved = state.get("columnWidths").and_then(Json::as_object);
+    saved
+        .into_iter()
+        .flatten()
+        .filter_map(|(column, width)| Some((column.clone().into(), width.as_f64()?)))
+        .collect()
+}
+
+/// What the loaded page was read for.
+#[derive(PartialEq)]
+struct Asked {
+    page_index: i64,
+    page_size: i64,
+    filter: Option<String>,
+    sort: Option<SortSpec>,
+    projection: Option<Vec<String>>,
+}
+
+pub(crate) struct DataView {
+    tab_id: String,
+    connection_id: String,
+    path: String,
+    tabs: Entity<TabsStore>,
+    page_size: i64,
+    page_index: i64,
+    filter: Option<String>,
+    sort: Option<SortSpec>,
+    projection: Option<Vec<String>>,
+    column_order: Vec<String>,
+    state: PagedState,
+    asked: Option<Asked>,
+    rows: Option<Rc<RowIndex>>,
+    meta: Option<ObjectMeta>,
+    pending: Pending,
+    /// The page rows the grid shows when a search filters them.
+    shown: Option<Rc<Vec<usize>>>,
+    find: Find,
+    privacy: privacy::Privacy,
+    history: History,
+    columns: Option<columns::Draft>,
+    edit: edit::EditState,
+    grid: Entity<GridView>,
+    cell_panel: Entity<CellPanel>,
+    layout: Entity<LayoutStore>,
+    jump: Entity<InputState>,
+    filters: tools::Filters,
+    columns_key: Option<Registration>,
+    /// Where the columns button was drawn: its chord opens the list there.
+    columns_button: Rc<Cell<Bounds<Pixels>>>,
+    fk_preview: Option<fk::Preview>,
+    /// Waiting for a page: a newer load takes these over from the one it supersedes.
+    after_load: Vec<Then>,
+    chrome: Chrome,
+    _subscriptions: Vec<Subscription>,
+}
+
+fn names(state: &Json, key: &str) -> Option<Vec<String>> {
+    let list = state.get(key)?.as_array()?;
+    Some(
+        list.iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
+    )
+}
+
+impl DataView {
+    pub(crate) fn new(
+        tab: &TabRecord,
+        tabs: Entity<TabsStore>,
+        layout: Entity<LayoutStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let jump = cx.new(|cx| InputState::new(window, cx));
+        let grid = cx.new(|_| GridView::new(Rc::new(Empty)));
+        let cell_panel = cx.new(|cx| CellPanel::new(tab.id.clone(), false, window, cx));
+        let widths = widths_of(&tab.state);
+        grid.update(cx, |grid, _| grid.restore_widths(widths));
+        let filter = tab
+            .state
+            .get("filter")
+            .and_then(Json::as_str)
+            .map(str::to_owned);
+        let sort = tab
+            .state
+            .get("sort")
+            .and_then(|s| serde_json::from_value(s.clone()).ok());
+        let filters = tools::Filters::new(filter.as_deref(), sort.as_ref(), window, cx);
+        let connections = Connections::shared(cx);
+        let find = Find::new(window, cx);
+        // Registered before `follow`, so it runs before the page it may read.
+        let mut subscriptions = vec![
+            cx.observe_in(&connections, window, |view, _, window, cx| {
+                // An edit still being typed is staged: the lost page takes no more input.
+                if view.stale(cx) {
+                    view.end_edit(true, window, cx);
+                }
+            }),
+            cx.observe_self(|view, cx| {
+                dirty::set(&view.tab_id, !view.pending.is_empty(), cx);
+            }),
+            cx.subscribe_in(&cell_panel, window, |view, _, event, window, cx| {
+                view.on_panel(event, window, cx);
+            }),
+            // The panel reads the selection when this view draws.
+            cx.observe(&layout, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&grid, window, |view, _, event, window, cx| {
+                view.on_grid(*event, window, cx);
+            }),
+            pager::watch_jump(&jump, window, cx),
+        ];
+        subscriptions.extend(paged::follow(&find, window, cx));
+        let rules = cx.entity().downgrade();
+        subscriptions.push(hub::subscribe(MASK_RULES_CHANGED, cx, move |push, cx| {
+            if let Ok(event) = push.payload {
+                rules
+                    .update(cx, |view, cx| view.rules_changed(event, cx))
+                    .ok();
+            }
+        }));
+        subscriptions.push(
+            cx.observe_global_in::<TabRequests>(window, |view, window, cx| {
+                view.take_requests(window, cx);
+            }),
+        );
+        cx.defer_in(window, |view, window, cx| view.take_requests(window, cx));
+        subscriptions.push(committed::observe(
+            cx,
+            |view: &Self| (&view.connection_id, &view.path),
+            |view, cx| {
+                // A tab that never loaded, or lost its connection, reads when it next can.
+                if view.rows.is_some() && view::connected(&view.connection_id, cx) {
+                    view.load(Move::to(view.page_index, view.page_size), cx);
+                }
+            },
+        ));
+        subscriptions.extend(filters.subscribe(window, cx));
+        let page_size = tab_page_size(&tab.state, cx);
+        let mut view = Self {
+            tab_id: tab.id.clone(),
+            connection_id: tab.connection_id.clone().unwrap_or_default(),
+            path: tab.path.clone(),
+            tabs,
+            page_size,
+            page_index: page_index_of(&tab.state),
+            filter,
+            sort,
+            projection: names(&tab.state, "projection"),
+            column_order: names(&tab.state, "columnOrder").unwrap_or_default(),
+            state: PagedState::default(),
+            asked: None,
+            rows: None,
+            meta: None,
+            pending: Pending::default(),
+            shown: None,
+            find,
+            privacy: privacy::Privacy::default(),
+            history: History::default(),
+            columns: None,
+            edit: edit::EditState::default(),
+            grid,
+            cell_panel,
+            layout,
+            jump,
+            filters,
+            columns_key: None,
+            columns_button: Rc::default(),
+            fk_preview: None,
+            after_load: Vec::new(),
+            chrome: Chrome::new(cx),
+            _subscriptions: subscriptions,
+        };
+        sync_jump(&view, window, cx);
+        view.load_if_due(cx);
+        view.load_rules(cx, |_, _| {});
+        view
+    }
+
+    fn load(&mut self, to: Move, cx: &mut Context<Self>) {
+        self.load_then(to, None, cx);
+    }
+
+    fn load_then(&mut self, to: Move, then: Option<Then>, cx: &mut Context<Self>) {
+        self.after_load.extend(then);
+        self.edit.error = None;
+        let before = self.page_index;
+        self.page_index = to.page_index;
+        let read = Read {
+            projection: self.projection.clone(),
+            filter: self.filter.clone(),
+            sort: self.sort.clone(),
+            ..whole_read!(self, to.cursor)
+        };
+        self.turn_page(&read, before, cx);
+    }
+
+    fn show(&mut self, page: TabularPage, cx: &mut Context<Self>) {
+        self.drop_editor(cx);
+        // The same page read again keeps the scroll, and the selection on the same records.
+        let asked = Asked {
+            page_index: self.page_index,
+            page_size: self.page_size,
+            filter: self.filter.clone(),
+            sort: self.sort.clone(),
+            projection: self.projection.clone(),
+        };
+        let again = self.asked.as_ref() == Some(&asked);
+        self.asked = Some(asked);
+        let held = again.then(|| self.hold_selection(cx));
+        let key = self.meta.as_ref().map(|m| m.primary_key.as_slice());
+        self.rows = Some(Rc::new(RowIndex::new(Rc::new(page), key)));
+        // Another page's records: nothing to carry the selection over to.
+        if !again {
+            self.shown = None;
+        }
+        find::rescan(self, cx);
+        self.redraw(again, cx);
+        if let Some(held) = held {
+            self.restore_selection(held, cx);
+        }
+        if self.meta.is_none() {
+            self.describe(cx);
+        }
+    }
+
+    /// Rebuilds the grid's rows; `keep` holds scroll and selection over the same page.
+    fn redraw(&mut self, keep: bool, cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        let order = column_order(rows.page(), &self.column_order);
+        let foreign = self.meta.as_ref().map_or_else(Vec::new, |meta| {
+            let keys = meta.foreign_keys.iter().flat_map(|k| k.columns.clone());
+            keys.collect()
+        });
+        let referenced = self
+            .meta
+            .as_ref()
+            .filter(|meta| !meta.referenced_by.is_empty())
+            .map_or_else(Vec::new, |meta| meta.primary_key.clone());
+        let next = self.find.filtered().map(Rc::new);
+        // A changed filter moves records; the selection and an open editor follow them.
+        let moved = next != self.shown;
+        let selected = moved.then(|| {
+            let selection = self.grid.read(cx).selection();
+            selection.map_rows(|at| Some(self.data_row(at) as u64))
+        });
+        self.shown = next;
+        let meta = Meta {
+            tips: self.column_tips(cx),
+            unsorted: false,
+            sort: shown_sort(self.sort.as_ref(), rows.page()),
+            foreign,
+            referenced,
+            badges: (
+                say(studio::DEFINITION_PRIMARY_KEY_LABEL, cx),
+                say(studio::DEFINITION_FOREIGN_KEY_LABEL, cx),
+            ),
+            masks: self.privacy.masks.clone(),
+            shown: self.shown.clone(),
+            first_row: u64::try_from(self.page_index * self.page_size).unwrap_or(0),
+            scan: self.find.scan.clone(),
+            current: find::current_match(self),
+        };
+        let empty = say(studio::COMMON_NO_ROWS_EMPTY, cx);
+        let source: Rc<dyn RowSource> = Rc::new(PageSource::new(
+            rows,
+            order,
+            self.pending.clone(),
+            meta,
+            empty,
+        ));
+        self.grid.update(cx, |grid, cx| {
+            if keep {
+                grid.replace_source(source, cx);
+            } else {
+                grid.set_source(source, cx);
+            }
+        });
+        if let Some(selected) = selected {
+            let selected = selected.map_rows(|row| {
+                let row = usize::try_from(row).ok()?;
+                self.display_row(row).map(|at| at as u64)
+            });
+            self.grid.update(cx, |grid, cx| grid.select(selected, cx));
+        }
+        if moved {
+            self.follow_editor(cx);
+        }
+        cx.notify();
+    }
+
+    /// The page row, or insert past the page, at display row `at`.
+    fn data_row(&self, at: u64) -> usize {
+        let at = usize::try_from(at).unwrap_or(usize::MAX);
+        source::shown_row(
+            self.shown.as_ref().map(|shown| shown.as_slice()),
+            self.page_rows(),
+            at,
+        )
+    }
+
+    /// Where page row or insert `row` is drawn.
+    fn display_row(&self, row: usize) -> Option<usize> {
+        match &self.shown {
+            Some(shown) if row < self.page_rows() => shown.iter().position(|&r| r == row),
+            Some(shown) => Some(shown.len() + row - self.page_rows()),
+            None => Some(row),
+        }
+    }
+
+    /// Keys for the grid: a failure leaves the badges and jump buttons out, rows still show.
+    fn describe(&mut self, cx: &mut Context<Self>) {
+        let args = TreeDescribeArgs {
+            connection_id: self.connection_id.clone(),
+            path: self.path.clone(),
+            tab_id: Some(self.tab_id.clone()),
+            ..TreeDescribeArgs::default()
+        };
+        let call = client::call(TREE_SERVICE_DESCRIBE, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let Ok(result) = call.wait().await else {
+                return;
+            };
+            this.update(cx, |view, cx| {
+                view.meta = Some(result.meta);
+                if let Some(rows) = view.rows.take() {
+                    let key = view.meta.as_ref().map(|m| m.primary_key.as_slice());
+                    view.rows = Some(Rc::new(RowIndex::new(rows.page().clone(), key)));
+                }
+                view.redraw(true, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn take_requests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let tab = self.tab_id.clone();
+        paged::take_requests(self, &tab, Self::count, Self::shape_request, window, cx);
+    }
+
+    fn shape_request(&mut self, asked: TabRequest, window: &mut Window, cx: &mut Context<Self>) {
+        match asked {
+            TabRequest::Project(column) => {
+                let mut names = self.projection.clone().unwrap_or_default();
+                if self.projection.is_some() && !names.contains(&column) {
+                    names.push(column);
+                    self.set_projection(Some(names), window, cx);
+                }
+            }
+            TabRequest::Sort(column) => {
+                let sort = SortSpec {
+                    kind: "structured".to_owned(),
+                    terms: vec![SortTerm {
+                        column,
+                        direction: "asc".to_owned(),
+                    }],
+                    ..SortSpec::default()
+                };
+                self.set_query(self.filter.clone(), Some(sort), window, cx);
+                self.revert_query(window, cx);
+            }
+            TabRequest::Count | TabRequest::Apply { .. } => {}
+        }
+    }
+
+    fn count(&mut self, cx: &mut Context<Self>) {
+        let (tab_id, path) = (self.tab_id.clone(), self.path.clone());
+        let filter = self.filter.clone();
+        self.send_count(&tab_id, &path, filter.as_deref(), cx);
+    }
+
+    fn save_position(&self, cx: &mut Context<Self>) {
+        let patch = json!({ "pageIndex": self.page_index, "pageSize": self.page_size });
+        self.save(patch, cx);
+    }
+
+    fn save(&self, patch: Json, cx: &mut Context<Self>) {
+        patch_tab(&self.tabs, &self.tab_id, KIND, &patch, cx);
+    }
+
+    fn save_widths(&mut self, cx: &mut Context<Self>) {
+        let widths = self.grid.read(cx).widths_set();
+        let widths: serde_json::Map<String, Json> = widths
+            .iter()
+            .map(|(column, width)| (column.to_string(), json!(width)))
+            .collect();
+        self.save(json!({ "columnWidths": widths }), cx);
+    }
+
+    fn set_query(
+        &mut self,
+        filter: Option<String>,
+        sort: Option<SortSpec>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if filter != self.filter {
+            self.state.clear_count();
+        }
+        self.filter = filter;
+        self.sort = sort;
+        self.save(json!({ "filter": self.filter, "sort": self.sort }), cx);
+        self.restart(window, cx);
+    }
+
+    fn set_projection(
+        &mut self,
+        projection: Option<Vec<String>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.projection = projection;
+        self.save(json!({ "projection": self.projection }), cx);
+        self.restart(window, cx);
+    }
+
+    fn on_grid(&mut self, event: GridEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            GridEvent::Activate { row, column } => self.begin_edit(row, column, window, cx),
+            GridEvent::Menu { row, column, at } => self.cell_menu(row, column, at, window, cx),
+            GridEvent::HeaderMenu { column, at } => self.header_menu(column, at, window, cx),
+            GridEvent::Sort { column, additive } => self.cycle_sort(column, additive, window, cx),
+            GridEvent::Reorder { from, to } => self.reorder(from, to, cx),
+            GridEvent::Resized => self.save_widths(cx),
+            GridEvent::Clear => self.clear_selection(cx),
+            GridEvent::DeleteRows => {
+                let rows = self.selected_rows(cx);
+                self.delete_rows(&rows, cx);
+            }
+            GridEvent::DuplicateRows => {
+                if self.writable(cx) {
+                    let rows = self.selected_rows(cx);
+                    self.duplicate_rows(&rows, cx);
+                }
+            }
+            GridEvent::Paste => self.paste(cx),
+            GridEvent::Copied => self.announce_selection(cx),
+            GridEvent::Nav { row, column, at } => {
+                let row = self.data_row(row);
+                self.follow(row, column, at, window, cx);
+            }
+            GridEvent::Selection { .. } | GridEvent::NearEnd => cx.notify(),
+        }
+    }
+
+    fn disconnected(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        view::disconnected_pane(
+            "reconnect-panel",
+            "reconnect-load",
+            self.chrome.reconnecting,
+            Self::reconnect,
+            cx,
+        )
+    }
+}
+
+impl PageHost for DataView {
+    page_fields!();
+
+    fn load_here(&mut self, cx: &mut Context<Self>) {
+        self.load(Move::to(self.page_index, self.page_size), cx);
+    }
+
+    turned_host!(rows, path);
+}
+
+impl TurnedPages for DataView {
+    turned_fields!();
+
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>> {
+        let Page::Tabular(page) = page else {
+            return Err(Box::new(page));
+        };
+        if self.accept(op_id, &page.position, cx) {
+            self.show(page, cx);
+        }
+        Ok(())
+    }
+
+    fn save_view(&mut self, cx: &mut Context<Self>) {
+        self.save_position(cx);
+    }
+
+    fn turned(&mut self, landed: bool, cx: &mut Context<Self>) {
+        for then in std::mem::take(&mut self.after_load) {
+            then(self, landed, cx);
+        }
+    }
+}
+
+impl Paged for DataView {
+    pager::paged_fields!();
+
+    fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
+        self.page_size = size;
+        // Saved on the choice: a window closing before the page arrives keeps it.
+        self.save(json!({ "pageSize": size, "pageIndex": 0 }), cx);
+        self.restart(window, cx);
+    }
+}
+
+impl Render for DataView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Only the drawn tab renders, so it is the one that holds the key.
+        paged::keys(self, true, window, cx);
+        self.columns_key = Some(view::command(
+            ShortcutId::DataFilterColumns,
+            |view: &mut Self, window, cx| {
+                let at = view.columns_button.get().bottom_left();
+                view.open_columns(at, window, cx);
+            },
+            window,
+            cx,
+        ));
+        let mut root = column(Space::S0)
+            .id("data-view")
+            .key_context(KeyScope::View.key_context().unwrap_or_default())
+            .size_full()
+            .min_h_0()
+            .on_key_down(cx.listener(Self::view_key))
+            .child(self.head(cx))
+            .child(self.toolbar(cx))
+            .child(self.filter_bar(cx))
+            .children(find::bar(self, cx));
+        if !view::connected(&self.connection_id, cx) && self.rows.is_none() {
+            return root.child(self.disconnected(cx));
+        }
+        if self.stale(cx) {
+            root = root.child(view::stale_strip(
+                "grid-stale",
+                "grid-stale-reconnect",
+                studio::COMMON_RECONNECT_AND_LOAD_LABEL,
+                self.chrome.reconnecting,
+                Self::reconnect,
+                cx,
+            ));
+        }
+        if self.privacy.on() {
+            let why = say(studio::GRID_MASK_PREVIEW_DESCRIPTION, cx);
+            let strip = alert(AlertVariant::Info).strip(true).child(text(why));
+            root = root.child(mark("mask-preview-strip", strip));
+        }
+        let failed = self.state.error.as_ref().map(|e| e.message.clone());
+        for (testid, message) in [
+            ("error-strip", failed),
+            ("data-action-error", self.edit.error.clone()),
+        ] {
+            root = root.children(error_alert(testid, message).strip());
+        }
+        // The described table allows editing, so a requested edit waits for it.
+        if self.meta.is_some() && self.rows.is_some() && fk::EditRequests::take(&self.tab_id, cx) {
+            cx.defer_in(window, |view, _, cx| view.select_first_value(cx));
+        }
+        let coloured = SettingsStore::get(cx).appearance.row_coloring;
+        self.grid
+            .update(cx, |grid, cx| grid.set_coloured(coloured, cx));
+        let grid = div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .child(crate::result_grid::framed(&self.grid))
+            .children(self.no_matches(cx));
+        let grid = mark("data-grid", grid).into_any_element();
+        let selected = self.selected_cell(cx);
+        self.cell_panel
+            .update(cx, |panel, cx| panel.show(selected, window, cx));
+        root.child(celleditor::dock(grid, &self.cell_panel, &self.layout, cx))
+            .children(self.fk_preview_popover(cx))
+    }
+}
+
+/// The sort the headers show: typed text as far as it names columns of the page.
+fn shown_sort(sort: Option<&SortSpec>, page: &TabularPage) -> Option<SortSpec> {
+    let sort = sort?;
+    match &sort.text {
+        Some(text) => {
+            let names: Vec<&str> = page.columns.iter().map(|c| c.name.as_str()).collect();
+            tools::sort_by(text_sort_terms(text, &names))
+        }
+        None => Some(sort.clone()),
+    }
+}

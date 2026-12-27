@@ -1,12 +1,11 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
 import type { ControlSnapshot, LogicalPage } from '../../ipc/support/types';
 import { MD5_ROWS } from '../../support/seeds/md5Rows';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -30,6 +29,8 @@ import {
   NULLS_PATH,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { expectCurrentMatchContrast } from './support/states';
+import { assertTooltipShows } from './support/tooltip';
 import { findRow, settleFrames } from './support/tree';
 
 // Real captures of app.big_rows and app.nulls_and_unicode, with cursor backreferences ("after:<i>")
@@ -580,36 +581,33 @@ const PORT: StudioPortSnapshot[] = [
 
 // The grid is virtualized: assert "N rows loaded" by scrolling to each end and reading the gutter,
 // not counting DOM nodes.
-async function scrollGridToBottom(page: Page): Promise<void> {
+async function scrollGridToBottom(page: UiPage): Promise<void> {
   const grid = gridScroller(page);
-  await grid.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  const { height } = await scroll(grid).read();
+  await scroll(grid).to({ top: height });
   await settleFrames(page);
 }
 
-async function firstGutterNumber(page: Page): Promise<string> {
+async function firstGutterNumber(page: UiPage): Promise<string> {
   const grid = gridScroller(page);
-  await grid.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(grid).to({ top: 0 });
   // Page row 0, not the first DOM node: SlickGrid recycles row nodes, so under load the first holds
   // a stale row.
   return (await gutterCell(page, 0).innerText()).trim();
 }
 
-async function lastGutterNumber(page: Page): Promise<string> {
+async function lastGutterNumber(page: UiPage): Promise<string> {
   await scrollGridToBottom(page);
-  return page.evaluate(() => {
-    let best: { row: number; text: string } | null = null;
-    for (const el of document.querySelectorAll(
-      '[data-testid="data-grid"] .slick-row[data-row] [data-testid="grid-gutter-cell"]',
-    )) {
-      const row = Number(el.closest('.slick-row')?.getAttribute('data-row'));
-      if (!best || row > best.row) best = { row, text: (el.textContent ?? '').trim() };
-    }
-    return best?.text ?? '';
-  });
+  const rows = page
+    .locator(`[data-testid="data-grid"] ${part('grid-row')}[data-row]`)
+    .filter({ has: page.locator('[data-testid="grid-gutter-cell"]') });
+  let best: { row: number; text: string } | null = null;
+  for (const el of await rows.all()) {
+    const row = Number(await el.getAttribute('data-row'));
+    const text = await el.locator('[data-testid="grid-gutter-cell"]').first().textContent();
+    if (!best || row > best.row) best = { row, text: (text ?? '').trim() };
+  }
+  return best?.text ?? '';
 }
 
 // Playwright's clipboard grant is Chromium-only and this tier runs WebKit; a `writeText` spy stands
@@ -620,6 +618,15 @@ async function readOpsCount(
 ): Promise<number> {
   return (await stream.ops()).filter((o) => o.op === op).length;
 }
+
+// `data-row` lives on the row, not the cell: read it from the row that holds the match.
+const currentMatchRow = async (page: UiPage) =>
+  Number(
+    await page
+      .locator('[data-testid="grid-row"]')
+      .filter({ has: page.locator(part('grid-search-match-current')) })
+      .getAttribute('data-row'),
+  );
 
 test('data view — pagination, count, projection, sort, filter, search, stop, NULLs', async ({
   relaunch,
@@ -681,10 +688,11 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   const runStateLabel = page.locator('[data-testid="run-state-label"]').first();
   await expect(runStateLabel).toBeVisible();
   const leftEdges = () =>
-    page.evaluate(() =>
-      ['pager', 'page-size-picker', 'toolbar-search'].map(
-        (id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().x ?? -1,
-      ),
+    Promise.all(
+      ['pager', 'page-size-picker', 'toolbar-search'].map(async (id) => {
+        const el = page.locator(`[data-testid="${id}"]`).first();
+        return (await el.count()) ? ((await el.boundingBox())?.x ?? -1) : -1;
+      }),
     );
   const edgesAfterFirstLoad = await leftEdges();
   expect(edgesAfterFirstLoad.every((x) => x >= 0)).toBe(true);
@@ -772,7 +780,10 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
   await page.keyboard.press('Escape'); // reka Popover has no backdrop element to click
-  await expect(page.locator('[data-testid="toolbar-columns"]')).not.toHaveClass(/has-indicator/);
+  await expect(page.locator('[data-testid="toolbar-columns"]')).not.toHaveAttribute(
+    'data-indicator',
+    'true',
+  );
 
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
@@ -797,11 +808,13 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
 
   // Dragging a Columns menu row stages a custom order (indicator dot, kept on reopen); dragging
   // back restores it and clears the dot.
-  const columnsDot = page.locator('[data-testid="toolbar-columns"] span');
-  const menuOrder = () =>
-    page
-      .locator('[data-testid="columns-menu-row"]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('data-name')));
+  const columnsDot = page.locator('[data-testid="toolbar-columns"] [data-slot="status-dot"]');
+  const menuOrder = async () =>
+    Promise.all(
+      (await page.locator('[data-testid="columns-menu-row"]').all()).map((el) =>
+        el.getAttribute('data-name'),
+      ),
+    );
   const dragColumnRow = async (from: string, to: string) => {
     await page.click('[data-testid="toolbar-columns"]');
     const src = await page
@@ -826,6 +839,19 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   expect(await menuOrder()).toEqual(['hash', 'id']);
   await page.keyboard.press('Escape');
   await dragColumnRow('hash', 'id');
+  await expect(columnsDot).toHaveCount(0);
+
+  // Alt+Up and Alt+Down step the focused row, which keeps the focus.
+  await page.click('[data-testid="toolbar-columns"]');
+  await page
+    .locator('[data-testid="columns-menu-row"][data-name="hash"]')
+    .locator('[data-testid="columns-menu-item"]')
+    .focus();
+  await page.keyboard.press('Alt+ArrowUp');
+  await expect.poll(menuOrder).toEqual(['hash', 'id']);
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect.poll(menuOrder).toEqual(['id', 'hash']);
+  await page.keyboard.press('Escape');
   await expect(columnsDot).toHaveCount(0);
 
   const idSortArrow =
@@ -864,8 +890,23 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect(page.locator('[data-testid="error-strip"]')).toHaveCount(0);
 
-  await page.click('[data-testid="filter-history-button"]');
+  // Opened by keyboard, so the menu has only the button to hang from.
+  const historyButton = page.locator('[data-testid="filter-history-button"]');
+  await historyButton.focus();
+  await historyButton.press('Enter');
   await expect(page.locator('[data-testid="filter-history"]')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const button = await historyButton.boundingBox();
+      const menu = await page.locator('[data-testid="filter-history"]').boundingBox();
+      if (!button || !menu) return false;
+      return (
+        menu.y >= button.y + button.height - 1 &&
+        menu.x <= button.x + button.width &&
+        menu.x + menu.width >= button.x
+      );
+    })
+    .toBe(true);
   await expect(page.locator('[data-testid="history-entry"]').first()).toContainText('id <= 5');
   await page.click('[data-testid="save-current-filter"]');
   await page.fill('[data-testid="text-prompt-input"]', 'Small ids');
@@ -902,33 +943,21 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(page.locator('[data-testid="search-scope"]')).toContainText(
     'Showing 3 of 10 loaded rows',
   );
+  await assertTooltipShows(page, filterToggle, 'Showing only matching rows');
+  await page.mouse.move(4, 4);
 
   await page.click('[data-testid="search-next"]');
   await expect(page.locator('[data-testid="search-count"]')).toContainText('2 of 3');
-  await expect(page.locator('.search-match-current')).toBeVisible();
-  // Contrast guard: `.search-match-current` needs `color: var(--kira-bg)` or inherited light-grey
-  // text sits at ~1.45:1 on the navigated cell.
-  const [matchColor, bgTokenColor] = await page.evaluate(() => {
-    const el = document.querySelector('.search-match-current');
-    const probe = document.createElement('div');
-    probe.style.color = 'var(--kira-bg)';
-    document.body.appendChild(probe);
-    const resolved: [string | null, string] = [
-      el ? getComputedStyle(el).color : null,
-      getComputedStyle(probe).color,
-    ];
-    probe.remove();
-    return resolved;
-  });
-  expect(matchColor).toBe(bgTokenColor);
+  await expect(page.locator(`${part('grid-search-match-current')}`)).toBeVisible();
+  await expectCurrentMatchContrast(page);
 
   await gridCell(page, 1, 'id').click();
   await page.keyboard.press('ArrowDown');
   await expect(
-    page.locator('[data-testid="grid-row"] [data-testid="grid-cell"].kira-cell-selected'),
+    page.locator(`[data-testid="grid-row"] [data-testid="grid-cell"]${part('grid-cell-selected')}`),
   ).toBeVisible();
   await expect(
-    gridRow(page, 4).locator('[data-testid="grid-cell"].kira-cell-selected'),
+    gridRow(page, 4).locator(`[data-testid="grid-cell"]${part('grid-cell-selected')}`),
   ).toHaveCount(1);
 
   await page.click('[data-testid="grid-header-cell"][data-column="id"]', { button: 'right' });
@@ -981,7 +1010,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="search-regex"]');
   await page.fill('[data-testid="search-input"]', '^9999$'); // id=9999 — one row, near the bottom
 
-  await expect(page.locator('.search-match')).toBeVisible({ timeout: 2_000 });
+  await expect(page.locator(`${part('grid-search-match')}`)).toBeVisible({ timeout: 2_000 });
 
   await filterToggle.click();
   await expect(page.locator('[data-testid="search-count"]')).toContainText('1 of 1', {
@@ -1000,10 +1029,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   for (let i = 0; i < 3; i++) {
     // `data-row` lives on the `.slick-row`, not the cell: read the row number from the closest row
     // ancestor.
-    const row = await page.locator('.search-match-current').evaluate((el) => {
-      const rowEl = el.closest('[data-testid="grid-row"]');
-      return Number(rowEl?.getAttribute('data-row') ?? Number.NaN);
-    });
+    const row = await currentMatchRow(page);
     expect(row).toBeGreaterThan(lastMatchRow);
     lastMatchRow = row;
     await page.click('[data-testid="search-next"]');
@@ -1018,7 +1044,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     .first()
     .getAttribute('data-tab-id');
   if (!activeTabId) throw new Error('expected an active tab id');
-  await emitWailsEvent(
+  await emitEvent(
     page,
     IPC.opUpdate,
     dbOp({
@@ -1040,7 +1066,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   );
   // Close out the synthetic record so it does not linger as "running": opsStore updates only on the
   // next matching-id push.
-  await emitWailsEvent(
+  await emitEvent(
     page,
     IPC.opUpdate,
     dbOp({

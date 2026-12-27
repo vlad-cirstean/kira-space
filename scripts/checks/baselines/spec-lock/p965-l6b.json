@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "packages/workbench/src/testing/ui/look.ts",
+      "old": "a2bd7e9a0e67fb1af73a343350f51511cea5b0d6",
+      "new": "b43a0fb78515854a9efa1e738fb2690e294ddc1e",
+      "reason": "look scrolls a GPUI region into view before reading it, as the web element screenshot does"
+    }
+  ]
+}

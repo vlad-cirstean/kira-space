@@ -1,5 +1,6 @@
 import { pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from './fixtures';
+import { squash } from './studio/support/editorText';
 import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { armFirstFrame, firstFrame, framesLate } from './support/firstFrame';
 
@@ -12,8 +13,9 @@ test('a db.query statement is in the first frame, all lines', async ({ relaunch 
   await pushApprovals(page, [dbQueryItem('db.query:1', 3)]);
   const r = await firstFrame(page);
   expect(framesLate(r)).toBe(0);
+  // The first frame may show the statement as sent or formatted, which breaks it at each clause.
   for (const n of [1, 2, 3])
-    expect(r.textAtDialogFrame).toContain(`select ${n} from shop_t${n - 1}`);
+    expect(squash(r.textAtDialogFrame)).toContain(squash(`select ${n} from shop_t${n - 1}`));
 });
 
 test('an exec.run curl body is in the first frame, all lines', async ({ relaunch }) => {

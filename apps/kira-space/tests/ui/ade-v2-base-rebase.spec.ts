@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { type AdeBoardFx, adeBoard, openBranchRow, openPlan, revealRow } from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
@@ -23,8 +22,8 @@ async function open(relaunch: Parameters<typeof openPlan>[0], edit: Edit, extra 
   return openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }, ...extra]);
 }
 
-const authTask = (page: Page) =>
-  page.locator(`${row('b_auth')} >> xpath=ancestor::*[@data-testid="ade-task"][1]`);
+const authTask = (page: UiPage) =>
+  page.locator(t('ade-task'), { has: page.locator(row('b_auth')) });
 
 test('the picker disables a branch and its descendants and shows Previous base only when pending', async ({
   relaunch,
@@ -157,6 +156,7 @@ test('Change base on a created branch refetches the preview with onto and runs R
   ] as never);
   await page.locator(row('b_notif')).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Change base' }).click();
+  await expect(page.locator(t('ade-base-picker'))).toHaveText('main');
   await page.locator(t('ade-base-picker')).click();
   await page.locator(t('ade-base-picker-option-develop')).click();
   await expect

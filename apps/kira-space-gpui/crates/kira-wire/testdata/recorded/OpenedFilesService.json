@@ -1,0 +1,79 @@
+{
+  "OpenedFilesService.IsFilesWindow": {
+    "args": [
+      {
+        "windowKey": "files-<id:1>"
+      }
+    ],
+    "result": true
+  },
+  "OpenedFilesService.Pending": {
+    "args": [
+      {
+        "windowKey": "files-<id:1>"
+      }
+    ],
+    "result": [
+      {
+        "col": 5,
+        "line": 2,
+        "path": "",
+        "relPath": "src/a.go",
+        "repoId": "<id:1>"
+      }
+    ]
+  },
+  "OpenedFilesService.Read": {
+    "args": [
+      {
+        "path": "<work>/notes/b.json"
+      }
+    ],
+    "result": {
+      "bytes": 19,
+      "kind": "found",
+      "language": "json",
+      "limitBytes": 8388608,
+      "stat": {
+        "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "size": 19
+      },
+      "text": "{\"external\": true}\n"
+    }
+  },
+  "OpenedFilesService.TerminalOpen": {
+    "args": [
+      {
+        "col": 5,
+        "fallbackCwd": "",
+        "line": 2,
+        "path": "a.go",
+        "terminalId": "t1"
+      }
+    ]
+  },
+  "OpenedFilesService.TerminalResolve": {
+    "args": [
+      {
+        "fallbackCwd": "",
+        "paths": ["a/src/a.go", "b/src/a.go", "a/missing.go"],
+        "terminalId": "t1"
+      }
+    ],
+    "result": {
+      "paths": ["<work>/proj/src/Makefile", "<work>/proj/notes.txt", ""]
+    }
+  },
+  "OpenedFilesService.Write": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "path": "<work>/notes/b.json",
+        "text": "{\"k\": 2}\n"
+      }
+    ],
+    "result": {
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  }
+}

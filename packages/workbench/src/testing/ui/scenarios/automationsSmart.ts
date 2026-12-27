@@ -1,14 +1,21 @@
-import { expect, type Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { appNow } from '@workbench/testing/ui/driver/helpers';
+import { part } from '@workbench/testing/ui/driver/parts';
+import type { ControlSnapshot } from '../mockRuntime';
+import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'agentInfo'
   | 'customScriptsCreate'
   | 'customScriptsList'
+  | 'terminalClaim'
+  | 'scriptRunsRestoreState'
   | 'customScriptsFile'
+  | 'customScriptsForm'
   | 'customScriptsSaveFile'
   | 'scriptRunLog'
   | 'scriptRunsChanged'
@@ -19,10 +26,11 @@ type Env = ScenarioEnv<
   | 'terminalOpen'
 >;
 
-export type Ctx = { BASE: ControlSnapshot[]; openPanel: (page: Page) => Promise<void> };
+export type Ctx = { BASE: ControlSnapshot[]; openPanel: (page: UiPage) => Promise<void> };
 
 export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   // Smart scripts on the mocked bridge: the editor, the run dialog, the run tab.
 
@@ -74,6 +82,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    schedule: null,
+    environment: '',
+    mcp: null,
+    savedSecrets: [],
   };
 
   const DIR = {
@@ -103,8 +115,8 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     ],
     suffix: 'When you are finished, call the finish_step tool.',
     env: [
-      { name: 'KIRA_PARAM_TOPIC', value: 'build', secret: false, fromVar: 'topic' },
-      { name: 'KIRA_PARAM_ENV', value: 'dev', secret: false, fromVar: 'env' },
+      { name: 'KIRA_PARAM_TOPIC', value: 'build', secret: false, fromVar: 'topic', saved: false },
+      { name: 'KIRA_PARAM_ENV', value: 'dev', secret: false, fromVar: 'env', saved: false },
     ],
     command: '',
     model: 'sonnet',
@@ -116,14 +128,22 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     hash: 'h1',
     needs: { tasks: [], branches: [] },
     ade: null,
+    secretIssue: '',
+    envSkipped: [],
+    envSecret: false,
   };
 
   const BASE: ControlSnapshot[] = [
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [SMART] } },
     { channel: IPC.scriptRunsPreview, response: PREVIEW },
     { channel: IPC.scriptRunsStart, response: { runId: 'run-9', terminal: null } },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    {
+      channel: IPC.terminalClaim,
+      error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+    },
   ];
 
   function smartRun(state: string, extra: Record<string, unknown> = {}) {
@@ -156,9 +176,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     };
   }
 
-  const modeTab = (page: Page) => page.locator('[data-testid="mode-tab"][data-mode="automations"]');
+  const modeTab = (page: UiPage) =>
+    page.locator('[data-testid="mode-tab"][data-mode="automations"]');
 
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }
@@ -179,9 +200,14 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
   }) => {
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [] } },
         { channel: IPC.customScriptsCreate, response: SMART },
         { channel: IPC.customScriptsFile, response: FILE },
+        {
+          channel: IPC.customScriptsForm,
+          response: { text: 'name: x\n', value: null, problem: null },
+        },
       ],
     });
     await openPanel(page);
@@ -219,10 +245,15 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     };
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [] } },
         { channel: IPC.agentInfo, response: provider },
         { channel: IPC.customScriptsCreate, response: SMART },
         { channel: IPC.customScriptsFile, response: FILE },
+        {
+          channel: IPC.customScriptsForm,
+          response: { text: 'name: x\n', value: null, problem: null },
+        },
       ],
     });
     await openPanel(page);
@@ -244,13 +275,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('[data-testid="run-param-input-topic"]')).toHaveValue('build');
     await expect(dialog.locator('[data-testid="run-param-option-env-dev"]')).toHaveAttribute(
-      'data-state',
-      'on',
+      'aria-pressed',
+      'true',
     );
-    await expect(dialog.locator('[data-testid="run-param-option-areas-api"]')).toHaveAttribute(
-      'data-state',
-      'checked',
-    );
+    await expect(dialog.locator('[data-testid="run-param-option-areas-api"]')).toBeChecked();
     await expect(
       dialog.locator('[data-testid="run-prompt-text"] [data-testid="var-chip"][data-var="env"]'),
     ).toBeVisible();
@@ -294,6 +322,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     };
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         {
           channel: IPC.customScriptsList,
           response: { collections: [], scripts: [{ ...SMART, params: [...SMART.params, region] }] },
@@ -308,15 +337,15 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await expect(group).toHaveAttribute('data-slot', 'secondary-tabs');
     const prod = dialog.locator('[data-testid="run-param-option-env-prod"]');
     await prod.click();
-    await expect(prod).toHaveAttribute('data-state', 'on');
+    await expect(prod).toHaveAttribute('aria-pressed', 'true');
     // The solid selection fill (--kira-select) beats the hover fill.
     await expect(prod).toHaveCSS('background-color', 'rgb(54, 54, 60)');
     await prod.click();
-    await expect(prod).toHaveAttribute('data-state', 'on');
+    await expect(prod).toHaveAttribute('aria-pressed', 'true');
     const none = dialog.locator('[data-testid="run-param-option-env-"]');
     await none.click();
-    await expect(none).toHaveAttribute('data-state', 'on');
-    await expect(prod).toHaveAttribute('data-state', 'off');
+    await expect(none).toHaveAttribute('aria-pressed', 'true');
+    await expect(prod).toHaveAttribute('aria-pressed', 'false');
     await expect
       .poll(() => {
         const last = control
@@ -328,7 +357,9 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
       .toEqual([]);
 
     const select = dialog.locator('[data-testid="run-param-input-region"]');
-    await expect(select).toHaveJSProperty('tagName', 'SELECT');
+    await expect(
+      dialog.locator(`[data-testid="run-param-input-region"]${part('select-control')}`),
+    ).toHaveCount(1);
     await select.selectOption('eu-west-1');
     await expect
       .poll(
@@ -367,7 +398,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     const play = page.locator(`[data-testid="script-${SMART.id}"] [data-testid="script-play"]`);
     await play.click();
     await page.locator('[data-testid="run-start"]').click();
-    await emitWailsEvent(page, IPC.scriptRunsChanged, smartRun('running'));
+    await emitComplete(page, IPC.scriptRunsChanged, smartRun('running'));
     const view = page.locator('[data-testid="script-run-view"]');
     await expect(view).toBeVisible();
 
@@ -388,11 +419,11 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await openPanel(page);
     await page.clock.install();
     await page.clock.pauseAt(Date.now() + 10_000);
-    const now = await page.evaluate(() => Date.now());
+    const now = await appNow(page);
 
     await page.locator(`[data-testid="script-${SMART.id}"] [data-testid="script-play"]`).click();
     await page.locator('[data-testid="run-start"]').click();
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       smartRun('running', { startedAt: now, createdAt: now }),
@@ -403,13 +434,13 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await page.clock.runFor(3000);
     await expect(view.locator('[data-testid="run-elapsed"]')).toHaveText('0:03');
 
-    await emitWailsEvent(page, IPC.scriptRunLog, {
+    await emitComplete(page, IPC.scriptRunLog, {
       runId: 'run-9',
       chunks: [{ seq: 1, stream: 'stdout', text: '▸ Read README.md\n' }],
     });
     await expect(view.locator('[data-testid="run-log-line"]')).toHaveText('▸ Read README.md');
 
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       smartRun('done', {
@@ -447,7 +478,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await openPanel(page);
     await page.locator(`[data-testid="script-${SMART.id}"] [data-testid="script-play"]`).click();
     await page.locator('[data-testid="run-start"]').click();
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       smartRun('failed', {
@@ -487,6 +518,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     };
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [normal] } },
         {
           channel: IPC.scriptRunsPreview,
@@ -497,6 +529,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
           response: { runId: 'run-3', terminal: { token: 'tok-1', cwd: DIR.path } },
         },
         { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+        {
+          channel: IPC.terminalClaim,
+          error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+        },
       ],
     });
     await openPanel(page);
@@ -527,11 +563,16 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
       const preview = contract<{ dir: unknown }>('smart', 'ScriptRunsService.Preview');
       const { window: page, control } = await relaunch({
         control: [
+          { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
           { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
           { channel: IPC.scriptRunsPreview, response: preview },
           { channel: IPC.scriptRunsStart, response: { runId: finished.id, terminal: null } },
           { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
           { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+          {
+            channel: IPC.terminalClaim,
+            error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+          },
         ],
       });
       await openPanel(page);
@@ -543,14 +584,14 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
         .toMatchObject({ scriptId: script.id });
 
       const times = { createdAt: 1_000, startedAt: 1_000 };
-      await emitWailsEvent(page, IPC.scriptRunsChanged, {
+      await emitComplete(page, IPC.scriptRunsChanged, {
         ...finished,
         ...times,
         state: 'running',
         outcome: null,
         finishedAt: null,
       });
-      await emitWailsEvent(page, IPC.scriptRunsChanged, {
+      await emitComplete(page, IPC.scriptRunsChanged, {
         ...finished,
         ...times,
         finishedAt: 4_000,

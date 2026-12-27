@@ -2,7 +2,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 
@@ -93,7 +93,7 @@ test('api config files — the tree shows the file, a bad edit shows its line, E
   await expect(collectionRow(page, tree.items[0].id)).toContainText(tree.items[0].name);
   await expect(page.locator('[data-testid="api-config-problems"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'config' }] });
+  await emitEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'config' }] });
   const strip = page.locator('[data-testid="api-config-problems"]');
   await expect(strip.locator('[data-testid="config-file-problem"]')).toContainText('Can’t be read');
   await expect(strip.locator('[data-testid="api-config-last-good"]')).toBeVisible();
@@ -123,7 +123,10 @@ test('api config files — the tree shows the file, a bad edit shows its line, E
   await page.click('[data-testid="menu-item-yaml"]');
   const dialog = page.locator('[data-testid="api-variables-dialog"]');
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute('data-state', 'on');
+  await expect(dialog.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(dialog.locator('[data-testid="config-file-problem"]')).toContainText(
     'Can’t be read',
   );

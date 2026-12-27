@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { gitStreamRequests } from './support/gitStreamMock';
 import {
   COMMIT_DETAIL,
@@ -18,7 +17,8 @@ import {
 // Behaviour the UI leftovers pass unified on the git surfaces: search keys, picker trigger and
 // menus, file tree, refresh keys.
 
-const gridRow = (p: Page) => p.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+const gridRow = (p: UiPage) =>
+  p.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
 
 test('search: arrows move the active option, the first Esc closes the dropdown and keeps the query', async ({
   relaunch,
@@ -31,8 +31,13 @@ test('search: arrows move the active option, the first Esc closes the dropdown a
   await gridRow(page).click();
   await page.keyboard.press('Control+f');
 
-  const input = page.locator('[data-testid="search-input"] input');
+  const input = page.locator('[data-testid="search-input"] [role="combobox"]');
   await expect(input).toBeFocused();
+  const field = page.locator('[data-testid="search-input"] [data-slot="search-field"]');
+  expect((await field.boundingBox())?.width).toBeLessThanOrEqual(240);
+  await input.fill('feature');
+  await input.fill('commit');
+  await expect(gridRow(page).locator('[data-testid="match"]')).toHaveText('commit');
   await input.fill('feature');
   await expect(page.locator('[data-testid="search-results"]')).toBeVisible();
   await expect(input).not.toHaveAttribute('aria-activedescendant', /./);
@@ -50,8 +55,12 @@ test('branch picker: the trigger is the shared picker trigger', async ({ relaunc
   // PopoverTrigger and TooltipTrigger overwrite data-slot, so assert the shared look instead.
   const trigger = page.locator('[data-testid="branch-trigger"]');
   await expect(trigger).toBeVisible();
-  await expect(trigger).toHaveClass(/rounded-kira-sm/);
-  await expect(trigger).toHaveClass(/h-control/);
+  // The shared look: the small radius and the control height. A ghost trigger draws its corners
+  // only once filled.
+  await page.keyboard.press('Escape');
+  await trigger.hover();
+  await expect(trigger).toHaveCSS('border-radius', '4px');
+  await expect(trigger).toHaveCSS('height', '22px');
 });
 
 const WITH_REMOTE = {
@@ -112,9 +121,8 @@ test('file tree renders a window of 1100 files', async ({ relaunch }) => {
   expect(await rows.count()).toBeLessThan(100);
   await expect(tree.getByRole('button', { name: /^Show more/ })).toHaveCount(0);
 
-  await tree.getByRole('tree').evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  const list = scroll(tree.getByRole('tree'));
+  await list.to({ top: (await list.read()).height });
   await expect(rows.filter({ hasText: 'file-1099.ts' })).toBeVisible();
   expect(await rows.count()).toBeLessThan(100);
 });
@@ -146,7 +154,7 @@ const BLOCKED = {
   },
 };
 
-async function openBlockedCheckout(relaunch: Relaunch): Promise<Page> {
+async function openBlockedCheckout(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit', { parents: [SHA_B] })]),
     results: { ...PICKER_RESULTS, ...BLOCKED },

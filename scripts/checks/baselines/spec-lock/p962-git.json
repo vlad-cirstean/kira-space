@@ -1,0 +1,64 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-refs-popover.spec.ts",
+      "old": "c799012a16f34c6e325bd594a74dde0074d0a423",
+      "new": "d3a2e8d0d2f65ccaf593af3b9b08a8167444052f",
+      "reason": "Add branch picker rows: change request badge, inline rename, tag and stash details"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts",
+      "old": "0496714e54b42e45e7d9cf172d137ffd734738bd",
+      "new": "9d1f138d6a2bb9d5b386a745c08a901ce83d67ee",
+      "reason": "Add branch picker rows: change request badge, inline rename, tag and stash details"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-refresh.spec.ts",
+      "old": "b816f868053f29a7799d9ce21098effffca63780",
+      "new": "edc6a162190d48d97b6c96bcda67b5a1e0990125",
+      "reason": "Cover the pending-refresh dot and the toolbar tooltips"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "ec46f3aead795c77db75b08fe98bfa32087e310f",
+      "new": "9e8de0360d124609aa099d80f18ef1ce7be86e89",
+      "reason": "Cover the no-repository picker"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "9e8de0360d124609aa099d80f18ef1ce7be86e89",
+      "new": "14070af7aacc0a2ff192599f88bbacc700c34206",
+      "reason": "Cover the change request focus sync on tab switches"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "6523e8a19ff2cbb53992cdc16ea7cdf8439e5113",
+      "new": "0966d6bdaa54aa49b77dd8d594223e0704289536",
+      "reason": "Cover the review delta note and the lost-anchor warnings"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-badges.spec.ts",
+      "old": "3b3f24c3e78aa81ede97e395c3d105b097902f39",
+      "new": "96293058c3bb9f2bb2fb5ccab1bcebe11c479914",
+      "reason": "Git port specs: give graph fixtures what they read, import the chunk builder from its owner, take the first graph node where a row draws several"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-columns.spec.ts",
+      "old": "d3c097c59177e7c303b246d87b7a2d1971b8d4cf",
+      "new": "7dd36d7a968a7775ed148cbf7e79043169d0c111",
+      "reason": "Git port specs: give graph fixtures what they read, import the chunk builder from its owner, take the first graph node where a row draws several"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "14070af7aacc0a2ff192599f88bbacc700c34206",
+      "new": "956fbb9f42e323388e36cb22edca82fc71b62b4c",
+      "reason": "Git port specs: give graph fixtures what they read, import the chunk builder from its owner, take the first graph node where a row draws several"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-refresh.spec.ts",
+      "old": "edc6a162190d48d97b6c96bcda67b5a1e0990125",
+      "new": "c98ce5cca9ad22109bbbd77164e51ef7aef189a7",
+      "reason": "Git port specs: give graph fixtures what they read, import the chunk builder from its owner, take the first graph node where a row draws several"
+    }
+  ]
+}

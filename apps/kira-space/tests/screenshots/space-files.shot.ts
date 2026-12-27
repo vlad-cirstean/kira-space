@@ -1,4 +1,5 @@
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { expect, taskFilesWindowTest as test } from '../ui/fixtures';
 import { taskDirSnapsOfPaths, taskFilesControl } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
@@ -106,9 +107,9 @@ test('task files window', async ({ relaunch, consoleErrors }) => {
   const row = dirRow(FILE);
   await row.click();
   await expect(page.locator(`${t('ade-files-viewer')}[data-path="${FILE}"]`)).toBeVisible();
-  await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_AUTHOR);
+  await expect(page.locator(part('editor-blame'))).toContainText(BLAME_AUTHOR);
   await row.click({ button: 'right' });
   await expect(page.locator(t('context-menu'))).toBeVisible();
-  await page.clock.setFixedTime(CAPTURE_NOW + 1000);
+  await page.clock.runFor(1000);
   await shoot(page, 'space-files-window', consoleErrors);
 });

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/creack/pty"
+	"github.com/kirathecat/kira-studio/internal/drainread"
+	"github.com/kirathecat/kira-studio/internal/ptyfile"
 )
 
 // Backend is the process side of a Session: what spawns, feeds and ends the child. The local PTY
@@ -59,7 +61,7 @@ func startPTY(p OpenParams, shellPath string) (*ptyBackend, error) {
 	if err != nil {
 		return nil, err
 	}
-	ptmx, err = pollablePtmx(ptmx)
+	ptmx, err = ptyfile.Pollable(ptmx)
 	if err != nil {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
@@ -102,39 +104,28 @@ func (b *ptyBackend) Write(p []byte) error {
 }
 
 func (b *ptyBackend) Resize(cols, rows uint16) error {
-	return setWinsize(b.ptmx, &pty.Winsize{Rows: rows, Cols: cols})
+	return ptyfile.SetSize(b.ptmx, &pty.Winsize{Rows: rows, Cols: cols})
 }
 
 // Pump is the one reader goroutine: it feeds onData per chunk and ends on a read error or when a
-// closer closes the master.
+// closer closes the master. The shell's exit alone never cuts output still buffered behind a slow
+// onData; see drainread.
 func (b *ptyBackend) Pump(onData func([]byte)) (int, error) {
 	var (
 		code    int
 		waitErr error
 	)
+	out := drainread.New(b.ptmx, func() { _ = b.ptmx.Close() })
 	exited := make(chan struct{})
-	readDone := make(chan struct{})
 	go func() {
 		code, waitErr = waitExitCode(b.cmd)
+		out.Expire(exitDrain)
 		close(exited)
-	}()
-	go func() {
-		select {
-		case <-readDone:
-		case <-exited:
-			t := time.NewTimer(exitDrain)
-			defer t.Stop()
-			select {
-			case <-readDone:
-			case <-t.C:
-				_ = b.ptmx.Close()
-			}
-		}
 	}()
 
 	buf := make([]byte, readBufSize)
 	for {
-		n, err := b.ptmx.Read(buf)
+		n, err := out.Read(buf)
 		if n > 0 {
 			data := make([]byte, n)
 			copy(data, buf[:n])
@@ -145,7 +136,6 @@ func (b *ptyBackend) Pump(onData func([]byte)) (int, error) {
 		}
 	}
 
-	close(readDone)
 	<-exited
 	_ = b.ptmx.Close()
 	return code, waitErr

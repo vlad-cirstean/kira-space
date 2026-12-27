@@ -142,10 +142,6 @@ vite.config.ts.timestamp-*
 test-results/
 test-results-perf/
 
-# tests/e2e-real/fixtures.ts's own cross-process build lock (F10, P108 Part 6) — reclaimed
-# automatically by a stale-lock check, but never repo content either way.
-.e2e-real-build.lock
-
 # macOS
 .DS_Store
 
@@ -191,3 +187,6 @@ site/.astro/
 
 # P693 RAM probe output
 apps/kira-space/perf-ram/
+
+# screenshots from headless runs stay local
+apps/kira-space-gpui/shots/

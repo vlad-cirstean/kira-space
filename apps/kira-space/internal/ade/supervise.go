@@ -119,14 +119,23 @@ func (b *TaskBoard) superviseCrash(recordID string, code int) {
 	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opRestart)
 	unlock()
 	if err == nil {
-		if err = open(ctx, launch, taskID, rec.BranchID); err != nil {
+		if err = open(b.quit, launch, taskID, rec.BranchID); err != nil {
 			tr.Abort(launch.TerminalID)
 		}
 	}
-	if err != nil {
-		slog.Warn("ade: restart orchestrator", "scope", "ade", "task", taskID, "err", err)
-		b.giveUpOrchestrator(taskID, err.Error())
+	if err == nil {
+		return
 	}
+	// A quit takes services and windows away under the restart: nothing was given up on, and the
+	// next start offers the crashed session instead.
+	if b.quit.Err() != nil {
+		if err := b.deps.Sessions.MarkRestoreCrashed(recordID); err != nil {
+			slog.Warn("ade: offer crashed orchestrator", "scope", "ade", "task", taskID, "err", err)
+		}
+		return
+	}
+	slog.Warn("ade: restart orchestrator", "scope", "ade", "task", taskID, "err", err)
+	b.giveUpOrchestrator(taskID, err.Error())
 }
 
 // giveUpOrchestrator asks the user to take over; the message makes the task need them.

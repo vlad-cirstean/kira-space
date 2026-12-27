@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { clipboard, codicon, expect, settle, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -16,7 +16,12 @@ interface ArtifactFx {
   kind: string;
   title: string;
   url: string;
+  ref: string;
+  status: string;
+  repo: string;
   source: string;
+  sessionId: string;
+  createdAt: number;
   category: string;
   face: { host: string; hostKind: string; primary: string; mono: boolean; secondary: string };
 }
@@ -37,7 +42,12 @@ const DETECTED: ArtifactFx = {
   kind: 'changeRequest',
   title: 'api!7',
   url: 'https://forge.test/acme/api/-/merge_requests/7',
+  ref: '',
+  status: '',
+  repo: '',
   source: 'git',
+  sessionId: '',
+  createdAt: 0,
   category: 'changeRequest',
   face: { host: 'forge.test', hostKind: 'web', primary: 'api!7', mono: true, secondary: '' },
 };
@@ -67,36 +77,26 @@ const base = (addLink: Partial<ControlSnapshot> = {}): ControlSnapshot[] => [
   },
 ];
 
-const paste = (page: import('@playwright/test').Page) => page.locator(t('ade-links-paste'));
-const openAdd = async (page: import('@playwright/test').Page) => {
+const paste = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  page.locator(t('ade-links-paste'));
+const openAdd = async (page: import('@workbench/testing/ui/driver/api').UiPage) => {
   await page.locator(t('ade-links-add')).click();
   await expect(paste(page)).toBeVisible();
 };
-const pasteEvent = (
-  page: import('@playwright/test').Page,
-  testid: string,
-  text: string,
-  has = '',
-) =>
-  page.evaluate(
-    ([id, value, within]) => {
-      const els = [...document.querySelectorAll(`[data-testid="${id}"]`)];
-      const el = els.find((e) => e.textContent?.includes(within ?? '')) ?? els[0];
-      const data = new DataTransfer();
-      data.setData('text', value ?? '');
-      el?.dispatchEvent(
-        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-      );
-    },
-    [testid, text, has],
-  );
+/** Pastes `text` with the keyboard into whatever holds the focus. */
+const pasteKeys = async (page: import('@workbench/testing/ui/driver/api').UiPage, text: string) => {
+  await clipboard.write(page, text);
+  await page.keyboard.press('ControlOrMeta+V');
+};
 
 test('contract: stored rows carry their kind', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
   await openTask(page, 'T_alerts');
-  const kinds = await page
-    .locator(`${t('ade-links-row')}[data-origin="stored"]`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
+  const kinds = await Promise.all(
+    (await page.locator(`${t('ade-links-row')}[data-origin="stored"]`).all()).map((e) =>
+      e.getAttribute('data-kind'),
+    ),
+  );
   expect(kinds.sort()).toEqual(
     listed()
       .filter((a) => a.id)
@@ -106,8 +106,8 @@ test('contract: stored rows carry their kind', async ({ relaunch }) => {
   await expect(row(page, 'feat/x')).toHaveAttribute('data-kind', 'branch');
   const card = await openCard(page, 'feat/x');
   await expect(card.locator(`${t('ade-links-card-kind-branch')}`)).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
   await page.keyboard.press('Escape');
   const detected = await openCard(page, 'api!7');
@@ -123,7 +123,7 @@ test('the card copies the link and shows it copied', async ({ relaunch }) => {
   const copy = card.locator(t('ade-links-card-copy'));
   await copy.click();
   await expect.poll(written).toEqual([feat.url]);
-  await expect(copy.locator('.codicon-check')).toBeVisible();
+  await expect(copy.locator(`${codicon('check')}`)).toBeVisible();
 });
 
 const SECTION_ORDER = [
@@ -136,10 +136,12 @@ const SECTION_ORDER = [
   'design',
   'other',
 ];
-const sectionIds = (page: import('@playwright/test').Page) =>
-  page
-    .locator(t('ade-links-section'))
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-category')));
+const sectionIds = async (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  Promise.all(
+    (await page.locator(t('ade-links-section')).all()).map((e) =>
+      e.getAttribute('data-category', { timeout: 500 }).catch(() => null),
+    ),
+  );
 
 test('links file under their category sections in draw order', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
@@ -179,7 +181,7 @@ test('pasting into the add popover files at once', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   await openAdd(page);
   await paste(page).focus();
-  await pasteEvent(page, 'ade-links-paste', 'https://wiki.example/pasted');
+  await pasteKeys(page, 'https://wiki.example/pasted');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({
     taskId: 'T_alerts',
@@ -191,7 +193,7 @@ test('pasting on a focused row files at once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
   await openTask(page, 'T_alerts');
   await row(page, 'feat/x').focus();
-  await pasteEvent(page, 'ade-links-row', 'https://wiki.example/strip', 'feat/x');
+  await pasteKeys(page, 'https://wiki.example/strip');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({
     taskId: 'T_alerts',
@@ -224,6 +226,18 @@ test('Escape closes the add popover without a call; reopening starts empty', asy
   expect(calls(control, IPC.adeTaskAddLink)).toHaveLength(0);
   await openAdd(page);
   await expect(paste(page)).toHaveValue('');
+});
+
+test('a press on the panel outside the links keeps the add popover and its text', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, base());
+  await openTask(page, 'T_alerts');
+  await openAdd(page);
+  await paste(page).fill('half a thought');
+  await page.locator(t('ade-main-tab')).click({ position: { x: 24, y: 8 } });
+  await settle(page, 'a close would draw in the next frame');
+  await expect(paste(page)).toHaveValue('half a thought');
 });
 
 test('a refused line shows the error and keeps the text', async ({ relaunch }) => {

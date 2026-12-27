@@ -1,0 +1,84 @@
+//! What the git dialogs share.
+
+use kira_core::view::choice::view_checkbox;
+use std::rc::Rc;
+
+use gpui::SharedString;
+use gpui::{App, Context, EventEmitter, Task};
+use kira_core::behaviour::answer::answered;
+use kira_core::text::picker_labels;
+use kira_core::text::t;
+use kira_core::view::dialog_host::guarded;
+use kira_git_state::Done;
+use kira_i18n::messages::catalog::{common, git};
+use kira_ui::forms::FormCheckbox;
+use kira_ui::overlay::dialog::Dialog;
+use kira_ui::picker::{Combobox, PickerOption, branch_picker};
+use kira_wire::gitsession::OpResult;
+
+use crate::repo_settings::Closed;
+
+/// Hands `put` the answer of a preview. The caller keeps the task, so a newer preview drops it: a
+/// slow answer to older fields says nothing about these.
+pub(crate) fn keep_latest<V: 'static, T: 'static, E: 'static>(
+    task: Task<Result<T, E>>,
+    put: fn(&mut V, Option<T>),
+    cx: &mut Context<V>,
+) -> Task<()> {
+    answered(task, cx, move |this, answer, _| put(this, answer.ok()))
+}
+
+/// Closes the dialog once `done` says the operation went through; a failed one keeps it, and what
+/// was typed.
+pub(crate) fn close_on_success<V: EventEmitter<Closed>>(done: Done<OpResult>, cx: &mut Context<V>) {
+    cx.spawn(async move |this, cx| {
+        if done.recv().await.is_ok_and(|result| result.ok) {
+            this.update(cx, |_, cx| cx.emit(Closed)).ok();
+        }
+    })
+    .detach();
+}
+
+/// Closing `dialog`, or discarding its input, emits [`Closed`].
+pub(crate) fn closable<V: EventEmitter<Closed>>(dialog: Dialog, cx: &mut Context<V>) -> Dialog {
+    guarded(dialog, |_, _, cx| cx.emit(Closed), cx)
+}
+
+/// A checkbox over a flag of the view.
+pub(crate) fn flag_box<V: 'static>(
+    id: &'static str,
+    label: String,
+    checked: bool,
+    set: fn(&mut V, bool),
+    cx: &Context<V>,
+) -> FormCheckbox {
+    view_checkbox(id, label, checked, cx, move |view, checked, _, cx| {
+        set(view, checked);
+        cx.notify();
+    })
+    .field_label()
+}
+
+/// Branch comboboxes over `options`, with the shared texts.
+pub(crate) fn branch_choices(
+    options: Rc<Vec<PickerOption>>,
+    cx: &App,
+) -> impl Fn(&'static str) -> Combobox + 'static {
+    let say = |message| SharedString::from(t(cx, message, &[]));
+    let local = say(common::MODULE_BRANCHES_LABEL);
+    let remote = say(git::PICKER_REMOTE_BRANCHES_LABEL);
+    let search = say(common::PICKER_FIND_BRANCH_PLACEHOLDER);
+    let empty = say(common::PICKER_NO_BRANCHES_EMPTY);
+    let labels = picker_labels(cx);
+    move |testid| {
+        branch_picker(
+            testid,
+            options.clone(),
+            local.clone(),
+            remote.clone(),
+            labels.clone(),
+        )
+        .placeholder(search.clone())
+        .empty(empty.clone())
+    }
+}

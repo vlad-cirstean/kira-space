@@ -35,7 +35,7 @@ func cond(column, op string, values ...any) model.Condition {
 }
 
 // ReadConditions asserts structured conditions bind values as data on a real engine,
-// injection-shaped values included.
+// injection-shaped values included. A document engine seeds the same rows with an `id` field.
 func ReadConditions(c ConditionsCase) Scenario {
 	checks := []conditionCheck{
 		{"eq", []model.Condition{cond("name", model.CondEq, "Alice")}, nil, []string{"1"}},
@@ -58,7 +58,7 @@ func ReadConditions(c ConditionsCase) Scenario {
 	}
 	return Scenario{
 		Name:     "read: structured conditions " + c.Name,
-		Requires: func(caps adapters.Caps) bool { return caps.SQL && caps.ServerFilter },
+		Requires: func(caps adapters.Caps) bool { return caps.ServerFilter },
 		Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 			t.Helper()
 			execAll(t, a, c.Database, c.Setup)
@@ -77,7 +77,10 @@ func ReadConditions(c ConditionsCase) Scenario {
 				if strings.Join(got, ",") != strings.Join(k.want, ",") {
 					t.Errorf("%s: ids = %v, want %v", k.name, got, k.want)
 				}
-				countRows(t, a, adapters.CountRequest{Path: c.Table, Conditions: k.conds}, int64(len(k.want)), k.name)
+				// Without conditions a document engine only estimates.
+				if len(k.conds) > 0 {
+					countRows(t, a, adapters.CountRequest{Path: c.Table, Conditions: k.conds}, int64(len(k.want)), k.name)
+				}
 			}
 			req := adapters.ReadRequest{
 				Path: c.Table, PageSize: bigPageSize, Cursor: model.PageCursor{Mode: "offset"},
@@ -88,6 +91,17 @@ func ReadConditions(c ConditionsCase) Scenario {
 			}
 			countRows(t, a, adapters.CountRequest{Path: c.Table, Conditions: req.Conditions, StatementTimeout: 30 * time.Second}, 1, "count with statement timeout")
 		},
+	}
+}
+
+// DocumentConditions is ReadConditions' rows as documents.
+func DocumentConditions(name string, database, collection model.NodePath) ConditionsCase {
+	return ConditionsCase{
+		Name: name, Database: database, Table: collection,
+		Setup: []string{`db.p972_cond.insertMany([
+			{ id: NumberInt(1), name: "Alice", note: "x" }, { id: NumberInt(2), name: "O'Brien", note: null },
+			{ id: NumberInt(3), name: "Bob", note: "y" }, { id: NumberInt(4), name: "alina" }])`},
+		Teardown: []string{"db.p972_cond.deleteMany({})"},
 	}
 }
 
@@ -108,10 +122,35 @@ func readIDs(t *testing.T, a adapters.Adapter, req adapters.ReadRequest, name st
 	if err != nil {
 		t.Fatalf("%s: Read: %v", name, err)
 	}
-	tp, ok := p.(page.TabularPage)
-	if !ok {
-		t.Fatalf("%s: page kind = %T, want a TabularPage", name, p)
+	switch got := p.(type) {
+	case page.TabularPage:
+		return tabularIDs(t, got, name)
+	case page.DocumentPage:
+		return documentIDs(t, got, name)
 	}
+	t.Fatalf("%s: page kind = %T, want rows or documents", name, p)
+	return nil
+}
+
+func documentIDs(t *testing.T, p page.DocumentPage, name string) []string {
+	t.Helper()
+	out := make([]string, 0, p.RowCount)
+	for r := range p.RowCount {
+		var doc struct {
+			ID struct {
+				N string `json:"$numberInt"`
+			} `json:"id"`
+		}
+		if err := json.Unmarshal([]byte(page.CellText(p.Bodies, r)), &doc); err != nil {
+			t.Fatalf("%s: document %d: %v", name, r, err)
+		}
+		out = append(out, doc.ID.N)
+	}
+	return out
+}
+
+func tabularIDs(t *testing.T, tp page.TabularPage, name string) []string {
+	t.Helper()
 	idx := -1
 	for i, col := range tp.Columns {
 		if col.Name == "id" {

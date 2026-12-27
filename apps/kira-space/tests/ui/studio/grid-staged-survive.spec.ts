@@ -86,17 +86,17 @@ test('staged edits follow their row through sort and refresh, and revert by scop
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('edited');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
   await headerCell(page, 'entity_id').click({ button: 'right' });
   await page.click('[data-testid="menu-item-sort-desc"]');
   await expect(gridCell(page, 0, 'name')).toHaveText('tenant 1 / entity 2');
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   await expect(gridCell(page, 1, 'name')).toHaveText('edited');
-  await expect(gridCell(page, 1, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 1, 'name')).toHaveAttribute('data-pending', 'true');
 
   await page.click('[data-testid="toolbar-refresh"]');
-  await expect(gridCell(page, 1, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 1, 'name')).toHaveAttribute('data-pending', 'true');
   await expect(gridCell(page, 1, 'name')).toHaveText('edited');
 
   await gridCell(page, 1, 'name').dblclick();
@@ -108,7 +108,7 @@ test('staged edits follow their row through sort and refresh, and revert by scop
   await gridCell(page, 1, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('again');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 1, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 1, 'name')).toHaveAttribute('data-pending', 'true');
   await gutterCell(page, 1).click({ button: 'right' });
   await page.click('[data-testid="menu-item-revert-row"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
@@ -121,5 +121,43 @@ test('staged edits follow their row through sort and refresh, and revert by scop
   await expect(page.locator('[data-testid="toolbar-discard-changes"]')).toBeVisible();
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
-  await expect(gridCell(page, 1, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 1, 'name')).not.toHaveAttribute('data-pending', 'true');
+});
+
+test('a failed next page puts the page number back and keeps staged edits', async ({
+  relaunch,
+}) => {
+  const read = FIXTURE.port[0];
+  const first: PortSnapshot = {
+    ...read,
+    response: {
+      kind: 'read',
+      page: {
+        kind: 'tabular',
+        columns: COMPOSITE_PK_COLUMNS,
+        rows: SORTED_ROWS,
+        position: { ...POSITION, hasMore: true, strategy: 'offset' },
+        truncatedCells: 0,
+      },
+      source: 'server',
+    },
+  };
+  const second: PortSnapshot = {
+    ...read,
+    payload: { ...(read.payload as object), cursor: { mode: 'offset', offset: 100 } },
+    response: undefined,
+    error: { code: 'E_QUERY', message: 'read timed out' },
+  };
+  const { window: page } = await relaunch({ control: CONTROL, stream: [first, second] });
+  await connectAndExpand(page, 'Survive DB', 'green');
+  await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
+  await gridCell(page, 0, 'name').dblclick();
+  await page.locator('[data-testid="grid-cell-input"]').fill('edited');
+  await page.keyboard.press('Enter');
+
+  await page.click('[data-testid="pager-next"]');
+  await expect(page.locator('[data-testid="error-strip"]')).toContainText('read timed out');
+  await expect(page.locator('[data-testid="pager-page-input"]')).toHaveValue('1');
+  await expect(gridCell(page, 0, 'name')).toHaveText('edited');
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 });

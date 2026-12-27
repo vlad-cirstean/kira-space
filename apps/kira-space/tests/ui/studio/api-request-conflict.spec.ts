@@ -1,5 +1,6 @@
 // UI half of apiflow.TestSavedRequestTwoWindows: another window's request save is not overwritten
 // unseen.
+
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
@@ -40,6 +41,7 @@ const TREE = {
       id: 'col-shared',
       name: 'Two windows',
       file: 'two-windows.collection.yaml',
+      environment: '',
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
@@ -79,7 +81,7 @@ const CONTROL: ControlSnapshot[] = [
   },
   {
     channel: IPC.collectionsSaveRequest,
-    args: { ...SAVE_ARGS, expect: null, expectName: null },
+    args: SAVE_ARGS,
     response: { ...ITEM, url: guarded.request.url },
   },
 ];

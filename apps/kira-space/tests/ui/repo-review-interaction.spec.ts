@@ -1,14 +1,19 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, type Relaunch, scroll, test, type UiPage } from './fixtures';
+import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
+  BASE_RESULTS,
+  COMMIT_DETAIL,
   manyRowShas,
   manyRows,
   oneChunk,
   openPortGraph,
   openReviewListing,
   PICKER_RESULTS,
+  PORT_CONTROL,
+  PORT_REPO,
+  REVIEW_BRANCH,
   REVIEW_FILE_FULL,
   REVIEW_FILE_NONE,
   REVIEW_FILE_PARTIAL,
@@ -17,13 +22,21 @@ import {
   SHA_A,
   singleRowChunks,
 } from './support/gitUiPortFixtures';
+import { restoredRepoTabs } from './support/repoFiles';
 
 // The review sidebar inside Space: row gestures, host-answered actions, the Files pane checkbox.
 
-const reviewRow = (p: Page, sha = SHA_A) => p.locator(`[data-testid="review-row-${sha}"]`);
-const tabOfKind = (p: Page, kind: string) =>
+const reviewRow = (p: UiPage, sha = SHA_A) => p.locator(`[data-testid="review-row-${sha}"]`);
+const tabOfKind = (p: UiPage, kind: string) =>
   p.locator(`[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="${kind}"]`);
 const base = (name: string) => name.split('/').pop();
+
+test('the review sidebar names its repository above the base selector', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch);
+  await expect(
+    page.locator('[data-testid="repo-review-host"] [data-testid="git-view-head-name"]'),
+  ).toContainText(PORT_REPO.name);
+});
 
 test('clicking a file inside an expanded commit does not collapse the row', async ({
   relaunch,
@@ -46,7 +59,7 @@ test('Open all changes on a collapsed row opens one multi-diff tab and leaves th
   const row = reviewRow(page);
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await row.hover();
-  await row.locator('button[aria-label="Open all changes"]').click();
+  await row.locator('[aria-label="Open all changes"]').click();
 
   await expect(tabOfKind(page, 'repo-multi-diff')).toHaveCount(1);
   await expect(row).toHaveAttribute('aria-expanded', 'false');
@@ -56,10 +69,36 @@ test('Open in graph activates the graph tab on that commit', async ({ relaunch }
   const page = await openReviewListing(relaunch);
   const row = reviewRow(page);
   await row.hover();
-  await row.locator('button[aria-label="Open in graph"]').click();
+  await row.locator('[aria-label="Open in graph"]').click();
 
   await expect(tabOfKind(page, 'repo-graph')).toHaveAttribute('data-active', 'true');
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
+});
+
+test('the Files pane says what the open diff compares', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch, {
+    results: {
+      'review.fileDiff': {
+        path: REVIEW_FILE_NONE,
+        deltaSource: 'noSnapshot',
+        body: { kind: 'binary' },
+        reviewedRanges: [],
+        lineCount: 0,
+        reviewedAtSha: null,
+      },
+    },
+  });
+  await page.locator('[data-testid="review-toolbar"] [data-testid="review-pane-files"]').click();
+  const note = page.getByText('Never reviewed, showing the full range diff');
+  await expect(note).toHaveCount(0);
+  await page
+    .locator('[data-testid="review-files-tree"] [data-testid="file-tree-row"]', {
+      hasText: base(REVIEW_FILE_NONE),
+    })
+    .click();
+  await expect(note).toBeVisible();
 });
 
 test('the Files pane reviewed control is a checkbox with three states', async ({ relaunch }) => {
@@ -102,6 +141,40 @@ test('the back button returns to branch selection', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="review-no-branch"]')).toBeVisible();
 });
 
+test('keys alone expand and collapse a commit row', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch);
+  const row = reviewRow(page);
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Enter');
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a commit row menu copies the SHA and the message', async ({ relaunch }) => {
+  const page = await openReviewListing(relaunch);
+  await installClipboardSpy(page);
+  const row = reviewRow(page);
+  const copySha = page.locator('[data-testid="menu-item-copySha"]');
+  const copyMessage = page.locator('[data-testid="menu-item-copyMessage"]');
+
+  await row.click({ button: 'right' });
+  await expect(copySha).toContainText('Copy SHA');
+  await expect(copyMessage).toContainText('Copy commit message');
+  await copySha.click();
+  await expect.poll(() => lastClipboardWrite(page)).toBe(SHA_A);
+
+  await row.focus();
+  await page.keyboard.press('Shift+F10');
+  await copyMessage.click();
+  await expect.poll(() => lastClipboardWrite(page)).toBe(COMMIT_DETAIL.subject);
+  await expect(row).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('600 commits mount only the viewport rows; End scrolls to and focuses the last', async ({
   relaunch,
 }) => {
@@ -132,12 +205,7 @@ test('the focused commit row stays mounted and keyboard navigation works after a
   await expect(first).toHaveAttribute('aria-posinset', '1');
 
   await first.focus();
-  await page
-    .locator('[role="tree"][aria-label="Commits"]')
-    .first()
-    .evaluate((el) => {
-      el.scrollTop = 20000;
-    });
+  await scroll(page.locator('[role="tree"][aria-label="Commits"]').first()).to({ top: 20000 });
   await expect(reviewRow(page, manyRowShas(455))).toBeAttached();
   await expect(first).toBeFocused();
 
@@ -152,7 +220,9 @@ test('Review branch changes from the picker opens the Review tab on that branch'
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
     results: { ...PICKER_RESULTS, ...REVIEW_RESULTS, 'refs.list': PICKER_RESULTS['refs.list'] },
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await page.locator('[data-testid="branch-trigger"]').click();
   await page
     .locator('[data-row-id="branch:refs/heads/feature-auth"]')
@@ -183,6 +253,7 @@ test('the Review pane shows each comment kind, state and the agent reply', async
     anchorSha: SHA_A,
     createdAt: 1,
     sentAt: 1,
+    origin: 'commit',
   };
   const comments = [
     {
@@ -215,4 +286,162 @@ test('the Review pane shows each comment kind, state and the agent reply', async
   await expect(chips.nth(0)).toHaveText('Change · Addressed');
   await expect(chips.nth(1)).toHaveText('Question · Open');
   await expect(host.getByText('Renamed.')).toBeVisible();
+});
+
+test('the Review pane warns on a comment whose lines are gone', async ({ relaunch }) => {
+  const comment = {
+    path: 'src/a.ts',
+    anchorSha: SHA_A,
+    createdAt: 1,
+    sentAt: 1,
+    origin: 'commit',
+    kind: 'change',
+    state: 'open',
+    reply: '',
+    repliedAt: null,
+  };
+  const comments = [
+    { ...comment, id: '1', range: { start: 3, end: 3 }, body: 'Gone.', anchor: 'removed' },
+    { ...comment, id: '2', range: { start: 9, end: 9 }, body: 'Rewritten.', anchor: 'stale' },
+  ];
+  const page = await openReviewListing(relaunch, {
+    results: { 'review.comment.list': { at: SHA_A, comments } },
+  });
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await host.locator('[data-testid="review-pane-comments"]').click();
+  await expect(host.locator('[data-kira-tip^="These lines no longer exist."]')).toHaveCount(1);
+  await expect(host.locator('[data-kira-tip*="History was rewritten since."]')).toHaveCount(1);
+});
+
+async function openReviewBranch(page: UiPage) {
+  await page.locator('[data-testid="git-panel-tab-review"]').click();
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await host.locator(`[data-testid="review-branch-option-${REVIEW_BRANCH}"]`).click();
+  return host;
+}
+
+const portGraph = (relaunch: Relaunch, results: Record<string, unknown>) =>
+  openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
+    results: { ...REVIEW_RESULTS, ...results },
+  });
+
+test('showing the Comments pane reads again after a failed read', async ({ relaunch }) => {
+  const comment = {
+    id: '1',
+    path: 'src/a.ts',
+    range: { start: 3, end: 3 },
+    body: 'Rename it.',
+    kind: 'change',
+    state: 'open',
+    reply: '',
+    repliedAt: null,
+    anchor: 'exact',
+    anchorSha: SHA_A,
+    createdAt: 1,
+    sentAt: 1,
+    origin: 'commit',
+  };
+  const page = await openReviewListing(relaunch, {
+    results: {
+      'review.comment.list': {
+        __sequence: [
+          { __error: { code: 'git', message: 'boom' } },
+          { at: SHA_A, comments: [comment] },
+        ],
+      },
+    },
+  });
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await host.locator('[data-testid="review-pane-comments"]').click();
+  await expect(host.getByText('Rename it.')).toBeVisible();
+});
+
+test('a failed comparison offers Retry, which compares again', async ({ relaunch }) => {
+  const page = await portGraph(relaunch, {
+    'review.resolveBase': {
+      __sequence: [
+        { __error: { code: 'git', message: 'boom' } },
+        REVIEW_RESULTS['review.resolveBase'],
+      ],
+    },
+  });
+  const host = await openReviewBranch(page);
+  await host.locator('[data-testid="review-retry"]').click();
+  await expect(host.locator('[data-testid^="review-row-"]').first()).toBeVisible();
+});
+
+test('the base picker offers the suggested bases and says why the base was chosen', async ({
+  relaunch,
+}) => {
+  const page = await portGraph(relaunch, {
+    'review.resolveBase': {
+      ...REVIEW_RESULTS['review.resolveBase'],
+      candidates: [{ ref: 'release', kind: 'branch', reason: 'upstream' }],
+    },
+  });
+  const host = await openReviewBranch(page);
+  const picker = host.locator('[data-testid="base-selector"]');
+  await expect(picker).toContainText('Default branch');
+  await picker.click();
+  await page
+    .locator('[data-testid="base-selector-content"]')
+    .getByRole('option', { name: /release/ })
+    .click();
+  await expect(page.locator('[data-testid="base-selector-content"]')).toHaveCount(0);
+  await expect
+    .poll(async () => (await gitStreamParams(page, 'review.resolveBase')).at(-1))
+    .toMatchObject({ base: 'release' });
+});
+
+test('a kept review comes back with its filter and diff mode', async ({ relaunch }) => {
+  const tabs = restoredRepoTabs(PORT_REPO.id, [], true);
+  const graph = (tabs.response as { state: Record<string, unknown> }[])[0];
+  graph.state.reviewSession = {
+    branch: REVIEW_BRANCH,
+    baseOverride: null,
+    pane: 'files',
+    listMode: 'tree',
+    filter: 'kept-filter',
+    diffMode: 'range',
+  };
+  const { window: page } = await relaunch({
+    control: [...PORT_CONTROL, tabs],
+    gitStream: {
+      repoId: PORT_REPO.repoId,
+      extraResults: { ...BASE_RESULTS, ...REVIEW_RESULTS },
+      graphStreamChunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
+    },
+  });
+  await page.locator(`[data-testid="repo-row"][data-repo-id="${PORT_REPO.id}"]`).click();
+  await page.locator('[data-testid="git-panel-tab-review"]').click();
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await host.locator('[data-testid="review-filter-toggle"]').click();
+  const filter = host.locator('[data-testid="review-file-filter"]');
+  await expect(filter).toHaveValue('kept-filter');
+  await filter.fill('');
+  await host
+    .locator('[data-testid="review-files-tree"] [data-testid="file-tree-row"]', {
+      hasText: base(REVIEW_FILE_PARTIAL),
+    })
+    .click();
+  await expect
+    .poll(async () => (await gitStreamParams(page, 'review.fileDiff')).at(-1))
+    .toMatchObject({ mode: 'range' });
+});
+
+test('a repository that fails to open says so in the review view and offers Retry', async ({
+  relaunch,
+}) => {
+  const failure = { __error: { code: 'internal', message: 'repository is locked' } };
+  const page = await openPortGraph(relaunch, {
+    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
+    results: { 'repo.open': failure, 'repo.list': failure },
+  });
+  await page.locator('[data-testid="git-panel-tab-review"]').click();
+  const host = page.locator('[data-testid="repo-review-host"]');
+  await expect(host.locator('[data-testid="boot-error"]')).toContainText(
+    'Couldn’t load the repository: ',
+  );
+  await expect(host.locator('[data-testid="boot-retry"]')).toHaveText('Retry');
 });

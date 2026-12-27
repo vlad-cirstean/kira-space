@@ -1,0 +1,249 @@
+//! The reviewed lines that left the branch, under the file lists.
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, div, prelude::FluentBuilder as _, px,
+};
+use gpui_component::v_flex;
+use kira_core::text::t;
+use kira_core::view::relative::RelativeTime;
+use kira_git_state::review_removed::ReviewRemoved;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, space};
+use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::Tone;
+use kira_ui::controls::{
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, action_button, alert, badge, disclosure,
+};
+use kira_ui::controls::{CardVariant, card, hint, muted_sm, note, sized};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip_card;
+use kira_ui::row;
+use kira_ui::scale::REMOVED_GUTTER_W;
+use kira_ui::scale::REMOVED_MAX_H;
+use kira_ui::scale::Space;
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_wire::gitsession::ReviewRemovedEntry;
+
+pub(crate) struct Removed {
+    state: Entity<ReviewRemoved>,
+    open: bool,
+    /// One clock per entry, by id.
+    ages: Vec<(String, Entity<RelativeTime>)>,
+    _observed: Subscription,
+}
+
+impl Removed {
+    pub(crate) fn new(state: Entity<ReviewRemoved>, cx: &mut Context<Self>) -> Self {
+        let observed = cx.observe(&state, |this: &mut Self, _, cx| {
+            this.ages(cx);
+            cx.notify();
+        });
+        Self {
+            state,
+            open: true,
+            ages: Vec::new(),
+            _observed: observed,
+        }
+    }
+
+    pub(crate) fn state(&self) -> Entity<ReviewRemoved> {
+        self.state.clone()
+    }
+
+    fn ages(&mut self, cx: &mut Context<Self>) {
+        let wanted: Vec<(String, i64)> = self
+            .state
+            .read(cx)
+            .entries()
+            .iter()
+            .map(|e| (e.id.clone(), e.reviewed_at))
+            .collect();
+        self.ages = wanted
+            .into_iter()
+            .map(|(id, at)| {
+                let clock = self
+                    .ages
+                    .iter()
+                    .find(|(known, _)| *known == id)
+                    .map_or_else(
+                        || cx.new(|cx| RelativeTime::new(at, cx)),
+                        |(_, clock)| clock.clone(),
+                    );
+                (id, clock)
+            })
+            .collect();
+    }
+
+    fn entry(&self, entry: &ReviewRemovedEntry, cx: &mut Context<Self>) -> AnyElement {
+        let id = entry.id.clone();
+        let state = self.state.clone();
+        let dismiss = action_button("ade-review-removed-dismiss")
+            .focus_key(format!("ade-review-removed-dismiss-{id}"))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::IconSm)
+            .icon("close")
+            .name(t(
+                cx,
+                space::ADE_REVIEW_REMOVED_DISMISS_ARIA,
+                &[("path", Arg::Text(entry.path.clone()))],
+            ))
+            .tooltip(tooltip_card(t(
+                cx,
+                space::ADE_REVIEW_REMOVED_DISMISS_TOOLTIP,
+                &[],
+            )))
+            .pending(self.state.read(cx).dismissing(&entry.id))
+            .on_press({
+                let id = id.clone();
+                move |_, cx| state.update(cx, |state, cx| state.dismiss(id.clone(), cx))
+            });
+        let head = row(Space::S2)
+            .child(mark(
+                "ade-review-removed-path",
+                sized(TextSize::Sm, entry.path.clone())
+                    .flex_1()
+                    .min_w_0()
+                    .truncate(),
+            ))
+            .when(entry.origin == "working", |el| {
+                el.child(
+                    badge("ade-review-removed-origin")
+                        .variant(BadgeVariant::Info)
+                        .label(t(cx, common::CHANGES_UNCOMMITTED_LABEL, &[])),
+                )
+            })
+            .child(dismiss);
+        let age = self
+            .ages
+            .iter()
+            .find(|(known, _)| *known == id)
+            .map(|(_, clock)| clock.clone());
+        let facts = div()
+            .flex()
+            .gap_by(Space::S4)
+            .child(mark(
+                "ade-review-removed-reviewed",
+                muted_sm(t(cx, space::ADE_REVIEW_REMOVED_REVIEWED_LABEL, &[]))
+                    .flex()
+                    .gap_by(Space::S2)
+                    .children(age),
+            ))
+            .child(mark(
+                "ade-review-removed-range",
+                muted_sm(range_label(entry, cx)),
+            ));
+        let body = match &entry.text {
+            Some(removed) => mark(
+                "ade-review-removed-text",
+                div()
+                    .id(SharedString::from(format!("ade-review-removed-text-{id}")))
+                    .max_h(px(REMOVED_MAX_H))
+                    .overflow_y_scroll()
+                    .child(lines(entry, removed))
+                    .thumbs(),
+            )
+            .into_any_element(),
+            None => hint(t(cx, space::ADE_REVIEW_REMOVED_NOT_STORED_HINT, &[])).into_any_element(),
+        };
+        card(CardVariant::Inset)
+            .testid("ade-review-removed-entry")
+            .child(head)
+            .child(facts)
+            .child(body)
+            .when(entry.truncated, |el| {
+                el.child(mark(
+                    "ade-review-removed-truncated",
+                    hint(t(cx, space::ADE_REVIEW_REMOVED_TRUNCATED_HINT, &[])),
+                ))
+            })
+            .into_any_element()
+    }
+}
+
+fn range_label(entry: &ReviewRemovedEntry, cx: &App) -> String {
+    match &entry.range {
+        None => t(cx, space::ADE_REVIEW_REMOVED_WHOLE_FILE_LABEL, &[]),
+        Some(range) if range.start == range.end => t(
+            cx,
+            space::ADE_REVIEW_REMOVED_LINE_LABEL,
+            &[("line", Arg::Count(range.start))],
+        ),
+        Some(range) => t(
+            cx,
+            space::ADE_REVIEW_REMOVED_LINES_LABEL,
+            &[
+                ("start", Arg::Count(range.start)),
+                ("end", Arg::Count(range.end)),
+            ],
+        ),
+    }
+}
+
+/// The removed text with its old line numbers; the trailing newline adds no line.
+fn lines(entry: &ReviewRemovedEntry, removed: &str) -> gpui::Div {
+    let start = entry.range.as_ref().map(|r| r.start);
+    let rows = start.into_iter().flat_map(|start| {
+        removed
+            .strip_suffix('\n')
+            .unwrap_or(removed)
+            .split('\n')
+            .zip(start..)
+            .map(|(line, number)| {
+                div()
+                    .flex()
+                    .gap_by(Space::S4)
+                    .child(
+                        muted_sm(number.to_string())
+                            .font_data()
+                            .w(px(REMOVED_GUTTER_W))
+                            .flex_none(),
+                    )
+                    .child(note(Tone::Error, line.to_owned()).font_data().min_w_0())
+            })
+    });
+    div().flex().flex_col().children(rows)
+}
+
+impl Render for Removed {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let state = self.state.read(cx);
+        let entries = state.entries().to_vec();
+        if entries.is_empty() {
+            return div().into_any_element();
+        }
+        let failed = state.dismiss_failed();
+        let count = [("count", Arg::Count(entries.len() as i64))];
+        let this = cx.weak_entity();
+        let rows: Vec<AnyElement> = entries.iter().map(|e| self.entry(e, cx)).collect();
+        let section = disclosure("ade-review-removed-toggle")
+            .label(t(cx, space::ADE_REVIEW_REMOVED_HEADER_LABEL, &count))
+            .meta(true)
+            .shrink(true)
+            .open(self.open)
+            .on_toggle(move |open, _, cx| {
+                this.update(cx, |this, cx| {
+                    this.open = open;
+                    cx.notify();
+                })
+                .ok();
+            })
+            .when(failed, |el| {
+                el.child(mark(
+                    "ade-review-removed-error",
+                    div().child(alert(AlertVariant::Warn).child(text(t(
+                        cx,
+                        space::ADE_REVIEW_REMOVED_DISMISS_FAILED_BODY,
+                        &[],
+                    )))),
+                ))
+            })
+            .children(rows);
+        mark(
+            "ade-review-removed",
+            v_flex().min_h_0().pad_x(Space::S2).child(section),
+        )
+        .into_any_element()
+    }
+}

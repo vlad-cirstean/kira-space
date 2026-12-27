@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-restore.spec.ts",
+      "old": "d0aacbeab22df05a0bf032ae021373f012127093",
+      "new": "17874d6e9a11c81f3c5a6073bc005a0f84dc6768",
+      "reason": "restore row checkbox asserted checked, as both drivers read it"
+    }
+  ]
+}

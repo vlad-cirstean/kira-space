@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import { boxCenter } from '@workbench/testing/ui/drag';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import { calls } from '../../support/ipcCalls';
 import { IPC } from '../../support/ipcChannels';
 
@@ -8,6 +9,7 @@ export function httpTab(id: string, order: number, active = false) {
   return {
     id,
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order,
@@ -31,6 +33,7 @@ export function dataTab(id: string, order: number, active = false) {
   return {
     id,
     connectionId: 'conn-x',
+    workspaceId: null,
     path: `database:d/schema:s/table:${id}`,
     kind: 'data',
     order,
@@ -50,7 +53,7 @@ export function lastSave(control: Control): string[] {
   return (last?.tabs ?? []).map((t) => t.id);
 }
 
-export async function holdOutside(page: Page, chip: Locator): Promise<void> {
+export async function holdOutside(page: UiPage, chip: UiLocator): Promise<void> {
   const box = await chip.boundingBox();
   if (!box) throw new Error('chip has no box');
   const from = boxCenter(box);
@@ -60,10 +63,10 @@ export async function holdOutside(page: Page, chip: Locator): Promise<void> {
   await page.mouse.move(-60, 200, { steps: 15 });
 }
 
-export async function primaryModifier(page: Page): Promise<'Meta' | 'Control'> {
-  return (await page.evaluate(() => navigator.userAgent.includes('Mac'))) ? 'Meta' : 'Control';
+async function primaryModifier(page: UiPage): Promise<'Meta' | 'Control'> {
+  return (await isMacUserAgent(page)) ? 'Meta' : 'Control';
 }
 
-export async function toggleSelect(page: Page, chip: Locator): Promise<void> {
+export async function toggleSelect(page: UiPage, chip: UiLocator): Promise<void> {
   await chip.click({ modifiers: [await primaryModifier(page)] });
 }

@@ -1,0 +1,9 @@
+"(root)" {"box":[0,0,874,19.5],"bg":"#141416"}
+  "approval-target-icon" {"box":[0,1.5,16,16],"bg":"#141416"}
+    "kind-icon" {"box":[0,1.5,16,16],"bg":"#141416"}
+  "approval-target-name" {"box":[24,0,55,19.5],"bg":"#141416"}
+    text "notes db" {"x":24,"right":79,"cy":9.75,"runs":[[0,8,"#d4d4d8",13,500,"ui"]]}
+  "approval-target-kind" {"box":[87,0.5,88,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+    "approval-target-part" {"box":[87,0.5,88,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+      "approval-target-chip" {"box":[87,0.5,88,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "/data/mcp.db" {"x":91,"right":170.2,"cy":9.75,"runs":[[0,12,"#a1a1aa",11,400,"data"]]}

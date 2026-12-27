@@ -1,19 +1,19 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
+import { adeV2Control } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // The Notifications group in Settings > Claude Code, and the window's answer to a click.
 
 const LEAVES = ['finished', 'needs-input', 'run-ended', 'include-message'] as const;
 
-async function openClaudeCodePane(page: Page): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+async function openClaudeCodePane(page: UiPage): Promise<void> {
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Agent"]').click();
 }
 
-const sw = (page: Page, suffix = '') =>
+const sw = (page: UiPage, suffix = '') =>
   page.locator(`[data-testid="settings-agent-notify${suffix}"]`);
 
 test('every notification switch starts on and the master switch gates the four others', async ({
@@ -65,9 +65,27 @@ test('a window reports its focus at boot', async ({ relaunch }) => {
 
 test('contract: reveal-task switches to the Agents module', async ({ relaunch }) => {
   const reveal = contract<{ taskId: string }>('notify-reveal', 'event:kira:agent:revealTask');
-  const { window: page } = await relaunch();
-  await emitWailsEvent(page, IPC.agentRevealTask, reveal);
-  await expect(page.locator('[data-testid="mode-tab"][data-mode="ade"]')).toHaveClass(/is-active/);
+  // The Agents module reads its board on mount; the window still starts in Git.
+  const { window: page } = await relaunch({
+    control: adeV2Control([{ channel: IPC.windowsEnsure, response: { mode: 'git' } }]),
+  });
+  await emitEvent(page, IPC.agentRevealTask, reveal);
+  await expect(page.locator('[data-testid="mode-tab"][data-mode="ade"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('a revealed task is opened on the board and reported as the one in view', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await relaunch({
+    control: adeV2Control([{ channel: IPC.windowsEnsure, response: { mode: 'git' } }]),
+  });
+  await emitEvent(page, IPC.agentRevealTask, { taskId: 'T_auth' });
+  await expect
+    .poll(() => control.log().findLast((e) => e.channel === IPC.agentNotifyReportFocus)?.args)
+    .toMatchObject({ module: 'ade', adeTaskId: 'T_auth' });
 });
 
 test('contract: reveal-terminal switches to the Terminal module and shows that tab', async ({
@@ -94,8 +112,8 @@ test('contract: reveal-terminal switches to the Terminal module and shows that t
   await expect.poll(openedId).toBeTruthy();
 
   await mode('git').click();
-  await expect(mode('git')).toHaveClass(/is-active/);
-  await emitWailsEvent(page, IPC.agentRevealTerminal, { ...reveal, terminalId: openedId() });
-  await expect(mode('automations')).toHaveClass(/is-active/);
+  await expect(mode('git')).toHaveAttribute('aria-pressed', 'true');
+  await emitEvent(page, IPC.agentRevealTerminal, { ...reveal, terminalId: openedId() });
+  await expect(mode('automations')).toHaveAttribute('aria-pressed', 'true');
   await expect(tabs).toHaveCount(1);
 });

@@ -1,11 +1,12 @@
 // Save writes through the contract's SaveRequest / CreateItem args; Discard and Cancel write
 // nothing.
-import type { Page } from '@playwright/test';
+
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
+import { withGrpcHistory } from './grpcHistory';
 import { openHttpMode, openHttpModeAndNewRequest, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm, cancelConfirm, chooseSecondary } from './support/dialogs';
@@ -46,6 +47,7 @@ const TREE = {
       id: 'col-shared',
       name: 'Tab close',
       file: 'tab-close.collection.yaml',
+      environment: '',
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
@@ -71,6 +73,8 @@ const BASE: ControlSnapshot[] = [
   { channel: IPC.collectionsList, response: TREE },
   { channel: IPC.variablesListEnvironments, response: [] },
   { channel: IPC.collectionsGetRequest, response: READ },
+  // Save as moves the scratch tab's history to the new item.
+  { channel: IPC.historyAdopt, response: { adopted: 0 } },
   { channel: IPC.collectionsGetGrpcRequest, response: GRPC_READ },
   { channel: IPC.grpcDescribe, response: { services: [], mode: 'reflection', warnings: [] } },
 ];
@@ -83,20 +87,20 @@ const SAVED: ControlSnapshot[] = [
   },
 ];
 
-const view = (page: Page) => page.locator('[data-testid="http-request-view"]');
-const dialog = (page: Page) => page.locator('[data-testid="confirm-dialog"]');
-const tabs = (page: Page) => page.locator('[data-testid="tab"]');
-const closeButton = (page: Page, index = 0) =>
+const view = (page: UiPage) => page.locator('[data-testid="http-request-view"]');
+const dialog = (page: UiPage) => page.locator('[data-testid="confirm-dialog"]');
+const tabs = (page: UiPage) => page.locator('[data-testid="tab"]');
+const closeButton = (page: UiPage, index = 0) =>
   tabs(page).nth(index).locator('[data-testid="tab-close"]');
 const logOf = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control.log().filter((e) => e.channel === channel);
 
-async function expandCollection(page: Page): Promise<void> {
+async function expandCollection(page: UiPage): Promise<void> {
   await openHttpMode(page);
   await collectionRow(page, 'col-shared').locator('[data-testid="tree-twisty"]').click();
 }
 
-async function openAndEdit(page: Page, itemId: string, url: string): Promise<void> {
+async function openAndEdit(page: UiPage, itemId: string, url: string): Promise<void> {
   await collectionRow(page, itemId).dblclick();
   await expect(view(page)).toBeVisible();
   await page.fill('[data-testid="http-url"]', url);
@@ -152,7 +156,7 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
   await openHttpModeAndNewRequest(page);
   await page.fill('[data-testid="http-url"]', createArgs.request.url);
 
-  await emitWailsEvent(page, IPC.tabClose, undefined);
+  await emitEvent(page, IPC.tabClose, undefined);
   await expect(dialog(page).locator('[data-testid="confirm-dialog-message"]')).toContainText(
     'never saved',
   );
@@ -164,7 +168,7 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
   await expect(tabs(page)).toHaveCount(1);
   expect(logOf(control, IPC.collectionsCreateItem)).toHaveLength(0);
 
-  await emitWailsEvent(page, IPC.tabClose, undefined);
+  await emitEvent(page, IPC.tabClose, undefined);
   await acceptConfirm(page);
   await page.fill('[data-testid="save-request-name"]', createArgs.name);
   await page.click('[data-testid="save-request-submit"]');
@@ -252,7 +256,7 @@ test('a Save that fails keeps the tab open with the error shown', async ({ relau
 });
 
 test('a modified gRPC tab asks on close and Discard closes it', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: BASE });
+  const { window: page } = await relaunch({ control: withGrpcHistory(BASE) });
   await expandCollection(page);
   await collectionRow(page, 'item-grpc').dblclick();
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();

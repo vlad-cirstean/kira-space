@@ -1,0 +1,514 @@
+//! One key's value: the pane of a `keyvalue` tab and of the browse preview.
+
+mod edit;
+mod rows;
+mod tools;
+
+pub(crate) use rows::{shown_text, value_column};
+
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_ui::{Space, column};
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui::prelude::*;
+use gpui::{AnyElement, App, Bounds, Context, Entity, Pixels, Subscription, Window, div};
+use kira_core::layout::LayoutStore;
+use kira_core::settings::SettingsStore;
+use kira_core::tabs::store::TabsStore;
+use kira_i18n::messages::catalog::studio;
+use kira_studio::committed;
+use kira_studio::data::{Cursor, Read};
+use kira_studio::objects::Uploads;
+use kira_studio::page::{KeyValuePage, Page, RedisType, Strategy};
+use kira_studio::path;
+use kira_studio::search::Scan;
+use kira_studio::view_op::{Move, PagedState};
+use kira_ui::controls::{AlertVariant, alert, empty_state};
+use kira_ui::list::ListHandle;
+use kira_ui::{mark, text};
+use kira_wire::Json;
+use kira_wire::model::TabRecord;
+use serde_json::json;
+
+use crate::celleditor::{self, CellPanel, PageStamp, PanelEvent, Selected};
+use crate::find::{self, Find, FindHost, find_fields};
+use crate::paged::{
+    self, Chrome, NodeKind, PageHost, TurnedPages, list_find, turned_fields, turned_host,
+};
+use crate::pager::page_size_of;
+use crate::view::{self, patch_tab, say};
+use kira_studio::view_op::Status;
+
+pub(crate) const KIND: &str = "keyvalue";
+
+fn state_of(page_size: i64, page_index: i64) -> Json {
+    json!({ "pageSize": page_size, "pageIndex": page_index })
+}
+
+fn parse(stored: &Json) -> Json {
+    let index = stored.get("pageIndex").and_then(Json::as_i64).unwrap_or(0);
+    state_of(page_size_of(stored, 100), index.max(0))
+}
+
+pub(crate) const TAB: NodeKind = NodeKind {
+    kind: KIND,
+    icon: "symbol-key",
+    parse,
+    duplicate: |state| state_of(page_size_of(state, 100), 0),
+};
+
+/// Where a pane reads: a tab of its own, or the selection of a browse tab.
+pub(crate) struct Host {
+    /// The id the engine and the cell editor know the pane by.
+    pub view_key: String,
+    pub connection_id: String,
+    pub path: String,
+    pub tabs: Entity<TabsStore>,
+    /// Where an object pane asks for an upload.
+    pub uploads: Entity<Uploads>,
+    /// A browse selection: no chrome, no saved page.
+    pub preview: bool,
+}
+
+pub(crate) struct KeyValuePane {
+    host: Host,
+    page_index: i64,
+    page_size: i64,
+    state: PagedState,
+    shown: Option<Rc<KeyValuePage>>,
+    list: ListHandle,
+    action_error: Option<String>,
+    draft: Option<edit::Draft>,
+    draft_error: Option<String>,
+    draft_subscriptions: Vec<Subscription>,
+    /// Where the Add and Edit buttons are drawn: their popovers open under them.
+    add_at: Rc<Cell<Bounds<Pixels>>>,
+    edit_at: Rc<Cell<Bounds<Pixels>>>,
+    saving: AsyncAction,
+    /// The object body the cell editor holds, waiting for Save.
+    object_draft: Option<String>,
+    object_error: Option<String>,
+    find: Find,
+    cell_panel: Entity<CellPanel>,
+    layout: Entity<LayoutStore>,
+    /// The row the cell editor shows.
+    selected: Option<usize>,
+    /// The row the list states as selected: the last one focused or selected.
+    active: Option<usize>,
+    chrome: Chrome,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl KeyValuePane {
+    pub(crate) fn tab(
+        tab: &TabRecord,
+        tabs: Entity<TabsStore>,
+        uploads: Entity<Uploads>,
+        layout: Entity<LayoutStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let default = SettingsStore::get(cx).data.default_page_size;
+        let index = tab.state.get("pageIndex").and_then(Json::as_i64);
+        let host = Host {
+            view_key: tab.id.clone(),
+            connection_id: tab.connection_id.clone().unwrap_or_default(),
+            path: tab.path.clone(),
+            tabs,
+            uploads,
+            preview: false,
+        };
+        let mut pane = Self::new(host, layout, window, cx);
+        pane.page_index = index.map_or(0, |i| i.max(0));
+        pane.page_size = page_size_of(&tab.state, default);
+        pane.load_if_due(cx);
+        pane
+    }
+
+    fn new(
+        host: Host,
+        layout: Entity<LayoutStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let cell_panel = cx.new(|cx| CellPanel::new(host.view_key.clone(), false, window, cx));
+        let find = Find::new(window, cx);
+        let mut subscriptions = paged::follow(&find, window, cx);
+        subscriptions.push(committed::observe(
+            cx,
+            |view: &Self| (&view.host.connection_id, &view.host.path),
+            |view, cx| {
+                if view.shown.is_some() && view::connected(&view.host.connection_id, cx) {
+                    view.load(view.here(), cx);
+                }
+            },
+        ));
+        subscriptions.push(
+            cx.subscribe_in(&cell_panel, window, |view, _, event, _, cx| {
+                view.cell_edited(event, cx);
+            }),
+        );
+        Self {
+            host,
+            page_index: 0,
+            page_size: SettingsStore::get(cx).data.default_page_size,
+            state: PagedState::default(),
+            shown: None,
+            list: ListHandle::new(),
+            action_error: None,
+            draft: None,
+            draft_error: None,
+            draft_subscriptions: Vec::new(),
+            add_at: Rc::default(),
+            edit_at: Rc::default(),
+            saving: AsyncAction::default(),
+            object_draft: None,
+            object_error: None,
+            find,
+            cell_panel,
+            layout,
+            selected: None,
+            active: None,
+            chrome: Chrome::new(cx),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    /// The preview of a browse selection, read at `page_size` when one was picked before.
+    pub(crate) fn preview(
+        host: Host,
+        page_size: Option<i64>,
+        layout: Entity<LayoutStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let mut pane = Self::new(host, layout, window, cx);
+        pane.page_size = page_size.unwrap_or(pane.page_size);
+        pane.load_if_due(cx);
+        pane
+    }
+
+    pub(crate) fn page_size(&self) -> i64 {
+        self.page_size
+    }
+
+    fn load(&mut self, to: Move, cx: &mut Context<Self>) {
+        let before = self.page_index;
+        self.page_index = to.page_index;
+        // The backend keeps reading a superseded request.
+        self.stop(cx);
+        let op_id = self.state.begin();
+        let read = Read {
+            op_id,
+            tab_id: self.host.view_key.clone(),
+            connection_id: self.host.connection_id.clone(),
+            path: self.host.path.clone(),
+            projection: None,
+            filter: None,
+            sort: None,
+            page_size: self.page_size,
+            cursor: to.cursor,
+        };
+        self.turn_page(&read, before, cx);
+    }
+
+    fn save(&self, cx: &mut Context<Self>) {
+        if !self.host.preview {
+            let patch = state_of(self.page_size, self.page_index);
+            patch_tab(&self.host.tabs, &self.host.view_key, KIND, &patch, cx);
+        }
+    }
+
+    /// Page one, with the cursor tokens of the old size dropped.
+    fn set_page_size(&mut self, size: i64, _: &mut Window, cx: &mut Context<Self>) {
+        self.page_size = size;
+        self.state.reset_tokens();
+        self.save(cx);
+        self.load(Move::to(0, size), cx);
+    }
+
+    fn next_page(&mut self, cx: &mut Context<Self>) {
+        if let Some(to) = self.state.next(self.page_index, self.page_size) {
+            self.load(to, cx);
+        }
+    }
+
+    fn previous_page(&mut self, cx: &mut Context<Self>) {
+        if let Some(to) = self.state.previous(self.page_index, self.page_size) {
+            self.load(to, cx);
+        }
+    }
+
+    /// Cursor pages have no offset to ask again for, so a re-read starts at page one.
+    fn here(&self) -> Move {
+        let cursor_paged = self
+            .shown
+            .as_ref()
+            .is_some_and(|p| p.position.strategy != Strategy::Offset);
+        if cursor_paged {
+            Move {
+                page_index: 0,
+                cursor: Cursor::Offset(0),
+            }
+        } else {
+            Move::to(self.page_index, self.page_size)
+        }
+    }
+
+    fn count(&mut self, cx: &mut Context<Self>) {
+        let (tab_id, path) = (self.host.view_key.clone(), self.host.path.clone());
+        self.send_count(&tab_id, &path, None, cx);
+    }
+
+    /// The cell the editor shows for the selected row, under the column the values live in.
+    fn selected_cell(&self, cx: &mut App) -> Option<Selected> {
+        let page = self.shown.as_ref()?;
+        let row = self.selected?;
+        if row >= page.row_count {
+            return None;
+        }
+        let name = if page.redis_type == RedisType::String {
+            "value".to_owned()
+        } else {
+            page.fields.text(row).into_owned()
+        };
+        let data_type = match page.redis_type {
+            RedisType::Object => "s3 object field".to_owned(),
+            other => format!("redis {}", tools::type_name(other)),
+        };
+        let column = rows::value_column(name, data_type);
+        let value = Some(page.values.text(row).into_owned());
+        let mut cell = Selected::of(
+            &self.host.connection_id,
+            &self.host.path,
+            page,
+            (row, 1),
+            &column,
+            value,
+        );
+        cell.truncated = page.values.is_truncated(row);
+        cell.has_primary_key = true;
+        cell.stale = self.stale(cx);
+        cell.writable = self.editable_body(cx) == Some(row);
+        Some(cell)
+    }
+
+    fn cell_edited(&mut self, event: &PanelEvent, cx: &mut Context<Self>) {
+        let ours = |stamp: &PageStamp| self.shown.as_ref().is_some_and(|p| stamp.is(p));
+        match event {
+            PanelEvent::Stage { page, value, .. } if ours(page) => {
+                self.object_draft = Some(value.clone());
+            }
+            PanelEvent::Revert { page, .. } if ours(page) => {
+                self.object_draft = None;
+                self.object_error = None;
+            }
+            PanelEvent::Stage { .. } | PanelEvent::Revert { .. } => {}
+            PanelEvent::Close => self.selected = None,
+        }
+        cx.notify();
+    }
+
+    fn select_row(&mut self, row: usize, cx: &mut Context<Self>) {
+        self.selected = Some(row);
+        self.activate_row(row, cx);
+    }
+
+    fn activate_row(&mut self, row: usize, cx: &mut Context<Self>) {
+        self.active = Some(row);
+        cx.notify();
+    }
+
+    fn head(&self, cx: &App) -> AnyElement {
+        let name = path::tail(&self.host.path).map_or_else(|| self.host.path.clone(), |(_, n)| n);
+        let glyph = match self.shown.as_ref().map(|p| p.redis_type) {
+            Some(RedisType::Object) => "file",
+            _ => "key",
+        };
+        // The namespaces of a key are part of its name, not of where it sits.
+        let segments: Vec<&str> = self.host.path.split('/').collect();
+        let container = segments
+            .iter()
+            .filter(|s| s.starts_with("database:") || s.starts_with("bucket:"));
+        let short: Vec<&str> = container.chain(segments.last()).copied().collect();
+        view::view_head(
+            &self.host.connection_id,
+            &short.join("/"),
+            glyph,
+            view::Title::new("keyvalue-target", name).prefixed(),
+            Vec::new(),
+            Vec::new(),
+            cx,
+        )
+    }
+
+    fn errors(&self) -> impl Iterator<Item = gpui::Div> {
+        let read = self.state.error.as_ref().map(|e| e.message.clone());
+        paged::error_strips([
+            ("keyvalue-error", read),
+            ("keyvalue-action-error", self.action_error.clone()),
+        ])
+    }
+
+    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        if !view::connected(&self.host.connection_id, cx) && self.shown.is_none() {
+            return view::disconnected_pane(
+                "keyvalue-reconnect",
+                "keyvalue-reconnect-load",
+                self.chrome.reconnecting,
+                Self::reconnect,
+                cx,
+            );
+        }
+        let mut body = column(Space::S0).size_full();
+        if !self.host.preview && self.stale(cx) {
+            body = body.child(view::stale_strip(
+                "keyvalue-stale",
+                "keyvalue-stale-reconnect",
+                studio::COMMON_RECONNECT_AND_LOAD_LABEL,
+                self.chrome.reconnecting,
+                Self::reconnect,
+                cx,
+            ));
+        }
+        let selected = self.selected_cell(cx);
+        self.cell_panel
+            .update(cx, |panel, cx| panel.show(selected, window, cx));
+        let list = body
+            .children(self.badges(cx))
+            .child(self.toolbar(cx))
+            .children(self.errors())
+            .children(find::bar(self, cx))
+            .children(self.too_large(cx))
+            .children(self.pending_strip(cx))
+            .child(div().flex_1().min_h_0().child(self.table(cx)))
+            .children(self.draft_popover(cx));
+        celleditor::dock(list.into_any_element(), &self.cell_panel, &self.layout, cx)
+    }
+
+    /// An object past the single-row limit lists no body.
+    fn too_large(&self, cx: &App) -> Option<AnyElement> {
+        let page = self.shown.as_ref()?;
+        let size = page.memory_bytes?;
+        let has_body = (0..page.row_count).any(|i| page.fields.bytes(i) == b"Body");
+        if page.redis_type != RedisType::Object || has_body {
+            return None;
+        }
+        let size = kira_i18n::format::bytes(size);
+        let limit = kira_i18n::format::bytes(f64::from(SINGLE_ROW_MAX_BYTES));
+        let args = [
+            ("size", size.as_str().into()),
+            ("limit", limit.as_str().into()),
+        ];
+        let message = view::say_with(studio::KEY_VALUE_TOO_LARGE_DESCRIPTION, &args, cx);
+        let strip = alert(AlertVariant::Warn).strip(true).child(text(message));
+        Some(mark("keyvalue-object-too-large", strip).into_any_element())
+    }
+
+    fn loading_panel(&self, cx: &App) -> AnyElement {
+        // A read that failed leaves no page, and is not loading either.
+        let loading = self.shown.is_none() && self.state.status != Status::Error;
+        if loading {
+            return query_state(QueryVariant::Pane, QueryState::Loading, cx).element();
+        }
+        empty_state(say(studio::KEY_VALUE_NO_DATA_EMPTY, cx))
+            .icon("database")
+            .fill(true)
+            .into_any_element()
+    }
+}
+
+/// The largest object one row holds.
+const SINGLE_ROW_MAX_BYTES: i32 = 4 * 1024 * 1024;
+
+impl PageHost for KeyValuePane {
+    fn connection(&self) -> &str {
+        &self.host.connection_id
+    }
+
+    fn paged_state(&mut self) -> &mut PagedState {
+        &mut self.state
+    }
+
+    fn chrome(&mut self) -> &mut Chrome {
+        &mut self.chrome
+    }
+
+    fn read_in(&self) -> Option<i64> {
+        self.chrome.read_in
+    }
+
+    fn load_here(&mut self, cx: &mut Context<Self>) {
+        self.load(self.here(), cx);
+    }
+
+    turned_host!(shown, host.path);
+}
+
+impl TurnedPages for KeyValuePane {
+    turned_fields!();
+
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>> {
+        let Page::KeyValue(page) = page else {
+            return Err(Box::new(page));
+        };
+        if self.accept(op_id, &page.position, cx) {
+            self.selected = None;
+            // A draft belongs to the page it was typed over.
+            self.object_draft = None;
+            self.object_error = None;
+            self.shown = Some(Rc::new(page));
+            find::rescan(self, cx);
+        }
+        Ok(())
+    }
+
+    fn save_view(&mut self, cx: &mut Context<Self>) {
+        self.save(cx);
+    }
+}
+
+impl FindHost for KeyValuePane {
+    const PREFIX: &'static str = "keyvalue-";
+
+    find_fields!();
+
+    fn find_step(&self, scan: &mut Scan) {
+        if let Some(page) = &self.shown {
+            find::step_key_value(scan, page, false);
+        }
+    }
+
+    list_find!();
+}
+
+impl Render for KeyValuePane {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let tab = !self.host.preview;
+        paged::keys(self, tab, window, cx);
+        let mut root = column(Space::S0)
+            .key_context("KiraView")
+            .track_focus(&self.chrome.root_focus)
+            .size_full();
+        if tab {
+            root = root.child(self.head(cx)).child(self.chrome_bar(cx));
+        }
+        let body = self.body(window, cx);
+        let root = root.child(column(Space::S0).flex_1().min_h_0().child(body));
+        let pane = mark("keyvalue-pane", root);
+        if !tab {
+            return pane.into_any_element();
+        }
+        let view = div().size_full().child(pane);
+        mark("keyvalue-view", view)
+            .data("path", self.host.path.clone())
+            .into_any_element()
+    }
+}

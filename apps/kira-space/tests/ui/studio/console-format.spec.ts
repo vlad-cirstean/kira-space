@@ -1,7 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { pasteText } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import {
   connectAndExpand,
   connectMongo,
@@ -31,11 +31,11 @@ import {
 } from './support/redisFixture';
 import { openRowMenu } from './support/tree';
 
-async function connectAndExpandPostgres(page: Page, name: string, _color: string): Promise<void> {
+async function connectAndExpandPostgres(page: UiPage, name: string, _color: string): Promise<void> {
   await connectAndExpand(page, name);
 }
 
-async function consoleText(view: Locator): Promise<string> {
+async function consoleText(view: UiLocator): Promise<string> {
   return editorText(view);
 }
 
@@ -100,7 +100,7 @@ test('Query console — Format on unparseable SQL leaves the text untouched', as
   expect(stripText.split('\n')).toHaveLength(1);
   expect(await consoleText(view)).toBe(broken);
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.type('x');
   await expect(strip).toHaveCount(0);
 });
@@ -202,6 +202,28 @@ test("Query console — Format keeps the document's last semicolon (P22b D12)", 
   expect(text.trim().endsWith(';')).toBe(true);
 });
 
+// Past the web's inline limit, so the pass runs off the UI thread.
+const LARGE_SCRIPT = `select '${'x'.repeat(1_000)}' from t;\n`.repeat(70);
+
+test('Query console — Format reformats a script past the inline limit', async ({ relaunch }) => {
+  const CONNECTION_ID = 'conn-console-format-large';
+  const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Format Large DB', 'green');
+  const CONTROL: ControlSnapshot[] = [
+    ...newConnectionControl(postgresCreateArgs('Format Large DB', 'green'), CONNECTION_SUMMARY),
+    ...orderItemsFixture(CONNECTION_ID).control,
+  ];
+
+  const { window: page } = await relaunch({ control: CONTROL });
+  await connectAndExpandPostgres(page, 'Format Large DB', 'green');
+  await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
+  const view = page.locator('[data-testid="console-view"]');
+  // A paste event: a browser types this much for over a minute.
+  await view.locator(part('editor-lines')).click();
+  await pasteText(view.locator(part('editor-native-input')), LARGE_SCRIPT);
+  await page.click('[data-testid="console-format"]');
+  await expect.poll(() => consoleText(view), { timeout: 30_000 }).toMatch(/^select\n/);
+});
+
 test('Query console — Format reformats a Mongo aggregate pipeline', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-console-format-mongo';
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Format Mongo', 'green');
@@ -264,7 +286,7 @@ test('Query console — Format leaves the caret in the statement it was in, so R
   await expect(view).toBeVisible();
 
   await typeInto(view, page, 'select 1 as a;\nselect 2 as b;\nselect 3 as c;');
-  await expect(view.locator('.view-line')).toHaveCount(3);
+  await expect(view.locator(part('editor-line'))).toHaveCount(3);
 
   // Escape first closes any completion popup, which would steal ArrowUp.
   await page.keyboard.press('Escape');
@@ -308,7 +330,7 @@ test('Query console — Format immediately after typing, then undo, restores the
   await page.click('[data-testid="console-format"]');
   await expect.poll(() => consoleText(view)).toMatch(/^SELECT\n/);
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => consoleText(view)).toBe(original);
 });
@@ -342,7 +364,7 @@ test('Query console — Format after an undo reaches the editor even when the re
   await page.click('[data-testid="console-format"]');
   await expect.poll(() => consoleText(view)).toMatch(/^SELECT\n/);
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => consoleText(view)).toBe(original);
 

@@ -1,10 +1,11 @@
-import { expect, studioTest as test } from '../fixtures';
+import { expect, settle, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import {
   openProofWindow,
+  proofBoot,
   SESSION_ID,
   shotFolder,
   staleSession,
@@ -22,17 +23,17 @@ const deletedEvent = () => ({
   sessionId: SESSION_ID,
 });
 
-const stepsReady = (page: import('@playwright/test').Page) =>
+const stepsReady = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible({
     timeout: 20_000,
   });
-const tabTitles = (page: import('@playwright/test').Page) =>
+const tabTitles = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="proof-tabs"] [data-testid="tab"]').allInnerTexts();
-const strip = (page: import('@playwright/test').Page) =>
+const strip = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="proof-stale"]');
 
 const staleControl = () => [
-  { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+  ...proofBoot(),
   { channel: IPC.proofSession, args: { sessionId: SESSION_ID }, response: staleSession('loaded') },
   { channel: IPC.proofSession, args: { sessionId: SESSION_ID }, response: staleSession('changed') },
   stepSnapshot(SESSION_ID, 1, 1, 'table', { description: 'rows' }),
@@ -49,9 +50,9 @@ test('contract: an accepted edit marks the open window stale and Reload shows th
   await expect(strip(page)).toHaveCount(0);
   expect((await tabTitles(page)).map((t) => t.trim())).toEqual(['#1 rows']);
 
-  await emitWailsEvent(page, IPC.proofChanged, changedEvent());
+  await emitEvent(page, IPC.proofChanged, changedEvent());
   const marker = page.locator('[data-testid="proof-centre"] [data-testid="proof-stale"]');
-  await expect(marker).toHaveAttribute('data-state', 'changed');
+  await expect(marker).toHaveAttribute('data-stale', 'changed');
   expect(calls(control, IPC.proofSession)).toHaveLength(2);
   expect(calls(control, IPC.proofStep)).toHaveLength(1);
   expect((await tabTitles(page)).map((t) => t.trim())).toEqual(['#1 rows']);
@@ -70,8 +71,8 @@ test('an event for another proof leaves the window alone', async ({ relaunch, ui
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
 
-  await emitWailsEvent(page, IPC.proofChanged, { sessionId: 'other' });
-  await page.waitForTimeout(500);
+  await emitEvent(page, IPC.proofChanged, { sessionId: 'other' });
+  await settle(page, 'a reread for the other proof would reach the backend by now', 500);
   expect(calls(control, IPC.proofSession)).toHaveLength(1);
   await expect(strip(page)).toHaveCount(0);
 });
@@ -79,7 +80,7 @@ test('an event for another proof leaves the window alone', async ({ relaunch, ui
 test('a deleted proof shows the deleted marker without Reload', async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({
     control: [
-      { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+      ...proofBoot(),
       {
         channel: IPC.proofSession,
         args: { sessionId: SESSION_ID },
@@ -96,8 +97,8 @@ test('a deleted proof shows the deleted marker without Reload', async ({ relaunc
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
 
-  await emitWailsEvent(page, IPC.proofChanged, deletedEvent());
-  await expect(strip(page)).toHaveAttribute('data-state', 'removed');
+  await emitEvent(page, IPC.proofChanged, deletedEvent());
+  await expect(strip(page)).toHaveAttribute('data-stale', 'removed');
   await expect(page.locator('[data-testid="proof-stale-reload"]')).toHaveCount(0);
 });
 
@@ -111,7 +112,7 @@ test('Reload is off while a screenshot runs', async ({ relaunch, uiServer }) => 
   });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
-  await emitWailsEvent(page, IPC.proofChanged, changedEvent());
+  await emitEvent(page, IPC.proofChanged, changedEvent());
   const reload = page.locator('[data-testid="proof-stale-reload"]');
   await expect(reload).toBeEnabled();
 
@@ -121,5 +122,5 @@ test('Reload is off while a screenshot runs', async ({ relaunch, uiServer }) => 
 
   control.release(IPC.proofOpenShotFolder);
   await expect(reload).toBeEnabled({ timeout: CAPTURE_MS });
-  await expect(strip(page)).toHaveAttribute('data-state', 'changed');
+  await expect(strip(page)).toHaveAttribute('data-stale', 'changed');
 });

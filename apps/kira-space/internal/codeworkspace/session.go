@@ -84,7 +84,7 @@ func (r *Registry) Close(repoID string) {
 	}
 }
 
-// CloseAll stops every open session at process teardown (main.go, beside repositories.Close()).
+// CloseAll stops every open session at process teardown (app wiring, beside repositories.Close()).
 func (r *Registry) CloseAll() {
 	r.mu.Lock()
 	sessions := make([]*Session, 0, len(r.sessions))

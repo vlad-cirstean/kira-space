@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/tooltips.spec.ts",
+      "old": "5fc876d223379a03a0e3c5e0e3ee61c9edaa3973",
+      "new": "f8e98f36da26bb4e716051f036cb97a288884ca6",
+      "reason": "tooltips spec asserts the trigger's accessible description in place of an id lookup, and bounds the wait at the open delay; the driver gains toHaveAccessibleDescription"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpuiExpect.ts",
+      "old": "3edd70eadb5f887432304fc4d574e66c5c497d70",
+      "new": "92081183235b57818a75c0a0cd4c65d69c266d78",
+      "reason": "tooltips spec asserts the trigger's accessible description in place of an id lookup, and bounds the wait at the open delay; the driver gains toHaveAccessibleDescription"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/surface.ts",
+      "old": "ec06432977fa586e4afe36753306dcc229231248",
+      "new": "b8f5ee61874e3d816583cfe041bdfc67e330522b",
+      "reason": "tooltips spec asserts the trigger's accessible description in place of an id lookup, and bounds the wait at the open delay; the driver gains toHaveAccessibleDescription"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tooltips.spec.ts",
+      "old": "f8e98f36da26bb4e716051f036cb97a288884ca6",
+      "new": "b56e1e3fc1abf4dcd5d8e31d6c279c368daf1a0f",
+      "reason": "the flip tooltip case waits for the resized grid before it injects its trigger"
+    }
+  ]
+}

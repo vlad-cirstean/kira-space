@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "956fbb9f42e323388e36cb22edca82fc71b62b4c",
+      "new": "dd775e0e3b31fce6ce31d5ee6f4be014b3c36ffe",
+      "reason": "cases for the graph hidden behind another module and for the add-row button keeping its name"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tooltips.spec.ts",
+      "old": "b56e1e3fc1abf4dcd5d8e31d6c279c368daf1a0f",
+      "new": "fb8f529abf1150476ba5fb067cfd3dd6085eef51",
+      "reason": "cases for the graph hidden behind another module and for the add-row button keeping its name"
+    }
+  ]
+}

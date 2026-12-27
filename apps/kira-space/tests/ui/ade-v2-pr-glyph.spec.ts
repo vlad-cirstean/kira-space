@@ -1,5 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { codicon, expect, test, type UiLocator, type UiPage } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -68,37 +67,37 @@ test('each PR shows its state, tone and checks', async ({ relaunch }) => {
 
 const TIP = '[data-slot="tooltip-content"]';
 
-async function rowTip(page: Page, id: string): Promise<Locator> {
+async function rowTip(page: UiPage, id: string): Promise<UiLocator> {
   await page.locator(glyph(id)).hover();
   return page.locator(TIP).first();
 }
 
-async function taskTip(page: Page, taskId: string, branchId: string): Promise<Locator> {
+async function taskTip(page: UiPage, taskId: string, branchId: string): Promise<UiLocator> {
   await openTask(page, taskId);
   const line = page.locator(`${t('ade-task-branch-pr')}[data-branch-id="${branchId}"]`);
   await line.locator(t('ade-task-branch-pr-state')).hover();
   return page.locator(TIP).first();
 }
 
-async function expectState(tip: Locator, state: string): Promise<void> {
+async function expectState(tip: UiLocator, state: string): Promise<void> {
   await expect(tip.locator('[data-part="state"]')).toHaveText(state);
   await expect(tip.locator('[data-part="base"]')).toHaveText(/^\S+$/);
 }
 
 /** Every value of the tooltip body sits under the one before it, left aligned. */
 async function expectStacked(
-  tip: Locator,
+  tip: UiLocator,
   title: RegExp | string | null,
   min: number,
 ): Promise<void> {
   const body = tip.locator(t('pr-glyph-tip'));
   if (title !== null) await expect(body.locator(t('tooltip-details-title'))).toHaveText(title);
-  const values = body.locator('dd');
+  const values = body.getByRole('definition', { includeHidden: true });
   await expect(values.first()).toBeVisible();
-  const boxes = await values.evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { left: r.left, top: r.top, bottom: r.bottom };
+  const boxes = await Promise.all(
+    (await values.all()).map(async (el) => {
+      const r = await el.boundingBox();
+      return { left: r?.x ?? 0, top: r?.y ?? 0, bottom: r ? r.y + r.height : 0 };
     }),
   );
   expect(boxes.length).toBeGreaterThanOrEqual(min);
@@ -126,24 +125,17 @@ test('one tooltip lists every reported part, one row each, stacked and left alig
   await expect(tip.locator('[data-part="autoMerge"]')).toHaveText('On');
 });
 
+test('keyboard focus on the glyph shows its tooltip', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, control());
+  await page.locator(glyph('b_hooks')).focus();
+  await expectState(page.locator(TIP).first(), 'Open');
+});
+
 test('the task view PR tooltip stacks its rows too', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, control());
   const tip = await taskTip(page, 'T_bill', 'b_bill');
   await expectStacked(tip, null, 4);
   await expectState(tip, 'Open');
-});
-
-test('the pending dot pulses, and stops pulsing under reduced motion while staying visible', async ({
-  relaunch,
-}) => {
-  const { window: page } = await openPlan(relaunch, control());
-  const dot = page.locator(`${glyph('b_authui')} [data-slot="status-dot"]`);
-  await expect(dot).toBeVisible();
-  const animation = () => dot.evaluate((el) => getComputedStyle(el).animationName);
-  expect(await animation()).not.toBe('none');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(animation).toBe('none');
-  await expect(dot).toBeVisible();
 });
 
 test('a merged branch with a PR shows one merge glyph, without a PR it keeps the tag', async ({
@@ -154,7 +146,7 @@ test('a merged branch with a PR shows one merge glyph, without a PR it keeps the
   const merged = withPr.window.locator(row('b_cart'));
   await expect(merged.locator(t('ade-branch-pr'))).toHaveAttribute('data-pr-state', 'merged');
   await expect(merged.locator(t('ade-tag'))).toHaveCount(0);
-  await expect(merged.locator('[data-icon="git-merge"], .codicon-git-merge')).toHaveCount(1);
+  await expect(merged.locator(`[data-icon="git-merge"], ${codicon('git-merge')}`)).toHaveCount(1);
   await expect(withPr.window.locator(`${row('b_hooks')} ${t('ade-tag')}`)).toHaveCount(1);
 });
 

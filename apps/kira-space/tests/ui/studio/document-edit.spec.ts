@@ -1,6 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { wordPoint } from '@workbench/testing/ui/driver/ops';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectFirst, createConnection } from './support/connect';
@@ -9,11 +10,13 @@ import { editorText } from './support/editorText';
 import {
   DB_PATH as MONGO_DB_PATH,
   mongoConnectionSummary,
+  openWidgets,
   WIDGETS_PATH,
   widgetsFixture,
 } from './support/mongoFixture';
 import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
+import { invalidateSnapshot, mutateSnapshot, sentMutates, sentOps } from './support/writes';
 
 // J-DOC-010, UI half: the editor loads BSON shell text, sends the ops, refuses an edited _id.
 
@@ -75,59 +78,32 @@ const readOf = (body: string): PortSnapshot => ({
     source: 'server',
   },
 });
-const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
-  ({
-    op: DATA_OP.mutate,
-    payload: { connectionId: CONNECTION_ID, path: WIDGETS_PATH, ops },
-    ...reply,
-  }) as PortSnapshot;
-const INVALIDATE: PortSnapshot = {
-  op: DATA_OP.invalidate,
-  payload: { connectionId: CONNECTION_ID, path: WIDGETS_PATH },
-  response: { kind: 'invalidate' },
-};
+const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>) =>
+  mutateSnapshot(CONNECTION_ID, WIDGETS_PATH, ops, reply);
+const INVALIDATE = invalidateSnapshot(CONNECTION_ID, WIDGETS_PATH);
 
-async function openEditor(page: import('@playwright/test').Page): Promise<void> {
-  await createConnection(page, 'mongodb', 'Mongo Edit');
-  await connectFirst(page);
-  await expandRow(page, '');
-  await expandRow(page, MONGO_DB_PATH);
-  await (await findRow(page, WIDGETS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
-    timeout: 15_000,
-  });
+async function openEditor(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
+  await openWidgets(page, 'Mongo Edit');
   await page.locator('[data-testid="document-edit"]').first().click();
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
 }
 
 async function replaceWord(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   from: string,
   to: string,
 ): Promise<void> {
-  const point = await page
-    .locator('[data-testid="document-body"] .view-lines')
-    .evaluate((el, word) => {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const idx = (node.textContent ?? '').indexOf(word);
-        if (idx >= 0) {
-          const range = document.createRange();
-          range.setStart(node, idx);
-          range.setEnd(node, idx + word.length);
-          const rect = range.getBoundingClientRect();
-          return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-        }
-      }
-      return null;
-    }, from);
+  const point = await wordPoint(
+    page.locator(`[data-testid="document-body"] ${part('editor-lines')}`),
+    from,
+  );
   if (!point) throw new Error(`"${from}" not found in the editor`);
   await page.mouse.dblclick(point.x, point.y);
   await page.keyboard.type(to);
 }
 
 async function expectEditorText(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   text: string,
 ): Promise<void> {
   await expect
@@ -156,9 +132,7 @@ test('editing a rich document sends the contract ops with the loaded body as the
   await expectEditorText(page, edited);
   await page.click('[data-testid="document-edit-save"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toHaveCount(0);
-  const sent = (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
-  expect(sent).toHaveLength(1);
-  expect((sent[0].payload as { ops: unknown[] }).ops).toEqual(SAVE_OPS);
+  expect(await sentOps(stream)).toEqual([SAVE_OPS]);
 });
 
 test('a document changed on the server asks before it is overwritten', async ({ relaunch }) => {
@@ -185,17 +159,12 @@ test('a document changed on the server asks before it is overwritten', async ({ 
   await page.click('[data-testid="confirm-dialog-close"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
   expect(await editorText(page.locator('[data-testid="document-body"]'))).toBe(mine);
-  expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
+  expect(await sentMutates(stream)).toHaveLength(1);
 
   await page.click('[data-testid="document-edit-save"]');
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toHaveCount(0);
-  const sent = (await stream.ops()).filter((o) => o.op === DATA_OP.mutate);
-  expect(sent.map((o) => (o.payload as { ops: unknown[] }).ops)).toEqual([
-    GUARDED_OPS,
-    GUARDED_OPS,
-    OVERWRITE_OPS,
-  ]);
+  expect(await sentOps(stream)).toEqual([GUARDED_OPS, GUARDED_OPS, OVERWRITE_OPS]);
 });
 
 test('an edited _id is refused with the engine message and the editor stays open', async ({

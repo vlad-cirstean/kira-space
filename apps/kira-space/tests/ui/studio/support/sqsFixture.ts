@@ -1,5 +1,8 @@
 import { controlSnapshots, portSnapshots } from '../../../ipc/sqs/sqs.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
+import type { UiPage } from '../../fixtures';
+import { connectFirst } from './connect';
+import { expandRow, findRow } from './tree';
 
 export const SQS_QUEUE_PATH = 'queue:orders-queue';
 export const SQS_REDRIVE_LIMIT = 3;
@@ -12,6 +15,14 @@ interface DefinitionRow {
 
 interface DefinitionResponse {
   definition: { sections: { rows: DefinitionRow[] }[] };
+}
+
+/** Connects and opens the orders queue's stream view. */
+export async function openQueue(page: UiPage) {
+  await connectFirst(page);
+  await expandRow(page, '');
+  await (await findRow(page, SQS_QUEUE_PATH)).dblclick();
+  return page.locator(`[data-testid="stream-view"][data-path="${SQS_QUEUE_PATH}"]`);
 }
 
 /**

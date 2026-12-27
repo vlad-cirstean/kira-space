@@ -1,8 +1,8 @@
-import { expect, test } from './fixtures';
+import { expect, part, test } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { roundTrip, switchModule } from './support/moduleRoundTrip';
 import { scrollTo, scrollTop } from './support/scroll';
 import { expectOn } from './support/toggleGroup';
@@ -18,6 +18,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 const GIT_CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
@@ -56,6 +57,8 @@ function script(i: number) {
     sortOrder: i,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    environment: '',
+    mcp: null,
   };
 }
 
@@ -74,7 +77,7 @@ test('Automations: search bar, text and list scroll survive a module round trip'
   await switchModule(page, 'automations');
   await page.locator(t('toggle-search')).click();
   await page.locator(t('tree-search')).fill('Script');
-  const list = page.locator(`${t('automations-body')} > div`);
+  const list = page.locator(`${t('automations-body')} > *`);
   await expect(page.locator(t('script-script-39'))).toHaveCount(1);
   await scrollTo(list, 300);
   const scrolled = await scrollTop(list);
@@ -82,7 +85,7 @@ test('Automations: search bar, text and list scroll survive a module round trip'
   await roundTrip(page, 'git', 'automations');
 
   await expect(page.locator(t('tree-search'))).toHaveValue('Script');
-  await expect.poll(() => scrollTop(page.locator(`${t('automations-body')} > div`))).toBe(scrolled);
+  await expect.poll(() => scrollTop(page.locator(`${t('automations-body')} > *`))).toBe(scrolled);
 });
 
 test('Agents: plan scroll and picked file survive page and module switches', async ({
@@ -118,30 +121,32 @@ test('Agents: plan scroll and picked file survive page and module switches', asy
 
 test('Terminal tab: output scrolled up survives a module round trip', async ({ relaunch }) => {
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [...GIT_CONTROL, { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } }],
   });
   await page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
   await page.locator(t('tab-strip-new')).click();
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   const terminalId = await page
     .locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="terminal"]')
     .getAttribute('data-tab-id');
   const lines = Array.from({ length: 200 }, (_, i) => `output line ${i}\r\n`).join('');
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from(lines).toString('base64'),
+    end: lines.length,
     exited: false,
   });
-  const topLine = () => page.locator('.xterm-rows > div').first().innerText();
+  const topLine = () => page.locator(part('terminal-row')).first().innerText();
   await expect.poll(topLine).toContain('output line');
   const atBottom = await topLine();
-  await page.locator('.xterm-screen').hover();
+  await page.locator(part('terminal-screen')).hover();
   await page.mouse.wheel(0, -1500);
   await expect.poll(topLine).not.toBe(atBottom);
   const scrolled = await topLine();
 
   await roundTrip(page, 'automations', 'git');
 
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   await expect.poll(topLine).toBe(scrolled);
 });

@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "c90a45430d5bd3b650ae643e8bc8f026505e8cc8",
+      "new": "a96a46a2a38a34e8e61aff2b22c6cb9685f9a950",
+      "reason": "read the commit-harness-changes-alone rule over each commit, as CI and a replayed join stage nothing"
+    }
+  ]
+}

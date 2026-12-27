@@ -1,6 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
-import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { expect, studioTest as test } from '../fixtures';
+import { installDockerMocks } from '@workbench/testing/ui/dockerMock';
+import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { modeTab } from './support/apiMode';
 import { container, containerDetail, type Json } from './support/dockerFixture';
@@ -50,7 +49,7 @@ interface Setup {
 
 /** Adds a key/value row to `section` and fills the new row, not the previous last one. */
 async function addKeyedRow(
-  page: Page,
+  page: UiPage,
   section: string,
   prefix: string,
   key: string,
@@ -116,7 +115,7 @@ async function setup(
   return { page, docker, state };
 }
 
-async function openEdit(page: Page, name = 'kira-flow-edit'): Promise<void> {
+async function openEdit(page: UiPage, name = 'kira-flow-edit'): Promise<void> {
   await modeTab(page, 'docker').click();
   await expect(page.locator('[data-testid="docker-panel"]')).toBeVisible();
   await page.locator(`[data-testid="docker-row"][data-name="${name}"]`).click();
@@ -124,12 +123,23 @@ async function openEdit(page: Page, name = 'kira-flow-edit'): Promise<void> {
   await expect(page.locator('[data-testid="docker-edit-inplace"]')).toBeVisible();
 }
 
-const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
-const field = (page: Page, id: string): Locator => tid(page, `docker-edit-field-${id}`);
+const tid = (page: UiPage, id: string): UiLocator => page.locator(`[data-testid="${id}"]`);
+const field = (page: UiPage, id: string): UiLocator => tid(page, `docker-edit-field-${id}`);
 
-async function showTab(page: Page, tab: 'inplace' | 'recreate'): Promise<void> {
+async function showTab(page: UiPage, tab: 'inplace' | 'recreate'): Promise<void> {
   await tid(page, `docker-edit-tab-${tab}`).click();
   await expect(tid(page, `docker-edit-section-${tab}`)).toBeVisible();
+}
+
+/** Picks a network to attach from the menu. */
+async function attachChoice(page: UiPage, name: string): Promise<void> {
+  await tid(page, 'docker-edit-network-select').click();
+  await tid(page, `docker-edit-network-option-${name}`).click();
+}
+
+/** Ends an edit of a text field. */
+async function commit(page: UiPage): Promise<void> {
+  await page.keyboard.press('Tab');
 }
 
 function withoutIdentity(args: unknown): unknown {
@@ -143,12 +153,12 @@ test('contract: edit tab splits in-place and recreate into tabs without mode bad
   const { page } = await setup(relaunch);
   await openEdit(page);
 
-  await expect(tid(page, 'docker-edit-tab-inplace')).toHaveAttribute('data-state', 'on');
-  await expect(tid(page, 'docker-edit-tab-recreate')).toHaveAttribute('data-state', 'off');
+  await expect(tid(page, 'docker-edit-tab-inplace')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tid(page, 'docker-edit-tab-recreate')).toHaveAttribute('aria-pressed', 'false');
   await expect(tid(page, 'docker-edit-badge')).toHaveCount(0);
   await expect(tid(page, 'docker-edit-name')).toHaveValue('kira-flow-edit');
   await expect(field(page, 'name')).toHaveAttribute('data-orientation', 'responsive');
-  await expect(field(page, 'name').locator('[data-slot="field-label"]')).toBeVisible();
+  await expect(field(page, 'name')).toContainText('Name');
   await expect(tid(page, 'docker-edit-pending')).toHaveCount(0);
   await expect(tid(page, 'docker-edit-tab-dirty')).toHaveCount(0);
   await expect(tid(page, 'docker-edit-apply-now')).toBeDisabled();
@@ -199,8 +209,8 @@ test('contract: in-place apply sends the recorded args and keeps recreate edits'
     '[data-testid="docker-edit-network"][data-name="kira-flow-edit"] [data-testid="docker-edit-network-aliases"]',
   );
   await aliases.fill('svc, api');
-  await aliases.blur();
-  await tid(page, 'docker-edit-network-select').selectOption('kira-flow-edit2');
+  await commit(page);
+  await attachChoice(page, 'kira-flow-edit2');
   await tid(page, 'docker-edit-network-add').click();
   await showTab(page, 'recreate');
   await addKeyedRow(page, 'env', 'env', 'B', '2');
@@ -305,6 +315,30 @@ test('contract: recreate confirms losses, then selects the new container', async
   await expect(tid(page, 'docker-detail-id')).toContainText(NEW_ID.slice(0, 12));
   await expect(tid(page, 'docker-edit')).toBeVisible();
   await expect(tid(page, 'docker-edit-pending')).toHaveCount(0);
+});
+
+test('the detail says the container is being recreated until the engine answers', async ({
+  relaunch,
+}) => {
+  let finish: (value: unknown) => void = () => {};
+  const answer = new Promise<unknown>((resolve) => {
+    finish = resolve;
+  });
+  const { page } = await setup(relaunch, {
+    handlers: { RecreateContainer: () => answer },
+  });
+  await openEdit(page);
+  await showTab(page, 'recreate');
+  await tid(page, 'docker-edit-image').fill('alpine:3.21');
+  await tid(page, 'docker-edit-apply-recreate').click();
+  await tid(page, 'docker-edit-confirm').click();
+
+  await expect(tid(page, 'docker-detail-recreating')).toContainText('Recreating…');
+  await expect(tid(page, 'docker-edit')).toHaveCount(0);
+
+  finish({ error: { code: 'E_INTERNAL', message: 'no such image' } });
+  await expect(tid(page, 'docker-detail-recreating')).toHaveCount(0);
+  await expect(tid(page, 'docker-edit-error')).toContainText('no such image');
 });
 
 test('contract: failures keep the draft and explain the state', async ({ relaunch }) => {

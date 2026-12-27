@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/repo-refs-popover.spec.ts",
+      "old": "d3a2e8d0d2f65ccaf593af3b9b08a8167444052f",
+      "new": "4b9f8ab971b43a6f1cfaf90d97cf9fb671412546",
+      "reason": "keys-only steps for the ref picker rows and the review commit rows"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "0966d6bdaa54aa49b77dd8d594223e0704289536",
+      "new": "94b7ee63bd7fbaaa464a2589d97e0c9ceaf85743",
+      "reason": "keys-only steps for the ref picker rows and the review commit rows"
+    }
+  ]
+}

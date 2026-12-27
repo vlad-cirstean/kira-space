@@ -3,12 +3,12 @@ import {
   expectHighlighted,
   replaceCodeEditorText,
 } from '@workbench/testing/ui/codeEditor';
-import { expect, test } from './fixtures';
+import { expect, part, test } from './fixtures';
 import { openAdeRepos, type openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // A repo's settings file in the Repositories dialog. Backend half: repoflow TestRepoConfigFile.
@@ -44,6 +44,13 @@ async function open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnap
   return app;
 }
 
+test('the file text is highlighted as YAML', async ({ relaunch }) => {
+  const { window: page } = await open(relaunch, [
+    { channel: IPC.repoConfigFile, response: saved() },
+  ]);
+  await expectHighlighted(page.locator(t('repo-file-text')), 'yaml');
+});
+
 test('contract: the pane shows the file and Save sends the hash it loaded', async ({
   relaunch,
 }) => {
@@ -53,7 +60,6 @@ test('contract: the pane shows the file and Save sends the hash it loaded', asyn
   ]);
   await expect.poll(() => codeEditorText(page.locator(t('repo-file-text')))).toBe(fx.text);
   await expect(page.locator(t('config-file-problem'))).toHaveCount(0);
-  await expectHighlighted(page.locator(t('repo-file-text')), 'yaml');
   await expect(page.locator(t('repo-file-save'))).toBeDisabled();
   expect(calls(control, IPC.repoConfigFile)[0]?.args).toEqual({
     path: '/tmp/acme-customer-dashboard-web-frontend',
@@ -149,7 +155,7 @@ test('a save refused for a changed file offers Reload and Overwrite', async ({ r
 test('a repoConfig push re-reads the open file', async ({ relaunch }) => {
   const { window: page, control } = await open(relaunch);
   const before = calls(control, IPC.repoConfigFile).length;
-  await emitWailsEvent(page, IPC.repoConfigChanged, null);
+  await emitEvent(page, IPC.repoConfigChanged, null);
   await expect.poll(() => calls(control, IPC.repoConfigFile).length).toBeGreaterThan(before);
 });
 
@@ -175,4 +181,24 @@ test('contract: a repo with a file error shows a dot, and unbound files list und
   await expect
     .poll(() => calls(control, IPC.repoConfigFile).map((e) => e.args))
     .toContainEqual({ path: dup.path, file: dup.file });
+});
+
+test('the file editor closes a bracket, and the submit chord saves', async ({ relaunch }) => {
+  const fx = saved();
+  const { window: page, control } = await open(relaunch, [
+    { channel: IPC.repoConfigFile, response: fx },
+  ]);
+  const editor = page.locator(t('repo-file-text'));
+  await expect.poll(() => codeEditorText(editor)).toBe(fx.text);
+  // The grammar loads late; its bracket pairs come with it.
+  await expectHighlighted(editor, 'yaml');
+  await editor.locator(part('editor-lines')).click();
+  // The first line: Monaco closes a pair only on a line it has already tokenized.
+  await page.keyboard.press('ControlOrMeta+Home');
+  await page.keyboard.press('End');
+  await page.keyboard.type(' [');
+  await expect.poll(() => codeEditorText(editor)).toBe(fx.text.replace('\n', ' []\n'));
+  // The web pages report macOS, so Monaco takes Cmd there.
+  await page.keyboard.press(`${'ControlOrMeta'}+Enter`);
+  await expect.poll(() => calls(control, IPC.repoConfigSaveFile)).toHaveLength(1);
 });

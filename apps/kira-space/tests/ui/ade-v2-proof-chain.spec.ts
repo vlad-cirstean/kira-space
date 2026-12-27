@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { selectedText } from '@workbench/testing/ui/driver/ops';
+import { expect, part, scroll, style, test, type UiPage } from './fixtures';
 import {
   archivedTaskFx,
   FIXED_NOW,
@@ -11,7 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // A proof is a task folder proofs/<slug>/; the contract masks ids and times, so specs fill them.
@@ -79,31 +79,34 @@ const markdownStep: ControlSnapshot = {
   channel: IPC.proofStep,
   response: contract('ade-proof-chain', 'ProofService.Step#markdown'),
 };
-async function openChain(page: Page, taskId = 'T_alerts'): Promise<void> {
+async function openChain(page: UiPage, taskId = 'T_alerts'): Promise<void> {
   await openTask(page, taskId);
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
-async function expandProof(page: Page, slug = 'login-checks'): Promise<void> {
+async function expandProof(page: UiPage, slug = 'login-checks'): Promise<void> {
   const entry = page.locator(`${t('ade-proof-entry')}[data-slug="${slug}"]`);
   await entry.locator(t('ade-proof-toggle')).click();
   await expect(entry.locator(t('ade-proof-toggle'))).toHaveAttribute('aria-expanded', 'true');
 }
 
-const kinds = (page: Page) =>
-  page
-    .locator(`${t('ade-task-chain')} [data-kind]`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
+const kinds = async (page: UiPage) =>
+  Promise.all(
+    (await page.locator(`${t('ade-task-chain')} [data-kind]`).all()).map((e) =>
+      e.getAttribute('data-kind', { timeout: 500 }).catch(() => null),
+    ),
+  );
 
 test('Activity holds the task chain, not the links, with the Timeline toggle in its header', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
-  const order = await page
-    .locator(`${t('ade-activity-tab')} > :is(${t('ade-links')}, ${t('ade-task-chain')})`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  const sections = page.locator(
+    `${t('ade-activity-tab')} > :is(${t('ade-links')}, ${t('ade-task-chain')})`,
+  );
+  const order = await Promise.all((await sections.all()).map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['ade-task-chain']);
   await expect(
     page.locator(`${t('ade-task-chain')} ${t('ade-details-timeline-toggle')}`),
@@ -149,7 +152,7 @@ test('contract: the markdown step draws inline', async ({ relaunch }) => {
   await expandProof(page);
   const diagram = page.locator(`${t('ade-proof-markdown')} ${t('proof-diagram')}`);
   await expect(diagram).toHaveAttribute('data-diagram-type', 'flowchart');
-  await expect(diagram.locator('svg text', { hasText: 'Check' }).first()).toBeVisible();
+  await expect(diagram.getByText('Check').first()).toBeVisible();
 });
 
 test('the markdown step draws at full height', async ({ relaunch }) => {
@@ -157,16 +160,28 @@ test('the markdown step draws at full height', async ({ relaunch }) => {
   await openChain(page);
   await expandProof(page);
   const body = page.locator(`${t('ade-proof-markdown')} ${t('proof-markdown')}`);
-  await expect(body.locator('svg').first()).toBeVisible();
-  const fit = await body.evaluate((el) => ({
-    clipped: el.scrollHeight > el.clientHeight + 1,
-    overflowY: getComputedStyle(el).overflowY,
-    svg: el.querySelector('svg')?.getBoundingClientRect().height ?? 0,
-    height: el.getBoundingClientRect().height,
-  }));
+  // The drawn picture: the web's SVG states its role, GPUI marks its own.
+  const picture = t('diagram-svg');
+  const svg = body.locator(picture).first();
+  await expect(svg).toBeVisible();
+  const { height: scrollHeight, clientHeight } = await scroll(body).read();
+  const fit = {
+    clipped: scrollHeight > clientHeight + 1,
+    svg: (await svg.boundingBox())?.height ?? 0,
+    height: (await body.boundingBox())?.height ?? 0,
+  };
   expect(fit.clipped).toBe(false);
   expect(fit.height).toBeGreaterThanOrEqual(fit.svg);
-  await expect(page.locator(t('ade-proof-markdown'))).not.toHaveCSS('overflow', 'hidden');
+});
+
+test('the markdown step does not hide its overflow', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
+  await openChain(page);
+  await expandProof(page);
+  const markdown = page.locator(t('ade-proof-markdown'));
+  await expect(markdown).toBeVisible();
+  const size = await scroll(markdown).read();
+  expect([size.width - size.clientWidth, size.height - size.clientHeight]).toEqual([0, 0]);
 });
 
 test('summary and step text select', async ({ relaunch }) => {
@@ -181,16 +196,17 @@ test('summary and step text select', async ({ relaunch }) => {
   await expandProof(page);
   const entry = page.locator(t('ade-proof-entry'));
   const step = entry.locator(`${t('ade-proof-step')}[data-view="table"]`);
-  const description = step.locator('span.select-text').first();
-  for (const target of [entry.locator('p.select-text'), description]) {
+  const description = step.locator(`${part('proof-step-text')}`).first();
+  for (const target of [entry.locator(`${part('proof-summary-text')}`), description]) {
     await target.click({ clickCount: 3 });
     const text = ((await target.textContent()) ?? '').trim();
-    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain(text);
+    expect((await selectedText(page)).replaceAll('\n', '')).toContain(text);
   }
-  const wrap = await description.evaluate((el) => ({
-    ellipsis: getComputedStyle(el).textOverflow === 'ellipsis',
-    clipped: el.scrollWidth > el.clientWidth + 1,
-  }));
+  const { width: scrollWidth, clientWidth } = await scroll(description).read();
+  const wrap = {
+    ellipsis: (await style(description, 'text-overflow')) === 'ellipsis',
+    clipped: scrollWidth > clientWidth + 1,
+  };
   expect(wrap).toEqual({ ellipsis: false, clipped: false });
 });
 
@@ -234,7 +250,9 @@ test('a proof starts collapsed: title and summary only', async ({ relaunch }) =>
   await openChain(page);
   const entry = page.locator(t('ade-proof-entry'));
   await expect(entry.locator(t('ade-proof-name'))).toHaveText('Login checks');
-  await expect(entry.locator('p')).toHaveText('Summary of the login checks');
+  await expect(entry.getByRole('paragraph', { includeHidden: true })).toHaveText(
+    'Summary of the login checks',
+  );
   await expect(entry.locator(t('ade-proof-toggle'))).toHaveAttribute('aria-expanded', 'false');
   await expect(entry.locator(t('ade-proof-step'))).toHaveCount(0);
   await expect(entry.locator(t('ade-proof-markdown'))).toHaveCount(0);
@@ -302,7 +320,7 @@ test('a proof changed push refetches the task proofs', async ({ relaunch }) => {
   await openChain(page);
   await expect.poll(() => calls(control, IPC.adeTaskProofs).length).toBeGreaterThan(0);
   const before = calls(control, IPC.adeTaskProofs).length;
-  await emitWailsEvent(page, IPC.proofChanged, { sessionId: 'P_login' });
+  await emitEvent(page, IPC.proofChanged, { sessionId: 'P_login' });
   await expect
     .poll(() => calls(control, IPC.adeTaskProofs).length, { timeout: 15_000 })
     .toBeGreaterThan(before);
@@ -314,7 +332,7 @@ test('a new proof shows in the chain and no dialog opens', async ({ relaunch }) 
   await openChain(page);
   await expect(page.locator(t('ade-proof-entry'))).toHaveCount(0);
   control.respond(IPC.adeTaskProofs, { proofs: proofs() });
-  await emitWailsEvent(page, IPC.proofChanged, { sessionId: 'P_login' });
+  await emitEvent(page, IPC.proofChanged, { sessionId: 'P_login' });
   await expect(page.locator(`${t('ade-proof-entry')}[data-slug="login-checks"]`)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

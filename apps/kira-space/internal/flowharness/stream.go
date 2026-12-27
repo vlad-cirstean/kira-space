@@ -221,7 +221,7 @@ func (s *GitStream) openPlane() *pipeConn {
 	s.wg.Add(2)
 	go func() {
 		defer s.wg.Done()
-		bridge.ServeGitGraph(context.Background(), s.app.W.GitWindows, server)
+		bridge.ServeGitGraph(context.Background(), s.app.W.GitWindows, server, true)
 		server.closeOut()
 	}()
 	go func() {

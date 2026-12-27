@@ -1,4 +1,4 @@
-import { expect, reviewTest, test } from './fixtures';
+import { expect, part, reviewTest, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
@@ -31,7 +31,7 @@ test('contract: the commit detail names the pull request and its host', async ({
       'commit.resolveChangeRequests': resolved,
     },
   });
-  await page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]').click();
+  await page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`).click();
   await expect(page.locator(t('meta-subject'))).toBeVisible();
   await expect(page.locator(t('commit-meta-change-request-icon'))).toHaveAttribute(
     'aria-label',
@@ -61,7 +61,7 @@ test('contract: the repository settings offer Azure Repos', async ({ relaunch })
     },
   });
   await page.locator(t('repo-settings-button')).click();
-  await expect(page.getByLabel('Show status from').locator('option')).toHaveText([
+  await expect(page.getByLabel('Show status from').getByRole('option')).toHaveText([
     'Detect from remote',
     'Off',
     'GitHub',

@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { relaunchWithApproval } from '@workbench/testing/ui/approvals';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import { defaultSettings } from '../../support/appConstants';
+import { codicon, expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
@@ -12,7 +11,7 @@ import { execBase, openExecPane, settingsWith } from './support/execPane';
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec-cli', key);
 const t = (id: string) => `[data-testid="${id}"]`;
-const part = (page: Page, label: string) =>
+const part = (page: UiPage, label: string) =>
   page.locator(`[data-testid="approval-target-part"][data-part="${label}"]`);
 
 test('contract: a docker run card shows the image, command, mounts, endpoint and context', async ({
@@ -29,19 +28,26 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   await expect(mounts.locator('[data-shape="mount"]')).toHaveCount(2);
   await expect(mounts.locator('[data-shape="mount"]').first()).toContainText('./data');
   await expect(
-    mounts.locator('[data-shape="mount"]').first().locator('.codicon-arrow-right'),
+    mounts
+      .locator('[data-shape="mount"]')
+      .first()
+      .locator(`${codicon('arrow-right')}`),
   ).toHaveCount(1);
   const modes = mounts.locator(t('exec-mount-mode'));
   await expect(modes).toHaveText(['ro', 'rw']);
-  await expect(modes.first().locator('.codicon-lock')).toHaveCount(1);
-  await expect(modes.nth(1).locator('.codicon-unlock')).toHaveCount(1);
-  await expect(mounts.locator('[data-token="path"]').first()).toHaveClass(/text-syntax-function/);
+  await expect(modes.first().locator(`${codicon('lock')}`)).toHaveCount(1);
+  await expect(modes.nth(1).locator(`${codicon('unlock')}`)).toHaveCount(1);
+  // --kira-syntax-function
+  await expect(mounts.locator('[data-token="path"]').first()).toHaveCSS(
+    'color',
+    'rgb(216, 210, 160)',
+  );
   await expect(mounts.locator(t('exec-approval-field-note'))).toHaveText([
     'The container can change these host files.',
   ]);
   const ports = field('ports').locator('[data-shape="port"]');
   await expect(ports.locator('[data-token="number"]')).toHaveText(['8080', '80']);
-  await expect(ports.locator('.codicon-arrow-right')).toHaveCount(1);
+  await expect(ports.locator(`${codicon('arrow-right')}`)).toHaveCount(1);
   await expect(field('env').locator('[data-shape="kv"]')).toContainText('LOG=debug');
   const options = page.locator(t('exec-approval-options'));
   const rm = options.locator(t('exec-approval-field-autoRemove'));
@@ -137,6 +143,7 @@ test('contract: the exec pane lists docker and gh next to curl and kubectl', asy
   await expect(page.locator(t('settings-exec-tool-status-docker'))).toContainText('Installed');
   await expect(page.locator(t('settings-exec-tool-status-gh'))).toContainText('Installed');
   await expect(page.locator(t('settings-exec-tool-status-curl'))).toContainText('Built in');
+  await page.locator(t('settings-exec-tool-status-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-tool-status-kubectl'))).toBeVisible();
 });
 
@@ -162,7 +169,7 @@ test('contract: a gh rule takes repository targets and sends the list the backen
   await openExecPane(page);
   await page.click(t('settings-exec-rules-add-gh'));
   await expect(page.locator(t('exec-rule-dialog'))).toContainText('Repositories');
-  const input = page.locator('[data-testid="exec-rule-targets"] input');
+  const input = page.getByTestId('exec-rule-targets').getByRole('textbox');
   await expect(input).toHaveAttribute('placeholder', 'github.com/acme/*');
   await page.click(t('exec-rule-action-allow'));
   await input.fill('github.com/acme/*');

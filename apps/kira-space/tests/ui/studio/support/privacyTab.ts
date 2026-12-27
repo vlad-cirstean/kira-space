@@ -35,15 +35,25 @@ function draftFile(d: Draft) {
     );
     value.masks = d.masks.map(({ table, column, kind }) => ({ table, column, kind }));
   }
-  return { text: `${lines.join('\n')}\n`, value };
+  return { text: `${lines.join('\n')}\n`, value, problem: null };
 }
 
-export async function openPrivacyTab(relaunch: Relaunch, d: Draft = {}) {
-  const { page } = await openConnectionTab(relaunch, draftFile(d), 'privacy', [
+export function openPrivacy(relaunch: Relaunch, d: Draft = {}) {
+  return openConnectionTab(relaunch, draftFile(d), 'privacy', [
     { channel: IPC.maskReviewColumns, response: listing() },
     { channel: IPC.maskReviewPending, response: { count: 0 } },
   ]);
-  return page;
+}
+
+export async function openPrivacyTab(relaunch: Relaunch, d: Draft = {}) {
+  return (await openPrivacy(relaunch, d)).page;
 }
 
 export type Page = Awaited<ReturnType<typeof openPrivacyTab>>;
+
+/** The kind is picked from a menu button. */
+export async function pickKind(page: Page, kind: string) {
+  const picker = page.locator('[data-testid="mask-rule-add-kind"]');
+  await picker.click();
+  await page.locator(`[data-testid="mask-kind-menu-${kind}"]`).click();
+}

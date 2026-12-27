@@ -133,12 +133,9 @@ func kvEntry(t *testing.T, pg page.KeyValuePage, i int) (field, value string) {
 	return *f, *v
 }
 
-// HGET's Field must be the real hash field, not "HGET", or a mask rule never matches.
+// HGET's Field must be the real hash field, not "HGET".
 func TestResultToPage_HGETCarriesRealFieldName(t *testing.T) {
 	pg := resultToPage("HGET", []string{"email"}, "person@example.com", page.ResultCap{})
-	if !pg.FieldsAreColumns {
-		t.Fatal("FieldsAreColumns = false, want true — HGET's field name is real")
-	}
 	field, value := kvEntry(t, pg, 0)
 	if field != "email" || value != "person@example.com" {
 		t.Fatalf("entry = {%q %q}, want {email person@example.com}", field, value)
@@ -148,9 +145,6 @@ func TestResultToPage_HGETCarriesRealFieldName(t *testing.T) {
 // Each HMGET reply element pairs with the field name at its request position, not a bare index.
 func TestResultToPage_HMGETCarriesRealFieldNamesPositionally(t *testing.T) {
 	pg := resultToPage("HMGET", []string{"email", "plan"}, []any{"person@example.com", "premium"}, page.ResultCap{})
-	if !pg.FieldsAreColumns {
-		t.Fatal("FieldsAreColumns = false, want true — HMGET's field names are real")
-	}
 	if pg.RowCount != 2 {
 		t.Fatalf("RowCount = %d, want 2", pg.RowCount)
 	}
@@ -164,12 +158,8 @@ func TestResultToPage_HMGETCarriesRealFieldNamesPositionally(t *testing.T) {
 	}
 }
 
-// `HGETALL user:1` with an "email" mask rule must yield real field names so ApplyColumn can match.
 func TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T) {
 	pg := resultToPage("HGETALL", nil, []any{"email", "person@example.com", "plan", "premium"}, page.ResultCap{})
-	if !pg.FieldsAreColumns {
-		t.Fatal("FieldsAreColumns = false, want true — HGETALL's field names are real")
-	}
 	if pg.RowCount != 2 {
 		t.Fatalf("RowCount = %d, want 2", pg.RowCount)
 	}
@@ -180,19 +170,5 @@ func TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T) {
 	}
 	if f1 != "plan" || v1 != "premium" {
 		t.Fatalf("entry 1 = {%q %q}, want {plan premium}", f1, v1)
-	}
-}
-
-// Commands outside hashReadCommands (GET) carry no real field name, so dbmcp must refuse to mask
-// the page.
-func TestResultToPage_GenericReplyIsNotFieldsAreColumns(t *testing.T) {
-	pg := resultToPage("GET", []string{"user:1:email"}, "person@example.com", page.ResultCap{})
-	if pg.FieldsAreColumns {
-		t.Fatal("FieldsAreColumns = true, want false — GET's reply has no real field name")
-	}
-
-	arr := resultToPage("SMEMBERS", nil, []any{"a", "b"}, page.ResultCap{})
-	if arr.FieldsAreColumns {
-		t.Fatal("FieldsAreColumns = true, want false — an array reply's index is not a real field name")
 	}
 }

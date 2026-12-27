@@ -6,29 +6,21 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
 	"testing"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/kirathecat/kira-studio/internal/boundmethods"
 )
 
-var lifecycleMethods = map[string]bool{"ServiceStartup": true, "ServiceShutdown": true, "ServiceName": true}
-
-func BoundMethods(svcs []application.Service) []string {
-	var out []string
-	for _, s := range svcs {
-		t := reflect.TypeOf(s.Instance())
-		name := strings.TrimPrefix(t.String(), "*")
-		name = name[strings.LastIndex(name, ".")+1:]
-		for i := 0; i < t.NumMethod(); i++ {
-			if m := t.Method(i).Name; !lifecycleMethods[m] {
-				out = append(out, name+"."+m)
-			}
-		}
+// BoundMethods names every bound method as Service.Method.
+func BoundMethods(svcs []any) []string {
+	methods := boundmethods.Of(svcs)
+	out := make([]string, len(methods))
+	for i, m := range methods {
+		out[i] = m.FullName()
 	}
 	return out
 }

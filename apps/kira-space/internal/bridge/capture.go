@@ -254,18 +254,6 @@ func CaptureApply(s *CaptureService, c model.CaptureSettings) shell.HotkeyState 
 	return after
 }
 
-// CaptureReportShortcutError turns an asynchronous Wails registration failure into the failed
-// state; unbound function.
-func CaptureReportShortcutError(s *CaptureService, err error) {
-	if s.Binding == nil {
-		return
-	}
-	before := s.Binding.State()
-	if after := s.Binding.ReportError(err); after != before {
-		s.Deps.Events.Emit(ChannelCaptureStatus, after)
-	}
-}
-
 // captureTrigger is the hotkey callback: read the clipboard once, classify, show the popup.
 func captureTrigger(s *CaptureService) {
 	if s.Clipboard == nil || s.OpenPopup == nil || s.FocusWindow == nil || s.Windows == nil {

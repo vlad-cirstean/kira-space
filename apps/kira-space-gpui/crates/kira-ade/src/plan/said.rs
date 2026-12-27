@@ -1,0 +1,168 @@
+//! What a task's agents are doing and said last, as its card shows it.
+
+use crate::sessions::activity_icon;
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, div, px};
+use kira_ade_state::activity::ActivityKind;
+use kira_ade_state::task_sessions::{TaskSessionState, TaskSessions};
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::space;
+use kira_ui::controls::{
+    ActionButton, ButtonSize, ButtonVariant, Tone, action_button, inked, toned_icon,
+};
+use kira_ui::overlay::tooltip::tooltip_card;
+use kira_ui::row;
+use kira_ui::scale::{Height, IconSize, Leading, SAID_H, Space};
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+
+use super::PlanView;
+use super::model::Card;
+
+impl PlanView {
+    /// The lead slot's indicator; a press selects the task.
+    pub(super) fn sessions_indicator(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
+        let view = cx.entity();
+        let task_id = card.task_id.clone();
+        sessions_button(
+            "ade-card-sessions",
+            &card.task_id,
+            card.sessions,
+            false,
+            IconSize::Md,
+            cx,
+        )
+        .on_press(move |_, cx| {
+            view.update(cx, |this, cx| this.open_sessions(&task_id, cx));
+        })
+        .into_any_element()
+    }
+}
+
+/// The sessions glyph as a button; `opens_one` when its press opens one session. `key` keeps
+/// the buttons of several rows apart.
+pub(super) fn sessions_button(
+    testid: &'static str,
+    key: &str,
+    sessions: TaskSessions,
+    opens_one: bool,
+    size: IconSize,
+    cx: &App,
+) -> ActionButton {
+    let TaskSessions { state, count } = sessions;
+    let tip = tip(sessions, cx);
+    let hint = match state {
+        TaskSessionState::Input => space::ADE_PLAN_CARD_SESSIONS_ANSWER_TOOLTIP,
+        TaskSessionState::Unseen => space::ADE_PLAN_CARD_SESSIONS_RESULT_TOOLTIP,
+        _ if opens_one => space::ADE_PLAN_CARD_SESSIONS_OPEN_ONE_TOOLTIP,
+        _ => space::ADE_PLAN_CARD_SESSIONS_LIST_TOOLTIP,
+    };
+    let counted = count > 1 && matches!(state, TaskSessionState::Running | TaskSessionState::Open);
+    let content = row(Space::S1)
+        .justify_center()
+        .tall(Height::Control)
+        .min_w(Height::Control.px())
+        .pad_x(Space::S2)
+        .child(glyph(state, size))
+        .when_counted(counted, count);
+    action_button(testid)
+        .focus_key(format!("{testid}-{key}"))
+        .content(content)
+        .name(tip.clone())
+        .variant(ButtonVariant::Toolbar)
+        .size(ButtonSize::Inline)
+        .data("sessions", state.name())
+        .tooltip(tooltip_card(tip).hint(t(cx, hint, &[])))
+}
+
+trait Counted: gpui::ParentElement + Sized {
+    fn when_counted(self, counted: bool, count: usize) -> Self {
+        if counted {
+            self.child(mark(
+                "task-sessions-count",
+                div().child(text(count.to_string())),
+            ))
+        } else {
+            self
+        }
+    }
+}
+
+impl Counted for gpui::Div {}
+
+fn tip(sessions: TaskSessions, cx: &App) -> String {
+    let message = match sessions.state {
+        TaskSessionState::Input => space::ADE_PLAN_CARD_SESSIONS_INPUT_TOOLTIP,
+        TaskSessionState::Running => space::ADE_PLAN_CARD_SESSIONS_RUNNING_TOOLTIP,
+        TaskSessionState::Unseen => space::ADE_PLAN_CARD_SESSIONS_UNSEEN_TOOLTIP,
+        TaskSessionState::Open => space::ADE_PLAN_CARD_SESSIONS_OPEN_TOOLTIP,
+        TaskSessionState::None => space::ADE_PLAN_CARD_SESSIONS_NONE_TOOLTIP,
+    };
+    t(cx, message, &[("count", Arg::Count(sessions.count as i64))])
+}
+
+/// `!` needs input, a dot working or unseen, a check open and idle, a ring with no agent.
+fn glyph(state: TaskSessionState, size: IconSize) -> impl IntoElement {
+    let (name, drawn) = match state {
+        TaskSessionState::Input => ("input", activity(ActivityKind::Input)),
+        TaskSessionState::Running => ("working", activity(ActivityKind::Working)),
+        TaskSessionState::Unseen => ("unseen", activity(ActivityKind::Unseen)),
+        TaskSessionState::Open => (
+            "check",
+            toned_icon(Tone::Ok, "check", size).into_any_element(),
+        ),
+        TaskSessionState::None => (
+            "circle",
+            toned_icon(Tone::Muted, "circle-large-outline", size).into_any_element(),
+        ),
+    };
+    mark("ade-sessions-glyph", div().child(drawn)).data("glyph", name)
+}
+
+fn activity(kind: ActivityKind) -> AnyElement {
+    activity_icon(kind).into_any_element()
+}
+
+/// The newest reply in a box three lines tall, so no row moves as the text changes. A running agent
+/// with no reply yet says so.
+pub(crate) fn said_box(
+    testid: &'static str,
+    message: &str,
+    waiting: bool,
+    cx: &App,
+) -> impl IntoElement + use<> {
+    let shown = if !message.is_empty() {
+        let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
+        Some((format!("{label} {message}"), colours::FG))
+    } else if waiting {
+        let none = t(cx, space::ADE_SESSION_LIST_NO_REPLY_LABEL, &[]);
+        Some((none, colours::FG_MUTED))
+    } else {
+        None
+    };
+    let empty = shown.is_none();
+    let body = div()
+        .min_w_0()
+        .text_scale(TextSize::Sm)
+        .line_height(Leading::L16.px())
+        .min_h(px(SAID_H))
+        .clamp_lines(3)
+        .children(shown.map(|(words, colour)| inked(colour, words)));
+    let marked = mark(testid, body).data("line-clamp", "3");
+    if empty {
+        marked.data("empty", "true")
+    } else {
+        marked
+    }
+}
+
+/// The newest reply under the card's rows, in the same three-line box as everywhere else.
+pub(super) fn last_said(message: &str, cx: &App) -> impl IntoElement + use<> {
+    div().pad_x(Space::S4).pb(Space::S2.px()).child(said_box(
+        "ade-card-last-said",
+        message,
+        false,
+        cx,
+    ))
+}

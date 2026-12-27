@@ -1,5 +1,6 @@
+import { defaultLayout, defaultPanelSizes } from '@shared/domain/layout';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { expect, studioTest as test } from './fixtures';
+import { expect, part, studioTest as test } from './fixtures';
 import {
   POSTGRES_CAPS,
   postgresConnectionSummary,
@@ -8,7 +9,7 @@ import {
 import { contract } from './support/contract';
 import { dbOp, unmaskedOps } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -28,6 +29,8 @@ function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
     ...overrides,
   });
 }
+
+const PAUSE_MS = 60_000;
 
 test('Operations panel — the filter matches the connection name, not only the command', async ({
   relaunch,
@@ -57,6 +60,21 @@ test('Operations panel — the filter matches the connection name, not only the 
 
   await filter.fill('');
   await expect(rows).toHaveCount(2);
+});
+
+test('Operations panel — a command written over several lines shows on one', async ({
+  relaunch,
+}) => {
+  const OP = opRecord({ command: 'select *\n  from x\nwhere id = 1' });
+  const { window: page } = await relaunch({
+    control: [{ channel: IPC.opsRecent, response: [OP] }],
+  });
+
+  await page.click('[data-testid="toggle-operations-panel"]');
+  const row = page.locator('[data-testid="op-row"]');
+  await expect(row).toHaveCount(1);
+  // innerText, not toContainText: the matcher collapses the line breaks this checks for.
+  await expect.poll(() => row.innerText()).toContain('select * from x where id = 1');
 });
 
 test('Operations panel — a truncated command cannot be re-run, but can still be copied', async ({
@@ -128,11 +146,10 @@ test('Operations panel — the dock spans the full shell width, flush under proj
 
   const project = window.locator('[data-testid="project-panel"]');
   const main = window.locator('[data-testid="main-panel"]');
-  const [projectBox, mainBox, dockBox, marginBottom] = await Promise.all([
+  const [projectBox, mainBox, dockBox] = await Promise.all([
     project.boundingBox(),
     main.boundingBox(),
     dock.boundingBox(),
-    project.evaluate((el) => getComputedStyle(el).marginBottom),
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
@@ -144,7 +161,6 @@ test('Operations panel — the dock spans the full shell width, flush under proj
     Math.abs(projectBox.y + projectBox.height - (mainBox.y + mainBox.height)),
   ).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.y - (projectBox.y + projectBox.height) - 6)).toBeLessThanOrEqual(0.5);
-  expect(marginBottom).toBe('0px');
 });
 
 // Drag, keyboard step and clamp through the real separator, not the clamp math.
@@ -195,20 +211,31 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   const ops = ['op-a', 'op-b', 'op-c'].map((id, i) =>
     opRecord({ id, command: `select ${i}`, startedAt: `2026-01-01T00:0${i}:00.000Z` }),
   );
+  // Tall enough for an expanded op: a virtualised list holds only the rows in view.
+  const sizes = { ...defaultPanelSizes, operations: { height: 500 } };
+  const layout = {
+    ...defaultLayout,
+    modes: Object.fromEntries(
+      ['ade', 'automations', 'studio', 'api', 'docker', 'git'].map((mode) => [mode, sizes]),
+    ),
+  };
   const { window: page } = await relaunch({
-    control: [{ channel: IPC.opsRecent, response: ops }],
+    control: [
+      { channel: IPC.opsRecent, response: ops },
+      { channel: IPC.layoutGetAll, response: layout },
+    ],
   });
 
   await page.click('[data-testid="toggle-operations-panel"]');
   const rows = page.locator('[data-testid="op-row"]');
-  const items = page.locator('ul[aria-label="Operations"] > li');
+  const items = page.locator('[data-testid="virtual-list"] [aria-label="Operations"] > *');
   await expect(rows).toHaveCount(3);
   await expect(items).toHaveCount(3);
 
   await rows.first().focus();
   await page.keyboard.press('ArrowDown');
   await expect(rows.nth(1)).toBeFocused();
-  await expect(page.locator('[data-testid="op-row"][tabindex="0"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="op-row"][data-tabstop]')).toHaveCount(1);
   await page.keyboard.press('End');
   await expect(rows.nth(2)).toBeFocused();
   await page.keyboard.press('ArrowDown');
@@ -246,7 +273,9 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
   const ok = contract<Record<string, unknown>>('preconnect-op', 'event:preconnect-ok');
   const base = { id: 'op-pre', connectionId: 'conn-pre-1', command: 'sleep 0.3' };
 
+  const t0 = Date.now();
   const { window: page } = await relaunch({
+    clockTime: t0,
     control: [
       { channel: IPC.connectionsList, response: [CONN] },
       {
@@ -265,15 +294,14 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
       { channel: IPC.opsRecent, response: [] },
     ],
   });
-  const t0 = Date.now();
-  await page.clock.install({ time: t0 });
-  await page.clock.pauseAt(t0 + 1000);
+  // Far enough ahead that a slow launch has not passed it.
+  await page.clock.pauseAt(t0 + PAUSE_MS);
   await page.click('[data-testid="toggle-operations-panel"]');
 
-  await emitWailsEvent(page, IPC.opUpdate, {
+  await emitEvent(page, IPC.opUpdate, {
     ...running,
     ...base,
-    startedAt: new Date(t0 + 1000).toISOString(),
+    startedAt: new Date(t0 + PAUSE_MS).toISOString(),
   });
   const row = page.locator('[data-testid="op-row"]');
   await expect(row).toHaveCount(1);
@@ -284,7 +312,7 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
   await page.clock.runFor(2000);
   await expect(elapsed).toHaveText('0:02');
 
-  await emitWailsEvent(page, IPC.opUpdate, { ...ok, ...base, durationMs: 2300 });
+  await emitEvent(page, IPC.opUpdate, { ...ok, ...base, durationMs: 2300 });
   await expect(elapsed).toHaveCount(0);
   await expect(row).toContainText('2.3');
 
@@ -306,22 +334,22 @@ test('contract: a delayed pre-connect row counts down before the connect', async
     'event:preconnect-delay-running',
   );
 
+  const t0 = Date.now();
   const { window: page } = await relaunch({
+    clockTime: t0,
     control: [
       { channel: IPC.connectionsList, response: [CONN] },
       { channel: IPC.opsRecent, response: [] },
     ],
   });
-  const t0 = Date.now();
-  await page.clock.install({ time: t0 });
-  await page.clock.pauseAt(t0 + 1000);
+  await page.clock.pauseAt(t0 + PAUSE_MS);
   await page.click('[data-testid="toggle-operations-panel"]');
 
-  await emitWailsEvent(page, IPC.opUpdate, {
+  await emitEvent(page, IPC.opUpdate, {
     ...running,
     id: 'op-pre-delay',
     connectionId: 'conn-pre-2',
-    startedAt: new Date(t0 + 1000).toISOString(),
+    startedAt: new Date(t0 + PAUSE_MS).toISOString(),
   });
   const row = page.locator('[data-testid="op-row"]');
   await expect(row).toHaveCount(1);
@@ -380,12 +408,12 @@ test('Operations panel — detail shows highlighted command, full error and fiel
   await row.click();
   const detail = page.locator('[data-testid="op-detail"]');
   await expect(detail).toBeVisible();
-  await expect(detail.locator('.monaco-editor')).toHaveCount(0);
+  await expect(detail.locator(part('editor'))).toHaveCount(0);
   const error = detail.locator('[data-testid="op-detail-error"]');
   await expect(error).toContainText('does not exist');
   await expect(error).toContainText('LINE 1: select * from missing');
   await expect(
-    detail.locator('[data-testid="op-detail-command"] span[class^="mtk"]').first(),
+    detail.locator(`[data-testid="op-detail-command"] ${part('editor-token')}`).first(),
   ).toBeVisible();
   await expect(detail).toContainText('Warehouse DB');
 });

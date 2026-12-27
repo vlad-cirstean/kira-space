@@ -1,0 +1,595 @@
+//! The document tab of a collection: a paged list of documents, each a tree.
+
+mod edit;
+mod menu;
+mod projection;
+mod tools;
+
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_ui::controls::error_alert;
+use kira_ui::{Space, column};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use gpui::prelude::*;
+use gpui::{
+    AnyElement, AnyWindowHandle, App, Context, Entity, Pixels, Point, SharedString, Subscription,
+    Window, div,
+};
+use gpui_component::input::InputState;
+use kira_core::commands::Registration;
+use kira_core::dialogs::context_menu::MenuItem;
+use kira_core::settings::SettingsStore;
+use kira_core::shortcuts::ShortcutId;
+use kira_core::tabs::store::TabsStore;
+use kira_core::tabs::{Redraw, TabIcon, TabKind};
+use kira_core::view::overlays::open_menu;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::Connections;
+use kira_studio::committed;
+use kira_studio::data::Read;
+use kira_studio::document;
+use kira_studio::page::{DocumentPage, Page, Strategy};
+use kira_studio::search::Scan;
+use kira_studio::tab_requests::TabRequests;
+use kira_studio::tree::reveal_menu;
+use kira_studio::view_op::{Move, PagedState};
+use kira_ui::controls::{BadgeVariant, badge, empty_state, tool_button};
+use kira_ui::mark;
+use kira_ui::overlay::tooltip_card;
+use kira_wire::Json;
+use kira_wire::model::{SortSpec, TabRecord};
+use serde_json::json;
+
+use crate::dirty;
+use crate::doc_list::{self, Doc, DocList, ListState};
+use crate::documents::edit::EDITOR_HEIGHT;
+use crate::field_sample::FieldSample;
+use crate::filter_history::{History, HistoryHost};
+use crate::find::{self, Find, FindHost, find_fields};
+use crate::paged::{self, Chrome, PageHost, TurnedPages, page_fields, turned_fields, turned_host};
+use crate::pager::{self, Paged, page_size_of, sync_jump};
+use crate::view::{self, patch_tab, say};
+use kira_core::view::run_state::observe_ops;
+
+pub(crate) const KIND: &str = "document";
+
+pub(crate) struct DocumentKind;
+
+fn state_of(page_size: i64, page_index: i64) -> Json {
+    json!({
+        "pageSize": page_size,
+        "pageIndex": page_index,
+        "search": "",
+        "sort": null,
+        "projection": null,
+        "expanded": {},
+    })
+}
+
+impl TabKind for DocumentKind {
+    fn kind(&self) -> &'static str {
+        KIND
+    }
+
+    fn parse(&self, stored: Json) -> Option<Json> {
+        let index = stored.get("pageIndex").and_then(Json::as_i64).unwrap_or(0);
+        let state = state_of(page_size_of(&stored, 100), index.max(0));
+        view::merge_stored(&stored, state)
+    }
+
+    fn default_state(&self) -> Json {
+        state_of(100, 0)
+    }
+
+    fn duplicate(&self, tab: &TabRecord) -> Json {
+        state_of(page_size_of(&tab.state, 100), 0)
+    }
+
+    view::node_tab_methods!();
+
+    fn icon(&self, _tab: &TabRecord, _cx: &App) -> TabIcon {
+        TabIcon::Named("json".into())
+    }
+
+    view::dirty_tab_methods!();
+}
+
+/// The page on screen.
+pub(crate) struct Shown {
+    docs: Rc<Vec<Doc>>,
+    strategy: Strategy,
+}
+
+impl Shown {
+    fn new(page: &DocumentPage) -> Self {
+        Self {
+            docs: Rc::new(doc_list::docs_of(page)),
+            strategy: page.position.strategy,
+        }
+    }
+}
+
+pub(crate) struct DocumentView {
+    window: AnyWindowHandle,
+    tab_id: String,
+    connection_id: String,
+    path: String,
+    tabs: Entity<TabsStore>,
+    page_size: i64,
+    page_index: i64,
+    /// The find filter as last applied; empty finds everything.
+    search: String,
+    sort: Option<SortSpec>,
+    projection: Option<Vec<String>>,
+    state: PagedState,
+    shown: Option<Rc<Shown>>,
+    /// Every document is open unless closed.
+    list: ListState,
+    action_error: Option<String>,
+    history: History,
+    find: Find,
+    fields: Option<projection::Draft>,
+    creating: Option<edit::Draft>,
+    editing: Option<edit::Draft>,
+    /// A write is on its way.
+    saving: AsyncAction,
+    save_key: Option<Registration>,
+    jump: Entity<InputState>,
+    filters: tools::Filters,
+    chrome: Chrome,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl DocumentView {
+    pub(crate) fn new(
+        tab: &TabRecord,
+        tabs: Entity<TabsStore>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let saved = &tab.state;
+        let search = saved.get("search").and_then(Json::as_str).unwrap_or("");
+        let sort: Option<SortSpec> = saved
+            .get("sort")
+            .and_then(|s| serde_json::from_value(s.clone()).ok());
+        let projection = saved
+            .get("projection")
+            .and_then(Json::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(|v| v.as_str().map(str::to_owned))
+                    .collect()
+            });
+        let mut list = ListState::new(true);
+        list.toggled = saved
+            .get("expanded")
+            .and_then(Json::as_object)
+            .into_iter()
+            .flatten()
+            .filter(|(_, open)| open.as_bool() == Some(false))
+            .map(|(id, _)| id.clone())
+            .collect();
+        let jump = cx.new(|cx| InputState::new(window, cx));
+        let filters = tools::Filters::new(search, sort.as_ref(), window, cx);
+        let connections = Connections::shared(cx);
+        let mut subscriptions = vec![
+            cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
+            pager::watch_jump(&jump, window, cx),
+            cx.observe_global_in::<TabRequests>(window, |view, window, cx| {
+                view.take_requests(window, cx);
+            }),
+            committed::observe(
+                cx,
+                |view: &Self| (&view.connection_id, &view.path),
+                |view, cx| {
+                    if view.shown.is_some() && view::connected(&view.connection_id, cx) {
+                        view.load(Move::to(view.page_index, view.page_size), cx);
+                    }
+                },
+            ),
+            SettingsStore::observe(cx),
+        ];
+        subscriptions.extend(filters.subscribe(window, cx));
+        let find = Find::new(window, cx);
+        subscriptions.push(find.subscribe(window, cx));
+        subscriptions.extend(observe_ops(cx));
+        cx.defer_in(window, |view, window, cx| view.take_requests(window, cx));
+        let default = SettingsStore::get(cx).data.default_page_size;
+        let mut view = Self {
+            window: window.window_handle(),
+            tab_id: tab.id.clone(),
+            connection_id: tab.connection_id.clone().unwrap_or_default(),
+            path: tab.path.clone(),
+            tabs,
+            page_size: page_size_of(saved, default),
+            page_index: saved
+                .get("pageIndex")
+                .and_then(Json::as_i64)
+                .map_or(0, |i| i.max(0)),
+            search: search.to_owned(),
+            sort,
+            projection,
+            state: PagedState::default(),
+            shown: None,
+            list,
+            action_error: None,
+            history: History::default(),
+            find,
+            fields: None,
+            creating: None,
+            editing: None,
+            saving: AsyncAction::default(),
+            save_key: None,
+            jump,
+            filters,
+            chrome: Chrome::new(cx),
+            _subscriptions: subscriptions,
+        };
+        sync_jump(&view, window, cx);
+        view.load_if_due(cx);
+        view
+    }
+
+    /// The find filter the engine reads; a blank one finds everything.
+    fn filter(&self) -> Option<String> {
+        (!self.search.trim().is_empty()).then(|| self.search.clone())
+    }
+
+    fn load(&mut self, to: Move, cx: &mut Context<Self>) {
+        let before = self.page_index;
+        self.page_index = to.page_index;
+        self.action_error = None;
+        let op_id = self.state.begin();
+        let read = Read {
+            op_id,
+            tab_id: self.tab_id.clone(),
+            connection_id: self.connection_id.clone(),
+            path: self.path.clone(),
+            projection: self.projection.clone(),
+            filter: self.filter(),
+            sort: self.sort.clone(),
+            page_size: self.page_size,
+            cursor: to.cursor,
+        };
+        self.turn_page(&read, before, cx);
+    }
+
+    fn save(&self, patch: &Json, cx: &mut Context<Self>) {
+        patch_tab(&self.tabs, &self.tab_id, KIND, patch, cx);
+    }
+
+    fn set_query(
+        &mut self,
+        search: String,
+        sort: Option<SortSpec>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if search == self.search && sort == self.sort {
+            return;
+        }
+        if search != self.search {
+            self.state.clear_count();
+        }
+        self.search = search;
+        self.sort = sort;
+        self.save(&json!({ "search": self.search, "sort": self.sort }), cx);
+        self.restart(window, cx);
+    }
+
+    fn take_requests(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let tab = self.tab_id.clone();
+        // Documents have no columns to project or sort by.
+        paged::take_requests(self, &tab, Self::count, |_, _, _, _| {}, window, cx);
+    }
+
+    fn count(&mut self, cx: &mut Context<Self>) {
+        let filter = self.filter();
+        let (tab_id, path) = (self.tab_id.clone(), self.path.clone());
+        self.send_count(&tab_id, &path, filter.as_deref(), cx);
+    }
+
+    fn save_closed(&self, cx: &mut Context<Self>) {
+        let expanded: serde_json::Map<String, Json> = self
+            .list
+            .toggled
+            .iter()
+            .map(|id| (id.clone(), Json::Bool(false)))
+            .collect();
+        self.save(&json!({ "expanded": expanded }), cx);
+        cx.notify();
+    }
+
+    fn body_list(&self, cx: &mut Context<Self>) -> AnyElement {
+        let docs = self.shown.as_ref().map(|s| s.docs.len());
+        let rows = self.drawn_rows();
+        let body = match docs {
+            Some(1..) if rows.is_empty() => find::no_matches::<Self>(cx),
+            Some(1..) => doc_list::list(self, rows, cx),
+            Some(0) => empty_state(say(studio::DOCUMENTS_EMPTY, cx))
+                .icon("json")
+                .fill(true)
+                .into_any_element(),
+            None => query_state(QueryVariant::Pane, QueryState::Loading, cx).element(),
+        };
+        mark("document-list", div().size_full().child(body)).into_any_element()
+    }
+}
+
+impl PageHost for DocumentView {
+    page_fields!();
+
+    fn load_here(&mut self, cx: &mut Context<Self>) {
+        self.load(Move::to(self.page_index, self.page_size), cx);
+    }
+
+    turned_host!(shown, path);
+}
+
+impl TurnedPages for DocumentView {
+    turned_fields!();
+
+    fn show_page(
+        &mut self,
+        op_id: &str,
+        page: Page,
+        cx: &mut Context<Self>,
+    ) -> Result<(), Box<Page>> {
+        let Page::Document(page) = page else {
+            return Err(Box::new(page));
+        };
+        if self.accept(op_id, &page.position, cx) {
+            self.list.opened.clear();
+            self.list.selected = None;
+            let shown = Shown::new(&page);
+            let bodies = shown.docs.iter().map(|d| d.body.as_str());
+            let fields = document::field_names(bodies);
+            FieldSample::record(&self.connection_id, &self.path, fields, cx);
+            self.shown = Some(Rc::new(shown));
+            find::rescan(self, cx);
+            // An edited document that left the page takes its draft with it.
+            if self.editing.is_some() && self.editing_row().is_none() {
+                self.close_draft(false, cx);
+            }
+        }
+        Ok(())
+    }
+
+    fn save_view(&mut self, cx: &mut Context<Self>) {
+        let patch = json!({ "pageIndex": self.page_index, "pageSize": self.page_size });
+        self.save(&patch, cx);
+    }
+}
+
+impl FindHost for DocumentView {
+    const DOCUMENTS: bool = true;
+    const PREFIX: &'static str = "document-";
+
+    find_fields!();
+
+    fn find_rows(&self) -> Option<usize> {
+        self.shown.as_ref().map(|s| s.docs.len())
+    }
+
+    // A document is searched as its one preview line.
+    fn find_step(&self, scan: &mut Scan) {
+        if let Some(shown) = &self.shown {
+            scan.step(shown.docs.len(), 1, |row, _| {
+                Some(document::preview_line(&shown.docs.get(row)?.body))
+            });
+        }
+    }
+
+    fn find_position(&self, row: usize, column: usize) -> Option<(usize, usize)> {
+        Some((row, column))
+    }
+
+    fn find_reveal(&mut self, row: usize, _column: usize, cx: &mut Context<Self>) {
+        if self.drawn_rows().contains(&row)
+            && let Some(docs) = self.docs()
+        {
+            self.list.reveal(&docs, row);
+            cx.notify();
+        }
+    }
+
+    fn find_focus(&self, _window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(docs) = self.docs() {
+            self.list.focus_stop(&docs, &self.drawn_rows());
+            cx.notify();
+        }
+    }
+
+    fn find_redraw(&mut self, _keep: bool, cx: &mut Context<Self>) {
+        cx.notify();
+    }
+}
+
+impl HistoryHost for DocumentView {
+    crate::filter_history::history_fields!(Option::unwrap_or_default);
+
+    fn applied(&self) -> (Option<String>, Option<SortSpec>) {
+        (self.filter(), self.sort.clone())
+    }
+
+    fn history_failed(&mut self, error: String) {
+        self.action_error = Some(error);
+    }
+}
+
+impl DocList for DocumentView {
+    const ROW: &'static str = "document-row";
+
+    fn docs(&self) -> Option<Rc<Vec<Doc>>> {
+        self.shown.as_ref().map(|s| s.docs.clone())
+    }
+
+    fn list_state(&self) -> Option<&ListState> {
+        Some(&self.list)
+    }
+
+    fn list_state_mut(&mut self) -> Option<&mut ListState> {
+        Some(&mut self.list)
+    }
+
+    fn open_changed(&mut self, cx: &mut Context<Self>) {
+        self.save_closed(cx);
+    }
+
+    fn search_match(&self, row: usize) -> Option<bool> {
+        self.find.matched(row)
+    }
+
+    fn search_preview(&self) -> Option<Rc<RefCell<Scan>>> {
+        self.find.scan.clone()
+    }
+
+    fn open_row_menu(
+        &mut self,
+        row: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.list.selected = Some(row);
+        let items = self.row_menu(row, cx);
+        open_menu(window, at, items, cx);
+        cx.notify();
+    }
+
+    fn row_extras(&mut self, row: usize, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let badge = self.editing_row().filter(|&at| at == row).map(|_| {
+            badge("document-editing-badge")
+                .label(say(studio::DOCUMENTS_EDITING_STATUS, cx))
+                .variant(BadgeVariant::Warn)
+                .into_any_element()
+        });
+        badge.into_iter().chain(self.row_actions(row, cx)).collect()
+    }
+
+    fn editing(&self) -> Option<(usize, f32)> {
+        self.editing_row().map(|row| (row, EDITOR_HEIGHT))
+    }
+
+    fn row_editor(&mut self, row: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
+        (self.editing_row() == Some(row)).then(|| self.editor_panel(false, cx))
+    }
+}
+
+impl DocumentView {
+    /// Edit and delete, at the end of a head line.
+    fn row_actions(&mut self, row: usize, cx: &mut Context<Self>) -> [AnyElement; 2] {
+        let gates = self.gates(cx);
+        let edit_off = self.edit_off(&gates, row, cx);
+        let view = cx.entity();
+        let press = |f: fn(&mut Self, usize, &mut Window, &mut Context<Self>)| {
+            let view = view.clone();
+            move |window: &mut Window, cx: &mut App| {
+                // The head under the button would select the row too.
+                cx.stop_propagation();
+                view.update(cx, |view, cx| f(view, row, window, cx));
+            }
+        };
+        let button = |id: &'static str,
+                      icon: &'static str,
+                      off: Option<SharedString>,
+                      label: SharedString| {
+            tool_button(id, icon, label.clone())
+                .disabled(off.is_some())
+                .tooltip(tooltip_card(off.unwrap_or(label)))
+        };
+        let edit = button(
+            "document-edit",
+            "edit",
+            edit_off,
+            say(common::ACTION_EDIT_LABEL, cx),
+        )
+        .on_press(press(Self::start_edit));
+        let delete = button(
+            "document-delete",
+            "trash",
+            gates.delete,
+            say(common::ACTION_DELETE_LABEL, cx),
+        )
+        .on_press(press(Self::delete));
+        [
+            mark("document-edit-wrap", div().flex_none().child(edit)).into_any_element(),
+            mark("document-delete-wrap", div().flex_none().child(delete)).into_any_element(),
+        ]
+    }
+}
+
+impl Paged for DocumentView {
+    pager::paged_fields!();
+
+    fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
+        self.page_size = size;
+        self.save(&json!({ "pageSize": size, "pageIndex": 0 }), cx);
+        self.restart(window, cx);
+    }
+}
+
+impl Render for DocumentView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        paged::keys(self, true, window, cx);
+        // Saving has a key only while there is a draft; the new one is saved first.
+        let draft = self.creating.is_some() || self.editing.is_some();
+        self.save_key = draft.then(|| {
+            view::command(
+                ShortcutId::FormSave,
+                |view: &mut Self, window, cx| {
+                    let new = view.creating.is_some();
+                    view.save_draft(new, window, cx);
+                },
+                window,
+                cx,
+            )
+        });
+        let mut root = column(Space::S0)
+            .key_context("KiraView")
+            .track_focus(&self.chrome.root_focus)
+            .relative()
+            .size_full()
+            .child(self.head(cx))
+            .child(self.toolbar(cx))
+            .child(self.filter_bar(cx))
+            .children(find::bar(self, cx));
+        let stale = self.stale(cx);
+        if stale {
+            root = root.child(view::stale_strip(
+                "document-stale",
+                "document-stale-reconnect",
+                studio::COMMON_RECONNECT_AND_LOAD_LABEL,
+                self.chrome.reconnecting,
+                Self::reconnect,
+                cx,
+            ));
+        }
+        for (testid, message) in [
+            (
+                "document-error",
+                self.state.error.as_ref().map(|e| e.message.clone()),
+            ),
+            ("document-action-error", self.action_error.clone()),
+        ] {
+            root = root.children(error_alert(testid, message).strip());
+        }
+        let body = if !view::connected(&self.connection_id, cx) && self.shown.is_none() {
+            view::disconnected_pane(
+                "document-reconnect",
+                "document-reconnect-load",
+                self.chrome.reconnecting,
+                Self::reconnect,
+                cx,
+            )
+        } else {
+            self.body_list(cx)
+        };
+        let root = root
+            .children(self.new_panel(cx))
+            .child(div().flex_1().min_h_0().child(body));
+        mark("document-view", root.children(self.fields_menu(cx))).data("path", self.path.clone())
+    }
+}

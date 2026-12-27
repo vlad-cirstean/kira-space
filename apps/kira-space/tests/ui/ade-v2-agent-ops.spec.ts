@@ -1,17 +1,16 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Agent ops the backend records show on the task card as a chip while running; only a failure past
 // 2 s toasts.
 
-const card = (page: Page) => page.locator('[data-testid="ade-card"][data-task-id="T_cart"]');
-const chip = (page: Page) => card(page).locator(t('ade-op-status'));
-const toast = (page: Page) => page.locator('[data-sonner-toast]');
+const card = (page: UiPage) => page.locator('[data-testid="ade-card"][data-task-id="T_cart"]');
+const chip = (page: UiPage) => card(page).locator(t('ade-op-status'));
+const toast = (page: UiPage) => page.locator('[data-sonner-toast]');
 
 function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
   return gitOp({
@@ -33,8 +32,8 @@ function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
   });
 }
 
-const push = (page: Page, record: Record<string, unknown>) =>
-  emitWailsEvent(page, IPC.opUpdate, record);
+const push = (page: UiPage, record: Record<string, unknown>) =>
+  emitEvent(page, IPC.opUpdate, record);
 
 async function open(relaunch: Parameters<typeof openPlan>[0]) {
   const { window: page } = await openPlan(relaunch, [{ channel: IPC.opsRecent, response: [] }]);

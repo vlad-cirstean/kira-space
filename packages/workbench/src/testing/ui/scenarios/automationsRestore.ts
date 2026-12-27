@@ -1,32 +1,37 @@
-import { expect, type Locator, type Page } from '@playwright/test';
 import {
   type ScriptRunRestoreItem,
   scriptRunRestoreResultSchema,
   scriptRunRestoreStateSchema,
 } from '@shared/domain/scriptRuns';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../mockRuntime';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'terminalClaim'
   | 'scriptRunsList'
   | 'scriptRunsReadLog'
   | 'scriptRunsRestore'
   | 'scriptRunsRestoreDismiss'
   | 'scriptRunsRestoreState'
   | 'terminalOpen'
+  | 'terminalResize'
 >;
 
 export interface Options {
   /** Both apps' extra boot answers, e.g. Kira Space's window mode. */
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => Locator;
+  modeTab: (page: UiPage) => UiLocator;
 }
 
 // The Runs banner after a restart and the shared restore dialog it opens. Backend half: termflow
 // TestRunsRestore.
 export function registerRestoreScenarios(env: Env, options: Options): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   const state = () =>
     contract('runs-restore', 'ScriptRunsService.RestoreState#pending', {
@@ -59,11 +64,20 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    schedule: null,
+    environment: '',
+    mcp: null,
+    savedSecrets: [],
   });
 
   const base = (...offers: unknown[]): ControlSnapshot[] => [
     ...options.extraBase,
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    { channel: IPC.terminalResize, response: null },
+    {
+      channel: IPC.terminalClaim,
+      error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
+    },
     { channel: IPC.scriptRunsList, response: [] },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
     {
@@ -82,14 +96,14 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
     ),
   });
 
-  const banner = (page: Page) => page.locator('[data-testid="runs-restore-banner"]');
-  const dialog = (page: Page) => page.locator('[data-testid="restore-dialog"]');
-  const row = (page: Page, id: string) =>
+  const banner = (page: UiPage) => page.locator('[data-testid="runs-restore-banner"]');
+  const dialog = (page: UiPage) => page.locator('[data-testid="restore-dialog"]');
+  const row = (page: UiPage, id: string) =>
     page.locator(`[data-testid="restore-row"][data-id="${id}"]`);
   const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
     control.log().filter((e) => e.channel === channel);
 
-  async function openDialog(page: Page): Promise<void> {
+  async function openDialog(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await banner(page).locator('[data-testid="runs-restore-review"]').click();
     await expect(dialog(page)).toBeVisible();
@@ -109,8 +123,8 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
     await expect(dialog(page)).toBeVisible();
     for (const name of ['plain', 'param', 'smart']) {
       const r = row(page, named(name).runId);
-      await expect(r).toHaveAttribute('data-state', 'ready');
-      await expect(r.locator('[data-slot="checkbox"]')).toHaveAttribute('data-state', 'checked');
+      await expect(r).toHaveAttribute('data-availability', 'ready');
+      await expect(r.locator('[data-slot="checkbox"]')).toBeChecked();
     }
     await expect(row(page, named('plain').runId)).toContainText(named('plain').command);
     await expect(row(page, named('plain').runId)).toContainText(named('plain').cwd);
@@ -119,7 +133,7 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
 
     await page.locator('[data-testid="restore-unavailable-toggle"]').click();
     const blocked = row(page, named('secret').runId);
-    await expect(blocked).toHaveAttribute('data-state', 'unavailable');
+    await expect(blocked).toHaveAttribute('data-availability', 'unavailable');
     await expect(blocked).toContainText('Save the secret values in the script');
     expect(calls(control, IPC.scriptRunsRestore)).toHaveLength(0);
   });

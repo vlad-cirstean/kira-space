@@ -1,0 +1,33 @@
+{
+  "id": 7,
+  "page": {
+    "bodies": {
+      "binary": [],
+      "data": [123, 34, 107, 34, 58, 49, 125, 123, 125],
+      "nulls": [0],
+      "offsets": [0, 7, 9],
+      "truncated": []
+    },
+    "byteSize": 41,
+    "fetchedAt": 1700000000000,
+    "ids": {
+      "binary": [],
+      "data": [34, 97, 34, 34, 98, 34],
+      "nulls": [0],
+      "offsets": [0, 3, 6],
+      "truncated": []
+    },
+    "position": {
+      "hasMore": true,
+      "nextToken": "cur",
+      "offset": 20,
+      "pageSize": 10,
+      "prevToken": null,
+      "strategy": "cursor",
+      "truncated": false
+    },
+    "rowCount": 2,
+    "type": "document"
+  },
+  "source": "server"
+}

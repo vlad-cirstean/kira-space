@@ -1,13 +1,12 @@
 package model
 
-// TreeVisibility mirrors packages/shared/domain/treeFilter.ts's treeVisibilitySchema — a set of
-// hidden node kinds and hidden paths, not a rule list.
+// TreeVisibility is a set of hidden node kinds and hidden paths, not a rule list.
 type TreeVisibility struct {
 	HiddenKinds []string `json:"hiddenKinds"`
 	HiddenPaths []string `json:"hiddenPaths"`
 }
 
-// EmptyVisibility mirrors packages/shared/domain/treeFilter.ts's EMPTY_VISIBILITY.
+// EmptyVisibility hides nothing.
 func EmptyVisibility() TreeVisibility {
 	return TreeVisibility{HiddenKinds: []string{}, HiddenPaths: []string{}}
 }

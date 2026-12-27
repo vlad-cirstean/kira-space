@@ -1,10 +1,9 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { adeBoardSnapshot, adeFixture, openPlan, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // UI half of adeflow TestHostOffline: the host picker of a new task, and what a host task shows
 // while its host link is down. Contract host-offline.
@@ -29,7 +28,13 @@ const ops = (b: { codeRepoId: string; name: string }): Op[] =>
   blocked.map((o) => ({ ...o, repoId: b.codeRepoId, branch: b.name }));
 const branch = adeFixture<{ branches: { id: string; codeRepoId: string; name: string }[] }>(
   'board',
-).branches.find((b) => b.id === 'b_billdash') ?? { id: '', codeRepoId: '', name: '' };
+).branches.find((b) => b.id === 'b_billdash') ?? {
+  id: '',
+  codeRepoId: '',
+  name: '',
+  addedAt: 0,
+  removed: false,
+};
 
 const hostsControl = (list: Host[]) => [
   { channel: IPC.hostsList, response: list },
@@ -37,12 +42,14 @@ const hostsControl = (list: Host[]) => [
 ];
 
 async function openHostTask(relaunch: Parameters<typeof openPlan>[0], list: Host[]) {
-  const app = await openPlan(relaunch, [hosted, ...hostsControl(list)]);
+  // The server waits to hear that the phone's launch opened.
+  const launched = { channel: IPC.mobileLaunchOpened, response: null };
+  const app = await openPlan(relaunch, [hosted, launched, ...hostsControl(list)]);
   return app;
 }
 
-async function openAgent(page: Page): Promise<void> {
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
+async function openAgent(page: UiPage): Promise<void> {
+  await emitEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
     branchId: 'b_billdash',
@@ -72,7 +79,9 @@ test('contract: the picker labels Local, a local-daemon host and a remote one', 
     hostsControl([dockerLocal as Host, dockerRemote as Host]),
   );
   await page.locator(t('ade-add')).click();
-  await expect(page.locator(t('host-picker')).locator('option').first()).toHaveText('Local');
+  await expect(
+    page.locator(t('host-picker')).getByRole('option', { includeHidden: true }).first(),
+  ).toHaveText('Local');
   await expect(page.locator(t('host-picker-local box'))).toHaveText('local box');
   await expect(page.locator(t('host-picker-far box'))).toHaveText('far box · remote');
 });
@@ -80,7 +89,7 @@ test('contract: the picker labels Local, a local-daemon host and a remote one', 
 test('contract: the task badge labels Local, a local-daemon host and a remote one', async ({
   relaunch,
 }) => {
-  const badge = (page: Page) => page.locator(t('host-badge'));
+  const badge = (page: UiPage) => page.locator(t('host-badge'));
   const local = adeBoardSnapshot((b) => {
     const task = b.tasks.find((x) => x.id === 'T_bill');
     if (task) task.hostId = '';
@@ -132,18 +141,18 @@ test('contract: an offline host shows a banner over the agent and turns its term
   await expect(terminal).toBeVisible();
   await expect(page.locator('[data-readonly="false"]')).toHaveCount(1);
 
-  await emitWailsEvent(page, IPC.hostsChanged, listIn('reconnecting'));
+  await emitEvent(page, IPC.hostsChanged, listIn('reconnecting'));
   const banner = page.locator(t('host-offline-banner'));
   await expect(banner).toHaveAttribute('data-host-state', 'reconnecting');
   await expect(banner).toContainText(`Reconnecting to host ${named}`);
 
-  await emitWailsEvent(page, IPC.hostsChanged, offline);
+  await emitEvent(page, IPC.hostsChanged, offline);
   await expect(banner).toHaveAttribute('data-host-state', 'offline');
   await expect(banner).toContainText(`Host ${named} is offline`);
   await expect(terminal).toBeVisible();
   await expect(page.locator('[data-readonly="true"]')).toHaveAttribute('inert', '');
 
-  await emitWailsEvent(page, IPC.hostsChanged, listIn('connected'));
+  await emitEvent(page, IPC.hostsChanged, listIn('connected'));
   await expect(banner).toHaveCount(0);
   await expect(page.locator('[data-readonly="false"]')).not.toHaveAttribute('inert', '');
 });
@@ -158,11 +167,11 @@ test('contract: git and file panes of a host task are read-only; a blocked op sh
     `${named} is offline. Read-only.`,
   );
   const op = page.locator(t('host-op'));
-  await expect(op).toHaveAttribute('data-state', 'blocked');
+  await expect(op).toHaveAttribute('data-run-state', 'blocked');
   await expect(op).toContainText('push');
   await expect(page.locator(t('host-op-queued'))).toHaveText('Queued while offline');
   await expect(page.locator(t('host-op-reason'))).toContainText('non-fast-forward');
 
-  await emitWailsEvent(page, IPC.hostsChanged, listIn('connected'));
+  await emitEvent(page, IPC.hostsChanged, listIn('connected'));
   await expect(page.locator(t('host-pane-notice'))).toContainText(`live in ${named}`);
 });

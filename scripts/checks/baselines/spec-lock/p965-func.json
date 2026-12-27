@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/modules.spec.ts",
+      "old": "863258276979ba78c68c0d1117bcdd06e00f9128",
+      "new": "03b4dcc45b9b48bc3110001156bb486ac7ed713d",
+      "reason": "scroll the below-the-fold target into view before toBeVisible; mock the agent and git calls the round trip makes on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-script-picker.spec.ts",
+      "old": "4ab662def1d4ee583d47727662deff2b2c741991",
+      "new": "0efa79830d3cc0999e7a945bbc95acad92e2854b",
+      "reason": "scroll the below-the-fold target into view before toBeVisible; mock the agent and git calls the round trip makes on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-services.spec.ts",
+      "old": "3d4a6bcea4a4dda1d1ddd8f88994219df7895e02",
+      "new": "b9e85d189ed788b6a31b8493987806ba6b755a66",
+      "reason": "scroll the below-the-fold target into view before toBeVisible; mock the agent and git calls the round trip makes on both drivers"
+    }
+  ]
+}

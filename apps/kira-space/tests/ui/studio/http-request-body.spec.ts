@@ -1,30 +1,26 @@
-import type { Locator, Page } from '@playwright/test';
+import { style } from '@workbench/testing/ui/driver/ops';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { expect, part, apiTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { typeInto as typeIntoView } from './support/editor';
 import { editorText } from './support/editorText';
 
-async function openBodyPane(page: Page): Promise<void> {
+async function openBodyPane(page: UiPage): Promise<void> {
   await page.click('[data-testid="http-request-pane-body"]');
 }
 
-async function typeInto(view: Locator, page: Page, text: string): Promise<void> {
+async function typeInto(view: UiLocator, page: UiPage, text: string): Promise<void> {
   await typeIntoView(view, page, text, { paste: true });
 }
 
-/**
- * True when a descendant of `view` has a token painted in the given colour; `mtk*` class names are
- * opaque.
- */
-async function hasTokenColor(view: Locator, rgb: string): Promise<boolean> {
-  return view.locator('.view-lines').evaluate((el, wantRgb) => {
-    for (const node of el.querySelectorAll('*')) {
-      if (getComputedStyle(node).color === wantRgb) return true;
-    }
-    return false;
-  }, rgb);
+/** True when a token of `view` is painted in the given colour; `mtk*` class names are opaque. */
+async function hasTokenColor(view: UiLocator, rgb: string): Promise<boolean> {
+  const tokens = view.locator(`${part('editor-lines')} ${part('editor-token-any')}`);
+  for (const token of await tokens.all()) {
+    if ((await style(token, 'color')) === rgb) return true;
+  }
+  return false;
 }
 
 const HTTP_SEND_OK = httpResponse({ elapsedMs: 3, finalUrl: 'https://api.example.com/echo' });
@@ -136,6 +132,7 @@ test('Http request body — binary and code both persist and restore', async ({ 
       responseView: 'pretty',
       requestPaneHeight: 0,
     },
+    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [RESTORED_TAB] },

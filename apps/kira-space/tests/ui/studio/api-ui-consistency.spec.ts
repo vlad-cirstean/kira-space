@@ -1,7 +1,9 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { codicon, expect, part, apiTest as test, style as uiStyle } from '../fixtures';
 import { hueBand } from '../support/adeV2';
+import { drawnPixels, tokenRgb } from '../support/drawn';
 import { IPC } from '../support/ipcChannels';
+import { withGrpcHistory } from './grpcHistory';
 import {
   grpcTab,
   httpResponse,
@@ -15,6 +17,36 @@ import { stableBoundingBox } from './support/editorText';
 // Guards three restyle regressions: a de-duplicated affordance, an HTML-validity fix, a control's
 // enabled state tracking data.
 
+const NOW = '2026-01-01T00:00:00.000Z';
+const TREE = {
+  collections: [
+    {
+      id: 'col-1',
+      name: 'Orders API',
+      sortOrder: 0,
+      createdAt: NOW,
+      updatedAt: NOW,
+      file: '/home/test/api/collection.json',
+      environment: 'active',
+    },
+  ],
+  items: [
+    {
+      id: 'item-1',
+      collectionId: 'col-1',
+      parentId: null,
+      kind: 'request',
+      name: 'Health check',
+      sortOrder: 0,
+      method: 'GET',
+      url: 'https://api.example.com/healthz',
+      createdAt: NOW,
+      updatedAt: NOW,
+      protocol: 'http',
+    },
+  ],
+};
+
 test('collections empty state has no duplicate action buttons (D6)', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await modeTab(page, 'api').click();
@@ -26,8 +58,14 @@ test('collections empty state has no duplicate action buttons (D6)', async ({ re
   await expect(page.locator('[data-testid="new-request"]')).toBeVisible();
   await expect(page.locator('[data-testid="new-collection"]')).toBeVisible();
   await expect(page.locator('[data-testid="import-collection"]')).toHaveCount(0);
+  for (const id of ['new-request', 'new-collection']) {
+    await expect(page.locator(`[data-testid="${id}"]`)).toHaveAttribute(
+      'data-variant',
+      /^(?!dialog)/,
+    );
+  }
   await expect(
-    page.locator('.side-empty [data-slot="button"][data-variant^="dialog"]'),
+    page.locator(`${part('side-empty')} [data-slot="button"][data-variant^="dialog"]`),
   ).toHaveCount(0);
 });
 
@@ -57,7 +95,7 @@ test('gRPC history row delete control is not nested inside a button (F20)', asyn
     { channel: IPC.tabsList, response: [grpcTab({})] },
     { channel: IPC.grpcHistoryList, args: scope, response: [GRPC_HISTORY_ENTRY] },
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   const row = page.locator('[data-testid="grpc-history-row"]');
   await expect(row).toHaveCount(1);
@@ -65,7 +103,9 @@ test('gRPC history row delete control is not nested inside a button (F20)', asyn
   await expect(deleteBtn).toBeVisible();
   // The delete control must never descend from a `<button>`: nested buttons are invalid HTML the
   // parser hoists out.
-  await expect(deleteBtn.locator('xpath=ancestor::button')).toHaveCount(0);
+  await expect(page.getByRole('button').locator('[data-testid="grpc-history-delete"]')).toHaveCount(
+    0,
+  );
 });
 
 test('gRPC history Clear tracks whether there is anything to clear (D12)', async ({ relaunch }) => {
@@ -123,10 +163,8 @@ test('a disabled Call button dims via opacity, not an unreadable label on a full
 
   const call = page.locator('[data-testid="grpc-call"]');
   await expect(call).toBeDisabled();
-  const { color, opacity } = await call.evaluate((el) => {
-    const style = getComputedStyle(el as HTMLElement);
-    return { color: style.color, opacity: style.opacity };
-  });
+  const color = await uiStyle(call, 'color');
+  const opacity = await uiStyle(call, 'opacity');
   // rgb(99, 99, 107) is --kira-fg-disabled, the full-accent-fill defect; the label stays
   // --kira-accent-fg and the control dims via opacity.
   expect(color).not.toBe('rgb(99, 99, 107)');
@@ -143,9 +181,7 @@ test('a freshly opened request tab shows the response pane switcher before any s
 
   await page.click('[data-testid="http-response-pane-headers"]');
   const headers = page.locator('[data-testid="http-response-headers"]');
-  await expect(headers.locator('[data-slot="empty-state"]')).toHaveText(
-    'Send a request to see the response',
-  );
+  await expect(headers).toHaveText('Send a request to see the response');
 });
 
 test('the body-mode segmented control has a JSON segment (D6)', async ({ relaunch }) => {
@@ -155,8 +191,8 @@ test('the body-mode segmented control has a JSON segment (D6)', async ({ relaunc
 
   await page.click('[data-testid="http-body-mode-json"]');
   await expect(page.locator('[data-testid="http-body-mode-json"]')).toHaveAttribute(
-    'data-state',
-    'on',
+    'aria-pressed',
+    'true',
   );
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toHaveText('Body (JSON)');
 });
@@ -185,6 +221,7 @@ function httpRequestTab(
       requestPaneHeight: 0,
       ...state,
     },
+    workspaceId: null,
   };
 }
 
@@ -215,6 +252,8 @@ const P15B_ENV = {
   file: 'prod.environment.yaml',
   sortOrder: 0,
   isActive: true,
+  description: '',
+  color: 'none',
 };
 const P15B_BASE_URL_VAR = {
   id: 'var-base-url',
@@ -224,6 +263,8 @@ const P15B_BASE_URL_VAR = {
   value: 'api.example.com',
   isSecret: false,
   sortOrder: 0,
+  description: '',
+  secretSet: false,
 };
 const P15B_SECRET_VAR = {
   id: 'var-api-key',
@@ -233,6 +274,8 @@ const P15B_SECRET_VAR = {
   value: '',
   isSecret: true,
   sortOrder: 1,
+  description: '',
+  secretSet: false,
 };
 
 function p15bVariableControl(): ControlSnapshot[] {
@@ -262,7 +305,7 @@ test('the URL field: typing {{ auto-closes, and accepting a suggestion produces 
 
   await url.pressSequentially('b');
   await expect(url).toHaveValue('{{b}}');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions.filter({ hasText: 'base_url' })).toBeVisible();
 
   // Accepting yields `{{base_url}}`, not `{{base_url}}}}`: auto-close interacting with accept.
@@ -282,9 +325,9 @@ test('the URL field paints a resolved reference and an unknown one differently',
 
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/v1?missing={{not_defined}}');
 
-  const overlay = page.locator('.url-field .highlight-overlay');
-  await expect(overlay.locator('.kira-ed-var')).toHaveCount(1);
-  await expect(overlay.locator('.kira-ed-var-unknown')).toHaveCount(1);
+  const overlay = page.locator(`${part('url-field')} ${part('highlight-overlay')}`);
+  await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
 
 test('hovering a resolved reference shows its value; hovering a secret never does', async ({
@@ -298,7 +341,7 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
 
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/{{api_key}}');
 
-  const resolvedSpan = page.locator('.url-field .kira-ed-var');
+  const resolvedSpan = page.locator(`${part('url-field')} ${part('editor-var')}`);
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
   await page.mouse.move(
@@ -313,7 +356,7 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
   await page.mouse.move(0, 0);
   await expect(hover).toHaveCount(0);
 
-  const secretSpan = page.locator('.url-field .kira-ed-var-secret');
+  const secretSpan = page.locator(`${part('url-field')} ${part('editor-var-secret')}`);
   await expect(secretSpan).toHaveCount(1);
   const secretBox = await secretSpan.boundingBox();
   if (!secretBox) throw new Error('secret reference span has no box');
@@ -327,9 +370,7 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
 
 // A resolved `{{variable}}` in the body editors must not share the JSON keys' colour
 // (`--kira-syntax-property`); guards own colour, hover and completion.
-test('the request body: a resolved {{variable}} has a colour of its own, hovers, and completes', async ({
-  relaunch,
-}) => {
+async function openVariableBody(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -346,58 +387,42 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   const { window: page } = await relaunch({ control: CONTROL });
 
   const body = page.locator('[data-testid="http-request-pane"]');
-  await expect(body.locator('.monaco-host')).toBeVisible();
+  await expect(body.locator(part('editor-host'))).toBeVisible();
 
-  const resolvedSpan = body.locator('.kira-ed-var');
-  const unknownSpan = body.locator('.kira-ed-var-unknown');
+  const resolvedSpan = body.locator(part('editor-var'));
+  const unknownSpan = body.locator(part('editor-var-unknown'));
   await expect(resolvedSpan).toHaveCount(1);
   await expect(unknownSpan).toHaveCount(1);
+  return { page, body, resolvedSpan, unknownSpan };
+}
 
-  // Auto-retrying `toHaveCSS`, not one-shot `evaluate()`: Monaco's debounced marker pass can
-  // re-render spans after mount.
-  await expect(resolvedSpan).toHaveCSS('color', 'rgb(100, 190, 173)');
-  await expect(unknownSpan).toHaveCSS('color', 'rgb(213, 180, 73)');
-  let keyColor = '';
-  const readKeyColor = (): Promise<string> =>
-    body.evaluate((el) => {
-      for (const node of el.querySelectorAll('.view-lines span')) {
-        if (
-          node.classList.contains('kira-ed-var') ||
-          node.classList.contains('kira-ed-var-unknown')
-        ) {
-          continue;
-        }
-        if (node.textContent?.includes('base') || node.textContent?.includes('missing')) {
-          return getComputedStyle(node).color;
-        }
-      }
-      return '';
-    });
-  await expect
-    .poll(async () => {
-      keyColor = await readKeyColor();
-      return keyColor;
-    })
-    .not.toBe('');
-  const resolvedColor = await resolvedSpan.evaluate((el) => getComputedStyle(el).color);
-  expect(resolvedColor).not.toBe(keyColor);
+test('the request body: a resolved {{variable}} hovers and completes', async ({ relaunch }) => {
+  const { page, body, resolvedSpan } = await openVariableBody(relaunch);
 
   const resolvedBox = await stableBoundingBox(resolvedSpan);
   await page.mouse.move(
     resolvedBox.x + resolvedBox.width / 2,
     resolvedBox.y + resolvedBox.height / 2,
   );
-  const hover = page.locator('.monaco-hover:not(.hidden)');
+  const hover = page.locator(part('editor-hover')).filter({ visible: true });
   await expect(hover).toBeVisible();
   await expect(hover).toContainText('api.example.com');
 
-  await body.locator('.view-lines').click();
+  await body.locator(part('editor-lines')).click();
   await page.keyboard.press('End');
   await page.keyboard.press('End');
   await page.keyboard.type('"x": "{{base');
-  const tooltip = page.locator('.suggest-widget.visible');
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('base_url');
+});
+
+test('the request body: a resolved {{variable}} has a colour of its own', async ({ relaunch }) => {
+  const { resolvedSpan, unknownSpan } = await openVariableBody(relaunch);
+
+  // A tint lies behind the reference; its letters keep their colour.
+  expect(await uiStyle(resolvedSpan, 'background-color')).toBe('rgba(100, 190, 173, 0.22)');
+  expect(await uiStyle(unknownSpan, 'background-color')).toBe('rgba(213, 180, 73, 0.18)');
 });
 
 // The `{{variable}}` hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`,
@@ -421,12 +446,12 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   const { window: page } = await relaunch({ control: CONTROL });
 
   const body = page.locator('[data-testid="http-request-pane"]');
-  await expect(body.locator('.monaco-host')).toBeVisible();
+  await expect(body.locator(part('editor-host'))).toBeVisible();
 
-  const resolvedSpan = body.locator('.kira-ed-var');
+  const resolvedSpan = body.locator(part('editor-var'));
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
-  const hover = page.locator('.monaco-hover:not(.hidden)');
+  const hover = page.locator(part('editor-hover')).filter({ visible: true });
   await page.mouse.move(0, 0);
   await page.mouse.move(
     resolvedBox.x + resolvedBox.width / 2,
@@ -434,26 +459,33 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   );
   await expect(hover).toBeVisible({ timeout: 15_000 });
 
+  await expect(page.locator(part('app-root')).locator('[data-testid="status-bar"]')).toBeVisible();
   const [escapesRequestPane, escapesMonacoHost, escapesAppRoot, isInBody] = await Promise.all([
-    hover.evaluate((el) => el.closest('.request-pane') === null),
-    hover.evaluate((el) => el.closest('.monaco-host') === null),
-    hover.evaluate((el) => el.closest('#app') === null),
-    hover.evaluate((el) => document.body.contains(el)),
+    body
+      .locator(part('editor-hover'))
+      .filter({ visible: true })
+      .count()
+      .then((n) => n === 0),
+    page
+      .locator(part('editor-host'))
+      .locator(part('editor-hover'))
+      .filter({ visible: true })
+      .count()
+      .then((n) => n === 0),
+    page
+      .locator(part('app-root'))
+      .locator(part('editor-hover'))
+      .filter({ visible: true })
+      .count()
+      .then((n) => n === 0),
+    hover.isVisible(),
   ]);
   expect(escapesRequestPane, 'must not be a descendant of .request-pane').toBe(true);
   expect(escapesMonacoHost, 'must not be a descendant of .monaco-host').toBe(true);
   expect(escapesAppRoot, 'must not be a descendant of #app at all').toBe(true);
   expect(isInBody, 'the tooltip must still be attached under <body>').toBe(true);
 
-  // MonacoHost's global `.monaco-hover` override sets the z-index: read the token's current value,
-  // not a library literal.
-  const [tooltipZIndex, expectedZIndex] = await Promise.all([
-    hover.evaluate((el) => getComputedStyle(el).zIndex),
-    page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--kira-z-tooltip').trim(),
-    ),
-  ]);
-  expect(tooltipZIndex).toBe(expectedZIndex);
+  // GPUI has no z-index: a hover is drawn deferred, above every pane.
 });
 
 test('a header-name cell suggests Content-Type, and typing Content-T then accepting does not duplicate it', async ({
@@ -468,7 +500,7 @@ test('a header-name cell suggests Content-Type, and typing Content-T then accept
   const nameInput = page.locator('[data-testid="http-header-name"]').first();
   await nameInput.click();
   await nameInput.pressSequentially('cont');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions.filter({ hasText: 'Content-Type' })).toBeVisible();
   await page.keyboard.press('Escape');
   await nameInput.fill('');
@@ -491,8 +523,8 @@ test('ArrowDown moves focus down a column, but not while the completion popup is
       response: [
         httpRequestTab('tab-1', 0, true, {
           headers: [
-            { name: 'Authorization', value: 'Bearer x', enabled: true },
-            { name: 'Accept', value: 'application/json', enabled: true },
+            { name: 'Authorization', value: 'Bearer x', enabled: true, description: '' },
+            { name: 'Accept', value: 'application/json', enabled: true, description: '' },
           ],
         }),
       ],
@@ -511,7 +543,7 @@ test('ArrowDown moves focus down a column, but not while the completion popup is
   await names.nth(0).click();
   await names.nth(0).fill('');
   await names.nth(0).pressSequentially('cont');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions.filter({ hasText: 'Content-Type' })).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await expect(names.nth(0)).toBeFocused();
@@ -526,10 +558,12 @@ test('http-method-select and http-url report the same height (D6)', async ({ rel
 
   const methodHeight = await page
     .locator('[data-testid="http-method-select"]')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
+    .boundingBox()
+    .then((b) => Math.round(b?.height ?? Number.NaN));
   const urlBoxHeight = await page
-    .locator('.p-input:has([data-testid="http-url"])')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
+    .locator(`${part('field-box')}:has([data-testid="http-url"])`)
+    .boundingBox()
+    .then((b) => Math.round(b?.height ?? Number.NaN));
   expect(urlBoxHeight).toBe(methodHeight);
 });
 
@@ -541,39 +575,17 @@ test('a placeholder is muted text, and the elapsed caption is secondary (muted) 
     { channel: IPC.tabsList, response: [httpRequestTab('tab-1', 0, true, {})] },
     { channel: IPC.httpSend, response: RESPONSE },
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: CONTROL, pixels: true });
 
-  const [placeholderColor, mutedToken] = await page.evaluate(() => {
-    const input = document.querySelector('[data-testid="http-url"]') as HTMLElement;
-    const cs = getComputedStyle(input, '::placeholder');
-    const root = getComputedStyle(document.documentElement);
-    return [cs.color, root.getPropertyValue('--kira-fg-muted').trim()];
-  });
-  expect(placeholderColor).not.toBe('');
-  const mutedRgb = await page.evaluate((hex) => {
-    const probe = document.createElement('span');
-    probe.style.color = hex;
-    document.body.appendChild(probe);
-    const rgb = getComputedStyle(probe).color;
-    probe.remove();
-    return rgb;
-  }, mutedToken);
-  expect(placeholderColor).toBe(mutedRgb);
-
+  const url = page.locator('[data-testid="http-url"]');
+  await url.fill('');
+  // A field's painted placeholder is no mark's colour: the picture holds it.
+  await expect.poll(() => drawnPixels(page, url, '--kira-fg-muted')).toBeGreaterThan(20);
   await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-elapsed"]')).toBeVisible();
-  const [dimColor, mutedElapsedRgb] = await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="http-elapsed"]') as HTMLElement;
-    const probe = document.createElement('span');
-    probe.style.color = getComputedStyle(document.documentElement)
-      .getPropertyValue('--kira-fg-muted')
-      .trim();
-    document.body.appendChild(probe);
-    const rgb = getComputedStyle(probe).color;
-    probe.remove();
-    return [getComputedStyle(el).color, rgb];
-  });
-  expect(dimColor).toBe(mutedElapsedRgb);
+  await expect(page.locator('[data-testid="http-elapsed"]')).toHaveCSS(
+    'color',
+    tokenRgb('--kira-fg-muted'),
+  );
 });
 
 test('the response find bar counts and steps through matches, and Escape clears them (D11)', async ({
@@ -603,8 +615,8 @@ test('the response find bar counts and steps through matches, and Escape clears 
   await expect(page.locator('[data-testid="http-find-bar"]')).toBeVisible();
 
   const findBarBox = await page.locator('[data-testid="http-find-bar"]').boundingBox();
-  const toolbarBox = await page.locator('.response-status-row').boundingBox();
-  const bodyBox = await page.locator('.response-body').boundingBox();
+  const toolbarBox = await page.locator(`${part('response-status-row')}`).boundingBox();
+  const bodyBox = await page.locator(`${part('response-body')}`).boundingBox();
   if (!findBarBox || !toolbarBox || !bodyBox) {
     throw new Error('http-find-bar, response-status-row or response-body has no bounding box');
   }
@@ -613,14 +625,47 @@ test('the response find bar counts and steps through matches, and Escape clears 
 
   await page.fill('[data-testid="http-find-input"]', 'Ada');
   await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 1 of 2');
+  await expect(page.locator(part('editor-find-match')).first()).toBeAttached();
   await page.click('[data-testid="http-find-next"]');
   await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 2 of 2');
-  await expect(page.locator('.kira-ed-find-match-current')).toHaveCount(1);
+  await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
 
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="http-find-bar"]')).toHaveCount(0);
-  await expect(page.locator('.kira-ed-find-match')).toHaveCount(0);
-  await expect(page.locator('.kira-ed-find-match-current')).toHaveCount(0);
+  await expect(page.locator(part('editor-find-match'))).toHaveCount(0);
+  await expect(page.locator(part('editor-find-current'))).toHaveCount(0);
+});
+
+test('find in the request body counts and paints its matches, and finds nothing on another pane', async ({
+  relaunch,
+}) => {
+  const CONTROL: ControlSnapshot[] = [
+    {
+      channel: IPC.tabsList,
+      response: [
+        httpRequestTab('tab-1', 0, true, {
+          url: 'https://api.example.com/users',
+          requestPane: 'body',
+          bodyMode: 'raw',
+          body: 'Ada and Ada Lovelace',
+        }),
+      ],
+    },
+  ];
+  const { window: page } = await relaunch({ control: CONTROL });
+
+  await page.click('[data-testid="http-request-find-toggle"]');
+  await page.fill('[data-testid="http-find-input"]', 'Ada');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 1 of 2');
+  await page.click('[data-testid="http-find-next"]');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 2 of 2');
+  await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
+
+  await page.click('[data-testid="http-request-pane-params"]');
+  await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('No matches');
+
+  await page.click('[data-testid="http-request-find-toggle"]');
+  await expect(page.locator('[data-testid="http-find-bar"]')).toHaveCount(0);
 });
 
 test('filtering the response headers pane, and filtering the request headers table without losing a row’s identity (D12/D13)', async ({
@@ -643,9 +688,9 @@ test('filtering the response headers pane, and filtering the request headers tab
         httpRequestTab('tab-1', 0, true, {
           url: 'https://api.example.com/users',
           headers: [
-            { name: 'Authorization', value: 'Bearer x', enabled: true },
-            { name: 'Accept', value: 'application/json', enabled: true },
-            { name: 'X-Debug', value: 'on', enabled: true },
+            { name: 'Authorization', value: 'Bearer x', enabled: true, description: '' },
+            { name: 'Accept', value: 'application/json', enabled: true, description: '' },
+            { name: 'X-Debug', value: 'on', enabled: true, description: '' },
           ],
         }),
       ],
@@ -706,7 +751,7 @@ test('typing "{{base_url | " in the URL field lists the six transforms, not the 
   await expect(url).toHaveValue('https://{{base_url | }}');
 
   await page.keyboard.press('Control+Space');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions).toHaveCount(6);
   await expect(suggestions.filter({ hasText: 'base_url' })).toHaveCount(0);
   await expect(suggestions.filter({ hasText: 'base64 encode' })).toBeVisible();
@@ -729,9 +774,9 @@ test('the URL field paints a piped reference resolved and an unrecognised transf
     'https://{{base_url | base64}}/v1?x={{base_url | nope}}',
   );
 
-  const overlay = page.locator('.url-field .highlight-overlay');
-  await expect(overlay.locator('.kira-ed-var')).toHaveCount(1);
-  await expect(overlay.locator('.kira-ed-var-unknown')).toHaveCount(1);
+  const overlay = page.locator(`${part('url-field')} ${part('highlight-overlay')}`);
+  await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
 
 test("hovering a piped secret names the transform and shows no value (§5's UI-half security assertion)", async ({
@@ -745,7 +790,7 @@ test("hovering a piped secret names the transform and shows no value (§5's UI-h
 
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/{{api_key | base64}}');
 
-  const secretSpan = page.locator('.url-field .kira-ed-var-secret');
+  const secretSpan = page.locator(`${part('url-field')} ${part('editor-var-secret')}`);
   await expect(secretSpan).toHaveCount(1);
   const secretBox = await secretSpan.boundingBox();
   if (!secretBox) throw new Error('secret reference span has no box');
@@ -761,26 +806,6 @@ test("hovering a piped secret names the transform and shows no value (§5's UI-h
 test('the method select opens an app-drawn menu, and PATCH gets its own colour, distinct from PUT (D18/D19)', async ({
   relaunch,
 }) => {
-  const NOW = '2026-01-01T00:00:00.000Z';
-  const TREE = {
-    collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
-    ],
-    items: [
-      {
-        id: 'item-1',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'request',
-        name: 'Health check',
-        sortOrder: 0,
-        method: 'GET',
-        url: 'https://api.example.com/healthz',
-        createdAt: NOW,
-        updatedAt: NOW,
-      },
-    ],
-  };
   const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
@@ -799,16 +824,18 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
   const trigger = page.locator('[data-testid="http-method-select"]');
   await trigger.click();
   await expect(page.locator('[data-testid="method-menu"]')).toBeVisible();
-  await expect(page.locator('[data-testid="method-menu-item-GET"] .codicon-check')).toHaveCount(1);
+  await expect(
+    page.locator(`[data-testid="method-menu-item-GET"] ${codicon('check')}`),
+  ).toHaveCount(1);
 
   await page.click('[data-testid="method-menu-item-PATCH"]');
   await expect(page.locator('[data-testid="method-menu"]')).toHaveCount(0);
   await expect(trigger).toHaveAttribute('data-value', 'PATCH');
 
-  const patchColor = await trigger.evaluate((el) => getComputedStyle(el).color);
+  const patchColor = await uiStyle(trigger, 'color');
   await trigger.click();
   await page.click('[data-testid="method-menu-item-PUT"]');
-  const putColor = await trigger.evaluate((el) => getComputedStyle(el).color);
+  const putColor = await uiStyle(trigger, 'color');
   expect(putColor).not.toBe(patchColor);
 });
 
@@ -825,10 +852,8 @@ test('a method is coloured text on a neutral ground, not a tinted fill (D7)', as
 
   for (const testid of ['http-method-select', 'http-method-chip']) {
     const el = page.locator(`[data-testid="${testid}"]`);
-    const { color, backgroundColor } = await el.evaluate((node) => {
-      const style = getComputedStyle(node as HTMLElement);
-      return { color: style.color, backgroundColor: style.backgroundColor };
-    });
+    const color = await uiStyle(el, 'color');
+    const backgroundColor = await uiStyle(el, 'background-color');
     expect(['rgba(0, 0, 0, 0)', 'rgb(39, 39, 44)']).toContain(backgroundColor);
     expect(color).not.toBe('rgba(0, 0, 0, 0)');
   }
@@ -842,6 +867,8 @@ const P17_TREE = {
       sortOrder: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
+      file: '/home/test/api/collection.json',
+      environment: '',
     },
   ],
   items: [],
@@ -873,26 +900,6 @@ test('Variables… on a collection row opens the Variables tab, and a second inv
 test('the request variables panel lists the variables the request uses with their source, masks a secret, and All variables opens the Variables tab (item 8)', async ({
   relaunch,
 }) => {
-  const NOW = '2026-01-01T00:00:00.000Z';
-  const TREE = {
-    collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
-    ],
-    items: [
-      {
-        id: 'item-1',
-        collectionId: 'col-1',
-        parentId: null,
-        kind: 'request',
-        name: 'Health check',
-        sortOrder: 0,
-        method: 'GET',
-        url: 'https://api.example.com/healthz',
-        createdAt: NOW,
-        updatedAt: NOW,
-      },
-    ],
-  };
   const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/{{region}}/{{apiKey}}');
   const ENV = {
     id: 'env-1',
@@ -901,6 +908,7 @@ test('the request variables panel lists the variables the request uses with thei
     sortOrder: 0,
     isActive: true,
     description: '',
+    color: 'none',
   };
   const ENV_VAR = {
     id: 'var-env',
@@ -911,6 +919,7 @@ test('the request variables panel lists the variables the request uses with thei
     isSecret: false,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   };
   const COL_SECRET = {
     id: 'var-col-secret',
@@ -921,6 +930,7 @@ test('the request variables panel lists the variables the request uses with thei
     isSecret: true,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
@@ -951,12 +961,12 @@ test('the request variables panel lists the variables the request uses with thei
   await expect(page.locator('[data-testid="request-variables"]')).toBeVisible();
 
   await expect(page.locator('[data-testid="request-var-region"]')).toHaveAttribute(
-    'data-state',
+    'data-source',
     'environment',
   );
   await expect(page.locator('[data-testid="request-var-region"]')).toContainText('us-east');
   await expect(page.locator('[data-testid="request-var-apiKey"]')).toHaveAttribute(
-    'data-state',
+    'data-source',
     'collection',
   );
   await expect(
@@ -973,6 +983,8 @@ const GRPC_P18_ENV = {
   file: 'prod.environment.yaml',
   sortOrder: 0,
   isActive: true,
+  description: '',
+  color: 'none',
 };
 const GRPC_P18_BASE_URL_VAR = {
   id: 'var-target',
@@ -982,6 +994,8 @@ const GRPC_P18_BASE_URL_VAR = {
   value: 'demo.example.com:443',
   isSecret: false,
   sortOrder: 0,
+  description: '',
+  secretSet: false,
 };
 
 function grpcP18VariableControl(): ControlSnapshot[] {
@@ -1002,24 +1016,24 @@ test('the gRPC target paints a resolved reference and an unknown one differently
     { channel: IPC.tabsList, response: [grpcTab({ environment: 'active' })] },
     ...grpcP18VariableControl(),
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   await page.fill('[data-testid="grpc-target"]', '{{target}}/{{not_defined}}');
 
-  const overlay = page.locator('.grpc-target-field .highlight-overlay');
-  await expect(overlay.locator('.kira-ed-var')).toHaveCount(1);
-  await expect(overlay.locator('.kira-ed-var-unknown')).toHaveCount(1);
+  const overlay = page.locator(`${part('grpc-target-field')} ${part('highlight-overlay')}`);
+  await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
 
 test('a metadata name cell suggests grpc-timeout (P18 D12)', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [grpcTab({})] }];
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: withGrpcHistory(CONTROL) });
 
   await page.click('[data-testid="grpc-request-pane-metadata"]');
   const nameInput = page.locator('[data-testid="grpc-metadata-name"]').first();
   await nameInput.click();
   await nameInput.pressSequentially('grpc-time');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions.filter({ hasText: 'grpc-timeout' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(nameInput).toHaveValue('grpc-timeout');
@@ -1057,10 +1071,11 @@ test('the environment select opens an app-drawn menu carrying each environment�
   await expect(select).toBeVisible();
   await expect(select.locator('[data-testid="conn-dot"]')).toHaveCount(0);
 
-  const selectHeight = await select.evaluate((el) => (el as HTMLElement).offsetHeight);
+  const selectHeight = await select.boundingBox().then((b) => Math.round(b?.height ?? Number.NaN));
   const urlBoxHeight = await page
-    .locator('.p-input:has([data-testid="http-url"])')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
+    .locator(`${part('field-box')}:has([data-testid="http-url"])`)
+    .boundingBox()
+    .then((b) => Math.round(b?.height ?? Number.NaN));
   expect(selectHeight).toBe(urlBoxHeight);
 
   await select.click();
@@ -1075,14 +1090,15 @@ test('the environment select opens an app-drawn menu carrying each environment�
   expect(Math.round(menuBox.x + menuBox.width)).toBe(Math.round(selectBox.x + selectBox.width));
 
   const offRow = page.locator('[data-testid="api-environment-option-off"]');
-  await expect(offRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/swatch-none/);
+  await expect(offRow.locator(part('swatch-none'))).toHaveCount(1);
 
   const rows = page.locator('[data-testid="api-environment-option"]');
   await expect(rows).toHaveCount(2);
   const prodRow = rows.filter({ hasText: 'Prod' });
   const stagingRow = rows.filter({ hasText: 'Staging' });
-  await expect(prodRow.locator('[data-testid="menu-swatch"]')).not.toHaveClass(/none/);
-  await expect(stagingRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/none/);
+  await expect(prodRow.locator('[data-testid="menu-swatch"]')).toHaveCount(1);
+  await expect(prodRow.locator(part('swatch-none'))).toHaveCount(0);
+  await expect(stagingRow.locator(part('swatch-none'))).toHaveCount(1);
 
   await prodRow.click();
   await expect(menu).toHaveCount(0);
@@ -1132,6 +1148,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
       isSecret: false,
       secretSet: false,
       sortOrder: 0,
+      description: '',
     },
     {
       id: 'var-2',
@@ -1142,6 +1159,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
       isSecret: true,
       secretSet: true,
       sortOrder: 1,
+      description: '',
     },
     {
       id: 'var-3',
@@ -1152,6 +1170,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
       isSecret: false,
       secretSet: false,
       sortOrder: 2,
+      description: '',
     },
   ];
   const VARIABLES_TAB = {
@@ -1162,6 +1181,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
     order: 0,
     active: true,
     state: {},
+    workspaceId: null,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [VARIABLES_TAB] },
@@ -1175,6 +1195,8 @@ test('the Variables grid: name and value cells of three consecutive rows share l
             sortOrder: 0,
             createdAt: '2026-01-01T00:00:00.000Z',
             updatedAt: '2026-01-01T00:00:00.000Z',
+            file: '/home/test/api/collection.json',
+            environment: '',
           },
         ],
         items: [],

@@ -8,7 +8,7 @@ import {
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import {
   connectAndExpand,
@@ -34,7 +34,9 @@ import { expandRow, findRow, openRowMenu } from './support/tree';
 const KAFKA_TOPIC_PATH = 'topic:orders';
 const SQS_QUEUE_PATH = 'queue:orders-queue';
 
-async function connectFixture(page: import('@playwright/test').Page): Promise<void> {
+async function connectFixture(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
 }
@@ -137,14 +139,64 @@ test('a definition keeps its content read-only after a drop', async ({ relaunch 
   const view = page.locator('[data-testid="definition-view"]');
   await expect(view).toHaveAttribute('data-origin', 'composed', { timeout: 15_000 });
   await view.locator('[data-testid="definition-pane-source"]').click();
-  await expect(view.locator('.monaco-host')).toContainText('order_items');
+  await expect(view.locator(part('editor-host'))).toContainText('order_items');
 
   await disconnectConnection(page);
 
   await expect(view.locator('[data-testid="definition-stale"]')).toBeVisible();
   await expect(view.locator('[data-testid="definition-reconnect"]')).toHaveCount(0);
-  await expect(view.locator('.monaco-host')).toContainText('order_items');
+  await expect(view.locator(part('editor-host'))).toContainText('order_items');
 
+  await view.locator('[data-testid="definition-stale-reconnect"]').click();
+  await expect(view.locator('[data-testid="definition-stale"]')).toHaveCount(0);
+});
+
+test('a definition read under an earlier session stays stale after a reconnect', async ({
+  relaunch,
+}) => {
+  const control: ControlSnapshot[] = [
+    ...PG_CONTROL_BASE,
+    {
+      channel: IPC.treeDefinition,
+      args: { connectionId: PG_ID, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
+      response: {
+        definition: {
+          path: ORDER_ITEMS_PATH,
+          kind: 'table',
+          qualifiedName: 'app.order_items',
+          statements: ['CREATE TABLE app.order_items (id integer)'],
+          language: 'sql',
+          origin: 'composed',
+          notes: [],
+          constraints: [],
+          documentSchema: null,
+          sections: [],
+          generatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        source: 'server',
+      },
+    },
+  ];
+  const app = await relaunch({ control, stream: PG_FIXTURE.port });
+  const page = app.window;
+  await connectAndExpand(page, 'View Drop DB', 'green');
+  await openRowMenu(page, ORDER_ITEMS_PATH);
+  await page.click('[data-testid="menu-item-open-definition"]');
+  const view = page.locator('[data-testid="definition-view"]');
+  await expect(view).toHaveAttribute('data-origin', 'composed', { timeout: 15_000 });
+
+  await disconnectConnection(page);
+  app.control.respond(IPC.connectionsConnect, {
+    connectionId: PG_ID,
+    status: 'connected',
+    serverVersion: null,
+    error: null,
+    since: 1735689600007,
+    caps: null,
+  });
+  await connectFirst(page);
+
+  await expect(view.locator('[data-testid="definition-stale"]')).toBeVisible();
   await view.locator('[data-testid="definition-stale-reconnect"]').click();
   await expect(view.locator('[data-testid="definition-stale"]')).toHaveCount(0);
 });
@@ -178,7 +230,16 @@ test('console results stay selectable after a drop and a new run clears the stri
 });
 
 function restoredTab(kind: string, connectionId: string, path: string, state: object) {
-  return { id: `tab-restored-${kind}`, connectionId, path, kind, order: 0, active: true, state };
+  return {
+    id: `tab-restored-${kind}`,
+    connectionId,
+    path,
+    kind,
+    order: 0,
+    active: true,
+    state,
+    workspaceId: null,
+  };
 }
 
 test('a restored stream tab shows the reconnect gate without the stale strip', async ({

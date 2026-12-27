@@ -1,0 +1,59 @@
+{
+  "rows": [
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "5d5bde634fa5f6362ef43cd3d77b0429d663234f",
+      "new": "a046d0f67a3470d05254305c7b9f2ed2fe87d85d",
+      "reason": "exec-action-words: the web selector also matches when composed under the action field itself"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-later.spec.ts",
+      "old": "83faf9e8dd2823b2433870b9a2fa932d8ac65b3b",
+      "new": "36a7ab75419d7753658530a6bf3bee6c01d44209",
+      "reason": "@desktop: web has no menu key on a shelf row (WebKit sends no contextmenu for Shift+F10, the row has no key handler)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-links-strip.spec.ts",
+      "old": "8be2be5777e3bf5085948f9248bc963034725522",
+      "new": "42be508fecdfdd04f4695ac04c700ba14cbe5f2d",
+      "reason": "@desktop: web link row has no Shift+F10; Space and Alt+Down open the card there"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "18d131d5938149397ef2a37ce62d140af106ffb4",
+      "new": "66ff453ea1dd17968b19b943450be40f9d3c3830",
+      "reason": "@desktop: web day label takes no focus and has no menu key"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sessions.spec.ts",
+      "old": "234da9e353ebb75f3df2390203315f9b9ba156a5",
+      "new": "9b2aa4d0a886dc3e5a7a93de5388d7fa9f7c339d",
+      "reason": "@desktop: web session tab has a right-click menu only, no menu key"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "aac76ca54e0ad80c7f0e6b33c240ba91e80fcbea",
+      "new": "a4c3ca261a7131adde252c3e61d554f6fcadfb29",
+      "reason": "@desktop: web answers repo.list itself and never opens the repository on the review view, so no boot error there"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-raw.spec.ts",
+      "old": "572e682fb997e08bf0659b47056a0a77fd479258",
+      "new": "2291ffc8d9c3ab434e561e38b4dd46dab8ce8a74",
+      "reason": "@desktop: the web fidelity alert never carried data-tone"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-mcp-masked.spec.ts",
+      "old": "b57dc24611ef6c677275f1fefd78df3b0612e5c3",
+      "new": "582fd46331305a908b15ec586ad51ac8a21b00c7",
+      "reason": "masking copy names the null tests (a0be691882); the assertion follows the new words"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-tree.spec.ts",
+      "old": "8f2d1a7bdd696bc399fcf1399563d04edeae0fa5",
+      "new": "f1e876d0529ea2b25f60f1045268006f8fcb0cf3",
+      "reason": "@desktop: fails 15 of 15 on the web UI, which P968 removes; web pinning stays covered by the @web dblclick-event test beside it; owner approved"
+    }
+  ],
+  "desktopAdded": 7
+}

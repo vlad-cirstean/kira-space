@@ -1,7 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
-import { contract } from '../support/contract';
+import { contract, sendAnswer } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { bindActiveEnvironment, modeTab, openHttpRequestView, PROD_ENV } from './support/apiMode';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
@@ -15,7 +15,15 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 test('import populates a new tab, and the first tab is left intact', async ({ relaunch }) => {
   const TREE = {
     collections: [
-      { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: NOW, updatedAt: NOW },
+      {
+        id: 'col-1',
+        name: 'Orders API',
+        sortOrder: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        file: '/home/test/api/collection.json',
+        environment: '',
+      },
     ],
     items: [],
   };
@@ -41,7 +49,9 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
   const summary = page.locator('[data-testid="import-curl-summary"]');
   await expect(summary).toContainText('POST');
   await expect(summary).toContainText('api.example.com/v1/orders');
-  await expect(page.locator('[data-testid="import-curl-warnings"] li')).toHaveCount(0);
+  await expect(
+    page.locator('[data-testid="import-curl-warnings"]').getByRole('listitem'),
+  ).toHaveCount(0);
 
   await page.click('[data-testid="import-curl-submit"]');
   await expect(page.locator('[data-testid="import-curl-dialog"]')).toHaveCount(0);
@@ -73,7 +83,7 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toContainText('Body (JSON)');
   await page.click('[data-testid="http-request-pane-body"]');
   const pane = page.locator('[data-testid="http-request-pane"]');
-  await expect(pane.locator('.monaco-host')).toBeVisible();
+  await expect(pane.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(pane)).toContain('{"id":1}');
 
   await tabs.nth(0).click();
@@ -99,7 +109,7 @@ test('warnings are shown before Import, and the coerced method sticks after impo
     '[data-testid="import-curl-textarea"]',
     'curl -k -X PROPFIND https://api.example.com/x',
   );
-  const warnings = page.locator('[data-testid="import-curl-warnings"] li');
+  const warnings = page.locator('[data-testid="import-curl-warnings"]').getByRole('listitem');
   await expect(warnings).toHaveCount(2);
   await expect(warnings.nth(0)).toHaveAttribute('data-kind', 'unsupported-flag');
   await expect(warnings.nth(1)).toHaveAttribute('data-kind', 'method-coerced');
@@ -159,6 +169,8 @@ test('copy as curl with no secrets never reveals or sends anything', async ({ re
     value: 'api.example.com',
     isSecret: false,
     sortOrder: 0,
+    description: '',
+    secretSet: false,
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -196,7 +208,15 @@ function secretCurlControl(revealResponse: object): ControlSnapshot[] {
     {
       channel: IPC.variablesListEnvironments,
       response: [
-        { id: 'env-1', name: 'Prod', file: 'prod.environment.yaml', sortOrder: 0, isActive: true },
+        {
+          id: 'env-1',
+          name: 'Prod',
+          file: 'prod.environment.yaml',
+          sortOrder: 0,
+          isActive: true,
+          description: '',
+          color: 'none',
+        },
       ],
     },
     {
@@ -211,6 +231,8 @@ function secretCurlControl(revealResponse: object): ControlSnapshot[] {
           value: '',
           isSecret: true,
           sortOrder: 0,
+          description: '',
+          secretSet: false,
         },
       ],
     },
@@ -340,6 +362,7 @@ test('switching environment after a copy leaves the copied command alone', async
     isSecret: false,
     sortOrder: 0,
     description: '',
+    secretSet: false,
   });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -398,7 +421,7 @@ test('an imported curl sends as written, and copy-as-curl yields the contract co
   );
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
-    { channel: IPC.httpSend, response: contract('api-curl', 'HttpService.Send', { origins }) },
+    { channel: IPC.httpSend, response: sendAnswer('api-curl', { origins }) },
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
 
@@ -467,6 +490,7 @@ for (const mode of ['none', 'raw', 'code', 'urlencoded', 'formdata', 'file']) {
               headers: [{ name: 'X-Mode', value: mode }],
               ...fileTab,
             },
+            workspaceId: null,
           },
         ],
       });

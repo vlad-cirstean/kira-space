@@ -1,7 +1,7 @@
-import { expect } from '@playwright/test';
 import type { WorkSummary } from '@shared/domain/prompts';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { expectCatalogText, setPseudoLocale } from '../copyCoverage';
-import { emitWailsEvent } from '../mockRuntime';
+import { emitEvent } from '../mockRuntime';
 import { routed, showConfirmDialog } from '../prompts';
 import type { ScenarioEnv } from './env';
 
@@ -85,7 +85,7 @@ export function registerStopWorkScenarios(env: Env): void {
     const { window: page, control } = await relaunch({
       control: [{ channel: IPC.workAskStopAll }],
     });
-    await emitWailsEvent(page, IPC.commandPalette, undefined);
+    await emitEvent(page, IPC.commandPalette, undefined);
     await page
       .locator('[data-testid="command-palette-item"][data-command-id="work.stopAll"]')
       .click();

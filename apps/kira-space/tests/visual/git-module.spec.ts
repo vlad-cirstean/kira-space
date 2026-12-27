@@ -1,8 +1,9 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect, test } from '../ui/fixtures';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
+import { expect, look, part, test } from '../ui/fixtures';
 import { buildGraphStreamChunk } from '../ui/support/graphStreamFixture';
 import { IPC } from '../ui/support/ipcChannels';
 import type { ControlSnapshot } from '../ui/support/types';
+import { graphMockResults, graphParents, graphTab, graphViewState } from './support/gitGraph';
 
 // Mocked git transport; commit times sit a fixed 3.5h before the run, so the date column reads
 // "3h".
@@ -15,6 +16,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 const sha = (n: number) => (n + 1).toString(16).padStart(2, '0').repeat(20);
@@ -41,7 +43,7 @@ const SUBJECTS = [
 const rows = SUBJECTS.map((subject, n) => ({
   sha: sha(n),
   subject,
-  parents: n === 0 ? [sha(1), sha(2)] : n === 1 || n === 2 ? [sha(3)] : n < 9 ? [sha(n + 1)] : [],
+  parents: graphParents(sha, n),
   decoration:
     n === 0
       ? [
@@ -74,107 +76,28 @@ const rows = SUBJECTS.map((subject, n) => ({
             : [],
 }));
 
-const FILES = [
-  { kind: 'modified', path: 'src/App.vue' },
-  {
-    kind: 'added',
-    path: 'src/components/SearchBox.vue',
-  },
-  { kind: 'deleted', path: 'src/legacy/search.ts' },
-  { kind: 'modified', path: 'README.md' },
-].map((f) => ({ ...f, originalPath: undefined, similarity: undefined }));
-
-const ref = (
-  shortName: string,
-  refname: string,
-  kind: string,
-  objectId: string,
-  isHead = false,
-) => ({
-  refname,
-  kind,
-  shortName,
-  objectId,
-  peeledObjectId: undefined,
-  upstream: undefined,
-  track: undefined,
-  committerDate: IDENTITY.timestamp,
-  isHead,
-  checkedOutIn: undefined,
-  annotation: undefined,
+const MOCK_RESULTS = graphMockResults({
+  repo: REPO,
+  identity: IDENTITY,
+  subjects: SUBJECTS,
+  rows,
+  sha,
+  tag: 'v1.0.0',
+  body: 'Adds a search box to the toolbar with case, word and regex toggles.\n\nThe row list filters as you type.',
+  trailers: [{ token: 'Co-authored-by', value: 'Fake Author <fake@example.com>' }],
 });
 
-const MOCK_RESULTS = {
-  'repo.open': {
-    kind: 'ok',
-    repo: {
-      repoId: REPO.repoId,
-      root: REPO.root,
-      gitDir: `${REPO.root}/.git`,
-      commonDir: `${REPO.root}/.git`,
-      isBare: false,
-      isLinkedWorktree: false,
-      head: { kind: 'branch', name: 'main' },
-    },
-  },
-  'refs.list': {
-    branches: [
-      ref('main', 'refs/heads/main', 'branch', sha(0), true),
-      ref('feature/search', 'refs/heads/feature/search', 'branch', sha(1)),
-    ],
-    remoteBranches: [ref('origin/main', 'refs/remotes/origin/main', 'remoteBranch', sha(0))],
-    tags: [ref('v1.0.0', 'refs/tags/v1.0.0', 'tag', sha(6))],
-    head: { kind: 'branch', name: 'main' },
-  },
-  'graph.refresh': {},
-  'graph.status': { loaded: rows.length, remaining: 0, exhausted: true },
-  'status.get': {
-    head: { kind: 'branch', name: 'main' },
-    upstream: { name: 'origin/main', ahead: 0, behind: 0 },
-    counts: { staged: 1, unstaged: 2, untracked: 0, unmerged: 0 },
-    isClean: false,
-    dirtyPaths: ['src/App.vue', 'README.md', 'src/components/SearchBox.vue'],
-    dirtyTruncated: false,
-    inProgress: null,
-    autoFetch: null,
-  },
-  'stash.list': { entries: [] },
-  'working.detail': { files: FILES.slice(0, 3) },
-  'commit.detail': {
-    sha: sha(1),
-    parents: [sha(3)],
-    author: IDENTITY,
-    committer: IDENTITY,
-    subject: SUBJECTS[1],
-    body: 'Adds a search box to the toolbar with case, word and regex toggles.\n\nThe row list filters as you type.',
-    trailers: [{ token: 'Co-authored-by', value: 'Fake Author <fake@example.com>' }],
-    signature: { status: 'N', signer: '' },
-    decoration: rows[1].decoration,
-    parentIndex: 0,
-    files: FILES,
-  },
-};
+const CONTROL: ControlSnapshot[] = [
+  { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
+  { channel: IPC.gitHostProviders, response: { providers: [] } },
+];
 
-const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
-
-const VIEW_STATE = {
-  version: 8,
-  repoId: REPO.repoId,
-  loadedRows: rows.length,
-  detailOpen: false,
-  scrollRow: 0,
-  selectedSha: null,
-  columnWidths: { author: 140, date: 152, graph: 60 },
-  dateFormat: 'relative',
-  detailWidth: 380,
-  fileListMode: 'tree',
-  searchCaseSensitive: false,
-  searchWholeWord: false,
-  searchRegex: false,
-  searchScope: 'both',
-  searchOpen: false,
-  collapseBranches: false,
-};
+const VIEW_STATE = graphViewState(
+  REPO.repoId,
+  rows.length,
+  { author: 140, date: 152, graph: 60 },
+  380,
+);
 
 async function openGraph(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const { window: win } = await relaunch({
@@ -182,18 +105,7 @@ async function openGraph(relaunch: Parameters<Parameters<typeof test>[2]>[0]['re
       ...CONTROL,
       {
         channel: IPC.tabsList,
-        response: [
-          {
-            id: 'visual-repo-graph',
-            kind: 'repo-graph',
-            connectionId: null,
-            path: '',
-            order: 0,
-            active: true,
-            workspaceId: REPO.id,
-            state: { viewState: VIEW_STATE, reviewSession: null },
-          },
-        ],
+        response: [graphTab('visual-repo-graph', REPO.id, VIEW_STATE)],
       },
     ],
     gitStream: {
@@ -209,26 +121,26 @@ async function openGraph(relaunch: Parameters<Parameters<typeof test>[2]>[0]['re
     },
   });
   await win.setViewportSize({ width: 1400, height: 820 });
-  await expect(win.locator('[data-testid="commit-grid"] .slick-row[data-row="9"]')).toBeVisible();
+  await expect(
+    win.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="9"]`),
+  ).toBeVisible();
   await expect(win.locator('[data-testid="uncommitted-strip"]')).toBeVisible();
   return win;
 }
 
 test('git module: graph (P229)', async ({ relaunch }) => {
   const win = await openGraph(relaunch);
-  await expect(win.locator('[data-testid="repo-graph-host"]')).toHaveScreenshot('git-graph.png');
+  await look(win.locator('[data-testid="repo-graph-host"]'), 'git-graph.png');
 });
 
 test('git module: graph with the detail pane (P229)', async ({ relaunch }) => {
   const win = await openGraph(relaunch);
-  await win.locator('[data-testid="commit-grid"] .slick-row[data-row="1"]').click();
+  await win.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="1"]`).click();
   await expect(win.locator('[data-testid="detail-region"]')).toBeVisible();
   await expect(
     win.locator('[data-testid="detail-region"] [data-testid="file-tree-row"]').first(),
   ).toBeVisible();
-  await expect(win.locator('[data-testid="repo-graph-host"]')).toHaveScreenshot(
-    'git-graph-detail.png',
-  );
+  await look(win.locator('[data-testid="repo-graph-host"]'), 'git-graph-detail.png');
 });
 
 test('git module: stash dialog (P229)', async ({ relaunch }) => {
@@ -236,7 +148,7 @@ test('git module: stash dialog (P229)', async ({ relaunch }) => {
   await win.locator('[data-testid="stash-changes-button"]').click();
   const dialog = win.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveScreenshot('git-stash-dialog.png');
+  await look(dialog, 'git-stash-dialog.png');
 });
 
 test('git module: repository settings dialog (P256)', async ({ relaunch }) => {
@@ -244,7 +156,7 @@ test('git module: repository settings dialog (P256)', async ({ relaunch }) => {
   await win.locator('[data-testid="repo-settings-button"]').click();
   const dialog = win.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveScreenshot('git-repo-settings-dialog.png');
+  await look(dialog, 'git-repo-settings-dialog.png');
 });
 
 test('git module: branch picker (P256)', async ({ relaunch }) => {
@@ -252,15 +164,15 @@ test('git module: branch picker (P256)', async ({ relaunch }) => {
   await win.locator('[data-testid="branch-trigger"]').click();
   const picker = win.getByRole('dialog');
   await expect(picker).toBeVisible();
-  await expect(picker).toHaveScreenshot('git-refs-popover.png');
+  await look(picker, 'git-refs-popover.png');
 });
 
 test('git module: row context menu (P258)', async ({ relaunch }) => {
   const win = await openGraph(relaunch);
   await win
-    .locator('[data-testid="commit-grid"] .slick-row[data-row="1"]')
+    .locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="1"]`)
     .click({ button: 'right' });
   const menu = win.getByRole('menu');
   await expect(menu).toBeVisible();
-  await expect(menu).toHaveScreenshot('git-row-menu.png');
+  await look(menu, 'git-row-menu.png');
 });

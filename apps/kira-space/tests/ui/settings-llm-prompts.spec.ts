@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import {
   previewAnswer,
@@ -8,11 +7,11 @@ import {
   promptRow,
   typeDraft,
 } from '@workbench/testing/ui/llmPrompts';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // The contract holds one entry per answer, so the full list is built around it.
 
@@ -96,7 +95,7 @@ const noFindings = { errors: [], parts: [] };
 
 /** Saves the settings dialog, expects the one change sent, and reopens the prompts. */
 async function saveExpecting(
-  window: Page,
+  window: UiPage,
   control: Parameters<typeof calls>[0],
   change: { id: string; text: string; baseHash: string },
 ): Promise<void> {
@@ -107,8 +106,8 @@ async function saveExpecting(
   await openPrompts(window);
 }
 
-async function openPrompts(page: Page): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+async function openPrompts(page: UiPage): Promise<void> {
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Prompts"]').click();
 }
 
@@ -199,7 +198,9 @@ test('a refused save shows the failure, keeps the dialog and the draft', async (
   });
   await openPrompts(window);
   await promptRow(window, finishStep.id).click();
-  const field = window.locator(`[data-testid="llm-prompt-arg"][data-id="${statusID}"] textarea`);
+  const field = window
+    .locator(`[data-testid="llm-prompt-arg"][data-id="${statusID}"]`)
+    .getByRole('textbox');
   await field.fill(BROKEN_STATUS);
 
   await window.locator('[data-testid="settings-save"]').click();

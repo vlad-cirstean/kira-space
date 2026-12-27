@@ -1,9 +1,18 @@
-import { expect, type Locator, type Page } from '@playwright/test';
-import { filesTest, test } from './fixtures';
+import { editorWithin } from '@workbench/testing/ui/codeEditor';
+import {
+  expect,
+  filesTest,
+  part,
+  type Relaunch,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { contract } from './support/contract';
+import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { repoRowById, repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
@@ -18,6 +27,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 const SCENARIO = 'terminal-file-links';
@@ -51,60 +61,55 @@ const BASE: ControlSnapshot[] = [
   { channel: IPC.openedFilesTerminalOpen, response: null },
 ];
 
-async function printLine(page: Page, line: string): Promise<string> {
+async function printLine(page: UiPage, line: string): Promise<string> {
+  await installGitStreamMock(page, REPO.repoId);
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="tab-strip-new"]').click();
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   const terminalId = await page
     .locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-active="true"]')
     .getAttribute('data-tab-id');
   expect(terminalId).not.toBeNull();
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from(`${line}\r\n`).toString('base64'),
+    end: Buffer.byteLength(`${line}\r\n`),
     exited: false,
   });
   return terminalId ?? '';
 }
 
-/** Pointer position, inside `row`, over the middle of the first occurrence of `needle`. */
-async function over(row: Locator, needle: string): Promise<{ x: number; y: number }> {
-  const point = await row.evaluate((el, text) => {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    const nodes: Text[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
-    const all = nodes.map((n) => n.data).join('');
-    const mid = all.indexOf(text) + Math.floor(text.length / 2);
-    let seen = 0;
-    for (const node of nodes) {
-      if (mid < seen + node.data.length) {
-        const range = document.createRange();
-        range.setStart(node, mid - seen);
-        range.setEnd(node, mid - seen + 1);
-        const r = range.getBoundingClientRect();
-        const box = el.getBoundingClientRect();
-        return { x: r.left - box.left + r.width / 2, y: box.height / 2 };
-      }
-      seen += node.data.length;
-    }
-    return null;
-  }, needle);
-  if (!point) throw new Error(`${needle} not on the row`);
-  return point;
+/** Pointer position, inside `row`, over the middle of the first occurrence of `needle`. A terminal
+ * is a monospace grid, so the column gives it. */
+async function over(
+  row: UiLocator,
+  needle: string,
+  control: { log(): { channel: string; args?: unknown }[] },
+): Promise<{ x: number; y: number }> {
+  const text = (await row.textContent()) ?? '';
+  const col = text.indexOf(needle) + Math.floor(needle.length / 2);
+  if (!text.includes(needle)) throw new Error(`${needle} not on the row`);
+  const sized = control
+    .log()
+    .filter((e) => e.channel === IPC.terminalResize || e.channel === IPC.terminalOpen);
+  const { cols } = (sized[sized.length - 1] as { args: unknown }).args as { cols: number };
+  const box = await row.boundingBox();
+  if (!box) throw new Error('the row has no box');
+  return { x: ((col + 0.5) * box.width) / cols, y: box.height / 2 };
 }
 
 const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control.log().filter((e) => e.channel === channel);
-const hint = (page: Page) => page.locator('[data-testid="terminal-link-hint"]');
+const hint = (page: UiPage) => page.locator('[data-testid="terminal-link-hint"]');
 
 test('contract: a file path opens in Kira Space only on Cmd/Ctrl-click, with a hover hint', async ({
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   const terminalId = await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -125,52 +130,52 @@ test('contract: a file path opens in Kira Space only on Cmd/Ctrl-click, with a h
   });
 });
 
-const menu = (page: Page) => page.locator('[data-testid="context-menu"]');
+const menu = (page: UiPage) => page.locator('[data-testid="context-menu"]');
 
-test('contract: right-click on a file path offers Open and Copy path, opening nothing itself', async ({
-  relaunch,
-}) => {
+/** `LINE` printed and its path right-clicked, the hint seen first. */
+async function openPathMenu(relaunch: Relaunch) {
   const { window: page, control } = await relaunch({ control: BASE });
-  await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const terminalId = await printLine(page, LINE);
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
   await row.click({ position: at, button: 'right', force: true });
+  return { page, control, terminalId };
+}
+
+test('contract: right-click on a file path offers Open and Copy path, opening nothing itself', async ({
+  relaunch,
+}) => {
+  const { page, control } = await openPathMenu(relaunch);
   await expect(menu(page)).toBeVisible();
   await expect(page.locator('[data-testid="menu-item-open-file"]')).toBeVisible();
   await expect(page.locator('[data-testid="menu-item-copy-path"]')).toBeVisible();
   expect(calls(control, IPC.openedFilesTerminalOpen)).toHaveLength(0);
 });
 
-test('contract: Copy path copies the absolute resolved path', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: BASE });
-  await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
-  await expect(row).toBeVisible();
-  const clipboard = await stubClipboard(page);
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+test('a press outside the terminal closes its menu', async ({ relaunch }) => {
+  const { page } = await openPathMenu(relaunch);
+  await expect(menu(page)).toBeVisible();
+  // By position: the menu's backdrop takes the press.
+  const bar = await page.locator('[data-testid="status-bar"]').boundingBox();
+  if (!bar) throw new Error('the status bar has no box');
+  await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await expect(menu(page)).toBeHidden();
+});
 
-  await row.hover({ position: at, force: true });
-  await expect(hint(page)).toBeVisible();
-  await row.click({ position: at, button: 'right', force: true });
+test('contract: Copy path copies the absolute resolved path', async ({ relaunch }) => {
+  const { page } = await openPathMenu(relaunch);
+  const clipboard = await stubClipboard(page);
   await page.locator('[data-testid="menu-item-copy-path"]').click();
   await expect.poll(clipboard).toEqual([resolved.paths[0]]);
   await expect(menu(page)).toBeHidden();
 });
 
 test('contract: Open from the menu opens the path at its line and column', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch({ control: BASE });
-  const terminalId = await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
-  await expect(row).toBeVisible();
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
-
-  await row.hover({ position: at, force: true });
-  await expect(hint(page)).toBeVisible();
-  await row.click({ position: at, button: 'right', force: true });
+  const { page, control, terminalId } = await openPathMenu(relaunch);
   await page.locator('[data-testid="menu-item-open-file"]').click();
   await expect.poll(() => calls(control, IPC.openedFilesTerminalOpen)).toHaveLength(1);
   expect(calls(control, IPC.openedFilesTerminalOpen)[0]?.args).toMatchObject({
@@ -186,15 +191,15 @@ test('contract: right-click away from a link shows no menu; Cmd+right-click open
 }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
 
   await page
-    .locator('.xterm-rows')
+    .locator(part('terminal-rows'))
     .click({ position: { x: 300, y: 200 }, button: 'right', force: true });
   await expect(menu(page)).toBeHidden();
 
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
   await row.click({ position: at, button: 'right', modifiers: ['Meta'], force: true });
@@ -205,10 +210,10 @@ test('contract: a path soft-wrapped over several rows is one link', async ({ rel
   const { window: page, control } = await relaunch({ control: BASE });
   const long = `wrapped/${'dir/'.repeat(150)}last.go`;
   await printLine(page, long);
-  const row = page.locator('.xterm-rows > div', { hasText: 'last.go' });
+  const row = page.locator(part('terminal-row'), { hasText: 'last.go' });
   await expect(row).toBeVisible();
   const clipboard = await stubClipboard(page);
-  const at = await over(row, 'last.go');
+  const at = await over(row, 'last.go', control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -232,9 +237,9 @@ test('contract: a path soft-wrapped over several rows is one link', async ({ rel
 test('contract: a quoted path with a space links and opens', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, 'edited "My Docs/a.ts" today');
-  const row = page.locator('.xterm-rows > div', { hasText: 'My Docs/a.ts' });
+  const row = page.locator(part('terminal-row'), { hasText: 'My Docs/a.ts' });
   await expect(row).toBeVisible();
-  const at = await over(row, 'My Docs/a.ts');
+  const at = await over(row, 'My Docs/a.ts', control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -249,11 +254,11 @@ test('contract: a quoted path with a space links and opens', async ({ relaunch }
 test('contract: a path that is not a file is not a link', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
 
   for (const name of ['missing.go', ' src ']) {
-    const at = await over(row, name);
+    const at = await over(row, name, control);
     await row.hover({ position: at, force: true });
     await expect
       .poll(() => calls(control, IPC.openedFilesTerminalResolve).length)
@@ -268,9 +273,9 @@ test('contract: a path that is not a file is not a link', async ({ relaunch }) =
 test('contract: a web link on the same line still opens in the browser', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, `${url} ${PATHS[0]}`);
-  const row = page.locator('.xterm-rows > div', { hasText: url });
+  const row = page.locator(part('terminal-row'), { hasText: url });
   await expect(row).toBeVisible();
-  const at = await over(row, url);
+  const at = await over(row, url, control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toContainText(url);
@@ -290,9 +295,9 @@ test('contract: a file gone by click time announces the error', async ({ relaunc
     ],
   });
   await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
-  const at = await over(row, PATHS[0] ?? '');
+  const at = await over(row, PATHS[0] ?? '', control);
 
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
@@ -307,6 +312,7 @@ filesTest('contract: the opened window places the cursor', async ({ relaunch }) 
   const { line, col } = target as { line: number; col: number };
   const text = 'package a\nfunc a() {}\nvar x = 1\n';
   const { window: page, control } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
       {
@@ -325,7 +331,7 @@ filesTest('contract: the opened window places the cursor', async ({ relaunch }) 
     ],
   });
   await expect(repoTab(page, 'repo-file')).toHaveAttribute('data-active', 'true');
-  const lines = page.locator('[data-testid="repo-file-editor"] .view-lines');
+  const lines = page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`);
   await expect(lines).toContainText('func a() {}');
   await expect
     .poll(() => cursorAt(page, '[data-testid="repo-file-editor"]'))
@@ -360,33 +366,22 @@ filesTest('contract: a local file opens at its line', async ({ relaunch }) => {
       },
     ],
   });
-  await expect(page.locator('[data-testid="local-file-editor"] .view-lines')).toContainText(
-    '"k": 1',
-  );
+  await expect(
+    page.locator(`[data-testid="local-file-editor"] ${part('editor-lines')}`),
+  ).toContainText('"k": 1');
   await expect
     .poll(() => cursorAt(page, '[data-testid="local-file-editor"]'))
     .toMatchObject({ line: outside.line });
 });
 
-/** The cursor's 1-based line and column, read from where Monaco draws it. */
-async function cursorAt(page: Page, editor: string): Promise<{ line: number; col: number } | null> {
-  return page.locator(editor).evaluate((el) => {
-    const cursor = el.querySelector('.cursor')?.getBoundingClientRect();
-    const rows = [...el.querySelectorAll('.view-lines .view-line')].map((r) => ({
-      r: r.getBoundingClientRect(),
-      text: r.textContent ?? '',
-    }));
-    if (!cursor || rows.length === 0) return null;
-    rows.sort((a, b) => a.r.top - b.r.top);
-    const idx = rows.findIndex((row) => cursor.top + cursor.height / 2 < row.r.bottom);
-    const row = rows[idx];
-    const widest = rows.reduce((a, b) => (b.text.length > a.text.length ? b : a));
-    if (!row || !widest.text.length) return null;
-    const span = el.querySelector('.view-line span span, .view-line span');
-    const charWidth = (span?.getBoundingClientRect().width ?? 0) / (span?.textContent?.length || 1);
-    return {
-      line: idx + 1,
-      col: Math.round((cursor.left - row.r.left) / (charWidth || 1)) + 1,
-    };
-  });
+/** The cursor's 1-based line and column: the GPUI editor root says it, Monaco only draws it. */
+async function cursorAt(
+  page: UiPage,
+  editor: string,
+): Promise<{ line: number; col: number } | null> {
+  const root = editorWithin(page.locator(editor)).first();
+  const said = await root.getAttribute('data-kira-cursor');
+  if (!said) return null;
+  const [line = 0, col = 0] = said.split(':').map(Number);
+  return { line, col };
 }

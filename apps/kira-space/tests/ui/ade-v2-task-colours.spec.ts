@@ -37,9 +37,11 @@ test('contract: spread, live tasks spread over ten hues within one of each other
   const page = await openLater(relaunch, 'spread');
   const { tasks } = board('spread');
   await expect(page.locator(t('ade-shelf-row'))).toHaveCount(tasks.length);
-  const hues = await page
-    .locator(t('ade-shelf-row'))
-    .evaluateAll((rows) => rows.map((r) => r.getAttribute('data-hue') ?? ''));
+  const hues = await Promise.all(
+    (await page.locator(t('ade-shelf-row')).all()).map(
+      async (r) => (await r.getAttribute('data-hue')) ?? '',
+    ),
+  );
   const counts = new Map<string, number>();
   for (const h of hues) counts.set(h, (counts.get(h) ?? 0) + 1);
   expect(counts.size).toBe(10);

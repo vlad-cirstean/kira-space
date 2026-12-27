@@ -1,4 +1,4 @@
-import { expect, test } from '../ui/fixtures';
+import { expect, look, test } from '../ui/fixtures';
 import { openPlan, openTask } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
@@ -26,7 +26,7 @@ test('the link strip with eight links', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip).toBeVisible();
-  await expect(strip).toHaveScreenshot('ade-links.png');
+  await look(strip, 'ade-links.png');
 });
 
 test('the open change request card', async ({ relaunch }) => {
@@ -36,7 +36,7 @@ test('the open change request card', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   const card = await openCard(page, 'api!9');
   await expect(card).toBeVisible();
-  await expect(card).toHaveScreenshot('ade-links-card.png');
+  await look(card, 'ade-links-card.png');
 });
 
 test('the related links', async ({ relaunch }) => {
@@ -53,7 +53,7 @@ test('the related links', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip).toBeVisible();
-  await expect(strip).toHaveScreenshot('ade-links-related.png');
+  await look(strip, 'ade-links-related.png');
 });
 
 const sample = () =>
@@ -72,5 +72,5 @@ test('the link sections of a realistic task, wide', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip.locator('[data-testid="ade-links-section"]').first()).toBeVisible();
-  await expect(strip).toHaveScreenshot('ade-links-sections-wide.png');
+  await look(strip, 'ade-links-sections-wide.png');
 });

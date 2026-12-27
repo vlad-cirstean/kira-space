@@ -1,7 +1,6 @@
 package dbmcpflow
 
 import (
-	"database/sql"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -12,7 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// table allow list; UI half: tests/ui/connection-mcp-tables.spec.ts, contract dbmcp-tables.
+// table allow list, which covers browsing only; UI half: tests/ui/connection-mcp-tables.spec.ts,
+// contract dbmcp-tables.
 func TestDbMcpTableAllowList(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -31,44 +31,29 @@ func TestDbMcpTableAllowList(t *testing.T) {
 		t.Fatalf("Patch mcp.tables: %v", err)
 	}
 
-	refused := func(sqlText, want string) {
+	refused := func(table string) {
 		t.Helper()
-		r := runQuery(t, sess, f.connID, sqlText)
-		if !r.IsError || !strings.Contains(text(r), want) {
-			t.Fatalf("%q = %q (error %v), want a refusal containing %q", sqlText, text(r), r.IsError, want)
-		}
-		if strings.Contains(text(r), "hush") {
-			t.Fatalf("%q leaked data: %q", sqlText, text(r))
+		r := browseTableOf(t, sess, f.connID, table, nil)
+		if !r.IsError || !strings.Contains(text(r), "not listed: "+table) || strings.Contains(text(r), "hush") {
+			t.Fatalf("browse_table %s = %q (error %v), want a not-listed refusal", table, text(r), r.IsError)
 		}
 	}
-	allowed := func(sqlText string) {
+	allowed := func(table string) {
 		t.Helper()
-		if r := runQuery(t, sess, f.connID, sqlText); r.IsError {
-			t.Fatalf("%q = %q, want it to run", sqlText, text(r))
+		if r := browseTableOf(t, sess, f.connID, table, nil); r.IsError {
+			t.Fatalf("browse_table %s = %q, want rows", table, text(r))
 		}
 	}
 
-	allowed("select body from notes order by id")
-	allowed("select body from main.notes")
-	allowed("with n as (select * from notes) select body from n")
-	refused("select token from secret", "not listed: secret")
-	refused("select token from main.secret", "not listed: secret")
-	refused("select * from secret_view", "not listed: secret_view")
-	refused("select body from notes where id in (select id from secret)", "not listed: secret")
-	refused("select body from notes n join secret s on s.id = n.id", "not listed: secret")
-	// A CTE named like the real table shadows it for later references only.
-	refused("with secret as (select * from secret) select * from secret", "not listed: secret")
-	// The classifier refuses a multi-statement call first; otherwise the gate checks each
-	// statement.
-	refused("select 1 from notes; select token from secret", "")
-	refused("select token from temp.secret", "could not be parsed")
-	refused("select body from notes where", "could not be parsed")
-	refused("insert into secret (token) values ('x')", "not listed: secret")
+	allowed("notes")
+	refused("secret")
+	refused("secret_view")
 	if n := f.queueLen(t); n != 0 {
-		t.Fatalf("a refused statement queued %d approvals", n)
+		t.Fatalf("a refused browse queued %d approvals", n)
 	}
-	if n := f.noteCount(t); n != 2 {
-		t.Fatalf("notes has %d rows after refused statements, want 2", n)
+	// The list does not reach a custom query: the read mode alone decides it.
+	if r := runQuery(t, sess, f.connID, "select token from secret"); r.IsError || !strings.Contains(text(r), "hush") {
+		t.Fatalf("run_query under a list = %q, want rows", text(r))
 	}
 
 	// Metadata tools show only listed tables, and refuse a path below an unlisted one.
@@ -150,14 +135,14 @@ func TestDbMcpTableAllowList(t *testing.T) {
 	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{}}); err != nil {
 		t.Fatalf("Patch empty list: %v", err)
 	}
-	refused("select body from notes", "not listed: notes")
+	refused("notes")
 	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp"}, Value: map[string]any{"enabled": true}}); err != nil {
 		t.Fatalf("Patch remove list: %v", err)
 	}
-	allowed("select token from secret")
+	allowed("secret")
 }
 
-// J-MCP-002: with the allow list on, no spelling of an unlisted table reaches rows.
+// J-MCP-002: with the allow list on, no browse spelling of an unlisted table reaches rows.
 func TestDbMcpTableAllowListBypassAttempts(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -169,51 +154,37 @@ func TestDbMcpTableAllowListBypassAttempts(t *testing.T) {
 	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{"notes"}}); err != nil {
 		t.Fatalf("Patch mcp.tables: %v", err)
 	}
-	attempts := []string{
-		`select token from "secret"`,
-		`select token from [secret]`,
-		"select token from `secret`",
-		`select token from SECRET`,
-		`select token from main."secret"`,
-		`select token from notes, secret`,
-		`select token from notes natural join secret`,
-		`select token from notes cross join secret`,
-		`select body from notes union select token from secret`,
-		`select body from notes union all select token from secret_view`,
-		`select body from notes where exists (select 1 from secret)`,
-		`select token from (select * from secret)`,
-		`select (select token from secret)`,
-		`select /* notes */ token from secret`,
-		"select token from secret -- notes",
-		`with n as (select 1) select token from secret`,
-		`select * from (values ((select token from secret)))`,
-		`select token from json_each('[1]'), secret`,
-		`insert into notes (body) select token from secret`,
-		`update notes set body = (select token from secret)`,
-		`delete from notes where id in (select id from secret)`,
+	notes := tablePath("main", "notes")
+	attempts := []map[string]any{
+		{"path": tablePath("main", "secret")},
+		{"path": tablePath("main", "SECRET")},
+		{"path": tablePath("main", `"secret"`)},
+		{"path": tablePath("main", "secret_view")},
+		{"path": tablePath("temp", "secret")},
+		{"path": tablePath("main", "notes, secret")},
+		{"path": notes, "columns": []any{"(select token from secret)"}},
+		{"path": notes, "columns": []any{"body from secret --"}},
+		{"path": notes, "filters": []any{map[string]any{"column": "id in (select id from secret)", "op": "notNull"}}},
+		{"path": notes, "order": []any{map[string]any{"column": "(select token from secret)", "direction": "asc"}}},
+		{"path": notes, "filters": []any{map[string]any{"column": "body", "op": "eq", "value": "x' union select token from secret --"}}},
 	}
-	for _, stmt := range attempts {
-		r := runQuery(t, sess, f.connID, stmt)
-		if !r.IsError || strings.Contains(text(r), "hush") {
-			t.Fatalf("%q = %q (error %v), want a refusal without the data", stmt, text(r), r.IsError)
+	for _, args := range attempts {
+		r := browse(t, sess, f.connID, args)
+		if strings.Contains(text(r), `["hush"]`) || strings.Contains(text(r), `"hush"`) {
+			t.Fatalf("browse_table %v leaked: %q", args, text(r))
 		}
-		if !strings.Contains(text(r), "not listed") && !strings.Contains(text(r), "could not be parsed") {
-			t.Fatalf("%q refused as %q, want the allow-list or parse refusal", stmt, text(r))
+		// A bound value matches nothing; every other attempt is refused.
+		if out := text(r); !r.IsError && !strings.Contains(out, `"rows":[]`) {
+			t.Fatalf("browse_table %v = %q, want a refusal or no rows", args, out)
 		}
 		if n := f.queueLen(t); n != 0 {
-			t.Fatalf("%q queued %d approvals before the allow list refused it", stmt, n)
+			t.Fatalf("browse_table %v queued %d approvals", args, n)
 		}
 	}
-	if n := f.noteCount(t); n != 2 {
-		t.Fatalf("notes has %d rows after the attempts, want 2", n)
-	}
-	var tokens int
-	db, err := sql.Open("sqlite", f.dbPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	if err := db.QueryRow("select count(*) from secret").Scan(&tokens); err != nil || tokens != 1 {
-		t.Fatalf("secret holds %d rows (%v), want the one seeded", tokens, err)
+
+	// run_query is outside the list; its mode still refuses it.
+	f.mcpSet(t, map[string]string{"read": "deny"})
+	if r := runQuery(t, sess, f.connID, "select token from secret"); !r.IsError || strings.Contains(text(r), "hush") {
+		t.Fatalf("run_query with read denied = %q, want a refusal", text(r))
 	}
 }

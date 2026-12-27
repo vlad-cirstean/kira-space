@@ -1,8 +1,8 @@
 // TypeScript mirrors of Go's model.Variable/Environment/VariableHistoryEntry and
 // environments.RevealResult.
 
-export const VARIABLE_SCOPES = ['collection', 'environment'] as const;
-export type VariableScope = (typeof VARIABLE_SCOPES)[number];
+const VARIABLE_SCOPES = ['collection', 'environment'] as const;
+type VariableScope = (typeof VARIABLE_SCOPES)[number];
 
 // The row model, deliberately without `enabled` or `type`.
 export interface ApiVariable {
@@ -18,15 +18,7 @@ export interface ApiVariable {
   secretSet: boolean;
 }
 
-export interface ApiVariableHistoryEntry {
-  id: string;
-  variableId: string;
-  value: string;
-  isSecret: boolean;
-  recordedAt: string;
-}
-
-export type RevealOutcome = 'revealed' | 'cancelled' | 'confirmation-required' | 'error';
+type RevealOutcome = 'revealed' | 'cancelled' | 'confirmation-required' | 'error';
 
 export interface RevealResult {
   value: string | null;

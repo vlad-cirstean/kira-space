@@ -1,9 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, type Relaunch, test } from './fixtures';
+import { expect, type Relaunch, settle, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // UI half of adeflow TestHostsService and TestHostStopAll: Settings Hosts pane, title-bar
 // indicator, per-host actions. Contract hosts.
@@ -26,13 +25,14 @@ const withHosts = (list: Host[], refused: string[] = []) => [
     ? { channel: IPC.hostsStop, error: { code: 'invalid', message: 'The engine is down.' } }
     : { channel: IPC.hostsStop, response: null },
   { channel: IPC.hostsRemove, response: null },
+  { channel: IPC.workAskStopAll, response: null },
   { channel: IPC.hostsAdd, response: absent[0] },
   { channel: IPC.hostsUpdate, response: stopped[0] },
 ];
 
 async function openPane(relaunch: Relaunch, list: Host[], refused: string[] = []) {
   const { window: page, control: handle } = await relaunch({ control: withHosts(list, refused) });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-Hosts')).click();
   return { page, handle };
@@ -46,7 +46,7 @@ async function sent(handle: Handle, channel: string) {
   return JSON.stringify(calls(handle, channel)[0]?.args);
 }
 
-const act = async (page: Page, action: string) => {
+const act = async (page: UiPage, action: string) => {
   await page.locator(t(`host-menu-${id}`)).click();
   await page.locator(t(`host-action-${action}`)).click();
 };
@@ -55,16 +55,16 @@ test('contract: the pane lists each host with its state', async ({ relaunch }) =
   const { page } = await openPane(relaunch, connected);
   await expect(page.locator(t(`host-row-${id}`))).toBeVisible();
   await expect(page.locator(t('host-name'))).toHaveText('build box');
-  await expect(page.locator(t('host-state'))).toHaveAttribute('data-state', 'connected');
+  await expect(page.locator(t('host-state'))).toHaveAttribute('data-host-state', 'connected');
   await expect(page.locator(t('host-runner'))).toHaveText('dev');
 });
 
 test('contract: a pushed list updates the row', async ({ relaunch }) => {
   const { page } = await openPane(relaunch, absent);
-  await expect(page.locator(t('host-state'))).toHaveAttribute('data-state', 'absent');
-  await emitWailsEvent(page, IPC.hostsChanged, stopped);
+  await expect(page.locator(t('host-state'))).toHaveAttribute('data-host-state', 'absent');
+  await emitEvent(page, IPC.hostsChanged, stopped);
   await expect(page.locator(t('host-name'))).toHaveText('ci box');
-  await expect(page.locator(t('host-state'))).toHaveAttribute('data-state', 'stopped');
+  await expect(page.locator(t('host-state'))).toHaveAttribute('data-host-state', 'stopped');
 });
 
 test('contract: an empty list shows the empty state', async ({ relaunch }) => {
@@ -89,7 +89,7 @@ test('contract: Stop asks first, then sends the host id', async ({ relaunch }) =
 
 test('contract: a host in error can be stopped', async ({ relaunch }) => {
   const { page, handle } = await openPane(relaunch, failed);
-  await expect(page.locator(t('host-state'))).toHaveAttribute('data-state', 'error');
+  await expect(page.locator(t('host-state'))).toHaveAttribute('data-host-state', 'error');
   await act(page, 'stop');
   await page.locator(t('confirm-dialog-confirm')).click();
   expect(await sent(handle, IPC.hostsStop)).toBe(JSON.stringify({ id: failed[0]?.id }));
@@ -146,3 +146,35 @@ test('contract: the title-bar indicator lists hosts and opens the pane', async (
   await expect(page.locator(t('settings-dialog'))).toBeVisible();
   await expect(page.locator(t('hosts-table'))).toBeVisible();
 });
+
+test('a second click on the indicator closes its popover', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: withHosts(connected) });
+  const indicator = page.locator(t('host-indicator'));
+  await indicator.click();
+  await expect(page.locator(t('host-indicator-menu'))).toBeVisible();
+  await indicator.click();
+  await settle(page, 'a reopen would draw in the next frame');
+  await expect(page.locator(t('host-indicator-menu'))).toHaveCount(0);
+});
+
+test('a press outside the indicator popover closes it and reaches what is under', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: withHosts(connected) });
+  await page.locator(t('host-indicator')).click();
+  await expect(page.locator(t('host-indicator-menu'))).toBeVisible();
+  const tab = page.locator(`${t('mode-tab')}[data-mode="automations"]`);
+  await tab.click();
+  await expect(page.locator(t('host-indicator-menu'))).toHaveCount(0);
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const button of ['right', 'middle'] as const) {
+  test(`a ${button} press outside the indicator popover closes it`, async ({ relaunch }) => {
+    const { window: page } = await relaunch({ control: withHosts(connected) });
+    await page.locator(t('host-indicator')).click();
+    await expect(page.locator(t('host-indicator-menu'))).toBeVisible();
+    await page.locator(`${t('mode-tab')}[data-mode="automations"]`).click({ button });
+    await expect(page.locator(t('host-indicator-menu'))).toHaveCount(0);
+  });
+}

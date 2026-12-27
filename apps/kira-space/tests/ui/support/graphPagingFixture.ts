@@ -1,12 +1,12 @@
-import type { PackedChunkRow } from '@kira/git-core/testing/packedChunk';
+import type { PackedChunkRow } from '@workbench/testing/ui/packedChunk';
 
 // 2000-commit history served as two 1000-row pages: page 1 needs 2 lanes, page 2 needs 5.
 
 export const PAGING_ROWS = 2000;
 export const PAGE_SIZE = 1000;
 export const CHUNK_ROWS = 500;
-export const CROSS_PAGE_FROM = 990;
-export const CROSS_PAGE_TO = 1005;
+const CROSS_PAGE_FROM = 990;
+const CROSS_PAGE_TO = 1005;
 
 export const pagingSha = (n: number) => n.toString(16).padStart(8, '0').repeat(5);
 

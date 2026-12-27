@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { adeBoard, adeCard as card, menuItem as item, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -7,7 +6,7 @@ import { IPC } from './support/ipcChannels';
 
 // Mark done and Reopen. Backend half: adeflow TestTaskDoneFlag.
 
-const menuOf = async (page: Page, id: string) =>
+const menuOf = async (page: UiPage, id: string) =>
   page.locator(card(id)).click({ button: 'right', position: { x: 60, y: 30 } });
 
 for (const c of [

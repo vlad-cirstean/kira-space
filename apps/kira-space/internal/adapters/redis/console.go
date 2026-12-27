@@ -160,8 +160,7 @@ func pushReplyItem(builder *page.KeyValuePageBuilder, field string, item any) {
 	builder.Push(field, formatReplyItem(item))
 }
 
-// hashReadCommands (HGET, HMGET, HGETALL) carry field names, so FieldsAreColumns=true; other
-// commands get false, which dbmcp cannot mask.
+// hashReadCommands (HGET, HMGET, HGETALL) show real field names rather than reply positions.
 var hashReadCommands = map[string]bool{"HGET": true, "HMGET": true, "HGETALL": true}
 
 // resultToPage formats any RESP reply generically, with no per-command shape except
@@ -176,7 +175,6 @@ func resultToPage(command string, args []string, reply any, limit page.ResultCap
 		// rendering.
 	}
 	builder := page.NewKeyValuePageBuilder("string", nil, nil, false)
-	builder.SetFieldsAreColumns(false)
 	truncated := false
 	if arr, ok := reply.([]any); ok {
 		for i, item := range arr {

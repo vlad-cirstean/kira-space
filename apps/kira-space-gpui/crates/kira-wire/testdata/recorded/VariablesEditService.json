@@ -1,0 +1,149 @@
+{
+  "VariablesEditService.Edit": {
+    "args": [
+      {
+        "edits": [
+          {
+            "name": "base_url",
+            "newName": "host",
+            "op": "rename",
+            "ownerId": "<id:1>",
+            "scope": "collection"
+          },
+          {
+            "name": "base_url",
+            "newName": "host",
+            "op": "rename",
+            "ownerId": "<id:2>",
+            "scope": "environment"
+          },
+          {
+            "name": "base_url",
+            "newName": "host",
+            "op": "rename",
+            "ownerId": "<id:3>",
+            "scope": "environment"
+          }
+        ]
+      }
+    ],
+    "result": {
+      "dir": "<space>/config/api",
+      "environmentsDir": "<space>/config/environments",
+      "files": [
+        {
+          "file": "orders-api.collection.yaml",
+          "kind": "collection",
+          "lastGood": false,
+          "name": "Orders API",
+          "path": "<space>/config/api/orders-api.collection.yaml",
+          "problem": null,
+          "skipped": []
+        },
+        {
+          "file": "local.environment.yaml",
+          "kind": "environment",
+          "lastGood": false,
+          "name": "Local",
+          "path": "<space>/config/environments/local.environment.yaml",
+          "problem": null,
+          "skipped": []
+        },
+        {
+          "file": "staging-copy.environment.yaml",
+          "kind": "environment",
+          "lastGood": false,
+          "name": "Staging copy",
+          "path": "<space>/config/environments/staging-copy.environment.yaml",
+          "problem": null,
+          "skipped": []
+        }
+      ],
+      "secrets": [
+        {
+          "name": "staging-copy.token",
+          "owner": "environments",
+          "referenced": true,
+          "set": true
+        },
+        {
+          "name": "staging.host",
+          "owner": "environments",
+          "referenced": true,
+          "set": true
+        }
+      ],
+      "storage": {
+        "available": true,
+        "backend": "basic_text",
+        "insecureFallback": true,
+        "reason": null
+      }
+    }
+  },
+  "VariablesEditService.Unlock": {
+    "args": [
+      {
+        "confirmed": true,
+        "edits": [
+          {
+            "name": "host",
+            "op": "unlock",
+            "ownerId": "<id:1>",
+            "scope": "environment"
+          }
+        ]
+      }
+    ],
+    "result": {
+      "outcome": "done",
+      "view": {
+        "dir": "<space>/config/api",
+        "environmentsDir": "<space>/config/environments",
+        "files": [
+          {
+            "file": "orders-api.collection.yaml",
+            "kind": "collection",
+            "lastGood": false,
+            "name": "Orders API",
+            "path": "<space>/config/api/orders-api.collection.yaml",
+            "problem": null,
+            "skipped": []
+          },
+          {
+            "file": "local.environment.yaml",
+            "kind": "environment",
+            "lastGood": false,
+            "name": "Local",
+            "path": "<space>/config/environments/local.environment.yaml",
+            "problem": null,
+            "skipped": []
+          },
+          {
+            "file": "staging-copy.environment.yaml",
+            "kind": "environment",
+            "lastGood": false,
+            "name": "Staging copy",
+            "path": "<space>/config/environments/staging-copy.environment.yaml",
+            "problem": null,
+            "skipped": []
+          }
+        ],
+        "secrets": [
+          {
+            "name": "staging-copy.token",
+            "owner": "environments",
+            "referenced": true,
+            "set": true
+          }
+        ],
+        "storage": {
+          "available": true,
+          "backend": "basic_text",
+          "insecureFallback": true,
+          "reason": null
+        }
+      }
+    }
+  }
+}

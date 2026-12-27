@@ -1,0 +1,98 @@
+import type { DecorationRef, PackedCommitChunk } from '@kira/git-ipc';
+
+/**
+ * Fixture-only sample instant, rendered as `"2024-12-30 22:48"`, the widest absolute date git-ui's
+ * tests use; a literal here so every fixture agrees.
+ */
+const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
+
+function toArrayBuffer(buffer: Buffer): ArrayBuffer {
+  return buffer.buffer.slice(
+    buffer.byteOffset,
+    buffer.byteOffset + buffer.byteLength,
+  ) as ArrayBuffer;
+}
+
+export interface PackedChunkRow {
+  readonly sha: string;
+  readonly subject: string;
+  /** Parent shas, same 40-hex-char form as `sha` — omitted or empty for a root commit. */
+  readonly parents?: readonly string[];
+  /** This row's own ref badges, if any. */
+  readonly decoration?: readonly DecorationRef[];
+}
+
+export interface BuildPackedChunkOptions {
+  /** The chunk's own `from` row (global store row of `rows[0]`) — default `0`. */
+  readonly from?: number;
+  /** Author/committer time for every row — default `WIDEST_SAMPLE_TIMESTAMP`. */
+  readonly timestamp?: number;
+  /**
+   * Identity dictionary, one shared author/committer by default; pass `[]` with a `dictionaryBase`
+   * equal to an earlier chunk's dictionary size to reuse it.
+   */
+  readonly dictionary?: readonly string[];
+  readonly dictionaryBase?: number;
+}
+
+/** Builds a `PackedCommitChunk` test fixture from `rows`, the shared shape of Space's UI suite. */
+export function buildPackedChunk(
+  rows: readonly PackedChunkRow[],
+  options: BuildPackedChunkOptions = {},
+): PackedCommitChunk {
+  const from = options.from ?? 0;
+  const timestamp = options.timestamp ?? WIDEST_SAMPLE_TIMESTAMP;
+  const dictionary = options.dictionary ?? ['Fake Author', 'fake@example.com'];
+  const dictionaryBase = options.dictionaryBase ?? 0;
+  const rowCount = rows.length;
+
+  const shaBytes = Buffer.concat(rows.map((row) => Buffer.from(row.sha, 'hex')));
+
+  const parentOffsets: number[] = [0];
+  const parentShaBuffers: Buffer[] = [];
+  for (const row of rows) {
+    for (const parentSha of row.parents ?? []) {
+      parentShaBuffers.push(Buffer.from(parentSha, 'hex'));
+    }
+    parentOffsets.push(parentShaBuffers.length);
+  }
+  const parentShaBytes = Buffer.concat(parentShaBuffers);
+
+  const identityIds = new Uint32Array(rowCount * 4);
+  const times = new Uint32Array(rowCount * 2);
+  for (let i = 0; i < rowCount; i++) {
+    identityIds.set([0, 1, 0, 1], i * 4);
+    times.set([timestamp, timestamp], i * 2);
+  }
+
+  const subjectBuffers = rows.map((row) => Buffer.from(row.subject, 'utf8'));
+  const subjectBytes = Buffer.concat(subjectBuffers);
+  const subjectOffsets = new Uint32Array(rowCount + 1);
+  let cursor = 0;
+  for (let i = 0; i < rowCount; i++) {
+    subjectOffsets[i] = cursor;
+    cursor += subjectBuffers[i].byteLength;
+  }
+  subjectOffsets[rowCount] = cursor;
+
+  const decorations: (readonly [number, readonly DecorationRef[]])[] = [];
+  rows.forEach((row, i) => {
+    if (row.decoration && row.decoration.length > 0) decorations.push([i, row.decoration]);
+  });
+
+  return {
+    from,
+    to: from + rowCount,
+    shaWidthBytes: 20,
+    shas: toArrayBuffer(shaBytes),
+    parentOffsets: Uint32Array.from(parentOffsets).buffer,
+    parentShas: toArrayBuffer(parentShaBytes),
+    identityIds: identityIds.buffer,
+    times: times.buffer,
+    subjectBytes: toArrayBuffer(subjectBytes),
+    subjectOffsets: subjectOffsets.buffer,
+    dictionaryBase,
+    dictionary: [...dictionary],
+    decorations,
+  };
+}

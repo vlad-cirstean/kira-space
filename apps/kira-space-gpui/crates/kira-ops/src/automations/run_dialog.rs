@@ -1,0 +1,428 @@
+//! Parameters, the preview of what would run, and Start.
+
+use super::form_parts::error_line;
+use gpui_component::h_flex;
+use gpui_component::v_flex;
+use kira_ui::controls::muted;
+use kira_ui::layout::body_box;
+use std::time::Duration;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    Styled as _, Subscription, Window, div,
+};
+use gpui_component::input::{InputEvent, TextareaState};
+use kira_core::behaviour::action::{AsyncAction, held};
+use kira_core::dialogs::confirm::Tone;
+use kira_core::tabs::repo::TerminalLaunch;
+use kira_core::text::t;
+use kira_core::view::dialog_host::{DialogView, SubmitFooter, framed, guarded, submits};
+use kira_i18n::messages::catalog::{automations as msg, common};
+use kira_query::client::{self, CallError};
+use kira_query::error::error_text;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::{field, form_textarea};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::DialogSize;
+use kira_ui::timer::Debounce;
+use kira_wire::bridge as b;
+use kira_wire::scriptruns::{Preview, RunArgs, StartArgs, Started};
+use kira_wire::scripts::CustomScript;
+
+use super::ade::{Pick, ade_fields};
+use super::data::Automations;
+use super::dialogs::{Dialogs, RunRequest};
+use super::flow::{TabKey, Win, focus_live, open_run, open_terminal};
+use super::host::{Slot, close, lost};
+use super::params::{Changed, ParamsForm};
+use super::preview::{
+    PreviewGate, failure_alert, run_preview, script_gone, script_title, var_chip,
+};
+
+const PREVIEW_DELAY: Duration = Duration::from_millis(250);
+
+struct OneOff {
+    state: Entity<TextareaState>,
+    _subscription: Subscription,
+}
+
+pub(crate) struct RunDialog {
+    win: Win,
+    request: RunRequest,
+    params: Entity<ParamsForm>,
+    task_id: String,
+    branch_id: String,
+    /// This run's own prompt; the saved one while absent. Never saved.
+    one_off: Option<OneOff>,
+    gate: PreviewGate<RunArgs>,
+    starting: AsyncAction,
+    delay: Debounce<Self>,
+    top: bool,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl DialogView for RunDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
+impl Slot for RunDialog {
+    type Key = RunRequest;
+
+    fn wanted(dialogs: &Dialogs) -> Option<RunRequest> {
+        dialogs.run.clone()
+    }
+
+    fn clear(dialogs: &mut Dialogs) {
+        dialogs.run = None;
+    }
+
+    fn build(request: RunRequest, win: &Win, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let store = Automations::of(cx);
+        let script = Automations::of(cx)
+            .read(cx)
+            .script(&request.script_id, cx)
+            .cloned()
+            .unwrap_or_default();
+        let values = script
+            .params
+            .iter()
+            .map(|p| {
+                let value = request.prefill.get(&p.name).unwrap_or(&p.default).clone();
+                (p.name.clone(), value)
+            })
+            .collect();
+        let params = cx.new(|_| ParamsForm::new(script.params, script.saved_secrets, values));
+        let subscriptions = vec![
+            cx.observe(&store, |this, _, cx| {
+                this.gate.forget();
+                this.ask_preview(cx);
+            }),
+            cx.subscribe(&params, |this, _, _: &Changed, cx| this.changed(cx)),
+        ];
+        cx.defer_in(window, |this, _, cx| this.ask_preview(cx));
+        Self {
+            win: win.clone(),
+            task_id: request.task_id.clone(),
+            branch_id: request.branch_id.clone(),
+            request,
+            params,
+            one_off: None,
+            gate: PreviewGate::default(),
+            starting: AsyncAction::default(),
+            delay: Debounce::new(PREVIEW_DELAY),
+            top: true,
+            _subscriptions: subscriptions,
+        }
+    }
+}
+
+impl RunDialog {
+    fn script(&self, cx: &gpui::App) -> Option<CustomScript> {
+        Automations::of_existing(cx)?
+            .read(cx)
+            .script(&self.request.script_id, cx)
+            .cloned()
+    }
+
+    fn args(&self, cx: &gpui::App) -> RunArgs {
+        RunArgs {
+            script_id: self.request.script_id.clone(),
+            params: self.params.read(cx).values().clone(),
+            prompt: self
+                .one_off
+                .as_ref()
+                .map(|p| p.state.read(cx).value().to_string()),
+            task_id: self.task_id.clone(),
+            branch_id: self.branch_id.clone(),
+            list_tasks: false,
+        }
+    }
+
+    fn changed(&mut self, cx: &mut Context<Self>) {
+        self.starting.reset();
+        self.delay.call(cx, Self::ask_preview);
+        cx.notify();
+    }
+
+    fn ask_preview(&mut self, cx: &mut Context<Self>) {
+        self.gate.ask(
+            self.args(cx),
+            |args, cx| client::call(b::SCRIPT_RUNS_SERVICE_PREVIEW, (args.clone(),), cx),
+            |this: &mut Self| &mut this.gate,
+            Self::args,
+            cx,
+        );
+    }
+
+    fn can_start(&self, cx: &gpui::App) -> bool {
+        !self.starting.pending() && self.gate.ready(&self.args(cx))
+    }
+
+    fn key(&self) -> TabKey {
+        TabKey {
+            script_id: self.request.script_id.clone(),
+            task_id: self.task_id.clone(),
+            branch_id: self.branch_id.clone(),
+        }
+    }
+
+    fn shown(&self, cx: &mut App) -> bool {
+        Dialogs::of(&self.win.key, cx).read(cx).run.as_ref() == Some(&self.request)
+    }
+
+    fn close(&mut self, cx: &mut Context<Self>) {
+        // A call may answer after the dialog was closed and another one opened.
+        if self.shown(cx) {
+            close::<Self>(&Dialogs::of(&self.win.key, cx), cx);
+        }
+    }
+
+    fn start(&mut self, cx: &mut Context<Self>) {
+        if !self.can_start(cx) {
+            return;
+        }
+        if focus_live(&self.win, &self.key(), cx) {
+            self.close(cx);
+            return;
+        }
+        let args = self.args(cx);
+        let hash = self
+            .gate
+            .preview()
+            .map(|p| p.hash.clone())
+            .unwrap_or_default();
+        let call = client::call(
+            b::SCRIPT_RUNS_SERVICE_START,
+            (StartArgs {
+                script_id: args.script_id,
+                params: args.params,
+                prompt: args.prompt,
+                task_id: args.task_id,
+                branch_id: args.branch_id,
+                list_tasks: args.list_tasks,
+                hash,
+            },),
+            cx,
+        );
+        // Held until the answer: closing the dialog must not lose the started run.
+        let keep = cx.entity();
+        self.starting.run(
+            cx,
+            |this: &mut Self| &mut this.starting,
+            |cx| {
+                held(cx, call.wait(), move |result, cx| {
+                    keep.update(cx, |this, cx| this.answered(result, cx));
+                })
+            },
+            |_, _, _| {},
+        );
+    }
+
+    fn answered(&mut self, result: &Result<Started, CallError>, cx: &mut Context<Self>) {
+        match result {
+            Ok(started) => self.started(started.clone(), cx),
+            Err(error) if !self.shown(cx) => lost(error_text(error), cx),
+            Err(_) => {
+                // What would run may have moved; show it again before another try.
+                self.gate.forget();
+                self.ask_preview(cx);
+            }
+        }
+        cx.notify();
+    }
+
+    fn started(&mut self, started: Started, cx: &mut Context<Self>) {
+        let Some(script) = self.script(cx) else {
+            self.close(cx);
+            return;
+        };
+        let key = self.key();
+        match started.terminal {
+            Some(terminal) => {
+                self.win.show_automations(cx);
+                let launch = TerminalLaunch {
+                    command: script.command,
+                    label: script.name,
+                    color: Some(script.color),
+                    kind: Some("script".into()),
+                    script_id: script.id,
+                    launch_token: terminal.token,
+                    task_id: key.task_id,
+                    branch_id: key.branch_id,
+                    ..TerminalLaunch::default()
+                };
+                open_terminal(&self.win, terminal.cwd, launch, cx);
+            }
+            None => open_run(&self.win, &key, &started.run_id, &script.name, cx),
+        }
+        self.close(cx);
+    }
+
+    fn picked(&mut self, pick: Pick, cx: &mut Context<Self>) {
+        pick.apply(&mut self.task_id, &mut self.branch_id);
+        self.changed(cx);
+    }
+
+    fn edit_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let body = self
+            .gate
+            .preview()
+            .map(|p| p.body.clone())
+            .unwrap_or_default();
+        let state = cx.new(|cx| TextareaState::new(window, cx));
+        state.update(cx, |s, cx| s.set_value(body, window, cx));
+        let subscription = cx.subscribe(&state, |this, _, event, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.changed(cx);
+            }
+        });
+        self.one_off = Some(OneOff {
+            state,
+            _subscription: subscription,
+        });
+        self.changed(cx);
+    }
+
+    fn prompt(&mut self, preview: &Preview, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let mut block = field(t(cx, common::PROMPT_LABEL, &[]));
+        block = match &self.one_off {
+            None => {
+                let mut words = h_flex().items_stretch().flex_wrap();
+                for part in &preview.prompt {
+                    words = words.child(if part.var.is_empty() {
+                        text(part.text.clone()).into_any_element()
+                    } else {
+                        var_chip(&part.var, &part.value)
+                    });
+                }
+                let edit = cx.weak_entity();
+                block.child(mark("run-prompt-text", words)).child(
+                    action_button("run-prompt-edit")
+                        .label(t(cx, msg::DIALOG_RUN_EDIT_PROMPT_LABEL, &[]))
+                        .variant(ButtonVariant::Dialog)
+                        .size(ButtonSize::KiraLg)
+                        .on_press(move |window, cx| {
+                            edit.update(cx, |this, cx| this.edit_prompt(window, cx))
+                                .ok();
+                        }),
+                )
+            }
+            Some(one_off) => {
+                let reset = cx.weak_entity();
+                block
+                    .child(form_textarea("run-prompt-input", &one_off.state))
+                    .child(
+                        action_button("run-prompt-reset")
+                            .label(t(cx, common::ACTION_RESET_LABEL, &[]))
+                            .variant(ButtonVariant::Dialog)
+                            .size(ButtonSize::KiraLg)
+                            .on_press(move |_, cx| {
+                                reset
+                                    .update(cx, |this, cx| {
+                                        this.one_off = None;
+                                        this.changed(cx);
+                                    })
+                                    .ok();
+                            }),
+                    )
+                    .child(muted(t(cx, msg::DIALOG_RUN_NOT_SAVED_HINT, &[])))
+            }
+        };
+        let suffix = v_flex()
+            .child(text(t(cx, common::RUN_ADDED_BY_KIRA_LABEL, &[])))
+            .child(mark(
+                "run-suffix",
+                div().child(text(preview.suffix.clone())),
+            ));
+        vec![
+            mark("run-prompt", block).into_any_element(),
+            suffix.into_any_element(),
+        ]
+    }
+
+    fn body(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(script) = self.script(cx) else {
+            return script_gone(cx);
+        };
+        let mut out = Vec::new();
+        if !self.params.read(cx).is_empty() {
+            out.push(self.params.clone().into_any_element());
+        }
+        let preview = self.gate.preview().cloned();
+        if let Some(preview) = &preview {
+            if script.kind == "smart" {
+                out.extend(self.prompt(preview, cx));
+            }
+            out.extend(ade_fields(
+                &preview.needs,
+                preview.ade.as_ref(),
+                &self.task_id,
+                &self.branch_id,
+                Self::picked,
+                cx,
+            ));
+        }
+        if self.gate.error().is_some() {
+            out.extend(failure_alert("run-preview-error", self.gate.error()));
+        } else if let Some(preview) = &preview {
+            let agent = Automations::of(cx).read(cx).agent_label(cx);
+            out.push(run_preview(preview, agent, cx));
+        }
+        if let Some(preview) = &preview {
+            if !preview.missing.is_empty() {
+                let names = preview.missing.join(", ");
+                out.push(error_line(
+                    "run-missing",
+                    t(cx, msg::RUN_FILL_IN_ERROR, &[("names", names.into())]),
+                ));
+            }
+            if !preview.blocker.is_empty() {
+                out.push(error_line("run-blocker", preview.blocker.clone()));
+            }
+        }
+        out.extend(failure_alert(
+            "run-error",
+            self.starting.error().map(str::to_owned).as_ref(),
+        ));
+        out
+    }
+}
+
+impl Render for RunDialog {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let script = self.script(cx);
+        let smart = script.as_ref().is_some_and(|s| s.kind == "smart");
+        let body = self.body(cx);
+        let dirty = self.one_off.is_some() || self.params.read(cx).dirty();
+        let title = script_title(
+            script.as_ref(),
+            msg::DIALOG_RUN_TITLE,
+            common::RUN_UNTITLED_TITLE,
+            cx,
+        );
+        let surface = framed("run-dialog", title, cx)
+            .close_testid("run-close")
+            .size(DialogSize::Lg)
+            .dirty(dirty)
+            .top(self.top)
+            .when(smart, |d| {
+                d.body(div().child(text(t(cx, common::SMART_LABEL, &[]))))
+            });
+        let mut surface = guarded(surface, |this: &mut Self, _, cx| this.close(cx), cx);
+        for child in body {
+            surface = surface.body(body_box().flex().flex_col().child(child));
+        }
+        let footer = SubmitFooter {
+            testid: "run-start".into(),
+            label: t(cx, common::ACTION_RUN_LABEL, &[]).into(),
+            tone: Tone::Primary,
+            ready: self.can_start(cx),
+            pending: self.starting.pending(),
+        };
+        let start = |this: &mut Self, _: &mut Window, cx: &mut Context<Self>| this.start(cx);
+        submits(footer.on(surface, start, cx), start, cx)
+    }
+}

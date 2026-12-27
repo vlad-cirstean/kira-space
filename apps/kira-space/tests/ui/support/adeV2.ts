@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, type Locator, type Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { contract } from './contract';
 import { calls } from './ipcCalls';
 import { IPC } from './ipcChannels';
-import { emitWailsEvent } from './mockRuntime';
+import { emitEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
 
 // Fixtures are captures anchored to `FIXED_NOW` (Tue 2026-09-22).
@@ -42,7 +43,7 @@ export function adeFixture<T = unknown>(name: string): T {
   return JSON.parse(readFileSync(resolve(FIXTURE_DIR, `${name}.json`), 'utf8')) as T;
 }
 
-export function rgbOf(hex: string): string {
+function rgbOf(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
   return `rgb(${r}, ${g}, ${b})`;
 }
@@ -51,6 +52,13 @@ const TOKENS = readFileSync(
   resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
   'utf8',
 );
+/** A `--kira-*` colour of the theme, as a computed style reads it. */
+export function tokenColour(name: string): string {
+  const hex = TOKENS.match(new RegExp(`--kira-${name}:\\s*(#[0-9a-f]{6});`))?.[1];
+  if (!hex) throw new Error(`token --kira-${name} missing`);
+  return rgbOf(hex);
+}
+
 const bandsOf = (suffix: string): string[] =>
   [
     ...TOKENS.matchAll(new RegExp(`--kira-hue-(?!grey)[a-z]+-${suffix}:\\s*(#[0-9a-f]{6});`, 'g')),
@@ -205,7 +213,18 @@ export function alertsApiBoard(rows: AdeBoardFx['branches']): AdeBoardFx {
     const task = b.tasks.find((x) => x.id === 'T_alerts');
     const api = b.branches.find((x) => x.id === 'd_alerts_api');
     if (!task || !api) throw new Error('T_alerts rows missing');
-    const [first, ...rest] = rows;
+    // A contract masks `setup` to `{}`; the backend always sends its fields.
+    const [first, ...rest] = rows.map((r) => ({
+      ...r,
+      setup: r.setup && {
+        state: 'ready',
+        startedAt: 0,
+        finishedAt: null,
+        exitCode: null,
+        note: '',
+        ...r.setup,
+      },
+    }));
     if (!first) throw new Error('contract lacks a branch');
     const own = { taskId: 'T_alerts', codeRepoId: 'repo-api' };
     Object.assign(api, { ...first, ...own, id: 'd_alerts_api' });
@@ -233,6 +252,7 @@ interface ContractRowFx {
 export function alertsApiContract(scenario: string, key: string) {
   const rows = contract<ContractRowFx[]>(scenario, key).filter((r) => r.name !== '');
   const main = rows.map((r, i) => ({
+    state: '',
     ...r,
     id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
     base: 'main',
@@ -286,6 +306,8 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.codeWorkspaceListRepos, response: REPO_RECORDS },
     { channel: IPC.adeTaskBoard, response: adeFixture('board') },
     { channel: IPC.approvalsList, response: [] },
+    { channel: IPC.terminalClaim, error: { code: 'E_CONTRACT', message: 'nothing to claim' } },
+    { channel: IPC.terminalResize, response: null },
     { channel: IPC.adeTaskHistory, response: adeFixture('history') },
     { channel: IPC.adeTaskChangeRequests, response: adeFixture('change-requests') },
     { channel: IPC.gitHostProviders, response: adeFixture('host-providers') },
@@ -299,6 +321,11 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskCaptureTask, response: adeFixture('task') },
     { channel: IPC.adeTaskUpdateTask, response: adeFixture('task') },
     { channel: IPC.adeTaskAddTaskRepo, response: adeFixture('branch') },
+    { channel: IPC.adeTaskCandidateBranches, response: { branches: [] } },
+    {
+      channel: IPC.adeTaskAddExistingBranch,
+      response: { task: adeFixture('task'), branch: adeFixture('branch') },
+    },
     {
       channel: IPC.adeTaskPlaybookText,
       response: contract('ade-playbooks', 'AdeTaskService.PlaybookText#new'),
@@ -324,6 +351,11 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
       channel: IPC.repoConfigSaveFile,
       response: contract('repo-config-file', 'RepoConfigService.SaveFile'),
     },
+    // A decode of the file above; a spec that edits the form mocks its own answers.
+    {
+      channel: IPC.repoConfigForm,
+      response: { problem: null, text: '', value: { path: '' } },
+    },
     { channel: IPC.adeTaskAddFolder, response: adeFixture('folder-import') },
     {
       channel: IPC.adeTaskSetFolderWatch,
@@ -341,6 +373,10 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
         current: '',
         waitingOn: '',
         needsYou: false,
+        closed: 0,
+        total: 0,
+        playbook: '',
+        playbookFound: false,
       },
     },
     { channel: IPC.adeTaskProofs, response: { proofs: [] } },
@@ -400,14 +436,14 @@ export async function openPlan(
   return app;
 }
 
-export async function revealHead(page: Page, taskId: string, testid: string): Promise<void> {
+export async function revealHead(page: UiPage, taskId: string, testid: string): Promise<void> {
   const card = page.locator(`[data-testid="ade-card"][data-task-id="${taskId}"]`);
   await card.locator('[data-testid="ade-card-head"]').hover();
   await expect(card.locator(`[data-testid="${testid}"]`).first()).toBeVisible();
 }
 
 export async function revealRow(
-  page: Page,
+  page: UiPage,
   branchId: string,
   scope: 'board' | 'panel',
   testid: string,
@@ -421,13 +457,13 @@ export async function revealRow(
   await expect(row.locator(`[data-testid="${testid}"]`).first()).toBeVisible();
 }
 
-export async function selectTask(page: Page, id: string): Promise<void> {
+export async function selectTask(page: UiPage, id: string): Promise<void> {
   const card = page.locator(`[data-testid="ade-card"][data-task-id="${id}"]`);
   await card.locator('[data-testid="ade-card-head"]').click();
   await expect(card).toHaveAttribute('aria-current', 'true');
 }
 
-export async function openSessions(page: Page, taskId: string): Promise<void> {
+export async function openSessions(page: UiPage, taskId: string): Promise<void> {
   await selectTask(page, taskId);
   await page.locator('[data-testid="ade-panel-tab-sessions"]').click();
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
@@ -436,7 +472,7 @@ export async function openSessions(page: Page, taskId: string): Promise<void> {
 type CallLog = Parameters<typeof calls>[0];
 
 /** The launch opened one agent terminal running `command`, and the Sessions tab shows. */
-export async function expectAgentLaunched(page: Page, control: CallLog, command: unknown) {
+export async function expectAgentLaunched(page: UiPage, control: CallLog, command: unknown) {
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
   expect(calls(control, IPC.terminalOpen)[0]?.args).toMatchObject({
     launchKind: 'agent',
@@ -446,7 +482,7 @@ export async function expectAgentLaunched(page: Page, control: CallLog, command:
 }
 
 /** A refused launch shows `text` in the panel action error and a toast, and opens no terminal. */
-export async function expectLaunchRefused(page: Page, control: CallLog, text: string) {
+export async function expectLaunchRefused(page: UiPage, control: CallLog, text: string) {
   await expect(page.getByTestId('ade-panel-action-error')).toContainText(text);
   await expect(page.locator('[data-sonner-toast]')).toContainText(text);
   expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
@@ -457,7 +493,7 @@ export async function openSessionsMenu(
   relaunch: Parameters<typeof openPlan>[0],
   sessions: unknown[],
   taskId = 'T_bill',
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: { sessions } },
   ]);
@@ -466,38 +502,29 @@ export async function openSessionsMenu(
   return page;
 }
 
-export function bandOf(page: Page, day: number) {
+export function bandOf(page: UiPage, day: number) {
   return page.locator(`[data-testid="ade-day-band"][data-ade-day="${day}"]`);
 }
 
-export async function emitLog(
-  page: Page,
-  kind: 'run' | 'setup',
-  id: string,
-  chunks: { seq: number; at: number; stream: string; text: string }[],
-): Promise<void> {
-  await emitWailsEvent(page, IPC.adeTaskLogChanged, { kind, id, chunks });
-}
-
-export async function emitSessions(page: Page): Promise<void> {
-  await emitWailsEvent(page, IPC.adeTaskSessionsChanged, null);
+export async function emitSessions(page: UiPage): Promise<void> {
+  await emitEvent(page, IPC.adeTaskSessionsChanged, null);
 }
 
 export async function emitOpenSession(
-  page: Page,
+  page: UiPage,
   event: { taskId: string; sessionId: string },
 ): Promise<void> {
-  await emitWailsEvent(page, IPC.adeTaskOpenSession, event);
+  await emitEvent(page, IPC.adeTaskOpenSession, event);
 }
 
 export async function emitAgentEvent(
-  page: Page,
+  page: UiPage,
   terminalId: string,
   event: string,
   cwd = '',
   extra: { agentId?: string; background?: number } = {},
 ): Promise<void> {
-  await emitWailsEvent(page, IPC.agentEvent, {
+  await emitEvent(page, IPC.agentEvent, {
     terminalId,
     event,
     sessionId: '',
@@ -514,18 +541,16 @@ export async function emitAgentEvent(
   });
 }
 
-export async function emitAgentSessions(page: Page, terminalIds: readonly string[]): Promise<void> {
-  await emitWailsEvent(page, IPC.agentSessions, {
+export async function emitAgentSessions(
+  page: UiPage,
+  terminalIds: readonly string[],
+): Promise<void> {
+  await emitEvent(page, IPC.agentSessions, {
     sessions: terminalIds.map((terminalId) => ({ terminalId, cwd: '' })),
   });
 }
 
-export async function openBillTask(page: Page): Promise<void> {
-  await selectTask(page, 'T_bill');
-  await page.locator('[data-testid="ade-panel"]').waitFor();
-}
-
-export async function gotoAdeRepos(page: Page): Promise<void> {
+export async function gotoAdeRepos(page: UiPage): Promise<void> {
   await page.locator('[data-testid="mode-tab"][data-mode="ade"]').click();
   await page.locator('[data-testid="ade-tab-repos"]').click();
   await page.locator('[data-testid="ade-repos"]').waitFor();
@@ -582,6 +607,8 @@ function script(id: string, name: string, kind: 'script' | 'smart', command: str
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    environment: '',
+    mcp: null,
   };
 }
 
@@ -608,27 +635,27 @@ export const SCRIPTS: ControlSnapshot = {
   },
 };
 
-export async function openTask(page: Page, id: string): Promise<void> {
+export async function openTask(page: UiPage, id: string): Promise<void> {
   await selectTask(page, id);
   await page.locator('[data-testid="ade-main-tab"]').waitFor();
 }
 
 /** Opens the task and returns the branch's Main tab row. */
 export async function openBranchRow(
-  page: Page,
+  page: UiPage,
   taskId: string,
   branchId: string,
-): Promise<Locator> {
+): Promise<UiLocator> {
   await openTask(page, taskId);
   return page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`);
 }
 
 /** Opens the task and hovers the branch's Main tab row; resolves its tooltip. */
 export async function openBranchTip(
-  page: Page,
+  page: UiPage,
   taskId: string,
   branchId: string,
-): Promise<Locator> {
+): Promise<UiLocator> {
   await openTask(page, taskId);
   await page
     .locator(
@@ -640,14 +667,14 @@ export async function openBranchTip(
   return tip;
 }
 
-export async function openActivity(page: Page, id = 'T_alerts'): Promise<void> {
+export async function openActivity(page: UiPage, id = 'T_alerts'): Promise<void> {
   await openTask(page, id);
   await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await expect(page.locator('[data-testid="ade-activity-tab"]')).toBeVisible();
 }
 
 /** Finds archived task `H_1` and opens its Activity tab. */
-export async function openArchivedActivity(page: Page): Promise<void> {
+export async function openArchivedActivity(page: UiPage): Promise<void> {
   await page.locator('[data-testid="ade-archived-find"]').click();
   await page.locator('[data-testid="ade-archived-find-option-H_1"]').click();
   await page.locator('[data-testid="ade-panel-tab-activity"]').click();
@@ -792,14 +819,14 @@ export async function openFilesWindow(
   return app;
 }
 
-export async function openTaskFile(page: Page, path: string): Promise<void> {
+export async function openTaskFile(page: UiPage, path: string): Promise<void> {
   await page.locator(`[data-testid="ade-files-row"][data-path="${path}"]`).click();
   await expect(page.locator(`[data-testid="ade-files-viewer"][data-path="${path}"]`)).toBeVisible();
 }
 
 const setupId = (id: string) => `[data-testid="${id}"]`;
 
-export const logPage = (kind: 'run' | 'setup', id: string, lines: string[], stream: string) => ({
+const logPage = (kind: 'run' | 'setup', id: string, lines: string[], stream: string) => ({
   kind,
   id,
   chunks: lines.map((text, i) => ({
@@ -816,7 +843,7 @@ export const logPage = (kind: 'run' | 'setup', id: string, lines: string[], stre
 export const setupLog = (lines: string[], stream: string) =>
   logPage('setup', 'b_searchui', lines, stream);
 
-export async function openSetup(page: Page): Promise<void> {
+export async function openSetup(page: UiPage): Promise<void> {
   await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_searchui"]').first().click();
   await expect(page.locator(setupId('ade-worktree-setup'))).toBeVisible();
 }
@@ -826,10 +853,17 @@ export async function openSetupLog(
   relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
   state: 'running' | 'failed',
   lines: string[],
-): Promise<Locator> {
+): Promise<UiLocator> {
   const board = adeBoard((b) => {
     const row = b.branches.find((x) => x.id === 'b_searchui');
-    if (row) row.setup = { state, startedAt: 1790067000000 };
+    if (row)
+      row.setup = {
+        state,
+        startedAt: 1790067000000,
+        finishedAt: null,
+        exitCode: null,
+        note: '',
+      };
   });
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
@@ -840,7 +874,7 @@ export async function openSetupLog(
 }
 
 /** Turns the Details Timeline toggle on; it persists per device, so click only when off. */
-export async function showDetailsTimeline(page: Page): Promise<void> {
+export async function showDetailsTimeline(page: UiPage): Promise<void> {
   const toggle = page.locator('[data-testid="ade-details-timeline-toggle"]');
   if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');

@@ -60,24 +60,23 @@ saving real tokens, not performing a style.
   section like a declined library. Planner and reviewer check this at feature level, not only helper level.
 - Planner and reviewer prompts restate the reuse-search and duplication rules, the shared-primitives
   lookup included; files on disk do not bind a subagent.
-- Once plan lands, spawn a Sonnet subagent (`model: "sonnet"`) to implement it. Default: one
-  sequential subagent for whole phase. Fresh subagent starts cold: its prompt carries plan and any
-  prior-phase context it needs; never assume it remembers anything.
-- Parallel subagents only when plan's work is genuinely independent (unrelated adapters,
-  non-overlapping fixes). Never split one continuous, order-dependent piece of work across them.
+- Once plan lands, spawn Sonnet writers (`model: "sonnet"`). Fresh subagent starts cold: its prompt
+  carries plan and any prior-phase context it needs; never assume it remembers anything.
+- Split a phase across up to 3 writers when it divides into file-disjoint streams (see Streams).
+  Never split one continuous, order-dependent piece of work: that phase gets one writer.
 
 ## Phase loop
 
-- Per phase: check for plan, spawn Opus to write one if missing, spawn Sonnet implementer(s) for
-  whole phase, wait. Phase is done only when planned, implemented and committed. Don't start next
-  phase's plan before then.
-- Execution order is `SPEC.md` table order, top to bottom, one phase at a time, unless user
-  explicitly says otherwise for that phase. Row order is not a suggestion to weigh against
-  convenience, in-flight subagent scope or perceived urgency. Never skip ahead or double back unasked.
-- Batch, only on user request: up to 3 phases concurrently, each its own stream (own worktree, own
-  Opus plan, own Sonnet implementer). Batch only phases with no ordering dependency and at most small
-  overlap (see Streams). Prefer batching whole phases over splitting one phase into parts. Batch
-  grouping lives in a plan file under `plans/`.
+- Per phase: check for plan, spawn Opus to write one if missing, spawn Sonnet writer(s) for whole
+  phase, wait. Phase is done only when planned, implemented and committed.
+- Parallel by default, no user request needed: up to 3 writers at once. They are streams of one
+  phase, streams of phases that do not depend on or overlap each other, or a mix. Fill free writer
+  slots with later independent phases when current phase cannot split.
+- A chapter spec may raise the cap.
+- `SPEC.md` table order sets priority. A later phase starts early only with no dependency on an
+  unlanded one and at most small overlap. Never reorder rows or drop a phase for convenience.
+- A dependent phase's plan starts once its prerequisite is built and only validation or fixes
+  remain, never during its implementation. Independent phases may be planned any time.
 - Multiple passes/iterations/rounds means repeat whole loop that many times; extras are not
   optional. Each pass plans against current tree (on top of what previous pass landed, never
   pre-phase state), re-reads current source instead of trusting previous pass's summary, and gets its
@@ -100,19 +99,25 @@ saving real tokens, not performing a style.
 
 ## Streams
 
-- Genuinely independent split runs as named streams (Stream A, Stream B, …), each its own git
-  worktree off same base commit. Pre-commit hook checks whole tree, so a shared checkout fails
-  implementers' commits on each other's half-done edits.
+- Independent work runs as named streams (Stream A, Stream B, …), each in its own git worktree off
+  same base commit. Tree-wide checks read the whole tree, so a shared checkout fails
+  writers' runs on each other's half-done edits.
+- Keep 3 persistent worktrees, `../wt-1` to `../wt-3`. Each writer or fixer takes a free one on a
+  new branch. Reuse needs the earlier work landed and the worktree clean; never discard unlanded
+  work. Persistent paths keep installed dependencies, code index and file times. Add worktrees only
+  when a chapter runs more writers, and remove the extra ones after.
+- Join runs in the main checkout, with no writer there.
 - Plan states split explicitly: per-stream file-ownership table naming each file's owner, plus
   confirmation of no ordering dependency between streams.
 - Small overlap allowed: a few shared files (registries, i18n catalogs, route tables, config lists)
   touched by more than one stream, each listed in table with each stream's edit, in additive hunks
   that rebase cleanly. Large or semantic overlap, or no confirmed absence of ordering dependency,
   means no split: one sequential implementer.
-- Cap concurrent streams at 3.
-- Landing: once every stream is implemented and independently verified, rebase each onto chapter
-  branch in any order. Resolve a conflict in a listed shared file; stop on any other (ownership
-  boundary was wrong). Remove worktrees, push.
+- Cap concurrent writers at 3 unless the chapter spec raises it.
+- Landing: once every stream has its stream-end checks green (see Checks), first stream
+  fast-forwards onto chapter branch, each other rebases onto it. Never cherry-pick: it runs the hook per
+  commit, rebase and fast-forward run none. A one-stream wave is a plain `git merge --ff-only`. Resolve a conflict in a listed shared file; stop on any other (ownership
+  boundary was wrong). Keep persistent worktrees, push.
 
 ## Verify before accepting
 
@@ -121,7 +126,8 @@ saving real tokens, not performing a style.
   rule (library adoption, primitive replacement, scope boundaries). Hooks and tests passing is not
   enough.
 - Verify with a real check (grep for actual usage, build, count against plan's own numbers), never
-  by trusting subagent's result prose. "X now uses library Y" is confirmed by finding a real caller
+  by trusting subagent's result prose. A green stamp for the same content is a real check: do not
+  rerun it. "X now uses library Y" is confirmed by finding a real caller
   of Y, not by Y being present in repo.
 - Anything short of full ask (narrowed scope nobody agreed to, requirement quietly dropped, library
   "adopted" only as unused scaffolding) goes back to a subagent: same phase, same number. Never
@@ -130,12 +136,13 @@ saving real tokens, not performing a style.
 - Failing test, lint finding, typecheck error or any other code-quality/hook check gets fixed on the
   spot, pre-existing or not. "Pre-existing" skips only root-causing whether this phase caused it
   (confirm, e.g. `git diff --stat` against phase's start commit touches none of failing file), never
-  the fix. Fix and commit it in same implementation pass. Only exception: fix needs work genuinely
+  the fix. Fix and commit it in same implementation pass; findings of one gate go to one fixer. Only exception: fix needs work genuinely
   outside phase scope (different subsystem, real design decision). Then it becomes its own named
   follow-up phase in `SPEC.md`, not a line in a result section.
 - `--no-verify` never means done. Pre-commit hook failure gets root-caused and fixed. `--no-verify`
   only buys time to commit mid-investigation. Hook must pass clean in a normal, non-bypassed commit
-  before a phase or any task counts as done. Never report complete while a hook is red on any commit
+  before a phase or any task counts as done. Wave gate green for the final content counts as well
+  (a stamp for that content is enough). Never report complete while a hook is red on any commit
   that will ship.
 
 ## Resumability
@@ -155,14 +162,52 @@ resume from disk alone.
 - Set limit-reset wakeup only when user says so, never on own initiative. Use `send_later` for reset
   time with "resume from `SPEC.md`, `plans/`, git log". Cancel it when done.
 
+## Checks
+
+Each check runs once per content, as late as safe. Where each runs, stamp rule and digest:
+`docs/architecture/check-pipeline.md`. Hook and stamp usage: `docs/DEV_ENVIRONMENT.md`.
+
+- Hooks are light: commit checks format and lints staged files, push checks format, builds and
+  typechecks. A check with a green stamp for the same content never reruns.
+- Lint, dead code, tests and the other checks the hooks leave out run in one phase check command,
+  at each phase end. It must be green before the phase is marked Done. CI is the net after it.
+- Opus planner: names own crates, own tests and extra wave-gate items. Never lists gates per step.
+- Sonnet writer: `check` while writing. Commit per group. Stream-end set once (own-crate clippy,
+  own tests and specs, touched typecheck, `lint:rules` when TS, Vue or CSS changed), then handover
+  with stamp lines. No lint per commit, no dependents, no `lint:all`, no confirming rerun.
+- Join runner: replay (rebase, or `--ff-only` for one stream; never cherry-pick), combination check
+  (workspace `check`, `lint:rules`, typecheck when two streams touched TS) with `KIRA_CHECK_BASE`
+  exported as the chapter tip, wiring, pin tip. Runs in the main checkout. Wave gate runs once,
+  after the fixer; with no review it follows the join and the combination check is dropped.
+- Reviewer: reads diff and source. Never builds, lints or tests to confirm green; cargo only for
+  seeded breaks. May start on the join's pinned tip while the runner wires; wiring commits go
+  into its second read. Join and review stay separate steps.
+- Fixer: `check -p` per fix, stream-end set once for touched crates, commit per group. No
+  whole-workspace check per finding. One of the fixers takes red combination check and lint.
+- Orchestrator: reads stamps (`gate --status` where present), `git log` and greps. Never asks an
+  agent to rerun a check to verify. Next wave may start from a pinned tip not yet through the wave
+  gate when its streams touch no file with an open important finding; it rebases onto the gated
+  tip before its own join. Push once per wave, after the gate.
+- Gates run one at a time through `scripts/build-gate.sh batch`.
+- Never compile while tests run: compiles go through `scripts/cargo.sh` or `scripts/build-gate.sh
+  build`, timed test batches through `build-gate.sh batch`.
+- Writers share one build cache and run only `check` and their own specs. One runner builds once
+  after streams join and runs one grouped batch for all of them. Failures go back to the file's
+  owner. Timing-sensitive tests run with nothing else building.
+- Disk low: clean up rebuildable output yourself (build caches, cargo target, temp folders), unasked,
+  once no build runs. Never tracked files, unlanded work or another session's files. A permission
+  refusal is not worked around: the user decides.
+
 ## Testing
 
 - Implement whole plan first, then test once and fix what's found, fixes as follow-up commits.
   Commits still land incrementally for legible history; only timing of expensive verification
   changes, not correctness or commit granularity.
-- Per phase: fast checks (typecheck, lint, build) per commit are fine. Implementer runs only own new
-  or changed specs, and any expensive check (end-to-end/UI, real hardware) once near phase end.
-- Full runs of every test (non-UI and UI) run only in CI, never locally before a push. Fix every CI failure per CI run.
+- Checks run per the Checks section: commit hook only, stream-end set once, wave gate once.
+  Implementer runs only own new or changed specs, and any expensive check (end-to-end/UI, real
+  hardware) once near phase end.
+- Full runs of every test (non-UI and UI) run only in CI, never locally before a push. The wave gate
+  is no full test run: suites stay in CI and heavy batches. Fix every CI failure per CI run.
 - UI suites run in PR CI, not locally beyond implementer's own targeted specs.
 - Unit tests exist only for advanced, complex or deeply nested logic. Default: no dedicated unit
   test. A test earns its keep only guarding something genuinely hard to get right: parser/splitter
@@ -188,20 +233,24 @@ resume from disk alone.
 
 ## Code review
 
-- Code review (once a phase or batch is otherwise complete, on request) is one Opus subagent
+- Code review (once a phase or batch is otherwise complete, on request; within a phase, also per
+  wave, see Checks) is one Opus subagent
   covering four dimensions: (1) architecture/structure/maintainability/security, (2) functional
   correctness and business logic, (3) performance and resource efficiency, (4) duplication: does the
   diff repeat logic, reimplement a feature, or duplicate a recipe or primitive that already exists
   (found by shared-primitives table, guard families and call-graph search, not memory). It reports findings, never fixes.
+- Diff over about 15,000 added lines: 2 reviewers at once, split by crate or package, each with its
+  own findings file. One of them also owns duplication across both parts.
 - No separate planner step. Reviewer scopes own area at start (owned files, one-hop callers, what
   earlier rounds parked) and goes straight to findings.
 - Scope: everything changed since last review session, not whole repo, not only latest chapter.
   Find that session in git (last commit of prior review's findings or fixes), diff from there, state
   base commit in findings file. Every round covers full diff since that same base. Commits by any
   fixer since base, earlier rounds' included, are unreviewed code.
-- Reviewer writes findings to a file under `plans/` and commits it before any fixer starts. Then one
-  sequential Sonnet subagent fixes every finding (parallel only for batches genuinely isolated from
-  each other). Fixer commits per logical group of related findings (same file, module or root cause),
+- Reviewer writes findings to a file under `plans/` and commits it before any fixer starts. Then Sonnet
+  fixers, count by findings: up to 15, one; 16 to 30, two; over 30, three. More than one only when
+  findings divide by file and each fixer gets at least 8 findings or about 30 minutes of work.
+  Important findings in the same files go to one fixer. Fixer commits per logical group of related findings (same file, module or root cause),
   not per finding.
 - Reviewer pins a tip in its own worktree, fixer works in its own stream worktree, commits rebase
   onto the chapter branch when done. Later rounds start after the previous round lands.

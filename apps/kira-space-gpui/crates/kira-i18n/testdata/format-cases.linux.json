@@ -1,0 +1,686 @@
+[
+  {
+    "locale": "en-US",
+    "zone": "UTC",
+    "cases": [
+      {
+        "fn": "formatDateTime",
+        "args": [1791692997123],
+        "out": "Oct 11, 2026, 4:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791692967123],
+        "out": "Oct 11, 2026, 4:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791692697123],
+        "out": "Oct 11, 2026, 4:24 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791682197123],
+        "out": "Oct 11, 2026, 1:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791347397123],
+        "out": "Oct 7, 2026, 4:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1787804997123],
+        "out": "Aug 27, 2026, 4:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1722572997123],
+        "out": "Aug 2, 2024, 4:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791693597123],
+        "out": "Oct 11, 2026, 4:39 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791865797123],
+        "out": "Oct 13, 2026, 4:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1774744200000],
+        "out": "Mar 29, 2026, 12:30 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1798761599999],
+        "out": "Dec 31, 2026, 11:59 PM"
+      }
+    ]
+  },
+  {
+    "locale": "en-US",
+    "zone": "Europe/Berlin",
+    "cases": [
+      {
+        "fn": "formatDateTime",
+        "args": [1791692997123],
+        "out": "Oct 11, 2026, 6:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791692967123],
+        "out": "Oct 11, 2026, 6:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791692697123],
+        "out": "Oct 11, 2026, 6:24 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791682197123],
+        "out": "Oct 11, 2026, 3:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791347397123],
+        "out": "Oct 7, 2026, 6:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1787804997123],
+        "out": "Aug 27, 2026, 6:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1722572997123],
+        "out": "Aug 2, 2024, 6:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791693597123],
+        "out": "Oct 11, 2026, 6:39 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1791865797123],
+        "out": "Oct 13, 2026, 6:29 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1774744200000],
+        "out": "Mar 29, 2026, 1:30 AM"
+      },
+      {
+        "fn": "formatDateTime",
+        "args": [1798761599999],
+        "out": "Jan 1, 2027, 12:59 AM"
+      }
+    ]
+  },
+  {
+    "locale": "de-DE",
+    "zone": "UTC",
+    "cases": [
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791692997123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692997123, "UTC"],
+        "out": "So., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692997123, "Asia/Tokyo"],
+        "out": "So., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692997123, "America/New_York"],
+        "out": "So., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692997123, "Not/AZone"],
+        "out": "So., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791692967123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692967123, "UTC"],
+        "out": "So., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692967123, "Asia/Tokyo"],
+        "out": "So., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692967123, "America/New_York"],
+        "out": "So., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692967123, "Not/AZone"],
+        "out": "So., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791692697123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692697123, "UTC"],
+        "out": "So., 04:24"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692697123, "Asia/Tokyo"],
+        "out": "So., 13:24"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692697123, "America/New_York"],
+        "out": "So., 00:24"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692697123, "Not/AZone"],
+        "out": "So., 04:24"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791682197123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791682197123, "UTC"],
+        "out": "So., 01:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791682197123, "Asia/Tokyo"],
+        "out": "So., 10:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791682197123, "America/New_York"],
+        "out": "Sa., 21:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791682197123, "Not/AZone"],
+        "out": "So., 01:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791347397123],
+        "out": "Mi., 7. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791347397123, "UTC"],
+        "out": "Mi., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791347397123, "Asia/Tokyo"],
+        "out": "Mi., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791347397123, "America/New_York"],
+        "out": "Mi., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791347397123, "Not/AZone"],
+        "out": "Mi., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1787804997123],
+        "out": "Do., 27. Aug."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1787804997123, "UTC"],
+        "out": "Do., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1787804997123, "Asia/Tokyo"],
+        "out": "Do., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1787804997123, "America/New_York"],
+        "out": "Do., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1787804997123, "Not/AZone"],
+        "out": "Do., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1722572997123],
+        "out": "Fr., 2. Aug."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1722572997123, "UTC"],
+        "out": "Fr., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1722572997123, "Asia/Tokyo"],
+        "out": "Fr., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1722572997123, "America/New_York"],
+        "out": "Fr., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1722572997123, "Not/AZone"],
+        "out": "Fr., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791693597123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791693597123, "UTC"],
+        "out": "So., 04:39"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791693597123, "Asia/Tokyo"],
+        "out": "So., 13:39"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791693597123, "America/New_York"],
+        "out": "So., 00:39"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791693597123, "Not/AZone"],
+        "out": "So., 04:39"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791865797123],
+        "out": "Di., 13. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791865797123, "UTC"],
+        "out": "Di., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791865797123, "Asia/Tokyo"],
+        "out": "Di., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791865797123, "America/New_York"],
+        "out": "Di., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791865797123, "Not/AZone"],
+        "out": "Di., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1774744200000],
+        "out": "So., 29. März"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1774744200000, "UTC"],
+        "out": "So., 00:30"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1774744200000, "Asia/Tokyo"],
+        "out": "So., 09:30"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1774744200000, "America/New_York"],
+        "out": "Sa., 20:30"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1774744200000, "Not/AZone"],
+        "out": "So., 00:30"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1798761599999],
+        "out": "Do., 31. Dez."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1798761599999, "UTC"],
+        "out": "Do., 23:59"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1798761599999, "Asia/Tokyo"],
+        "out": "Fr., 08:59"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1798761599999, "America/New_York"],
+        "out": "Do., 18:59"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1798761599999, "Not/AZone"],
+        "out": "Do., 23:59"
+      }
+    ]
+  },
+  {
+    "locale": "de-DE",
+    "zone": "Europe/Berlin",
+    "cases": [
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791692997123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692997123, "UTC"],
+        "out": "So., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692997123, "Asia/Tokyo"],
+        "out": "So., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692997123, "America/New_York"],
+        "out": "So., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692997123, "Not/AZone"],
+        "out": "So., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791692967123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692967123, "UTC"],
+        "out": "So., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692967123, "Asia/Tokyo"],
+        "out": "So., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692967123, "America/New_York"],
+        "out": "So., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692967123, "Not/AZone"],
+        "out": "So., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791692697123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692697123, "UTC"],
+        "out": "So., 04:24"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692697123, "Asia/Tokyo"],
+        "out": "So., 13:24"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692697123, "America/New_York"],
+        "out": "So., 00:24"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791692697123, "Not/AZone"],
+        "out": "So., 04:24"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791682197123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791682197123, "UTC"],
+        "out": "So., 01:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791682197123, "Asia/Tokyo"],
+        "out": "So., 10:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791682197123, "America/New_York"],
+        "out": "Sa., 21:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791682197123, "Not/AZone"],
+        "out": "So., 01:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791347397123],
+        "out": "Mi., 7. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791347397123, "UTC"],
+        "out": "Mi., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791347397123, "Asia/Tokyo"],
+        "out": "Mi., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791347397123, "America/New_York"],
+        "out": "Mi., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791347397123, "Not/AZone"],
+        "out": "Mi., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1787804997123],
+        "out": "Do., 27. Aug."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1787804997123, "UTC"],
+        "out": "Do., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1787804997123, "Asia/Tokyo"],
+        "out": "Do., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1787804997123, "America/New_York"],
+        "out": "Do., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1787804997123, "Not/AZone"],
+        "out": "Do., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1722572997123],
+        "out": "Fr., 2. Aug."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1722572997123, "UTC"],
+        "out": "Fr., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1722572997123, "Asia/Tokyo"],
+        "out": "Fr., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1722572997123, "America/New_York"],
+        "out": "Fr., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1722572997123, "Not/AZone"],
+        "out": "Fr., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791693597123],
+        "out": "So., 11. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791693597123, "UTC"],
+        "out": "So., 04:39"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791693597123, "Asia/Tokyo"],
+        "out": "So., 13:39"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791693597123, "America/New_York"],
+        "out": "So., 00:39"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791693597123, "Not/AZone"],
+        "out": "So., 04:39"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1791865797123],
+        "out": "Di., 13. Okt."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791865797123, "UTC"],
+        "out": "Di., 04:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791865797123, "Asia/Tokyo"],
+        "out": "Di., 13:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791865797123, "America/New_York"],
+        "out": "Di., 00:29"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1791865797123, "Not/AZone"],
+        "out": "Di., 04:29"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1774744200000],
+        "out": "So., 29. März"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1774744200000, "UTC"],
+        "out": "So., 00:30"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1774744200000, "Asia/Tokyo"],
+        "out": "So., 09:30"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1774744200000, "America/New_York"],
+        "out": "Sa., 20:30"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1774744200000, "Not/AZone"],
+        "out": "So., 00:30"
+      },
+      {
+        "fn": "formatWeekdayDate",
+        "args": [1798761599999],
+        "out": "Fr., 1. Jan."
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1798761599999, "UTC"],
+        "out": "Do., 23:59"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1798761599999, "Asia/Tokyo"],
+        "out": "Fr., 08:59"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1798761599999, "America/New_York"],
+        "out": "Do., 18:59"
+      },
+      {
+        "fn": "formatZonedWeekdayClock",
+        "args": [1798761599999, "Not/AZone"],
+        "out": "Do., 23:59"
+      }
+    ]
+  }
+]

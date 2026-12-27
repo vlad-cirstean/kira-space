@@ -1,0 +1,376 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "7a515356ff5e4cdea4e3397c5d0dae6c99f47dfe",
+      "new": "b9c475d8003cd23cc7191f8d967243163df00db3",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-approval.spec.ts",
+      "old": "d2f2dc871ea1b453b97b38d87afc8088ae5687e7",
+      "new": "4ef72fcf4388aa7c61171feb3511e7b83c262619",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "a6d94f9c21fa065599fbf3da4df353465f21a959",
+      "new": "7c49925a6754e61fd54dbdbd9a9fa1436dff997b",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "64b98d57bc158eb77471c34bab930d2d046d720f",
+      "new": "d1da38d5243f8350ffe60b85daa2a1dd4007ebd9",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "d95e181a6b0b0c4e49c3cd93dcea5abe014c6a0d",
+      "new": "3f6cb937ce2afa37d6b63c53f077fabbbe692cbc",
+      "reason": "assert data-hue, data-tone, data-variant and aria-pressed where GPUI marks have no classes; D16 guards remove a visible row; divider helper for the splitter line"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "7c49925a6754e61fd54dbdbd9a9fa1436dff997b",
+      "new": "10911b2f4bd985bc3625230859ef820ef33f238e",
+      "reason": "drop unused imports"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "d1da38d5243f8350ffe60b85daa2a1dd4007ebd9",
+      "new": "5a98104ea50181b9c98a4c60109e640c60c389a3",
+      "reason": "drop unused imports"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mcp-prepare.spec.ts",
+      "old": "a0490df1f71aec6926be0de327af30a929939df7",
+      "new": "7c924b89491ae0282f9f0cd4a304f2568d0f043f",
+      "reason": "drop unused imports"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "10911b2f4bd985bc3625230859ef820ef33f238e",
+      "new": "9ae6e2c05d20d7afe93595e9dfe28e95ca6215b0",
+      "reason": "drop unused imports"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-files.spec.ts",
+      "old": "d9467c81da9ee78107972887017204a3283e0ed6",
+      "new": "59fdf7540324109553078a1bc240bda7c9605288",
+      "reason": "task files spec checks the mask image and the class list on the web again"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "b9c475d8003cd23cc7191f8d967243163df00db3",
+      "new": "e414bdc4d3c043e2835bdf4072c68edd16eb98d6",
+      "reason": "task files spec checks the mask image and the class list on the web again"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "3f6cb937ce2afa37d6b63c53f077fabbbe692cbc",
+      "new": "bae3e1dcc394324d6238bfcacfb320bf75281bd4",
+      "reason": "task files spec checks the mask image and the class list on the web again"
+    },
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "c7c203435cab86e1af63f11ba72a7e9f772f1d51",
+      "new": "fea1785f9f3a60158c1b53f65980a6c6652aa934",
+      "reason": "three named pushed commits skip the per-commit rule; delegated by the owner on 2026-12-25"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-curl.spec.ts",
+      "old": "ca1c43acf7bf59dedbdb7ffb33c7852dd212dc1f",
+      "new": "d7e7c042899c21c2353e9398d99de9b3f7386101",
+      "reason": "an HttpService.Send answer carries the body and headers its recording omits"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-variables.spec.ts",
+      "old": "07150e365bef8fce777667226de994e5c203def3",
+      "new": "86d964b2272cd5ef383f10898f47b133c2166259",
+      "reason": "an HttpService.Send answer carries the body and headers its recording omits"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/contract.ts",
+      "old": "fac38c93239efdb76698b5f0488ee8c648b96b18",
+      "new": "9e816920d30eb591770ab1e5d654b68d99b5dfe3",
+      "reason": "an HttpService.Send answer carries the body and headers its recording omits"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/contract.ts",
+      "old": "9e816920d30eb591770ab1e5d654b68d99b5dfe3",
+      "new": "792c38cddff74ae52e6367e9756ea0a035e019ea",
+      "reason": "type the send answer helper's options"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-cross-window-sync.spec.ts",
+      "old": "33705cfcded512ec23387574a67e815bc37d0a42",
+      "new": "80761bb6f87d2230acca8024493dca2e9ae74c91",
+      "reason": "close the environment menu with Escape"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts",
+      "old": "a834acf02ac53acaa30a88495c5741872eb81c5b",
+      "new": "0c9e7858a951c68eb509dc5bcc0a8d42dec346c1",
+      "reason": "mock the run form the file dialog reads on open"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ui-leftovers-docker-automations.spec.ts",
+      "old": "6bdd849a8dcb2fbbdc49738a3928e936eb233995",
+      "new": "0910b3cc004a6795d23cfe30e1ed9f7c2e1a9e84",
+      "reason": "mock the run form the file dialog reads on open"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "fdc96ef15a0a57ebeb6d71176fcf39d4196dd907",
+      "new": "1a1f6b354c62f7687a74ef2a86b7c9e49410dd95",
+      "reason": "a marked text may carry several range sets, and each range node records its own colours"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "e4084114c360986af8f6e29335cc38be4abf5cf5",
+      "new": "0905751ef2a5468e54239cb67c111c807c8ebe63",
+      "reason": "a marked text may carry several range sets, and each range node records its own colours"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/e2eLeak.ts",
+      "old": "732a3c10f0f4873d6fc6e1fb84a9a35a84c1edab",
+      "new": "4297fc07413c22dee09cc4d50856abf6084dca44",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "e2e394753a2677b1740d246beeef73d9cee6a13d",
+      "new": "b462235c0c3b24fe0ed40822ec55c5fa5442e306",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "62060b684733162216f1fdba848d03606c591f7b",
+      "new": "5be1941055e62cd8869d08e037553604b871572b",
+      "reason": "a leak check reads a DOM-less driver's drawn text, input values and storage; the web read is unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec-cli.spec.ts",
+      "old": "c0e56eac98d741d14dac0d5a922ea2bd3d59382e",
+      "new": "2d4851d2cfcb93becc8c8365922ed3d3e2985354",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec-layout.spec.ts",
+      "old": "c49d748e16db83b0bd19276b17d6b5a83f76bdb7",
+      "new": "958362d5b1d3a5362fda5a05f1808914147670bb",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec.spec.ts",
+      "old": "86b3b80af2e49c01c557d295d5d322687ff44a0d",
+      "new": "43205126ca0dc5c3574734b966558d6e5ea24ce7",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-preview.spec.ts",
+      "old": "06c229a60a05b962885e4b719a3283d83ddd3b7f",
+      "new": "d885b1b39e0c83b4913b1bf13e6933dec023da22",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/panel-size-per-module.spec.ts",
+      "old": "abacfba235d9d18250a927d74dd47b4f31cd386a",
+      "new": "0925d67e3b505b2de6773baa873f67bc9abd21aa",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "6b8e6c4c95d45d479c2693305f1779484aecdc7d",
+      "new": "6e35fdba1cfbb5194af445dd63ab839aa54ca801",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/smoke.spec.ts",
+      "old": "d76f98f380f6f430048457c43b779cee3348b975",
+      "new": "ef603d0dc95261245a789a46014481e34174a9e7",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/studio-mcp-settings.spec.ts",
+      "old": "d0ea72ad4563838913bba7928570123b62740096",
+      "new": "840b55fdca202c35008c7131d55bbc70106a5da3",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpuiExpect.ts",
+      "old": "7c9330d1493b15659ac304e8cda309da9970bea4",
+      "new": "3edd70eadb5f887432304fc4d574e66c5c497d70",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "5d2109be24d67512ef71ca2c5907f93de9332bdd",
+      "new": "547a10ae33e2d506508d89fbb22a8497bdf496d2",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "cfdd58436053b968a5bb7425184f23edf429a8e0",
+      "new": "e71cab095cc22829e6c6dc92f570f0c69284cd10",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/surface.ts",
+      "old": "2a2339748f6d419e2ef84b11eb2b099bce76fc9b",
+      "new": "ec06432977fa586e4afe36753306dcc229231248",
+      "reason": "kept, secret, script order and MCP cases read marks and computed style both drivers answer"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request-body.spec.ts",
+      "old": "39d47d4488c780ff55cc022138abf177d5a2efa8",
+      "new": "1d1b63ff53f17d3dac4888eb6b4287dd1ce73795",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "6e35fdba1cfbb5194af445dd63ab839aa54ca801",
+      "new": "efd632a046357dce5b120925064ab2682375ebbe",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/parts.ts",
+      "old": "547a10ae33e2d506508d89fbb22a8497bdf496d2",
+      "new": "68043c3e1ccfbde67a9df65916eef5957e2ae09b",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "e71cab095cc22829e6c6dc92f570f0c69284cd10",
+      "new": "d7a4e0c5796e606b38622e50b7054d4429af940f",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "ddf88b3ec8e09fb0c2339c6300d6a40fff7d0659",
+      "new": "1a4abffcefea19cbf1962dcd45550a24afc72e71",
+      "reason": "merge of both streams' driver changes, select values and exec action part"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "4c97c1c9348325bf0ebdc5b25959dcde0f7d93eb",
+      "new": "2a67561b88db12747424a67e58165f4810f40c83",
+      "reason": "swatch state answers on both drivers"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "57efb84b6cd24f9c4ec03e25b828baa9bae350db",
+      "new": "2cacd5da814d1f2b5789eb3c951258aa2fa4cac5",
+      "reason": "a banded title bar leaves the fill to its band, the title bar icon is found on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/taskWindowTitleBar.ts",
+      "old": "94b4f9683650d926bf39ba762b36bc54cd496653",
+      "new": "6b00fee92b5b345ac41335d1f593fc6aed6f7a65",
+      "reason": "a banded title bar leaves the fill to its band, the title bar icon is found on both drivers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "322f15bed18896b9e8526c32167a030d354014f3",
+      "new": "63a11796009a254f0c76b04cf549515ce2e885b1",
+      "reason": "answer the repo open the files tab makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tree.ts",
+      "old": "17a76d96fb9e864388f8edff9bba7132915dbc5f",
+      "new": "221a08bfdd3cd799b4d5f4c9904cefa48392c7d1",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tree.spec.ts",
+      "old": "580843ba7274b99399b5d152b46c2129126e8731",
+      "new": "0d891416735e28aec4c6fed0055b33351e56fdd2",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "1a4abffcefea19cbf1962dcd45550a24afc72e71",
+      "new": "bd84a84f627ea99424d180f4f137c69c7018fae5",
+      "reason": "project tree spec: GPUI draws only rows in view; sticky-band shortfall scrolls up"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml",
+      "old": "9feefef9637c19760b5fdec6b1e638c6a5bba088",
+      "new": "9298f403af696d1e032b6012c5096336c0c96131",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "926775b35dd5df906803989c53d82b15dcee69d1",
+      "new": "a1c2a3a3c950d493a9de4b4fef52998445a0ada4",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "9e450bf8d8d72dc841ce6d94c35177fb939446b7",
+      "new": "235b0532c2a4fd9427e3fa516a3eff0aa4300845",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "1a1f6b354c62f7687a74ef2a86b7c9e49410dd95",
+      "new": "9b9deb8cdd001adc575a285b4cba47f4e94f61e0",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/selection.ts",
+      "old": "16dbdc4010e66a6a4dcb42c379bf6d8c4807f817",
+      "new": "a35b0611e8c1b82fead5d3e4ab6710c211c43a86",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "ba25b7b586282beb2354588a23f9a1af121ffeb9",
+      "new": "c050f90aecf1f9ee4aff826e080490183884bddd",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "dc4ca1b06199e293a84d8ab4de1a53ac87e54ae2",
+      "new": "7908d0dd8bf77b4fa60685817f12c3cc382f4c25",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "731f3db9f8328407a5054d0f706595357f2d2185",
+      "new": "214a0325c77d15dc3e596f0bc6d3811082e246a7",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/selectable.rs",
+      "old": null,
+      "new": "a25b31528abaf6295235fa0e997ca83e0ac9a29b",
+      "reason": "text selection read-back: driver selectedText, testhost Selection command answers the app's own TextSelection"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "a1c2a3a3c950d493a9de4b4fef52998445a0ada4",
+      "new": "24610e1d592fbf9bb0763cdc10acab88f0799927",
+      "reason": "clippy: pass the selection reader as a function"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "9b9deb8cdd001adc575a285b4cba47f4e94f61e0",
+      "new": "b842a569ccb0721bd7b9a5efbe182fc1b7a3698d",
+      "reason": "clippy: pass the selection reader as a function"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "7ade6a212e161ecd76e93057bfb6b88058241790",
+      "new": "3a1d163c0281a02bf2ca97bc934448e42c4703d8",
+      "reason": "clippy: pass the selection reader as a function"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/selectable.rs",
+      "old": "a25b31528abaf6295235fa0e997ca83e0ac9a29b",
+      "new": null,
+      "reason": "clippy: pass the selection reader as a function"
+    }
+  ]
+}

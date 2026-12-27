@@ -1,0 +1,165 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:25 +0000
+Subject: editor-frame
+
+Look: `GutterStyle::with_min_number_width` keeps the line number column as wide as Monaco's five
+characters. `Editor::active_line(false)` leaves the caret's line unfilled, as the web's editors do. A code
+editor pads its far side as little as its gutter side (6 px at most, not the size's 10 px): the engine keeps
+its own margin there, so text wrapped a word before Monaco's did. Drop when a gpui-component release covers
+it.
+
+diff --git a/src/input/editor.rs b/src/input/editor.rs
+index 17de91d1840093fd7f909657b17196b914cfa013..56f890c638d4c5d34060c335335322a40737c309 100644
+--- a/src/input/editor.rs
++++ b/src/input/editor.rs
+@@ -25,6 +25,7 @@ pub struct Editor {
+     bordered: bool,
+     disabled: bool,
+     readonly: bool,
++    active_line: bool,
+     tab_index: isize,
+     role: RoleOverride,
+     aria_label: Option<SharedString>,
+@@ -50,6 +51,7 @@ impl Editor {
+             bordered: true,
+             disabled: false,
+             readonly: false,
++            active_line: true,
+             tab_index: 0,
+             role: RoleOverride::default(),
+             aria_label: None,
+@@ -92,6 +94,12 @@ impl Editor {
+     /// Unlike [`Self::disabled`], a read-only editor keeps the normal appearance
+     /// and still can be focused, selected and copied, it only rejects the changes
+     /// made by the user.
++    /// Whether the caret's line is filled.
++    pub fn active_line(mut self, active_line: bool) -> Self {
++        self.active_line = active_line;
++        self
++    }
++
+     pub fn readonly(mut self, readonly: bool) -> Self {
+         self.readonly = readonly;
+         self
+@@ -169,6 +177,7 @@ impl RenderOnce for Editor {
+     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+         Input::from_state(self.state.clone())
+             .gutter_style(self.gutter_style)
++            .active_line(self.active_line)
+             // Source code wants a monospace font at a code size, and rows that
+             // follow that size. These come first so that a text style set on
+             // this editor refines over them: `.text_sm()` and `.font_family()`
+diff --git a/src/input/gutter_style.rs b/src/input/gutter_style.rs
+index 5200727a3fd549f8bd798f72188c72d7081a11fc..80d8c549dcedb208942ce9608324fa82c6d4594a 100644
+--- a/src/input/gutter_style.rs
++++ b/src/input/gutter_style.rs
+@@ -17,6 +17,7 @@ pub struct GutterStyle {
+     active_line_number_color: Option<Hsla>,
+     line_number_font_family: Option<SharedString>,
+     line_number_font_size: Option<AbsoluteLength>,
++    min_number_width: Option<Pixels>,
+ }
+ 
+ impl EditorLineNumberRenderer for GutterStyle {
+@@ -41,7 +42,7 @@ impl EditorLineNumberRenderer for GutterStyle {
+             .map(|digit| window.text_system().layout_width(font_id, font_size, digit))
+             .fold(px(0.), Pixels::max)
+             * digit_count;
+-        (width, gap)
++        (width.max(self.min_number_width.unwrap_or_default()), gap)
+     }
+ 
+     fn resolve_line_number_baseline_offset(
+@@ -123,6 +124,12 @@ impl GutterStyle {
+         self
+     }
+ 
++    /// Keeps the number column at least this wide.
++    pub fn with_min_number_width(mut self, width: Pixels) -> Self {
++        self.min_number_width = Some(width);
++        self
++    }
++
+     /// Sets the color of line numbers outside the current line.
+     pub fn with_line_number_color(mut self, color: Hsla) -> Self {
+         self.line_number_color = Some(color);
+@@ -177,6 +184,7 @@ impl GutterStyle {
+     /// Applies only explicitly specified properties, including transparent colors.
+     pub(crate) fn apply_overrides(&mut self, overrides: Self) {
+         self.gap = overrides.gap.or(self.gap);
++        self.min_number_width = overrides.min_number_width.or(self.min_number_width);
+         self.line_number_color = overrides.line_number_color.or(self.line_number_color);
+         self.active_line_number_color = overrides
+             .active_line_number_color
+diff --git a/src/input/input.rs b/src/input/input.rs
+index 99c0c8230602bcaed9f64bee5a4e7fd16c3734a3..8af79f0d44c47cd30e1aa6176ef8af1bc17c7608 100644
+--- a/src/input/input.rs
++++ b/src/input/input.rs
+@@ -223,6 +223,7 @@ pub(crate) fn input_style(disabled: bool, cx: &App) -> (Hsla, Hsla) {
+ #[derive(IntoElement)]
+ pub struct Input {
+     gutter_style: GutterStyle,
++    active_line: bool,
+     token_renderer: Option<gpui_base::input::InlineTokenRenderer>,
+     token_click_listener: Option<gpui_base::input::InlineTokenClickListener>,
+     token_hover_listener: Option<gpui_base::input::InlineTokenHoverListener>,
+@@ -342,6 +343,7 @@ impl Input {
+     fn with_state(state: TextInputState) -> Self {
+         Self {
+             gutter_style: GutterStyle::default(),
++            active_line: true,
+             id: None,
+             state,
+             size: Size::default(),
+@@ -371,6 +373,11 @@ impl Input {
+         }
+     }
+ 
++    pub(crate) fn active_line(mut self, active_line: bool) -> Self {
++        self.active_line = active_line;
++        self
++    }
++
+     pub(crate) fn gutter_style(mut self, style: GutterStyle) -> Self {
+         self.gutter_style = style;
+         self
+@@ -718,7 +725,10 @@ impl RenderOnce for Input {
+                 },
+                 highlight_styles: cx.theme().highlight_theme.clone(),
+                 editor_invisible: cx.theme().highlight_theme.style.editor_invisible,
+-                editor_active_line: cx.theme().highlight_theme.style.editor_active_line,
++                editor_active_line: self
++                    .active_line
++                    .then_some(cx.theme().highlight_theme.style.editor_active_line)
++                    .flatten(),
+                 editor_gutter_background: cx.theme().highlight_theme.style.editor_gutter_background,
+                 fold_icon_renderer: Some(Rc::new(|ix, is_folded| {
+                     Button::new(("fold-icon", ix))
+@@ -747,21 +757,18 @@ impl RenderOnce for Input {
+         let presentation = state.presentation(cx);
+         state.set_editor_paddings(
+             if presentation.is_multi_line() {
+-                let gutter_padding = if presentation.is_code_editor() {
++                // A code editor pads its text side as little as its gutter side: the engine
++                // already keeps a margin there.
++                let side_padding = if presentation.is_code_editor() {
+                     self.size.input_px().min(px(6.))
+                 } else {
+                     self.size.input_px()
+                 };
+-                let (left, right) = if presentation.gutter_side().is_left() {
+-                    (gutter_padding, self.size.input_px())
+-                } else {
+-                    (self.size.input_px(), gutter_padding)
+-                };
+                 Edges {
+                     top: self.size.input_py(),
+-                    right,
++                    right: side_padding,
+                     bottom: self.size.input_py(),
+-                    left,
++                    left: side_padding,
+                 }
+             } else {
+                 Edges::default()

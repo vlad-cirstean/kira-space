@@ -23,5 +23,5 @@ test('contract: the card lists the plain and the secret variable and marks the r
   await expect(plain.locator('[data-testid="kept-value-preview"]')).toContainText('eu');
   const secret = c.locator('[data-testid="exec-approval-kept-sig"]');
   await expect(secret.locator('[data-testid="kept-value-secret"]')).toBeVisible();
-  await expect(page.locator('body')).not.toContainText('sig-eu-7Q2');
+  await expect(page.locator(':root')).not.toContainText('sig-eu-7Q2');
 });

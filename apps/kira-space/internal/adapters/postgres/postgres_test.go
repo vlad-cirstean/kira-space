@@ -309,6 +309,13 @@ func TestPostgres_Describe(t *testing.T) {
 	if len(meta.PrimaryKey) == 0 {
 		t.Error("expected a primary key")
 	}
+	// The path's kind is the caller's claim; Describe answers with the catalog's.
+	for name, want := range map[string]string{"order_summary": "view", "customer_totals": "matview"} {
+		got, err := a.Describe(ctx, nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", name)), adapters.NewOpCtx("op-5v"))
+		if err != nil || got.Kind != want {
+			t.Errorf("%s named as a table: kind = %q, err = %v, want %s", name, got.Kind, err, want)
+		}
+	}
 }
 
 // TestPostgres_SchemaColumns checks one round trip returns every relation's columns, as Describe.
@@ -424,13 +431,21 @@ func TestPostgres_PartitionsNestUnderParent(t *testing.T) {
 	}
 	defer side.Close(context.Background())
 	// A leaked schema must not break TestPostgres_TreeEnumeration.
-	t.Cleanup(func() { _, _ = side.Exec(context.Background(), "DROP SCHEMA IF EXISTS p328 CASCADE") })
+	t.Cleanup(func() {
+		_, _ = side.Exec(context.Background(), "DROP SCHEMA IF EXISTS p328 CASCADE")
+		_, _ = side.Exec(context.Background(), "DROP SCHEMA IF EXISTS p328_fdw CASCADE")
+	})
 	for _, stmt := range []string{
 		"CREATE SCHEMA p328",
 		"CREATE TABLE p328.events (id int, at date) PARTITION BY RANGE (at)",
 		"CREATE TABLE p328.events_2024 PARTITION OF p328.events FOR VALUES FROM ('2024-01-01') TO ('2025-01-01')",
 		"CREATE TABLE p328.events_2025 PARTITION OF p328.events FOR VALUES FROM ('2025-01-01') TO ('2026-01-01')",
 		"CREATE TABLE p328.plain (id int)",
+		"CREATE SCHEMA p328_fdw",
+		"CREATE EXTENSION file_fdw SCHEMA p328_fdw",
+		"CREATE SERVER p328_files FOREIGN DATA WRAPPER file_fdw",
+		"CREATE FOREIGN TABLE p328.events_2026 PARTITION OF p328.events FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') " +
+			"SERVER p328_files OPTIONS (program 'echo 1,2026-02-02', format 'csv')",
 	} {
 		if _, err := side.Exec(ctx, stmt); err != nil {
 			t.Fatalf("%s: %v", stmt, err)
@@ -454,13 +469,28 @@ func TestPostgres_PartitionsNestUnderParent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Children(events): %v", err)
 	}
-	if got := childNames(t, parts); !reflect.DeepEqual(got, []string{"events_2024", "events_2025"}) {
-		t.Fatalf("events children = %v, want both partitions in name order", got)
+	if got := childNames(t, parts); !reflect.DeepEqual(got, []string{"events_2024", "events_2025", "events_2026"}) {
+		t.Fatalf("events children = %v, want every partition in name order", got)
 	}
 	for _, n := range parts.Nodes {
 		if want := "database:kira_test/schema:p328/table:" + n.Name; n.Path != want {
 			t.Errorf("partition path = %q, want %q", n.Path, want)
 		}
+	}
+
+	foreign := nodePath(fixture, seg("database", "kira_test"), seg("schema", "p328"), seg("table", "events_2026"))
+	meta, err := a.Describe(ctx, foreign, adapters.NewOpCtx("op-p328-4"))
+	if err != nil || meta.Kind != "table" {
+		t.Fatalf("Describe(foreign partition): kind = %q, err = %v, want table", meta.Kind, err)
+	}
+	p, err := a.Read(ctx, adapters.ReadRequest{
+		Path: foreign, PageSize: 10, Cursor: model.PageCursor{Mode: "offset", Offset: 0},
+	}, adapters.NewOpCtx("op-p328-5"))
+	if err != nil {
+		t.Fatalf("Read(foreign partition): %v", err)
+	}
+	if got := p.(page.TabularPage).RowCount; got != 1 {
+		t.Errorf("foreign partition RowCount = %d, want 1", got)
 	}
 
 	plain, err := a.Children(ctx, nodePath(fixture, seg("database", "kira_test"), seg("schema", "p328"), seg("table", "plain")), adapters.NewOpCtx("op-p328-3"))
@@ -1496,6 +1526,17 @@ func TestPostgres_ExecuteStopsAtResultCap(t *testing.T) {
 	cfg := fixture.Config
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture), cfg,
 		testsupport.PingAnswers(),
+		testsupport.ReadNoImplicitOrder(nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "customers"))),
+		testsupport.DescribeNested(nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "p972_nested")),
+			[]string{
+				"CREATE TYPE app.p972_pair AS (a text, b text)",
+				"CREATE DOMAIN app.p972_doc AS jsonb",
+				"CREATE DOMAIN app.p972_doc2 AS app.p972_doc",
+				"CREATE DOMAIN app.p972_plain AS text",
+				"CREATE TABLE app.p972_nested (id int PRIMARY KEY, name text, j json, jb jsonb, arr text[], x xml, pair app.p972_pair, d app.p972_doc2, p app.p972_plain)",
+			},
+			[]string{"DROP TABLE app.p972_nested", "DROP DOMAIN app.p972_doc2", "DROP DOMAIN app.p972_doc", "DROP DOMAIN app.p972_plain", "DROP TYPE app.p972_pair"},
+			nodePath(fixture, seg("database", "kira_test")), []string{"j", "jb", "arr", "x", "pair", "d"}),
 		testsupport.ConsoleResultCap(nodePath(fixture, seg("database", "kira_test")), func(n int) string {
 			return fmt.Sprintf("SELECT generate_series(1, %d)", n)
 		}),

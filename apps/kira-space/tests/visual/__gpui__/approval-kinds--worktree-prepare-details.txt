@@ -1,0 +1,48 @@
+"(root)" {"box":[0,0,900,640],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "approvals-header" {"box":[1,1,898,44],"bg":"#141416"}
+    "approvals-dialog-title" {"box":[13,13,840,19.5],"bg":"#141416"}
+      text "Awaiting your approval" {"x":13,"right":153.1,"cy":22.75,"runs":[[0,22,"#d4d4d8",13,400,"ui"]]}
+    "approvals-dialog-close" {"box":[859,9,28,28],"bg":"#141416"}
+      "icon" {"attrs":{"data-icon":"close"},"box":[866.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,898,551],"bg":"#141416"}
+    "approval-item-worktree.prepare:00000000-0000-4000-8000-000000000001" {"box":[13,45,874,238.5],"bg":"#141416"}
+      "approval-target" {"box":[13,57,874,19.5],"bg":"#141416"}
+        "approval-target-name" {"box":[13,57,62,19.5],"bg":"#141416"}
+          text "Ship login" {"x":13,"right":75,"cy":66.75,"runs":[[0,10,"#d4d4d8",13,500,"ui"]]}
+      "approval-line" {"box":[13,88.5,874,26],"bg":"#141416"}
+        "approval-operation" {"box":[13,88.5,145,26],"bg":"#312c1e~","painted":true,"radius":[4,4,4,4]}
+          text "Run prepare script" {"x":43,"right":149.01,"cy":101.5,"runs":[[0,18,"#d5b449",12,500,"ui"]]}
+          "icon" {"attrs":{"data-icon":"circle-filled"},"box":[21,93.5,16,16],"bg":"#312c1e~","ink":"#d5b449"}
+        "approval-countdown" {"masked":true}
+      "approval-body" {"box":[13,126.5,874,88.5],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        "ade-worktree-prepare-body" {"box":[26,139.5,848,62.5],"bg":"#141416"}
+          "ade-worktree-prepare-note" {"box":[26,139.5,848,18],"bg":"#141416"}
+            text "Review of Test Author’s work. Its agent asks you before changing it." {"x":26,"right":409.94,"cy":148.5,"runs":[[0,68,"#a1a1aa",12,400,"ui"]]}
+          "ade-worktree-prepare-repo" {"box":[26,165.5,848,36.5],"bg":"#141416"}
+            text "lib" {"x":26,"right":47.6,"cy":174.5,"runs":[[0,3,"#d4d4d8",12,400,"data"]]}
+            text "sara/topic" {"x":56,"right":128,"cy":174.5,"runs":[[0,10,"#a1a1aa",12,400,"data"]]}
+            "ade-worktree-prepare-script" {"box":[26,185.5,848,16.5],"bg":"#141416"}
+              text "echo ran >> prepared.marker" {"x":26,"right":204.2,"cy":193.75,"runs":[[0,27,"#d4d4d8",11,400,"data"]]}
+      "approval-details-section" {"box":[13,227,874,44.5],"bg":"#141416"}
+        "approval-details-toggle" {"box":[13,227,54,18.5],"bg":"#141416"}
+          text "Details" {"x":30,"right":65.31,"cy":236.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"chevron-down"},"box":[14,230,12,12],"bg":"#141416","ink":"#a1a1aa"}
+        "approval-details" {"box":[29,253.5,858,18],"bg":"#141416"}
+          "key-value-term" {"box":[29,255,96,16.5],"bg":"#141416"}
+            text "Asked by" {"x":29,"right":77.13,"cy":263.25,"runs":[[0,8,"#a1a1aa",11,400,"ui"]]}
+          "key-value-definition" {"box":[137,253.5,750,18],"bg":"#141416"}
+            "approval-origin" {"box":[137,253.5,750,18],"bg":"#141416"}
+              text "Ship login" {"x":137,"right":192.88,"cy":262.5,"runs":[[0,10,"#d4d4d8",12,400,"ui"]]}
+  "approvals-footer" {"box":[1,596,898,43],"bg":"#141416"}
+    "approval-footer" {"box":[13,605,874,26],"bg":"#141416"}
+      "approval-actions" {"box":[583,605,304,26],"bg":"#141416"}
+        "approval-deny-worktree.prepare:00000000-0000-4000-8000-000000000001" {"box":[583,605,155,26],"bg":"#141416","borders":{"top":[1,"#e66e68"],"right":[1,"#e66e68"],"bottom":[1,"#e66e68"],"left":[1,"#e66e68"]},"radius":[4,4,4,4]}
+          text "Deny" {"x":596,"right":625.64,"cy":618,"runs":[[0,4,"#e66e68",12,500,"ui"]]}
+          text " " {"x":660,"right":661,"cy":626.5,"cut":[660,617.5,1,1],"runs":[[0,1,"#141416~",12,500,"ui"]]}
+          "approval-chord-deny-shortcut" {"box":[632,610,93,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "Ctrl+Backspace" {"x":636,"right":720.21,"cy":617.75,"runs":[[0,14,"#a1a1aa",11,500,"ui"]]}
+        "approval-approve-worktree.prepare:00000000-0000-4000-8000-000000000001" {"box":[744,605,143,26],"bg":"#141416","borders":{"top":[1,"#57bc8a"],"right":[1,"#57bc8a"],"bottom":[1,"#57bc8a"],"left":[1,"#57bc8a"]},"radius":[4,4,4,4]}
+          text "Approve" {"x":757,"right":805.49,"cy":618,"runs":[[0,7,"#57bc8a",12,500,"ui"]]}
+          text " " {"x":815,"right":816,"cy":626.5,"cut":[815,617.5,1,1],"runs":[[0,1,"#141416~",12,500,"ui"]]}
+          "approval-chord-approve-shortcut" {"box":[812,610,62,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+            text "Ctrl+Enter" {"x":816,"right":869.95,"cy":617.75,"runs":[[0,10,"#a1a1aa",11,500,"ui"]]}

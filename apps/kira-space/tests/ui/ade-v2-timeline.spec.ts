@@ -11,7 +11,9 @@ import {
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
+import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
 
 // Contract ade-timeline; backend half: flows/adeflow TestTaskTimeline (timeline_test.go). The rail
@@ -31,8 +33,10 @@ interface TimelineFx {
     decision?: string;
     finishOf?: string;
     text?: string;
+    to?: string;
+    branchId?: string;
   }[];
-  steps: { name: string }[];
+  steps: Record<string, unknown>[];
   playbook?: string;
   playbookFound?: boolean;
   stepsText: string;
@@ -111,7 +115,7 @@ test('task events join the Details list behind the Timeline toggle', async ({ re
     .map((e) => e.kind);
   await expect(records).toHaveCount(kinds.length);
   expect(
-    await records.evaluateAll((els) => els.map((el) => el.getAttribute('data-event'))),
+    await Promise.all((await records.all()).map((el) => el.getAttribute('data-event'))),
   ).toEqual(kinds);
   await expect(page.locator(t('ade-step-rail'))).toHaveCount(0);
 });
@@ -128,9 +132,18 @@ test('the current step is marked and a repeat shows its count', async ({ relaunc
   const { window: page } = await openPlan(relaunch, [
     timelineSnapshot((tl) => {
       tl.stepsText = '[x] 1 plan\n[>] 2 build  x2';
-      tl.steps = [{ name: 'plan' }, { name: 'build' }];
-      Object.assign(tl.steps[0] as object, { mark: 'done', repeats: 1 });
-      Object.assign(tl.steps[1] as object, { mark: 'current', repeats: 2 });
+      // Whole steps: the wire's decoder refuses one with fields left out.
+      const step = {
+        ...(fx().steps[0] as object),
+        divergence: '',
+        offPlaybook: false,
+        reason: '',
+        steps: [],
+      };
+      tl.steps = [
+        { ...step, name: 'plan', mark: 'done', repeats: 1 },
+        { ...step, name: 'build', mark: 'current', repeats: 2 },
+      ];
     }),
   ]);
   await openTask(page, TASK);
@@ -150,6 +163,28 @@ test('contract: an enter off the declared route shows an off route badge and no 
   await expect(off).toHaveCount(1);
   await expect(off.locator(t('ade-timeline-off-route'))).toBeVisible();
   await expect(off).toContainText('No reason given');
+  await off.locator(t('ade-timeline-off-route')).hover();
+  await expect(page.locator('[data-slot="tooltip-content"]')).toContainText(
+    'Not the step the declared route names',
+  );
+});
+
+test('contract: a message to the user about a branch opens its review', async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    OPEN,
+    timelineSnapshot((tl) => {
+      for (const e of tl.events) if (e.to === 'user') e.branchId = 'd_alerts_api';
+    }),
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const open = page.locator(t('ade-timeline-open-review'));
+  await expect(open).toHaveCount(1);
+  await open.click();
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskOpenReviewWindow)[0]?.args).toMatchObject({
+    branchId: 'd_alerts_api',
+  });
 });
 
 test('contract: queued and delivered messages are told apart', async ({ relaunch }) => {
@@ -190,11 +225,12 @@ test('a board task flagged needsYou shows the review requested chip on its card'
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await expect(
-    page.locator(
-      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="review requested"]`,
-    ),
-  ).toBeVisible();
+  const chip = page.locator(
+    `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="review requested"]`,
+  );
+  // The card can sit below the board's fold.
+  await chip.scrollIntoViewIfNeeded();
+  await expect(chip).toBeVisible();
 });
 
 test('contract: off playbook and divergence badges, decision and forwarded finish lines', async ({
@@ -263,11 +299,12 @@ test('contract: a stop reminder shows a timeline line and a stopped chip on the 
     }),
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await expect(
-    page.locator(
-      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="stopped"]`,
-    ),
-  ).toBeVisible();
+  const chip = page.locator(
+    `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="stopped"]`,
+  );
+  // The card can sit below the board's fold.
+  await chip.scrollIntoViewIfNeeded();
+  await expect(chip).toBeVisible();
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
   await expect(

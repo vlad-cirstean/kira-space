@@ -63,7 +63,14 @@ test('the branch panel PR link and branch link open their pages', async ({ relau
     'change-requests',
   );
   fx.branchUrls = { ...fx.branchUrls, b_auth: branchUrl };
-  fx.branches.b_auth = { number: 7, title: 'Fix login', state: 'Open', url };
+  fx.branches.b_auth = {
+    number: 7,
+    title: 'Fix login',
+    state: 'Open',
+    url,
+    baseRef: '',
+    checksState: '',
+  };
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskChangeRequests, response: fx },
     { channel: IPC.linkOpenExternal, response: null },
@@ -75,7 +82,10 @@ test('the branch panel PR link and branch link open their pages', async ({ relau
   await page.getByRole('menuitem', { name: 'Open branch page' }).click();
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({ url: branchUrl });
-  await page.locator(`${t('ade-task-branch-pr')}[data-branch-id="b_auth"] a`).click();
+  await page
+    .locator(`${t('ade-task-branch-pr')}[data-branch-id="b_auth"]`)
+    .getByRole('link')
+    .click();
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(2);
   expect(calls(control, IPC.linkOpenExternal)[1]?.args).toEqual({ url });
 });

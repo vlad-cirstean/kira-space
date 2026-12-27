@@ -1,7 +1,7 @@
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { apiTest, expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { expectPanelFind } from '../support/panelFind';
 import { modeTab } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
@@ -50,6 +50,7 @@ apiTest('API Collections: Cmd+F reveals and focuses the search', async ({ relaun
               sortOrder: 0,
               createdAt: NOW,
               updatedAt: NOW,
+              environment: '',
             },
           ],
           items: [],
@@ -80,12 +81,12 @@ test('menu Find: a focused grid keeps its own find, a focused panel takes the pa
   await expect(gridFind).toHaveAttribute('aria-pressed', 'false');
 
   await gridScroller(page).click();
-  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await emitEvent(page, IPC.viewFind, undefined);
   await expect(gridFind).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator(t('tree-search'))).toHaveCount(0);
 
   await page.locator(t('toggle-search')).focus();
-  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await emitEvent(page, IPC.viewFind, undefined);
   await expect(page.locator(t('tree-search'))).toBeFocused();
   await expect(gridFind).toHaveAttribute('aria-pressed', 'true');
 });

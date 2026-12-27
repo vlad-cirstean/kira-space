@@ -116,7 +116,8 @@ test('a dropped stream shows the update age instead of a Refresh button', async 
   server,
 }) => {
   await app();
-  await expect(page.locator(t('connection-dot'))).toBeVisible();
+  // The dot shows before the stream opens, and a stream dropped before it opened has no last frame.
+  await expect(page.locator(t('connection-dot'))).toHaveAccessibleName('Connection live');
   await expect(page.locator(t('shell-updated'))).toHaveCount(0);
   server.dropStreams();
   await expect(page.locator(t('shell-updated'))).toContainText('Updated');
@@ -131,6 +132,6 @@ test('the task agent indicator follows the shared table', async ({ app, page, se
     await page.locator(t('tab-plan')).click();
     const row = page.locator(`${t('plan-task')}[data-task-id="T_csv"]`);
     const mark = row.locator(t('plan-sessions'));
-    await expectAgentMark(mark, c);
+    await expectAgentMark(mark, c, 'data-state');
   }
 });

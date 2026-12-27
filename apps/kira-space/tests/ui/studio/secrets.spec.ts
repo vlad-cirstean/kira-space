@@ -4,6 +4,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectionSummary } from './support/engineFixture';
 import { connectionRow } from './support/tree';
 
@@ -74,7 +75,7 @@ function control(available: boolean, set: boolean): ControlSnapshot[] {
   ];
 }
 
-async function openFile(page: import('@playwright/test').Page): Promise<void> {
+async function openFile(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await connectionRow(page, 'Pg').click({ button: 'right' });
   await page.click('[data-testid="menu-item-edit"]');
   await expect(page.locator('[data-testid="connection-file-dialog"]')).toBeVisible();
@@ -106,4 +107,16 @@ test('without secret storage the General tab explains and the password field is 
   await openFile(page);
   await expect(page.locator('[data-testid="connection-secret-storage-off"]')).toBeVisible();
   await expect(page.locator('[data-testid="connection-password"]')).toBeDisabled();
+});
+
+test('a bracket or quote typed over a selection wraps it in the script and description fields', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: control(true, false) });
+  await openFile(page);
+  await page.locator('[data-testid="connection-tab-preconnect"]').click();
+  await expectWrapsSelection(page, page.locator('[data-testid="connection-preconnect"]'));
+  await page.locator('[data-testid="connection-tab-mcp"]').click();
+  await page.locator('[data-testid="connection-mcp-enabled"]').click();
+  await expectWrapsSelection(page, page.locator('[data-testid="connection-mcp-description"]'));
 });

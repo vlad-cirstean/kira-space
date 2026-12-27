@@ -227,6 +227,8 @@ type RelationInfo struct {
 	OID         string
 	Comment     *string
 	RowEstimate *int64
+	// Kind is the node kind the tree lists the relation as, empty when it lists none.
+	Kind string
 }
 
 // getRelationInfo is Describe's OID lookup, also fetching comment and row estimate.
@@ -234,14 +236,21 @@ func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) 
 	var info RelationInfo
 	found := false
 	err := exec(ctx, `SELECT c.oid::text AS oid, obj_description(c.oid, 'pg_class') AS comment,
-	        c.reltuples::bigint AS row_estimate
+	        c.reltuples::bigint AS row_estimate, c.relkind, c.relispartition
 	 FROM pg_class c
 	 JOIN pg_namespace n ON n.oid = c.relnamespace
 	 WHERE n.nspname = $1 AND c.relname = $2`, []any{schema, table}, func(rows pgx.Rows) error {
 		found = true
 		var rowEstimate *int64
-		if err := rows.Scan(&info.OID, &info.Comment, &rowEstimate); err != nil {
+		var relkind string
+		var partition bool
+		if err := rows.Scan(&info.OID, &info.Comment, &rowEstimate, &relkind, &partition); err != nil {
 			return err
+		}
+		info.Kind = relkindToNodeKind[relkind]
+		// A foreign partition is listed as a table under its parent; other foreign tables are not.
+		if relkind == "f" && partition {
+			info.Kind = "table"
 		}
 		// Postgres uses -1 for "never analysed" — surface nil, never the raw -1.
 		if rowEstimate != nil && *rowEstimate >= 0 {
@@ -285,6 +294,37 @@ func listColumns(ctx context.Context, exec queryExec, schema, table string) ([]m
 		return nil
 	})
 	return columns, err
+}
+
+// markNestedTypes flags what a type name cannot show: composite, array, hstore, xml and JSON types,
+// each also behind domains.
+func markNestedTypes(ctx context.Context, exec queryExec, relOID string, columns []model.ColumnMeta) error {
+	nested := map[string]bool{}
+	err := exec(ctx, `WITH RECURSIVE base(name, type_oid) AS (
+	         SELECT a.attname, a.atttypid FROM pg_attribute a
+	          WHERE a.attrelid = $1::oid AND a.attnum > 0 AND NOT a.attisdropped
+	         UNION ALL
+	         SELECT b.name, t.typbasetype FROM base b JOIN pg_type t ON t.oid = b.type_oid
+	          WHERE t.typtype = 'd')
+	 SELECT b.name FROM base b JOIN pg_type t ON t.oid = b.type_oid
+	  WHERE t.typtype = 'c' OR t.typcategory = 'A' OR t.typname IN ('json', 'jsonb', 'hstore', 'xml')`,
+		[]any{relOID}, func(rows pgx.Rows) error {
+			var name string
+			if err := rows.Scan(&name); err != nil {
+				return err
+			}
+			nested[name] = true
+			return nil
+		})
+	if err != nil {
+		return err
+	}
+	for i := range columns {
+		if nested[columns[i].Name] {
+			columns[i].Nested = true
+		}
+	}
+	return nil
 }
 
 // listSchemaColumns widens listColumns schema-wide; one LEFT JOIN on pg_index gives IsPrimaryKey

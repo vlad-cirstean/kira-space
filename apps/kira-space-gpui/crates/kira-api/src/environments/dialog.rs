@@ -1,0 +1,868 @@
+//! The variables file dialog: an environment's form and agent access, and any file's YAML, over
+//! one draft. The draft text is the only saved state: the form sends node edits and takes the new
+//! text back, so comments and key order stay.
+
+use kira_core::view::choice::{choice, view_checkbox};
+use kira_ui::Height;
+use kira_ui::Space;
+use kira_ui::Width;
+use kira_ui::controls::Tone;
+use kira_ui::controls::error_alert;
+use kira_ui::controls::{InlineKind, inline_state};
+use kira_ui::controls::{badge, data_of, hint, sized};
+use kira_ui::panel::{TabSpec, tabs};
+use std::collections::HashMap;
+use std::time::Duration;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    Styled as _, Subscription, WeakEntity, Window, div,
+};
+use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
+use kira_core::behaviour::draft::{GuardedDraft, Source};
+use kira_core::settings::SettingsStore;
+use kira_core::text::t;
+use kira_core::view::dialog_host::{DialogView, SaveFooter, guarded, submits};
+use kira_core::view::swatch::swatch_row;
+use kira_editor::Editor;
+use kira_editor::config_pane::{self, ConfigPane};
+use kira_i18n::messages::catalog::{common, workbench};
+use kira_query::client::{self, Call};
+use kira_query::error::error_text;
+use kira_query::query::Query;
+use kira_studio::environments::file_form;
+use kira_ui::Fit;
+use kira_ui::forms::{
+    BoxHost, Boxes, Field, ToggleItem, field, field_error, field_legend, form_input, tags_input,
+};
+use kira_ui::mark::{mark, text};
+use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::timer::Debounce;
+use kira_wire::bridge;
+use kira_wire::bridge::{ApiFileArgs, ApiFormArgs, ApiSaveFileArgs};
+use kira_wire::configfs::{Edit, FormResult};
+use serde_json::{Value, json};
+
+use super::actions;
+use super::data::{follow, refresh};
+use super::secrets::SecretsSection;
+
+const DECODE_DELAY: Duration = Duration::from_millis(200);
+const APPLY_DELAY: Duration = Duration::from_millis(250);
+
+pub(crate) type DialogHost = kira_core::view::dialog_host::DialogHost<FileDialog>;
+
+/// Opens `file` on `section`: `environment`, `agent` or `yaml`.
+pub(crate) fn open_file(
+    host: &mut DialogHost,
+    file: String,
+    section: String,
+    window: &mut Window,
+    cx: &mut Context<DialogHost>,
+) {
+    host.open(
+        |host, window, cx| FileDialog::new(file, section, host, window, cx),
+        window,
+        cx,
+    );
+}
+
+impl DialogView for FileDialog {
+    fn set_top(&mut self, top: bool) {
+        self.top = top;
+    }
+}
+
+/// A write returns the file's newest read, so the form never follows an older text.
+fn seed_file_read(detail: &bridge::ApiFileDetail, cx: &App) {
+    let args = ApiFileArgs {
+        file: detail.file.clone(),
+    };
+    client::set_answer(bridge::API_CONFIG_SERVICE_FILE, (args,), detail.clone(), cx);
+}
+
+pub(crate) struct FileDialog {
+    file: String,
+    /// The section asked for; only a readable environment file has the first two.
+    wanted: String,
+    host: WeakEntity<DialogHost>,
+    stored: Option<Query<bridge::ApiFileDetail>>,
+    draft: GuardedDraft<String>,
+    form: ConfigForm,
+    editor: Entity<Editor>,
+    /// The name and description boxes.
+    boxes: Boxes<Self>,
+    hosts: HashMap<String, (Entity<InputState>, Subscription)>,
+    reread: Debounce<Self>,
+    apply: Debounce<Self>,
+    secrets: Entity<SecretsSection>,
+    error: Option<String>,
+    top: bool,
+    _subscriptions: Vec<Subscription>,
+}
+
+fn text_of(value: &Value) -> String {
+    value.as_str().unwrap_or_default().to_owned()
+}
+
+impl BoxHost for FileDialog {
+    fn boxes(&mut self) -> &mut Boxes<Self> {
+        &mut self.boxes
+    }
+}
+
+impl FileDialog {
+    fn new(
+        file: String,
+        wanted: String,
+        host: WeakEntity<DialogHost>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let (editor, stored) = config_pane::sources(
+            workbench::ENVIRONMENTS_FILE_EDITOR_FILE_ARIA,
+            bridge::API_CONFIG_SERVICE_FILE,
+            ApiFileArgs { file: file.clone() },
+            window,
+            cx,
+        );
+        let mut subscriptions: Vec<Subscription> = follow(cx).into();
+        subscriptions.extend(config_pane::follow(
+            stored.as_ref(),
+            &editor,
+            config_pane::load,
+            window,
+            cx,
+        ));
+        Self {
+            file,
+            wanted,
+            host,
+            stored,
+            draft: GuardedDraft::new(String::new()),
+            form: ConfigForm::default(),
+            editor,
+            boxes: Boxes::default(),
+            hosts: HashMap::new(),
+            reread: Debounce::new(DECODE_DELAY),
+            apply: Debounce::new(APPLY_DELAY),
+            secrets: cx.new(SecretsSection::new),
+            error: None,
+            top: true,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    kira_editor::stored_view!(bridge::ApiFileDetail);
+
+    fn is_environment(&self, cx: &App) -> bool {
+        self.view(cx).is_some_and(|d| d.kind == "environment")
+    }
+
+    fn section(&self, cx: &App) -> String {
+        if self.is_environment(cx) {
+            self.wanted.clone()
+        } else {
+            "yaml".to_owned()
+        }
+    }
+
+    /// Decodes the draft into the form's model.
+    fn read_draft_form(&mut self, cx: &mut Context<Self>) {
+        // Only an environment file has a form.
+        if self.is_environment(cx) {
+            config_draft::decode(self, cx);
+        }
+    }
+
+    fn set_model(&mut self, key: &str, value: Value, cx: &mut Context<Self>) {
+        let Some(map) = self.form.model.as_object_mut() else {
+            return;
+        };
+        let empty = value.is_null() || value.as_str() == Some("");
+        if map.get(key) == Some(&value) || (empty && map.get(key).is_none()) {
+            return;
+        }
+        if value.is_null() {
+            map.remove(key);
+        } else {
+            map.insert(key.to_owned(), value);
+        }
+        // Typing sends one call once it pauses, not one per key.
+        self.apply.call(cx, config_draft::apply::<Self>);
+        cx.notify();
+    }
+
+    fn variables(&self) -> Vec<Value> {
+        self.form.model["variables"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    fn set_variable(&mut self, index: usize, next: &Value, cx: &mut Context<Self>) {
+        let mut rows = self.variables();
+        if let Some(row) = rows.get_mut(index) {
+            *row = file_form::clean_variable(next);
+            self.set_model("variables", Value::Array(rows), cx);
+        }
+    }
+
+    fn can_save(&self, cx: &App) -> bool {
+        config_pane::text_savable(&self.draft, &self.form, self.section(cx) == "yaml")
+    }
+
+    fn save(&mut self, cx: &mut Context<Self>) {
+        if !self.can_save(cx) {
+            return;
+        }
+        let yaml = self.section(cx) == "yaml";
+        config_pane::save(self, yaml, Self::write, cx);
+    }
+
+    fn write(&mut self, cx: &mut Context<Self>) {
+        let file = self.file.clone();
+        config_draft::write(
+            self,
+            bridge::API_CONFIG_SERVICE_SAVE_FILE,
+            move |text, base_hash| ApiSaveFileArgs {
+                file,
+                text,
+                base_hash,
+            },
+            |saved, cx| {
+                seed_file_read(&saved, cx);
+                refresh(cx);
+                saved.hash
+            },
+            |_, _| {},
+            cx,
+        );
+    }
+
+    /// Reads the file afresh, then drops the edits (`keep` false) or writes them over it.
+    fn read_again(&mut self, keep: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let args = ApiFileArgs {
+            file: self.file.clone(),
+        };
+        let call = client::call(bridge::API_CONFIG_SERVICE_FILE, (args,), cx);
+        config_pane::reread(
+            call,
+            window,
+            cx,
+            move |this: &mut Self, fresh: bridge::ApiFileDetail, window, cx| {
+                seed_file_read(&fresh, cx);
+                let source = Source::text(&fresh.text, &fresh.hash);
+                config_pane::adopt(this, &source, keep, Self::write, window, cx);
+                refresh(cx);
+            },
+        );
+    }
+
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.host.update(cx, |host, cx| host.close(window, cx)).ok();
+    }
+
+    fn show_section(&mut self, section: &str, cx: &mut Context<Self>) {
+        self.wanted = section.to_owned();
+        if section != "yaml" {
+            self.read_draft_form(cx);
+        }
+        cx.notify();
+    }
+
+    fn tabs(&self, section: &str, cx: &mut Context<Self>) -> AnyElement {
+        let environment = self.is_environment(cx);
+        let listed = [
+            ("environment", common::FIELD_ENVIRONMENT_LABEL),
+            ("agent", common::MCP_ACCESS_LABEL),
+            ("yaml", common::YAML_LABEL),
+        ]
+        .into_iter()
+        .filter(|(id, _)| environment || *id == "yaml")
+        .map(|(id, label)| {
+            let tab = TabSpec::new(id, t(cx, label, &[])).testid(format!("api-tab-{id}"));
+            match self.errors_of(id) {
+                0 => tab,
+                errors => tab.count(errors).count_tone(Tone::Error),
+            }
+        })
+        .collect();
+        let view = cx.weak_entity();
+        tabs("api-tabs", listed, section.to_owned())
+            .on_select(move |id, _, cx| {
+                view.update(cx, |this, cx| this.show_section(id, cx)).ok();
+            })
+            .into_any_element()
+    }
+
+    fn claims(&self, section: &str) -> &'static [&'static str] {
+        match section {
+            "environment" => &["/name", "/description", "/color"],
+            "agent" => &["/agentAutoApproveReads", "/agentReview"],
+            _ => &[],
+        }
+    }
+
+    fn errors_of(&self, section: &str) -> usize {
+        usize::from(
+            self.claims(section)
+                .iter()
+                .any(|p| self.error_for(p).is_some()),
+        )
+    }
+
+    fn error_for(&self, pointer: &str) -> Option<&str> {
+        config_pane::error_at(&self.form, pointer)
+    }
+
+    /// The form's problem that no field claims.
+    fn unclaimed(&self) -> Option<&kira_wire::configfs::Problem> {
+        let claimed = ["environment", "agent"].iter().flat_map(|s| self.claims(s));
+        config_pane::unclaimed(&self.form, claimed.copied())
+    }
+
+    fn field(&self, label: String, control: impl IntoElement, pointer: Option<&str>) -> Field {
+        let field = field(label).child(control);
+        match pointer.and_then(|p| self.error_for(p)) {
+            Some(error) => field.error(error.to_owned()),
+            None => field,
+        }
+    }
+
+    /// The box showing the model's `key` and writing it.
+    fn model_box(
+        &mut self,
+        testid: &str,
+        key: &'static str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
+        let value = text_of(&self.form.model[key]);
+        let typed = Box::new(
+            move |this: &mut Self, value: String, cx: &mut Context<Self>| {
+                this.set_model(key, json!(value), cx);
+            },
+        );
+        self.line(testid, &value, typed, window, cx)
+    }
+
+    fn environment_form(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let name = self.model_box("api-environment-name", "name", window, cx);
+        let description = self.model_box("api-environment-description", "description", window, cx);
+        let colour = match self.form.model["color"].as_str() {
+            Some(c) if !c.is_empty() => c.to_owned(),
+            _ => "none".to_owned(),
+        };
+        let colour_label = t(cx, common::FIELD_COLOUR_LABEL, &[]);
+        let view = cx.weak_entity();
+        let pick = move |name: &'static str, _: &mut Window, cx: &mut gpui::App| {
+            view.update(cx, |this, cx| this.set_model("color", json!(name), cx))
+                .ok();
+        };
+        let swatches = swatch_row("api-environment-color-picker", &colour, pick, cx);
+        let picker = div()
+            .flex()
+            .items_center()
+            .tall(Height::Control)
+            .child(swatches);
+        let name_label = t(cx, common::FIELD_NAME_LABEL, &[]);
+        let description_label = t(cx, common::FIELD_DESCRIPTION_LABEL, &[]);
+        let row = div()
+            .flex()
+            .items_start()
+            .gap_by(Space::S4)
+            .pad(Space::S5)
+            .child(
+                self.field(
+                    name_label.clone(),
+                    form_input("api-environment-name", &name).label(name_label),
+                    Some("/name"),
+                )
+                .fit(Fit::Grow),
+            )
+            .child(
+                self.field(
+                    description_label.clone(),
+                    form_input("api-environment-description", &description)
+                        .label(description_label),
+                    Some("/description"),
+                )
+                .fit(Fit::Grow),
+            )
+            .child(self.field(colour_label, picker, Some("/color")));
+        mark("api-section-environment", row).into_any_element()
+    }
+
+    fn review(&self, class: &'static str, cx: &mut Context<Self>) -> AnyElement {
+        let app_on = SettingsStore::get(cx)
+            .db_mcp
+            .exec_review
+            .get("curl")
+            .is_some_and(|c| if class == "read" { c.read } else { c.write });
+        let inherit = if app_on {
+            common::MCP_REVIEW_INHERIT_ON_OPTION
+        } else {
+            common::MCP_REVIEW_INHERIT_OFF_OPTION
+        };
+        let items = [
+            ("inherit", inherit),
+            ("review", common::MCP_REVIEW_ALWAYS_OPTION),
+            ("send", common::MCP_REVIEW_NEVER_OPTION),
+        ]
+        .into_iter()
+        .map(|(value, label)| ToggleItem {
+            value: value.into(),
+            label: t(cx, label, &[]).into(),
+            icon: None,
+        })
+        .collect();
+        let chosen = self.form.model["agentReview"][class]
+            .as_str()
+            .filter(|v| !v.is_empty())
+            .unwrap_or("inherit")
+            .to_owned();
+        let id = format!("api-agent-review-{class}");
+        let group = choice(id, items, chosen, cx, move |this: &mut Self, value, cx| {
+            this.set_review(class, &value, cx);
+        });
+        let label = if class == "read" {
+            workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_READ_LABEL
+        } else {
+            workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_WRITE_LABEL
+        };
+        self.field(t(cx, label, &[]), group, None)
+            .into_any_element()
+    }
+
+    fn set_review(&mut self, class: &str, value: &str, cx: &mut Context<Self>) {
+        let mut next = serde_json::Map::new();
+        for c in ["read", "write"] {
+            let chosen = if c == class {
+                value.to_owned()
+            } else {
+                text_of(&self.form.model["agentReview"][c])
+            };
+            if !chosen.is_empty() && chosen != "inherit" {
+                next.insert(c.to_owned(), json!(chosen));
+            }
+        }
+        let next = if next.is_empty() {
+            Value::Null
+        } else {
+            Value::Object(next)
+        };
+        self.set_model("agentReview", next, cx);
+    }
+
+    fn toggle_agent(&mut self, index: usize, on: bool, cx: &mut Context<Self>) {
+        let rows = self.variables();
+        let Some(mut row) = rows.get(index).cloned() else {
+            return;
+        };
+        row["agent"] = json!(on);
+        if on && row["secret"].as_str().is_some_and(|s| !s.is_empty()) {
+            let empty = row["agentHosts"].as_array().is_none_or(Vec::is_empty);
+            if empty {
+                let hosts = actions::default_agent_hosts(rows.iter().map(|v| {
+                    (
+                        v["name"].as_str().unwrap_or_default(),
+                        v["value"].as_str().unwrap_or_default(),
+                    )
+                }));
+                row["agentHosts"] = json!(hosts);
+            }
+        }
+        self.set_variable(index, &row, cx);
+    }
+
+    fn set_hosts(&mut self, index: usize, hosts: Vec<String>, cx: &mut Context<Self>) {
+        let Some(mut row) = self.variables().get(index).cloned() else {
+            return;
+        };
+        row["agentHosts"] = json!(hosts);
+        self.set_variable(index, &row, cx);
+    }
+
+    fn hosts_of(&self, name: &str) -> Option<(usize, Vec<String>)> {
+        let index = self
+            .variables()
+            .iter()
+            .position(|v| v["name"].as_str() == Some(name))?;
+        let hosts = self.form.model["variables"][index]["agentHosts"]
+            .as_array()
+            .map(|a| a.iter().map(text_of).collect())
+            .unwrap_or_default();
+        Some((index, hosts))
+    }
+
+    fn add_host(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((input, _)) = self.hosts.get(name) else {
+            return;
+        };
+        let input = input.clone();
+        let typed = input.read(cx).value().trim().to_owned();
+        let Some((index, mut hosts)) = self.hosts_of(name) else {
+            return;
+        };
+        if typed.is_empty() || hosts.contains(&typed) {
+            return;
+        }
+        hosts.push(typed);
+        input.update(cx, |input, cx| input.set_value("", window, cx));
+        self.set_hosts(index, hosts, cx);
+    }
+
+    fn host_input(
+        &mut self,
+        name: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<InputState> {
+        if let Some((input, _)) = self.hosts.get(name) {
+            return input.clone();
+        }
+        let placeholder = t(
+            cx,
+            workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_PLACEHOLDER,
+            &[],
+        );
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let added = name.to_owned();
+        let subscription = cx.subscribe_in(&input, window, move |this, _, event, window, cx| {
+            if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                this.add_host(&added, window, cx);
+            }
+        });
+        self.hosts
+            .insert(name.to_owned(), (input.clone(), subscription));
+        input
+    }
+
+    fn agent_row(
+        &mut self,
+        index: usize,
+        row: &Value,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let name = text_of(&row["name"]);
+        let secret = row["secret"].as_str().is_some_and(|s| !s.is_empty());
+        let agent = row["agent"].as_bool().unwrap_or(false);
+        let available = t(
+            cx,
+            workbench::ENVIRONMENTS_AGENT_ACCESS_AVAILABLE_ARIA,
+            &[("name", name.clone().into())],
+        );
+        let mut head = div()
+            .flex()
+            .items_center()
+            .gap_by(Space::S4)
+            .child(
+                view_checkbox(
+                    format!("api-agent-available-{name}"),
+                    available,
+                    agent,
+                    cx,
+                    move |this, on, _, cx| this.toggle_agent(index, on, cx),
+                )
+                .bare(),
+            )
+            .child(data_of(sized(TextSize::Md, name.clone())));
+        if secret {
+            head = head.child(badge(format!("api-agent-secret-{name}")).child(text(t(
+                cx,
+                common::SECRET_LABEL,
+                &[],
+            ))));
+        }
+        let mut block = div().flex().flex_col().gap_by(Space::S2).child(head);
+        if secret && agent {
+            let hosts: Vec<String> = row["agentHosts"]
+                .as_array()
+                .map(|a| a.iter().map(text_of).collect())
+                .unwrap_or_default();
+            let error = if hosts.is_empty() {
+                Some(t(
+                    cx,
+                    workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_REQUIRED_ERROR,
+                    &[],
+                ))
+            } else {
+                self.error_for(&format!("/variables/{index}/agentHosts"))
+                    .or_else(|| self.error_for(&format!("/variables/{index}/agent")))
+                    .map(str::to_owned)
+            };
+            let input = self.host_input(&name, window, cx);
+            let aria = t(
+                cx,
+                workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_ARIA,
+                &[("name", name.clone().into())],
+            );
+            let view = cx.entity();
+            let row_name = name.clone();
+            let tags = tags_input(
+                format!("api-agent-hosts-{name}"),
+                hosts,
+                form_input(format!("api-agent-hosts-input-{name}"), &input)
+                    .label(aria)
+                    .unboxed()
+                    .font_data(),
+                t(cx, common::ACTION_DELETE_LABEL, &[]),
+            )
+            .invalid(error.is_some())
+            .on_remove(move |at, _, cx| {
+                let row_name = row_name.clone();
+                view.update(cx, |this, cx| {
+                    if let Some((index, mut hosts)) = this.hosts_of(&row_name)
+                        && at < hosts.len()
+                    {
+                        hosts.remove(at);
+                        this.set_hosts(index, hosts, cx);
+                    }
+                });
+            });
+            block = block.child(
+                div()
+                    .pl(Width::W8.px())
+                    .flex()
+                    .flex_col()
+                    .gap_by(Space::S2)
+                    .child(tags)
+                    .children(error.map(|error| {
+                        field_error(format!("api-agent-hosts-error-{name}"), error.to_owned())
+                    })),
+            );
+            block = block.child(
+                hint(t(cx, workbench::ENVIRONMENTS_AGENT_ACCESS_HOSTS_HINT, &[]))
+                    .pl(Width::W8.px()),
+            );
+        }
+        mark(format!("api-agent-row-{name}"), block).into_any_element()
+    }
+
+    fn agent_form(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let say = |cx: &App, m| t(cx, m, &[]);
+        let reads = view_checkbox(
+            "api-agent-auto-reads",
+            say(
+                cx,
+                workbench::ENVIRONMENTS_AGENT_ACCESS_AUTO_APPROVE_READS_LABEL,
+            ),
+            self.form.model["agentAutoApproveReads"]
+                .as_bool()
+                .unwrap_or(false),
+            cx,
+            |this: &mut Self, on, _, cx| {
+                this.set_model("agentAutoApproveReads", json!(on), cx);
+            },
+        )
+        .field_label();
+        let review = div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S6)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .child(field_legend(say(
+                        cx,
+                        workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_LEGEND_LABEL,
+                    )))
+                    .child(hint(say(
+                        cx,
+                        workbench::ENVIRONMENTS_AGENT_ACCESS_REVIEW_INTRO_BODY,
+                    ))),
+            )
+            .child(self.review("read", cx))
+            .child(self.review("write", cx));
+        let rows = self.variables();
+        let mut list = div().flex().flex_col().gap_by(Space::S4);
+        for (index, row) in rows.iter().enumerate() {
+            list = list.child(self.agent_row(index, row, window, cx));
+        }
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap_by(Space::S5)
+            .pad(Space::S5)
+            .child(hint(say(
+                cx,
+                workbench::ENVIRONMENTS_AGENT_ACCESS_INTRO_BODY,
+            )))
+            .child(reads)
+            .children(kira_ui::forms::error_text(
+                self.error_for("/agentAutoApproveReads").map(str::to_owned),
+            ))
+            .child(mark("api-agent-review", review))
+            .children(kira_ui::forms::error_text(
+                self.error_for("/agentReview").map(str::to_owned),
+            ))
+            .child(mark("api-agent-variables", list));
+        if rows.is_empty() {
+            body = body.child(
+                inline_state(InlineKind::Empty)
+                    .marked("api-agent-empty")
+                    .child(text(say(
+                        cx,
+                        workbench::ENVIRONMENTS_CONFIG_VARIABLES_EMPTY,
+                    ))),
+            );
+        }
+        mark("api-section-agent", body).into_any_element()
+    }
+
+    fn body(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let mut out: Vec<AnyElement> = Vec::new();
+        let Some(detail) = self.view(cx) else {
+            let failed = self
+                .stored
+                .as_ref()
+                .and_then(|q| q.state(cx).error)
+                .map(error_text);
+            if let Some(failed) = failed {
+                out.extend(
+                    error_alert("api-variables-error", Some(failed))
+                        .into_iter()
+                        .map(IntoElement::into_any_element),
+                );
+            }
+            return out;
+        };
+        let (last_good, editable) = (detail.last_good, detail.editable);
+        if last_good {
+            out.push(
+                mark(
+                    "api-variables-last-good",
+                    hint(t(cx, workbench::ENVIRONMENTS_CONFIG_LAST_GOOD_HINT, &[])),
+                )
+                .into_any_element(),
+            );
+        }
+        let section = self.section(cx);
+        if !editable {
+            out.extend(config_pane::unreadable(self, false, cx));
+            out.push(
+                mark(
+                    "api-variables-read-only",
+                    hint(t(cx, common::CONTENT_READ_ONLY_HINT, &[])),
+                )
+                .into_any_element(),
+            );
+        } else if section != "yaml" {
+            out.extend(config_pane::unreadable(self, true, cx));
+            if let Some(problem) = self.unclaimed().cloned() {
+                out.push(config_pane::form_problem(
+                    "api-variables-problem",
+                    "api-variables-problem-show-yaml",
+                    &problem,
+                    cx,
+                ));
+            }
+            // A text that does not decode gives the form nothing to edit.
+            if self.form.model.is_object() && !self.form.undecodable {
+                out.push(if section == "agent" {
+                    self.agent_form(window, cx)
+                } else {
+                    self.environment_form(window, cx)
+                });
+            }
+        } else {
+            out.extend(config_pane::unreadable(self, false, cx));
+            out.push(config_pane::text_editor("api-variables-text", self, cx));
+            out.push(self.secrets.clone().into_any_element());
+        }
+        out.extend(config_pane::failure(self, "api-variables", cx));
+        out
+    }
+}
+
+impl ConfigFormHost for FileDialog {
+    kira_core::form_parts!();
+
+    fn form_call(&self, text: String, edits: Vec<Edit>, cx: &App) -> Call<FormResult> {
+        let args = ApiFormArgs {
+            file: self.file.clone(),
+            text,
+            edits,
+        };
+        client::call(bridge::API_CONFIG_SERVICE_FORM, (args,), cx)
+    }
+
+    fn form_edits(baseline: &Value, model: &Value) -> Vec<Edit> {
+        file_form::diff(baseline, model)
+    }
+
+    fn form_applied(&mut self, cx: &mut Context<Self>) {
+        if self.form.problem.is_none() {
+            self.write(cx);
+        }
+    }
+}
+
+impl ConfigPane for FileDialog {
+    kira_editor::pane_parts!();
+
+    fn show_yaml(&mut self, cx: &mut Context<Self>) {
+        self.show_section("yaml", cx);
+    }
+
+    fn decode_draft(&mut self, cx: &mut Context<Self>) {
+        self.read_draft_form(cx);
+    }
+}
+
+impl Render for FileDialog {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let name = text_of(&self.form.model["name"]);
+        let name = if name.is_empty() {
+            kira_studio::environments::environment_name(
+                self.view(cx).map_or("", |d| d.file.as_str()),
+            )
+        } else {
+            name
+        };
+        let title = t(
+            cx,
+            workbench::ENVIRONMENTS_FILE_EDITOR_TITLE,
+            &[("name", name.into())],
+        );
+        let section = self.section(cx);
+        let editable = self.view(cx).is_some_and(|d| d.editable);
+        let tabs = (self.view(cx).is_some() && editable).then(|| self.tabs(&section, cx));
+        let body = self.body(window, cx);
+        let ids = ("api-variables-dialog", "api-variables-close");
+        let surface = config_pane::frame(ids, title, cx)
+            .dirty(self.draft.dirty())
+            .top(self.top);
+        let surface = guarded(surface, Self::close, cx).children_body(tabs, body);
+        let footer = SaveFooter {
+            discard_testid: "api-variables-discard",
+            save_testid: "api-variables-save",
+            dirty: self.draft.dirty(),
+            can_save: self.can_save(cx),
+            saving: self.draft.saving(),
+        };
+        let surface = footer.on(surface, config_pane::revert, Self::save, cx);
+        submits(surface, |this: &mut Self, _, cx| this.save(cx), cx).or_save_chord()
+    }
+}
+
+trait Body {
+    fn children_body(self, tabs: Option<AnyElement>, body: Vec<AnyElement>) -> Self;
+}
+
+impl Body for kira_ui::overlay::Dialog {
+    fn children_body(mut self, tabs: Option<AnyElement>, body: Vec<AnyElement>) -> Self {
+        if let Some(tabs) = tabs {
+            // The web's tab bar is its own strip under the header.
+            self = self.tab_strip(tabs);
+        }
+        for child in body {
+            self = self.body(child);
+        }
+        self
+    }
+}

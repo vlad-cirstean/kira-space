@@ -1324,7 +1324,7 @@ type ReviewWorkingMarkArgs struct {
 	BranchID string                `json:"branchId"`
 	Paths    []string              `json:"paths"`
 	Reviewed bool                  `json:"reviewed"`
-	Ranges   []gitreview.LineRange `json:"ranges"`
+	Ranges   []gitreview.LineRange `json:"ranges" genwire:"nullable"`
 	// ContentHashes maps path to the caller's seen hash; a changed path is E_CONFLICT, nothing
 	// marked; no entry skips the check.
 	ContentHashes map[string]string `json:"contentHashes,omitempty"`

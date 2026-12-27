@@ -1,0 +1,13 @@
+"(root)" {"box":[0,0,462,36],"bg":"#212125"}
+  text "By me" {"x":372,"right":407.48,"cy":18,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+  "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[0,10,16,16],"bg":"#212125","ink":"#d4d4d8"}
+  "colour-chip" {"box":[20,9,8,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+  "ade-link-target-pill" {"box":[32,0,242,36],"bg":"#212125"}
+    text "Fix login" {"x":32,"right":79.37,"cy":9,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
+    text "Open" {"x":243,"right":273.61,"cy":9,"runs":[[0,4,"#69a1e8",12,400,"ui"]]}
+    text "#11" {"x":256,"right":273.36,"cy":27,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+  "branch-chip" {"box":[278,9,90,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+    text "feat/login" {"x":298,"right":364,"cy":17.75,"runs":[[0,10,"#a1a1aa",11,400,"data"]]}
+    "icon" {"attrs":{"data-icon":"git-branch"},"box":[282,12,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+  "ade-link-add" {"box":[412,7,50,22],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    text "Add" {"x":425,"right":448.25,"cy":18,"runs":[[0,3,"#d4d4d8",12,500,"ui"]]}

@@ -18,13 +18,3 @@ export const MODULE_SHORTCUTS = {
   ade: ['app.new', 'app.environments'],
   git: ['app.new', 'app.environments'],
 } as const satisfies Partial<Record<AppMode, readonly ModuleAction[]>>;
-
-export type MappedModule = keyof typeof MODULE_SHORTCUTS;
-
-/** A control's shortcut hint for a module's chord; an unmapped pair is a type error. */
-export function moduleShortcut<
-  M extends MappedModule,
-  A extends (typeof MODULE_SHORTCUTS)[M][number],
->(_mode: M, action: A): A {
-  return action;
-}

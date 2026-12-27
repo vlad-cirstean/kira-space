@@ -1,0 +1,10 @@
+"(root)" {"box":[0,0,1400,34],"bg":"#3e1818","painted":true}
+  "title-drag" {"box":[0,0,1400,34],"bg":"#3e1818"}
+    "ade-files-window-header" {"box":[84,0,1310,34],"bg":"#3e1818"}
+      "window-identity" {"box":[84,8,237,18],"bg":"#3e1818"}
+        "icon" {"attrs":{"data-icon":"list-tree"},"box":[84,9,16,16],"bg":"#3e1818","ink":"#a1a1aa"}
+        "window-kind" {"box":[106,8.5,25,16.5],"bg":"#3e1818"}
+          text "Files" {"x":106,"right":130.04,"cy":16.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+        "window-title" {"box":[137,8,184,18],"bg":"#3e1818"}
+          "ade-files-window-title" {"box":[137,8,184,18],"bg":"#3e1818"}
+            text "Cart total test fails intermittently" {"x":137,"right":320.59,"cy":17,"runs":[[0,36,"#d4d4d8",12,500,"ui"]]}

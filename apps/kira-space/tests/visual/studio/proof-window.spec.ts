@@ -1,4 +1,4 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect, look, part, studioTest as test } from '../../ui/fixtures';
 import {
   bigTable,
   explainedControl,
@@ -42,8 +42,8 @@ test('proof window, table step with a scrolled grid and a highlighted cell (P420
   });
   await openProofWindow(page, uiServer.url);
   await ready(page);
-  await expect(page.locator('.kira-cell-selected')).toHaveCount(1);
-  await expect(page.locator(WINDOW)).toHaveScreenshot('proof-table-step.png');
+  await expect(page.locator(part('grid-cell-selected'))).toHaveCount(1);
+  await look(page.locator(WINDOW), 'proof-table-step.png');
 });
 
 test('proof window, document step with an expanded row (P420)', async ({ relaunch, uiServer }) => {
@@ -69,7 +69,7 @@ test('proof window, document step with an expanded row (P420)', async ({ relaunc
   await page.locator('[data-testid="tab"]', { hasText: '#2' }).click();
   await ready(page);
   await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
-  await expect(page.locator(WINDOW)).toHaveScreenshot('proof-document-step.png');
+  await look(page.locator(WINDOW), 'proof-document-step.png');
 });
 
 test.describe('proof markdown', () => {
@@ -88,8 +88,8 @@ test.describe('proof markdown', () => {
       .nth(tab - 1)
       .click();
     await ready(page);
-    await expect(page.locator('[data-testid="proof-diagram"] svg')).toBeVisible();
-    await expect(page.locator(WINDOW)).toHaveScreenshot(name);
+    await expect(page.locator('[data-testid="proof-diagram"]')).toBeVisible();
+    await look(page.locator(WINDOW), name);
   };
 
   test('table and bar chart (P794)', async ({ relaunch, uiServer }) => {
@@ -106,5 +106,5 @@ test('proof window, explanation and summary (P591)', async ({ relaunch, uiServer
   await openProofWindow(page, uiServer.url);
   await ready(page);
   await expect(page.locator('[data-testid="proof-summary"]')).toBeVisible();
-  await expect(page.locator(WINDOW)).toHaveScreenshot('proof-explanation.png');
+  await look(page.locator(WINDOW), 'proof-explanation.png');
 });

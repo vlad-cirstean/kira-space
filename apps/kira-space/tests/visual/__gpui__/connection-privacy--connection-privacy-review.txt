@@ -1,0 +1,33 @@
+"(root)" {"box":[0,0,862,173],"bg":"#212125","painted":true,"radius":[6,6,6,6]}
+  text "NEW COLUMNS" {"x":12,"right":96.97,"cy":10.75,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
+  text "A column with no rule stays hidden from the agent until you mask or allow it. Turning this on allows every column that exists now." {"x":32,"right":700.78,"cy":55.5,"runs":[[0,130,"#8e8e97",11,400,"ui"]]}
+  "connection-privacy-review-on" {"box":[12,34,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+  "checkbox-label" {"box":[32,35,200,12],"bg":"#212125"}
+    text "Hide new columns until you decide" {"x":32,"right":231.79,"cy":41,"runs":[[0,33,"#a1a1aa",12,500,"ui"]]}
+  "connection-privacy-review-status" {"box":[12,73.5,808,16.5],"bg":"#212125"}
+    text "1 column hidden until you decide" {"x":12,"right":181.92,"cy":81.75,"runs":[[0,32,"#8e8e97",11,400,"ui"]]}
+  "connection-privacy-review-refresh" {"box":[828,71,22,22],"bg":"#212125"}
+    "icon" {"attrs":{"data-icon":"refresh"},"box":[832.5,75.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+  "connection-privacy-review-search-group" {"box":[12,101,502,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    "input-group-addon" {"box":[21,105.5,21,13],"bg":"#27272c"}
+      "icon" {"attrs":{"data-icon":"search"},"box":[29,105.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+    "connection-privacy-review-search" {"box":[46,101,459,22],"bg":"#27272c"}
+      text "Filter columns" {"x":55,"right":138.96,"cy":112,"runs":[[0,14,"#a1a1aa",12,400,".SystemUIFont"]]}
+  "connection-privacy-review-filter" {"box":[522,101,201,22],"bg":"#212125"}
+    "connection-privacy-review-filter-pending" {"box":[522,101,117,22],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+      text "Needs a decision" {"x":531,"right":629.64,"cy":112,"runs":[[0,16,"#d4d4d8",12,500,"ui"]]}
+    "connection-privacy-review-filter-all" {"box":[639,101,84,22],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+      text "All columns" {"x":647,"right":713.51,"cy":112,"runs":[[0,11,"#a1a1aa",12,500,"ui"]]}
+  "connection-privacy-review-allow-all" {"box":[731,101,119,22],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    text "Allow all waiting" {"x":744,"right":836.35,"cy":112,"runs":[[0,17,"#d4d4d8",12,500,"ui"]]}
+  "connection-privacy-review-list" {"box":[13,132,836,28],"bg":"#212125"}
+    "connection-privacy-review-row" {"box":[13,132,836,28],"bg":"#212125"}
+      text "notes.body" {"x":21,"right":93,"cy":146,"runs":[[0,10,"#d4d4d8",12,400,"data"]]}
+      text "TEXT" {"x":531,"right":558.88,"cy":145.75,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+      "connection-privacy-review-state" {"box":[567,137,106,18],"bg":"#3c372a~","painted":true,"radius":[4,4,4,4]}
+        text "Hidden from agent" {"x":571,"right":668.1,"cy":145.75,"runs":[[0,17,"#d5b449",11,400,"ui"]]}
+      "connection-privacy-review-allow" {"box":[681,135,58,22],"bg":"#212125","borders":{"top":[1,"#57bc8a"],"right":[1,"#57bc8a"],"bottom":[1,"#57bc8a"],"left":[1,"#57bc8a"]},"radius":[4,4,4,4]}
+        text "Allow" {"x":694,"right":725.55,"cy":146,"runs":[[0,5,"#57bc8a",12,500,"ui"]]}
+      "connection-privacy-review-mask-as" {"box":[747,135,94,22],"bg":"#212125","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        text "Mask as" {"x":760,"right":807.41,"cy":146,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+        "icon" {"attrs":{"data-icon":"chevron-down"},"box":[812,138,16,16],"bg":"#212125","ink":"#d4d4d8"}

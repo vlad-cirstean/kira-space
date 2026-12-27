@@ -48,7 +48,7 @@ test('contract: each link card opens in the browser', async ({ relaunch }) => {
   for (const [i, [text, key]] of rows.entries()) {
     const card = await openCard(page, text);
     await card.locator(t(S)).click();
-    await page.keyboard.press('Escape');
+    await expect(page.locator(t('ade-links-card'))).toHaveCount(0);
     await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(i + 1);
     expect(calls(control, IPC.linkOpenExternal)[i]?.args).toEqual(openArgs(key));
   }
@@ -59,6 +59,7 @@ test('the change request title opens the browser', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   const card = await openCard(page, 'api!8');
   await card.locator(t('ade-links-card-title')).click();
+  await expect(page.locator(t('ade-links-card'))).toHaveCount(0);
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({ url: links.hostUrl });
 });

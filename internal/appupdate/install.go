@@ -49,6 +49,8 @@ const (
 type Installer struct {
 	app     App
 	running string
+	// waitPID is the process the script waits for before it swaps the bundle.
+	waitPID int
 
 	// Seams. NewInstaller sets each to its real value; tests replace them directly (same package).
 	fetch   func(ctx context.Context) ([]byte, error)
@@ -61,11 +63,15 @@ type Installer struct {
 }
 
 // NewInstaller builds an Installer over the real network fetch and shell; runningVersion is the
-// dev-build guard.
-func NewInstaller(app App, runningVersion string) *Installer {
+// dev-build guard. waitPID is the app's process when another one hosts this code; 0 means this one.
+func NewInstaller(app App, runningVersion string, waitPID int) *Installer {
+	if waitPID == 0 {
+		waitPID = os.Getpid()
+	}
 	i := &Installer{
 		app:     app,
 		running: runningVersion,
+		waitPID: waitPID,
 		shell:   "/bin/sh",
 		logPath: defaultLogPath(app.Name),
 	}
@@ -114,7 +120,7 @@ func (i *Installer) Stage(ctx context.Context, tag string) error {
 		return ipcerr.T(ipcerr.CodeInternal, "backend.core.appUpdate.stageFailed.body", map[string]string{"cause": err.Error()})
 	}
 
-	logFile, err := openLogFile(i.logPath, i.app.Name, i.running)
+	logFile, err := openLogFile(i.logPath, i.app.Name, i.running, i.waitPID)
 	if err != nil {
 		_ = os.Remove(scriptPath)
 		return ipcerr.T(ipcerr.CodeInternal, "backend.core.appUpdate.logOpenFailed.body", map[string]string{"cause": err.Error()})
@@ -231,7 +237,7 @@ func writeScriptFile(body []byte) (string, error) {
 }
 
 // The returned file becomes the child's stdout and stderr, so the script's `log()` lands here.
-func openLogFile(logPath, appName, running string) (*os.File, error) {
+func openLogFile(logPath, appName, running string, waitPID int) (*os.File, error) {
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
 		return nil, err
 	}
@@ -244,8 +250,8 @@ func openLogFile(logPath, appName, running string) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	header := fmt.Sprintf("---- %s self-update app=%s version=%s pid=%d ----\n",
-		time.Now().UTC().Format(time.RFC3339), appName, running, os.Getpid())
+	header := fmt.Sprintf("---- %s self-update app=%s version=%s pid=%d wait-pid=%d ----\n",
+		time.Now().UTC().Format(time.RFC3339), appName, running, os.Getpid(), waitPID)
 	if _, err := f.WriteString(header); err != nil {
 		_ = f.Close()
 		return nil, err
@@ -261,7 +267,7 @@ func (i *Installer) spawnAndAwait(ctx context.Context, scriptPath, tag string, l
 	}
 
 	cmd := exec.Command(i.shell, scriptPath,
-		"--wait-pid="+strconv.Itoa(os.Getpid()),
+		"--wait-pid="+strconv.Itoa(i.waitPID),
 		"--notify-fd=3",
 		"--tag="+tag,
 	)

@@ -1,0 +1,5 @@
+"(root)" {"box":[0,0,129,29.5],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "tooltip-text" {"box":[9,5,71,19.5],"bg":"#212125"}
+    text "Repositories" {"x":9,"right":79.27,"cy":14.75,"runs":[[0,12,"#d4d4d8",12,400,"ui"]]}
+  "tooltip-shortcut" {"box":[86,5.5,34,18],"bg":"#212125"}
+    text "Ctrl+B" {"x":86,"right":119.09,"cy":14.5,"runs":[[0,6,"#a1a1aa",11,400,"ui"]]}

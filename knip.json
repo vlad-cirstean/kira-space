@@ -2,11 +2,14 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // `go` is the system toolchain run by five scripts, not an npm bin; the `binaries` rule flags it
   // since `lint:dead` dropped `--include`.
-  "ignoreBinaries": ["go"],
+  // ImageMagick, Xvfb and dbus-daemon are apt packages the GPUI harness specs run.
+  "ignoreBinaries": ["go", "Xvfb", "openbox", "dbus-daemon"],
   "ignoreDependencies": [
-    // CSS class-name references only (`codicon-*`), never imported as a JS/TS module — used in
-    // both the root devDependency and packages/git-ui's own dependency.
+    // CSS class-name references (`codicon-*`), and read by path in `kira-ui/build.rs`.
     "@vscode/codicons",
+    // Read by path in `kira-ui/build.rs`.
+    "seti-icons",
+    "simple-icons",
     // Consumed transitively through @tailwindcss/vite's plugin and `@tailwind` CSS directives —
     // never imported by name in TS.
     "tailwindcss",
@@ -14,10 +17,9 @@
     // "tw-animate-css"`, a CSS reference knip's dependency scan (JS/TS imports) cannot see, so it
     // stays ignored.
     "tw-animate-css"
-    // No ignore for @tanstack/vue-virtual: VirtualList/TreeHost's conversion
-    // (behaviour/virtualRows.ts, behaviour/treeVirtualRows.ts) imports it, and knip resolves that
-    // usage.
   ],
+  // Aliases are per workspace and relative to it; knip cannot name a dead file behind one it
+  // cannot resolve.
   "workspaces": {
     ".": {
       "entry": [
@@ -27,58 +29,80 @@
         "scripts/checks/*.ts",
         // Manual, documented run (`scripts/demo-dbs/README.md`) — no package.json script wraps it.
         "scripts/demo-dbs/sqlite/seed.ts",
-        "packages/db-fixtures/fixtures/*.ts",
-        "packages/db-fixtures/support/*.ts"
+        "apps/kira-space/playwright{,.gpui,.gpui-perf}.config.ts",
+        "apps/kira-space/tests/{mobile,perf,twins,ui,unit,visual}/**/*.spec.ts",
+        "apps/kira-space/tests/screenshots/**/*.shot.ts",
+        "apps/kira-space-gpui/specs/**/*.spec.ts",
+        // The look run's teardown, which `playwright.gpui.config.ts` names by path.
+        "apps/kira-space-gpui/specs/look/teardown.ts",
+        // Its imports are read only as an entry; without them a re-export below looks unused.
+        "apps/kira-space/tests/ui/support/mockRuntime.ts"
       ],
+      "paths": {
+        "@ade/*": ["apps/kira-space/frontend/src/ade/v2/*"],
+        "@shared/*": ["packages/shared/*"],
+        "@theme/*": ["packages/theme/src/*"],
+        "@workbench/*": ["packages/workbench/src/*"]
+      },
       "vue": false,
       "tailwind": false,
-      "project": ["scripts/**/*.ts", "packages/db-fixtures/**/*.ts"]
+      // Knip follows a re-export only through a project file.
+      "project": [
+        "scripts/**/*.ts",
+        "apps/kira-space-gpui/**/*.ts",
+        "apps/kira-space/*.ts",
+        "apps/kira-space/tests/**/*.ts"
+      ]
     },
     "apps/kira-space/frontend": {
-      // src/main.ts is reached through package.json's own field; the moved src/lib/utils.ts and
-      // src/components/ui/** are ignored in packages/theme's block.
-      "entry": ["index.html", "mobile/index.html"],
+      "entry": ["mobile/index.html"],
+      "paths": {
+        "@ade/*": ["src/ade/v2/*"],
+        "@shared/*": ["../../../packages/shared/*"],
+        "@theme/*": ["../../../packages/theme/src/*"],
+        "@workbench/*": ["../../../packages/workbench/src/*"]
+      },
       "project": ["src/**/*.{ts,vue}", "mobile/**/*.{ts,vue}"]
     },
-    "packages/shared": { "entry": ["**/*.ts"], "project": ["**/*.ts"] },
+    "packages/shared": {
+      // The two registries `check-conventions` (N6, N13) reads as text and compares with Go.
+      "entry": ["domain/errorCodes.ts", "ids.ts"],
+      "paths": { "@shared/*": ["./*"] },
+      "project": ["**/*.ts"]
+    },
     "packages/theme": {
-      // Reached only via each app's `@theme/*` alias, which knip cannot trace, so every file is its
-      // own entry.
-      "entry": ["src/**/*.{ts,vue}"],
+      // `types.check.ts` is a compile-time assertion only `tsc` reads.
+      "entry": ["src/**/*.spec.ts", "src/i18n/types.check.ts"],
+      "paths": {
+        "@shared/*": ["../shared/*"],
+        "@theme/*": ["src/*"],
+        "@workbench/*": ["../workbench/src/*"]
+      },
       "project": ["src/**/*.{ts,vue}"]
     },
     "packages/workbench": {
-      // Same alias boundary as packages/theme (`@workbench/*`): every file is its own entry;
-      // `formatBytes` and `runMenuShortcut` have one consumer, not unused.
-      "entry": ["src/**/*.{ts,vue}"],
+      // The type assertion only `tsc` reads, and the look run's setup, which the GPUI config names by
+      // path.
+      "entry": [
+        "src/**/*.spec.ts",
+        "src/testing/ui/driver/surfaceTypecheck.ts",
+        "src/testing/ui/lookSetup.ts"
+      ],
+      "paths": {
+        "@shared/*": ["../shared/*"],
+        "@theme/*": ["../theme/src/*"],
+        "@workbench/*": ["src/*"]
+      },
       "project": ["src/**/*.{ts,vue}"]
-    },
-    "packages/api-core": {
-      // src/index.ts is not listed: knip reaches it through package.json's `main`/`exports`. The
-      // test glob is `test/**.spec.ts`; this directory holds specs, and `*.test.ts` matched
-      // nothing.
-      "entry": ["test/**/*.spec.ts"],
-      "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/git-ipc": {
       "entry": ["src/**/*.spec.ts"],
+      "paths": { "@workbench/*": ["../workbench/src/*"] },
       "project": ["src/**/*.ts"]
-    },
-    "packages/git-core": {
-      "entry": ["src/**/*.spec.ts"],
-      "project": ["src/**/*.ts"]
-    },
-    "packages/git-ui": {
-      // src/index.ts and src/icons/setiFileIcon.ts are not listed: knip reaches both through
-      // package.json's `main`/`exports`.
-      "entry": ["src/**/*.spec.ts"],
-      "project": ["src/**/*.{ts,vue,css}"]
-    },
-    "packages/docker-ui": {
-      "entry": ["src/testing/**/*.ts"],
-      "project": ["src/**/*.{ts,vue,css}"]
     },
     "site": {
+      // `@astrojs/starlight-tailwind` is imported only by CSS.
+      "tailwind": true,
       "entry": [
         "src/pages/**/*.astro",
         "src/pages/**/*.ts",
@@ -87,7 +111,7 @@
         "scripts/check-icons.ts",
         "scripts/check-share-image.ts"
       ],
-      "project": ["src/**/*.{ts,astro,mdx}", "tests/**/*.ts", "scripts/**/*.ts"]
+      "project": ["src/**/*.{ts,astro,mdx,css}", "tests/**/*.ts", "scripts/**/*.ts"]
     }
   }
 }

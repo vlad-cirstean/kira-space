@@ -44,7 +44,10 @@ test('contract: Main holds the links, Activity holds notes, proof and timeline',
     { channel: IPC.adeTaskTimeline, response: contract('ade-timeline', 'TaskTimeline') },
   ]);
   await openTask(page, 'T_alerts');
-  await expectStackedInOrder(MAIN.desktop.map((id) => page.locator(t(id))));
+  await expectStackedInOrder(
+    MAIN.desktop.map((id) => page.locator(t(id))),
+    (box) => expect(box).toBeVisible(),
+  );
   await expect(page.locator(t('ade-activity-tab'))).toHaveCount(0);
 
   await page.locator(t('ade-panel-tab-activity')).click();

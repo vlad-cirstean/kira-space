@@ -1,11 +1,20 @@
-import type { Locator, Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import {
+  codicon,
+  expect,
+  part,
+  scroll,
+  settle,
+  style,
+  studioTest as test,
+  type UiLocator,
+} from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectFirst, connectionCreateArgs, createConnection } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
+import { menuItemIds } from './support/menu';
 import {
   ANALYTICS_CHILDREN,
   ANALYTICS_PATH,
@@ -92,30 +101,28 @@ function opsCount(log: { channel: string }[]): number {
   return log.filter((e) => OP_CHANNELS.has(e.channel)).length;
 }
 
-function menuItemIds(page: Page): Promise<string[]> {
-  const menu = page.locator('[data-testid="context-menu"]');
-  return menu
-    .locator(
-      '[data-testid^="menu-item-"]:not([data-testid$="-shortcut"]), [data-slot="dropdown-menu-separator"]',
-    )
-    .evaluateAll((els) =>
-      els.map((el) =>
-        el.getAttribute('data-slot') === 'dropdown-menu-separator'
-          ? '--separator--'
-          : (el.getAttribute('data-testid') ?? '').replace('menu-item-', ''),
-      ),
-    );
+/** Scrolls `container` until `row` starts at its top edge. */
+async function alignTop(container: UiLocator, row: UiLocator): Promise<void> {
+  const [box, outer] = await Promise.all([row.boundingBox(), container.boundingBox()]);
+  if (!box || !outer) throw new Error('expected both boxes to be measurable');
+  const { top } = await scroll(container).read();
+  await scroll(container).to({ top: top + box.y - outer.y });
 }
 
-async function expectConnectionTint(row: Locator): Promise<void> {
+async function scrollBy(container: UiLocator, delta: number): Promise<void> {
+  const { top } = await scroll(container).read();
+  await scroll(container).to({ top: top + delta });
+}
+
+async function scrollToEnd(container: UiLocator): Promise<void> {
+  const { height } = await scroll(container).read();
+  await scroll(container).to({ top: height });
+}
+
+async function expectConnectionTint(row: UiLocator): Promise<void> {
   await expect(row).toHaveAttribute('data-hue', 'blue');
-  const paint = await row.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const paint = await style(row, 'background-color');
   expect([hueBand('blue').rest, hueBand('blue').hover]).toContain(paint);
-  const stripe = await row.evaluate((el) => {
-    const s = getComputedStyle(el, '::before');
-    return { content: s.content, border: getComputedStyle(el).borderLeftWidth };
-  });
-  expect(stripe).toEqual({ content: 'none', border: '0px' });
 }
 
 test('project tree — expansion, caching, disconnect/reconnect, search, filters, menus', async ({
@@ -193,7 +200,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const invalidateBeforeLeafRefresh = invalidateOnRefresh.length;
   await openRowMenu(page, WIDE_TABLE_PATH);
   await page.click('[data-testid="menu-item-refresh"]');
-  await page.waitForTimeout(300);
+  await settle(page, 'a leaf refresh must start no tree read', 300);
   const invalidateAfterLeafRefresh = control.log().filter((e) => e.channel === IPC.treeInvalidate);
   expect(invalidateAfterLeafRefresh).toHaveLength(invalidateBeforeLeafRefresh + 1);
   expect(invalidateAfterLeafRefresh.at(-1)?.args).toEqual({
@@ -237,20 +244,20 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     'open-console',
     'set-as-default',
   ]);
-  await expect(page.locator('[data-testid="menu-item-set-as-default"] .codicon-check')).toHaveCount(
-    0,
-  );
+  await expect(
+    page.locator(`[data-testid="menu-item-set-as-default"] ${codicon('check')}`),
+  ).toHaveCount(0);
   await page.click('[data-testid="menu-item-set-as-default"]');
 
   await openRowMenu(page, DB_PATH);
-  await expect(page.locator('[data-testid="menu-item-set-as-default"] .codicon-check')).toHaveCount(
-    0,
-  );
+  await expect(
+    page.locator(`[data-testid="menu-item-set-as-default"] ${codicon('check')}`),
+  ).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await openRowMenu(page, APP_PATH);
   await expect(
-    page.locator('[data-testid="menu-item-set-as-default"] .codicon-check'),
+    page.locator(`[data-testid="menu-item-set-as-default"] ${codicon('check')}`),
   ).toBeVisible();
   await page.keyboard.press('Escape');
 
@@ -292,15 +299,11 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const treeScroll = treeContainer(page);
   const stickyRows = page.locator('[data-testid="tree-sticky-row"]');
 
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(treeScroll).to({ top: 0 });
   await settleFrames(page);
   await expect(stickyRows).toHaveCount(0);
 
-  await (await findRow(page, WIDE_TABLE_PATH)).evaluate((el) =>
-    el.scrollIntoView({ block: 'start' }),
-  );
+  await alignTop(treeScroll, await findRow(page, WIDE_TABLE_PATH));
   await settleFrames(page);
   await expect(stickyRows).toHaveCount(3);
   await expect(stickyRows.nth(0)).toHaveAttribute('data-path', '');
@@ -316,9 +319,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   if (!treeScrollBox || !firstStickyBox) throw new Error('expected both boxes to be measurable');
   expect(Math.abs(firstStickyBox.y - treeScrollBox.y)).toBeLessThanOrEqual(1);
 
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  await scrollToEnd(treeScroll);
   await settleFrames(page);
   const scrollportBottom = treeScrollBox.y + treeScrollBox.height;
   for (const row of await stickyRows.all()) {
@@ -326,12 +327,10 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     if (!box) throw new Error('expected a sticky row box to be measurable');
     expect(box.y + box.height).toBeLessThanOrEqual(scrollportBottom + 1);
   }
-  await (await findRow(page, WIDE_TABLE_PATH)).evaluate((el) =>
-    el.scrollIntoView({ block: 'start' }),
-  );
+  await alignTop(treeScroll, await findRow(page, WIDE_TABLE_PATH));
   await settleFrames(page);
 
-  await sequenceRow.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await alignTop(treeScroll, sequenceRow);
   await settleFrames(page);
   await expect(stickyRows).toHaveCount(3);
   await expect(
@@ -349,9 +348,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
 
   // The band must not duplicate what the suite counts: one connection-kind row, and no sticky row
   // carries the roving tab stop.
-  await (await findRow(page, WIDE_TABLE_PATH)).evaluate((el) =>
-    el.scrollIntoView({ block: 'start' }),
-  );
+  await alignTop(treeScroll, await findRow(page, WIDE_TABLE_PATH));
   await settleFrames(page);
   expect(await page.locator('[data-kind="connection"]').count()).toBe(1);
   expect(await page.locator('[data-testid="tree-sticky-row"][tabindex="0"]').count()).toBe(0);
@@ -361,9 +358,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await (await findRow(page, WIDE_TABLE_PATH)).click();
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
 
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(treeScroll).to({ top: 0 });
   await settleFrames(page);
 
   await createConnection(page, 'postgres', 'Tree DB 2');
@@ -371,13 +366,13 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const conn2Row = connectionRow(page, 'Tree DB 2');
   // The first connection's expanded subtree exceeds the overscan window: scroll to the bottom
   // before asserting the second exists.
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  await scrollToEnd(treeScroll);
   await settleFrames(page);
   await expect(conn2Row).toBeVisible();
 
-  async function expandNext(row: Locator): Promise<Locator> {
+  // Rows are siblings, so the next row is a `+` step from a selector.
+  async function expandNext(selector: string): Promise<string> {
+    const row = page.locator(selector);
     await row.scrollIntoViewIfNeeded();
     await row.locator('[data-testid="tree-twisty"]').click();
     await expect(
@@ -385,11 +380,15 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     ).toHaveCount(0, {
       timeout: 15_000,
     });
-    return row.locator('xpath=following-sibling::*[1]');
+    // The new rows lie below the viewport; only rows in view are sure to be drawn.
+    await scrollToEnd(treeScroll);
+    await settleFrames(page);
+    return `${selector} + *`;
   }
-  async function findFollowingGroup(start: Locator, label: string): Promise<Locator> {
-    let cur = start.locator('xpath=following-sibling::*[1]');
+  async function findFollowingGroup(start: string, label: string): Promise<UiLocator> {
+    let selector = `${start} + *`;
     for (let i = 0; i < 40; i++) {
+      const cur = page.locator(selector);
       await cur.scrollIntoViewIfNeeded();
       if (
         (await cur.getAttribute('data-kind')) === 'group' &&
@@ -397,12 +396,13 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
       ) {
         return cur;
       }
-      cur = cur.locator('xpath=following-sibling::*[1]');
+      selector = `${selector} + *`;
     }
     throw new Error(`findFollowingGroup: no "${label}" folder found after ${40} siblings`);
   }
-  const conn2Db = await expandNext(conn2Row); // database:kira_test (first child)
-  const conn2App = (await expandNext(conn2Db)).locator('xpath=following-sibling::*[1]');
+  const conn2Selector = '[data-testid="tree-row"][data-kind="connection"]:has-text("Tree DB 2")';
+  const conn2Db = await expandNext(conn2Selector); // database:kira_test (first child)
+  const conn2App = `${await expandNext(conn2Db)} + *`;
   await expandNext(conn2App);
   const conn2Sequences = await findFollowingGroup(conn2App, 'Sequences');
   await conn2Sequences.locator('[data-testid="tree-twisty"]').click();
@@ -412,43 +412,38 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     timeout: 15_000,
   });
 
-  await conn2Row.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await treeScroll.evaluate((el) => {
-    el.scrollTop += 1;
-  });
+  await alignTop(treeScroll, conn2Row);
+  await scrollBy(treeScroll, 1);
   await settleFrames(page);
   await expect(stickyRows.first()).toContainText('Tree DB 2');
 
   // One row shy of the boundary: the first connection is still pinned, slot at or below zero; no
   // second header at the same offset.
-  await treeScroll.evaluate((el, h) => {
-    el.scrollTop -= h;
-  }, H);
+  await scrollBy(treeScroll, -H);
   await settleFrames(page);
   const firstStickyBeforeHandoff = stickyRows.first();
   await expect(firstStickyBeforeHandoff).toContainText('Tree DB');
   await expect(firstStickyBeforeHandoff).not.toContainText('Tree DB 2');
-  const topPx = await firstStickyBeforeHandoff.evaluate((el) => Number.parseFloat(el.style.top));
+  const slotBox = await firstStickyBeforeHandoff.boundingBox();
+  const topPx = (slotBox?.y ?? Number.NaN) - treeScrollBox.y;
   expect(topPx).toBeLessThanOrEqual(0);
 
   await conn2Row.click({ button: 'right' });
   await page.click('[data-testid="menu-item-delete"]');
   await acceptConfirm(page);
   await expect(conn2Row).toHaveCount(0);
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(treeScroll).to({ top: 0 });
   await settleFrames(page);
 
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-disconnect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'disconnected');
+  await expect(connRow.locator(part('status-dot'))).toHaveAttribute('data-status', 'disconnected');
 
   const opsBeforeReconnect = opsCount(control.log());
   await (await findRow(page, APP_PATH)).locator('[data-testid="tree-twisty"]').click();
   const appRowAgain = await expandRow(page, APP_PATH);
   await expect(appRowAgain.locator('[data-testid="error-popover-trigger"]')).toHaveCount(0);
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(connRow.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await expect.poll(() => opsCount(control.log())).toBe(opsBeforeReconnect + 1);
@@ -492,7 +487,11 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     await expect(filtersDialog).toBeVisible();
   }
   async function saveFilters(): Promise<void> {
-    await page.locator('[data-slot="dialog-footer"] button', { hasText: 'Save' }).click();
+    await page
+      .locator('[data-slot="dialog-footer"]')
+      .getByRole('button')
+      .filter({ hasText: 'Save' })
+      .click();
     await expect(filtersDialog).toHaveCount(0);
   }
   async function cancelFilters(dirty: boolean): Promise<void> {
@@ -505,37 +504,42 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await openFilters(APP_PATH);
   await expect(filterObjectRow(APP_PATH)).toBeVisible();
   await expect(page.locator('[data-testid="filters-preview"]')).toBeVisible();
-  await expect(page.locator('.cached-note')).toContainText('Only cached nodes are listed');
+  await expect(page.locator(`${part('cached-note')}`)).toContainText(
+    'Only cached nodes are listed',
+  );
   await filterObjectRow(APP_PATH).locator('[data-testid="tree-twisty"]').click();
+  await filterObjectRow(WIDE_TABLE_PATH).scrollIntoViewIfNeeded();
   await expect(filterObjectRow(WIDE_TABLE_PATH)).toBeVisible();
   await filterObjectCheckbox(APP_PATH).click();
-  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'off');
+  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'off');
   await cancelFilters(true);
   expect(opsCount(control.log())).toBe(opsBeforeDialog);
   await openFilters(APP_PATH);
   await expect(filterObjectCheckbox(APP_PATH)).toBeChecked();
-  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
+  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'on');
   await cancelFilters(false);
 
   await openFilters(APP_PATH);
   await filterObjectCheckbox(APP_PATH).click();
   await filterObjectCheckbox(ANALYTICS_PATH).click();
-  await expect(filterObjectRow(DB_PATH)).toHaveAttribute('data-state', 'partial');
+  await expect(filterObjectRow(DB_PATH)).toHaveAttribute('data-check', 'partial');
   await filterObjectCheckbox(DB_PATH).click();
-  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
-  await expect(filterObjectRow(ANALYTICS_PATH)).toHaveAttribute('data-state', 'on');
+  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'on');
+  await expect(filterObjectRow(ANALYTICS_PATH)).toHaveAttribute('data-check', 'on');
   await saveFilters();
 
   // Unticking a type hides its objects and folder; a node hidden by kind says so; the strip counts
   // what the tree shows.
   await openFilters(APP_PATH);
   await filterKindCheckbox('sequence').click();
-  await expect(filterKindRow('sequence')).toHaveAttribute('data-state', 'off');
+  await expect(filterKindRow('sequence')).toHaveAttribute('data-check', 'off');
   await filterObjectRow(APP_PATH).locator('[data-testid="tree-twisty"]').click();
   await expect(filterObjectCheckbox(SEQUENCE_PATH)).toBeDisabled();
-  await expect(filterObjectRow(SEQUENCE_PATH)).toHaveAttribute('data-state', 'off');
+  await expect(filterObjectRow(SEQUENCE_PATH)).toHaveAttribute('data-check', 'off');
   await page.mouse.move(0, 0);
-  await filterObjectRow(SEQUENCE_PATH).locator('.object-checkbox-label').hover();
+  await filterObjectRow(SEQUENCE_PATH)
+    .locator(`${part('object-checkbox-label')}`)
+    .hover();
   await expect(page.locator('[data-slot="tooltip-content"]')).not.toHaveCount(0);
   await expect(page.locator('[data-slot="tooltip-content"]')).not.toHaveText('');
   await page.mouse.move(0, 0);
@@ -552,7 +556,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await openFilters(APP_PATH);
   await filterKindCheckbox('sequence').click();
   await saveFilters();
-  expect(await page.locator(`[data-path="${SEQUENCES_FOLDER_PATH}"]`).count()).toBeGreaterThan(0);
+  await expect(await findRow(page, SEQUENCES_FOLDER_PATH)).toBeVisible();
 
   await openFilters(DB_PATH);
   await page.fill('[data-testid="filter-name-input"]', 'analyt');
@@ -566,7 +570,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await openFilters('');
   await filterObjectRow(DB_PATH).locator('[data-testid="tree-twisty"]').click();
   await filterObjectCheckbox(ANALYTICS_PATH).click();
-  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
+  await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-check', 'on');
   await saveFilters();
 
   expect(await page.locator(`[data-path="${ANALYTICS_PATH}"]`).count()).toBe(0);

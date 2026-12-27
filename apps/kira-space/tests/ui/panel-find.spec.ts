@@ -1,7 +1,8 @@
 import { expect, test } from './fixtures';
+import { installGitStreamMock } from './support/gitStreamMock';
 import { openReviewListing } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { switchModule } from './support/moduleRoundTrip';
 import { expectPanelFind } from './support/panelFind';
 import type { ControlSnapshot } from './support/types';
@@ -19,6 +20,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 const GIT_CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
@@ -40,6 +42,8 @@ const script = {
   sortOrder: 1,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
+  environment: '',
+  mcp: null,
 };
 
 test('Automations: Cmd+F reveals and focuses the search', async ({ relaunch }) => {
@@ -58,6 +62,7 @@ test('Automations: Cmd+F reveals and focuses the search', async ({ relaunch }) =
 
 test('Git Repos tab: Cmd+F focuses the repo filter', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: GIT_CONTROL });
+  await installGitStreamMock(page, REPO.repoId);
   await expectPanelFind(
     page,
     page.locator(`${t('repo-row')}[data-repo-id="${REPO.id}"]`),
@@ -73,7 +78,8 @@ test('Git Review: Cmd+F reveals and focuses the file filter', async ({ relaunch 
 
 test('menu Find event focuses the panel search holding focus', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: GIT_CONTROL });
+  await installGitStreamMock(page, REPO.repoId);
   await page.locator(t('toggle-search')).focus();
-  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await emitEvent(page, IPC.viewFind, undefined);
   await expect(page.locator(t('tree-search'))).toBeFocused();
 });

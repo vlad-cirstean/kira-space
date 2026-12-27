@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -55,6 +54,7 @@ const itemOf = (collection: string, id: string) => ({
   url: '{{base_url}}/x',
   createdAt: NOW,
   updatedAt: NOW,
+  protocol: 'http',
 });
 const TREE = {
   collections: tree.collections,
@@ -62,7 +62,7 @@ const TREE = {
 };
 const PLAIN = savedHttpRequest('{{base_url}}/x');
 const WITH_TOKEN = savedHttpRequest('{{base_url}}/x', {
-  headers: [{ name: 'Authorization', value: 'Bearer {{token}}', enabled: true }],
+  headers: [{ name: 'Authorization', value: 'Bearer {{token}}', enabled: true, description: '' }],
 });
 
 const effectiveFor = (key: string, collection: string, environment: string): ControlSnapshot => ({
@@ -85,7 +85,7 @@ function control(
   ];
 }
 
-async function openSaved(page: Page, collection: string, item: string) {
+async function openSaved(page: UiPage, collection: string, item: string) {
   await collectionRow(page, collection).locator('[data-testid="tree-twisty"]').click();
   await page.locator(`[data-testid="collection-row"][data-id="${item}"]`).dblclick();
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
@@ -119,7 +119,7 @@ async function sendSaved(
   return { page, sent };
 }
 
-const picker = (page: Page) => page.locator('[data-testid="api-environment-select"]');
+const picker = (page: UiPage) => page.locator('[data-testid="api-environment-select"]');
 
 test('with no environment active the collection default is sent and the status item says so', async ({
   relaunch,

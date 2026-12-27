@@ -1,0 +1,141 @@
+{
+  "GrpcService.Call": {
+    "args": [
+      {
+        "collectionId": "",
+        "descriptorMode": "reflection",
+        "environmentId": "",
+        "importPaths": null,
+        "incognito": false,
+        "itemId": "",
+        "messageJson": "{\"text\":\"m\"}",
+        "metadata": [
+          {
+            "name": "X-Mixed-Case",
+            "value": "one"
+          },
+          {
+            "name": "  x-trim  ",
+            "value": "two"
+          },
+          {
+            "name": "x-repeat",
+            "value": "a"
+          }
+        ],
+        "method": "Unary",
+        "opId": "<id:1>",
+        "protoPath": "",
+        "service": "kira.flow.v1.Flow",
+        "streaming": false,
+        "tabId": "tab-1",
+        "target": "127.0.0.1:1",
+        "tls": {
+          "caFile": "",
+          "enabled": false,
+          "serverName": ""
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "code": 0,
+      "codeName": "OK",
+      "elapsedMs": 1,
+      "header": [
+        {
+          "name": "content-type",
+          "value": "application/grpc"
+        }
+      ],
+      "messageBytes": 93,
+      "messageCount": 5,
+      "messages": [
+        {
+          "json": "{\"text\":\"s\",\"index\":0,\"count\":0,\"intervalMs\":0,\"payloadBytes\":0,\"meta\":null,\"at\":\"<time>\"}",
+          "offsetMs": 0,
+          "seq": 0,
+          "wireBytes": 17
+        },
+        {
+          "json": "{\"text\":\"s\",\"index\":1,\"count\":0,\"intervalMs\":0,\"payloadBytes\":0,\"meta\":null,\"at\":\"<time>\"}",
+          "offsetMs": 1,
+          "seq": 1,
+          "wireBytes": 19
+        },
+        {
+          "json": "{\"text\":\"s\",\"index\":2,\"count\":0,\"intervalMs\":0,\"payloadBytes\":0,\"meta\":null,\"at\":\"<time>\"}",
+          "offsetMs": 1,
+          "seq": 2,
+          "wireBytes": 19
+        }
+      ],
+      "statusMessage": "",
+      "trailer": null
+    }
+  },
+  "GrpcService.Describe": {
+    "args": [
+      {
+        "collectionId": "<id:1>",
+        "descriptorMode": "reflection",
+        "environmentId": "<id:2>",
+        "importPaths": null,
+        "metadata": [
+          {
+            "name": "authorization",
+            "value": "{{authz}}"
+          }
+        ],
+        "opId": "",
+        "protoPath": "",
+        "reload": false,
+        "target": "127.0.0.1:1",
+        "tls": {
+          "caFile": "",
+          "enabled": false,
+          "serverName": ""
+        }
+      }
+    ],
+    "result": {
+      "mode": "proto",
+      "services": [
+        {
+          "fullName": "kira.flow.v1.Flow",
+          "methods": [
+            {
+              "clientStreaming": false,
+              "fullName": "kira.flow.v1.Flow.Unary",
+              "inputType": "kira.flow.v1.Msg",
+              "name": "Unary",
+              "outputType": "kira.flow.v1.Msg",
+              "requestTemplate": "{\n  \"text\": \"\",\n  \"index\": 0,\n  \"count\": 0,\n  \"intervalMs\": 0,\n  \"payloadBytes\": 0,\n  \"meta\": null,\n  \"at\": null\n}",
+              "serverStreaming": false
+            },
+            {
+              "clientStreaming": false,
+              "fullName": "kira.flow.v1.Flow.ServerStream",
+              "inputType": "kira.flow.v1.Msg",
+              "name": "ServerStream",
+              "outputType": "kira.flow.v1.Msg",
+              "requestTemplate": "{\n  \"text\": \"\",\n  \"index\": 0,\n  \"count\": 0,\n  \"intervalMs\": 0,\n  \"payloadBytes\": 0,\n  \"meta\": null,\n  \"at\": null\n}",
+              "serverStreaming": true
+            },
+            {
+              "clientStreaming": true,
+              "fullName": "kira.flow.v1.Flow.ClientStream",
+              "inputType": "kira.flow.v1.Msg",
+              "name": "ClientStream",
+              "outputType": "kira.flow.v1.Msg",
+              "requestTemplate": "{\n  \"text\": \"\",\n  \"index\": 0,\n  \"count\": 0,\n  \"intervalMs\": 0,\n  \"payloadBytes\": 0,\n  \"meta\": null,\n  \"at\": null\n}",
+              "serverStreaming": false
+            }
+          ],
+          "name": "Flow"
+        }
+      ],
+      "warnings": null
+    }
+  }
+}

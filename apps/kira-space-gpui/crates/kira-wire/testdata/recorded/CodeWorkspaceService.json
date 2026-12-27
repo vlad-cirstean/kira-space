@@ -1,0 +1,288 @@
+{
+  "CodeWorkspaceService.CloseWorkspace": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "CodeWorkspaceService.ImportRepo": {
+    "args": [
+      {
+        "path": "<tmp>/api"
+      }
+    ],
+    "result": {
+      "color": "amber",
+      "createdAt": "<time>",
+      "hidden": false,
+      "id": "<id:1>",
+      "name": "alpha-wt-wt-two",
+      "repoId": "<work>/alpha-wt-wt-two",
+      "root": "<work>/alpha-wt-wt-two",
+      "sortOrder": 2
+    }
+  },
+  "CodeWorkspaceService.ListRepos": {
+    "result": [
+      {
+        "color": "red",
+        "createdAt": "<time>",
+        "hidden": true,
+        "id": "<id:1>",
+        "name": "one",
+        "repoId": "<work>/folder/one",
+        "root": "<work>/folder/one",
+        "sortOrder": 0
+      },
+      {
+        "color": "teal",
+        "createdAt": "<time>",
+        "hidden": true,
+        "id": "<id:2>",
+        "name": "two",
+        "repoId": "<work>/folder/two",
+        "root": "<work>/folder/two",
+        "sortOrder": 1
+      },
+      {
+        "color": "amber",
+        "createdAt": "<time>",
+        "hidden": true,
+        "id": "<id:3>",
+        "name": "three",
+        "repoId": "<work>/folder/three",
+        "root": "<work>/folder/three",
+        "sortOrder": 2
+      }
+    ]
+  },
+  "CodeWorkspaceService.OpenWorkspace": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "CodeWorkspaceService.ReadDiff": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "ifHeadOid": "0000000000000000000000000000000000000001",
+        "ifStat": {
+          "hash": "0000000000000000000000000000000000000000000000000000000000000002",
+          "size": 29
+        },
+        "path": "src/main.go"
+      }
+    ],
+    "result": {
+      "head": {
+        "bytes": 13,
+        "kind": "found",
+        "limitBytes": 8388608,
+        "oid": "0000000000000000000000000000000000000001",
+        "text": "package main\n"
+      },
+      "language": "go",
+      "path": "src/main.go",
+      "worktree": {
+        "bytes": 29,
+        "kind": "found",
+        "limitBytes": 8388608,
+        "stat": {
+          "hash": "0000000000000000000000000000000000000000000000000000000000000002",
+          "size": 29
+        },
+        "text": "package main\n\nfunc main() {}\n"
+      }
+    }
+  },
+  "CodeWorkspaceService.ReadFile": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "ifStat": {
+          "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+          "size": 29
+        },
+        "path": "src/main.go"
+      }
+    ],
+    "result": {
+      "bytes": 2,
+      "kind": "found",
+      "language": "plaintext",
+      "limitBytes": 8388608,
+      "stat": {
+        "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "size": 2
+      },
+      "text": "x\n"
+    }
+  },
+  "CodeWorkspaceService.ReadFileForEdit": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "path": "README.md"
+      }
+    ],
+    "result": {
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "kind": "found",
+      "language": "go",
+      "text": "package main\n"
+    }
+  },
+  "CodeWorkspaceService.RemoveRepo": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "CodeWorkspaceService.RenameRepo": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "name": "renamed"
+      }
+    ],
+    "result": {
+      "color": "red",
+      "createdAt": "<time>",
+      "hidden": false,
+      "id": "<id:1>",
+      "name": "renamed",
+      "repoId": "<work>/proj",
+      "root": "<work>/proj",
+      "sortOrder": 0
+    }
+  },
+  "CodeWorkspaceService.ReorderRepos": {
+    "args": [
+      {
+        "ids": ["<id:1>", "<id:2>"]
+      }
+    ],
+    "result": [
+      {
+        "color": "teal",
+        "createdAt": "<time>",
+        "hidden": false,
+        "id": "<id:1>",
+        "name": "proj2",
+        "repoId": "<work>/proj2",
+        "root": "<work>/proj2",
+        "sortOrder": 0
+      },
+      {
+        "color": "red",
+        "createdAt": "<time>",
+        "hidden": false,
+        "id": "<id:2>",
+        "name": "renamed",
+        "repoId": "<work>/proj",
+        "root": "<work>/proj",
+        "sortOrder": 1
+      }
+    ]
+  },
+  "CodeWorkspaceService.RepoHeads": {
+    "args": [
+      {
+        "ids": ["<id:1>"]
+      }
+    ],
+    "result": [
+      {
+        "head": {
+          "kind": "branch",
+          "name": "wt-one"
+        },
+        "id": "<id:1>"
+      },
+      {
+        "head": {
+          "kind": "branch",
+          "name": "main"
+        },
+        "id": "<id:2>"
+      },
+      {
+        "head": {
+          "kind": "branch",
+          "name": "topic"
+        },
+        "id": "<id:3>"
+      }
+    ]
+  },
+  "CodeWorkspaceService.RepoWorktreeLinks": {
+    "result": [
+      {
+        "error": "git rev-parse --path-format=absolute --absolute-git-dir failed (notARepository): working directory no longer exists",
+        "id": "<id:1>",
+        "parentId": ""
+      },
+      {
+        "id": "<id:2>",
+        "parentId": ""
+      },
+      {
+        "id": "<id:3>",
+        "parentId": "<id:2>"
+      }
+    ]
+  },
+  "CodeWorkspaceService.SetRepoColor": {
+    "args": [
+      {
+        "color": "lime",
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "color": "lime",
+      "createdAt": "<time>",
+      "hidden": false,
+      "id": "<id:1>",
+      "name": "proj",
+      "repoId": "<work>/proj",
+      "root": "<work>/proj",
+      "sortOrder": 0
+    }
+  },
+  "CodeWorkspaceService.SetRepoHidden": {
+    "args": [
+      {
+        "hidden": true,
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "color": "red",
+      "createdAt": "<time>",
+      "hidden": true,
+      "id": "<id:1>",
+      "name": "proj",
+      "repoId": "<work>/proj",
+      "root": "<work>/proj",
+      "sortOrder": 0
+    }
+  },
+  "CodeWorkspaceService.WriteFile": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "id": "<id:1>",
+        "path": ".git/description",
+        "text": "new\n"
+      }
+    ],
+    "result": {
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001"
+    }
+  }
+}

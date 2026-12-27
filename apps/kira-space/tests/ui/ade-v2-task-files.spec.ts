@@ -1,6 +1,13 @@
-import type { Page } from '@playwright/test';
-import { defaultSettings } from '../../frontend/src/state/settingsDomain';
-import { expect, taskFilesWindowTest as test } from './fixtures';
+import { defaultSettings } from '../support/appConstants';
+import {
+  classList,
+  codicon,
+  expect,
+  fileIcon,
+  part,
+  taskFilesWindowTest as test,
+  type UiPage,
+} from './fixtures';
 import {
   FILES_BRANCH,
   FILES_TASK,
@@ -14,12 +21,14 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
-const rowPaths = (page: Page) =>
-  page
-    .locator(t('ade-files-row'))
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-path')));
+const rowPaths = async (page: UiPage) =>
+  Promise.all(
+    (await page.locator(t('ade-files-row')).all()).map((e) =>
+      e.getAttribute('data-path', { timeout: 500 }).catch(() => null),
+    ),
+  );
 async function expectOpenedInEditor(control: Parameters<typeof calls>[0], path: string) {
   await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({
@@ -27,7 +36,8 @@ async function expectOpenedInEditor(control: Parameters<typeof calls>[0], path: 
     path,
   });
 }
-const editorText = (page: Page) => page.locator(`${t('ade-files-viewer')} .view-lines`);
+const editorText = (page: UiPage) =>
+  page.locator(`${t('ade-files-viewer')} ${part('editor-lines')}`);
 
 interface DirListing {
   entries: { name: string; dir: boolean }[];
@@ -96,6 +106,10 @@ test('contract: the name filter finds names anywhere on disk, under their folder
     branchId: FILES_BRANCH,
     query: 'ENV',
   });
+  // A folder that only the filter shows is still a folder: a click opens no file.
+  await page.locator('[data-testid="ade-files-row"][data-path="node_modules"]').click();
+  await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
+  expect(calls(control, IPC.adeTaskFileRead)).toHaveLength(0);
   await page.locator(t('ade-files-filter')).fill('');
   await expect.poll(() => rowPaths(page)).toContain('README.md');
 });
@@ -133,7 +147,7 @@ test('contract: the viewer shows inline blame, Uncommitted for an edited line, a
   );
   await openTaskFile(page, 'README.md');
   await expect(editorText(page)).toContainText('the needle is here');
-  const inline = page.locator('.kira-blame-inline');
+  const inline = page.locator(part('editor-blame'));
 
   await editorText(page).click();
   await page.keyboard.press('ArrowUp');
@@ -152,7 +166,7 @@ test('contract: the viewer shows inline blame, Uncommitted for an edited line, a
   await page.keyboard.press('ArrowDown');
   await expect(inline).toHaveText(/Uncommitted/);
 
-  await emitWailsEvent(page, IPC.settingsChanged, {
+  await emitEvent(page, IPC.settingsChanged, {
     ...defaultSettings,
     appearance: { ...defaultSettings.appearance, inlineBlame: false },
   });
@@ -170,7 +184,7 @@ test('contract: search lists matches and a match opens its file', async ({ relau
     branchId: FILES_BRANCH,
     query: 'needle',
   });
-  await emitWailsEvent(page, IPC.codeSearch, taskSearchEvent());
+  await emitEvent(page, IPC.codeSearch, taskSearchEvent());
   const hits = contract<Record<string, number[]>>('ade-task-files', 'search');
   const files = page.locator(t('ade-files-search-file-row'));
   await expect(files).toHaveCount(Object.keys(hits).length);
@@ -213,7 +227,7 @@ test('search results stream out of order and merge by path', async ({ relaunch }
   });
   // b.ts arrives first, before the start's reply; the event overtakes the reply and must not be
   // dropped.
-  await emitWailsEvent(page, IPC.codeSearch, {
+  await emitEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 0,
     files: [group('b.ts')],
@@ -223,7 +237,7 @@ test('search results stream out of order and merge by path', async ({ relaunch }
   const fileRows = page.locator(t('ade-files-search-file-row'));
   await expect(fileRows).toHaveCount(1);
 
-  await emitWailsEvent(page, IPC.codeSearch, {
+  await emitEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 1,
     files: [group('a.ts')],
@@ -236,28 +250,45 @@ test('search results stream out of order and merge by path', async ({ relaunch }
   await expect(page.locator(t('ade-files-search-status'))).toContainText('2 results in 2 files');
 });
 
+test('a file whose matches were cut says so', async ({ relaunch }) => {
+  const { window: page } = await openFilesWindow(
+    relaunch,
+    taskFilesControl([{ channel: IPC.adeTaskFilesSearch, response: { searchId: 'search-1' } }]),
+  );
+  await page.locator(t('ade-files-mode-search')).click();
+  const input = page.locator(t('ade-files-search-input'));
+  await input.fill('const');
+  await input.press('Enter');
+  await emitEvent(page, IPC.codeSearch, {
+    searchId: 'search-1',
+    seq: 0,
+    files: [{ path: 'a.ts', truncated: true, matches: [] }],
+    done: true,
+    stats: { filesScanned: 1, filesMatched: 1, filesSkipped: 0, matches: 0, truncated: false },
+  });
+  await page.locator(t('ade-files-search-cut')).hover();
+  await expect(page.locator('[data-slot="tooltip-content"]')).toContainText(
+    'This file hit the per-file match cap, so not every match is shown',
+  );
+});
+
 test('file rows carry per-language icons, directories keep their codicon', async ({ relaunch }) => {
   const { window: page } = await openFilesWindow(
     relaunch,
     taskFilesControl(taskDirSnaps(FILES_BRANCH, { '': ['src/', 'app.ts', 'main.go'] })),
   );
   const row = (path: string) => page.locator(`${t('ade-files-row')}[data-path="${path}"]`);
-  const goIcon = row('main.go').locator('.node-icon');
-  const tsIcon = row('app.ts').locator('.node-icon');
-  await expect(goIcon).toBeVisible();
-  await expect(tsIcon).toBeVisible();
-  const [goStyle, tsStyle] = await Promise.all([
-    goIcon.getAttribute('style'),
-    tsIcon.getAttribute('style'),
-  ]);
-  expect(goStyle).toContain('mask-image');
-  expect(tsStyle).toContain('mask-image');
-  expect(goStyle).not.toBe(tsStyle);
+  const icon = (path: string) => fileIcon(page, row(path), part('tree-node-icon')).icon;
+  await expect(icon('main.go')).toBeVisible();
+  await expect(icon('app.ts')).toBeVisible();
+  const drawn = (path: string) =>
+    icon(path).getAttribute(fileIcon(page, row(path), part('tree-node-icon')).drawnBy);
+  expect(await drawn('main.go')).not.toBe(await drawn('app.ts'));
 
-  // The src folder keeps a codicon glyph, not a mask icon.
+  // The src folder keeps a codicon glyph, not a file icon.
   const dir = row('src');
-  await expect(dir.locator('.codicon-folder, .codicon-folder-opened')).toHaveCount(1);
-  await expect(dir.locator('.node-icon[style*="mask-image"]')).toHaveCount(0);
+  await expect(dir.locator(`${codicon('folder')}, ${codicon('folder-opened')}`)).toHaveCount(1);
+  await expect(icon('src')).toHaveCount(0);
 });
 
 test('contract: a refused read shows the message in the viewer', async ({ relaunch }) => {
@@ -282,7 +313,7 @@ test('contract: a refused read shows the message in the viewer', async ({ relaun
 });
 
 const menuItem = (id: string) => t(`menu-item-${id}`);
-async function rowMenu(page: Page, path: string, id: string): Promise<void> {
+async function rowMenu(page: UiPage, path: string, id: string): Promise<void> {
   await page.locator(`${t('ade-files-row')}[data-path="${path}"]`).click({ button: 'right' });
   await page.locator(menuItem(id)).click();
 }
@@ -295,11 +326,17 @@ test('the header buttons reveal and open the open file, else the root; same look
   const editor = page.locator(t('ade-files-open-editor'));
   await expect(reveal).toHaveText('Reveal in file manager');
   await expect(editor).toHaveText('Open in VS Code');
-  await expect(reveal.locator('.codicon-folder-opened')).toBeVisible();
-  await expect(editor.locator('.codicon-code')).toBeVisible();
-  const cls = async (l: typeof reveal) => (await l.getAttribute('class')) ?? '';
-  expect(await cls(reveal)).toBe(await cls(editor));
-  expect(await cls(reveal)).toContain('h-control');
+  await expect(reveal.locator(`${codicon('folder-opened')}`)).toBeVisible();
+  await expect(editor.locator(`${codicon('code')}`)).toBeVisible();
+  const look = async (l: typeof reveal) => [
+    await l.getAttribute('data-variant'),
+    await l.getAttribute('data-size'),
+  ];
+  expect(await look(reveal)).toEqual(await look(editor));
+  expect(await look(reveal)).toEqual(['toolbar', 'kira']);
+  // Neither gets a style of its own.
+  expect(await classList(page, reveal)).toBe(await classList(page, editor));
+  await expect(reveal).toHaveCSS('height', '22px');
   await reveal.click();
   await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileReveal)[0]?.args).toEqual({
@@ -374,7 +411,11 @@ test('contract: a .git pointer file opens read only', async ({ relaunch }) => {
       {
         channel: IPC.adeTaskFileRead,
         args: { branchId: FILES_BRANCH, path: '.git' },
-        response: contract('ade-task-files', 'read#gitFile'),
+        // The recorded stat is masked.
+        response: {
+          ...contract<object>('ade-task-files', 'read#gitFile'),
+          stat: { hash: 'h', size: 0 },
+        },
       },
     ]),
   );
@@ -460,7 +501,7 @@ test('contract: a push opens the file in the viewer at its line', async ({ relau
     branchId: FILES_BRANCH,
     open,
   });
-  await emitWailsEvent(page, IPC.adeTaskFilesOpen, open);
+  await emitEvent(page, IPC.adeTaskFilesOpen, open);
   await expect(
     page.locator(`[data-testid="ade-files-viewer"][data-path="${open.path}"]`),
   ).toBeVisible();
@@ -471,7 +512,7 @@ test('a push with nothing kept on the target opens nothing', async ({ relaunch }
   const { window: page, control } = await openFilesWindow(relaunch);
   await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
   const before = calls(control, IPC.adeTaskFilesWindowTarget).length;
-  await emitWailsEvent(page, IPC.adeTaskFilesOpen, open);
+  await emitEvent(page, IPC.adeTaskFilesOpen, open);
   await expect
     .poll(() => calls(control, IPC.adeTaskFilesWindowTarget).length)
     .toBeGreaterThan(before);

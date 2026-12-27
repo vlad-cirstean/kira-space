@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue",
+      "old": "ecb35fd05b941766d373561887cd1b1e862d9256",
+      "new": "80c86fe7f95a9feeca4601aa873fb542773b7776",
+      "reason": "gallery twin gains entries for the new shared GPUI components"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "CaptureService.Confirm": {
+    "args": [
+      {
+        "day": "2026-03-02",
+        "itemId": "<id:1>",
+        "title": "Ship",
+        "windowKey": "capture-<id:2>"
+      }
+    ],
+    "result": {
+      "notice": "The task “Missing PR” was added without its branch. Reason: Pull request #99 not found on github.com/acme/api, or your GitHub account cannot see it.",
+      "taskId": "<id:1>"
+    }
+  },
+  "CaptureService.Dismiss": {
+    "args": [
+      {
+        "windowKey": "capture-<id:1>"
+      }
+    ]
+  },
+  "CaptureService.Ready": {
+    "args": [
+      {
+        "windowKey": "capture-<id:1>"
+      }
+    ]
+  },
+  "CaptureService.Status": {
+    "result": {
+      "accelerator": "CmdOrCtrl+Alt+J",
+      "reason": "failed to register global shortcut: held by another app",
+      "state": "failed"
+    }
+  },
+  "CaptureService.WindowItem": {
+    "args": [
+      {
+        "windowKey": "capture-<id:1>"
+      }
+    ],
+    "result": {
+      "id": "<id:1>",
+      "kind": "changeRequest",
+      "label": "MR #12 acme/api",
+      "text": "https://forge.test/acme/api/-/merge_requests/12",
+      "title": "https://forge.test/acme/api/-/merge_requests/12",
+      "truncated": false
+    }
+  }
+}

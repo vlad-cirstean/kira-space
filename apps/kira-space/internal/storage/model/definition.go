@@ -1,14 +1,14 @@
 package model
 
-// constraintTypes mirrors domain/definition.ts's constraintMetaSchema.type enum.
+// constraintTypes is the closed set of constraint types.
 var constraintTypes = map[string]bool{
 	"primaryKey": true, "unique": true, "foreignKey": true, "check": true, "exclusion": true,
 }
 
-// ValidConstraintType mirrors domain/definition.ts's constraintMetaSchema.type enum.
+// ValidConstraintType reports a known constraint type.
 func ValidConstraintType(v string) bool { return constraintTypes[v] }
 
-// ConstraintMeta mirrors domain/definition.ts's constraintMetaSchema.
+// ConstraintMeta is one table constraint.
 type ConstraintMeta struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
@@ -17,7 +17,7 @@ type ConstraintMeta struct {
 	Definition string `json:"definition"`
 }
 
-// DocumentSchemaMeta mirrors domain/definition.ts's documentSchemaMetaSchema; null for SQL engines.
+// DocumentSchemaMeta is a collection's schema validator; null for SQL engines.
 type DocumentSchemaMeta struct {
 	Validator        *string `json:"validator"`
 	IsJSONSchema     bool    `json:"isJsonSchema"`
@@ -25,20 +25,20 @@ type DocumentSchemaMeta struct {
 	ValidationAction *string `json:"validationAction"`
 }
 
-// DefinitionSectionRow mirrors one entry of domain/definition.ts's definitionSectionSchema.rows.
+// DefinitionSectionRow is one row of a definition section.
 type DefinitionSectionRow struct {
 	Name   string  `json:"name"`
 	Value  string  `json:"value"`
 	Detail *string `json:"detail"`
 }
 
-// DefinitionSection mirrors domain/definition.ts's definitionSectionSchema.
+// DefinitionSection is one titled block of rows.
 type DefinitionSection struct {
 	Title string                 `json:"title"`
 	Rows  []DefinitionSectionRow `json:"rows"`
 }
 
-// ObjectDefinition mirrors domain/definition.ts's objectDefinitionSchema.
+// ObjectDefinition is what an adapter reports about one object.
 type ObjectDefinition struct {
 	Path          string           `json:"path"` // encoded NodePath, the L1 cache key's second part
 	Kind          string           `json:"kind"`
@@ -55,13 +55,13 @@ type ObjectDefinition struct {
 	GeneratedAt string              `json:"generatedAt"` // ISO-8601, stamped by the adapter
 }
 
-// definitionLanguages/definitionOrigins mirror domain/definition.ts's enums.
+// definitionLanguages and definitionOrigins are the closed sets of those two fields.
 var (
 	definitionLanguages = map[string]bool{"sql": true, "json": true}
 	definitionOrigins   = map[string]bool{"server": true, "composed": true}
 )
 
-// ValidateObjectDefinition replaces zod's safeParse; nil Sections/Notes/Constraints become []
+// ValidateObjectDefinition checks the closed sets; nil Sections/Notes/Constraints become []
 // first.
 func ValidateObjectDefinition(def *ObjectDefinition) bool {
 	if def.Notes == nil {

@@ -1,13 +1,11 @@
-import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
 import { sortableHover } from '@workbench/testing/ui/drag';
-import { expect, test } from './fixtures';
+import { expect, scroll, test, type UiPage } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { keyGeometry } from './support/taskKey';
 import type { ControlSnapshot } from './support/types';
 
 // The Later tab: Later and Backlog sections; drag to reorder or switch. Contract ade-shelf. Backend
@@ -26,9 +24,9 @@ const idOf = (title: string): string => {
 };
 const BOARD: ControlSnapshot = { channel: IPC.adeTaskBoard, response: board() };
 
-const row = (page: Page, title: string) =>
+const row = (page: UiPage, title: string) =>
   page.locator(`${t('ade-shelf-row')}[data-task-id="${idOf(title)}"]`);
-const titles = (page: Page, shelf: 'later' | 'backlog') =>
+const titles = (page: UiPage, shelf: 'later' | 'backlog') =>
   page.locator(`${t(`ade-shelf-${shelf}`)} ${t('ade-shelf-title')}`).allInnerTexts();
 
 async function openLater(
@@ -42,7 +40,7 @@ async function openLater(
 }
 
 type Box = { x: number; y: number; width: number; height: number };
-async function dragOnto(page: Page, from: string, onto: string, frac: number): Promise<void> {
+async function dragOnto(page: UiPage, from: string, onto: string, frac: number): Promise<void> {
   const src = (await row(page, from).boundingBox()) as Box;
   const dst = (await row(page, onto).boundingBox()) as Box;
   const home = { x: src.x + src.width / 2, y: src.y + src.height / 2 };
@@ -110,23 +108,23 @@ test('the Jira key sits right of the title column at the estimate whatever the t
   const geos = [];
   for (const i of [0, 1]) {
     const r = rows.nth(i);
-    geos.push({
-      g: await keyGeometry(r, t('ade-shelf-title'), t('ade-task-key')),
-      est: await r.locator(t('ade-card-est')).first().boundingBox(),
-      inTitle: await r.locator(`${t('ade-shelf-title')} ${t('ade-task-key')}`).count(),
-    });
+    const key = r.locator(t('ade-task-key'));
+    const title = await r.locator(t('ade-shelf-title')).boundingBox();
+    const keyBox = await key.boundingBox();
+    const est = await r.locator(t('ade-card-est')).first().boundingBox();
+    if (!title || !keyBox || !est) throw new Error('row boxes missing');
+    const { clientWidth, width } = await scroll(key).read();
+    geos.push({ title, key: keyBox, est, clientWidth, width });
+    await expect(r.locator(`${t('ade-shelf-title')} ${t('ade-task-key')}`)).toHaveCount(0);
   }
-  for (const { g, est, inTitle } of geos) {
-    expect(g.key).not.toBeNull();
-    expect(inTitle).toBe(0);
-    expect(g.keyAfterTitle).toBe(true);
-    expect(g.keyClipped).toBe(false);
-    expect(g.title.right).toBeLessThanOrEqual((g.key?.x ?? 0) + 1);
-    expect(g.key?.right ?? 0).toBeLessThanOrEqual((est?.x ?? 0) + 1);
+  for (const { title, key, est, clientWidth, width } of geos) {
+    expect(width).toBeLessThanOrEqual(clientWidth);
+    expect(title.x + title.width).toBeLessThanOrEqual(key.x + 1);
+    expect(key.x + key.width).toBeLessThanOrEqual(est.x + 1);
   }
   // The key hugs the estimate chip, so the title length never moves it.
-  for (const { g, est } of geos) {
-    expect(Math.abs((est?.x ?? 0) - (g.key?.right ?? 0) - 8)).toBeLessThanOrEqual(1);
+  for (const { key, est } of geos) {
+    expect(Math.abs(est.x - (key.x + key.width) - 8)).toBeLessThanOrEqual(1);
   }
 });
 
@@ -168,12 +166,37 @@ test('contract: dragging into Backlog sends ShelveTask for that shelf', async ({
   });
 });
 
+test('contract: Alt+Up and Alt+Down move a row within its shelf', async ({ relaunch }) => {
+  const { window: page, control } = await openLater(relaunch);
+  const shelved = () => calls(control, IPC.adeTaskShelveTask).map((c) => c.args);
+  await row(page, 'one').press('Alt+ArrowUp');
+  await expect
+    .poll(shelved)
+    .toEqual([{ taskId: idOf('one'), shelf: 'later', beforeId: idOf('planned') }]);
+  // The ends of a shelf stay put, and a move never crosses to the other shelf.
+  await row(page, 'two').press('Alt+ArrowUp');
+  await row(page, 'two').press('Alt+ArrowDown');
+  await row(page, 'planned').press('Alt+ArrowDown');
+  await expect.poll(shelved).toHaveLength(2);
+  expect(shelved()[1]).toEqual({ taskId: idOf('planned'), shelf: 'later', beforeId: '' });
+});
+
+test('contract: Enter opens a shelf row and Shift+F10 its menu', async ({ relaunch }) => {
+  const { window: page } = await openLater(relaunch);
+  await row(page, 'one').press('Enter');
+  await expect(row(page, 'one')).toHaveAttribute('data-selected', 'true');
+  await row(page, 'one').press('Shift+F10');
+  await expect(page.locator(t('menu-item-ade-task-backlog'))).toBeVisible();
+});
+
 test('contract: the menu offers Move to backlog right above Archive', async ({ relaunch }) => {
   const { window: page, control } = await openLater(relaunch);
   await row(page, 'one').click({ button: 'right' });
-  const items = await page
-    .locator(`${t('context-menu')} [role="menuitem"]`)
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+  const items = await Promise.all(
+    (await page.locator(`${t('context-menu')} [role="menuitem"]`).all()).map((el) =>
+      el.getAttribute('data-testid'),
+    ),
+  );
   const at = items.indexOf('menu-item-ade-task-backlog');
   expect(at).toBeGreaterThan(-1);
   expect(items[at + 1]).toBe('menu-item-ade-task-archive');

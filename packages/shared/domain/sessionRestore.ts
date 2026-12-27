@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { scriptRunRestoreItemSchema, scriptRunRestoreResultSchema } from './scriptRuns';
 
 // Mirrors ade.AgentItem: one TUI agent a quit or crash cut. `id` is `session:<sessionId>`.
-export const sessionRestoreAgentSchema = /*#__PURE__*/ z.object({
+const sessionRestoreAgentSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   kind: z.literal('session'),
   sessionId: z.string(),
@@ -18,10 +18,9 @@ export const sessionRestoreAgentSchema = /*#__PURE__*/ z.object({
   state: z.enum(['ready', 'unavailable']),
   reason: z.string(),
 });
-export type SessionRestoreAgent = z.infer<typeof sessionRestoreAgentSchema>;
 
 // Mirrors docker.RestoreState, as far as the dialog reads it.
-export const sessionRestoreDockerSchema = /*#__PURE__*/ z.object({
+const sessionRestoreDockerSchema = /*#__PURE__*/ z.object({
   state: z.enum(['none', 'pending']),
   engineId: z.string(),
   context: z.string(),
@@ -48,12 +47,6 @@ export const sessionRestoreStateSchema = /*#__PURE__*/ z.object({
   agents: z.array(sessionRestoreAgentSchema),
 });
 export type SessionRestoreState = z.infer<typeof sessionRestoreStateSchema>;
-
-export interface SessionRestoreArgs {
-  scripts: { runId: string; hash: string }[];
-  docker: { engineId: string; ids: string[] } | null;
-  agents: { id: string; continue: boolean }[];
-}
 
 export const sessionRestoreResultSchema = /*#__PURE__*/ z.object({
   scripts: scriptRunRestoreResultSchema.shape.items,

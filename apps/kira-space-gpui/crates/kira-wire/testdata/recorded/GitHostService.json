@@ -1,0 +1,114 @@
+{
+  "GitHostService.OpenChangeRequestURL": {
+    "args": [
+      {
+        "url": "https://dev.azure.com/acme/Web%20App/_git/api/pullrequest/12"
+      }
+    ]
+  },
+  "GitHostService.Providers": {
+    "result": {
+      "providers": [
+        {
+          "changeRequest": "Pull request",
+          "changeRequestNoun": "pull request",
+          "changeRequestShort": "PR",
+          "cli": "GitHub CLI (gh)",
+          "id": "github",
+          "label": "GitHub"
+        },
+        {
+          "changeRequest": "Pull request",
+          "changeRequestNoun": "pull request",
+          "changeRequestShort": "PR",
+          "cli": "Azure CLI (az)",
+          "id": "azure",
+          "label": "Azure Repos"
+        },
+        {
+          "changeRequest": "Merge request",
+          "changeRequestNoun": "merge request",
+          "changeRequestShort": "MR",
+          "cli": "Forge CLI",
+          "id": "forge",
+          "label": "Forge"
+        }
+      ]
+    }
+  },
+  "GitHostService.Tools": {
+    "args": [
+      {
+        "refresh": true
+      }
+    ],
+    "result": {
+      "tools": [
+        {
+          "cli": "GitHub CLI (gh)",
+          "kind": "host",
+          "label": "GitHub",
+          "provider": "github",
+          "setup": {
+            "docsUrl": "https://cli.github.com",
+            "steps": [
+              {
+                "command": "brew install gh",
+                "purpose": "install"
+              },
+              {
+                "command": "gh auth login",
+                "purpose": "login"
+              },
+              {
+                "command": "gh auth status",
+                "purpose": "check"
+              }
+            ]
+          },
+          "status": {
+            "account": "octocat",
+            "kind": "ok",
+            "path": "<bin>/gh",
+            "probed": [],
+            "reason": "",
+            "site": "",
+            "version": "2.42.0"
+          }
+        },
+        {
+          "cli": "Azure CLI (az)",
+          "kind": "host",
+          "label": "Azure Repos",
+          "provider": "azure",
+          "setup": {
+            "docsUrl": "https://learn.microsoft.com/azure/devops/cli/",
+            "steps": [
+              {
+                "command": "brew install azure-cli",
+                "purpose": "install"
+              },
+              {
+                "command": "az extension add --name azure-devops",
+                "purpose": "extension"
+              },
+              {
+                "command": "az login",
+                "purpose": "login"
+              }
+            ]
+          },
+          "status": {
+            "account": "",
+            "kind": "notFound",
+            "path": "",
+            "probed": ["az (on PATH)", "/opt/homebrew/bin/az", "/usr/local/bin/az"],
+            "reason": "Azure CLI is unavailable — install `az` to see Azure Repos pull requests",
+            "site": "",
+            "version": ""
+          }
+        }
+      ]
+    }
+  }
+}

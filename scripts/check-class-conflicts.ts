@@ -19,12 +19,12 @@
  * static token, so the literal silently wins the cascade.
  *
  * Registration self-check: every `--text-*`, `--spacing-*`, `--radius-*`, `--shadow-*`,
- * `--animate-*` and `--leading-*` name in `PT/tailwind-core.css` and git-ui's `theme/git.css`
+ * `--animate-*` and `--leading-*` name in `PT/tailwind-core.css`
  * `@theme` blocks must sort into its own twMerge group, asserted against the real merge functions.
  *
  * Run: `bun scripts/check-class-conflicts.ts`.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   type ElementNode,
@@ -38,12 +38,7 @@ import { cn } from '../packages/theme/src/lib/utils';
 
 const REPO_ROOT = join(import.meta.dir, '..');
 
-const SCAN_DIRS = [
-  'apps/kira-space/frontend/src',
-  'packages/theme/src',
-  'packages/workbench/src',
-  'packages/git-ui/src',
-];
+const SCAN_DIRS = ['apps/kira-space/frontend/src', 'packages/theme/src', 'packages/workbench/src'];
 
 interface Hit {
   file: string;
@@ -343,12 +338,14 @@ function checkRegistration(cssPath: string, hits: Hit[]): void {
 function main(): void {
   const hits: Hit[] = [];
   for (const dir of SCAN_DIRS) {
+    // `listVueFiles` swallows a read error, so a missing root would scan nothing and pass.
+    if (!existsSync(join(REPO_ROOT, dir)))
+      throw new Error(`check-class-conflicts: scan root '${dir}' is missing`);
     const files: string[] = [];
     listVueFiles(join(REPO_ROOT, dir), files);
     for (const f of files) checkFile(f, hits);
   }
   checkRegistration('packages/theme/src/tailwind-core.css', hits);
-  checkRegistration('packages/git-ui/src/theme/git.css', hits);
 
   if (hits.length === 0) {
     console.log('check-class-conflicts: no conflicts found.');

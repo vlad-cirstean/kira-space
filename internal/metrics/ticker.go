@@ -8,14 +8,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// HelperNeedles is AppProcessSet's second needle set: the native-webview helper processes macOS
-// attributes to the app's executables.
-var HelperNeedles = []string{"com.apple.WebKit", "webkitgtk", "bwrap"}
-
 const Interval = 5 * time.Second
 
 // RescanEvery is the ticks between CachedPIDs' full resolves, one: revalidate only drops pids, so a
-// process spawned after a resolve (macOS WebKit helpers) stays invisible until the next. A full
+// process spawned after a resolve stays invisible until the next. A full
 // resolve costs 1.9 ms against a 5 s Interval.
 const RescanEvery = 1
 
@@ -45,7 +41,7 @@ func NewTicker(pids func() (ProcessSet, map[int32]procSample, error), interval t
 func NewAppTicker(appName string, agentRoots, scriptRoots func() []int32) *Ticker {
 	processSet := NewCachedPIDs(
 		func() (ProcessSet, error) {
-			return ProcessSets([]string{appName}, HelperNeedles, agentRoots(), scriptRoots())
+			return ProcessSets([]string{appName}, agentRoots(), scriptRoots())
 		},
 		RescanEvery,
 	)

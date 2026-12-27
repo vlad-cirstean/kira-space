@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
@@ -30,16 +30,14 @@ const idOf = (list: Row[], name: string): string => {
 
 const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control.log().filter((e) => e.channel === channel);
-const menuItem = (page: Page, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
-const twisty = (page: Page, id: string) =>
+const menuItem = (page: UiPage, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
+const twisty = (page: UiPage, id: string) =>
   collectionRow(page, id).locator('[data-testid="tree-twisty"]');
 const list = (...trees: Tree[]): ControlSnapshot[] =>
   trees.map((response) => ({ channel: IPC.collectionsList, response }));
 
-const primary = (page: Page) =>
-  page.evaluate(() =>
-    navigator.userAgent.includes('Mac') ? ('Meta' as const) : ('Control' as const),
-  );
+const primary = async (page: UiPage) =>
+  (await isMacUserAgent(page)) ? ('Meta' as const) : ('Control' as const);
 
 test('F2 renames a request in place: one call with the new name', async ({ relaunch }) => {
   const orders = idOf(seed.collections, 'Orders');
@@ -52,7 +50,7 @@ test('F2 renames a request in place: one call with the new name', async ({ relau
 
   await collectionRow(page, request).click();
   await page.keyboard.press('F2');
-  const input = page.locator('[data-testid="collection-row"] input');
+  const input = page.locator('[data-testid="collection-row"]').getByRole('textbox');
   await expect(input).toBeFocused();
   await input.fill('List all orders');
   await page.keyboard.press('Enter');
@@ -73,7 +71,7 @@ test('a collection renames from its menu', async ({ relaunch }) => {
 
   await collectionRow(page, orders).click({ button: 'right' });
   await menuItem(page, 'rename').click();
-  const input = page.locator('[data-testid="collection-row"] input');
+  const input = page.locator('[data-testid="collection-row"]').getByRole('textbox');
   await expect(input).toBeFocused();
   await input.fill('Orders v2');
   await page.keyboard.press('Enter');

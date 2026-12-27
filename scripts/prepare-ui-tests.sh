@@ -1,6 +1,7 @@
 #!/bin/sh
-# Also fetches the chromium headless shell `ipc-frontend` and `e2e-real` need; the preinstalled
-# chromium is older than Playwright wants. Idempotent. Skip: KIRA_SKIP_WEBKIT=1.
+# Browsers for the phone app specs: WebKit with its system packages, and the chromium headless shell
+# for `mobile-insecure` (the preinstalled chromium is older than Playwright wants). Idempotent.
+# Skip: KIRA_SKIP_WEBKIT=1.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

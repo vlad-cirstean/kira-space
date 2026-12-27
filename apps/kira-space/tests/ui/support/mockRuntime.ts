@@ -1,25 +1,25 @@
-import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { inMockPage } from '@workbench/testing/ui/driver/ops';
 import {
   buildChannelMaps,
   type ControlMockHandle,
   type ControlSnapshot as MockSnapshot,
-  resolveWailsRuntimeJsPath,
-  emitWailsEvent as sharedEmitWailsEvent,
+  emitEvent as sharedEmitWailsEvent,
   installControlMocks as sharedInstallControlMocks,
-  waitForWailsListener as sharedWaitForWailsListener,
+  waitForListener as sharedWaitForWailsListener,
 } from '@workbench/testing/ui/mockRuntime';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { STUDIO_TAB_KIND_MODE, type StudioTabKind } from '../../../frontend/src/state/tabDomain';
+import {
+  defaultSettings,
+  STUDIO_TAB_KIND_MODE,
+  type StudioTabKind,
+} from '../../support/appConstants';
 import { contract } from './contract';
 import { effectiveBody } from './effectiveMock';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
 export type { ControlLogEntry, ControlMockHandle } from '@workbench/testing/ui/mockRuntime';
-
-const WAILS_RUNTIME_JS = resolveWailsRuntimeJsPath(resolve(__dirname, '../../../'));
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
@@ -336,6 +336,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   connectionsCreate: 'ConnectionsService.Create',
   connectionsUpdateCredentials: 'ConnectionsService.UpdateCredentials',
   connectionsDuplicate: 'ConnectionsService.Duplicate',
+  connectionsDismissMcpNotice: 'ConnectionsService.DismissMcpNotice',
   connectionsDelete: 'ConnectionsService.Delete',
   connectionsReorder: 'ConnectionsService.Reorder',
   connectionsReveal: 'ConnectionsService.Reveal',
@@ -454,7 +455,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   proofChooseShotLocation: 'ProofService.ChooseShotLocation',
   proofResetShotLocation: 'ProofService.ResetShotLocation',
   proofOpenShotFolder: 'ProofService.OpenShotFolder',
-  proofSaveJpegTo: 'ProofService.SaveJpegTo',
+  proofSavePngTo: 'ProofService.SavePngTo',
   proofCloseShotFolder: 'ProofService.CloseShotFolder',
   proofRevealShotFolder: 'ProofService.RevealShotFolder',
   proofShotClipboard: 'ProofService.ShotClipboard',
@@ -571,6 +572,8 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.layoutSet]: JSON.stringify(defaultLayout),
   [IPC.settingsSet]: JSON.stringify(defaultSettings),
   [IPC.opsRecent]: '[]',
+  [IPC.scriptRunsRestoreState]: '{"items":[]}',
+  [IPC.grpcHistoryList]: '[]',
   [IPC.mobileStatusGet]: JSON.stringify({
     enabled: false,
     running: false,
@@ -634,6 +637,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     files: [],
     reviews: {},
     promoted: [],
+    contentHashes: {},
   }),
   [IPC.adeTaskReviewWorkingComments]: JSON.stringify({ comments: [] }),
   [IPC.adeTaskReviewWorkingStamp]: JSON.stringify({ stamp: '' }),
@@ -688,6 +692,8 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.proofViewState]: '[]',
   [IPC.proofSetViewState]: 'null',
   [IPC.proofDelete]: 'null',
+  [IPC.proofOpenFolder]: 'null',
+  [IPC.proofRevealFolder]: 'null',
   [IPC.proofOpenWindow]: '{"key":"proof-1","opened":true}',
   [IPC.proofWindowTarget]: '{"sessionId":null}',
   [IPC.proofShotLocation]: JSON.stringify(contract('proof', 'ProofService.ShotLocation')),
@@ -697,7 +703,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   }),
   [IPC.proofResetShotLocation]: JSON.stringify(contract('proof', 'ProofService.ShotLocation')),
   [IPC.proofOpenShotFolder]: '{"id":"","path":""}',
-  [IPC.proofSaveJpegTo]: '{"path":""}',
+  [IPC.proofSavePngTo]: '{"path":""}',
   [IPC.proofCloseShotFolder]: 'null',
   [IPC.proofRevealShotFolder]: 'null',
   [IPC.proofShotClipboard]: '{"multiImage":false}',
@@ -722,6 +728,9 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.collectionsList]: JSON.stringify({ collections: [], items: [] }),
   [IPC.variablesListEnvironments]: '[]',
   [IPC.variablesList]: '[]',
+  [IPC.apiConfigView]:
+    '{"dir":"","environmentsDir":"","files":[],"secrets":[],"storage":{"available":true,"backend":"keychain","insecureFallback":false,"reason":null}}',
+  [IPC.apiConfigAgentAccess]: '[]',
   [IPC.queriesList]: '[]',
   [IPC.queriesListConsole]: '[]',
   [IPC.queriesHistoryList]: '[]',
@@ -758,44 +767,86 @@ function inferredBootMode(byChannel: ReadonlyMap<string, MockSnapshot[]>): strin
     : undefined;
 }
 
+// `tests/ipc/*.fixture.ts` record a frozen subset of ConnectionSummary; Go sends every field.
+const UNFROZEN_SUMMARY_FIELDS = {
+  preconnectDelaySec: 0,
+  autoExplain: false,
+  throttlePerSec: 0,
+  explainThresholdRows: 0,
+  mcpEnabled: false,
+  mcpDescription: '',
+  mcpReadMode: 'allow',
+  mcpWriteMode: 'prompt',
+  mcpDdlMode: 'deny',
+  mcpMaskedMode: 'inherit',
+  mcpAutoExplain: true,
+  mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
+  mcpStatementTimeoutSec: 10,
+  mcpTables: null,
+  maskReviewOn: false,
+  file: '',
+};
+
+function completeSummaries(snapshot: ControlSnapshot): ControlSnapshot {
+  if (snapshot.channel !== IPC.connectionsList || !Array.isArray(snapshot.response)) {
+    return snapshot;
+  }
+  const response = snapshot.response.map((c: object) => ({ ...UNFROZEN_SUMMARY_FIELDS, ...c }));
+  return { ...snapshot, response };
+}
+
+// Specs snapshot only the scripts and collections they look at; Go sends every field.
+function completeScripts(snapshot: ControlSnapshot): ControlSnapshot {
+  if (snapshot.channel !== IPC.customScriptsList) return snapshot;
+  const empty = JSON.parse(WILDCARD_DEFAULTS[IPC.customScriptsList]) as object;
+  return { ...snapshot, response: { ...empty, ...(snapshot.response as object) } };
+}
+
+// Go numbers every log chunk and names its stream.
+function completeRunLog(snapshot: ControlSnapshot): ControlSnapshot {
+  if (snapshot.channel !== IPC.scriptRunsReadLog) return snapshot;
+  const { chunks, ...rest } = snapshot.response as { chunks: object[] };
+  const full = chunks.map((c, i) => ({ seq: i + 1, stream: 'stdout', ...c }));
+  return { ...snapshot, response: { ...rest, chunks: full } };
+}
+
 export async function installControlMocks(
-  page: Page,
+  page: UiPage,
   snapshots: readonly ControlSnapshot[],
 ): Promise<ControlMockHandle> {
-  const handle = await sharedInstallControlMocks(page, snapshots, {
-    fqnToChannel: FQN_TO_CHANNEL,
-    wildcardDefaults: WILDCARD_DEFAULTS,
-    runtimeJsPath: WAILS_RUNTIME_JS,
-    canonicalOptions: CANONICAL_OPTIONS,
-    resolveSnapshotFallback: (_channel, args, findSnap) => {
-      if (args && typeof args === 'object' && (args as { refresh?: unknown }).refresh === true) {
-        return findSnap({ ...args, refresh: false });
-      }
-      return undefined;
-    },
-    resolveMissingBody: (channel, byChannel, callArgs) => {
-      if (channel === IPC.environmentsEffective) return effectiveBody(byChannel, callArgs);
-      if (channel === IPC.opsCancel) {
-        void page
-          .evaluate(() =>
+  return sharedInstallControlMocks(
+    page,
+    snapshots.map(completeSummaries).map(completeScripts).map(completeRunLog),
+    {
+      fqnToChannel: FQN_TO_CHANNEL,
+      wildcardDefaults: WILDCARD_DEFAULTS,
+      canonicalOptions: CANONICAL_OPTIONS,
+      onAnswered: (channel, _args, answer) => emulateAdeTaskPush(page, channel, answer.kind),
+      resolveSnapshotFallback: (_channel, args, findSnap) => {
+        if (args && typeof args === 'object' && (args as { refresh?: unknown }).refresh === true) {
+          return findSnap({ ...args, refresh: false });
+        }
+        return undefined;
+      },
+      resolveMissingBody: (channel, byChannel, callArgs) => {
+        if (channel === IPC.environmentsEffective) return effectiveBody(byChannel, callArgs);
+        if (channel === IPC.opsCancel) {
+          void inMockPage(page, () =>
             (
               globalThis as unknown as { __kiraReleaseCancelled?: () => void }
             ).__kiraReleaseCancelled?.(),
-          )
-          .catch(() => {});
-        return 'null';
-      }
-      if (channel === IPC.windowsEnsure) {
-        const mode = inferredBootMode(byChannel);
-        return mode ? JSON.stringify({ mode }) : undefined;
-      }
-      return undefined;
+          ).catch(() => {});
+          return 'null';
+        }
+        if (channel === IPC.windowsEnsure) {
+          const mode = inferredBootMode(byChannel);
+          return mode ? JSON.stringify({ mode }) : undefined;
+        }
+        return undefined;
+      },
     },
-  });
-  emulateAdeTaskPush(page);
-  return handle;
+  );
 }
-
 const ADE_TASK_PUSHES: Readonly<Record<string, readonly string[]>> = {
   [IPC.adeTaskSetPlan]: [IPC.adeTaskBoardChanged],
   [IPC.adeTaskShelveTask]: [IPC.adeTaskBoardChanged],
@@ -847,22 +898,15 @@ const ADE_TASK_PUSHES: Readonly<Record<string, readonly string[]>> = {
   [IPC.adeTaskRemoveFolder]: [IPC.adeTaskReposChanged],
 };
 
-function emulateAdeTaskPush(page: Page): void {
-  page.on('requestfinished', async (request) => {
-    if (request.method() !== 'POST' || !request.url().includes('/wails/')) return;
-    try {
-      const body = JSON.parse(request.postData() ?? '{}') as { args?: { methodName?: string } };
-      const channel = FQN_TO_CHANNEL[body.args?.methodName ?? ''];
-      const pushes = channel ? ADE_TASK_PUSHES[channel] : undefined;
-      if (!pushes) return;
-      const response = await request.response();
-      if (!response?.ok()) return;
-      for (const push of pushes) await emitWailsEvent(page, push, null);
-    } catch {
-      // page closed mid-request
-    }
-  });
+/** The push the real backend sends once it has answered a changing call. */
+async function emulateAdeTaskPush(
+  page: UiPage,
+  channel: string,
+  outcome: 'value' | 'error',
+): Promise<void> {
+  if (outcome !== 'value') return;
+  for (const push of ADE_TASK_PUSHES[channel] ?? []) await sharedEmitWailsEvent(page, push, null);
 }
 
-export const emitWailsEvent = sharedEmitWailsEvent;
-export const waitForWailsListener = sharedWaitForWailsListener;
+export const emitEvent = sharedEmitWailsEvent;
+export const waitForListener = sharedWaitForWailsListener;

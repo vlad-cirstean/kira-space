@@ -24,7 +24,7 @@ note() {
 source_grep() {
   _re="$1"
   shift
-  grep -rnIE --exclude-dir=node_modules --exclude-dir=bindings --exclude-dir=bin \
+  grep -rnIE --exclude-dir=node_modules --exclude-dir=bin \
     --exclude-dir=dist --exclude-dir=dist-mobile -- "$_re" "$@" 2>/dev/null || true
 }
 
@@ -60,50 +60,44 @@ if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
   fail "updater code present" "apps/ or packages/ references autoUpdater or electron-updater"
 fi
 
-# build:frontend fingerprints `sources`, not `dist`, or a `package` after `test:ui` (hooks on) with
-# no edit would embed the hooks-enabled bundle.
-if [ -d apps/kira-space/frontend/dist/assets ]; then
-  if grep -lE '__kiraCount|__kiraCacheStats|__kiraRetention|__kiraRetainedBytes|__kiraTreeConnectionIds' \
-      apps/kira-space/frontend/dist/assets/*.js >/dev/null 2>&1; then
-    fail "debug hooks in packaged bundle" "frontend/dist/assets/*.js carries the Playwright debug hooks — rebuild with 'bun run build', not 'build:test'"
-  fi
-else
-  note "skipped S6 — apps/kira-space/frontend/dist/assets not present (run 'bun run build' first)"
+# The shipped entry points read no environment switch: a dev or debug branch there ships to users.
+ENTRY_GO="apps/kira-space/cmd/kira-backend/main.go"
+ENTRY_RS="apps/kira-space-gpui/crates/kira-app/src/main.rs"
+
+# entry_env_hits: prints each environment read in the entry points, or the file that is gone.
+entry_env_hits() {
+  for _f in "$ENTRY_GO" "$ENTRY_RS"; do
+    [ -f "$_f" ] || { echo "$_f not found"; continue; }
+    grep -HnE 'os\.(Getenv|LookupEnv|Environ)|env::var' "$_f" || true
+  done
+}
+
+ENTRY_HITS="$(entry_env_hits)"
+if [ -n "$ENTRY_HITS" ]; then
+  fail "environment read in an entry point" "$ENTRY_HITS"
 fi
 
-MAIN_TS="apps/kira-space/frontend/src/main.ts"
-if [ ! -f "$MAIN_TS" ]; then
-  fail "main.ts missing" "$MAIN_TS not found — this check needs updating along with it"
-fi
-# A file with no window.__kira* assignment needs no gate; any assignment needs the block.
-for MAIN_FILE in "$MAIN_TS" apps/kira-space/frontend/src/studio/main.ts; do
-  [ -f "$MAIN_FILE" ] || continue
-  GATE_LINE="$(grep -n '^if (__KIRA_DEBUG_HOOKS__) {' "$MAIN_FILE" | head -1 | cut -d: -f1)"
-  if [ -z "$GATE_LINE" ]; then
-    if grep -qE '^[[:space:]]*window\.__kira' "$MAIN_FILE"; then
-      fail "no debug-hook gate" "$MAIN_FILE assigns window.__kira* but has no top-level 'if (__KIRA_DEBUG_HOOKS__) {' block"
-    fi
-    continue
-  fi
-  UNGATED="$(awk -v gate="$GATE_LINE" '
-    NR == gate { in_block = 1; next }
-    in_block && $0 == "}" { in_block = 0; next }
-    !in_block && /^[[:space:]]*window\.__kira/ { print NR": "$0 }
-  ' "$MAIN_FILE")"
-  if [ -n "$UNGATED" ]; then
-    fail "un-gated debug global" "$MAIN_FILE assigns window.__kira* outside its __KIRA_DEBUG_HOOKS__ gate (block starts at line $GATE_LINE): $UNGATED"
-  fi
-done
-
-# apps/kira-space/main.go must read no os.Getenv (a past KIRA_G1_BLANK branch is gone): a precise
-# entry-point invariant.
-MAIN_GO="apps/kira-space/main.go"
-if [ -f "$MAIN_GO" ]; then
-  if grep -q 'os\.Getenv' "$MAIN_GO"; then
-    fail "dev-mode env branch in main.go" "$MAIN_GO calls os.Getenv — the app's own entry point must read no env-driven dev/debug branch"
-  fi
-else
-  fail "main.go missing" "$MAIN_GO not found — this check needs updating along with it"
+ENTRY_DIR="$(mktemp -d)"
+ENTRY_RESULT="$(
+  cd "$ENTRY_DIR" || exit 1
+  mkdir -p "$(dirname "$ENTRY_GO")" "$(dirname "$ENTRY_RS")"
+  echo 'func main() {}' >"$ENTRY_GO"
+  echo 'fn main() {}' >"$ENTRY_RS"
+  [ -z "$(entry_env_hits)" ] || { echo "a clean entry point was reported"; exit 0; }
+  echo 'x := os.Getenv("A")' >"$ENTRY_GO"
+  [ -n "$(entry_env_hits)" ] || { echo "os.Getenv in main.go went unreported"; exit 0; }
+  echo 'func main() {}' >"$ENTRY_GO"
+  echo 'x, ok := os.LookupEnv("A")' >"$ENTRY_GO"
+  [ -n "$(entry_env_hits)" ] || { echo "os.LookupEnv in main.go went unreported"; exit 0; }
+  echo 'func main() {}' >"$ENTRY_GO"
+  echo 'let x = std::env::var_os("A");' >"$ENTRY_RS"
+  [ -n "$(entry_env_hits)" ] || { echo "env::var_os in main.rs went unreported"; exit 0; }
+  rm "$ENTRY_RS"
+  [ -n "$(entry_env_hits)" ] || echo "a missing entry point went unreported"
+)"
+rm -rf "$ENTRY_DIR"
+if [ -n "$ENTRY_RESULT" ]; then
+  fail "entry point scan self-test" "$ENTRY_RESULT"
 fi
 
 # For all app code only scripts/install.sh, run by the explicit Update click, may download; scripts/
@@ -120,14 +114,12 @@ S18_DIR="$(mktemp -d)"
 S18_RESULT="$(
   cd "$S18_DIR" || exit 1
   mkdir -p internal/appupdate "apps/kira-space/bin/Kira Space.app/Contents/MacOS" \
-    apps/kira-space/frontend/dist/assets apps/kira-space/dist-mobile \
-    packages/p/node_modules/x apps/kira-space/frontend/bindings/b
+    apps/kira-space/dist-mobile packages/p/node_modules/x
   echo '	indexURL = RepoURL + "/releases/latest/download/" + releaseIndexAsset' >internal/appupdate/checker.go
   for f in "apps/kira-space/bin/Kira Space" "apps/kira-space/bin/Kira Space.app/Contents/MacOS/Kira Space"; do
     printf '\317\372\355\376\0\0\0https://github.com/o/r/releases/latest/download/x\0' >"$f"
   done
-  for f in apps/kira-space/frontend/dist/assets/index.js apps/kira-space/dist-mobile/m.js \
-      packages/p/node_modules/x/i.js apps/kira-space/frontend/bindings/b/b.ts; do
+  for f in apps/kira-space/dist-mobile/m.js packages/p/node_modules/x/i.js; do
     echo 'u = "https://github.com/o/r/releases/download/v1/x"' >"$f"
   done
   WHY="$(s10_verdict "$(s10_hits)")"
@@ -190,21 +182,20 @@ if ! bun scripts/check-install-resolve.ts; then
   fail "installer resolve drifted" "scripts/install.sh no longer resolves and verifies releases as scripts/check-install-resolve.ts expects"
 fi
 
-# Both Info plists carry a generated CFBundleDocumentTypes/UTImportedTypeDeclarations block; the
+# The Info plist carries a generated CFBundleDocumentTypes/UTImportedTypeDeclarations block; the
 # generator's --check fails on drift from internal/filetypes.
 if command -v go >/dev/null 2>&1; then
   if ! go run ./apps/kira-space/tools/gendoctypes --check; then
-    fail "document types out of date" "Kira Space's Info plists differ from internal/filetypes — run 'go run ./apps/kira-space/tools/gendoctypes'"
+    fail "document types out of date" "Kira Space's Info plist differs from internal/filetypes — run 'go run ./apps/kira-space/tools/gendoctypes'"
   fi
 else
   note "skipped S13 — go not on PATH"
 fi
 
-for plist in apps/kira-space/build/darwin/Info.plist apps/kira-space/build/darwin/Info.dev.plist; do
-  if ! grep -A1 '<key>LSMinimumSystemVersion</key>' "$plist" 2>/dev/null | grep -q '<string>26.0.0</string>'; then
-    fail "macOS floor wrong" "$plist LSMinimumSystemVersion is not 26.0.0 (P346); re-narrow after regenerating build assets"
-  fi
-done
+plist=apps/kira-space/build/darwin/Info.plist
+if ! grep -A1 '<key>LSMinimumSystemVersion</key>' "$plist" 2>/dev/null | grep -q '<string>26.0.0</string>'; then
+  fail "macOS floor wrong" "$plist LSMinimumSystemVersion is not 26.0.0"
+fi
 
 app=kira-space
 svg="apps/$app/build/appicon-xmas.icon/Assets/kira_icon_vector.svg"
@@ -219,11 +210,10 @@ if command -v jq >/dev/null 2>&1; then
 elif ! grep -q '"fill"' "apps/$app/build/appicon-xmas.icon/icon.json"; then
   fail "icon fill missing" "apps/$app/build/appicon-xmas.icon/icon.json has no top-level fill (P349)"
 fi
-for plist in "apps/$app/build/darwin/Info.plist" "apps/$app/build/darwin/Info.dev.plist"; do
-  if ! grep -A1 '<key>CFBundleIconName</key>' "$plist" 2>/dev/null | grep -q '<string>appicon-xmas</string>'; then
-    fail "icon name missing" "$plist CFBundleIconName is not appicon-xmas (P349)"
-  fi
-done
+plist="apps/$app/build/darwin/Info.plist"
+if ! grep -A1 '<key>CFBundleIconName</key>' "$plist" 2>/dev/null | grep -q '<string>appicon-xmas</string>'; then
+  fail "icon name missing" "$plist CFBundleIconName is not appicon-xmas (P349)"
+fi
 
 if command -v shellcheck >/dev/null 2>&1; then
   if ! shellcheck -s sh scripts/install.sh; then
@@ -235,10 +225,117 @@ fi
 
 PACKAGE_SCRIPT="$(sed -n 's/^[[:space:]]*"package": *"\(.*\)",\{0,1\}$/\1/p' package.json | head -1)"
 case "$PACKAGE_SCRIPT" in
-  # The shipped artifact is the .dmg, so the script must run the task that builds one.
-  *"wails3 task darwin:package:dmg"*) ;;
-  *) fail "package script changed" "package.json's 'package' script no longer runs 'wails3 task darwin:package:dmg' — this check needs updating along with it" ;;
+  # The shipped artifact is the .dmg, so the script must run what builds one.
+  *"scripts/package-app.sh"*) ;;
+  *) fail "package script changed" "package.json's 'package' script no longer runs scripts/package-app.sh — this check needs updating along with it" ;;
 esac
+# wails_modules: the Wails module lines of `go version -m` output on stdin.
+wails_modules() {
+  grep -E '^[[:space:]]*(dep|=>)[[:space:]]+github\.com/wailsapp/' || true
+}
+
+[ -n "$(printf '\tdep\tgithub.com/wailsapp/wails/v3\tv3.0.0\n' | wails_modules)" ] ||
+  fail "Wails module scan self-test" "a Wails dependency line went unreported"
+[ -z "$(printf '\tdep\tgithub.com/creack/pty\tv1.1.0\n' | wails_modules)" ] ||
+  fail "Wails module scan self-test" "a clean dependency line was reported"
+
+# plist_value <plist> <key>: the <string> after the key; works without PlistBuddy.
+plist_value() {
+  sed -n "/<key>$2<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}" "$1" | head -1
+}
+
+# binary_format <file>: macho-arm64, elf-amd64, elf-arm64 or other, from the header bytes.
+binary_format() {
+  _head="$(od -An -tx1 -N20 "$1" | tr -d ' \n')"
+  case "$_head" in
+    cffaedfe0c000001*) echo macho-arm64 ;;
+    7f454c46????????????????????????????3e00) echo elf-amd64 ;;
+    7f454c46????????????????????????????b700) echo elf-arm64 ;;
+    *) echo other ;;
+  esac
+}
+
+# check_bundle <app> <release|stage>: the bundle's contents against config.yml and the source
+# Info.plist. A stage tree is unsigned, holds host binaries and may carry the `server` tag.
+check_bundle() {
+  _app="$1"
+  _kind="$2"
+  _src=apps/kira-space/build/darwin/Info.plist
+  _version="$(sed -n 's/^  version: *"\([^"]*\)".*/\1/p' apps/kira-space/build/config.yml | head -1)"
+  _id="$(plist_value "$_src" CFBundleIdentifier)"
+  _exe="$(plist_value "$_src" CFBundleExecutable)"
+  _plist="$_app/Contents/Info.plist"
+
+  for _key in CFBundleShortVersionString CFBundleVersion; do
+    _got="$(plist_value "$_plist" "$_key")"
+    [ "$_got" = "$_version" ] || fail "wrong bundle version" "$_app: $_key is '$_got', expected '$_version' (config.yml)"
+  done
+  [ "$(plist_value "$_plist" CFBundleIdentifier)" = "$_id" ] || fail "wrong bundle identifier" "$_app: CFBundleIdentifier is not '$_id'"
+  [ "$(plist_value "$_plist" CFBundleExecutable)" = "$_exe" ] || fail "wrong executable name" "$_app: CFBundleExecutable is not '$_exe'"
+
+  for _bin in "$_app/Contents/MacOS/$_exe" "$_app/Contents/MacOS/kira-backend"; do
+    [ -f "$_bin" ] && [ -x "$_bin" ] || fail "binary missing" "$_bin is not an executable file"
+  done
+  _extra="$(ls -A "$_app/Contents/MacOS" 2>/dev/null | grep -vxF -e "$_exe" -e kira-backend || true)"
+  [ -z "$_extra" ] || fail "unexpected binary" "$_app/Contents/MacOS also holds: $_extra"
+
+  for _pair in darwin-arm64:macho-arm64 linux-amd64:elf-amd64 linux-arm64:elf-arm64; do
+    _runner="$_app/Contents/Resources/runner/${_pair%:*}/kira-runner"
+    if [ ! -f "$_runner" ] || [ ! -x "$_runner" ]; then
+      fail "runner missing" "$_runner is not an executable file"
+    elif [ "$(binary_format "$_runner")" != "${_pair#*:}" ]; then
+      fail "wrong runner format" "$_runner is not ${_pair#*:}"
+    fi
+  done
+
+  _backend="$_app/Contents/MacOS/kira-backend"
+  if [ -x "$_backend" ]; then
+    _got="$("$_backend" --version </dev/null 2>/dev/null || echo '')"
+    [ "$_got" = "$_version" ] || fail "wrong backend version" "$_backend reports '$_got', expected '$_version'"
+    if command -v go >/dev/null 2>&1; then
+      _wails="$(go version -m "$_backend" 2>/dev/null | wails_modules)"
+      [ -z "$_wails" ] || fail "Wails module in the backend" "$_backend links $_wails"
+      _tags="$(go version -m "$_backend" 2>/dev/null | sed -n 's/^[[:space:]]*build[[:space:]]*-tags=//p')"
+      # An allow list: a test-only tag, or `server` (no file handlers) in a release, must not ship.
+      case "$_kind:$_tags" in
+        release:production | stage:production | stage:production,server) ;;
+        *) fail "wrong backend build tags" "$_backend: build tags are '$_tags'" ;;
+      esac
+    else
+      note "skipped the backend build tags and modules — go not on PATH"
+    fi
+  fi
+
+  _kb="$(du -sk "$_app" | awk '{print $1}')"
+  [ "$_kb" -lt 307200 ] || fail "bundle too large" "$_app is $((_kb / 1024)) MB, the budget is 300 MB"
+
+  [ "$_kind" = release ] || return 0
+  for _bin in "$_app/Contents/MacOS/$_exe" "$_backend"; do
+    [ ! -f "$_bin" ] || [ "$(binary_format "$_bin")" = macho-arm64 ] ||
+      fail "wrong binary format" "$_bin is not macho-arm64"
+  done
+  if command -v codesign >/dev/null 2>&1; then
+    codesign -dv --verbose=2 "$_backend" 2>&1 | grep -q 'Signature=adhoc' ||
+      fail "backend not signed" "$_backend has no ad-hoc signature"
+    # Nothing in the app generates machine code at run time.
+    for _bin in "$_app/Contents/MacOS/$_exe" "$_backend"; do
+      [ -f "$_bin" ] || continue
+      if codesign -d --entitlements - "$_bin" 2>&1 |
+        grep -q 'com.apple.security.cs.allow-unsigned-executable-memory'; then
+        fail "unwanted entitlement" "$_bin carries allow-unsigned-executable-memory"
+      fi
+    done
+  else
+    note "skipped the backend signature — codesign not available on this runner"
+  fi
+}
+
+STAGE_APP="apps/kira-space/bin/stage/Kira Space.app"
+if [ -d "$STAGE_APP" ]; then
+  check_bundle "$STAGE_APP" stage
+else
+  note "skipped the stage bundle — run 'sh scripts/package-app.sh --stage' first"
+fi
 
 APP="apps/kira-space/bin/Kira Space.app"
 DMG="apps/kira-space/bin/Kira Space.dmg"
@@ -281,19 +378,23 @@ else
     note "skipped A5 — PlistBuddy not available on this runner"
   fi
 
-  # A6: minos 26.0 and SDK >= 26; a smaller SDK fails on CI (macos-26), a note locally.
+  # A6: minos 26.0 and SDK >= 26 on every binary; a smaller SDK fails on CI (macos-26), a note
+  # locally.
   if command -v vtool >/dev/null 2>&1; then
-    LINKED_SDK="$(vtool -show-build "$APP/Contents/MacOS/Kira Space" 2>/dev/null | awk '$1=="sdk"{print $2}')"
-    LINKED_MINOS="$(vtool -show-build "$APP/Contents/MacOS/Kira Space" 2>/dev/null | awk '$1=="minos"{print $2}')"
-    if [ "${LINKED_SDK%%.*}" -ge 26 ] 2>/dev/null; then
-      if [ "$LINKED_MINOS" != "26.0" ]; then
-        fail "linked minos wrong" "linked minos is '$LINKED_MINOS' in $APP, expected 26.0"
+    for _bin in "$APP/Contents/MacOS/Kira Space" "$APP/Contents/MacOS/kira-backend"; do
+      [ -f "$_bin" ] || continue
+      LINKED_SDK="$(vtool -show-build "$_bin" 2>/dev/null | awk '$1=="sdk"{print $2}')"
+      LINKED_MINOS="$(vtool -show-build "$_bin" 2>/dev/null | awk '$1=="minos"{print $2}')"
+      if [ "${LINKED_SDK%%.*}" -ge 26 ] 2>/dev/null; then
+        if [ "$LINKED_MINOS" != "26.0" ]; then
+          fail "linked minos wrong" "linked minos is '$LINKED_MINOS' in $_bin, expected 26.0"
+        fi
+      elif [ "${CI:-}" = "true" ]; then
+        fail "linked SDK too old" "$_bin links SDK '$LINKED_SDK' (< 26), minos '$LINKED_MINOS'; CI runs macos-26"
+      else
+        note "A6 warning — $_bin links SDK '$LINKED_SDK' (< 26): minos '$LINKED_MINOS', smaller traffic lights; build with Xcode 26+ (CI runs macos-26)"
       fi
-    elif [ "${CI:-}" = "true" ]; then
-      fail "linked SDK too old" "$APP links SDK '$LINKED_SDK' (< 26), minos '$LINKED_MINOS'; CI runs macos-26"
-    else
-      note "A6 warning — $APP links SDK '$LINKED_SDK' (< 26): minos '$LINKED_MINOS', smaller traffic lights; build with Xcode 26+ (CI runs macos-26)"
-    fi
+    done
   else
     note "skipped A6 — vtool not available on this runner"
   fi
@@ -321,6 +422,12 @@ else
   else
     note "skipped N2 — codesign not available on this runner"
   fi
+
+  # The GPUI bundle: a backend in it, or a package script that must put one there.
+  _gpui=""
+  [ ! -e "$APP/Contents/MacOS/kira-backend" ] || _gpui=1
+  case "$PACKAGE_SCRIPT" in *scripts/package-app.sh*) _gpui=1 ;; esac
+  [ -z "$_gpui" ] || check_bundle "$APP" release
 fi
 
 if [ ! -f "$DMG" ]; then
@@ -328,8 +435,8 @@ if [ ! -f "$DMG" ]; then
 elif ! command -v codesign >/dev/null 2>&1; then
   note "skipped A4/N3 — codesign not available on this runner"
 else
-  # A4: the image carries its own ad-hoc signature (scripts/sign-bundle.sh), as A1 asserts for the
-  # bundle; no --deep, a disk image is a flat file.
+  # A4: the image carries its own ad-hoc signature, as A1 asserts for the bundle; no --deep, a disk
+  # image is a flat file.
   if ! codesign -dv --verbose=2 "$DMG" 2>&1 | grep -q 'Signature=adhoc'; then
     fail "dmg signature not ad-hoc" "codesign on \"$DMG\" did not report Signature=adhoc"
   fi

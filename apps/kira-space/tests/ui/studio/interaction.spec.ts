@@ -1,10 +1,17 @@
-import type { Locator, Page } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ObjectMeta } from '@shared/domain/tree';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import {
+  clipboard,
+  expect,
+  part,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+} from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
@@ -21,6 +28,7 @@ import {
   headerCell,
   nullMarker,
 } from './support/grid';
+import { menuItemIds } from './support/menu';
 import {
   APP_PATH,
   COMPOSITE_PK_COLUMNS,
@@ -110,7 +118,16 @@ const ORDERS_META: ObjectMeta = {
       onUpdate: 'NO ACTION',
     },
   ],
-  indexes: [{ name: 'orders_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' }],
+  indexes: [
+    {
+      name: 'orders_pkey',
+      columns: ['id'],
+      unique: true,
+      primary: true,
+      method: 'btree',
+      partial: false,
+    },
+  ],
   rowEstimate: null,
   comment: null,
 };
@@ -171,7 +188,14 @@ const CUSTOMERS_META: ObjectMeta = {
     },
   ],
   indexes: [
-    { name: 'customers_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
+    {
+      name: 'customers_pkey',
+      columns: ['id'],
+      unique: true,
+      primary: true,
+      method: 'btree',
+      partial: false,
+    },
   ],
   rowEstimate: null,
   comment: null,
@@ -233,7 +257,14 @@ const EMPLOYEES_META: ObjectMeta = {
     },
   ],
   indexes: [
-    { name: 'employees_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
+    {
+      name: 'employees_pkey',
+      columns: ['id'],
+      unique: true,
+      primary: true,
+      method: 'btree',
+      partial: false,
+    },
   ],
   rowEstimate: null,
   comment: null,
@@ -454,30 +485,15 @@ const PORT: PortSnapshot[] = [
   readSnap(previewPayload(CUSTOMERS_PATH, `id = 2`), CUSTOMERS_COLUMNS, []),
 ];
 
-async function menuItemIds(page: Page): Promise<string[]> {
-  const menu = page.locator('[data-testid="context-menu"]');
-  return menu
-    .locator(
-      '[data-testid^="menu-item-"]:not([data-testid$="-shortcut"]), [data-slot="dropdown-menu-separator"]',
-    )
-    .evaluateAll((els) =>
-      els.map((el) =>
-        el.getAttribute('data-slot') === 'dropdown-menu-separator'
-          ? '--separator--'
-          : (el.getAttribute('data-testid') ?? '').replace('menu-item-', ''),
-      ),
-    );
-}
-
 // v6 anchors a drag at the cell under the first pointer move; Playwright teleports the pointer, so
 // nudge inside the start cell first.
-async function nudgeInside(page: Page, locator: Locator): Promise<void> {
+async function nudgeInside(page: UiPage, locator: UiLocator): Promise<void> {
   const box = await locator.boundingBox();
   if (!box) throw new Error('drag start cell has no box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 4);
 }
 
-async function rightClick(locator: Locator): Promise<void> {
+async function rightClick(locator: UiLocator): Promise<void> {
   const page = locator.page();
   const menu = page.locator('[data-testid="context-menu"]');
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -497,16 +513,16 @@ async function rightClick(locator: Locator): Promise<void> {
   await expect(menu).toBeVisible();
 }
 
-async function openSubmenu(page: Page, triggerId: string): Promise<void> {
+async function openSubmenu(page: UiPage, triggerId: string): Promise<void> {
   await page.locator(`[data-testid="menu-item-${triggerId}"]`).hover();
   await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
 }
 
-async function clipboardText(page: Page): Promise<string> {
-  return page.evaluate(() => navigator.clipboard.readText());
+async function clipboardText(page: UiPage): Promise<string> {
+  return clipboard.read(page);
 }
 
-async function discardChanges(page: Page): Promise<void> {
+async function discardChanges(page: UiPage): Promise<void> {
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
 }
@@ -518,10 +534,11 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await installClipboardShim(page);
 
-  const isMac = await page.evaluate(() => navigator.userAgent.includes('Mac'));
+  const isMac = await isMacUserAgent(page);
   const DUPLICATE_KEY = isMac ? 'Meta+d' : 'Control+d';
   const COPY_KEY = isMac ? 'Meta+c' : 'Control+c';
-  const DELETE_KEY = isMac ? 'Meta+Backspace' : 'Delete';
+  // Deletes rows; a plain Delete on cells sets NULL.
+  const DELETE_KEY = 'Meta+Backspace';
 
   await page.click('[data-testid="toggle-operations-panel"]');
   await expect(page.locator('[data-testid="operations-panel"]')).toBeVisible();
@@ -587,21 +604,23 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
 
   await rightClick(gridCell(page, 0, 'name'));
   await page.click('[data-testid="menu-item-set-null"]');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await expect(nullMarker(gridCell(page, 0, 'name'))).toHaveText('NULL');
 
   // No fixture row has a NULL name, so 0 matching rows proves the clause is IS NULL, not = ''.
   await rightClick(gridCell(page, 0, 'name'));
   await page.click('[data-testid="menu-item-filter-by-value"]');
-  await expect(page.locator('.no-rows')).toBeVisible({ timeout: 10_000 });
+  await expect(
+    page.locator('[data-testid="grid-no-rows"], [data-testid="grid-no-matching-rows"]'),
+  ).toBeVisible({ timeout: 10_000 });
 
   await page.fill('[data-testid="filter-where-input"]', '');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3, { timeout: 10_000 });
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await rightClick(gutterCell(page, 0));
   await page.click('[data-testid="menu-item-revert-row"]');
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe(row0Name);
 
   await gutterCell(page, 0).click();
@@ -656,17 +675,21 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gridCell(page, 1, 'name').hover();
   await gridCell(page, 2, 'name').hover();
   await page.mouse.up();
-  await expect(page.locator('[data-testid="grid-cell"].kira-cell-selected')).toHaveCount(3);
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/kira-cell-selected/);
-  await expect(gridCell(page, 1, 'name')).toHaveClass(/kira-cell-selected/);
-  await expect(gridCell(page, 2, 'name')).toHaveClass(/kira-cell-selected/);
+  await expect(page.locator(`[data-testid="grid-cell"]${part('grid-cell-selected')}`)).toHaveCount(
+    3,
+  );
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-selected', 'true');
+  await expect(gridCell(page, 1, 'name')).toHaveAttribute('data-selected', 'true');
+  await expect(gridCell(page, 2, 'name')).toHaveAttribute('data-selected', 'true');
 
   await gutterCell(page, 0).click();
   await rightClick(gutterCell(page, 0));
   await page.click('[data-testid="menu-item-duplicate-row"]');
   const insertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(insertRow).toHaveCount(1);
-  const insertInputs = insertRow.locator('[data-testid="grid-cell-insert"] input');
+  const insertInputs = insertRow.locator(
+    '[data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]',
+  );
   await expect(insertInputs.nth(0)).toHaveValue(''); // tenant_id (PK) left blank
   await expect(insertInputs.nth(1)).toHaveValue(''); // entity_id (PK) left blank
   await expect(insertInputs.nth(2)).toHaveValue('tenant 1 / entity 1'); // name copied
@@ -676,8 +699,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gutterCell(page, 1).click();
   await rightClick(gutterCell(page, 1));
   await page.click('[data-testid="menu-item-delete-row"]');
-  await expect(page.locator('[data-testid="grid-row"][data-row="1"]')).toHaveClass(
-    /pending-delete/,
+  await expect(page.locator('[data-testid="grid-row"][data-row="1"]')).toHaveAttribute(
+    'data-pending',
+    'deleted',
   );
   await discardChanges(page);
 
@@ -685,10 +709,10 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('reverted via row menu');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await rightClick(gutterCell(page, 0));
   await page.click('[data-testid="menu-item-revert-row"]');
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe(row0OriginalName);
 
   await rightClick(headerCell(page, 'entity_id'));
@@ -714,9 +738,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
 
   await rightClick(headerCell(page, 'entity_id'));
   await page.click('[data-testid="menu-item-clear-sort"]');
-  await expect(page.locator('.slick-sort-indicator-asc, .slick-sort-indicator-desc')).toHaveCount(
-    0,
-  );
+  await expect(page.locator(`${part('grid-sort-asc')}, ${part('grid-sort-desc')}`)).toHaveCount(0);
 
   await rightClick(headerCell(page, 'name'));
   await page.click('[data-testid="menu-item-copy-column-name"]');
@@ -737,31 +759,31 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.click('[data-testid="menu-item-show-all-columns"]');
   await expect(headerCell(page, 'entity_id')).toBeVisible();
 
-  await page.evaluate(() => navigator.clipboard.writeText('typed via paste'));
+  await clipboard.write(page, 'typed via paste');
   await gridCell(page, 0, 'name').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('typed via paste');
   await discardChanges(page);
 
-  await page.evaluate(() =>
-    navigator.clipboard.writeText('2\t1\tedited last row\n3\t3\tbrand new row'),
-  );
+  await clipboard.write(page, '2\t1\tedited last row\n3\t3\tbrand new row');
   await gridCell(page, 2, 'tenant_id').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
-  await expect(gridCell(page, 2, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 2, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 2, 'name')).toBe('edited last row');
   const pastedInsertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(pastedInsertRow).toHaveCount(1);
-  const pastedInsertInputs = pastedInsertRow.locator('[data-testid="grid-cell-insert"] input');
+  const pastedInsertInputs = pastedInsertRow.locator(
+    '[data-testid="grid-cell-insert"] [data-testid="grid-cell-insert-input"]',
+  );
   await expect(pastedInsertInputs.nth(0)).toHaveValue('3');
   await expect(pastedInsertInputs.nth(1)).toHaveValue('3');
   await expect(pastedInsertInputs.nth(2)).toHaveValue('brand new row');
 
   const pastedRow = Number(await pastedInsertRow.getAttribute('data-row'));
-  await page.evaluate(() => navigator.clipboard.writeText('3\t3\tupdated brand new row'));
+  await clipboard.write(page, '3\t3\tupdated brand new row');
   await gutterCell(page, pastedRow).click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
@@ -771,30 +793,30 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(pastedInsertInputs.nth(2)).toHaveValue('updated brand new row');
   await discardChanges(page);
 
-  await page.evaluate(() => navigator.clipboard.writeText('typed via paste menu'));
+  await clipboard.write(page, 'typed via paste menu');
   await rightClick(gridCell(page, 0, 'name'));
   await expect(page.locator('[data-testid="menu-item-paste-shortcut"]')).toHaveText(
     /^(⌘V|Ctrl\+V)$/,
   );
   await page.click('[data-testid="menu-item-paste"]');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('typed via paste menu');
   await discardChanges(page);
 
   // Ctrl/Cmd+V inside the open cell editor is the browser's paste, not the grid's spread-down
   // paste: a multi-line clipboard must not stage rows.
   const editorBefore = await cellText(page, 1, 'name');
-  await page.evaluate(() => navigator.clipboard.writeText('line one\nline two'));
+  await clipboard.write(page, 'line one\nline two');
   await gridCell(page, 0, 'name').dblclick();
   const editorInput = page.locator('[data-testid="grid-cell-input"]');
   await expect(editorInput).toBeVisible();
   await page.keyboard.press('ControlOrMeta+V');
   await expect(editorInput).toBeVisible();
   expect(await cellText(page, 1, 'name')).toBe(editorBefore);
-  await expect(gridCell(page, 1, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 1, 'name')).not.toHaveAttribute('data-pending', 'true');
   await editorInput.fill('a\nb');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await gridCell(page, 0, 'name').dblclick();
   await expect(editorInput).toHaveValue('a\nb');
   await page.keyboard.press('Escape');
@@ -813,8 +835,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gutterCell(page, 1).click();
   await grid.focus();
   await page.keyboard.press(DELETE_KEY);
-  await expect(page.locator('[data-testid="grid-row"][data-row="1"]')).toHaveClass(
-    /pending-delete/,
+  await expect(page.locator('[data-testid="grid-row"][data-row="1"]')).toHaveAttribute(
+    'data-pending',
+    'deleted',
   );
   await discardChanges(page);
 
@@ -939,11 +962,11 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(cellEditorPanel).toHaveAttribute('data-cell-key', /:0:name$/);
 
   const SELECT_ALL = process.platform === 'darwin' ? 'Meta+A' : 'Control+A';
-  await cellEditorPanel.locator('.view-lines').click();
+  await cellEditorPanel.locator(part('editor-lines')).click();
   await page.keyboard.press(SELECT_ALL);
   await page.keyboard.type('"Deluxe Widget"');
   await page.keyboard.press(await primaryChord(page, 'Enter'));
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('"Deluxe Widget"');
 
   const orderItemsRowAgain = await findRow(page, ORDER_ITEMS_PATH);

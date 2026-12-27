@@ -124,7 +124,7 @@ func TestRenderKeyValuePage(t *testing.T) {
 	b.Push("field1", "value1")
 	pg := b.Finish(page.UnpagedPosition(1))
 
-	rendered := renderKeyValuePage(pg, 200, nil)
+	rendered := renderKeyValuePage(pg, 200)
 	if rendered.Kind != "keyvalue" {
 		t.Fatalf("Kind = %q, want keyvalue", rendered.Kind)
 	}
@@ -166,29 +166,29 @@ func TestRenderStreamPage(t *testing.T) {
 func TestRenderPageDispatchesByKind(t *testing.T) {
 	tb := page.NewTabularPageBuilder(nil)
 	tabular := tb.Finish(page.UnpagedPosition(0))
-	if _, err := renderPage(tabular, 200, nil, nil, ""); err != nil {
+	if _, err := renderPage(tabular, 200, nil); err != nil {
 		t.Fatalf("renderPage(TabularPage): %v", err)
 	}
 
 	db := page.NewDocumentPageBuilder(false)
 	doc := db.Finish(page.UnpagedPosition(0))
-	if _, err := renderPage(doc, 200, nil, nil, ""); err != nil {
+	if _, err := renderPage(doc, 200, nil); err != nil {
 		t.Fatalf("renderPage(DocumentPage): %v", err)
 	}
 
 	kvb := page.NewKeyValuePageBuilder("string", nil, nil, false)
 	kv := kvb.Finish(page.UnpagedPosition(0))
-	if _, err := renderPage(kv, 200, nil, nil, ""); err != nil {
+	if _, err := renderPage(kv, 200, nil); err != nil {
 		t.Fatalf("renderPage(KeyValuePage): %v", err)
 	}
 
 	sb := page.NewStreamPageBuilder(nil)
 	stream := sb.Finish(page.UnpagedPosition(0))
-	if _, err := renderPage(stream, 200, nil, nil, ""); err != nil {
+	if _, err := renderPage(stream, 200, nil); err != nil {
 		t.Fatalf("renderPage(StreamPage): %v", err)
 	}
 
-	if _, err := renderPage(unknownPage{}, 200, nil, nil, ""); err == nil {
+	if _, err := renderPage(unknownPage{}, 200, nil); err == nil {
 		t.Fatal("renderPage(unrecognised kind) = nil error, want an error naming the unhandled type")
 	}
 }
@@ -275,148 +275,6 @@ func TestRenderTabularPageNullPassesThroughUnmasked(t *testing.T) {
 	}
 }
 
-func TestRenderPageRefusesDocumentAndStreamPagesWhenRulesExist(t *testing.T) {
-	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"ssn": {Kind: mask.KindRedact}}}
-
-	db := page.NewDocumentPageBuilder(false)
-	db.Push("id-1", `{"a":1}`)
-	doc := db.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(doc, 200, nil, &maskset{Set: set}, ""); err == nil {
-		t.Fatal("renderPage(DocumentPage, rules exist) = nil error, want a refusal")
-	} else if !strings.Contains(err.Error(), "document") {
-		t.Fatalf("renderPage(DocumentPage) error = %q, want it to name the document page kind", err.Error())
-	}
-
-	sb := page.NewStreamPageBuilder(nil)
-	payload := "payload"
-	sb.Push(page.StreamRow{Body: &payload})
-	stream := sb.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(stream, 200, nil, &maskset{Set: set}, ""); err == nil {
-		t.Fatal("renderPage(StreamPage, rules exist) = nil error, want a refusal")
-	} else if !strings.Contains(err.Error(), "stream") {
-		t.Fatalf("renderPage(StreamPage) error = %q, want it to name the stream page kind", err.Error())
-	}
-
-	// No rules at all (nil mk, or empty Set): both page kinds render unchanged.
-	if _, err := renderPage(doc, 200, nil, nil, ""); err != nil {
-		t.Fatalf("renderPage(DocumentPage, no rules) = %v, want no error", err)
-	}
-	empty := mask.Set{}
-	if _, err := renderPage(stream, 200, nil, &maskset{Set: empty}, ""); err != nil {
-		t.Fatalf("renderPage(StreamPage, empty Set) = %v, want no error", err)
-	}
-}
-
-func TestRenderPageRefusesRenamedOrTransformedMaskedColumn(t *testing.T) {
-	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
-
-	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
-		{Name: "e", DataType: "text", TypeClass: page.TypeClassText},
-	})
-	v := "person@example.com"
-	if err := b.AppendRow([]*string{&v}); err != nil {
-		t.Fatalf("AppendRow: %v", err)
-	}
-	pg := b.Finish(page.UnpagedPosition(1))
-
-	if _, err := renderPage(pg, 200, nil, &maskset{Set: set}, "SELECT email AS e FROM customers"); err == nil {
-		t.Fatal("renderPage(aliased masked column) = nil error, want a refusal")
-	} else if !strings.Contains(err.Error(), "email") {
-		t.Fatalf("renderPage error = %q, want it to name the masked column", err.Error())
-	}
-
-	if _, err := renderPage(pg, 200, nil, &maskset{Set: set}, "SELECT lower(email) AS e FROM customers"); err == nil {
-		t.Fatal("renderPage(masked column wrapped in an expression) = nil error, want a refusal")
-	}
-
-	if _, err := renderPage(pg, 200, nil, &maskset{Set: set}, "SELECT id AS e FROM customers"); err != nil {
-		t.Fatalf("renderPage(unrelated column, same alias) = %v, want no error", err)
-	}
-
-	// The masked column selected under its own exact name renders normally.
-	b2 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
-		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
-	})
-	if err := b2.AppendRow([]*string{&v}); err != nil {
-		t.Fatalf("AppendRow: %v", err)
-	}
-	pg2 := b2.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(pg2, 200, nil, &maskset{Set: set}, "SELECT email FROM customers"); err != nil {
-		t.Fatalf("renderPage(masked column by its own name) = %v, want no error", err)
-	}
-
-	b3 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
-		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
-		{Name: "leak", DataType: "text", TypeClass: page.TypeClassText},
-	})
-	if err := b3.AppendRow([]*string{&v, &v}); err != nil {
-		t.Fatalf("AppendRow: %v", err)
-	}
-	pg3 := b3.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(pg3, 200, nil, &maskset{Set: set}, "SELECT email, email AS leak FROM customers"); err == nil {
-		t.Fatal("renderPage(masked column duplicated under a second alias) = nil error, want a refusal")
-	} else if !strings.Contains(err.Error(), "email") {
-		t.Fatalf("renderPage error = %q, want it to name the masked column", err.Error())
-	}
-
-	b4 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
-		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
-		{Name: "email", DataType: "text", TypeClass: page.TypeClassText},
-		{Name: "leak", DataType: "text", TypeClass: page.TypeClassText},
-	})
-	id := "1"
-	if err := b4.AppendRow([]*string{&id, &v, &v}); err != nil {
-		t.Fatalf("AppendRow: %v", err)
-	}
-	pg4 := b4.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(pg4, 200, nil, &maskset{Set: set}, "SELECT *, email AS leak FROM customers"); err == nil {
-		t.Fatal("renderPage(SELECT *, email AS leak) = nil error, want a refusal")
-	} else if !strings.Contains(err.Error(), "email") {
-		t.Fatalf("renderPage error = %q, want it to name the masked column", err.Error())
-	}
-
-	// Projections an AS-only match misses: implicit alias, quoted alias, function wrapper, operator
-	// expression.
-	for _, stmt := range []string{
-		"SELECT email, email leak FROM customers",
-		`SELECT email, email AS "leak" FROM customers`,
-		"SELECT email, lower(email) FROM customers",
-		"SELECT email, email || '' FROM customers",
-		"SELECT email, (SELECT email FROM c2 LIMIT 1) FROM customers",
-	} {
-		if _, err := renderPage(pg3, 200, nil, &maskset{Set: set}, stmt); err == nil {
-			t.Errorf("renderPage(%q) = nil error, want a refusal", stmt)
-		}
-	}
-	for _, stmt := range []string{
-		"SELECT c.email, o.id FROM c JOIN o ON o.email = c.email",
-		`SELECT "email" FROM c ORDER BY email`,
-	} {
-		if _, err := renderPage(pg2, 200, nil, &maskset{Set: set}, stmt); err != nil {
-			t.Errorf("renderPage(%q) = %v, want no error", stmt, err)
-		}
-	}
-
-	if _, err := renderPage(pg2, 200, nil, &maskset{Set: set}, "SELECT email FROM customers WHERE email = 'x'"); err != nil {
-		t.Fatalf("renderPage(masked column selected and filtered by its own name) = %v, want no error", err)
-	}
-
-	b5 := page.NewTabularPageBuilder([]page.ColumnDescriptor{
-		{Name: "id", DataType: "int4", TypeClass: page.TypeClassNumber},
-	})
-	if err := b5.AppendRow([]*string{&id}); err != nil {
-		t.Fatalf("AppendRow: %v", err)
-	}
-	pg5 := b5.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(pg5, 200, nil, &maskset{Set: set}, "SELECT id FROM customers WHERE email = 'x'"); err == nil {
-		t.Fatal("renderPage(masked column filtered but not selected) = nil error, want a refusal")
-	} else if strings.Contains(err.Error(), "renames or transforms") {
-		t.Fatalf("renderPage error = %q, a WHERE-only mention must not claim a rename/transform it never found", err.Error())
-	} else if !strings.Contains(err.Error(), "email") || !strings.Contains(err.Error(), "isn't in the result set") {
-		t.Fatalf("renderPage error = %q, want it to name the column and explain it is absent from the result set", err.Error())
-	}
-}
-
 func TestMaskedToolErrorWithholdsAdapterMessage(t *testing.T) {
 	leaky := adapters.New(adapters.CodeQuery, `invalid input syntax for type integer: "person@example.com"`, nil)
 
@@ -489,188 +347,7 @@ func TestWithAdditionalStatementResultsNoteAddsCountWithoutLosingFields(t *testi
 	}
 }
 
-func TestRenderKeyValuePageMasksByFieldName(t *testing.T) {
-	b := page.NewKeyValuePageBuilder("hash", nil, nil, false)
-	b.Push("Email", "person@example.com")
-	b.Push("plan", "premium")
-	pg := b.Finish(page.UnpagedPosition(2))
-	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
-
-	rendered := renderKeyValuePage(pg, 200, &maskset{Set: set})
-	if len(rendered.Entries) != 2 {
-		t.Fatalf("len(Entries) = %d, want 2", len(rendered.Entries))
-	}
-	if *rendered.Entries[0].Field != "Email" || *rendered.Entries[0].Value != "[redacted]" {
-		t.Fatalf("Entries[0] = %+v, want Field unchanged and Value masked", rendered.Entries[0])
-	}
-	if *rendered.Entries[1].Field != "plan" || *rendered.Entries[1].Value != "premium" {
-		t.Fatalf("Entries[1] = %+v, want both fields unchanged (no matching rule)", rendered.Entries[1])
-	}
-}
-
-// A masked connection refuses columns of row-carrying types (JSON, array, composite) that name
-// matching cannot see.
-func TestRenderPageRefusesRiskyResultColumns(t *testing.T) {
-	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
-
-	cases := []struct {
-		name      string
-		typeClass page.TypeClass
-	}{
-		{"json_agg whole-row JSON column", page.TypeClassJSON},
-		{"composite/row column (Postgres pg_type.typtype='c', tagged Other)", page.TypeClassOther},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
-				{Name: "json_agg", DataType: "json", TypeClass: tc.typeClass},
-			})
-			leak := `[{"email":"person@example.com"}]`
-			if err := b.AppendRow([]*string{&leak}); err != nil {
-				t.Fatalf("AppendRow: %v", err)
-			}
-			pg := b.Finish(page.UnpagedPosition(1))
-
-			if _, err := renderPage(pg, 200, nil, &maskset{Set: set}, "SELECT json_agg(t) FROM (SELECT * FROM customers LIMIT 10) t"); err == nil {
-				t.Fatal("renderPage(risky-typed column, rules exist) = nil error, want a refusal")
-			} else if !strings.Contains(err.Error(), "json_agg") {
-				t.Fatalf("renderPage error = %q, want it to name the risky column", err.Error())
-			}
-		})
-	}
-
-	// No rules: the risky-typed column renders normally; the guard is masking-gated.
-	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
-		{Name: "metadata", DataType: "jsonb", TypeClass: page.TypeClassJSON},
-	})
-	v := `{"plan":"premium"}`
-	if err := b.AppendRow([]*string{&v}); err != nil {
-		t.Fatalf("AppendRow: %v", err)
-	}
-	pg := b.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(pg, 200, nil, nil, "SELECT metadata FROM accounts"); err != nil {
-		t.Fatalf("renderPage(JSON column, no rules) = %v, want no error", err)
-	}
-}
-
-func TestRefuseRiskyStatementSyntax(t *testing.T) {
-	risky := []struct {
-		name      string
-		statement string
-	}{
-		{"Postgres Unicode-escaped identifier", `SELECT U&"\0065mail" AS x FROM customers`},
-		{"FROM-clause positional column-alias list", `SELECT e FROM customers AS c(i, n, e)`},
-		{"ClickHouse APPLY column transform", `SELECT * APPLY(toString) FROM customers`},
-		{"ClickHouse COLUMNS transform", `SELECT COLUMNS('.*') APPLY(toString) FROM customers`},
-		{"Postgres E-string backslash quote", `SELECT email, E'\'' AS a, email AS leak FROM t`},
-		{"MySQL backslash-escaped quote", `SELECT email, '\'' AS a, email AS leak FROM t`},
-		{"Postgres dollar quote", `SELECT email, $$'$$ AS a, email AS leak FROM t`},
-		{"Postgres tagged dollar quote", `SELECT email, $q$'$q$ AS a, email AS leak FROM t`},
-		{"MySQL executable comment", "SELECT email /*!, email AS leak */ FROM t"},
-		{"MariaDB executable comment", "SELECT email /*M!100000 , email AS leak */ FROM t"},
-		{"executable comment after quote in comment", "SELECT email /* ' */ /*!, email AS leak */ FROM t"},
-	}
-	for _, tc := range risky {
-		t.Run(tc.name, func(t *testing.T) {
-			if _, found := refuseRiskyStatementSyntax(tc.statement); !found {
-				t.Fatalf("refuseRiskyStatementSyntax(%q) = not found, want a refusal", tc.statement)
-			}
-		})
-	}
-
-	safe := []struct {
-		name      string
-		statement string
-	}{
-		{"ordinary CAST with precision", "SELECT CAST(price AS numeric(10,2)) FROM orders"},
-		{"ordinary CAST to varchar with length", "SELECT CAST(name AS varchar(255)) FROM customers"},
-		{"plain select, no risky syntax", "SELECT id, email FROM customers WHERE id = 1"},
-		{"placeholder and ordinary comment", "SELECT id /* note */ FROM customers WHERE id = $1 AND n = 'it''s'"},
-	}
-	for _, tc := range safe {
-		t.Run(tc.name, func(t *testing.T) {
-			if reason, found := refuseRiskyStatementSyntax(tc.statement); found {
-				t.Fatalf("refuseRiskyStatementSyntax(%q) = refused (%q), want not found", tc.statement, reason)
-			}
-		})
-	}
-
-	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
-	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{
-		{Name: "x", DataType: "text", TypeClass: page.TypeClassText},
-	})
-	v := "person@example.com"
-	if err := b.AppendRow([]*string{&v}); err != nil {
-		t.Fatalf("AppendRow: %v", err)
-	}
-	pg := b.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(pg, 200, nil, &maskset{Set: set}, `SELECT U&"\0065mail" AS x FROM customers`); err == nil {
-		t.Fatal(`renderPage(U&"..." identifier bypass) = nil error, want a refusal`)
-	}
-
-	// No rules at all: the same risky syntax renders normally, unaffected.
-	if _, err := renderPage(pg, 200, nil, nil, `SELECT U&"\0065mail" AS x FROM customers`); err != nil {
-		t.Fatalf("renderPage(risky syntax, no rules) = %v, want no error", err)
-	}
-}
-
-// A keyvalue page with FieldsAreColumns=false must be refused under mask rules, like document and
-// stream pages.
-func TestRenderPageRefusesColumnlessKeyValuePage(t *testing.T) {
-	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
-
-	b := page.NewKeyValuePageBuilder("set", nil, nil, false)
-	b.SetFieldsAreColumns(false)
-	b.Push("0", "person@example.com")
-	pg := b.Finish(page.UnpagedPosition(1))
-
-	if _, err := renderPage(pg, 200, nil, &maskset{Set: set}, "SMEMBERS emails"); err == nil {
-		t.Fatal("renderPage(columnless keyvalue page, rules exist) = nil error, want a refusal")
-	}
-
-	// No rules at all: renders normally, unaffected.
-	if _, err := renderPage(pg, 200, nil, nil, "SMEMBERS emails"); err != nil {
-		t.Fatalf("renderPage(columnless keyvalue page, no rules) = %v, want no error", err)
-	}
-
-	// Pages with real column fields are unaffected under rules: per-entry matching still applies.
-	hb := page.NewKeyValuePageBuilder("hash", nil, nil, false)
-	hb.Push("email", "person@example.com")
-	hashPage := hb.Finish(page.UnpagedPosition(1))
-	if _, err := renderPage(hashPage, 200, nil, &maskset{Set: set}, "HGETALL user:1"); err != nil {
-		t.Fatalf("renderPage(hash keyvalue page, real field names) = %v, want no error", err)
-	}
-}
-
-func TestSetOpMovesMaskedColumn(t *testing.T) {
-	cols := []page.ColumnDescriptor{{Name: "name"}, {Name: "email"}}
-	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
-	mk := &maskset{Set: set}
-	tests := []struct {
-		name, stmt string
-		refuse     bool
-	}{
-		{"swapped second branch", "SELECT name, email FROM t UNION ALL SELECT email, name FROM t", true},
-		{"intersect", "SELECT name, email FROM t INTERSECT SELECT email, name FROM t", true},
-		{"except", "SELECT name, email FROM t EXCEPT SELECT email, name FROM t", true},
-		{"third branch", "SELECT name, email FROM t UNION SELECT name, email FROM u UNION SELECT email, name FROM v", true},
-		{"parenthesised branch", "(SELECT name, email FROM t) UNION ALL (SELECT email, name FROM t)", true},
-		{"nested subquery", "SELECT name, email FROM (SELECT name, email FROM t UNION ALL SELECT email, name FROM t) s", true},
-		{"same position", "SELECT name, email FROM t UNION ALL SELECT name, email FROM u", false},
-		{"qualified same position", "SELECT t.name, t.email FROM t UNION SELECT u.name, u.email FROM u", false},
-		{"commas in function", "SELECT coalesce(name, 'x') AS name, email FROM t UNION SELECT name, email FROM u", false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			_, hidden, _ := maskedColumnRenamedOrHidden(tc.stmt, mk, cols)
-			if hidden != tc.refuse {
-				t.Fatalf("refuse = %v, want %v", hidden, tc.refuse)
-			}
-		})
-	}
-}
-
-func TestRenderPageWithheldColumns(t *testing.T) {
+func TestRenderTabularPageWithheldColumns(t *testing.T) {
 	mk := &maskset{
 		Set:      mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}},
 		withheld: map[string]bool{"secret": true},
@@ -699,26 +376,11 @@ func TestRenderPageWithheldColumns(t *testing.T) {
 		return b.Finish(page.UnpagedPosition(1))
 	}
 
-	got, err := renderPage(build("id", "email", "secret"), 200, nil, mk, "SELECT * FROM t")
-	if err != nil {
-		t.Fatalf("renderPage(SELECT *): %v", err)
-	}
-	res := got.(tabularResult)
+	res := renderTabularPage(build("id", "email", "secret"), 200, mk)
 	if len(res.Columns) != 2 || len(res.WithheldColumns) != 1 || res.WithheldColumns[0] != "secret" || res.WithheldNote == "" {
 		t.Fatalf("columns=%d withheld=%v note=%q, want secret dropped with a note", len(res.Columns), res.WithheldColumns, res.WithheldNote)
 	}
 	if c := res.Rows[0][1]; c != nil && *c == "x" {
 		t.Fatalf("masked column still carries its value: %v", res.Rows[0])
-	}
-
-	for _, stmt := range []string{
-		"SELECT secret AS s FROM t",
-		"SELECT upper(secret) FROM t",
-		"SELECT id FROM t WHERE secret = 'a'",
-		"SELECT id FROM t ORDER BY secret",
-	} {
-		if _, err := renderPage(build("id"), 200, nil, mk, stmt); err == nil {
-			t.Fatalf("renderPage(%q) = nil error, want a refusal", stmt)
-		}
 	}
 }

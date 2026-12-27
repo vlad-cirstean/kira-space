@@ -1,0 +1,239 @@
+{
+  "TabsService.Capabilities": {
+    "result": {
+      "dragOut": true
+    }
+  },
+  "TabsService.CloseEmptyWindow": {
+    "args": [
+      {
+        "windowKey": "A"
+      }
+    ],
+    "result": true
+  },
+  "TabsService.Inbound": {
+    "args": [
+      {
+        "windowKey": "A"
+      }
+    ],
+    "result": [
+      {
+        "focus": true,
+        "incognito": false,
+        "tab": {
+          "active": true,
+          "id": "tm1",
+          "kind": "terminal",
+          "order": 0,
+          "path": "p/tm1",
+          "state": {},
+          "workspaceId": "automations"
+        },
+        "terminal": {
+          "cols": 80,
+          "rows": 24,
+          "shell": "/bin/sh",
+          "snapshot": "x",
+          "status": "running"
+        }
+      },
+      {
+        "focus": false,
+        "incognito": false,
+        "tab": {
+          "active": false,
+          "id": "td1",
+          "kind": "data",
+          "order": 1,
+          "path": "p/td1",
+          "state": {},
+          "workspaceId": null
+        }
+      },
+      {
+        "focus": false,
+        "incognito": false,
+        "tab": {
+          "active": true,
+          "id": "tm2",
+          "kind": "terminal",
+          "order": 0,
+          "path": "p/tm2",
+          "state": {},
+          "workspaceId": "automations"
+        },
+        "terminal": {
+          "cols": 80,
+          "rows": 24,
+          "shell": "/bin/sh",
+          "snapshot": "x",
+          "status": "running"
+        }
+      }
+    ]
+  },
+  "TabsService.List": {
+    "args": [
+      {
+        "windowKey": "A"
+      }
+    ],
+    "result": [
+      {
+        "active": true,
+        "id": "b0",
+        "kind": "data",
+        "order": 0,
+        "path": "p/b0",
+        "state": {},
+        "workspaceId": null
+      },
+      {
+        "active": false,
+        "id": "d1",
+        "kind": "data",
+        "order": 1,
+        "path": "p/d1",
+        "state": {},
+        "workspaceId": null
+      },
+      {
+        "active": false,
+        "id": "h1",
+        "kind": "http-request",
+        "order": 2,
+        "path": "p/h1",
+        "state": {},
+        "workspaceId": null
+      }
+    ]
+  },
+  "TabsService.Move": {
+    "args": [
+      {
+        "drop": null,
+        "newWindow": false,
+        "tabs": [
+          {
+            "focus": false,
+            "incognito": false,
+            "tab": {
+              "active": true,
+              "id": "tm1",
+              "kind": "terminal",
+              "order": 0,
+              "path": "p/tm1",
+              "state": {},
+              "workspaceId": "automations"
+            },
+            "terminal": {
+              "cols": 80,
+              "rows": 24,
+              "shell": "/bin/sh",
+              "snapshot": "x",
+              "status": "running"
+            }
+          },
+          {
+            "focus": false,
+            "incognito": false,
+            "tab": {
+              "active": false,
+              "id": "td1",
+              "kind": "data",
+              "order": 1,
+              "path": "p/td1",
+              "state": {},
+              "workspaceId": null
+            }
+          },
+          {
+            "focus": false,
+            "incognito": false,
+            "tab": {
+              "active": true,
+              "id": "tm2",
+              "kind": "terminal",
+              "order": 0,
+              "path": "p/tm2",
+              "state": {},
+              "workspaceId": "automations"
+            },
+            "terminal": {
+              "cols": 80,
+              "rows": 24,
+              "shell": "/bin/sh",
+              "snapshot": "x",
+              "status": "running"
+            }
+          }
+        ],
+        "target": "B",
+        "windowKey": "A"
+      }
+    ],
+    "result": {
+      "created": true,
+      "windowKey": "<id:1>"
+    }
+  },
+  "TabsService.Save": {
+    "args": [
+      {
+        "tabs": [
+          {
+            "active": true,
+            "id": "t1",
+            "kind": "terminal",
+            "order": 0,
+            "path": "/t1",
+            "state": {},
+            "workspaceId": "ws"
+          },
+          {
+            "active": false,
+            "id": "t2",
+            "kind": "terminal",
+            "order": 1,
+            "path": "/t2",
+            "state": {},
+            "workspaceId": "ws"
+          },
+          {
+            "active": false,
+            "id": "t3",
+            "kind": "terminal",
+            "order": 2,
+            "path": "/t3",
+            "state": {},
+            "workspaceId": "ws"
+          }
+        ],
+        "windowKey": "w-crash"
+      }
+    ]
+  },
+  "TabsService.Targets": {
+    "args": [
+      {
+        "windowKey": "A"
+      }
+    ],
+    "result": [
+      {
+        "key": "B",
+        "number": 2
+      },
+      {
+        "key": "C",
+        "number": 3
+      },
+      {
+        "key": "<id:1>",
+        "number": 4
+      }
+    ]
+  }
+}

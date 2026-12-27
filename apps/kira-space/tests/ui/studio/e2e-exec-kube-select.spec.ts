@@ -32,5 +32,5 @@ test('contract: the curl card shows the kept pod as a secret without its value',
   const row = c.locator('[data-testid="exec-approval-kept-pod"]');
   await expect(row.locator('[data-testid="kept-kind-secret"]')).toBeVisible();
   await expect(row.locator('[data-testid="kept-value-secret"]')).toBeVisible();
-  await expect(page.locator('body')).not.toContainText('web-1');
+  await expect(page.locator(':root')).not.toContainText('web-1');
 });

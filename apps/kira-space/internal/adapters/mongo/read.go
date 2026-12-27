@@ -55,7 +55,9 @@ func resolveReadSortPlan(req readReq) (readSortPlan, error) {
 	if req.Sort != nil && req.Sort.Kind == "structured" {
 		sortTerms = req.Sort.Terms
 	}
-	idOnlySort := len(sortTerms) == 0 || (len(sortTerms) == 1 && sortTerms[0].Column == "_id")
+	// NoImplicitOrder leaves an unsorted read unordered: no default _id sort and no keyset.
+	idOnlySort := (len(sortTerms) == 0 && !req.NoImplicitOrder) ||
+		(len(sortTerms) == 1 && sortTerms[0].Column == "_id")
 	direction := "asc"
 	if len(sortTerms) > 0 {
 		direction = sortTerms[0].Direction
@@ -261,12 +263,18 @@ func readPage(ctx context.Context, db *mongodriver.Database, collectionName stri
 		return page.DocumentPage{}, err
 	}
 
+	baseFilter, err = withConditions(baseFilter, req.Conditions)
+	if err != nil {
+		return page.DocumentPage{}, err
+	}
+
 	fingerprint := adapters.RequestFingerprint(struct {
-		Path     string          `json:"path"`
-		Filter   *string         `json:"filter"`
-		Sort     *model.SortSpec `json:"sort"`
-		PageSize int             `json:"pageSize"`
-	}{collectionName, req.Filter, req.Sort, req.PageSize})
+		Path       string            `json:"path"`
+		Filter     *string           `json:"filter"`
+		Sort       *model.SortSpec   `json:"sort"`
+		PageSize   int               `json:"pageSize"`
+		Conditions []model.Condition `json:"conditions,omitempty"`
+	}{collectionName, req.Filter, req.Sort, req.PageSize, req.Conditions})
 
 	filter, err := buildKeysetFilter(req, plan, baseFilter, fingerprint)
 	if err != nil {
@@ -450,13 +458,17 @@ func setField(d bson.D, key string, value any) bson.D {
 }
 
 // countRows estimates unless a filter exists, since estimates ignore filters.
-func countRows(ctx context.Context, db *mongodriver.Database, collectionName string, filter *string, op *adapters.OpCtx, track TrackQuery) (adapters.CountResult, error) {
+func countRows(ctx context.Context, db *mongodriver.Database, collectionName string, filter *string, conds []model.Condition, op *adapters.OpCtx, track TrackQuery) (adapters.CountResult, error) {
 	collection := db.Collection(collectionName)
 	parsedFilter, err := ParseFilterObject(filter)
 	if err != nil {
 		return adapters.CountResult{}, err
 	}
-	wantsExact := filter != nil && strings.TrimSpace(*filter) != ""
+	parsedFilter, err = withConditions(parsedFilter, conds)
+	if err != nil {
+		return adapters.CountResult{}, err
+	}
+	wantsExact := len(conds) > 0 || (filter != nil && strings.TrimSpace(*filter) != "")
 
 	if wantsExact {
 		value, err := runTracked(ctx, track, func(queryCtx context.Context) (int64, error) {

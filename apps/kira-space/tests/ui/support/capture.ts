@@ -1,5 +1,4 @@
-import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { createUiFixtures } from '@workbench/testing/ui/fixtures';
 import type { RelaunchOptions } from '../fixtures';
 import { mergeBootSnapshots } from './bootSnapshots';
@@ -10,17 +9,16 @@ import type { ControlSnapshot } from './types';
 
 // A capture popup is ready once its root renders; it has no status bar. installMocks reduces
 // fixtures.ts's.
-const DIST_DIR = resolve(__dirname, '../../../frontend/dist');
-
 const installMocks = async (
-  page: Page,
+  page: UiPage,
   options?: RelaunchOptions,
 ): Promise<{ control: ControlMockHandle }> => ({
   control: await installControlMocks(page, mergeBootSnapshots(options?.control ?? [])),
 });
 
 export const captureTest = createUiFixtures<{ control: ControlMockHandle }, RelaunchOptions>({
-  distDir: DIST_DIR,
+  // The specs claim the Mac's chords.
+  mac: true,
   installMocks,
   readySelector: '[data-testid="capture-window"]',
 });

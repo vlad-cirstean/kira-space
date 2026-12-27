@@ -25,6 +25,7 @@ const context = {
 test('unsaved edits ask before switching sub-tab or leaving Agent config', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.agentContextGet, response: context },
+    { channel: IPC.agentPortList, response: [] },
     { channel: IPC.agentSettingsGet, response: contract('agent-settings', 'view') },
   ]);
   const dialog = page.locator(t('confirm-dialog'));

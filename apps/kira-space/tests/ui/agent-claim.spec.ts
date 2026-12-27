@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, part, test } from './fixtures';
 import { adeBoardSnapshot, adeFixture, openPlan, openSessions } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -34,9 +34,9 @@ test('contract: a reattached agent is claimed, replays what it held and takes in
   await expect.poll(() => calls(control, IPC.terminalClaim)).toHaveLength(1);
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(page.locator(t('ade-tui-show'))).toHaveCount(0);
-  await expect(page.locator('.xterm-rows')).toContainText('held-input');
+  await expect(page.locator(part('terminal-rows'))).toContainText('held-input');
 
-  await page.locator('.xterm-helper-textarea').focus();
+  await page.locator(part('terminal-input')).focus();
   await page.keyboard.type('x');
   await expect
     .poll(() => calls(control, IPC.terminalWrite).map((c) => (c.args as { data?: string }).data))
@@ -65,6 +65,7 @@ test('a host agent is claimed the same way', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     hosted,
     { channel: IPC.hostsList, response: [{ id: 'h1', name: 'box', state: 'connected' }] },
+    { channel: IPC.hostsOps, response: [] },
     { channel: IPC.terminalClaim, response: claim },
     reattached,
   ]);
@@ -72,5 +73,5 @@ test('a host agent is claimed the same way', async ({ relaunch }) => {
   await expect.poll(() => calls(control, IPC.terminalClaim)).toHaveLength(1);
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(page.locator(t('host-offline-banner'))).toHaveCount(0);
-  await expect(page.locator('.xterm-rows')).toContainText('held-input');
+  await expect(page.locator(part('terminal-rows'))).toContainText('held-input');
 });

@@ -1,4 +1,6 @@
 import { expect, studioTest as test } from '../fixtures';
+import { contract } from '../support/contract';
+import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
 const CHILDREN = ['connections', 'scripts', 'exec', 'variables'] as const;
@@ -14,7 +16,11 @@ const blocks: Record<string, string> = {
 test('Studio MCP settings: nav shows the parent and four children, each section its own block', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch();
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.dbMcpExecTools, response: contract<unknown>('dbmcp-exec', 'cliList') },
+    ],
+  });
   await openSettings(page);
   const nav = (id: string) => page.locator(`[data-testid="settings-section-${id}"]`);
 
@@ -27,9 +33,9 @@ test('Studio MCP settings: nav shows the parent and four children, each section 
     ['variables', 'Temporary variables'],
   ] as const) {
     await expect(nav(`Studio MCP ${child}`)).toHaveText(label);
-    await expect(nav(`Studio MCP ${child}`)).toHaveClass(/pl-4/);
+    await expect(nav(`Studio MCP ${child}`)).toHaveCSS('padding-left', '16px');
   }
-  await expect(nav('Studio MCP')).not.toHaveClass(/pl-4/);
+  await expect(nav('Studio MCP')).toHaveCSS('padding-left', '8px');
 
   for (const section of ['Studio MCP', ...CHILDREN.map((c) => `Studio MCP ${c}`)]) {
     await nav(section).click();

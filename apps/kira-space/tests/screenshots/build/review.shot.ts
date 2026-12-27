@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { expect, reviewTest as test } from '../../ui/fixtures';
 import { STORY_LAUNCH, storyReview } from '../support/buildStory';
 import { shoot } from '../support/shoot';
@@ -7,35 +7,28 @@ const t = (id: string) => `[data-testid="${id}"]`;
 
 test('build review window', async ({ relaunch, consoleErrors }) => {
   const { control, gitStream } = storyReview();
-  // Site images show the inline diff; the app default stays side by side.
-  const prepare = async (page: Page) => {
-    await STORY_LAUNCH.prepare?.(page);
-    await page.addInitScript(() => localStorage.setItem('kira.repo.diffLayout', 'inline'));
-  };
-  const { window: win } = await relaunch({
-    ...STORY_LAUNCH,
-    prepare,
-    control,
-    gitStream,
-  });
+  const { window: win } = await relaunch({ ...STORY_LAUNCH, control, gitStream });
   await win.locator(t('ade-review-window')).waitFor();
   await win
     .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'exportCsv.ts' })
     .click();
-  const modified = win.locator(t('repo-diff-editor')).locator('.editor.modified');
-  await expect(modified.locator('.kira-review-ln-comment').first()).toBeVisible({
+  // Site images show the inline diff; the app default stays side by side.
+  await expect(win.locator(t('repo-diff-layout-inline'))).toBeVisible({ timeout: 15_000 });
+  await win.locator(t('repo-diff-layout-inline')).click();
+  const modified = win.locator(t('repo-diff-editor')).locator(part('diff-modified'));
+  await expect(modified.locator(part('review-line-number-comment')).first()).toBeVisible({
     timeout: 15_000,
   });
-  await expect(modified.locator('.kira-review-ln-comment')).toHaveCount(2);
-  await expect(win.locator(t('repo-diff-editor')).locator('.monaco-diff-editor')).not.toHaveClass(
-    /side-by-side/,
+  await expect(modified.locator(part('review-line-number-comment'))).toHaveCount(2);
+  await expect(win.locator(t('repo-diff-editor')).locator(part('diff-editor'))).toHaveAttribute(
+    'data-layout',
+    'inline',
   );
-  await expect(win.locator(t('repo-diff-layout-inline'))).toHaveAttribute('data-state', 'on');
   await shoot(win, 'build-review-window', consoleErrors);
   await win.locator(t('ade-review-forward-bar')).waitFor();
   await shoot(win, 'build-review-forward', consoleErrors);
 
-  await modified.locator('.kira-review-ln-comment').first().click();
+  await modified.locator(part('review-line-number-comment')).first().click();
   await expect(win.locator(t('review-thread'))).toBeVisible();
   await shoot(win, 'build-review-thread', consoleErrors);
 

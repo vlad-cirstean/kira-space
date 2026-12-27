@@ -12,6 +12,9 @@ import (
 	"syscall"
 
 	"github.com/creack/pty"
+	"github.com/kirathecat/kira-studio/internal/drainread"
+	"github.com/kirathecat/kira-studio/internal/procgroup"
+	"github.com/kirathecat/kira-studio/internal/ptyfile"
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
@@ -51,18 +54,24 @@ func (s *Session) launchPTY(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error)
 	if err != nil {
 		return nil, err
 	}
+	if ptmx, err = ptyfile.Pollable(ptmx); err != nil {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return nil, err
+	}
 	// Resize reads the descriptor that closeRd releases: the lock keeps them apart.
 	var mu sync.Mutex
 	closed := false
 	c := &child{
 		pid: cmd.Process.Pid, in: ptmx, pumps: &sync.WaitGroup{},
+		closeIn: func() {}, // the terminal is one descriptor; closeRd releases it
 		resize: func(cols, rows uint16) error {
 			mu.Lock()
 			defer mu.Unlock()
 			if closed {
 				return ErrExited
 			}
-			return pty.Setsize(ptmx, &pty.Winsize{Cols: cols, Rows: rows})
+			return ptyfile.SetSize(ptmx, &pty.Winsize{Cols: cols, Rows: rows})
 		},
 		wait: func() (int, int) { return waitCmd(cmd) },
 		closeRd: func() {
@@ -72,8 +81,20 @@ func (s *Session) launchPTY(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error)
 			_ = ptmx.Close()
 		},
 	}
-	c.pumps.Go(func() { s.pumpOutput(ptmx) })
+	out := c.drain(ptmx, c.closeRd)
+	c.pumps.Go(func() { s.pumpOutput(out) })
 	return c, nil
+}
+
+// drain wraps one of the child's read sides; cut closes it. A holder that made the read wait out
+// the grace is killed with the group.
+func (c *child) drain(r io.Reader, cut func()) *drainread.Reader {
+	d := drainread.New(r, func() {
+		_ = procgroup.Kill(c.pid, syscall.SIGKILL)
+		cut()
+	})
+	c.reads = append(c.reads, d)
+	return d
 }
 
 func cmp2(v, def uint16) uint16 {
@@ -107,10 +128,13 @@ func (s *Session) launchPipe(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error
 	c := &child{
 		pid: cmd.Process.Pid, in: inW, pumps: &sync.WaitGroup{},
 		wait:    func() (int, int) { return waitCmd(cmd) },
+		closeIn: func() { _ = inW.Close() },
 		closeRd: func() { _ = closeAll(outR, errR, inW) },
 	}
-	c.pumps.Go(func() { s.pumpLines(outR, proto.StreamStdout) })
-	c.pumps.Go(func() { s.pumpLines(errR, proto.StreamStderr) })
+	stdout := c.drain(outR, func() { _ = outR.Close() })
+	stderr := c.drain(errR, func() { _ = errR.Close() })
+	c.pumps.Go(func() { s.pumpLines(stdout, proto.StreamStdout) })
+	c.pumps.Go(func() { s.pumpLines(stderr, proto.StreamStderr) })
 	if spec.Stdin != nil || spec.CloseStdin {
 		c.pumps.Go(func() {
 			if len(spec.Stdin) > 0 {

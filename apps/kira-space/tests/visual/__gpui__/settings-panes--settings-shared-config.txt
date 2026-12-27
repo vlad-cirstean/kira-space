@@ -1,0 +1,104 @@
+"(root)" {"box":[0,0,720,560],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "settings-dialog-title" {"box":[13,13,660,19.5],"bg":"#141416"}
+    text "Settings" {"x":13,"right":62.77,"cy":22.75,"runs":[[0,8,"#d4d4d8",13,400,"ui"]]}
+  "settings-dialog-close" {"box":[679,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[686.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,718,472],"bg":"#141416"}
+    "settings" {"box":[1,45,718,472],"bg":"#141416"}
+      "settings-section-Appearance" {"box":[5,51,168,22],"bg":"#141416"}
+        text "Appearance" {"x":13,"right":82.02,"cy":62,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Git" {"box":[5,74,168,22],"bg":"#141416"}
+        text "Git" {"x":13,"right":28.79,"cy":85,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Shared config" {"box":[5,97,168,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+        text "Shared config" {"x":13,"right":92.42,"cy":108,"runs":[[0,13,"#d4d4d8",12,400,"ui"]]}
+      "settings-section-CLI tools" {"box":[5,120,168,22],"bg":"#141416"}
+        text "CLI tools" {"x":13,"right":62.59,"cy":131,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-File types" {"box":[5,143,168,22],"bg":"#141416"}
+        text "File types" {"x":13,"right":67.85,"cy":154,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Capture" {"box":[5,166,168,22.5],"bg":"#141416"}
+        text "Capture" {"x":13,"right":58.19,"cy":177.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Mobile access" {"box":[5,189.5,168,22],"bg":"#141416"}
+        text "Mobile access" {"x":13,"right":94.68,"cy":200.5,"runs":[[0,13,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Hosts" {"box":[5,212.5,168,22],"bg":"#141416"}
+        text "Docker hosts" {"x":13,"right":87.68,"cy":223.5,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Agent" {"box":[5,235.5,168,22],"bg":"#141416"}
+        text "Claude Code" {"x":13,"right":86.53,"cy":246.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Data" {"box":[5,258.5,168,22],"bg":"#141416"}
+        text "Data" {"x":13,"right":39.12,"cy":269.5,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Cache" {"box":[5,281.5,168,22],"bg":"#141416"}
+        text "Cache" {"x":13,"right":49.45,"cy":292.5,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Api" {"box":[5,304.5,168,22],"bg":"#141416"}
+        text "API" {"x":13,"right":32.17,"cy":315.5,"runs":[[0,3,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP" {"box":[5,327.5,168,22],"bg":"#141416"}
+        text "Studio MCP" {"x":13,"right":79.81,"cy":338.5,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP connections" {"box":[5,350.5,168,22],"bg":"#141416"}
+        text "Connections" {"x":21,"right":92.44,"cy":361.5,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP scripts" {"box":[5,373.5,168,22],"bg":"#141416"}
+        text "Scripts" {"x":21,"right":60.66,"cy":384.5,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP exec" {"box":[5,396.5,168,22.5],"bg":"#141416"}
+        text "Exec" {"x":21,"right":48.35,"cy":408,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Studio MCP variables" {"box":[5,420,168,22],"bg":"#141416"}
+        text "Temporary variables" {"x":21,"right":137.3,"cy":431,"runs":[[0,19,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Prompts" {"box":[5,443,168,22],"bg":"#141416"}
+        text "Prompts" {"x":13,"right":60.18,"cy":454,"runs":[[0,7,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-Advanced" {"box":[5,466,168,22],"bg":"#141416"}
+        text "Advanced" {"x":13,"right":70.4,"cy":477,"runs":[[0,8,"#a1a1aa",12,400,"ui"]]}
+      "settings-section-About" {"box":[5,489,168,22],"bg":"#141416"}
+        text "About" {"x":13,"right":46.84,"cy":500,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
+      "settings-pane-scroll" {"box":[177,45,542,472],"bg":"#141416"}
+        text "Pull configuration files from one shared Git repository. Nothing is pushed, and you review every change before it applies." {"x":189,"right":707,"cy":73.5,"runs":[[0,122,"#8e8e97",11,400,"ui"]]}
+        "config-sync-repo" {"box":[189,102,518,62.5],"bg":"#141416"}
+          text "main" {"x":189,"right":215.4,"cy":132.25,"runs":[[0,4,"#8e8e97",11,400,"data"]]}
+          "config-sync-repo-url" {"box":[189,102,518,18],"bg":"#141416"}
+            text "https://example.com/team/kira-config.git" {"x":189,"right":477,"cy":111,"runs":[[0,40,"#d4d4d8",12,400,"data"]]}
+          "config-sync-change" {"box":[189,144.5,109,20],"bg":"#141416"}
+            text "Change repository" {"x":190,"right":296.29,"cy":154.5,"runs":[[0,17,"#3b6ed1",12,500,"ui"]]}
+          "config-sync-remove" {"box":[310,144.5,49,20],"bg":"#141416"}
+            text "Remove" {"x":311,"right":357.05,"cy":154.5,"runs":[[0,6,"#3b6ed1",12,500,"ui"]]}
+        "field" {"box":[189,176.5,518,42],"bg":"#141416"}
+          text "Fetch interval (minutes)" {"x":189,"right":324.46,"cy":182.5,"runs":[[0,24,"#a1a1aa",12,500,"ui"]]}
+          "config-sync-interval" {"box":[189,192.5,518,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            text "30" {"x":198,"right":213.27,"cy":205.5,"runs":[[0,2,"#d4d4d8",12,400,".SystemUIFont"]]}
+        "config-sync-fetch" {"box":[189,230.5,86,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+          text "Fetch now" {"x":202,"right":261.21,"cy":243.5,"runs":[[0,9,"#d4d4d8",12,500,"ui"]]}
+        "config-sync-fetched" {"box":[287,235,182,16.5],"bg":"#141416"}
+          text "Last fetched Jan 1, 2026, 10:00 AM" {"x":287,"right":468.42,"cy":243.25,"runs":[[0,34,"#8e8e97",11,400,"ui"]]}
+        "config-sync-changes" {"box":[189,268.5,518,26],"bg":"#141416"}
+          "config-sync-changes-status" {"box":[189,272.5,113,18],"bg":"#141416"}
+            text "2 changes available" {"x":189,"right":301.32,"cy":281.5,"runs":[[0,19,"#d4d4d8",12,400,"ui"]]}
+          "config-sync-review" {"box":[314,268.5,120,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+            text "Review changes" {"x":327,"right":420.47,"cy":281.5,"runs":[[0,14,"#d4d4d8",12,500,"ui"]]}
+          "config-sync-pull" {"box":[446,268.5,47,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+            text "Pull" {"x":459,"right":479.96,"cy":281.5,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}
+        "config-sync-modules" {"box":[189,306.5,518,56],"bg":"#141416"}
+          "table-header" {"box":[189,306.5,518,28],"bg":"#212125","painted":true}
+            "table-head" {"box":[189,306.5,166,28],"bg":"#212125"}
+              text "Config module" {"x":197,"right":273.25,"cy":320.25,"runs":[[0,13,"#a1a1aa",11,400,"ui"]]}
+            "table-head" {"box":[355,306.5,160,28],"bg":"#212125"}
+              text "Mode" {"x":363,"right":392.68,"cy":320.25,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+            "table-head" {"box":[515,306.5,72,28],"bg":"#212125"}
+              text "Units" {"x":523,"right":549.65,"cy":320.25,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+            "table-head" {"box":[587,306.5,120,28],"bg":"#212125"}
+              text "Deactivated" {"x":595,"right":657.13,"cy":320.25,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+          "config-sync-module-connections" {"box":[189,334.5,518,28],"bg":"#141416"}
+            "table-cell" {"box":[189,334.5,166,28],"bg":"#141416"}
+              text "Connections" {"x":197,"right":268.44,"cy":348.5,"runs":[[0,11,"#d4d4d8",12,400,"ui"]]}
+            "table-cell" {"box":[355,334.5,160,28],"bg":"#141416"}
+              "config-sync-mode-connections" {"box":[363,337.5,75,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+                "config-sync-mode-connections-box" {"box":[363,337.5,75,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+                  text "Shared" {"x":371,"right":411.2,"cy":348.5,"runs":[[0,6,"#d4d4d8",12,400,"ui"]]}
+                  "config-sync-mode-connections-box-option-0" {"box":[370,339.5,60,18],"bg":"#27272c"}
+                    text "Keep local" {"x":370,"right":429.02,"cy":348.5,"runs":[[0,10,"#d4d4d8",12,400,"ui"]]}
+                  "config-sync-mode-connections-box-option-1" {"box":[370,339.5,41,18],"bg":"#27272c"}
+                    text "Shared" {"x":370,"right":410.2,"cy":348.5,"runs":[[0,6,"#d4d4d8",12,400,"ui"]]}
+            "table-cell" {"box":[515,334.5,72,28],"bg":"#141416"}
+              text "2" {"x":523,"right":530.32,"cy":348.5,"runs":[[0,1,"#d4d4d8",12,400,"ui"]]}
+            "table-cell" {"box":[587,334.5,120,28],"bg":"#141416"}
+              text "0" {"x":595,"right":602.57,"cy":348.5,"runs":[[0,1,"#d4d4d8",12,400,"ui"]]}
+  "dialog-footer" {"box":[1,517,718,42],"bg":"#141416"}
+    "settings-footer-status" {"box":[13,529,561,18],"bg":"#141416"}
+      text "" {"x":13,"right":13,"cy":538,"runs":[]}
+    "settings-cancel" {"box":[580,525,66,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Cancel" {"x":593,"right":632.83,"cy":538,"runs":[[0,6,"#d4d4d8",12,500,"ui"]]}
+    "settings-save" {"box":[652,525,55,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Save" {"x":665,"right":693.1,"cy":538,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}

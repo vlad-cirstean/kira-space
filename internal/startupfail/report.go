@@ -27,7 +27,7 @@ type Deps struct {
 	Info Info
 }
 
-// Reporter is built once over real Deps by each app's main.go and per test with fakes.
+// Reporter is built once over real Deps at boot, and per test with fakes.
 type Reporter struct {
 	lookPath func(string) (string, error)
 	stat     func(string) (os.FileInfo, error)
@@ -150,10 +150,4 @@ func (r *Reporter) copyDetails(msg Message, err error) {
 func (r *Reporter) Fatal(step Step, err error) {
 	r.Report(step, err)
 	os.Exit(1)
-}
-
-// ReportPlatform is StepPlatform's entry for main.go's ErrorHandler after its FatalError assertion;
-// this package imports nothing from pkg/application (only main.go and internal/shell may).
-func (r *Reporter) ReportPlatform(err error) {
-	r.Report(StepPlatform, err)
 }

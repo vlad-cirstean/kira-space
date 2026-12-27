@@ -1,5 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiLocator, type UiPage } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -38,7 +37,7 @@ const planAnswering = (relaunch: Relaunch, channel: string) =>
   openPlan(relaunch, [{ channel, response: visibleTask() }]);
 
 /** Types text in the capture box and presses Enter; returns the box. */
-async function captureText(page: Page, text: string): Promise<Locator> {
+async function captureText(page: UiPage, text: string): Promise<UiLocator> {
   const input = page.locator('[data-testid="ade-capture"]');
   await input.fill(text);
   await input.press('Enter');

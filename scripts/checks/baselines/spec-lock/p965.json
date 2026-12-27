@@ -1,0 +1,64 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml",
+      "old": "51b3320fa9b211ffdb361d995b14d05f80efcd21",
+      "new": "2361b8fdfc7e281558442e3657a24f533ed5dd9a",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "be156fae2b4e0be2a2a8ae9796207f34f0692744",
+      "new": "2a4b21a6a61ed93b8e5843ec4437113cc2055ca6",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "46e36c96c2ccf8e865a04b9ee672cf64cc0b7d91",
+      "new": "db03c2a70a5c74cd1107f7951ae212824966446f",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "5f475ba9522bd4958a4adb1cbd706049a46ee81b",
+      "new": "821330e0ffe1f3d4f5c1e4edf4b0722daa1599f9",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "62ac477bf38a830f7f34922bcb3d8354dd70a792",
+      "new": "4734828db50a38a8a8c3ef100eece21786ac4181",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/forms.spec.ts",
+      "old": "03f16eb10c9d8b7132508e5ee267a9585b3df3a2",
+      "new": "7451a41f7a835e2242cf6ef1beec98f512c2fb72",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/menus.spec.ts",
+      "old": "a541da28ccfcb77dba3b0fc4172587e77dc11454",
+      "new": "efaeba34c7d0e08f70cb9f0de966545b51e24e65",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue",
+      "old": "c15d8b464463f8840542c62e51523d367ecd1fb6",
+      "new": "547603823507927434410048b59901b4c876a352",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "acfff2c75597cd193845fd00d8c8afe3d703c493",
+      "new": "24547c145d4df981de925b1c345a81a023c01033",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/look.ts",
+      "old": "b43a0fb78515854a9efa1e738fb2690e294ddc1e",
+      "new": "259d74ec9356b081508520ee30f5a42333520cf0",
+      "reason": "look close: long menu and stepper label cases, idle draw count command"
+    }
+  ]
+}

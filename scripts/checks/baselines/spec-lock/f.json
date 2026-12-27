@@ -1,0 +1,310 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "814ae6e5924946a24e1710774775f252859692a1",
+      "new": "95b621d77c009f33a2deb3627f4eb1d8b8a5ac8a",
+      "reason": "docker specs read state attributes both clients set; web-only styling asserts split out"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/list-keyboard-docker.spec.ts",
+      "old": "e49aaab237fe126035d567edd91e09360889fe1f",
+      "new": "29e8a63aa1031f30ed73ca67924c3229356be485",
+      "reason": "docker specs read state attributes both clients set; web-only styling asserts split out"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/consistency-docker-automations.spec.ts",
+      "old": "e289ce06e96921087545c8c09e2114de3b97eb9c",
+      "new": "dc392a3c94e67fbf05bb53530b93fcd023529c56",
+      "reason": "web-only docker styling checks folded into the existing web-only docker test"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "95b621d77c009f33a2deb3627f4eb1d8b8a5ac8a",
+      "new": "b608ccb112b1145b6d90d45e53d46ab1c656c770",
+      "reason": "web-only docker styling checks folded into the existing web-only docker test"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "b608ccb112b1145b6d90d45e53d46ab1c656c770",
+      "new": "264983096238ebe054da0bd3cb8b727521f973f3",
+      "reason": "web-only docker styling checks folded into the existing web-only docker test"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts",
+      "old": "6794dea7a4131636ed05cd516c9828b8efa6fc61",
+      "new": "d30dd66fee7250090db200d1a6650361be798313",
+      "reason": "docker edit specs run on the GPUI driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-edit.spec.ts",
+      "old": "35af9233a88fbddfde04548b3239e10acb5b7c4d",
+      "new": "c8e0af2c9f01131cb65dc37ad21baf2293ac95ac",
+      "reason": "docker edit specs run on the GPUI driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "264983096238ebe054da0bd3cb8b727521f973f3",
+      "new": "eb8203d544708e4b07c8d489148c1d80b78f6c4d",
+      "reason": "docker specs assert the selected row by aria-selected; web and GPUI agree"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/list-keyboard-docker.spec.ts",
+      "old": "29e8a63aa1031f30ed73ca67924c3229356be485",
+      "new": "b218a7641a1fd21c64613df4e5a7b117c9a30738",
+      "reason": "docker specs assert the selected row by aria-selected; web and GPUI agree"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "5c1b50498d162ebfa57ee60627e797d6788d9add",
+      "new": "6d8a383caccbd77ba50058c676c8b2de5a75fd19",
+      "reason": "Docker mode reads its engine status on both clients; only the web run tolerates an unmocked read"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-environment.spec.ts",
+      "old": "6c77074768a3323ace5e75de0f1ac5fff3d2b4ec",
+      "new": "47506b449738256ff1b49a8af077737ce7203ffa",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-file.spec.ts",
+      "old": "0a33c45a84216e41f2c872ef73a469b2c1e51fd0",
+      "new": "3fde07c5725d09c4bfbe803f80c7cb3eeae786d3",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "51d27a8192bdfbca10cf069acedba0c803ec35c7",
+      "new": "1ccb36a2fde41a9a375b64710b7024933da9e58a",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-module.spec.ts",
+      "old": "f93585c0366ccde76db73889702bf544a8cff290",
+      "new": "ce3f6cbc835f57521b3555e45048c3b6ada6ef70",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-runs-layout.spec.ts",
+      "old": "809f108018cd3bb8872675a1ea7a685c5b5ff5b6",
+      "new": "7e6742773f2f476eb411bf369595615ae29cd06c",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-scripts.spec.ts",
+      "old": "54b210489121f2ec4011dc912adf1a0a8bd7cbd0",
+      "new": "1cad94dec82c0b9583aaf81f2f1130625c436b6c",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "84eb10a4f9d37a83dd45353d819defaed2d8f7e8",
+      "new": "7545d0e42c98c669dc577ee9f0e0f183f6f4483c",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsFile.ts",
+      "old": "ccd4680b9c6685ca45d3a46aeed725cdf3481631",
+      "new": "83f8ee0d324c6c1da4bf4b7871dcfa4d2e281464",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsForm.ts",
+      "old": "3213c0b62ea496e0f046e521ef3cce973f8422c0",
+      "new": "4e3edb86bb378390a20bd8618b3fbf90b7579af2",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsLifecycle.ts",
+      "old": "c16aa236ba64bbb959b67eca9fd2bd25b9b50ff2",
+      "new": "ee5b9eb0ca002443b9e54c25a0b57c11b97a6fe0",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOps.ts",
+      "old": "49577d0a3438b715a7dc253dba9f743228484498",
+      "new": "1adc7708eadeaf2065c479a26242508a515919e6",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOrder.ts",
+      "old": "911c705d7128100d8f1b8576b6d4dd85fabfa006",
+      "new": "0d436c9eb4fadf7add5f1a95543ce3ca6d01d135",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRecurring.ts",
+      "old": "ecec11d82288022e65c8f27bd1979d66d1b8402d",
+      "new": "e33c1d90e5a87dcca402cc60a599c65757b44b7b",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRestore.ts",
+      "old": "3dc30d6f77586c7616fdf10159b1fc7cc48f6743",
+      "new": "635b78e4981713f77068a0780f3e90c1b163420a",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsResume.ts",
+      "old": "1d2392bb2b729cf3b17501a899199a3623771319",
+      "new": "9d465ac0481fb64cf54627967ef4a03d6594d5ad",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRuns.ts",
+      "old": "f885114d9e6983801e0471438bb9a99d46eefdd7",
+      "new": "ba37eb188b1c0586a4ca745f7e093bbad32063bb",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSecrets.ts",
+      "old": "7078b4319d430ff30d2c0c39e78073937aa41f1e",
+      "new": "1271f1015687ac3973ffe047f255e3150dba48cb",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSmart.ts",
+      "old": "2bbde14749fdd70a442154b5a9c57020484c8c51",
+      "new": "ad6101783920a1fd497a7c3c7887840ede77ec56",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsTabs.ts",
+      "old": "19258f3729274f0451addd020aa569843aaad7ad",
+      "new": "646e039cf23750639f223097f1905cbd910e3d87",
+      "reason": "GPUI harness fails on unanswered bridge calls, so run scenarios answer the form, restore, claim and close calls; aria-pressed replaces class assertions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-environment.spec.ts",
+      "old": "47506b449738256ff1b49a8af077737ce7203ffa",
+      "new": "9d8a19b719ab043065395103c358964fcb11c006",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "1ccb36a2fde41a9a375b64710b7024933da9e58a",
+      "new": "f5137d9820247971c4ad3adbe3a48be70d777ad1",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-module.spec.ts",
+      "old": "ce3f6cbc835f57521b3555e45048c3b6ada6ef70",
+      "new": "cccc0a66f0cf143e455d3ad389ae0fe9e7047bdd",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-runs-layout.spec.ts",
+      "old": "7e6742773f2f476eb411bf369595615ae29cd06c",
+      "new": "62593b2f5bb8d00beb536b743123dc5828b887bb",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-scripts.spec.ts",
+      "old": "1cad94dec82c0b9583aaf81f2f1130625c436b6c",
+      "new": "b7bdad876763dee42b2a48ff098389aa64476746",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "1db19991695888ae34d417822234d44c1a8ef825",
+      "new": "bcc809028fcfb601a9ab89a744d7291d7f070e8a",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "7545d0e42c98c669dc577ee9f0e0f183f6f4483c",
+      "new": "6a6a1a65033d7dc5c625e76bc211355cb8d9f4e2",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/logSpecs.ts",
+      "old": "9e3f43dd1bbcf586c631244da3f5afa4809f3127",
+      "new": "f273feb2ab109fe0650ee546b789f7982351bf38",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsFile.ts",
+      "old": "83f8ee0d324c6c1da4bf4b7871dcfa4d2e281464",
+      "new": "41fb14ecc8f2aae4c272adf5d87cfb7d0014c808",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsForm.ts",
+      "old": "4e3edb86bb378390a20bd8618b3fbf90b7579af2",
+      "new": "dd83fbc88512336213371851557cd2c3be9f185e",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsLifecycle.ts",
+      "old": "ee5b9eb0ca002443b9e54c25a0b57c11b97a6fe0",
+      "new": "ceb5aa372898ff653e2ea3b88674b8af12bcde8a",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOps.ts",
+      "old": "1adc7708eadeaf2065c479a26242508a515919e6",
+      "new": "cc6530b26faab4bae30c27fcf0750d6ea44b38fb",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOrder.ts",
+      "old": "0d436c9eb4fadf7add5f1a95543ce3ca6d01d135",
+      "new": "64720f9d049fb05ccae8b70dc419e20d0b2a3804",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRecurring.ts",
+      "old": "e33c1d90e5a87dcca402cc60a599c65757b44b7b",
+      "new": "0a3ad068883fa12ae433494571a48f93c17e94fa",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRestore.ts",
+      "old": "635b78e4981713f77068a0780f3e90c1b163420a",
+      "new": "3440d07b2df0871f21c7d0deeffd7e89e6045956",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsResume.ts",
+      "old": "9d465ac0481fb64cf54627967ef4a03d6594d5ad",
+      "new": "84a07b856cb27917392de53bf9f3affafc9fcd8b",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRuns.ts",
+      "old": "ba37eb188b1c0586a4ca745f7e093bbad32063bb",
+      "new": "660d688c89faf35a5e5f4c387b542892fb4dc68e",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSecrets.ts",
+      "old": "1271f1015687ac3973ffe047f255e3150dba48cb",
+      "new": "b2e5f55a434e652420b0e6b4d119ba37688c57b2",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSmart.ts",
+      "old": "ad6101783920a1fd497a7c3c7887840ede77ec56",
+      "new": "abe124190123e99b796006e68a7a6aa06d24e05f",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsTabs.ts",
+      "old": "646e039cf23750639f223097f1905cbd910e3d87",
+      "new": "46bff7583a4286f4972f0cefbbe45827d4baa1cd",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsWire.ts",
+      "old": null,
+      "new": "ea11c03108a2fe4dc53162edfc1e62a438b19885",
+      "reason": "mocks state the always-sent wire fields and answer the calls the app makes"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsWire.ts",
+      "old": "ea11c03108a2fe4dc53162edfc1e62a438b19885",
+      "new": "42f7597dfb0b368014549c21d57bc42dfc5dfd79",
+      "reason": "comment rewrap in the wire mocks"
+    }
+  ]
+}

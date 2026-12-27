@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:26 +0000
+Subject: row-height
+
+Look: a diff row is 1.5 times the font size, as the editor's and Monaco's rows are. Drop when a
+gpui-component release covers it.
+
+diff --git a/src/diff/mod.rs b/src/diff/mod.rs
+index 1aefeb15981b776883a9302c9bbabee2d7234812..a87e5763576f048b4cae889fffdf1f933a041c31 100644
+--- a/src/diff/mod.rs
++++ b/src/diff/mod.rs
+@@ -811,7 +811,7 @@ fn render_diff(
+         .font_family
+         .clone()
+         .unwrap_or_else(|| cx.theme().mono_font_family.clone());
+-    let row_height = font_size * 1.6;
++    let row_height = font_size * 1.5;
+     let digits = state
+         .files()
+         .iter()
+diff --git a/src/diff/scroll_tests.rs b/src/diff/scroll_tests.rs
+index bece4a08a8beefe10ca1da3d5aa339cdfa21653b..692455f4370f8cf4313cd757ab25f16946156b6c 100644
+--- a/src/diff/scroll_tests.rs
++++ b/src/diff/scroll_tests.rs
+@@ -496,7 +496,7 @@ fn text_size_and_font_family_replace_the_theme_monospace_font(cx: &mut TestAppCo
+     // Without a refinement the rows keep the theme's monospace metrics.
+     // Row heights snap to whole pixels.
+     assert!(
+-        (default_height - theme_size * 1.6).abs() < px(1.),
++        (default_height - theme_size * 1.5).abs() < px(1.),
+         "{default_height:?}"
+     );
+ 
+@@ -512,5 +512,5 @@ fn text_size_and_font_family_replace_the_theme_monospace_font(cx: &mut TestAppCo
+         draw(cx);
+     }
+     let height = first_row_height(&state, cx);
+-    assert!((height - px(48.)).abs() < px(1.), "{height:?}");
++    assert!((height - px(45.)).abs() < px(1.), "{height:?}");
+ }

@@ -1,5 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiLocator, type UiPage } from './fixtures';
 import {
   adeBoard,
   adeFixture,
@@ -24,13 +23,13 @@ const item = (id: string) => t(`menu-item-ade-task-launch-${id}`);
 const bar = (): string => `${t('ade-session-bar-row')} ${t('ade-task-launch')}`;
 
 /** Opens the task panel's Sessions tab and returns its plus. */
-async function plusOf(page: Page, id: string): Promise<Locator> {
+async function plusOf(page: UiPage, id: string): Promise<UiLocator> {
   await selectTask(page, id);
   await page.locator(t('ade-panel-tab-sessions')).click();
   return page.locator(bar());
 }
 
-async function openMenu(page: Page, id: string): Promise<void> {
+async function openMenu(page: UiPage, id: string): Promise<void> {
   await (await plusOf(page, id)).click();
   await expect(page.locator(t('context-menu'))).toBeInViewport();
 }
@@ -41,7 +40,10 @@ const launch = {
 };
 
 test('one worktree: Terminal opens a shell there', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
+  // The shell's repository becomes the shown workspace, which opens its git session.
+  const { window: page, control } = await openPlan((options) =>
+    relaunch({ ...options, gitStream: { repoId: 'web-app' } }),
+  );
   await openMenu(page, 'T_cart');
   await expect(page.locator(item('terminal-b_cart'))).not.toHaveAttribute('aria-describedby');
   await expect(page.locator(item('agent-b_cart'))).not.toHaveAttribute('aria-describedby');
@@ -198,7 +200,7 @@ test('an archived task panel has no plus', async ({ relaunch }) => {
 });
 
 /** Moves the pointer to the centre of `id` in steps, as a hand does. */
-async function pointAt(page: Page, id: string): Promise<void> {
+async function pointAt(page: UiPage, id: string): Promise<void> {
   const box = await page.locator(item(id)).boundingBox();
   if (!box) throw new Error(`${id} has no box`);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
@@ -206,7 +208,7 @@ async function pointAt(page: Page, id: string): Promise<void> {
 
 /** Opens the Sandbox submenu and steps the pointer onto a child, first into the submenu's top row
  * so the path stays inside the submenu's grace area, then down to the child. */
-async function pickSandbox(page: Page, id: string): Promise<void> {
+async function pickSandbox(page: UiPage, id: string): Promise<void> {
   await page.locator(item('sandbox')).click();
   await pointAt(page, 'sandbox-off');
   await pointAt(page, id);
@@ -269,12 +271,14 @@ test('contract: Allowlist with no hosts opens the editor and saves the flow test
     'ade-sandbox-network',
     'args:AdeTaskService.UpdateTask',
   ).patch.sandbox.hosts;
-  const input = dialog.locator(`${t('ade-sandbox-hosts-input')} input`);
-  for (const host of hosts) {
+  const input = dialog.locator(t('ade-sandbox-hosts-input')).getByRole('textbox');
+  for (const [at, host] of hosts.entries()) {
     await input.fill(host);
-    await input.press('Enter');
+    // On GPUI the last one stays typed: the chord saves it without an Enter of its own.
+    if (at < hosts.length - 1) await input.press('Enter');
   }
-  await page.locator(t('ade-sandbox-hosts-save')).click();
+  // Mod+Enter is the GPUI dialog's own; the web one has no chord.
+  await page.keyboard.press('Control+Enter');
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
   const pinned = contract<{ patch: unknown }>(
     'ade-sandbox-network',

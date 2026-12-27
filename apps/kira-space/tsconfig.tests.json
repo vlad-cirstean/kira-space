@@ -17,10 +17,7 @@
       "@theme/*": ["../../packages/theme/src/*"],
       "@workbench/*": ["../../packages/workbench/src/*"],
       "@kira/git-ipc": ["../../packages/git-ipc/src/index.ts"],
-      "@kira/git-ipc/codec": ["../../packages/git-ipc/src/codec.ts"],
-      // graphStreamFixture.ts's own testing-only import of the shared packed-chunk
-      // builder (this project maps every cross-package import explicitly).
-      "@kira/git-core/testing/packedChunk": ["../../packages/git-core/src/testing/packedChunk.ts"]
+      "@kira/git-ipc/codec": ["../../packages/git-ipc/src/codec.ts"]
     }
   },
   "include": [
@@ -28,15 +25,14 @@
     "../../packages/workbench/src/**/*.ts",
     "../../packages/workbench/env.d.ts",
     "playwright.config.ts",
-    "playwright.perf.config.ts",
+    "playwright.gpui.config.ts",
+    "playwright.gpui-perf.config.ts",
     "tests/perf/**/*.ts",
-    "tests/e2e-real/**/*.ts",
     "tests/ui/**/*.ts",
     "tests/visual/**/*.ts",
     "tests/ipc/**/*.ts",
     "tests/support/**/*.ts",
-    "tests/screenshots/**/*.ts",
-    "../../packages/db-fixtures/support/**/*.ts"
+    "tests/screenshots/**/*.ts"
   ],
   // testing/unit/* imports `bun:test` but this project's `types` is `["node"]`:
   // apps/tests/unit/tsconfig.json is its real project, as for colocated packages/*/src *.spec.ts.

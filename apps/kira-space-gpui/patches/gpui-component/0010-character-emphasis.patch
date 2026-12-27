@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:26 +0000
+Subject: character-emphasis
+
+`DiffInlineUnit::Character` emphasizes runs on paired lines however little they share, and joins runs no
+more than 2 unchanged characters apart. Drop when a gpui-component release covers it.
+
+diff --git a/src/diff/presentation.rs b/src/diff/presentation.rs
+index 4856d86ca94542325ca4b70e86e58671ed1ac733..99db5c0a38d4d87efd559f5f22ca78cf77ec8819 100644
+--- a/src/diff/presentation.rs
++++ b/src/diff/presentation.rs
+@@ -23,8 +23,10 @@ pub enum DiffInlineUnit {
+ }
+ 
+ /// Paired lines sharing less than this proportion of content are emphasized as
+-/// whole lines only; marking nearly every character adds noise, not signal.
++/// whole lines only in `Word` units; marking nearly every word adds noise, not signal.
+ const MIN_INLINE_SIMILARITY: f32 = 0.25;
++/// Character runs this few unchanged characters apart draw as one.
++const MAX_SHORT_MATCH: usize = 2;
+ 
+ /// Settings that determine prepared presentation.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -346,7 +348,7 @@ pub(crate) fn changed_runs(
+         DiffInlineUnit::Word => TextDiff::from_unicode_words(old, new),
+         DiffInlineUnit::Character => TextDiff::from_graphemes(old, new),
+     };
+-    if diff.ratio() < MIN_INLINE_SIMILARITY {
++    if unit == DiffInlineUnit::Word && diff.ratio() < MIN_INLINE_SIMILARITY {
+         return (Vec::new(), Vec::new());
+     }
+     let (mut old_runs, mut new_runs) = (Vec::new(), Vec::new());
+@@ -375,7 +377,11 @@ pub(crate) fn changed_runs(
+ fn push_run(runs: &mut Vec<Range<u32>>, range: Range<usize>, text: &str, unit: DiffInlineUnit) {
+     if let Some(last) = runs.last_mut() {
+         let gap = &text[last.end as usize..range.start];
+-        if gap.is_empty() || unit == DiffInlineUnit::Word && gap.trim().is_empty() {
++        let joins = match unit {
++            DiffInlineUnit::Word => gap.trim().is_empty(),
++            DiffInlineUnit::Character => gap.chars().count() <= MAX_SHORT_MATCH,
++        };
++        if joins {
+             last.end = range.end as u32;
+             return;
+         }
+@@ -459,6 +465,9 @@ mod tests {
+         assert!(old.is_empty() || old == [2..3]);
+         let (old, new) = changed_runs("colour", "color", DiffInlineUnit::Character);
+         assert_eq!((old, new), (vec![4..5], vec![]));
++        // Scattered shared letters do not split a rewrite into one-letter marks.
++        let (old, new) = changed_runs("a1b2c3", "x1y2z3", DiffInlineUnit::Character);
++        assert_eq!((old, new), (vec![0..5], vec![0..5]));
+         let (old, new) = changed_runs("alpha", "zzzzzzzzz", DiffInlineUnit::Word);
+         assert!(old.is_empty() && new.is_empty());
+     }

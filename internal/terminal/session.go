@@ -24,8 +24,8 @@ var closeGracePeriod = 2 * time.Second
 // never hang on one stuck session.
 const closeKillWait = 2 * time.Second
 
-// exitDrain is how long readLoop keeps reading buffered output after the shell exits: a job holding
-// the slave never sends EIO.
+// exitDrain is how long readLoop waits for more output after the shell exits: a job holding the
+// slave never sends EIO.
 const exitDrain = 200 * time.Millisecond
 
 // ErrDuplicateSession is Open's error when id is live or another Open for it is still spawning.

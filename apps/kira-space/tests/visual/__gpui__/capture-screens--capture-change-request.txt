@@ -1,0 +1,22 @@
+"(root)" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+  "capture-window" {"box":[0,0,1440,960],"bg":"#131315","painted":true}
+    text "Close" {"x":1398,"right":1427.51,"cy":939.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+    "capture-label" {"box":[12,12,90,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+      "capture-label-badge" {"box":[12,12,90,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "PR #7 acme/api" {"x":16,"right":97.53,"cy":20.75,"runs":[[0,14,"#a1a1aa",11,400,"ui"]]}
+    "capture-text" {"box":[12,38,1416,18],"bg":"#131315"}
+      text "https://github.com/acme/api/pull/7" {"x":12,"right":208.63,"cy":47,"runs":[[0,34,"#d4d4d8",12,400,"ui"]]}
+    "capture-title" {"box":[12,64,1416,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#a1a1aa"],"right":[1,"#a1a1aa"],"bottom":[1,"#a1a1aa"],"left":[1,"#a1a1aa"]},"radius":[4,4,4,4]}
+      text "https://github.com/acme/api/pull/7" {"x":21,"right":217.63,"cy":77,"runs":[[0,34,"#d4d4d8",12,400,"ui"]]}
+    "capture-review" {"box":[12,98,1416,16.5],"bg":"#131315"}
+      text "Its branch is fetched and added to the task for review." {"x":12,"right":291.3,"cy":106.25,"runs":[[0,55,"#a1a1aa",11,400,"ui"]]}
+    "capture-hint-later" {"box":[1178,931.5,67,16.5],"bg":"#131315"}
+      text "Later" {"x":1218,"right":1244.44,"cy":939.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+      "kbd" {"box":[1178,931.5,36,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Enter" {"x":1182,"right":1209.16,"cy":939.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+    "capture-hint-today" {"box":[1257,931.5,98,16.5],"bg":"#131315"}
+      text "Today" {"x":1323,"right":1354.77,"cy":939.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+      "kbd" {"box":[1257,931.5,62,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Ctrl+Enter" {"x":1261,"right":1314.04,"cy":939.75,"runs":[[0,10,"#a1a1aa",11,400,"ui"]]}
+    "kbd" {"box":[1367,931.5,27,16],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+      text "Esc" {"x":1371,"right":1389.7,"cy":939.75,"runs":[[0,3,"#a1a1aa",11,400,"ui"]]}

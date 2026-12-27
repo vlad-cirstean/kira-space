@@ -15,7 +15,7 @@ export const SHOTS: readonly ShotDef[] = [
   {
     id: 'studio-data-grid',
     title: 'Data grid',
-    alt: 'Kira Space data grid showing an orders table with one row selected.',
+    alt: 'Kira Space data grid showing an orders table with a timestamp cell selected and the cell editor reading its date and time.',
     caption: 'Data grid. Filter, sort, edit and commit rows.',
     icon: 'table',
     label: 'Data grid',

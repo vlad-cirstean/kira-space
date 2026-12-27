@@ -1,6 +1,6 @@
 package model
 
-// opKinds mirrors opKindSchema; 'ddl' is absent on purpose (the legacy 'ddl' to 'definition'
+// opKinds are the op log's kinds; 'ddl' is absent on purpose (the legacy 'ddl' to 'definition'
 // coercion is dropped).
 var opKinds = map[string]bool{
 	"connect": true, "disconnect": true, "children": true, "describe": true, "definition": true,
@@ -14,14 +14,15 @@ var opKinds = map[string]bool{
 	"schemaColumns": true, "keyTypes": true,
 	// the pre-connect script's startup wait (Router.RunPreconnect).
 	"preconnect": true,
-	// the table allow list's catalog probe (Router.StatementTables).
+	// a catalog probe older versions ran for the table list; kept so their log rows still read.
+	// v0.5 minor bump: drop.
 	"tables": true,
 }
 
 var opSources = map[string]bool{"user": true, "mcp": true}
 
-// ValidOpSource mirrors ops.ts's opSourceSchema.
+// ValidOpSource reports whether v is a known op source.
 func ValidOpSource(v string) bool { return opSources[v] }
 
-// ValidOpKind mirrors ops.ts's opKindSchema.
+// ValidOpKind reports whether v is a known op kind.
 func ValidOpKind(v string) bool { return opKinds[v] }

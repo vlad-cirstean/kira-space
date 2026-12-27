@@ -28,7 +28,7 @@ function fileOf({ kind, timeout, throttle }: Spec) {
   }
   const value: Record<string, unknown> = { name: 'Pg', kind, mcp };
   if (throttle !== undefined) value.throttle_per_sec = throttle;
-  return { text: `${lines.join('\n')}\n`, value };
+  return { text: `${lines.join('\n')}\n`, value, problem: null };
 }
 
 async function openTimeoutTab(
@@ -36,13 +36,13 @@ async function openTimeoutTab(
   spec: Spec,
 ) {
   const { text, value } = fileOf(spec);
-  const { page } = await openConnectionTab(relaunch, { text, value });
+  const { page } = await openConnectionTab(relaunch, { text, value, ...{ problem: null } });
   return page;
 }
 
-const field = (page: import('@playwright/test').Page) =>
+const field = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="connection-mcp-timeout"]');
-const enforcement = (page: import('@playwright/test').Page) =>
+const enforcement = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="connection-mcp-timeout-enforcement"]');
 
 test('the field defaults to 10 and states what a hit does', async ({ relaunch }) => {
@@ -91,7 +91,9 @@ test('the throttle note shows with a long or no timeout, not with a short one', 
   relaunch,
 }) => {
   const off = await openTimeoutTab(relaunch, { kind: 'postgres', timeout: 0, throttle: 2 });
-  await expect(off.locator('[data-testid="connection-mcp-timeout-throttle"]')).toBeVisible();
+  const throttled = off.locator('[data-testid="connection-mcp-timeout-throttle"]');
+  await throttled.scrollIntoViewIfNeeded();
+  await expect(throttled).toBeVisible();
   const short = await openTimeoutTab(relaunch, { kind: 'postgres', timeout: 10, throttle: 2 });
   await expect(short.locator('[data-testid="connection-mcp-timeout-throttle"]')).toHaveCount(0);
 });

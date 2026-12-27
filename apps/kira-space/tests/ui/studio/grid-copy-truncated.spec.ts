@@ -1,5 +1,7 @@
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { recordClipboard } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, type Relaunch, studioTest as test } from '../fixtures';
 import {
   NULLS_AND_UNICODE_COLUMNS,
   NULLS_AND_UNICODE_ROWS,
@@ -15,6 +17,7 @@ import {
   nullsAndUnicodeFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { assertTooltipShows, CUT_TIP } from './support/tooltip';
 import { findRow } from './support/tree';
 
 // Copying a cell the engine cut at 64 KiB says so, never a plain copy. Go half: dbflow
@@ -48,26 +51,34 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-test('copying a truncated cell announces the truncation', async ({ relaunch }) => {
-  test.setTimeout(120_000);
+async function openTruncatedGrid(relaunch: Relaunch): Promise<UiPage> {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
-  await page.evaluate(() => {
-    navigator.clipboard.writeText = () => Promise.resolve();
-  });
   await connectAndExpand(page, 'Truncated DB', 'green');
   await (await findRow(page, NULLS_PATH)).dblclick();
+  return page;
+}
+
+test('a truncated cell says why it is cut', async ({ relaunch }) => {
+  const page = await openTruncatedGrid(relaunch);
+  await assertTooltipShows(page, gridCell(page, 3, 'big_text'), CUT_TIP);
+});
+
+test('copying a truncated cell announces the truncation', async ({ relaunch }) => {
+  test.setTimeout(120_000);
+  const page = await openTruncatedGrid(relaunch);
+  await recordClipboard(page);
   const live = page.locator('[data-testid="app-live-region"]');
   const chord = await primaryChord(page, 'c');
-  const grid = page.locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]').first();
+  const grid = page.locator(`[data-testid="data-grid"] ${part('grid-focus')}`).first();
 
   await gridCell(page, 3, 'big_text').click();
-  await grid.evaluate((el) => (el as HTMLElement).focus());
+  await grid.focus();
   await page.keyboard.press(chord);
   await expect(live).toContainText('64 kilobytes');
   await expect(live).toContainText('1 of these cells');
 
   await gridCell(page, 0, 'label').click();
-  await grid.evaluate((el) => (el as HTMLElement).focus());
+  await grid.focus();
   await page.keyboard.press(chord);
   await expect(live).toHaveText('Copied selection');
 });

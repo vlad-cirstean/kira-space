@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "c1ae2312c1f8732a4b319eed86e6813715d01c3d",
+      "new": "b3fe404894df03d26cf809c5812f717986656854",
+      "reason": "test host opens its window with the app's root, which sets the web's line height"
+    }
+  ]
+}

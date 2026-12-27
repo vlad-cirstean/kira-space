@@ -34,8 +34,8 @@ func NewBoundService(emit appevent.Emitter, opts ...Option) *BoundService {
 	return &BoundService{m: m}
 }
 
-// CloseWindowBound ends every stream windowKey started; a package function because Wails binds
-// every exported method, letting any window close another's sessions.
+// CloseWindowBound ends every stream windowKey started; a package function because every
+// exported method is bound, letting any window close another's sessions.
 func CloseWindowBound(b *BoundService, windowKey string) {
 	b.m.closeWindow(windowKey)
 }
@@ -51,8 +51,8 @@ func RestoreCurrentBound(b *BoundService) RestoreState { return b.m.restore.curr
 // StopRestoreBound ends the restore tracker; app teardown calls it before the store's DB closes.
 func StopRestoreBound(b *BoundService) { b.m.restore.stop() }
 
-// ServiceShutdown ends every stream at app quit; Wails calls it on each registered service and
-// leaves it out of the bindings.
+// ServiceShutdown ends every stream at app quit; the host calls it on each service; it is
+// not bound.
 func (b *BoundService) ServiceShutdown() error {
 	b.m.shutdown()
 	return nil

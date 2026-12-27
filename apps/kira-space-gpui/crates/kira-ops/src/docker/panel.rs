@@ -1,0 +1,972 @@
+//! The side panel: engine chip, section switch and the section's list.
+
+use gpui_component::{h_flex, v_flex};
+use kira_core::view::choice::view_checkbox;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_core::view::refresh::refresh_button;
+use kira_ui::controls::Press;
+use kira_ui::controls::clipped_medium;
+use kira_ui::controls::muted_sm;
+use kira_ui::controls::{icon_button, tool_button};
+use kira_ui::layout;
+use kira_ui::layout::{grow, spacer};
+use kira_ui::scale::GROUP_INDENT;
+use kira_ui::scale::IconSize;
+use kira_ui::scale::SPINNER;
+use kira_ui::scale::Width;
+use kira_ui::scale::{Height, Space};
+use std::rc::Rc;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, AppContext as _, ClipboardItem, Context, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+};
+use gpui_component::input::InputState;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::slices::SliceWindow;
+use kira_core::text::t;
+use kira_core::view::overlays::open_menu;
+use kira_core::view::panel_search::{PanelSearch, panel_search, panel_search_field};
+use kira_core::view::tree_panel;
+use kira_i18n::messages::catalog::{common, docker};
+use kira_ui::controls::{Tone, empty_state, spinner, status_dot};
+use kira_ui::forms::{ToggleItem, ToggleSize, single_pick};
+use kira_ui::icon::icon;
+use kira_ui::list::{ListHandle, ListRow, RowCtx, list_row, virtual_list};
+use kira_ui::mark::{mark, text};
+use kira_ui::panel::panel;
+use kira_ui::style::{KiraStyle as _, TextSize, Truncate, revealed};
+use kira_ui::tokens::colours;
+use kira_ui::tree::row_box;
+use kira_wire::docker::{Container, Image, Network, Volume};
+
+use super::common::{
+    RowCtl, RowFocus, action_label, endpoint_chip, group_key, name_words, origin_icon, row_height,
+};
+use super::restore::restore_banner;
+use super::store::{Action, DetailTab, Docker, Kind, Load, Section, Selection};
+use super::unavailable::connection_state;
+use super::{
+    ContainerFilter, ContainerRow, GroupAction, ImageRow, container_empty, container_rows,
+    image_empty, image_rows, is_active, network_empty, network_rows, port_label, short_id,
+    shows_origin, state_tone, volume_empty, volume_rows,
+};
+
+/// The hover group of a list row, whose actions it reveals.
+const ROW_GROUP: &str = "docker-row";
+
+pub struct DockerPanel {
+    store: Entity<Docker>,
+    search: Entity<InputState>,
+    show_search: bool,
+    switch_scroll: ScrollHandle,
+    lists: [ListHandle; 4],
+    focus: [RowFocus; 4],
+    _subscriptions: Vec<Subscription>,
+}
+
+impl PanelSearch for DockerPanel {
+    fn search_input(&self) -> &Entity<InputState> {
+        &self.search
+    }
+
+    fn show_field(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.store.read(cx).ready(cx) {
+            return false;
+        }
+        self.show_search = true;
+        true
+    }
+
+    fn typed(&mut self, _: &str, cx: &mut Context<Self>) {
+        cx.notify();
+    }
+}
+
+impl DockerPanel {
+    pub fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let store = Docker::of(&win.key, &win.stores.mode, cx);
+        let search = cx.new(|cx| InputState::new(window, cx));
+        let mut jumps = store.read(cx).jumps;
+        let subscriptions = vec![
+            cx.observe_in(&store, window, move |this: &mut Self, store, window, cx| {
+                let now = store.read(cx).jumps;
+                if now != jumps {
+                    jumps = now;
+                    this.clear_search(window, cx);
+                }
+                cx.notify();
+            }),
+            cx.observe(&search, |_, _, cx| cx.notify()),
+        ];
+        Self {
+            store,
+            search,
+            show_search: false,
+            switch_scroll: ScrollHandle::new(),
+            lists: std::array::from_fn(|_| ListHandle::keeping_scroll()),
+            focus: std::array::from_fn(|_| RowFocus::default()),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn query(&self, cx: &App) -> String {
+        if self.show_search {
+            self.search.read(cx).value().to_string()
+        } else {
+            String::new()
+        }
+    }
+
+    fn clear_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.search
+            .update(cx, |input, cx| input.set_value("", window, cx));
+    }
+
+    fn toolbar(&self, ready: bool, selected: bool, cx: &mut Context<Self>) -> [AnyElement; 3] {
+        let weak = cx.weak_entity();
+        let search_label = t(
+            cx,
+            if self.show_search {
+                common::ACTION_HIDE_SEARCH_LABEL
+            } else {
+                common::ACTION_SEARCH_LABEL
+            },
+            &[],
+        );
+        let search = tool_button("toggle-search", "search", search_label)
+            .pressed(self.show_search)
+            .disabled(!ready)
+            .on_press(move |window, cx| {
+                weak.update(cx, |this, cx| {
+                    if this.show_search {
+                        this.clear_search(window, cx);
+                        this.show_search = false;
+                    } else {
+                        this.open_search(window, cx);
+                    }
+                    cx.notify();
+                })
+                .ok();
+            });
+        let store = self.store.clone();
+        let home = tool_button(
+            "docker-overview-home",
+            "dashboard",
+            t(cx, docker::PANEL_ENGINE_OVERVIEW_TOOLTIP, &[]),
+        )
+        .disabled(!ready || !selected)
+        .on_press(move |_, cx| {
+            store.update(cx, |s, cx| s.select(None, DetailTab::Overview, cx));
+        });
+        let refresh = refresh_button("docker-refresh", cx)
+            .pending(self.store.read(cx).refreshing(cx))
+            .on_press(|_, cx| Docker::reread(cx));
+        [
+            search.into_any_element(),
+            home.into_any_element(),
+            refresh.into_any_element(),
+        ]
+    }
+
+    fn sections(&self, cx: &mut Context<Self>) -> AnyElement {
+        let docker_store = self.store.read(cx);
+        let counts = [
+            docker_store.containers(cx).len(),
+            docker_store.images(cx).len(),
+            docker_store.volumes(cx).len(),
+            docker_store.networks(cx).len(),
+        ];
+        let labels = [
+            docker::SECTION_CONTAINERS_LABEL,
+            docker::SECTION_IMAGES_LABEL,
+            docker::SECTION_VOLUMES_LABEL,
+            docker::FIELD_NETWORKS_LABEL,
+        ];
+        let items = Section::ALL
+            .iter()
+            .zip(labels)
+            .map(|(section, label)| ToggleItem {
+                value: SharedString::new_static(section.key()),
+                label: t(cx, label, &[]).into(),
+                icon: None,
+            })
+            .collect();
+        let counts = counts.iter().map(|n| Some(n.to_string().into())).collect();
+        let selected = docker_store.section.key();
+        let weak = cx.weak_entity();
+        single_pick(
+            "docker-section",
+            items,
+            selected,
+            move |value, window, cx| {
+                let Some(section) = Section::ALL.into_iter().find(|s| value == s.key()) else {
+                    return;
+                };
+                weak.update(cx, |this, cx| {
+                    this.clear_search(window, cx);
+                    this.store.update(cx, |s, cx| s.set_section(section, cx));
+                })
+                .ok();
+            },
+        )
+        .counts("docker-section-count", counts)
+        .plain_counts()
+        .size(ToggleSize::Kira)
+        .into_any_element()
+    }
+
+    fn summary(&self, cx: &mut Context<Self>) -> AnyElement {
+        let docker_store = self.store.read(cx);
+        let containers = docker_store.containers(cx);
+        let running = containers.iter().filter(|c| c.state == "running").count();
+        let stopped = containers.len() - running;
+        let show_stopped = docker_store.show_stopped;
+        let summary = if stopped > 0 {
+            t(
+                cx,
+                docker::PANEL_SUMMARY_STOPPED_LABEL,
+                &[("running", running.into()), ("stopped", stopped.into())],
+            )
+        } else {
+            t(
+                cx,
+                common::STATE_RUNNING_COUNT_STATUS,
+                &[("count", running.into())],
+            )
+        };
+        layout::row(Space::S3)
+            .flex_none()
+            .pad_x(Space::S3)
+            .tall(Height::Control)
+            .text_scale(TextSize::Sm)
+            .text_color(colours::FG_MUTED.hsla())
+            .child(view_checkbox(
+                "docker-show-stopped",
+                t(cx, docker::PANEL_SHOW_STOPPED_LABEL, &[]),
+                show_stopped,
+                cx,
+                |this: &mut Self, on, _, cx| {
+                    this.store.update(cx, |s, cx| s.set_show_stopped(on, cx));
+                },
+            ))
+            .child(spacer())
+            .child(mark("docker-summary", div().child(text(summary))))
+            .into_any_element()
+    }
+
+    fn containers(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let query = self.query(cx);
+        let docker_store = self.store.read(cx);
+        let all = docker_store.containers(cx);
+        let filter = ContainerFilter {
+            query: &query,
+            show_stopped: docker_store.show_stopped,
+            collapsed: &docker_store.collapsed,
+        };
+        let built = container_rows(all, &filter);
+        let keys: Rc<Vec<String>> = Rc::new(built.iter().map(ContainerRow::key).collect());
+        let rows: Vec<Row> = built.into_iter().map(Row::from).collect();
+        if rows.is_empty() {
+            let (title, hint) = container_empty(!all.is_empty(), &filter);
+            return list_empty("vm", t(cx, title, &[]), Some(t(cx, hint, &[])));
+        }
+        let selected = docker_store
+            .selection
+            .as_ref()
+            .filter(|s| s.kind == Kind::Container)
+            .map(|s| s.id.clone());
+        let busy = docker_store.busy.clone();
+        let rows: Rc<Vec<Row>> = Rc::new(rows);
+        let list_rows: Vec<ListRow> = rows
+            .iter()
+            .zip(keys.iter())
+            .map(|(row, key)| {
+                let mut out = ListRow::new(key.clone(), "docker-row");
+                match row {
+                    Row::Group { open, .. } => {
+                        out.has_children = true;
+                        out.expanded = *open;
+                    }
+                    Row::Container { grouped, .. } => {
+                        out.depth = usize::from(*grouped);
+                    }
+                }
+                out
+            })
+            .collect();
+        let store = self.store.clone();
+        let focus = self.focus[0].clone();
+        let handle = self.lists[0].clone();
+        let render = {
+            let (rows, store, focus, handle) =
+                (rows.clone(), store.clone(), focus.clone(), handle.clone());
+            move |at: RowCtx, window: &mut Window, cx: &mut App| {
+                let row = &rows[at.index];
+                let key = &keys[at.index];
+                let row_focus = focus.claim(key, at.active, &handle, window, cx);
+                match row {
+                    Row::Group {
+                        project,
+                        members,
+                        open,
+                    } => {
+                        let members: Vec<&Container> = members.iter().collect();
+                        group_row(project, &members, *open, &row_focus, &store, cx)
+                    }
+                    Row::Container { container, grouped } => container_row(
+                        container,
+                        *grouped,
+                        selected.as_deref() == Some(container.id.as_str()),
+                        RowCtl {
+                            busy: busy.contains(&container.id),
+                            focus: &row_focus,
+                            store: &store,
+                        },
+                        cx,
+                    ),
+                }
+            }
+        };
+        let select = {
+            let (rows, store) = (rows.clone(), store.clone());
+            move |index: usize, _: &mut Window, cx: &mut App| match rows.get(index) {
+                Some(Row::Container { container, .. }) => store.update(cx, |s, cx| {
+                    s.open_container(&container.id, DetailTab::Overview, cx)
+                }),
+                Some(Row::Group { project, .. }) => {
+                    store.update(cx, |s, cx| s.toggle_project(project, cx))
+                }
+                None => {}
+            }
+        };
+        // Enter and a double click open the logs; on a group only Enter opens or closes it.
+        let open = {
+            let (rows, store, focus) = (rows.clone(), store.clone(), focus.clone());
+            move |index: usize, _: &mut Window, cx: &mut App| match rows.get(index) {
+                Some(Row::Container { container, .. }) => store.update(cx, |s, cx| {
+                    s.open_container(&container.id, DetailTab::Logs, cx)
+                }),
+                Some(Row::Group { project, .. }) if focus.entered() => {
+                    store.update(cx, |s, cx| s.toggle_project(project, cx));
+                }
+                _ => {}
+            }
+        };
+        let toggle = {
+            let (rows, store) = (rows.clone(), store.clone());
+            move |index: usize, expand: bool, _: &mut Window, cx: &mut App| {
+                if let Some(Row::Group { project, open, .. }) = rows.get(index)
+                    && *open != expand
+                {
+                    store.update(cx, |s, cx| s.toggle_project(project, cx));
+                }
+            }
+        };
+        let menu = {
+            let (rows, store) = (rows.clone(), store.clone());
+            move |index: usize, at: Point<Pixels>, window: &mut Window, cx: &mut App| {
+                if let Some(Row::Container { container, .. }) = rows.get(index) {
+                    store.update(cx, |s, cx| {
+                        s.open_container(&container.id, DetailTab::Overview, cx)
+                    });
+                    let items = container_menu(container, &store, cx);
+                    open_menu(window, at, items, cx);
+                }
+            }
+        };
+        // A compose group is one line, a container two.
+        let (single, double) = (tree_panel::row_height(cx), row_height(cx));
+        let heights = rows
+            .iter()
+            .map(|row| match row {
+                Row::Group { .. } => single,
+                Row::Container { .. } => double,
+            })
+            .collect();
+        let list = virtual_list("docker-container-list", list_rows, double, render)
+            .row_heights(heights)
+            .handle(&handle)
+            .on_active_change(focus.follow())
+            .on_select(select)
+            .on_move(|_, _, _| {})
+            .on_open(open)
+            .on_toggle(toggle)
+            .on_menu(menu)
+            .into_any_element();
+        focus.watch(list)
+    }
+
+    /// One of the image, volume and network lists: an icon, then the cells of each row.
+    fn resources(
+        &self,
+        testid: &'static str,
+        kind: Kind,
+        glyph: &'static str,
+        empty: (String, Option<String>),
+        rows: Vec<Resource>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        if rows.is_empty() {
+            return list_empty(glyph, empty.0, empty.1);
+        }
+        let selected = self
+            .store
+            .read(cx)
+            .selection
+            .as_ref()
+            .filter(|s| s.kind == kind)
+            .map(|s| s.id.clone());
+        let slot = match kind {
+            Kind::Volume => 2,
+            Kind::Network => 3,
+            _ => 1,
+        };
+        let (focus, handle) = (self.focus[slot].clone(), self.lists[slot].clone());
+        let rows = Rc::new(rows);
+        let list_rows: Vec<ListRow> = rows
+            .iter()
+            .map(|r| ListRow::new(r.id.clone(), "docker-row"))
+            .collect();
+        let render = {
+            let (rows, focus, handle) = (rows.clone(), focus.clone(), handle.clone());
+            move |at: RowCtx, window: &mut Window, cx: &mut App| {
+                let row = &rows[at.index];
+                let row_focus = focus.claim(&row.id, at.active, &handle, window, cx);
+                let on = selected.as_deref() == Some(row.id.as_str());
+                let used = muted_sm(row.used.clone().unwrap_or_default())
+                    .flex_none()
+                    .w(Width::W6.px())
+                    .text_center();
+                let tail = muted_sm(row.tail.clone())
+                    .flex_none()
+                    .w(Width::W14.px())
+                    .truncated(Truncate::End)
+                    .text_right()
+                    .when(row.tail_data, |el| el.font_data());
+                list_row("docker-row", row.title.clone())
+                    .focus_key(row.id.clone())
+                    .focus_handle(&row_focus)
+                    .fill()
+                    .inset(Space::S3)
+                    .selected(on)
+                    .data("id", row.id.clone())
+                    .leading(
+                        icon(glyph)
+                            .sized(IconSize::Sm)
+                            .ink(colours::FG_MUTED.hsla()),
+                    )
+                    .when_some(row.note.clone(), |el, note| el.note(note))
+                    .meta(used)
+                    .meta(tail)
+                    .into_any_element()
+            }
+        };
+        let store = self.store.clone();
+        let select = {
+            let rows = rows.clone();
+            move |index: usize, cx: &mut App| {
+                if let Some(row) = rows.get(index) {
+                    let selection = Selection {
+                        kind,
+                        id: row.id.clone(),
+                    };
+                    store.update(cx, |s, cx| {
+                        s.select(Some(selection), DetailTab::Overview, cx)
+                    });
+                }
+            }
+        };
+        let list = virtual_list(testid, list_rows, tree_panel::row_height(cx), render)
+            .handle(&handle)
+            .on_active_change(focus.follow())
+            .on_select(move |i, _, cx| select(i, cx))
+            .on_move(|_, _, _| {})
+            .into_any_element();
+        focus.watch(list)
+    }
+
+    fn list(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let section = self.store.read(cx).section;
+        let query = self.query(cx);
+        let docker_store = self.store.read(cx);
+        match docker_store.load(section, cx) {
+            Load::Ready => {}
+            Load::Loading => return list_loading(cx),
+            Load::Failed(error, retry) => return list_failed(error, retry, cx),
+        }
+        match section {
+            Section::Containers => self.containers(cx),
+            Section::Images => {
+                let rows = image_rows(docker_store.images(cx), &query)
+                    .into_iter()
+                    .map(|r| image_resource(&r))
+                    .collect();
+                let (title, hint) = image_empty(&query);
+                let empty = (t(cx, title, &[]), hint.map(|h| t(cx, h, &[])));
+                self.resources("docker-image-list", Kind::Image, "package", empty, rows, cx)
+            }
+            Section::Volumes => {
+                let rows = volume_rows(docker_store.volumes(cx), &query)
+                    .into_iter()
+                    .map(volume_resource)
+                    .collect();
+                let (title, hint) = volume_empty(&query);
+                let empty = (t(cx, title, &[]), hint.map(|h| t(cx, h, &[])));
+                self.resources(
+                    "docker-volume-list",
+                    Kind::Volume,
+                    "database",
+                    empty,
+                    rows,
+                    cx,
+                )
+            }
+            Section::Networks => {
+                let rows = network_rows(docker_store.networks(cx), &query)
+                    .into_iter()
+                    .map(network_resource)
+                    .collect();
+                let (title, hint) = network_empty(&query);
+                let empty = (t(cx, title, &[]), hint.map(|h| t(cx, h, &[])));
+                self.resources(
+                    "docker-network-list",
+                    Kind::Network,
+                    "globe",
+                    empty,
+                    rows,
+                    cx,
+                )
+            }
+        }
+    }
+}
+
+/// A [`ContainerRow`] that owns its records, for the row closures of the list.
+enum Row {
+    Group {
+        project: String,
+        members: Vec<Container>,
+        open: bool,
+    },
+    Container {
+        container: Box<Container>,
+        grouped: bool,
+    },
+}
+
+impl From<ContainerRow<'_>> for Row {
+    fn from(row: ContainerRow<'_>) -> Self {
+        match row {
+            ContainerRow::Group {
+                project,
+                members,
+                open,
+            } => Self::Group {
+                project: project.to_string(),
+                members: members.into_iter().cloned().collect(),
+                open,
+            },
+            ContainerRow::Container { container, grouped } => Self::Container {
+                container: Box::new(container.clone()),
+                grouped,
+            },
+        }
+    }
+}
+
+struct Resource {
+    id: String,
+    title: String,
+    /// What the web draws muted after the title.
+    note: Option<String>,
+    used: Option<String>,
+    tail: String,
+    /// Whether the tail reads in the data font.
+    tail_data: bool,
+}
+
+/// How many containers use a resource; nothing when none do.
+fn used(count: i64) -> Option<String> {
+    (count > 0).then(|| count.to_string())
+}
+
+fn image_resource(row: &ImageRow) -> Resource {
+    let image: &Image = row.image;
+    let note: Vec<String> = [
+        (row.more_tags() > 0).then(|| format!("+{}", row.more_tags())),
+        image.dangling.then(|| short_id(&image.id).to_owned()),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    Resource {
+        id: image.id.clone(),
+        title: row.title.to_string(),
+        note: (!note.is_empty()).then(|| note.join(" ")),
+        used: used(image.containers),
+        tail: kira_i18n::format::bytes(image.size as f64),
+        tail_data: true,
+    }
+}
+
+fn volume_resource(volume: &Volume) -> Resource {
+    let count = i64::try_from(volume.used_by.len()).unwrap_or(i64::MAX);
+    Resource {
+        id: volume.name.clone(),
+        title: volume.name.clone(),
+        note: None,
+        used: used(count),
+        tail: volume.driver.clone(),
+        tail_data: false,
+    }
+}
+
+fn network_resource(network: &Network) -> Resource {
+    Resource {
+        id: network.id.clone(),
+        title: network.name.clone(),
+        note: None,
+        used: used(network.containers),
+        tail: network.driver.clone(),
+        tail_data: false,
+    }
+}
+
+fn list_loading(cx: &App) -> AnyElement {
+    query_state(QueryVariant::Pane, QueryState::Loading, cx).element()
+}
+
+/// A failed list read; Retry reads every list again.
+pub(super) fn reread_failed(error: String, retryable: bool) -> QueryState {
+    let retry: Press = Rc::new(|_, cx| Docker::reread(cx));
+    QueryState::Failed {
+        message: error.into(),
+        retry: retryable.then_some(retry),
+    }
+}
+
+fn list_failed(error: String, retryable: bool, cx: &App) -> AnyElement {
+    query_state(QueryVariant::Pane, reread_failed(error, retryable), cx).element()
+}
+
+fn list_empty(glyph: &'static str, title: String, hint: Option<String>) -> AnyElement {
+    let mut state = empty_state(title).icon(glyph).fill(true);
+    if let Some(hint) = hint {
+        state = state.description(hint);
+    }
+    mark("docker-list-empty", div().size_full().child(state)).into_any_element()
+}
+
+fn group_row(
+    project: &str,
+    members: &[&Container],
+    open: bool,
+    focus: &gpui::FocusHandle,
+    store: &Entity<Docker>,
+    cx: &mut App,
+) -> AnyElement {
+    let running = members.iter().filter(|c| c.state == "running").count();
+    let name = project.to_owned();
+    let action = |testid: &'static str,
+                  glyph: &'static str,
+                  tone: Tone,
+                  label: String,
+                  group: GroupAction| {
+        let targets: Vec<String> = group
+            .targets(members)
+            .into_iter()
+            .map(|c| c.id.clone())
+            .collect();
+        let store = store.clone();
+        tool_button(testid, glyph, label)
+            .tone(tone)
+            .on_press(move |_, cx| {
+                cx.stop_propagation();
+                let action = match group {
+                    GroupAction::Start => Action::Start,
+                    GroupAction::Stop => Action::Stop,
+                };
+                store.update(cx, |s, cx| s.act(action, targets.clone(), cx));
+            })
+    };
+    let toggle = {
+        let (store, name) = (store.clone(), name.clone());
+        let chevron = if open {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        };
+        icon_button("docker-group-toggle", chevron, name.clone()).on_press(move |_, cx| {
+            cx.stop_propagation();
+            store.update(cx, |s, cx| s.toggle_project(&name, cx));
+        })
+    };
+    let sample = members.first();
+    let mut actions = h_flex();
+    for (testid, glyph, tone, label, group) in [
+        (
+            "docker-group-start",
+            "play",
+            Tone::Ok,
+            common::ACTION_START_ALL_LABEL,
+            GroupAction::Start,
+        ),
+        (
+            "docker-group-stop",
+            "debug-stop",
+            Tone::Error,
+            common::ACTION_STOP_ALL_LABEL,
+            GroupAction::Stop,
+        ),
+    ] {
+        actions = actions.child(action(testid, glyph, tone, t(cx, label, &[]), group));
+    }
+    let body = row_box(SharedString::from(group_key(project)), 0, false)
+        .track_focus(focus)
+        .group(ROW_GROUP)
+        .gap_by(Space::S2)
+        .child(
+            h_flex()
+                .items_stretch()
+                .w(px(GROUP_INDENT))
+                .justify_center()
+                .child(toggle),
+        )
+        .when_some(sample, |el, container| {
+            let mut compose = (*container).clone();
+            compose.origin = "compose".to_owned();
+            el.child(origin_icon("docker-group-icon", &compose, cx))
+        })
+        .child(grow().child(clipped_medium(name.clone())))
+        .child(muted_sm(format!("{running}/{}", members.len())))
+        .child(revealed(actions, ROW_GROUP));
+    mark("docker-group", body)
+        .focus(focus)
+        .data("project", name)
+        .into_any_element()
+}
+
+fn container_row(
+    container: &Container,
+    grouped: bool,
+    selected: bool,
+    ctl: RowCtl,
+    cx: &mut App,
+) -> AnyElement {
+    let RowCtl { busy, focus, store } = ctl;
+    let running = container.state == "running";
+    let act = |action: Action| {
+        let (store, id) = (store.clone(), container.id.clone());
+        move |_: &mut Window, cx: &mut App| {
+            cx.stop_propagation();
+            store.update(cx, |s, cx| s.act(action, vec![id.clone()], cx));
+        }
+    };
+    let trailing = if busy {
+        spinner(SPINNER, kira_ui::controls::SpinnerIcon::Loading, None).into_any_element()
+    } else if running {
+        tool_button(
+            "docker-row-stop",
+            "debug-stop",
+            action_label(Action::Stop, cx),
+        )
+        .tone(Tone::Error)
+        .on_press(act(Action::Stop))
+        .into_any_element()
+    } else {
+        tool_button("docker-row-start", "play", action_label(Action::Start, cx))
+            .tone(Tone::Ok)
+            .on_press(act(Action::Start))
+            .into_any_element()
+    };
+    let ports = port_label(container);
+    let title = name_words(container, running);
+    let name = layout::row(Space::S2)
+        .min_w_0()
+        .child(mark(
+            "docker-row-name",
+            title.flex_1().truncated(Truncate::End),
+        ))
+        .when(shows_origin(container, grouped), |el| {
+            el.child(origin_icon("docker-origin-icon", container, cx))
+        })
+        .when(!running, |el| {
+            el.child(mark("docker-row-state", muted_sm(container.state.clone())))
+        });
+    let meta = layout::row(Space::S2)
+        .items_stretch()
+        .min_w_0()
+        .child(mark(
+            "docker-row-image",
+            muted_sm(container.image.clone())
+                .flex_1()
+                .min_w_0()
+                .truncated(Truncate::End),
+        ))
+        .when(!ports.is_empty(), |el| {
+            el.child(mark(
+                "docker-row-ports",
+                muted_sm(ports).font_data().flex_none(),
+            ))
+        });
+    let id = SharedString::from(container.id.clone());
+    let body = row_box(id, usize::from(grouped), selected)
+        .track_focus(focus)
+        .group(ROW_GROUP)
+        .gap_by(Space::S2)
+        .aria_selected(selected)
+        .child(
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .child(
+                    layout::row(Space::S3)
+                        .child(mark(
+                            "docker-state-dot",
+                            div().flex_none().child(status_dot(
+                                state_tone(&container.state),
+                                false,
+                                None,
+                            )),
+                        ))
+                        .child(name.flex_1()),
+                )
+                .child(meta.pl(Space::S4.px() + Space::S3.px())),
+        )
+        .child(if busy {
+            trailing
+        } else {
+            revealed(div().flex_none(), ROW_GROUP)
+                .child(trailing)
+                .into_any_element()
+        });
+    mark("docker-row", body)
+        .focus(focus)
+        .data("id", container.id.clone())
+        .data("name", container.name.clone())
+        .data("container-state", container.state.clone())
+        .selected(selected)
+        .role(gpui::Role::ListBoxOption, container.name.clone())
+        .into_any_element()
+}
+
+fn container_menu(container: &Container, store: &Entity<Docker>, cx: &App) -> Vec<MenuItem> {
+    let running = container.state == "running";
+    let entry = |id: &'static str, label: String, glyph: &'static str, disabled: bool| {
+        Entry::plain(id, label).icon(glyph).disabled(disabled)
+    };
+    let act = |action: Action| {
+        let (store, id) = (store.clone(), container.id.clone());
+        move |cx: &mut App| store.update(cx, |s, cx| s.act(action, vec![id.clone()], cx))
+    };
+    let copy = |value: String| {
+        move |cx: &mut App| cx.write_to_clipboard(ClipboardItem::new_string(value.clone()))
+    };
+    let logs = {
+        let (store, id) = (store.clone(), container.id.clone());
+        move |cx: &mut App| store.update(cx, |s, cx| s.open_container(&id, DetailTab::Logs, cx))
+    };
+    let start = entry("start", action_label(Action::Start, cx), "play", running);
+    let stop = entry(
+        "stop",
+        action_label(Action::Stop, cx),
+        "debug-stop",
+        !is_active(&container.state),
+    );
+    let restart = entry(
+        "restart",
+        action_label(Action::Restart, cx),
+        "debug-restart",
+        !running,
+    );
+    let logs_entry = entry("logs", t(cx, common::TAB_LOGS_LABEL, &[]), "output", false);
+    let terminal = {
+        let (store, id) = (store.clone(), container.id.clone());
+        move |cx: &mut App| {
+            store.update(cx, |s, cx| s.open_container(&id, DetailTab::Terminal, cx));
+        }
+    };
+    let terminal_entry = entry(
+        "terminal",
+        t(cx, common::ACTION_OPEN_TERMINAL_LABEL, &[]),
+        "terminal",
+        !running,
+    );
+    let copy_id = entry(
+        "copy-id",
+        t(cx, common::ACTION_COPY_ID_LABEL, &[]),
+        "copy",
+        false,
+    );
+    let copy_name = entry(
+        "copy-name",
+        t(cx, common::ACTION_COPY_NAME_LABEL, &[]),
+        "copy",
+        false,
+    );
+    vec![
+        MenuItem::item(start, act(Action::Start)),
+        MenuItem::Item {
+            entry: stop,
+            danger: true,
+            shortcut: None,
+            run: Rc::new(act(Action::Stop)),
+        },
+        MenuItem::item(restart, act(Action::Restart)),
+        MenuItem::Separator,
+        MenuItem::item(logs_entry, logs),
+        MenuItem::item(terminal_entry, terminal),
+        MenuItem::Separator,
+        MenuItem::item(copy_id, copy(container.id.clone())),
+        MenuItem::item(copy_name, copy(container.name.clone())),
+    ]
+}
+
+impl Render for DockerPanel {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let docker_store = self.store.read(cx);
+        let ready = docker_store.ready(cx);
+        let selected = docker_store.selection.is_some();
+        let section = docker_store.section;
+        let mut frame = panel("docker-panel", t(cx, common::PRODUCT_DOCKER_LABEL, &[]))
+            .title_item(endpoint_chip(&self.store, cx));
+        for action in self.toolbar(ready, selected, cx) {
+            frame = frame.action(action);
+        }
+        let mut body = v_flex().size_full().min_h_0();
+        if ready {
+            if self.show_search {
+                body = body.child(
+                    div()
+                        .pad_x(Space::S3)
+                        .pad_y(Space::S2)
+                        .child(panel_search_field("tree-search", &self.search, cx)),
+                );
+            }
+            if let Some(offer) = self.store.read(cx).restore_offer(cx) {
+                body = body.child(restore_banner(&self.store, offer, cx));
+            }
+            // A long language makes the switch wider than the panel: it scrolls sideways.
+            let switch = h_flex()
+                .items_stretch()
+                .id("docker-sections")
+                .overflow_x_scroll()
+                .track_scroll(&self.switch_scroll)
+                .pad_x(Space::S3)
+                .pad_y(Space::S2)
+                .child(div().flex_none().child(self.sections(cx)));
+            body = body.child(mark("docker-sections", switch).scroll(&self.switch_scroll));
+            if section == Section::Containers {
+                body = body.child(self.summary(cx));
+            }
+            let list = self.list(cx);
+            body = body.child(grow().min_h_0().child(list));
+        } else {
+            body = body.child(connection_state(&self.store, cx));
+        }
+        panel_search(div().size_full(), cx).child(frame.body(body))
+    }
+}

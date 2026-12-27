@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "72c4057813d3414e393ac81afac0988eeeba3b1d",
+      "new": "e4084114c360986af8f6e29335cc38be4abf5cf5",
+      "reason": "record a truncated capitalised text as drawn: its full uppercase string is shaped to measure it"
+    }
+  ]
+}

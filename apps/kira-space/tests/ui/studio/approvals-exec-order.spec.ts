@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { codicon, expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -65,9 +65,11 @@ for (const c of CASES) {
     const { window: page } = await relaunch({});
     await pushApprovals(page, [liveItem(contract<ApprovalItem>(c.file, c.key))]);
     await expect(page.locator(t('exec-approval-fields'))).toBeVisible();
-    const ids = await page
-      .locator(`${t('exec-approval-fields')} [data-field]`)
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-field')));
+    const ids = await Promise.all(
+      (await page.locator(`${t('exec-approval-fields')} [data-field]`).all()).map((e) =>
+        e.getAttribute('data-field'),
+      ),
+    );
     expect(ids).toEqual(c.order);
   });
 }
@@ -90,7 +92,7 @@ test('contract: a read-only mount is one badge and no note', async ({ relaunch }
   await pushApprovals(page, [liveItem(contract<ApprovalItem>('dbmcp-exec-cli', 'dockerRunMount'))]);
   const first = page.locator(`${t('exec-approval-field-mounts')} [data-shape="mount"]`).first();
   await expect(first.locator(t('exec-mount-mode'))).toHaveText('ro');
-  await expect(first.locator('.codicon-lock')).toHaveCount(1);
+  await expect(first.locator(`${codicon('lock')}`)).toHaveCount(1);
   await expect(
     page.locator(`${t('exec-approval-field-mounts')} ${t('exec-approval-field-note')}`),
   ).toHaveCount(1);
@@ -113,10 +115,7 @@ test('contract: a kubectl get lists its scope pills before the display pills', a
   await pushApprovals(page, [
     liveItem(contract<ApprovalItem>('dbmcp-exec', 'cardOrderKubectlGet')),
   ]);
-  await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText([
-    'Selector',
-    'Scope',
-    'Output',
-    'Display',
-  ]);
+  await expect(
+    page.locator(`${t('exec-approval-fields')} ${t('exec-approval-caption')}`),
+  ).toHaveText(['Selector', 'Scope', 'Output', 'Display']);
 });

@@ -2,10 +2,9 @@ import { shallowRef } from 'vue';
 import { createI18n } from 'vue-i18n';
 import en from './en.json';
 import { formatCount } from './number';
-import { pseudoMessages } from './pseudo';
-import type { CopyLocale, MessageKey, MessageParams } from './types';
+import type { MessageKey, MessageParams } from './types';
 
-export type { CopyLocale, MessageKey, MessageParams, PlainKey } from './types';
+export type { MessageKey, MessageParams } from './types';
 
 export const i18n = createI18n({
   legacy: false,
@@ -75,17 +74,5 @@ export function hostWords(host: HostWordsSource | null | undefined): HostWordsSo
     changeRequest,
     changeRequestNoun: changeRequest.toLowerCase(),
     changeRequestShort: t('common.gitHost.changeRequestShort.label'),
-  };
-}
-
-export function installCopyTestHook(): void {
-  let pseudoLoaded = false;
-  window.__kiraSetLocale = (locale: CopyLocale) => {
-    if (locale === 'pseudo' && !pseudoLoaded) {
-      i18n.global.setLocaleMessage('pseudo', pseudoMessages(en));
-      pseudoLoaded = true;
-    }
-    // createI18n infers the locale union from `messages`, which holds only en until pseudo loads.
-    i18n.global.locale.value = locale as 'en';
   };
 }

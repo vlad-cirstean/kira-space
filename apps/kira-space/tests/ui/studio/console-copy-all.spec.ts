@@ -61,7 +61,7 @@ test('Copy all writes canonical, relaxed, plain and shell text equal to the cont
     },
   ];
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
-  await installClipboardSpy(page, { lazy: true });
+  await installClipboardSpy(page);
   await createConnection(page, 'mongodb', 'Copy All');
   await connectFirst(page);
   await expandRow(page, '');

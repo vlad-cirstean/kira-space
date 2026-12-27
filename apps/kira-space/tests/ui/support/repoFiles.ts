@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { IPC } from './ipcChannels';
-import { type ControlMockHandle, emitWailsEvent } from './mockRuntime';
+import { type ControlMockHandle, emitEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
 
 export interface RepoFx {
@@ -30,7 +30,7 @@ export function filesWindowControl(
 }
 
 export async function openMoreFiles(
-  page: Page,
+  page: UiPage,
   control: ControlMockHandle,
   repo: RepoFx,
   relPaths: readonly string[],
@@ -40,7 +40,7 @@ export async function openMoreFiles(
     IPC.openedFilesPending,
     relPaths.map((p) => ({ ...target(repo, p), ...(line ? { line } : {}) })),
   );
-  await emitWailsEvent(page, IPC.openedFilesArrived, null);
+  await emitEvent(page, IPC.openedFilesArrived, null);
 }
 
 export interface RestoredTab {

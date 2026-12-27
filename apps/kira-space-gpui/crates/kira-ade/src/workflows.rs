@@ -1,0 +1,595 @@
+//! The Workflows page: the playbooks of the workflows folder, one markdown editor at a time.
+
+use kira_query::error::error_text;
+use kira_ui::controls::{clipped_medium, data_of, error_alert, hint, muted, muted_sm};
+use kira_ui::forms::error_block;
+use kira_ui::list::list_row;
+use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::scale::{Extent, Space, Width};
+use kira_ui::{column, row};
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Task, Window, div,
+};
+use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::draft::Source;
+use kira_core::text::t;
+use kira_core::view::copy::{CopyWords, worded_copy_button};
+use kira_editor::{EditorLanguage, EditorOptions, ProblemMark, ProblemMarks};
+use kira_i18n::Arg;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::client::{self, CallError, Keep};
+use kira_query::key::Prefix;
+use kira_query::query::Query;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::form_input;
+use kira_ui::overlay::tooltip;
+use kira_ui::panel::{detail_header, pane_frame, panel};
+use kira_ui::scroll::ScrollThumbs as _;
+use kira_ui::style::KiraStyle as _;
+use kira_ui::tokens::colours;
+use kira_ui::{icon, mark, text};
+use kira_wire::adewire::{
+    FileNameArgs, ImportPlaybookArgs, NewPlaybookArgs, PlaybookEntry, PlaybookText,
+    SavePlaybookArgs, WorkflowError, WorkflowsResult,
+};
+use kira_wire::bridge;
+
+use crate::draft_editor::{DraftEditor, DraftPage, DraftPane, form_scope};
+
+fn reload_list(cx: &App) {
+    client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_WORKFLOWS), cx);
+}
+
+/// The message the entry's parse error reads as, with its line when it has one.
+fn problem_text(error: &WorkflowError, cx: &App) -> String {
+    let body = error
+        .message
+        .trim_start_matches('✕')
+        .trim_start()
+        .to_owned();
+    if error.line > 0 {
+        let line = Arg::Text(error.line.to_string());
+        let args = [("line", line), ("text", Arg::Text(body))];
+        t(cx, space::ADE_WORKFLOWS_YAML_LINE_ERROR_ERROR, &args)
+    } else {
+        let args = [("text", Arg::Text(body))];
+        t(cx, space::ADE_WORKFLOWS_YAML_FILE_ERROR_ERROR, &args)
+    }
+}
+
+struct PlaybookPane {
+    file_name: String,
+    query: Option<(Query<PlaybookText>, Subscription)>,
+    doc: DraftEditor,
+    error: Option<WorkflowError>,
+}
+
+impl PlaybookPane {
+    fn new(file_name: String, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let args = FileNameArgs {
+            file_name: file_name.clone(),
+        };
+        let (query, watch) = Query::watched(
+            bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT,
+            &(args,),
+            Keep::Idle,
+            cx,
+        );
+        let query = query.zip(watch);
+        let options = EditorOptions {
+            language: EditorLanguage::Markdown,
+            label: t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_FIELD_ARIA, &[]).into(),
+            ..EditorOptions::code_text()
+        };
+        Self {
+            file_name,
+            query,
+            doc: DraftEditor::new(options, window, cx),
+            error: None,
+        }
+    }
+
+    fn source(&self, cx: &App) -> Option<Source<String>> {
+        let (query, _) = self.query.as_ref()?;
+        query.state(cx).data.map(|d| Source {
+            value: d.text.clone(),
+            hash: d.hash.clone(),
+        })
+    }
+
+    fn set_entry_error(&mut self, error: Option<WorkflowError>, cx: &mut Context<Self>) {
+        if self.error == error {
+            return;
+        }
+        // Underlines the whole line the backend named.
+        let problem = error.as_ref().filter(|e| e.line > 0).map(|e| ProblemMark {
+            line: e.line,
+            col: 1,
+            message: problem_text(e, cx),
+        });
+        self.error = error;
+        let source = Rc::new(ProblemMarks(problem.into_iter().collect()));
+        self.doc
+            .editor
+            .update(cx, |editor, cx| editor.set_diagnostics(source, cx));
+    }
+
+    fn copy_button(
+        &self,
+        source: Option<Source<String>>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let disabled = source.is_none();
+        let words = CopyWords {
+            label: common::ACTION_COPY_LABEL,
+            copied: common::COPY_COPIED_ANNOUNCE,
+            announce: common::COPY_COPIED_ANNOUNCE,
+        };
+        let text = move |_: &App| source.as_ref().map(|s| s.value.clone()).unwrap_or_default();
+        worded_copy_button("ade-wf-copy", "ade-wf-copy", words, text, window, cx)
+            .icon("copy")
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .disabled(disabled)
+            .into_any_element()
+    }
+}
+
+impl DraftPane for PlaybookPane {
+    fn doc(&mut self) -> &mut DraftEditor {
+        &mut self.doc
+    }
+
+    fn save(&mut self, cx: &mut Context<Self>) {
+        let file_name = self.file_name.clone();
+        self.doc.draft.save_call(
+            cx,
+            |this: &mut Self| &mut this.doc.draft,
+            move |text, base_hash, cx| {
+                let args = SavePlaybookArgs {
+                    file_name,
+                    text,
+                    base_hash,
+                };
+                client::call(bridge::ADE_TASK_SERVICE_SAVE_PLAYBOOK, (args,), cx)
+            },
+            |entry: PlaybookEntry, cx| {
+                reload_list(cx);
+                entry.hash
+            },
+            |_, cx| {
+                client::invalidate(&Prefix::method(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT), cx);
+                cx.notify();
+            },
+        );
+        cx.notify();
+    }
+
+    fn discard(&mut self, cx: &mut Context<Self>) {
+        let source = self.source(cx);
+        self.doc.draft.reset_to(source.as_ref());
+        cx.notify();
+    }
+
+    const RELOAD: &'static str = "playbook reload";
+
+    fn reread(&mut self, cx: &mut Context<Self>) -> Task<Result<Source<String>, CallError>> {
+        let args = FileNameArgs {
+            file_name: self.file_name.clone(),
+        };
+        let call = client::call(bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT, (args.clone(),), cx);
+        cx.spawn(async move |_, cx| {
+            call.wait().await.map(|fresh| {
+                let source = Source {
+                    value: fresh.text.clone(),
+                    hash: fresh.hash.clone(),
+                };
+                cx.update(|cx| {
+                    let method = bridge::ADE_TASK_SERVICE_PLAYBOOK_TEXT;
+                    client::set_answer(method, (args,), fresh, cx);
+                });
+                source
+            })
+        })
+    }
+}
+
+impl Render for PlaybookPane {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let source = self.source(cx);
+        self.doc.follow(source.as_ref(), window, cx);
+        let bar = self.doc.bar("ade-wf", cx).child(text(t(
+            cx,
+            space::ADE_WORKFLOWS_SAVE_BAR_APPLIES_HINT,
+            &[],
+        )));
+        let editor = mark(
+            "ade-wf-md",
+            div().h(Extent::H45.px()).child(self.doc.editor.clone()),
+        );
+        let problem = self.error.as_ref().map(|e| {
+            let body = data_of(error_block(problem_text(e, cx)));
+            mark("ade-wf-md-msg", body)
+        });
+        let failed = self.doc.failure("ade-wf", cx);
+        let pane = column(Space::S4)
+            .child(bar)
+            .child(editor)
+            .children(problem)
+            .children(failed);
+        let column = column(Space::S5)
+            .max_wide(Width::W224)
+            .child(
+                div()
+                    .flex()
+                    .justify_end()
+                    .child(self.copy_button(source, window, cx)),
+            )
+            .child(mark("ade-wf-md-pane", pane));
+        form_scope().child(mark("ade-wf-editor", column))
+    }
+}
+
+pub(crate) struct WorkflowsPage {
+    list: Option<(Query<WorkflowsResult>, Subscription)>,
+    /// The picked file; empty takes the first.
+    selected: String,
+    import_open: bool,
+    import: Entity<InputState>,
+    action: AsyncAction,
+    pane: Option<Entity<PlaybookPane>>,
+    _import_keys: Subscription,
+}
+
+impl WorkflowsPage {
+    pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let (list, watch) = Query::watched(bridge::ADE_TASK_SERVICE_WORKFLOWS, &[], Keep::Idle, cx);
+        let list = list.zip(watch);
+        let example = t(cx, space::ADE_WORKFLOWS_PAGE_IMPORT_PATH_EXAMPLE, &[]);
+        let import = cx.new(|cx| InputState::new(window, cx).placeholder(example));
+        let _import_keys = cx.subscribe_in(&import, window, |this, _, event, window, cx| {
+            if matches!(event, InputEvent::PressEnter { .. }) {
+                this.run_import(window, cx);
+            }
+        });
+        Self {
+            list,
+            selected: String::new(),
+            import_open: false,
+            import,
+            action: AsyncAction::default(),
+            pane: None,
+            _import_keys,
+        }
+    }
+
+    fn entries(&self, cx: &App) -> Vec<PlaybookEntry> {
+        self.list
+            .as_ref()
+            .and_then(|(q, _)| q.state(cx).data)
+            .map(|r| r.playbooks.clone())
+            .unwrap_or_default()
+    }
+
+    fn current(&self, entries: &[PlaybookEntry]) -> Option<PlaybookEntry> {
+        entries
+            .iter()
+            .find(|e| e.file_name == self.selected)
+            .or_else(|| entries.first())
+            .cloned()
+    }
+
+    fn pick(&mut self, file_name: String, window: &mut Window, cx: &mut Context<Self>) {
+        let entries = self.entries(cx);
+        if self
+            .current(&entries)
+            .is_some_and(|e| e.file_name == file_name)
+        {
+            return;
+        }
+        self.leave(
+            move |this, cx| {
+                this.selected = file_name;
+                cx.notify();
+            },
+            window.window_handle().window_id(),
+            cx,
+        );
+    }
+
+    fn take(&mut self, entry: PlaybookEntry, cx: &mut Context<Self>) {
+        self.selected = entry.file_name;
+        reload_list(cx);
+        cx.notify();
+    }
+
+    fn run_import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let path = self.import.read(cx).value().trim().to_owned();
+        if path.is_empty() {
+            return;
+        }
+        self.leave(
+            move |this, cx| {
+                let args = ImportPlaybookArgs { path };
+                this.action.run(
+                    cx,
+                    |this: &mut Self| &mut this.action,
+                    move |cx| {
+                        client::call(bridge::ADE_TASK_SERVICE_IMPORT_PLAYBOOK, (args,), cx).wait()
+                    },
+                    |entry, this, cx| {
+                        this.import_open = false;
+                        this.take(entry, cx);
+                    },
+                );
+            },
+            window.window_handle().window_id(),
+            cx,
+        );
+    }
+
+    fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave(
+            |this, cx| {
+                let args = NewPlaybookArgs {
+                    name: t(cx, space::ADE_WORKFLOWS_PAGE_NEW_LABEL, &[]),
+                };
+                this.action.run(
+                    cx,
+                    |this: &mut Self| &mut this.action,
+                    move |cx| {
+                        client::call(bridge::ADE_TASK_SERVICE_NEW_PLAYBOOK, (args,), cx).wait()
+                    },
+                    |entry, this, cx| this.take(entry, cx),
+                );
+            },
+            window.window_handle().window_id(),
+            cx,
+        );
+    }
+
+    fn row(
+        &self,
+        at: usize,
+        entry: &PlaybookEntry,
+        chosen: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let name = entry.playbook.as_ref().map_or_else(
+            || {
+                entry
+                    .file_name
+                    .rsplit_once('.')
+                    .map_or(entry.file_name.as_str(), |(stem, _)| stem)
+                    .to_owned()
+            },
+            |p| p.name.clone(),
+        );
+        let steps = entry
+            .playbook
+            .as_ref()
+            .map_or_else(String::new, |p| p.phases.join(" › "));
+        let failed = entry.error.as_ref().map(|e| {
+            div()
+                .id(("ade-wf-row-error", at))
+                .flex_none()
+                .delayed_tooltip(tooltip(e.message.clone(), None))
+                .child(mark(
+                    "ade-wf-row-error",
+                    div().child(icon("error").ink(colours::ERROR.hsla())),
+                ))
+        });
+        let head = row(Space::S3)
+            .w_full()
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .child(mark("ade-wf-row-name", clipped_medium(name.clone()))),
+            )
+            .children(failed);
+        // An empty line would still take its height; the web's empty one takes none.
+        let steps = (!steps.is_empty()).then(|| {
+            mark(
+                "ade-wf-row-steps",
+                kira_ui::controls::muted_sm(steps).truncate(),
+            )
+        });
+        let body = column(Space::S1)
+            .w_full()
+            .pad_y(Space::S4)
+            .child(head)
+            .children(steps);
+        let file = entry.file_name.clone();
+        let view = cx.weak_entity();
+        let mut playbook = list_row("ade-wf-row", name);
+        if chosen {
+            playbook = playbook.data("selected", "true");
+        }
+        playbook
+            .focus_key(format!("ade-wf-row-{at}"))
+            .body(body)
+            .selected(chosen)
+            .data("file", entry.file_name.clone())
+            .on_press(move |window, cx| {
+                view.update(cx, |this, cx| this.pick(file.clone(), window, cx))
+                    .ok();
+            })
+            .into_any_element()
+    }
+
+    fn list_pane(&self, current: Option<&str>, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let entries = self.entries(cx);
+        let page = cx.weak_entity();
+        let other = page.clone();
+        let import = action_button("ade-wf-import")
+            .label(t(cx, space::ADE_WORKFLOWS_PAGE_IMPORT_LABEL, &[]))
+            .icon("cloud-download")
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraSnug)
+            .on_press(move |_, cx| {
+                page.update(cx, |this, cx| {
+                    this.import_open = !this.import_open;
+                    cx.notify();
+                })
+                .ok();
+            });
+        let new = action_button("ade-wf-new")
+            .label(t(cx, space::ADE_WORKFLOWS_PAGE_NEW_LABEL, &[]))
+            .icon("add")
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraSnug)
+            .on_press(move |window, cx| {
+                other.update(cx, |this, cx| this.create(window, cx)).ok();
+            });
+        let import_row = self.import_open.then(|| {
+            let page = cx.weak_entity();
+            let go = action_button("ade-wf-import-go")
+                .label(t(cx, common::IMPORT_LABEL, &[]))
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::KiraLg)
+                .pending(self.action.pending())
+                .on_press(move |window, cx| {
+                    page.update(cx, |this, cx| this.run_import(window, cx)).ok();
+                });
+            let row = kira_ui::row(Space::S3)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(form_input("ade-wf-import-path", &self.import)),
+                )
+                .child(go);
+            mark("ade-wf-import-row", row)
+        });
+        let failure = self.action.error().map(ToString::to_string).or_else(|| {
+            let (query, _) = self.list.as_ref()?;
+            query.state(cx).error.map(error_text)
+        });
+        let failure = error_alert("ade-wf-error", failure);
+        let listed = self
+            .list
+            .as_ref()
+            .is_some_and(|(q, _)| q.state(cx).data.is_some());
+        let empty = (listed && entries.is_empty()).then(|| {
+            mark(
+                "ade-wf-empty",
+                muted(t(cx, space::ADE_WORKFLOWS_PAGE_EMPTY_EMPTY_HINT, &[])),
+            )
+        });
+        let rows: Vec<AnyElement> = entries
+            .iter()
+            .enumerate()
+            .map(|(at, e)| {
+                let chosen = current == Some(e.file_name.as_str());
+                self.row(at, e, chosen, cx)
+            })
+            .collect();
+        let section =
+            muted_sm(t(cx, space::ADE_WORKFLOWS_PLAYBOOKS_SECTION_LABEL, &[])).pad_x(Space::S2);
+        let intro = hint(t(cx, space::ADE_WORKFLOWS_PAGE_INTRO_BODY, &[]))
+            .pad_x(Space::S2)
+            .pt(Space::S5.px());
+        let body = column(Space::S2)
+            .id("ade-wf-scroll")
+            .size_full()
+            .overflow_y_scroll()
+            .pad(Space::S4)
+            .children(import_row)
+            .children(failure)
+            .children(empty)
+            .child(mark("ade-wf-playbooks", section))
+            .children(rows)
+            .child(intro)
+            .thumbs();
+        let pane = panel("ade-wf-nav", t(cx, space::COMMON_WORKFLOWS_LABEL, &[]))
+            .action(import)
+            .action(new)
+            .body(body);
+        mark(
+            "ade-wf-list",
+            div()
+                .wide(Width::W75)
+                .flex_none()
+                .overflow_hidden()
+                .child(pane),
+        )
+    }
+}
+
+impl DraftPage for WorkflowsPage {
+    fn dirty(&self, cx: &App) -> bool {
+        self.pane
+            .as_ref()
+            .is_some_and(|p| p.read(cx).doc.draft.dirty())
+    }
+
+    fn discard_body(&self) -> Message {
+        space::ADE_WORKFLOW_DISCARD_CONFIRM_BODY
+    }
+
+    fn drop_pane(&mut self) {
+        self.pane = None;
+    }
+}
+
+impl Render for WorkflowsPage {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let entries = self.entries(cx);
+        let current = self.current(&entries);
+        let file = current.as_ref().map(|e| e.file_name.clone());
+        if self.pane.as_ref().map(|p| p.read(cx).file_name.clone()) != file {
+            self.pane = file
+                .clone()
+                .map(|file| cx.new(|cx| PlaybookPane::new(file, window, cx)));
+        }
+        if let (Some(pane), Some(entry)) = (&self.pane, &current) {
+            let error = entry.error.clone();
+            pane.update(cx, |pane, cx| pane.set_entry_error(error, cx));
+        }
+        let title: SharedString = current.as_ref().map_or_else(
+            || t(cx, space::COMMON_WORKFLOW_LABEL, &[]).into(),
+            |e| {
+                e.playbook
+                    .as_ref()
+                    .map_or_else(|| e.file_name.clone(), |p| p.name.clone())
+                    .into()
+            },
+        );
+        let detail = div()
+            .id("ade-wf-detail")
+            .size_full()
+            .overflow_y_scroll()
+            .pad_x(Space::S5)
+            .pad_y(Space::S4)
+            .children(self.pane.clone())
+            .thumbs();
+        let section = div().flex_1().min_w_0().child(mark(
+            "ade-wf-section",
+            pane_frame(
+                column(Space::S0)
+                    .size_full()
+                    .child(detail_header("ade-wf-head", title).title_testid("ade-wf-section-title"))
+                    .child(div().flex_1().min_h_0().child(detail)),
+            ),
+        ));
+        let list = self.list_pane(file.as_deref(), cx);
+        mark(
+            "ade-workflows",
+            div()
+                .flex()
+                .size_full()
+                .gap_by(Space::S1)
+                .child(list)
+                .child(section),
+        )
+    }
+}

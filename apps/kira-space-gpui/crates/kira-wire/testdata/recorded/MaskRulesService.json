@@ -1,0 +1,119 @@
+{
+  "MaskRulesService.CorrelationKey": {
+    "args": [
+      {
+        "connectionId": "<id:1>"
+      }
+    ],
+    "result": "0000000000000000000000000000000000000000000000000000000000000001"
+  },
+  "MaskRulesService.Counts": {
+    "result": {
+      "<id:1>": 1
+    }
+  },
+  "MaskRulesService.Delete": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ]
+  },
+  "MaskRulesService.List": {
+    "args": [
+      {
+        "connectionId": "<id:1>"
+      }
+    ],
+    "result": [
+      {
+        "columnName": "name",
+        "connectionId": "<id:1>",
+        "correlate": false,
+        "createdAt": "<time>",
+        "id": "<id:2>",
+        "keepHint": true,
+        "kind": "name",
+        "tableName": "*",
+        "updatedAt": "<time>"
+      }
+    ]
+  },
+  "MaskRulesService.RegenerateKey": {
+    "args": [
+      {
+        "connectionId": "<id:1>"
+      }
+    ]
+  },
+  "MaskRulesService.ReviewColumns": {
+    "args": [
+      {
+        "id": "<id:1>",
+        "refresh": false
+      }
+    ],
+    "result": {
+      "applicable": true,
+      "checkedAt": 1700000000000,
+      "columns": [
+        {
+          "column": "id",
+          "dataType": "INTEGER",
+          "ref": "notes.id",
+          "relationKind": "table",
+          "table": "notes"
+        },
+        {
+          "column": "body",
+          "dataType": "TEXT",
+          "ref": "notes.body",
+          "relationKind": "table",
+          "table": "notes"
+        },
+        {
+          "column": "secret",
+          "dataType": "TEXT",
+          "ref": "notes.secret",
+          "relationKind": "table",
+          "table": "notes"
+        }
+      ]
+    }
+  },
+  "MaskRulesService.ReviewPending": {
+    "args": [
+      {
+        "id": "<id:1>"
+      }
+    ],
+    "result": {
+      "count": 0
+    }
+  },
+  "MaskRulesService.Upsert": {
+    "args": [
+      {
+        "connectionId": "<id:1>",
+        "fields": {
+          "columnName": "email",
+          "correlate": true,
+          "keepHint": false,
+          "kind": "email",
+          "tableName": "users"
+        }
+      }
+    ],
+    "result": {
+      "columnName": "email",
+      "connectionId": "<id:1>",
+      "correlate": true,
+      "createdAt": "<time>",
+      "id": "<id:2>",
+      "keepHint": false,
+      "kind": "email",
+      "tableName": "users",
+      "updatedAt": "<time>"
+    }
+  }
+}

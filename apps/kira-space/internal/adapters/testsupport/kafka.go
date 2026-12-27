@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Kafka seed constants, mirroring packages/db-fixtures/fixtures/0005_kafka_seed.ts.
+// Kafka seed constants.
 const (
 	KafkaOrdersTopic          = "orders"
 	KafkaEmptyTopic           = "empty-topic" // exercises a topic with zero messages

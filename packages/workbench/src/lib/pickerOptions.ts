@@ -25,21 +25,3 @@ export interface PickerGroup {
   id: string;
   label: string;
 }
-
-/** Load state and recents every picker passes down. */
-export interface PickerStateProps {
-  loading?: boolean;
-  /** A cached list is refetching: spinner in the search row, rows stay. */
-  refreshing?: boolean;
-  error?: string | null;
-  /** Picks are remembered under this key and lead an empty search. */
-  recentKey?: string;
-}
-
-/** Trigger props every popover picker passes down. */
-export interface PickerTriggerProps {
-  disabled?: boolean;
-  inline?: boolean;
-  size?: 'kira' | 'kira-lg';
-  trigger?: 'field' | 'toolbar';
-}

@@ -1,13 +1,14 @@
 import { CHANNEL } from '@shared/protocol/events';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, scroll, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { matrixCell, matrixRow, openVariablesTab } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
+import { expectMenuByKeys } from './support/menu';
 
 const KEY = 'api-variables-matrix';
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -30,6 +31,7 @@ const TREE = {
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
+      environment: 'active',
     },
   ],
   items: [],
@@ -118,6 +120,7 @@ test('cell edit: Escape cancels with no call, Enter saves the value', async ({ r
   await cell.click();
   await input.fill('100');
   await input.press('Enter');
+  await expect(input).toHaveCount(0);
   await expect.poll(() => edits(control)).toEqual([args('set')]);
 });
 
@@ -198,6 +201,13 @@ test('unlock stops when the OS prompt is declined', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="confirm-dialog"]')).toHaveCount(0);
 });
 
+test('a cell menu opens by key and gives the focus back', async ({ relaunch }) => {
+  const { window: page } = await open(relaunch, { staging: [PAGE_SIZE] });
+  const cell = matrixCell(page, 'page_size', STAGING);
+  await cell.focus();
+  await expectMenuByKeys(page, cell);
+});
+
 test('rename renames the name in every file, then offers Find usages', async ({ relaunch }) => {
   const { window: page, control } = await open(
     relaunch,
@@ -229,6 +239,9 @@ test('describe and share an environment variable with agents', async ({ relaunch
   const input = page.locator('[data-testid="matrix-row-input"]');
   await input.fill('API root');
   await input.press('Enter');
+  await expect(input).toHaveCount(0);
+  await expect.poll(() => edits(control)).toHaveLength(1);
+  expect((edits(control)[0] as { edits: unknown[] }).edits[0]).toMatchObject({ op: 'describe' });
   await page.click('[data-testid="matrix-row-menu-host"]');
   await page.locator('[data-testid="menu-item-share"]').focus();
   await page.keyboard.press('ArrowRight');
@@ -294,6 +307,7 @@ test('the request popover adds a missing variable to the active environment', as
     url: 'https://{{page_size}}.example.com',
     createdAt: NOW,
     updatedAt: NOW,
+    protocol: 'http',
   };
   const app = await relaunch({
     control: [
@@ -318,7 +332,7 @@ test('the request popover adds a missing variable to the active environment', as
   await page.locator('[data-testid="collection-row"][data-id="item-1"]').dblclick();
   await page.click('[data-testid="http-unresolved-chip"]');
   await expect(page.locator('[data-testid="request-var-page_size"]')).toHaveAttribute(
-    'data-state',
+    'data-source',
     'missing',
   );
   await page.locator('[data-testid="request-var-fix-input"]').fill('100');
@@ -347,7 +361,7 @@ test('an import report lists unset secrets and opens the Variables tab', async (
   });
   const page = app.window;
   await openHttpMode(page);
-  await emitWailsEvent(page, CHANNEL.importPostman, undefined);
+  await emitEvent(page, CHANNEL.importPostman, undefined);
   await expect(page.locator('[data-testid="import-report-secrets"]')).toContainText(
     'client_secret',
   );
@@ -402,17 +416,23 @@ test('20 environments keep a minimum column width and scroll sideways with Name 
     const box = await page.locator(`[data-testid="matrix-col-${envId(i)}"]`).boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_ENV_COL_PX - 1);
   }
-  const overflow = await scroller.evaluate((el) => el.scrollWidth - el.clientWidth);
+  const overflow = await scroll(scroller)
+    .read()
+    .then((s) => s.width - s.clientWidth);
   expect(overflow).toBeGreaterThan(0);
 
   const name = page.locator('[data-testid="matrix-name-token"]');
   const frame = await scroller.boundingBox();
   const before = await name.boundingBox();
   expect(before?.x).toBeCloseTo(frame?.x ?? -1, 0);
-  await scroller.evaluate((el) => {
-    el.scrollLeft = el.scrollWidth;
-  });
-  await expect.poll(async () => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await scroll(scroller).to({ left: (await scroll(scroller).read()).width });
+  await expect
+    .poll(async () =>
+      scroll(scroller)
+        .read()
+        .then((s) => s.left),
+    )
+    .toBeGreaterThan(0);
   const after = await name.boundingBox();
   expect(after?.x).toBeCloseTo(frame?.x ?? -1, 0);
 });

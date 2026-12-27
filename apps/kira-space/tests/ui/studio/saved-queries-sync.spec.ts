@@ -1,8 +1,9 @@
 // Backend half: dbflow's SQLite journey asserts Go emits the event for every write.
+
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, settle, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import {
@@ -58,9 +59,12 @@ test('a saved-queries change refetches the console menu once; reopening reads no
   await expect(page.locator('[data-testid="console-saved-menu"]')).toBeVisible();
   await expect(entries).toHaveCount(0);
   expect(reads()).toBe(1);
-  await page.keyboard.press('Escape');
+  // A second click on the trigger closes the menu, and it stays closed.
+  await toggle.click();
+  await settle(page, 'a reopen would draw in the next frame');
+  await expect(page.locator('[data-testid="console-saved-menu"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.savedQueriesChanged, {
+  await emitEvent(page, IPC.savedQueriesChanged, {
     connectionId: CONNECTION_ID,
     kind: 'console',
   });
@@ -75,7 +79,7 @@ test('a saved-queries change refetches the console menu once; reopening reads no
   expect(reads()).toBe(2);
   await page.keyboard.press('Escape');
 
-  await emitWailsEvent(page, IPC.savedQueriesChanged, {
+  await emitEvent(page, IPC.savedQueriesChanged, {
     connectionId: CONNECTION_ID,
     kind: 'console',
   });

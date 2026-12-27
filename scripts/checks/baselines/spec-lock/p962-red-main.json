@@ -1,0 +1,52 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "2cacd5da814d1f2b5789eb3c951258aa2fa4cac5",
+      "new": "0dab00edef2ae9b62cffe85d6acf71a91b063b5c",
+      "reason": "hover actions read as hidden until shown; focus() takes it from a descendant"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "b842a569ccb0721bd7b9a5efbe182fc1b7a3698d",
+      "new": "42ca750caa842aadf0dd308c9be54ab0eba8b8a9",
+      "reason": "hover actions read as hidden until shown; focus() takes it from a descendant"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "edf29fbd5fa03d2f27d809f1ccd027832ed030cf",
+      "new": "56a3056f2656ada60f7f30c8c919bb28e6797fed",
+      "reason": "hover actions read as hidden until shown; focus() takes it from a descendant"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "9adc5f5e694fbc2dbce4f4a355e45416d9f68f42",
+      "new": "5de9c8bb6d471db637775def00f579089899252a",
+      "reason": "hover actions read as hidden until shown; focus() takes it from a descendant"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "a7284f130fe42cf00231f024514d77134b3681c2",
+      "new": "6f3c48eca8f46cc770860c3fe9b59b1c321d2418",
+      "reason": "hover actions read as hidden until shown; focus() takes it from a descendant"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "7b75fb47526c6cccec5cdf652b250aa38cb0ebc4",
+      "new": "99ffb1055999a6d1b251ac9224e73e76621736f3",
+      "reason": "hover actions read as hidden until shown; focus() takes it from a descendant"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "d7a4e0c5796e606b38622e50b7054d4429af940f",
+      "new": "fb07f32423277931532567f33a756b620c969800",
+      "reason": "hover actions read as hidden until shown; focus() takes it from a descendant"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/probe.rs",
+      "old": "61669c7c8db13749177dc9d200621ede5f396df8",
+      "new": "dedaa7e5d555f1643c4169eb6225ac11b271f671",
+      "reason": "hover actions read as hidden until shown; focus() takes it from a descendant"
+    }
+  ]
+}

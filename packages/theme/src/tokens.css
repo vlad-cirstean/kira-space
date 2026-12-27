@@ -44,6 +44,14 @@
    * toolbars. */
   --kira-search-match: color-mix(in srgb, var(--kira-warn) 25%, transparent);
   --kira-search-match-current: var(--kira-warn);
+  /* Diff editor, Monaco's vs-dark values: changed lines, changed text, the hatch of a line one
+   * side lacks and the +/- signs. */
+  --kira-diff-removed-line: rgb(255 0 0 / 0.2);
+  --kira-diff-added-line: rgb(155 185 85 / 0.2);
+  --kira-diff-removed-text: rgb(255 0 0 / 0.2);
+  --kira-diff-added-text: rgb(156 204 44 / 0.2);
+  --kira-diff-filler: rgb(204 204 204 / 0.2);
+  --kira-diff-sign: rgb(212 212 216 / 0.7);
   /* Tint behind a {{plain.name}} reference in an approval card, so one colour marks every kept
    * variable. */
   --kira-kept-mark: color-mix(in srgb, var(--kira-info) 20%, transparent);

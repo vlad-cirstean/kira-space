@@ -1,7 +1,8 @@
-import { expect, studioTest as test } from './fixtures';
+import { expect, scroll, studioTest as test } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { openContainer, openDocker, setupDocker } from './studio/support/dockerFixture';
-import { emitWailsEvent } from './support/mockRuntime';
+import { copyRows, logContentHeight } from './support/logSpecs';
+import { emitEvent } from './support/mockRuntime';
 
 const TOTAL = 20_050;
 const CAP = 20_000;
@@ -23,52 +24,22 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
     for (let n = from; n < from + BATCH && n <= TOTAL; n++) {
       lines.push({ stream: 'stdout', text: `line ${n}` });
     }
-    await emitWailsEvent(page, 'kira:docker:logs', { streamId, lines, ended: false });
+    await emitEvent(page, 'kira:docker:logs', { streamId, lines, ended: false });
   }
 
   const rows = page.locator('[data-testid="docker-log-line"]');
   const scroller = page.locator('[data-testid="docker-log"]');
   await expect(rows.last()).toHaveText(`line ${TOTAL}`);
 
-  await scroller.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(scroller).to({ top: 0 });
   await expect(rows.first()).toHaveAttribute('data-index', '0');
   await expect(rows.first()).toHaveText(`line ${TOTAL - CAP + 1}`);
-  const total = await scroller
-    .locator('div.relative')
-    .first()
-    .evaluate((el) => el.clientHeight);
-  expect(total).toBe(CAP * 18);
+  const rowHeight = (await rows.first().boundingBox())?.height ?? 0;
+  expect(await logContentHeight(scroller)).toBe(CAP * rowHeight);
 
   const want = Array.from({ length: 5 }, (_, i) => `line ${TOTAL - CAP + 1 + i}`);
   await expect(rows.nth(4)).toHaveText(want[4] ?? '');
-  await page.evaluate(() => {
-    const els = document.querySelectorAll('[data-testid="docker-log-line"]');
-    const range = document.createRange();
-    range.setStartBefore(els[0] as Element);
-    range.setEndAfter(els[4] as Element);
-    const sel = window.getSelection();
-    sel?.removeAllRanges();
-    sel?.addRange(range);
-  });
-  // WebKit refuses an ungestured clipboard read, so record the text the copy handler stores.
-  await page.evaluate(() => {
-    const w = window as unknown as { __copied: string[] };
-    w.__copied = [];
-    const orig = DataTransfer.prototype.setData;
-    DataTransfer.prototype.setData = function (format: string, data: string) {
-      if (format === 'text/plain') w.__copied.push(data);
-      return orig.call(this, format, data);
-    };
-  });
-  await page.keyboard.press('ControlOrMeta+C');
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __copied: string[] }).__copied.length))
-    .toBe(1);
-  const copied = await page.evaluate(
-    () => (window as unknown as { __copied: string[] }).__copied[0] ?? '',
-  );
+  const copied = await copyRows(page, rows, 0, 4);
   expect(copied.trim().split(/\r?\n/)).toEqual(want);
 });
 
@@ -80,7 +51,7 @@ test('docker logs: Copy log with a filter writes only the matching lines', async
   const { streamId } = docker.calls('LogsOpen')[0].args as { streamId: string };
 
   const texts = ['boom one', 'quiet', 'boom two'];
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId,
     lines: texts.map((text) => ({ stream: 'stdout', text })),
     ended: false,

@@ -1,13 +1,17 @@
-import { expect, type Page } from '@playwright/test';
 import { type CustomScript, customScriptSchema } from '@shared/domain/scripts';
 import type { SecretStorageStatus } from '@shared/domain/secrets';
 import { MASKED_TEXT } from '@theme/format';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../mockRuntime';
+import { wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'customScriptsFile'
+  | 'customScriptsForm'
   | 'customScriptsSetSecrets'
   | 'scriptRunsNextFires'
   | 'scriptRunsPreview'
@@ -18,7 +22,8 @@ type Env = ScenarioEnv<
 // A secret param is write-only in the run file dialog, optional in the run dialog. Backend half:
 // termflow TestSecretParam*.
 export function registerSecretScenarios(env: Env): void {
-  const { test, ipc: IPC } = env;
+  const { ipc: IPC } = env;
+  const test = wired(env.test);
 
   const ON: SecretStorageStatus = {
     available: true,
@@ -60,6 +65,8 @@ export function registerSecretScenarios(env: Env): void {
       sortOrder: 0,
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-01-01T00:00:00Z',
+      environment: '',
+      mcp: null,
     });
   const preview = (saved: boolean, missing: string[]) => ({
     kind: 'script',
@@ -81,10 +88,13 @@ export function registerSecretScenarios(env: Env): void {
     suffix: '',
     timeout: '',
     tools: [],
+    envSkipped: [],
+    envSecret: false,
   });
   const base = (saved: string[], storage = ON): ControlSnapshot[] => [
     { channel: IPC.scriptRunsResolveDir, response: DIR },
     { channel: IPC.scriptRunsNextFires, response: [1_900_000_000_000] },
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     {
       channel: IPC.customScriptsList,
       response: { collections: [], scripts: [script(saved)], secretStorage: storage },
@@ -102,10 +112,11 @@ export function registerSecretScenarios(env: Env): void {
         editable: true,
       },
     },
+    { channel: IPC.customScriptsForm, response: { text: 'name: x\n', value: null, problem: null } },
   ];
-  const dialog = (page: Page) => page.locator('[data-testid="run-file-dialog"]');
+  const dialog = (page: UiPage) => page.locator('[data-testid="run-file-dialog"]');
 
-  async function openEditor(page: Page): Promise<void> {
+  async function openEditor(page: UiPage): Promise<void> {
     await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();
     await page.locator('[data-testid="script-s1"]').click({ button: 'right' });
     await page.locator('[data-testid="menu-item-edit-file"]').click();
@@ -113,8 +124,8 @@ export function registerSecretScenarios(env: Env): void {
     await dialog(page).locator('[data-testid="run-file-tab-yaml"]').click();
   }
 
-  const row = (page: Page) => dialog(page).locator('[data-testid="run-secret-token"]');
-  const setDialog = (page: Page) => page.locator('[data-testid="run-secret-dialog"]');
+  const row = (page: UiPage) => dialog(page).locator('[data-testid="run-secret-token"]');
+  const setDialog = (page: UiPage) => page.locator('[data-testid="run-secret-dialog"]');
 
   test('a saved secret is write-only: Set opens an empty password field, Delete sends null', async ({
     relaunch,

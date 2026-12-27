@@ -1,0 +1,141 @@
+"(root)" {"box":[0,0,1004,395],"bg":"#1b1b1e"}
+  "ade-links-title" {"box":[0,0,1004,18],"bg":"#1b1b1e"}
+    text "LINKS" {"x":0,"right":31.8,"cy":8.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
+    "ade-links-add" {"box":[982,-2,22,22],"bg":"#1b1b1e"}
+      "icon" {"attrs":{"data-icon":"add"},"box":[986.5,2.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "ade-links-hint" {"box":[0,0,1,1],"bg":"#1b1b1e"}
+    text "Enter opens the link in the browser. Space shows its details." {"x":0,"right":1,"cy":9,"cut":[0,0,1,1],"runs":[[0,61,"#1b1b1e~",12,400,"ui"]]}
+  "ade-links-flow" {"box":[0,24,1004,371],"bg":"#1b1b1e"}
+    "ade-links-section" {"box":[0,24,230,100.5],"bg":"#1b1b1e"}
+      "ade-links-box" {"box":[0,24,230,100.5],"bg":"#1b1b1e"}
+        "ade-links-section-title" {"box":[0,24,230,18],"bg":"#1b1b1e"}
+          text "PULL REQUESTS" {"x":22,"right":110.86,"cy":33,"runs":[[0,13,"#8e8e97",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[0,25,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+        "ade-links-main" {"box":[0,46,230,56.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+          "ade-links-row" {"box":[7,53,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[15,57,36,18],"bg":"#1b1b1e"}
+              text "api!8" {"x":15,"right":51,"cy":66,"runs":[[0,5,"#d4d4d8",12,400,"data"]]}
+            "ade-links-row-host" {"box":[15,75,66,16.5],"bg":"#1b1b1e"}
+              text "forge.test" {"x":15,"right":81,"cy":83.25,"runs":[[0,10,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,124.5,230,199.5],"bg":"#1b1b1e"}
+      "ade-links-box" {"box":[0,124.5,230,199.5],"bg":"#1b1b1e"}
+        "ade-links-section-title" {"box":[0,124.5,230,18],"bg":"#1b1b1e"}
+          text "TICKETS" {"x":22,"right":68.25,"cy":133.5,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"issues"},"box":[0,125.5,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+        "ade-links-main" {"box":[0,146.5,230,56.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+          "ade-links-row" {"box":[7,153.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[15,157.5,51,18],"bg":"#1b1b1e"}
+              text "PAY-130" {"x":15,"right":65.4,"cy":166.5,"runs":[[0,7,"#d4d4d8",12,400,"data"]]}
+            "ade-links-row-host" {"box":[15,175.5,119,16.5],"bg":"#1b1b1e"}
+              text "acme.atlassian.net" {"x":15,"right":133.8,"cy":183.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+        "ade-links-related" {"box":[0,203,230,99],"bg":"#1b1b1e"}
+          "ade-links-row" {"box":[7,210,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[15,214,51,18],"bg":"#1b1b1e"}
+              text "KIRA-77" {"x":15,"right":65.4,"cy":223,"runs":[[0,7,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[15,232,119,16.5],"bg":"#1b1b1e"}
+              text "acme.atlassian.net" {"x":15,"right":133.8,"cy":240.25,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[7,252.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[15,256.5,44,18],"bg":"#1b1b1e"}
+              text "PAY-12" {"x":15,"right":58.2,"cy":265.5,"runs":[[0,6,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[15,274.5,20,16.5],"bg":"#1b1b1e"}
+              text "Jira" {"x":15,"right":34.26,"cy":282.75,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+    "ade-links-section" {"box":[258,24,230,100.5],"bg":"#1b1b1e"}
+      "ade-links-box" {"box":[258,24,230,100.5],"bg":"#1b1b1e"}
+        "ade-links-section-title" {"box":[258,24,230,18],"bg":"#1b1b1e"}
+          text "BRANCHES" {"x":280,"right":340.03,"cy":33,"runs":[[0,8,"#8e8e97",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-branch"},"box":[258,25,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+        "ade-links-related" {"box":[258,46,230,56.5],"bg":"#1b1b1e"}
+          "ade-links-row" {"box":[265,53,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[273,57,44,18],"bg":"#1b1b1e"}
+              text "feat/x" {"x":273,"right":316.2,"cy":66,"runs":[[0,6,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[273,75,126,16.5],"bg":"#1b1b1e"}
+              text "github.com/acme/api" {"x":273,"right":398.4,"cy":83.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[258,124.5,230,270.5],"bg":"#1b1b1e"}
+      "ade-links-box" {"box":[258,124.5,230,270.5],"bg":"#1b1b1e"}
+        "ade-links-section-title" {"box":[258,124.5,230,18],"bg":"#1b1b1e"}
+          text "DOCS" {"x":280,"right":311.44,"cy":133.5,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"book"},"box":[258,125.5,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+        "ade-links-related" {"box":[258,146.5,230,226.5],"bg":"#1b1b1e"}
+          "ade-links-row" {"box":[265,153.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[273,157.5,25,18],"bg":"#1b1b1e"}
+              text "Plan" {"x":273,"right":297.4,"cy":166.5,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+            "ade-links-row-host" {"box":[273,175.5,60,16.5],"bg":"#1b1b1e"}
+              text "notion.so" {"x":273,"right":332.4,"cy":183.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[265,196,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[273,200,200,18],"bg":"#1b1b1e"}
+              text "wiki/spaces/PAY/pages/88213/Retry+policy" {"x":273,"right":467.4,"cy":209,"truncated":true,"runs":[[0,40,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[273,218,119,16.5],"bg":"#1b1b1e"}
+              text "acme.atlassian.net" {"x":273,"right":391.8,"cy":226.25,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[265,238.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[273,242.5,137,18],"bg":"#1b1b1e"}
+              text "document/d/abc/edit" {"x":273,"right":409.8,"cy":251.5,"runs":[[0,19,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[273,260.5,99,16.5],"bg":"#1b1b1e"}
+              text "docs.google.com" {"x":273,"right":372,"cy":268.75,"runs":[[0,15,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[265,281,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[273,285,53,18],"bg":"#1b1b1e"}
+              text "Checklist" {"x":273,"right":325.37,"cy":294,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+            "ade-links-row-secondary" {"box":[367,303,106,16.5],"bg":"#1b1b1e"}
+              text "ops/checklist.md" {"x":367,"right":472.6,"cy":311.25,"runs":[[0,16,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[265,323.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[273,327.5,66,18],"bg":"#1b1b1e"}
+              text "Spec board" {"x":273,"right":338.34,"cy":336.5,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+            "ade-links-row-host" {"box":[273,345.5,60,16.5],"bg":"#1b1b1e"}
+              text "figma.com" {"x":273,"right":332.4,"cy":353.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[516,24,230,228],"bg":"#1b1b1e"}
+      "ade-links-box" {"box":[516,24,230,228],"bg":"#1b1b1e"}
+        "ade-links-section-title" {"box":[516,24,230,18],"bg":"#1b1b1e"}
+          text "CHAT" {"x":538,"right":567.97,"cy":33,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"comment-discussion"},"box":[516,25,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+        "ade-links-related" {"box":[516,46,230,184],"bg":"#1b1b1e"}
+          "ade-links-row" {"box":[523,53,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[531,57,101,18],"bg":"#1b1b1e"}
+              text "archives/C1/p2" {"x":531,"right":631.8,"cy":66,"runs":[[0,14,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[531,75,93,16.5],"bg":"#1b1b1e"}
+              text "acme.slack.com" {"x":531,"right":623.4,"cy":83.25,"runs":[[0,14,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[523,95.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[531,99.5,80,18],"bg":"#1b1b1e"}
+              text "l/message/x" {"x":531,"right":610.2,"cy":108.5,"runs":[[0,11,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[531,117.5,126,16.5],"bg":"#1b1b1e"}
+              text "teams.microsoft.com" {"x":531,"right":656.4,"cy":125.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[523,138,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[531,142,87,18],"bg":"#1b1b1e"}
+              text "channels/1/2" {"x":531,"right":617.4,"cy":151,"runs":[[0,12,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[531,160,73,16.5],"bg":"#1b1b1e"}
+              text "discord.com" {"x":531,"right":603.6,"cy":168.25,"runs":[[0,11,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[523,180.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[531,184.5,101,18],"bg":"#1b1b1e"}
+              text "archives/C9/p1" {"x":531,"right":631.8,"cy":193.5,"runs":[[0,14,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[531,202.5,93,16.5],"bg":"#1b1b1e"}
+              text "acme.slack.com" {"x":531,"right":623.4,"cy":210.75,"runs":[[0,14,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[516,252,230,143],"bg":"#1b1b1e"}
+      "ade-links-box" {"box":[516,252,230,143],"bg":"#1b1b1e"}
+        "ade-links-section-title" {"box":[516,252,230,18],"bg":"#1b1b1e"}
+          text "DESIGN" {"x":538,"right":579.06,"cy":261,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"symbol-color"},"box":[516,253,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+        "ade-links-related" {"box":[516,274,230,99],"bg":"#1b1b1e"}
+          "ade-links-row" {"box":[523,281,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[531,285,32,18],"bg":"#1b1b1e"}
+              text "Mock" {"x":531,"right":562.48,"cy":294,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+            "ade-links-row-host" {"box":[531,303,60,16.5],"bg":"#1b1b1e"}
+              text "figma.com" {"x":531,"right":590.4,"cy":311.25,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[523,323.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[531,327.5,94,18],"bg":"#1b1b1e"}
+              text "app/board/uXj" {"x":531,"right":624.6,"cy":336.5,"runs":[[0,13,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[531,345.5,53,16.5],"bg":"#1b1b1e"}
+              text "miro.com" {"x":531,"right":583.8,"cy":353.75,"runs":[[0,8,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[774,24,230,143],"bg":"#1b1b1e"}
+      "ade-links-box" {"box":[774,24,230,143],"bg":"#1b1b1e"}
+        "ade-links-section-title" {"box":[774,24,230,18],"bg":"#1b1b1e"}
+          text "OTHER" {"x":796,"right":833.05,"cy":33,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"link"},"box":[774,25,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+        "ade-links-related" {"box":[774,46,230,99],"bg":"#1b1b1e"}
+          "ade-links-row" {"box":[781,53,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[789,57,44,18],"bg":"#1b1b1e"}
+              text "health" {"x":789,"right":832.2,"cy":66,"runs":[[0,6,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[789,75,126,16.5],"bg":"#1b1b1e"}
+              text "status.acme.io:8443" {"x":789,"right":914.4,"cy":83.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[781,95.5,216,42.5],"bg":"#1b1b1e"}
+            "ade-links-row-primary" {"box":[789,99.5,8,18],"bg":"#1b1b1e"}
+              text "/" {"x":789,"right":796.2,"cy":108.5,"runs":[[0,1,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[789,117.5,93,16.5],"bg":"#1b1b1e"}
+              text "status.acme.io" {"x":789,"right":881.4,"cy":125.75,"runs":[[0,14,"#8e8e97",11,400,"data"]]}

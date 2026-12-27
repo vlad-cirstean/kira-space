@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -19,14 +18,16 @@ const B = postgresConnectionSummary('conn-b', 'Bravo DB', 'cyan');
 const C = postgresConnectionSummary('conn-c', 'Charlie DB', 'green');
 const LIST: ControlSnapshot = { channel: IPC.connectionsList, response: [A, B, C] };
 
-const orderOf = (page: Page) =>
-  connectionRow(page).evaluateAll((els) => els.map((el) => el.getAttribute('data-connection-id')));
+const orderOf = async (page: UiPage) => {
+  const found = await connectionRow(page).all();
+  return Promise.all(found.map((row) => row.getAttribute('data-connection-id')));
+};
 
 const reorderCalls = (control: { log(): { channel: string; args?: unknown }[] }) =>
   control.log().filter((e) => e.channel === IPC.connectionsReorder);
 
 async function dragTo(
-  page: Page,
+  page: UiPage,
   from: ReturnType<typeof connectionRow>,
   to: ReturnType<typeof connectionRow>,
   edge: 'top' | 'bottom',

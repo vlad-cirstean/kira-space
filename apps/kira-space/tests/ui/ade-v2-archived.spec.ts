@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import {
   adeFixture,
   adeHistory,
@@ -12,7 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Archived work stays viewable and read-only; Restore brings it back. Contract ade-archived;
 // backend half adeflow TestArchivedTaskKeepsData.
@@ -28,7 +27,7 @@ function sessionsWith(branchId: string) {
   return { channel: IPC.adeTaskSessions, response: { ...fx, sessions: [...fx.sessions, stopped] } };
 }
 
-async function pickArchived(page: Page, taskId: string): Promise<void> {
+async function pickArchived(page: UiPage, taskId: string): Promise<void> {
   await page.locator(t('ade-archived-find')).click();
   await page.locator(t(`ade-archived-find-option-${taskId}`)).click();
 }
@@ -38,7 +37,7 @@ test('the archived finder lists archived tasks and filters them', async ({ relau
   await expect(page.locator(t('ade-tab-archived'))).toHaveCount(0);
   await page.locator(t('ade-archived-find')).click();
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(5);
-  const input = page.getByPlaceholder('Find archived task');
+  const input = page.locator(t('ade-archived-find-search'));
   await input.fill('login');
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(1);
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toContainText(
@@ -51,7 +50,7 @@ test('the archived finder lists archived tasks and filters them', async ({ relau
 test('the archived finder matches a task by its Jira key', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-archived-find')).click();
-  await page.getByPlaceholder('Find archived task').fill('KIRA-77');
+  await page.locator(t('ade-archived-find-search')).fill('KIRA-77');
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(1);
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toContainText(
     'Fix login redirect loop',
@@ -187,7 +186,7 @@ test('a Plan history item opens the same full panel beside the Plan', async ({ r
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 });
 
-async function openArchivedSessions(page: Page): Promise<void> {
+async function openArchivedSessions(page: UiPage): Promise<void> {
   await pickArchived(page, 'H_1');
   await page.locator(t('ade-panel-tab-sessions')).click();
 }
@@ -236,14 +235,14 @@ test('a refused Resume shows the error and launches nothing', async ({ relaunch 
 test('archived history refetches only on a push that flags it', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await expect.poll(() => calls(control, IPC.adeTaskHistory)).toHaveLength(1);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+  await emitEvent(page, IPC.adeTaskBoardChanged, {
     refs: false,
     taskIds: ['T_cart'],
     history: false,
   });
   await expect.poll(() => calls(control, IPC.adeTaskBoard)).toHaveLength(2);
   expect(calls(control, IPC.adeTaskHistory)).toHaveLength(1);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+  await emitEvent(page, IPC.adeTaskBoardChanged, {
     refs: false,
     taskIds: ['H_1'],
     history: true,

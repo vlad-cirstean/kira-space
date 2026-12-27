@@ -1,0 +1,49 @@
+"(root)" {"box":[0,0,600,440],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  text "Docker restarted. Choose which containers to start again." {"x":13,"right":312.65,"cy":38.75,"runs":[[0,57,"#a1a1aa",11,400,"ui"]]}
+  "restore-dialog-title" {"box":[13,9,540,19.5],"bg":"#141416"}
+    text "Restore containers" {"x":13,"right":128.13,"cy":18.75,"runs":[[0,18,"#d4d4d8",13,400,"ui"]]}
+  "restore-close" {"box":[559,14,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[566.5,21.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,55,598,342],"bg":"#141416"}
+    "restore-selection" {"box":[13,69.5,78,16.5],"bg":"#141416"}
+      text "2 of 2 selected" {"x":13,"right":90.59,"cy":77.75,"runs":[[0,15,"#a1a1aa",11,400,"ui"]]}
+    "restore-select-all" {"box":[375,67,97,22],"bg":"#141416","opacity":0.5}
+      text "Select all" {"x":407,"right":458.94,"cy":78,"runs":[[0,10,"#5b5b60~",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"check-all"},"box":[388,71.5,13,13],"bg":"#141416","opacity":0.5,"ink":"#5b5b60~"}
+    "restore-select-none" {"box":[474,67,113,22],"bg":"#141416"}
+      text "Select none" {"x":506,"right":573.82,"cy":78,"runs":[[0,11,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"clear-all"},"box":[487,71.5,13,13],"bg":"#141416","ink":"#a1a1aa"}
+    "restore-row" {"box":[13,101,574,52.5],"bg":"#141416"}
+      text "mirror.gcr.io/library/alpine:3.20" {"x":47,"right":264.8,"cy":137.25,"runs":[[0,33,"#a1a1aa",11,400,"data"]]}
+      "restore-row-toggle" {"box":[25,111,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+      "checkbox-label" {"box":[47,112,81,12],"bg":"#141416"}
+        text "kira-flow-solo" {"x":47,"right":127.79,"cy":118,"runs":[[0,14,"#d4d4d8",12,500,"ui"]]}
+    "restore-row" {"box":[13,153.5,574,71],"bg":"#141416"}
+      "restore-row-toggle" {"box":[25,163.5,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+      "checkbox-label" {"box":[47,164.5,155,12],"bg":"#141416"}
+        text "Compose project shop-run" {"x":47,"right":201.42,"cy":170.5,"runs":[[0,24,"#d4d4d8",12,500,"ui"]]}
+      "restore-member" {"box":[59,181.5,516,16.5],"bg":"#141416"}
+        text "kira-flow-shop-a-web" {"x":59,"right":174.16,"cy":189.75,"runs":[[0,20,"#a1a1aa",11,400,"ui"]]}
+      "restore-member" {"box":[59,200,516,16.5],"bg":"#141416"}
+        text "kira-flow-shop-b-db" {"x":59,"right":166.24,"cy":208.25,"runs":[[0,19,"#a1a1aa",11,400,"ui"]]}
+    "restore-row" {"box":[13,224.5,574,52.5],"bg":"#141416"}
+      text "kira-flow-cache" {"x":46,"right":137.86,"cy":241.5,"runs":[[0,15,"#a1a1aa",12,500,"ui"]]}
+      text "Starting on its own" {"x":478,"right":574.94,"cy":241.25,"runs":[[0,19,"#a1a1aa",11,400,"ui"]]}
+      text "mirror.gcr.io/library/alpine:3.20" {"x":46,"right":263.8,"cy":260.75,"runs":[[0,33,"#a1a1aa",11,400,"data"]]}
+      "spinner" {"box":[25,235,13,13],"bg":"#141416"}
+        "icon" {"attrs":{"data-icon":"loading"},"box":[25,235,13,13],"bg":"#141416","ink":"#a1a1aa"}
+    "restore-unavailable" {"box":[13,289,574,96],"bg":"#141416"}
+      "restore-unavailable-toggle" {"box":[13,289,574,22],"bg":"#141416"}
+        text "Not restored (2)" {"x":45,"right":136.07,"cy":300,"runs":[[0,16,"#d4d4d8",12,500,"ui"]]}
+        "icon" {"attrs":{"data-icon":"chevron-down"},"box":[26,293.5,13,13],"bg":"#141416","ink":"#a1a1aa"}
+      "restore-row" {"box":[37,315,550,33],"bg":"#141416"}
+        text "kira-flow-doomed" {"x":37,"right":130.98,"cy":323.25,"runs":[[0,16,"#d4d4d8",11,400,"ui"]]}
+        text "Deleted. Not recreated." {"x":37,"right":158.03,"cy":339.75,"runs":[[0,23,"#a1a1aa",11,400,"ui"]]}
+      "restore-row" {"box":[37,352,550,33],"bg":"#141416"}
+        text "kira-flow-keeper" {"x":37,"right":124.18,"cy":360.25,"runs":[[0,16,"#d4d4d8",11,400,"ui"]]}
+        text "Already running" {"x":37,"right":119.53,"cy":376.75,"runs":[[0,15,"#a1a1aa",11,400,"ui"]]}
+  "dialog-footer" {"box":[1,397,598,42],"bg":"#141416"}
+    "restore-dismiss" {"box":[399,405,101,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+      text "Don’t restore" {"x":412,"right":486.22,"cy":418,"runs":[[0,13,"#d4d4d8",12,500,"ui"]]}
+    "restore-submit" {"box":[506,405,81,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Restore 2" {"x":519,"right":573.39,"cy":418,"runs":[[0,9,"#d4d4d8",12,500,"ui"]]}

@@ -1,5 +1,3 @@
-export type { PageKind } from '../caps';
-
 export type TypeClass = 'number' | 'text' | 'boolean' | 'temporal' | 'binary' | 'json' | 'other';
 
 export interface ColumnDescriptor {
@@ -45,17 +43,6 @@ export interface PagePosition {
   strategy: 'keyset' | 'offset' | 'cursor' | 'offsetWindow' | 'batch';
   /** Console result stopped at the result cap; more rows existed. Absent == false. */
   truncated?: boolean;
-}
-
-export function unpagedPosition(rowCount: number): PagePosition {
-  return {
-    offset: 0,
-    pageSize: rowCount,
-    hasMore: false,
-    nextToken: null,
-    prevToken: null,
-    strategy: 'offset',
-  };
 }
 
 export interface TabularPage {
@@ -116,41 +103,17 @@ export interface StreamPage {
 
 export type Page = TabularPage | DocumentPage | KeyValuePage | StreamPage;
 
-export const MAX_CELL_BYTES = 64 * 1024;
-export const MAX_PAGE_SIZE = 10_000;
+const MAX_CELL_BYTES = 64 * 1024;
 /**
  * Per-value budget for one explicitly requested row (`singleRow`), and the ceiling on an object
  * body fetched and rendered at all.
  */
-export const SINGLE_ROW_MAX_BYTES = MAX_CELL_BYTES * 64; // 4 MB
+const SINGLE_ROW_MAX_BYTES = MAX_CELL_BYTES * 64; // 1 MB
 
-/**
- * Edit ceiling for an object body, lower than render: editing costs more and a bad write is not
- * undoable in an unversioned bucket.
- */
-export const OBJECT_BODY_EDIT_BYTES = MAX_CELL_BYTES * 16; // 1 MB
-
-/**
- * AWS's hard limit for one PutObject. Above it needs multipart, not implemented; the adapter
- * refuses with a message saying so.
- */
-export const OBJECT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024 * 1024; // 5 GiB
+// 5 GiB
 
 function bitsetBytes(rowCount: number): number {
   return Math.ceil(rowCount / 8);
-}
-
-function binarySearch(sorted: Uint32Array, target: number): number {
-  let lo = 0;
-  let hi = sorted.length - 1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >>> 1;
-    const v = sorted[mid];
-    if (v === target) return mid;
-    if (v < target) lo = mid + 1;
-    else hi = mid - 1;
-  }
-  return -1;
 }
 
 function truncateUtf8ToBoundary(
@@ -164,45 +127,7 @@ function truncateUtf8ToBoundary(
   return bytes.subarray(0, end);
 }
 
-export function isNull(chunk: TextColumnChunk, row: number): boolean {
-  return (chunk.nulls[row >> 3] & (1 << (row & 7))) !== 0;
-}
-
-export function cellText(chunk: TextColumnChunk, row: number, decoder: TextDecoder): string {
-  return decoder.decode(chunk.data.subarray(chunk.offsets[row], chunk.offsets[row + 1]));
-}
-
-/**
- * At most `maxBytes` of the cell, decoded non-fatally (a split code point becomes U+FFFD); for
- * width measurement.
- */
-export function cellPrefixText(
-  chunk: TextColumnChunk,
-  row: number,
-  decoder: TextDecoder,
-  maxBytes: number,
-): string {
-  const start = chunk.offsets[row];
-  return decoder.decode(
-    chunk.data.subarray(start, Math.min(chunk.offsets[row + 1], start + maxBytes)),
-  );
-}
-
-// Equals `new TextEncoder().encode(cellText(chunk, row, decoder)).length` for valid UTF-8, without
-// decoding and re-encoding.
-export function cellByteLength(chunk: TextColumnChunk, row: number): number {
-  return chunk.offsets[row + 1] - chunk.offsets[row];
-}
-
-export function isTruncated(chunk: TextColumnChunk, row: number): boolean {
-  return binarySearch(chunk.truncated, row) >= 0;
-}
-
-export function isBinary(chunk: TextColumnChunk, row: number): boolean {
-  return chunk.binary !== undefined && binarySearch(chunk.binary, row) >= 0;
-}
-
-export function chunkByteSize(chunk: TextColumnChunk): number {
+function chunkByteSize(chunk: TextColumnChunk): number {
   return (
     chunk.data.byteLength +
     chunk.offsets.byteLength +
@@ -224,23 +149,6 @@ export function pageByteSize(page: TabularPage): number {
     total += COLUMN_ENVELOPE_BYTES;
   }
   return total;
-}
-
-/**
- * Every TextColumnChunk a page carries, for the retention probe's frame-buffer figure and
- * `frame.ts`'s per-page buffer copy.
- */
-export function pageChunks(page: Page): TextColumnChunk[] {
-  switch (page.kind) {
-    case 'tabular':
-      return page.chunks;
-    case 'document':
-      return [page.ids, page.bodies];
-    case 'keyvalue':
-      return [page.fields, page.values];
-    case 'stream':
-      return [page.keys, page.headers, page.attrs, page.timestamps, page.bodies];
-  }
 }
 
 /**
@@ -506,50 +414,4 @@ export function createStreamPageBuilder(opts: {
       };
     },
   };
-}
-
-function assertChunkStructure(chunk: TextColumnChunk, rowCount: number, label: string): void {
-  if (!(chunk.data instanceof Uint8Array)) throw new Error(`${label}.data is not a Uint8Array`);
-  if (!(chunk.offsets instanceof Uint32Array)) {
-    throw new Error(`${label}.offsets is not a Uint32Array`);
-  }
-  if (!(chunk.nulls instanceof Uint8Array)) throw new Error(`${label}.nulls is not a Uint8Array`);
-  if (!(chunk.truncated instanceof Uint32Array)) {
-    throw new Error(`${label}.truncated is not a Uint32Array`);
-  }
-  if (chunk.offsets.length !== rowCount + 1) {
-    throw new Error(
-      `${label}.offsets has ${chunk.offsets.length} entries, expected ${rowCount + 1}`,
-    );
-  }
-  if (chunk.nulls.length !== bitsetBytes(rowCount)) {
-    throw new Error(
-      `${label}.nulls has ${chunk.nulls.length} bytes, expected ${bitsetBytes(rowCount)}`,
-    );
-  }
-}
-
-export function assertPageStructure(page: Page): void {
-  if (page.kind === 'tabular') {
-    if (page.chunks.length !== page.columns.length) {
-      throw new Error(`page has ${page.chunks.length} chunks for ${page.columns.length} columns`);
-    }
-    for (const chunk of page.chunks) assertChunkStructure(chunk, page.rowCount, 'chunk');
-    return;
-  }
-  if (page.kind === 'document') {
-    assertChunkStructure(page.ids, page.rowCount, 'ids');
-    assertChunkStructure(page.bodies, page.rowCount, 'bodies');
-    return;
-  }
-  if (page.kind === 'keyvalue') {
-    assertChunkStructure(page.fields, page.rowCount, 'fields');
-    assertChunkStructure(page.values, page.rowCount, 'values');
-    return;
-  }
-  assertChunkStructure(page.keys, page.rowCount, 'keys');
-  assertChunkStructure(page.headers, page.rowCount, 'headers');
-  assertChunkStructure(page.attrs, page.rowCount, 'attrs');
-  assertChunkStructure(page.timestamps, page.rowCount, 'timestamps');
-  assertChunkStructure(page.bodies, page.rowCount, 'bodies');
 }

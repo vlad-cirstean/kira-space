@@ -32,6 +32,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
@@ -48,6 +49,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
 	"github.com/kirathecat/kira-studio/internal/appupdate"
+	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/docker"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -59,7 +61,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/testx"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 var dbMcpPortRe = regexp.MustCompile(`:(\d+)/mcp`)
@@ -475,7 +476,7 @@ func (a *App) build() {
 		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, TaskRequestWait: a.opts.taskWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobileNow: a.opts.mobileNow, TaskNow: a.opts.taskNow, ChangeRequestSync: a.opts.crSync,
 		// Disabled: only Refresh observes tracked items.
 		CRWatch: ade.CRWatchConfig{Disabled: true},
-		Repos:   r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
+		Repos:   r, DB: db, Emitter: channeltypes.Checked(a.Events, func(err error) { a.t.Error(err) }), Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
 		Locator: gitclient.NewHostLocator(), KeepAwakeDriver: a.KeepAwake, FileHandlers: a.opts.fileHandlers,
 		MobileAssets: fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>phone</title>")}},
 		MobileIsLAN:  func(ip netip.Addr) bool { return ip.IsLoopback() },
@@ -525,13 +526,13 @@ func (a *App) stop() {
 }
 
 // Quit runs the app-quit sequence: BeforeFlush, Teardown, then ServiceShutdown on each bound
-// service, as Wails does.
+// service, newest first.
 func (a *App) Quit(t testing.TB) {
 	t.Helper()
 	a.stop()
 	svcs := a.W.Bound()
 	for i := len(svcs) - 1; i >= 0; i-- {
-		if s, ok := svcs[i].Instance().(application.ServiceShutdown); ok {
+		if s, ok := svcs[i].(boundmethods.Shutdowner); ok {
 			if err := s.ServiceShutdown(); err != nil {
 				t.Errorf("ServiceShutdown: %v", err)
 			}
@@ -569,6 +570,9 @@ func (a *App) CloseWindow(key string) {
 
 // Unregister drops the test provider from the next boot (Restart).
 func (a *App) Unregister() { a.opts.providers = nil }
+
+// Repos is the live application's storage, for tests of a boot step no bound call reaches.
+func (a *App) Repos() *repos.Repos { return a.repos }
 
 // DB is the live application database, for tests that plant or inspect rows no bound call reaches.
 func (a *App) DB() *sql.DB { return a.db.DB }

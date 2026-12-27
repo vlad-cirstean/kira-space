@@ -36,22 +36,39 @@ check_layer() {
 SPACE_SRC=apps/kira-space/frontend/src
 THEME_SRC=packages/theme/src
 WORKBENCH_SRC=packages/workbench/src
-GIT_UI_SRC=packages/git-ui/src
-DOCKER_UI_SRC=packages/docker-ui/src
+# A missing scan root scans nothing, which passes every rule.
+for root in "$SPACE_SRC" "$THEME_SRC" "$WORKBENCH_SRC" apps/kira-space-gpui; do
+  [ -d "$root" ] || { echo "check-tokens: scan root $root is missing" >&2; exit 1; }
+done
 
 # tokens.css/base.css/primitives.css live in packages/theme/src, shared by both apps: definitions
 # are read from there.
-check_layer 'kira-' "$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC $GIT_UI_SRC" \
-  "$THEME_SRC/tokens.css $THEME_SRC/base.css $THEME_SRC/primitives.css $GIT_UI_SRC/theme/git.css" kira
+check_layer 'kira-' "$SPACE_SRC $THEME_SRC $WORKBENCH_SRC" \
+  "$THEME_SRC/tokens.css $THEME_SRC/base.css $THEME_SRC/primitives.css" kira
 
 kui_hits=$(grep -rnE --include='*.vue' --include='*.css' --include='*.ts' \
-  -- '--kui-' packages/git-ui/src packages/theme/src packages/workbench/src || true)
+  -- '--kui-' packages/theme/src packages/workbench/src || true)
 if [ -n "$kui_hits" ]; then
   echo "check-tokens: --kui-* is retired (P131 Part 3 §6.5) but still referenced:" >&2
   echo "$kui_hits" >&2
   STATUS=1
 else
   echo "check-tokens: no --kui-* reference anywhere."
+fi
+
+# GPUI app: colour and opacity come from kira-ui's tokens. kira-ui owns the constructors; the
+# harness and examples are outside the app. A method without arguments
+# (`colour.hsla()`) reads a token and makes no colour.
+rs_hits=$(git ls-files -z -- 'apps/kira-space-gpui/*.rs' |
+  xargs -0 grep -nE -- '(^|[^.[:alnum:]_])(rgb|rgba|hsl|hsla)\(|\.(rgb|rgba|hsl|hsla)\(([^)]|$)|\b(Hsla|Rgba) \{|gpui::(red|green|blue|yellow|white|black|transparent_black|transparent_white)\(\)|\.opacity\(|"#[0-9a-fA-F]{3,8}"|0x[0-9a-fA-F]{6,8}' 2>/dev/null |
+  grep -vE '^apps/kira-space-gpui/(crates/kira-ui/|harness/|examples/|crates/kira-testhost/src/views/)' |
+  grep -vE '^[^:]+:[0-9]+:\s*//' || true)
+if [ -n "$rs_hits" ]; then
+  echo "check-tokens: colour or opacity literal outside kira-ui (use kira_ui::tokens, kira_ui::faded):" >&2
+  echo "$rs_hits" >&2
+  STATUS=1
+else
+  echo "check-tokens: no colour or opacity literal in the GPUI app outside kira-ui."
 fi
 
 exit $STATUS

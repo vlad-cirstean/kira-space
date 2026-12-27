@@ -1,6 +1,6 @@
 import { defaultLayout } from '@shared/domain/layout';
 import type { SecretStorageStatus } from '@shared/domain/secrets';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
+import { defaultSettings } from '../../support/appConstants';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
@@ -12,7 +12,7 @@ const KEYCHAIN_AVAILABLE: SecretStorageStatus = {
 };
 
 /** Every `tests/ui/` spec's `relaunch()` starts from this. */
-export const EMPTY_BOOT_SNAPSHOTS: readonly ControlSnapshot[] = [
+const EMPTY_BOOT_SNAPSHOTS: readonly ControlSnapshot[] = [
   { channel: IPC.layoutGetAll, response: defaultLayout },
   { channel: IPC.settingsGetAll, response: defaultSettings },
   { channel: IPC.codeWorkspaceListRepos, response: [] },

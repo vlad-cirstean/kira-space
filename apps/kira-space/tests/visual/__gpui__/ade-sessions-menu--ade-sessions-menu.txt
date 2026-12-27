@@ -1,0 +1,56 @@
+"(root)" {"box":[0,0,480,518],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "ade-sessions-list" {"box":[1,1,478,516],"bg":"#212125"}
+    "ade-sessions-menu" {"box":[1,1,478,516],"bg":"#212125"}
+      "ade-sessions-menu-filter" {"box":[5,5,470,32],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+        text "Filter sessions" {"x":38,"right":122.21,"cy":21,"runs":[[0,15,"#a1a1aa",12,400,".SystemUIFont"]]}
+        "icon" {"attrs":{"data-icon":"search"},"box":[14,13,16,16],"bg":"#27272c","opacity":0.5,"ink":"#7e7e82~"}
+      "ade-sessions-menu-scroll" {"box":[1,37,478,480],"bg":"#212125"}
+        "ade-sessions-row" {"box":[1,-48,478,90.5],"cut":[1,37,478,5.5],"bg":"#212125"}
+          "ade-session-last-said" {"box":[9,-7.5,382,48],"cut":[9,37,382,3.5],"bg":"#212125"}
+        "ade-sessions-row" {"box":[1,42.5,478,90.5],"bg":"#212125"}
+          text "Claude tk01 · web-app (resumed)" {"x":23,"right":246.2,"cy":53.5,"runs":[[0,31,"#d4d4d8",12,400,"data"]]}
+          text "40m ago" {"x":344,"right":390.29,"cy":53.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+          text "feat/billing-dashboard · tk01" {"x":34,"right":179.64,"cy":72.75,"runs":[[0,29,"#a1a1aa",11,400,"ui"]]}
+          "ade-activity" {"box":[9,49.5,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
+          "ade-sessions-row-state" {"box":[9,64.5,19,16.5],"bg":"#212125"}
+            text "Idle" {"x":9,"right":27.77,"cy":72.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+          "ade-session-last-said" {"box":[9,83,382,48],"bg":"#212125"}
+        "ade-sessions-row" {"box":[1,133,478,90.5],"bg":"#212125"}
+          text "Claude m111 · api" {"x":23,"right":145.4,"cy":144,"runs":[[0,17,"#d4d4d8",12,400,"data"]]}
+          text "42m ago" {"x":344,"right":390.06,"cy":143.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+          text "feat/usage-metering · m111" {"x":34,"right":172.87,"cy":163.25,"runs":[[0,26,"#a1a1aa",11,400,"ui"]]}
+          "ade-activity" {"box":[9,140,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
+          "ade-sessions-row-state" {"box":[9,155,19,16.5],"bg":"#212125"}
+            text "Idle" {"x":9,"right":27.77,"cy":163.25,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+          "ade-session-last-said" {"box":[9,173.5,382,48],"bg":"#212125"}
+        "ade-sessions-row" {"box":[1,223.5,478,90.5],"bg":"#212125"}
+          text "Claude 9d10 · web-app" {"x":23,"right":174.2,"cy":234.5,"runs":[[0,21,"#d4d4d8",12,400,"data"]]}
+          text "44m ago" {"x":344,"right":390.46,"cy":234.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+          text "feat/billing-dashboard · 9d10" {"x":34,"right":183.56,"cy":253.75,"runs":[[0,29,"#a1a1aa",11,400,"ui"]]}
+          "ade-activity" {"box":[9,230.5,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
+          "ade-sessions-row-state" {"box":[9,245.5,19,16.5],"bg":"#212125"}
+            text "Idle" {"x":9,"right":27.77,"cy":253.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
+          "ade-session-last-said" {"box":[9,264,382,48],"bg":"#212125"}
+        "ade-sessions-group" {"box":[1,314,478,22],"bg":"#212125"}
+          text "Stopped 2" {"x":5,"right":63.44,"cy":327,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
+        "ade-sessions-row" {"box":[1,336,478,90.5],"bg":"#212125"}
+          text "Claude rv01 · Spec" {"x":21,"right":150.6,"cy":347,"runs":[[0,18,"#d4d4d8",12,400,"data"]]}
+          text "38m ago" {"x":345,"right":390.85,"cy":346.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+          text "Spec · rv01" {"x":59,"right":116.76,"cy":366.25,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+          "ade-activity" {"box":[9,344,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+          "ade-sessions-row-state" {"box":[9,358,44,16.5],"bg":"#212125"}
+            text "Stopped" {"x":9,"right":52.76,"cy":366.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+          "ade-session-last-said" {"box":[9,376.5,382,48],"bg":"#212125"}
+        "ade-sessions-row" {"box":[1,426.5,478,90.5],"bg":"#36363c","painted":true}
+          text "Claude sp11 · Spec" {"x":21,"right":150.6,"cy":437.5,"runs":[[0,18,"#d4d4d8",12,400,"data"]]}
+          text "3d ago" {"x":354,"right":390.14,"cy":437.25,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
+          text "Spec · sp11" {"x":59,"right":115.97,"cy":456.75,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
+          "ade-activity" {"box":[9,434.5,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+          "ade-sessions-row-state" {"box":[9,448.5,44,16.5],"bg":"#36363c"}
+            text "Stopped" {"x":9,"right":52.76,"cy":456.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+          "ade-sessions-row-hint" {"box":[340,448.5,51,16.5],"bg":"#36363c"}
+            text "Take over" {"x":340,"right":390.67,"cy":456.75,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
+          "ade-session-last-said" {"box":[9,467,382,48],"bg":"#36363c"}
+          "ade-sessions-row-more" {"box":[431,428.5,28,28],"bg":"#36363c"}
+            "icon" {"attrs":{"data-icon":"ellipsis"},"box":[438.5,436,13,13],"bg":"#36363c","ink":"#a1a1aa"}
+        "scroll-thumb-y" {"box":[471,124.5,8,392.5],"bg":"#323237","painted":true}

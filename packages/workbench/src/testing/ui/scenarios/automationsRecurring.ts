@@ -1,13 +1,16 @@
-import { expect, type Page } from '@playwright/test';
 import type { RoutedPrompt } from '@shared/domain/prompts';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import type { ControlSnapshot } from '../mockRuntime';
 import { emitPrompts, routed } from '../prompts';
+import { completeControl, emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
   | 'customScriptsList'
+  | 'scriptRunsRestoreState'
   | 'promptsMainWindow'
   | 'scriptRunsChanged'
   | 'scriptRunsConfirmAccept'
@@ -27,7 +30,7 @@ export interface Options {
 export type Ctx = {
   BASE: ControlSnapshot[];
   SCRIPT: Record<string, unknown> & { id: string };
-  openPanel: (page: Page) => Promise<void>;
+  openPanel: (page: UiPage) => Promise<void>;
 };
 
 export function registerRecurringScenarios(
@@ -35,7 +38,8 @@ export function registerRecurringScenarios(
   options: Options,
   extra?: (ctx: Ctx) => void,
 ): void {
-  const { test, contract, ipc: IPC } = env;
+  const { contract, ipc: IPC } = env;
+  const test = wired(env.test);
 
   // Recurring scripts on the mocked bridge: the editor's schedule, rows, the confirm popup.
 
@@ -66,6 +70,9 @@ export function registerRecurringScenarios(
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    environment: '',
+    mcp: null,
+    savedSecrets: [],
   };
 
   const DIR = {
@@ -98,6 +105,9 @@ export function registerRecurringScenarios(
     hash: 'sched-h1',
     needs: { tasks: [], branches: [] },
     ade: null,
+    secretIssue: '',
+    envSkipped: [],
+    envSecret: false,
   };
 
   function run(state: string, extra: Record<string, unknown> = {}) {
@@ -130,8 +140,10 @@ export function registerRecurringScenarios(
     };
   }
 
-  const BASE: ControlSnapshot[] = [
+  // Completed here, so the app's own tests on `BASE` answer in full too.
+  const BASE: ControlSnapshot[] = completeControl([
     ...options.extraBase,
+    { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
     { channel: IPC.customScriptsList, response: { collections: [], scripts: [SCRIPT] } },
     { channel: IPC.scriptRunsResolveDir, response: DIR },
     { channel: IPC.scriptRunsNextFires, response: FIRES },
@@ -139,11 +151,12 @@ export function registerRecurringScenarios(
     { channel: IPC.scriptRunsConfirmAccept, response: { runId: 'run-w', terminal: null } },
     { channel: IPC.scriptRunsRunScheduleNow, response: { runId: 'run-n', terminal: null } },
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
-  ];
+  ]);
 
-  const modeTab = (page: Page) => page.locator('[data-testid="mode-tab"][data-mode="automations"]');
+  const modeTab = (page: UiPage) =>
+    page.locator('[data-testid="mode-tab"][data-mode="automations"]');
 
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }
@@ -179,7 +192,7 @@ export function registerRecurringScenarios(
       control: [...BASE, { channel: IPC.scriptRunsConfirmDecline }],
     });
     await openPanel(page);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('waiting'));
+    await emitComplete(page, IPC.scriptRunsChanged, run('waiting'));
     await emitPrompts(page, [routed('schedule', 'run-w')]);
     const popup = page.locator('[data-testid="schedule-confirm"]');
     await expect(popup).toBeVisible();
@@ -190,7 +203,7 @@ export function registerRecurringScenarios(
       .toMatchObject({ runId: 'run-w', hash: 'sched-h1' });
     await expect(popup).toHaveCount(0);
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('waiting', { id: 'run-x' }));
+    await emitComplete(page, IPC.scriptRunsChanged, run('waiting', { id: 'run-x' }));
     await emitPrompts(page, [routed('schedule', 'run-x')]);
     await expect(popup).toBeVisible();
     await popup.locator('[data-testid="schedule-confirm-decline"]').click();
@@ -206,9 +219,9 @@ export function registerRecurringScenarios(
     if (!entry) throw new Error('prompts-route has no entries');
     const { window: page } = await relaunch({ control: BASE });
     await openPanel(page);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('waiting', { id: entry.ref }));
+    await emitComplete(page, IPC.scriptRunsChanged, run('waiting', { id: entry.ref }));
     await emitPrompts(page, [{ ...entry, target: 'other-window' }]);
-    await expect(page.locator('[data-testid="run-row"][data-state="waiting"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="run-row"][data-run-state="waiting"]')).toHaveCount(1);
     await expect(page.locator('[data-testid="schedule-confirm"]')).toHaveCount(0);
   });
 
@@ -221,7 +234,7 @@ export function registerRecurringScenarios(
     );
     const { window: page } = await relaunch({ control: BASE });
     await openPanel(page);
-    await emitWailsEvent(
+    await emitComplete(
       page,
       IPC.scriptRunsChanged,
       run('skipped', {
@@ -229,7 +242,7 @@ export function registerRecurringScenarios(
         outcome: overlap.outcome,
       }),
     );
-    await expect(page.locator('[data-testid="run-row"][data-state="skipped"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="run-row"][data-run-state="skipped"]')).toHaveCount(0);
     await page.locator('[data-testid="toggle-operations-panel"]').click();
     const skipped = page.locator('[data-op-id="run:run-s"]');
     await expect(skipped.locator('[data-testid="op-status-note"]')).toHaveText('Skipped');
@@ -239,8 +252,12 @@ export function registerRecurringScenarios(
       overlap.outcome.reason,
     );
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, run('running', { id: 'run-h' }));
-    await page.locator('[data-testid="run-row"][data-state="running"] button').first().click();
+    await emitComplete(page, IPC.scriptRunsChanged, run('running', { id: 'run-h' }));
+    await page
+      .locator('[data-testid="run-row"][data-run-state="running"]')
+      .getByRole('button')
+      .first()
+      .click();
     const view = page.locator('[data-testid="script-run-view"]');
     await expect(view).toBeVisible();
     await expect(view.locator('[data-testid="script-run-command"]')).toContainText('make build');
@@ -277,6 +294,7 @@ export function registerRecurringScenarios(
     );
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
         { channel: IPC.scriptRunsResolveDir, response: preview.dir },
         { channel: IPC.scriptRunsNextFires, response: FIRES },
@@ -290,7 +308,7 @@ export function registerRecurringScenarios(
       ],
     });
     await openPanel(page);
-    await emitWailsEvent(page, IPC.scriptRunsChanged, {
+    await emitComplete(page, IPC.scriptRunsChanged, {
       ...waiting,
       ...CONTRACT_TIMES,
       startedAt: null,
@@ -304,12 +322,12 @@ export function registerRecurringScenarios(
       .poll(() => control.log().find((e) => e.channel === IPC.scriptRunsConfirmAccept)?.args)
       .toMatchObject({ runId: accept.runId });
 
-    await emitWailsEvent(page, IPC.scriptRunsChanged, {
+    await emitComplete(page, IPC.scriptRunsChanged, {
       ...done,
       ...CONTRACT_TIMES,
       finishedAt: 3_000,
     });
-    await expect(page.locator('[data-testid="run-row"][data-state="done"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="run-row"][data-run-state="done"]')).toHaveCount(0);
     await page.locator('[data-testid="toggle-operations-panel"]').click();
     await expect(page.locator(`[data-op-id="run:${done.id}"]`)).toHaveAttribute(
       'data-status',
@@ -336,6 +354,7 @@ export function registerRecurringScenarios(
     );
     const { window: page, control } = await relaunch({
       control: [
+        { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
         { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
         { channel: IPC.scriptRunsResolveDir, response: preview.dir },
         { channel: IPC.scriptRunsNextFires, response: FIRES },

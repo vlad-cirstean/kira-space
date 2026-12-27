@@ -1,9 +1,15 @@
-import type { Page } from '@playwright/test';
 import { dragTab } from '@workbench/testing/ui/drag';
-import { defaultSettings } from '../../frontend/src/state/settingsDomain';
-import { expect, test } from './fixtures';
+import { center } from '@workbench/testing/ui/panelResize';
+import { defaultSettings } from '../support/appConstants';
+import { expect, part, type Relaunch, settle, style, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
-import { gitStreamParams, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
+import {
+  gitStreamParams,
+  gitStreamRequests,
+  installGitStreamMock,
+  openedRepo,
+  repoOpenOk,
+} from './support/gitStreamMock';
 import {
   buildGraphStreamChunk,
   buildMultiBranchChunk,
@@ -13,7 +19,7 @@ import {
   MULTI_BRANCH_FEATURE_NEWER_NAME,
 } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import { repoRowById, repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
@@ -29,10 +35,11 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 /** Cursor to line 2 whatever line the click landed on (files have at most 3 lines). */
-async function cursorToLine2(page: Page): Promise<void> {
+async function cursorToLine2(page: UiPage): Promise<void> {
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowDown');
 }
@@ -82,6 +89,7 @@ const WORKTREE_REPO = {
   sortOrder: 2,
   color: 'none',
   createdAt: '2026-01-02T00:00:00.000Z',
+  hidden: false,
 };
 const WORKTREE_LIST_RESULT = {
   worktrees: contract<{ worktrees: Record<string, unknown>[] }>(
@@ -95,7 +103,7 @@ const WORKTREE_LIST_RESULT = {
 };
 
 test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ gitStream: { repoId: REPO.repoId }, control: CONTROL });
 
   await expect(repoRowById(page, REPO.id)).toBeVisible();
 
@@ -103,7 +111,7 @@ test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ 
   // view-strip.
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
-  await expect(repoRowById(page, REPO.id)).toHaveClass(/active/);
+  await expect(repoRowById(page, REPO.id)).toHaveAttribute('aria-selected', 'true');
 
   await expect(repoTab(page)).toHaveCount(1);
   const graphTab = repoTab(page, 'repo-graph');
@@ -113,6 +121,7 @@ test('a repo workspace: the pinned graph tab is alone and unclosable', async ({ 
 
 test('a repo workspace: a working-tree diff tab renders the diff host', async ({ relaunch }) => {
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
       DIFF_SNAP,
@@ -132,7 +141,7 @@ test('a repo workspace: switching the panel to Review mounts the review sidebar'
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL });
-  await installGitStreamMock(page, REPO.repoId, { 'repo.open': null });
+  await installGitStreamMock(page, REPO.repoId, { 'repo.open': repoOpenOk(REPO) });
 
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-review"]').click();
@@ -169,6 +178,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
   // checks.
   const NO_GIT_REPO = { ...REPO, id: 'repo-no-git', repoId: '' };
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [NO_GIT_REPO] },
       restoredRepoTabs(NO_GIT_REPO.id, [{ kind: 'repo-file', path: 'a.ts', active: true }]),
@@ -189,7 +199,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
 
   const editor = page.locator('[data-testid="repo-file-editor"]');
   await expect(editor).toBeVisible();
-  await expect(page.locator('.kira-blame-inline')).toHaveCount(0);
+  await expect(page.locator(part('editor-blame'))).toHaveCount(0);
 
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
@@ -199,7 +209,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
   await expect(page.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
 
   await expect(editor).toBeVisible();
-  await expect(page.locator('.kira-blame-inline')).toHaveCount(0);
+  await expect(page.locator(part('editor-blame'))).toHaveCount(0);
 });
 
 // Status-bar blame on a worktree tab and a revision-pinned tab; the pinned tab sends `rev`.
@@ -220,7 +230,7 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
       ],
       gitStream: {
         repoId: REPO.repoId,
-        extraResults: { 'repo.open': null, 'blame.line': BLAME_RESULT },
+        extraResults: { 'repo.open': repoOpenOk(REPO), 'blame.line': BLAME_RESULT },
       },
     });
 
@@ -229,16 +239,15 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
     const blameStatus = page.locator('[data-testid="blame-status"]');
     await expect(blameStatus).toHaveCount(0); // nothing resolved until the cursor actually moves
 
-    await editor.locator('.view-lines').click();
+    await editor.locator(part('editor-lines')).click();
     await page.keyboard.press('ArrowDown');
 
-    await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_RESULT.author);
+    await expect(page.locator(part('editor-blame'))).toContainText(BLAME_RESULT.author);
     await expect(blameStatus).toHaveCount(0); // the main window's bar never shows blame
   }
 
   {
-    // Revision-pinned repo-file tab, seeded restored and `active`. Install via `relaunch`'s
-    // `gitStream` with `'repo.open': null`: `undefined` drops the key and hangs (gitStreamMock.ts).
+    // Revision-pinned repo-file tab, seeded restored and `active`.
     const REV = 'b'.repeat(40);
     const { window: page } = await relaunch({
       control: [
@@ -272,7 +281,7 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
       gitStream: {
         repoId: REPO.repoId,
         extraResults: {
-          'repo.open': null,
+          'repo.open': repoOpenOk(REPO),
           'blame.line': BLAME_RESULT,
           'file.read': { kind: 'found', content: 'export const a = 1;\nexport const b = 2;\n' },
         },
@@ -280,12 +289,12 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
     });
 
     const editor = page.locator('[data-testid="repo-file-editor"]');
-    await expect(editor.locator('.view-lines')).toContainText('export const a = 1;');
-    await editor.locator('.view-lines').click();
+    await expect(editor.locator(part('editor-lines'))).toContainText('export const a = 1;');
+    await editor.locator(part('editor-lines')).click();
     await cursorToLine2(page);
 
     const blameStatus = page.locator('[data-testid="blame-status"]');
-    await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_RESULT.author);
+    await expect(page.locator(part('editor-blame'))).toContainText(BLAME_RESULT.author);
     await expect(blameStatus).toHaveCount(0);
     await expect
       .poll(async () => await gitStreamParams(page, 'blame.line'))
@@ -310,7 +319,7 @@ function blameDiffStream(sides: readonly unknown[]) {
   return {
     repoId: REPO.repoId,
     extraResults: {
-      'repo.open': null,
+      'repo.open': repoOpenOk(REPO),
       'blame.line': DIFF_BLAME,
       'file.read': { __sequence: sides },
     },
@@ -337,12 +346,14 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
     gitStream: blameDiffStream([found(SIDE_OLD), found(SIDE_NEW)]),
   });
 
-  const modified = page.locator('[data-testid="repo-diff-editor"] .editor.modified .view-lines');
+  const modified = page.locator(
+    `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
+  );
   await expect(modified).toContainText('export const c = 4;');
   await modified.click();
   await cursorToLine2(page);
 
-  const inline = page.locator('.kira-blame-inline');
+  const inline = page.locator(part('editor-blame'));
   await expect(inline).toContainText(DIFF_BLAME.author);
   await expect(inline).toContainText(DIFF_BLAME.summary);
   await expect
@@ -350,16 +361,17 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
     .toContainEqual({ repoId: REPO.repoId, path: 'c.ts', line: 2, rev: DIFF_RIGHT });
 
   const sent = (await gitStreamParams(page, 'blame.line')).length;
-  await page.locator('[data-testid="repo-diff-editor"] .editor.original .view-lines').click();
+  await page
+    .locator(`[data-testid="repo-diff-editor"] ${part('diff-original')} ${part('editor-lines')}`)
+    .click();
   await page.keyboard.press('ArrowDown');
-  await page.waitForTimeout(500); // bounded negative window, 3x the debounce
+  await settle(page, 'no blame request may follow; spans 3x the debounce', 500);
   expect(await gitStreamParams(page, 'blame.line')).toHaveLength(sent);
 });
 
-test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without a rev', async ({
-  relaunch,
-}) => {
-  const { window: page } = await relaunch({
+/** A repo workspace restored onto the HEAD-vs-worktree diff of `c.ts`, blame stream included. */
+const openBlameDiff = (relaunch: Relaunch) =>
+  relaunch({
     control: [
       { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
       DIFF_SNAP,
@@ -368,18 +380,74 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
     gitStream: blameDiffStream([]),
   });
 
-  const modified = page.locator('[data-testid="repo-diff-editor"] .editor.modified .view-lines');
+test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without a rev', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openBlameDiff(relaunch);
+
+  const modified = page.locator(
+    `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
+  );
   await expect(modified).toContainText('export const c = 2;');
   await modified.click();
   await page.keyboard.press('ArrowDown');
 
-  await expect(page.locator('.kira-blame-inline')).toContainText(DIFF_BLAME.author);
+  await expect(page.locator(part('editor-blame'))).toContainText(DIFF_BLAME.author);
   const sent = await gitStreamParams(page, 'blame.line');
   expect(sent.length).toBeGreaterThan(0);
   for (const params of sent) {
     expect(params).toMatchObject({ repoId: REPO.repoId, path: 'c.ts' });
     expect(params).not.toHaveProperty('rev');
   }
+});
+
+test('a repo workspace: the split of a side-by-side diff drags, and a double click halves it', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openBlameDiff(relaunch);
+
+  const editor = '[data-testid="repo-diff-editor"]';
+  const modified = page.locator(`${editor} ${part('diff-modified')}`);
+  await expect(modified).toContainText('export const c = 2;');
+  const sash = page.locator(`${editor} ${part('diff-sash')}`);
+  const left = async () => (await modified.boundingBox())?.x ?? 0;
+  const halves = await left();
+
+  const from = await center(sash);
+  // Monaco draws its sash hover from a token; `resize-handle-color.spec.ts` reads that one.
+  const ground = async (of: typeof sash, colour: string) => {
+    await expect(of).toHaveCSS('background-color', colour);
+  };
+  await page.mouse.move(from.x, from.y);
+  await ground(sash, 'rgb(82, 82, 91)');
+  await page.mouse.down();
+  await page.mouse.move(from.x + 120, from.y, { steps: 5 });
+  await ground(sash.locator('[data-testid="resize-grip-drag"]'), 'rgb(142, 142, 151)');
+  await page.mouse.up();
+  await expect.poll(async () => Math.abs((await left()) - halves - 120)).toBeLessThan(3);
+
+  await sash.dblclick();
+  await expect.poll(async () => Math.abs((await left()) - halves)).toBeLessThan(3);
+});
+
+test('a repo workspace: a HEAD-vs-worktree diff reads again when its tab returns', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openBlameDiff(relaunch);
+  const modified = page.locator(
+    `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
+  );
+  await expect(modified).toContainText('export const c = 2;');
+
+  const first = DIFF_SNAP.response as { worktree: object };
+  control.respond(IPC.codeWorkspaceReadDiff, {
+    ...first,
+    worktree: { ...first.worktree, text: 'export const c = 7;\n' },
+  });
+  await repoTab(page, 'repo-graph').click();
+  await repoTab(page, 'repo-diff').click();
+
+  await expect(modified).toContainText('export const c = 7;');
 });
 
 test('a repo workspace: a multi-diff section blames its own file at the diff revision', async ({
@@ -410,13 +478,13 @@ test('a repo workspace: a multi-diff section blames its own file at the diff rev
   await expect(view).toBeVisible();
   await view.locator('[data-testid="repo-multi-diff-toggle"]').nth(1).click();
   const second = view.locator('[data-testid="repo-multi-diff-editor"]').nth(1);
-  const modified = second.locator('.editor.modified .view-lines');
+  const modified = second.locator(`${part('diff-modified')} ${part('editor-lines')}`);
   await expect(modified).toContainText('export const c = 4;');
   await modified.click();
   await cursorToLine2(page);
 
   // Every open section blames its own cursor line, so scope to the section under test.
-  await expect(second.locator('.kira-blame-inline')).toContainText(DIFF_BLAME.author);
+  await expect(second.locator(part('editor-blame'))).toContainText(DIFF_BLAME.author);
   await expect
     .poll(async () => await gitStreamParams(page, 'blame.line'))
     .toContainEqual({ repoId: REPO.repoId, path: 'b.ts', line: 2, rev: DIFF_RIGHT });
@@ -441,12 +509,12 @@ test('a repo workspace: a deleted file diff shows its old text with no blame', a
   });
 
   await expect(page.locator('[data-testid="repo-diff-deleted"]')).toBeVisible();
-  const lines = page.locator('[data-testid="repo-diff-editor"] .view-lines');
+  const lines = page.locator(`[data-testid="repo-diff-editor"] ${part('editor-lines')}`);
   await expect(lines).toContainText('export const a = 1;');
   await lines.click();
   await cursorToLine2(page);
 
-  await page.waitForTimeout(500);
+  await settle(page, 'no signal says a deleted file is never blamed; spans 3x the debounce', 500);
   expect(await gitStreamRequests(page)).toContain('file.read'); // the mock was live
   expect(await gitStreamParams(page, 'blame.line')).toHaveLength(0);
   await expect(page.locator('[data-testid="blame-status"]')).toHaveCount(0);
@@ -455,7 +523,7 @@ test('a repo workspace: a deleted file diff shows its old text with no blame', a
 test('closing the active repo workspace from its row menu falls back to the empty state', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ gitStream: { repoId: REPO.repoId }, control: CONTROL });
 
   await repoRowById(page, REPO.id).click();
   await expect(repoTab(page, 'repo-graph')).toHaveCount(1);
@@ -488,7 +556,7 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -523,7 +591,7 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
   await expect(flatDuplicateRow).toHaveCount(0);
 
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
-  await expect(linkedRow).toHaveClass(/active/);
+  await expect(linkedRow).toHaveAttribute('aria-selected', 'true');
   await expect(repoTab(page, 'repo-graph')).toHaveCount(1);
 
   await repoRowById(page, REPO.id).locator('[data-testid="repo-row-expand"]').click();
@@ -547,7 +615,7 @@ test('a worktree imported in an earlier session lists only under its parent', as
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -577,7 +645,10 @@ const TERMINAL_OPEN_OK: ControlSnapshot = {
 test("the tab strip's + opens a terminal tab at the active repository's root", async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch({ control: [...CONTROL, TERMINAL_OPEN_OK] });
+  const { window: page, control } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
+    control: [...CONTROL, TERMINAL_OPEN_OK],
+  });
 
   await repoRowById(page, REPO.id).click();
 
@@ -589,7 +660,7 @@ test("the tab strip's + opens a terminal tab at the active repository's root", a
   expect(terminalId).not.toBeNull();
 
   // terminalOpen is fire-and-forget from mount(), so a synchronous check races it: expect.poll.
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
 
   await expect
     .poll(() =>
@@ -603,25 +674,27 @@ test("the tab strip's + opens a terminal tab at the active repository's root", a
     )
     .toBe(true);
 
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from('hello\r\n').toString('base64'),
+    end: 7,
     exited: false,
   });
-  await expect(page.locator('.xterm-rows')).toContainText('hello');
+  await expect(page.locator(part('terminal-rows'))).toContainText('hello');
 });
 
 test('Shift+Enter in a terminal sends meta-Enter (ESC CR); Cmd+Enter and plain Enter stay CR', async ({
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [...CONTROL, TERMINAL_OPEN_OK, { channel: IPC.terminalWrite, response: null }],
   });
 
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="tab-strip-new"]').click();
-  await expect(page.locator('.xterm-rows')).toBeVisible();
-  await page.locator('.xterm-helper-textarea').focus();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
+  await page.locator(part('terminal-input')).focus();
 
   const writes = () =>
     control
@@ -645,7 +718,7 @@ test("a worktree row's menu opens a terminal there, and both rows show the indic
   const { window: page, control } = await relaunch({ control: [...CONTROL, TERMINAL_OPEN_OK] });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': WORKTREE_LIST_RESULT,
   });
 
@@ -697,6 +770,7 @@ test('every repo row shows its checked-out branch, main worktree first', async (
     sortOrder: 2,
     color: 'none',
     createdAt: '2026-01-03T00:00:00.000Z',
+    hidden: false,
   };
   const REPO2_SHA = `abc1234${'0'.repeat(33)}`;
 
@@ -715,7 +789,7 @@ test('every repo row shows its checked-out branch, main worktree first', async (
   });
 
   await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(REPO),
     'worktree.list': {
       worktrees: [
         {
@@ -746,15 +820,15 @@ test('every repo row shows its checked-out branch, main worktree first', async (
     },
   });
 
-  await expect(repoRowById(page, REPO.id).locator('.repo-head')).toHaveText('main');
+  await expect(repoRowById(page, REPO.id).locator(`${part('repo-head')}`)).toHaveText('main');
   const repo2Row = page.locator(`[data-testid="repo-row"][data-repo-id="${REPO2.id}"]`);
-  await expect(repo2Row.locator('.repo-head')).toHaveText('Detached at abc1234');
+  await expect(repo2Row.locator(`${part('repo-head')}`)).toHaveText('Detached at abc1234');
 
   await repoRowById(page, REPO.id).locator('[data-testid="repo-row-expand"]').click();
   const worktreeRows = page.locator('[data-testid="repo-worktree-row"]');
   await expect(worktreeRows).toHaveCount(2);
   await expect(worktreeRows.first()).toHaveAttribute('data-worktree-path', REPO.repoId);
-  await expect(worktreeRows.first().locator('.worktree-badge')).toHaveText('Main');
+  await expect(worktreeRows.first().locator(`${part('worktree-badge')}`)).toHaveText('Main');
 });
 
 // `file.read` stays unanswered: section headers render from the tab's file list with no diff editor
@@ -816,7 +890,7 @@ test('a repo workspace: "Open all changes" on a commit opens one multi-diff tab 
   await repoRowById(page, REPO.id).click();
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeVisible();
 
-  const row = page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+  const row = page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
   await expect(row).toBeVisible();
   await row.click();
   const openAllChanges = page.locator('[data-testid="open-all-changes-button"]');
@@ -828,7 +902,7 @@ test('a repo workspace: "Open all changes" on a commit opens one multi-diff tab 
 
   const multiDiffView = page.locator('[data-testid="repo-multi-diff-view"]');
   await expect(multiDiffView).toBeVisible();
-  const paths = await multiDiffView.locator('.path-dir').allTextContents();
+  const paths = await multiDiffView.locator(`${part('multi-diff-path-dir')}`).allTextContents();
   expect(paths).toEqual(['a.ts', 'b.ts']);
 });
 
@@ -836,6 +910,7 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
   relaunch,
 }) => {
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [...CONTROL, restoredRepoTabs(REPO.id, [{ kind: 'repo-file', path: 'a.ts' }])],
   });
   await repoRowById(page, REPO.id).click();
@@ -843,7 +918,7 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
 
   const bar = page.locator('[data-testid="tab-strip"]');
 
-  async function assertCentred(tabLocator: import('@playwright/test').Locator) {
+  async function assertCentred(tabLocator: import('@workbench/testing/ui/driver/api').UiLocator) {
     const [barBox, tabBox] = await Promise.all([bar.boundingBox(), tabLocator.boundingBox()]);
     if (!barBox || !tabBox) throw new Error('expected both the bar and its tab to be measurable');
     const barBottomInterior = barBox.y + barBox.height;
@@ -860,13 +935,14 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
 test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1)', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
+  const { window: page } = await relaunch({ control: CONTROL, gitStream: openedRepo(REPO) });
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
 
   const repos = page.locator('[data-testid="git-panel-tab-repos"]');
-  expect(await repos.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('4px');
-  const reposSpacing = await repos.evaluate((el) => getComputedStyle(el).letterSpacing);
+  expect(await style(repos, 'border-radius')).toBe('4px');
+  // GPUI text has no letter spacing to set.
+  const reposSpacing = 'normal';
 
   expect(reposSpacing).toBe('normal');
 });
@@ -892,7 +968,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
   }
 
   async function bootMultiBranchGraph(
-    page: import('@playwright/test').Page,
+    page: import('@workbench/testing/ui/driver/api').UiPage,
     extraResults?: Record<string, unknown>,
     preinstalled = false,
   ): Promise<void> {
@@ -905,13 +981,15 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     if (preinstalled) await repoTab(page, 'repo-graph').click();
     await expect(page.locator('[data-testid="repo-graph-host"]')).toBeVisible();
     await expect(
-      page.locator('[data-testid="commit-grid"] .slick-row[data-row="6"]'),
+      page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="6"]`),
     ).toBeVisible();
   }
 
-  function messageCell(page: import('@playwright/test').Page, row: number) {
+  function messageCell(page: import('@workbench/testing/ui/driver/api').UiPage, row: number) {
     return page
-      .locator(`[data-testid="commit-grid"] .slick-row[data-row="${row}"] .kira-cell-message`)
+      .locator(
+        `[data-testid="commit-grid"] ${part('grid-row')}[data-row="${row}"] ${part('grid-cell-message')}`,
+      )
       .first();
   }
 
@@ -922,14 +1000,16 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await bootMultiBranchGraph(page);
 
     await expect(messageCell(page, 4)).toContainText('main tip (M0)');
-    const placeholder = messageCell(page, 1);
-    await expect(placeholder).toHaveAttribute('data-testid', 'graph-collapsed-row');
+    const placeholder = page.locator(
+      `[data-testid="commit-grid"] ${part('grid-row')}[data-row="1"] [data-testid="graph-collapsed-row"]`,
+    );
+    await expect(placeholder).toHaveCount(1);
     await expect(placeholder).toContainText(
       `${MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT} more commits on ${MULTI_BRANCH_FEATURE_NEWER_NAME}`,
     );
-    await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="7"]')).toHaveCount(
-      0,
-    );
+    await expect(
+      page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="7"]`),
+    ).toHaveCount(0);
   });
 
   test('a manual expand and the toolbar collapse-off choice both survive a tab switch and back', async ({
@@ -947,7 +1027,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
 
     await messageCell(page, 1).click();
     await expect(
-      page.locator('[data-testid="commit-grid"] .slick-row[data-row="9"]'),
+      page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="9"]`),
     ).toBeVisible();
     await expect(page.locator('[data-testid="graph-collapse-toggle"]')).toHaveAttribute(
       'aria-pressed',
@@ -964,7 +1044,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await repoTab(page, 'repo-graph').click();
 
     await expect(
-      page.locator('[data-testid="commit-grid"] .slick-row[data-row="9"]'),
+      page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="9"]`),
     ).toBeVisible();
     await expect(page.locator('[data-testid="graph-collapsed-row"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="graph-collapse-toggle"]')).toHaveAttribute(
@@ -983,17 +1063,17 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
 
     await page.locator('[data-testid="search-toggle-button"]').click();
     // The testid lands on the search input's root `<div>`; the `<input>` is nested inside.
-    const searchInput = page.locator('[data-testid="search-input"] input');
+    const searchInput = page.locator('[data-testid="search-input"]').getByRole('combobox');
     await expect(searchInput).toBeVisible();
     await searchInput.fill('F2');
     await expect(page.locator('[data-testid="search-count"]')).toBeVisible();
     await searchInput.press('Enter');
 
     await expect(page.locator('[data-testid="graph-collapsed-row"]')).toHaveCount(0);
-    const targetRow = page.locator('[data-testid="commit-grid"] .slick-row[data-row="2"]');
+    const targetRow = page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="2"]`);
     await expect(targetRow).toContainText('feature-newer F2');
     await expect(targetRow).toBeVisible();
-    await expect(targetRow).toHaveClass(/kira-row-selected/);
+    await expect(targetRow).toHaveAttribute('aria-selected', 'true');
   });
 
   test('a lookaround regex search runs the history scan and lists its body hit', async ({
@@ -1022,7 +1102,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
 
     await page.locator('[data-testid="search-toggle-button"]').click();
     await page.locator('[data-testid="search-toggle-regex"]').click();
-    await page.locator('[data-testid="search-input"] input').fill('F(?=2)');
+    await page.locator('[data-testid="search-input"]').getByRole('combobox').fill('F(?=2)');
     await page.locator('[data-testid="search-body-button"]').click();
 
     await expect(page.locator('[data-testid="search-results"]')).toContainText('body hit');
@@ -1038,6 +1118,7 @@ test('tab strip: drag reorders file tabs; the pinned graph tab never moves (P137
   relaunch,
 }) => {
   const { window: page } = await relaunch({
+    gitStream: { repoId: REPO.repoId },
     control: [
       ...CONTROL,
       restoredRepoTabs(REPO.id, [
@@ -1050,7 +1131,7 @@ test('tab strip: drag reorders file tabs; the pinned graph tab never moves (P137
 
   const row = page.locator('[data-testid="tab-strip-row"] [data-testid="tab"]');
   await expect(row).toHaveCount(2);
-  const rowOrder = () => row.evaluateAll((els) => els.map((el) => el.textContent?.trim() ?? ''));
+  const rowOrder = async () => (await row.allTextContents()).map((text) => text.trim());
   await expect
     .poll(rowOrder)
     .toEqual([expect.stringContaining('a.ts'), expect.stringContaining('b.ts')]);

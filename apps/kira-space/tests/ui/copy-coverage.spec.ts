@@ -1,6 +1,5 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import {
@@ -12,7 +11,7 @@ import {
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
-import { apiTest, expect, reviewTest, studioTest, test } from './fixtures';
+import { apiTest, expect, part, reviewTest, studioTest, test, type UiPage } from './fixtures';
 import { grpcTab, modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import {
@@ -48,9 +47,10 @@ import {
   openPlan,
   selectTask,
 } from './support/adeV2';
+import { responseReview } from './support/approvalItems';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 const FIXTURES = resolve(__dirname, '../fixtures/ade-v2');
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -203,10 +203,10 @@ test('settings dialog, every pane', async ({ relaunch }) => {
         channel: IPC.fileHandlersStatus,
         response: contract('file-handlers', 'FileHandlersService.Status#off'),
       },
-      { channel: IPC.appInfo, response: { ...about, go: 'go1.0', wails: 'v3.0.0', kiraHome: '' } },
+      { channel: IPC.appInfo, response: { ...about, go: 'go1.0', kiraHome: '' } },
     ],
   });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await setPseudoLocale(page);
   const agent = contract<{ productLabel: string; models: { label: string }[] }>(
@@ -253,17 +253,19 @@ studioTest.describe('databases module', () => {
     /^(notes db|\/data\/mcp\.db|id|body|SQLite · \/data\/mcp\.db|select id, body from notes order by id|Claude Code [\d.]+)$/;
 
   const ALLOW: RegExp[] = [...PG_ALLOW, NAMES, BYTES, DBMCP_FIXTURE];
-  const loc = (page: Page, testid: string) => page.locator(`[data-testid="${testid}"]`);
+  const loc = (page: UiPage, testid: string) => page.locator(`[data-testid="${testid}"]`);
 
   studioTest('title bar, mode switcher and status bar', async ({ relaunch }) => {
     const { window: page } = await relaunch({
       control: [{ channel: IPC.connectionsList, response: [] }],
     });
     await setPseudoLocale(page);
-    await expectCatalogText(page.locator('.h-titlebar'), { allow: ALLOW });
+    await expectCatalogText(page.locator(':has(> [data-testid="titlebar-app-title"])'), {
+      allow: ALLOW,
+    });
     await expectCatalogText(page.locator('[data-testid="mode-tab"]'), { allow: ALLOW });
     await expectCatalogText(loc(page, 'status-bar'), { allow: ALLOW });
-    await expectCatalogText(page.locator(t('toggle-project-panel')).locator('xpath=..'));
+    await expectCatalogText(page.locator(`:has(> ${t('toggle-project-panel')})`));
   });
 
   studioTest('project panel header and empty state', async ({ relaunch }) => {
@@ -365,7 +367,7 @@ studioTest.describe('databases module', () => {
   studioTest('command palette', async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: [] });
     await setPseudoLocale(page);
-    await emitWailsEvent(page, IPC.commandPalette, null);
+    await emitEvent(page, IPC.commandPalette, null);
     await expect(loc(page, 'command-palette-input')).toBeVisible();
     await expectCatalogText(page.locator('[data-slot="dialog-content"]'), { allow: ALLOW });
   });
@@ -390,18 +392,10 @@ studioTest.describe('databases module', () => {
   });
 
   studioTest('DB MCP response review dialog', async ({ relaunch }) => {
-    const [item] = contract<ApprovalItem[]>('dbmcp-preview', 'ApprovalsService.List');
-    if (!item) throw new Error('contract has no item');
-    const { window: page } = await relaunch({
-      control: [
-        {
-          channel: IPC.dbMcpPendingResponse,
-          response: contract('dbmcp-preview', 'DbMcpService.PendingResponse'),
-        },
-      ],
-    });
+    const { item, control } = responseReview();
+    const { window: page } = await relaunch({ control });
     await setPseudoLocale(page);
-    await pushApprovals(page, [liveItem(item)]);
+    await pushApprovals(page, [item]);
     const dialog = loc(page, 'approvals-dialog');
     await expect(loc(page, 'db-mcp-preview-table')).toBeVisible();
     await expectCatalogText(dialog, { allow: ALLOW });
@@ -445,7 +439,7 @@ studioTest.describe('databases module', () => {
     await loc(page, 'http-edit-raw').click();
     const editorHost = loc(page, 'edit-raw-textarea');
     await expect(editorHost).toBeVisible();
-    await editorHost.locator('.view-lines').click();
+    await editorHost.locator(part('editor-lines')).click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('GET');
     await expect(loc(page, 'edit-raw-error')).toBeVisible();
@@ -506,7 +500,7 @@ studioTest.describe('databases module', () => {
     await expect(view).toHaveAttribute('data-origin', 'composed', { timeout: 15_000 });
     await expectCatalogText(view, { allow: [...ITEMS_ALLOW, NAMES, SCHEMA, BACKEND_NOTE] });
     await view.locator('[data-testid="definition-pane-source"]').click();
-    await expect(view.locator('.monaco-host')).toBeVisible();
+    await expect(view.locator(part('editor-host'))).toBeVisible();
     await expectCatalogText(view, { allow: [...ITEMS_ALLOW, NAMES, SCHEMA, BACKEND_NOTE] });
   });
 
@@ -597,7 +591,15 @@ studioTest.describe('databases module', () => {
           channel: IPC.collectionsList,
           response: {
             collections: [
-              { id: 'col-1', name: 'Orders API', sortOrder: 0, createdAt: now, updatedAt: now },
+              {
+                id: 'col-1',
+                name: 'Orders API',
+                sortOrder: 0,
+                createdAt: now,
+                updatedAt: now,
+                file: '/home/test/api/collection.json',
+                environment: '',
+              },
             ],
             items: [
               {
@@ -611,6 +613,7 @@ studioTest.describe('databases module', () => {
                 url: 'https://api.example.com/healthz',
                 createdAt: now,
                 updatedAt: now,
+                protocol: 'http',
               },
             ],
           },

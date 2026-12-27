@@ -1,7 +1,6 @@
 package proto
 
 import (
-	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -9,6 +8,8 @@ import (
 	"reflect"
 
 	"github.com/fxamacker/cbor/v2"
+
+	"github.com/kirathecat/kira-studio/internal/lenframe"
 )
 
 // MaxFrame is the largest frame payload in bytes.
@@ -94,51 +95,21 @@ func WriteFrame(w io.Writer, m Message) error {
 	if len(payload) > MaxFrame {
 		return ErrFrameTooLarge
 	}
-	buf := make([]byte, 0, binary.MaxVarintLen32+len(payload))
-	buf = binary.AppendUvarint(buf, uint64(len(payload)))
-	buf = append(buf, payload...)
-	_, err = w.Write(buf)
+	_, err = w.Write(lenframe.Append(make([]byte, 0, binary.MaxVarintLen32+len(payload)), payload))
 	return err
 }
 
 // ReadFrame reads one frame without reading past it, so the stream behind it can carry smux. A
 // clean end of input before the first byte gives io.EOF; a cut frame gives io.ErrUnexpectedEOF.
 func ReadFrame(r io.Reader) (Message, error) {
-	br, ok := r.(io.ByteReader)
-	if !ok {
-		br = &byteReader{r: r}
-	}
-	n, err := binary.ReadUvarint(br)
-	if err != nil {
-		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
-			return nil, err
-		}
-		return nil, fmt.Errorf("%w: %v", ErrMalformed, err)
-	}
-	if n > MaxFrame {
+	payload, err := lenframe.Read(r, MaxFrame)
+	switch {
+	case errors.Is(err, lenframe.ErrTooLarge):
 		return nil, ErrFrameTooLarge
-	}
-	if n == 0 {
-		return nil, fmt.Errorf("%w: empty frame", ErrMalformed)
-	}
-	// Grow with the bytes that arrive, so a lying length header costs nothing.
-	var buf bytes.Buffer
-	got, err := buf.ReadFrom(io.LimitReader(r, int64(n)))
-	if err != nil {
+	case errors.Is(err, lenframe.ErrMalformed):
+		return nil, fmt.Errorf("%w: %w", ErrMalformed, err)
+	case err != nil:
 		return nil, err
 	}
-	if got < int64(n) {
-		return nil, io.ErrUnexpectedEOF
-	}
-	return Unmarshal(buf.Bytes())
-}
-
-type byteReader struct {
-	r   io.Reader
-	buf [1]byte
-}
-
-func (b *byteReader) ReadByte() (byte, error) {
-	_, err := io.ReadFull(b.r, b.buf[:])
-	return b.buf[0], err
+	return Unmarshal(payload)
 }

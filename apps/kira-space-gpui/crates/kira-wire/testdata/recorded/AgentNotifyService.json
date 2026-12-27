@@ -1,0 +1,14 @@
+{
+  "AgentNotifyService.ReportFocus": {
+    "args": [
+      {
+        "activeScriptRunId": "",
+        "activeTerminalId": "",
+        "adeTaskId": "some-task",
+        "focused": true,
+        "module": "ade",
+        "windowKey": "w-notify"
+      }
+    ]
+  }
+}

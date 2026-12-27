@@ -1,0 +1,55 @@
+"(root)" {"box":[0,0,480,656],"bg":"#141416","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "repo-settings-dialog-title" {"box":[13,13,420,19.5],"bg":"#141416"}
+    text "Repository settings" {"x":13,"right":130.79,"cy":22.75,"runs":[[0,19,"#d4d4d8",13,400,"ui"]]}
+  "repo-settings-dialog-close" {"box":[439,9,28,28],"bg":"#141416"}
+    "icon" {"attrs":{"data-icon":"close"},"box":[446.5,16.5,13,13],"bg":"#141416","ink":"#d4d4d8"}
+  "dialog-body" {"box":[1,45,478,568],"bg":"#141416"}
+    text "GRAPH" {"x":13,"right":51.08,"cy":69.25,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
+    text "SWITCHING BRANCHES" {"x":13,"right":139.41,"cy":201.75,"runs":[[0,18,"#8e8e97",11,400,"ui"]]}
+    text "The stash is tagged with the branch you switched from and is never popped back automatically. Bring it back deliberately from the stash list, even onto a different branch. Turning this off restores the old dialog, which offers discard, stash and carry, or cancel." {"x":13,"right":455,"cy":273,"runs":[[0,263,"#8e8e97",11,400,"ui"]]}
+    text "STASH" {"x":13,"right":49.05,"cy":330.25,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
+    text "BRANCH REVIEW" {"x":13,"right":104.14,"cy":406.75,"runs":[[0,13,"#8e8e97",11,400,"ui"]]}
+    text "CODE HOST" {"x":13,"right":77.83,"cy":519.25,"runs":[[0,9,"#8e8e97",11,400,"ui"]]}
+    text "PULL" {"x":13,"right":40.65,"cy":593.75,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+    "field" {"box":[13,77.5,442,42],"bg":"#141416"}
+      text "Load more page size" {"x":13,"right":132.23,"cy":83.5,"runs":[[0,19,"#a1a1aa",12,500,"ui"]]}
+      "number-field-group" {"box":[13,93.5,96,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        "repo-settings-page-size" {"box":[13,93.5,96,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+          text "5000" {"x":22,"right":52.54,"cy":106.5,"runs":[[0,4,"#d4d4d8",12,400,".SystemUIFont"]]}
+          "number-step-up" {"box":[96,94.5,12,12],"bg":"#27272c"}
+            "icon" {"attrs":{"data-icon":"chevron-up"},"box":[96,94.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+          "number-step-down" {"box":[96,106.5,12,12],"bg":"#27272c"}
+            "icon" {"attrs":{"data-icon":"chevron-down"},"box":[96,106.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+    "field" {"box":[13,135.5,442,42],"bg":"#141416"}
+      text "Scope" {"x":13,"right":49.39,"cy":141.5,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+      "repo-settings-scope" {"box":[13,151.5,320,26],"bg":"#141416"}
+        "repo-settings-scope-all" {"box":[13,151.5,58,26],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+          text "All refs" {"x":22,"right":61.98,"cy":164.5,"runs":[[0,8,"#d4d4d8",12,500,"ui"]]}
+        "repo-settings-scope-head" {"box":[71,151.5,262,26],"bg":"#141416","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+          text "Ancestors of the checked-out commit only" {"x":79,"right":323.84,"cy":164.5,"runs":[[0,40,"#a1a1aa",12,500,"ui"]]}
+    "repo-settings-auto-stash" {"box":[13,210,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+    "checkbox-label" {"box":[33,211,350,12],"bg":"#141416"}
+      text "Automatically stash local changes that block a branch switch" {"x":33,"right":382.46,"cy":217,"runs":[[0,60,"#a1a1aa",12,500,"ui"]]}
+    "repo-settings-show-stash" {"box":[13,338.5,14,14],"bg":"#33333a","painted":true,"borders":{"top":[1,"#c4c4cc"],"right":[1,"#c4c4cc"],"bottom":[1,"#c4c4cc"],"left":[1,"#c4c4cc"]},"radius":[4,4,4,4]}
+    "checkbox-label" {"box":[33,339.5,282,12],"bg":"#141416"}
+      text "Show stash entries as nodes in the commit graph" {"x":33,"right":314.7,"cy":345.5,"runs":[[0,47,"#a1a1aa",12,500,"ui"]]}
+    "repo-settings-untracked" {"box":[13,368.5,14,14],"bg":"#27272c","painted":true,"borders":{"top":[1,"#3e3e45"],"right":[1,"#3e3e45"],"bottom":[1,"#3e3e45"],"left":[1,"#3e3e45"]},"radius":[4,4,4,4]}
+    "checkbox-label" {"box":[33,369.5,355,12],"bg":"#141416"}
+      text "Check the untracked files option by default in the stash dialog" {"x":33,"right":387.09,"cy":375.5,"runs":[[0,63,"#a1a1aa",12,500,"ui"]]}
+    "field" {"box":[13,415,442,80],"bg":"#141416"}
+      text "Candidate base branches (one per line, tried in order)" {"x":13,"right":319.36,"cy":421,"runs":[[0,54,"#a1a1aa",12,500,"ui"]]}
+      "repo-settings-candidates" {"box":[13,431,442,64],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        text "main master" {"x":22,"right":65.2,"cy":454,"runs":[[0,11,"#d4d4d8",12,400,"data"]]}
+    "field" {"box":[13,527.5,442,42],"bg":"#141416"}
+      text "Show status from" {"x":13,"right":113.42,"cy":533.5,"runs":[[0,16,"#a1a1aa",12,500,"ui"]]}
+      "repo-settings-host" {"box":[13,543.5,442,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+        text "Detect from remote" {"x":21,"right":131.29,"cy":556.5,"runs":[[0,18,"#d4d4d8",12,400,"ui"]]}
+        "repo-settings-host-option-0" {"box":[20,547.5,111,18],"bg":"#27272c"}
+          text "Detect from remote" {"x":20,"right":130.29,"cy":556.5,"runs":[[0,18,"#d4d4d8",12,400,"ui"]]}
+        "repo-settings-host-option-1" {"box":[20,547.5,18,18],"bg":"#27272c"}
+          text "Off" {"x":20,"right":37.59,"cy":556.5,"runs":[[0,3,"#d4d4d8",12,400,"ui"]]}
+    "field" {"box":[13,602,442,42],"cut":[13,602,442,11],"bg":"#141416"}
+      text "Strategy" {"x":13,"right":61.59,"cy":608,"cut":[13,602,48.59,11],"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
+  "dialog-footer" {"box":[1,613,478,42],"bg":"#141416"}
+    "repo-settings-save" {"box":[412,621,55,26],"bg":"#141416","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+      text "Save" {"x":425,"right":453.1,"cy":634,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}

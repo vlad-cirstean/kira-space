@@ -1,0 +1,1703 @@
+{
+  "GitService.AppInit": {
+    "args": [
+      {
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "dateFormat": "absolute",
+      "git": {
+        "kind": "ok",
+        "path": "/usr/bin/git",
+        "version": "2.43.0"
+      },
+      "serverVersion": "0.0.0-dev"
+    }
+  },
+  "GitService.BlameLine": {
+    "args": [
+      {
+        "params": {
+          "line": 1,
+          "path": "f.txt",
+          "repoId": "<work>/proj",
+          "rev": "0000000000000000000000000000000000000001"
+        },
+        "windowKey": "flow-git-2"
+      }
+    ],
+    "result": {
+      "author": "Bob Builder",
+      "authorTimeSeconds": 1700000000,
+      "sha": "0000000000000000000000000000000000000001",
+      "summary": "bob adds"
+    }
+  },
+  "GitService.BranchChangeRequestIndex": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "branches": [
+        {
+          "changeRequest": {
+            "baseRef": "main",
+            "checksState": "PENDING",
+            "headRef": "feature/new",
+            "headSha": "0000000000000000000000000000000000000001",
+            "number": 16,
+            "state": "open",
+            "title": "New work",
+            "updatedAt": 1700000000000,
+            "url": "https://dev.azure.com/acme/Web%20App/_git/api/pullrequest/16"
+          },
+          "name": "feature/new"
+        },
+        {
+          "changeRequest": {
+            "baseRef": "main",
+            "headRef": "feature/login",
+            "headSha": "0000000000000000000000000000000000000002",
+            "number": 12,
+            "reviewDecision": "APPROVED",
+            "state": "closed",
+            "title": "PROJ-7 Add login",
+            "updatedAt": 1700000000000,
+            "url": "https://dev.azure.com/acme/Web%20App/_git/api/pullrequest/12"
+          },
+          "name": "feature/login"
+        },
+        {
+          "changeRequest": {
+            "baseRef": "main",
+            "headRef": "release",
+            "headSha": "0000000000000000000000000000000000000003",
+            "number": 9,
+            "state": "merged",
+            "title": "Ship v1",
+            "updatedAt": 1700000000000,
+            "url": "https://dev.azure.com/acme/Web%20App/_git/api/pullrequest/9"
+          },
+          "name": "release"
+        }
+      ],
+      "complete": true,
+      "syncedAt": 1700000000000
+    }
+  },
+  "GitService.BranchResolveChangeRequest": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "changeRequests": [
+        {
+          "baseRef": "main",
+          "headRef": "feature/login",
+          "headSha": "0000000000000000000000000000000000000001",
+          "number": 12,
+          "reviewDecision": "APPROVED",
+          "state": "open",
+          "title": "PROJ-7 Add login",
+          "updatedAt": 1700000000000,
+          "url": "https://dev.azure.com/acme/Web%20App/_git/api/pullrequest/12"
+        }
+      ],
+      "kind": "ok"
+    }
+  },
+  "GitService.BranchSyncChangeRequests": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/api",
+          "wait": true
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {}
+  },
+  "GitService.ChangeRequestBrowserUrl": {
+    "args": [
+      {
+        "params": {
+          "number": 7,
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-76"
+      }
+    ],
+    "result": {
+      "url": "https://forge.test/acme/r/-/merge_requests/7"
+    }
+  },
+  "GitService.ChangeRequestComment": {
+    "args": [
+      {
+        "params": {
+          "body": "@alice thanks",
+          "number": 7,
+          "repoId": "<work>/r"
+        },
+        "windowKey": "flow-git-5"
+      }
+    ],
+    "result": {
+      "kind": "ok"
+    }
+  },
+  "GitService.ChangeRequestLineComment": {
+    "args": [
+      {
+        "params": {
+          "body": "rename?",
+          "headSha": "0000000000000000000000000000000000000001",
+          "number": 12,
+          "path": "base.txt",
+          "range": {
+            "end": 1,
+            "start": 1
+          },
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "headSha": "0000000000000000000000000000000000000001",
+      "kind": "headMoved"
+    }
+  },
+  "GitService.ChangeRequestReviewState": {
+    "args": [
+      {
+        "params": {
+          "branch": "feature/login",
+          "number": 12,
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "author": "forger",
+      "headSha": "0000000000000000000000000000000000000001",
+      "host": {
+        "changeRequest": "Merge request",
+        "changeRequestNoun": "merge request",
+        "changeRequestShort": "MR",
+        "cli": "Forge CLI",
+        "id": "forge",
+        "label": "Forge"
+      },
+      "kind": "ok",
+      "localHeadSha": "0000000000000000000000000000000000000001",
+      "number": 7,
+      "own": true,
+      "state": "open",
+      "title": "Fix login",
+      "viewer": "forger"
+    }
+  },
+  "GitService.ChangeRequestSubmitReview": {
+    "args": [
+      {
+        "params": {
+          "body": "LGTM",
+          "event": "approve",
+          "headSha": "0000000000000000000000000000000000000001",
+          "number": 12,
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "kind": "unavailable",
+      "status": {
+        "host": "forge.test",
+        "kind": "forbidden",
+        "reason": "you cannot approve your own merge request"
+      }
+    }
+  },
+  "GitService.CommitDetail": {
+    "args": [
+      {
+        "params": {
+          "parentIndex": 1,
+          "repoId": "<work>/proj",
+          "sha": "0000000000000000000000000000000000000001"
+        },
+        "windowKey": "flow-git-21"
+      }
+    ],
+    "result": {
+      "author": {
+        "email": "author@example.com",
+        "name": "Test Author",
+        "timestamp": 1700000000
+      },
+      "body": "First paragraph of the body.\n\nSecond paragraph.",
+      "committer": {
+        "email": "author@example.com",
+        "name": "Test Author",
+        "timestamp": 1700000000
+      },
+      "decoration": [
+        {
+          "index": 0,
+          "isHead": true,
+          "kind": "branch",
+          "name": "main"
+        }
+      ],
+      "files": [
+        {
+          "kind": "added",
+          "path": "café.txt"
+        },
+        {
+          "kind": "added",
+          "path": "café.txt"
+        },
+        {
+          "kind": "added",
+          "path": "dir/nested file.txt"
+        }
+      ],
+      "parentIndex": 0,
+      "parents": ["0000000000000000000000000000000000000001"],
+      "sha": "0000000000000000000000000000000000000002",
+      "signature": {
+        "signer": "",
+        "status": "N"
+      },
+      "subject": "Fix the parser",
+      "trailers": [
+        {
+          "token": "<masked>",
+          "value": "Dev One <dev@example.com>"
+        },
+        {
+          "token": "<masked>",
+          "value": "Dev Two <two@example.com>"
+        }
+      ]
+    }
+  },
+  "GitService.CommitFileDiff": {
+    "args": [
+      {
+        "params": {
+          "path": "a.txt",
+          "repoId": "<work>/proj",
+          "sha": "0000000000000000000000000000000000000001"
+        },
+        "windowKey": "flow-git-6"
+      }
+    ],
+    "result": {
+      "baseSha": "0000000000000000000000000000000000000001",
+      "body": {
+        "hunks": [
+          {
+            "heading": "line 1 of the original file",
+            "lines": [
+              {
+                "kind": "context",
+                "newLine": 2,
+                "noNewlineAtEof": false,
+                "oldLine": 2,
+                "text": "line 2 of the original file"
+              },
+              {
+                "kind": "context",
+                "newLine": 3,
+                "noNewlineAtEof": false,
+                "oldLine": 3,
+                "text": "line 3 of the original file"
+              },
+              {
+                "kind": "context",
+                "newLine": 4,
+                "noNewlineAtEof": false,
+                "oldLine": 4,
+                "text": "line 4 of the original file"
+              }
+            ],
+            "newLines": 7,
+            "newStart": 2,
+            "oldLines": 7,
+            "oldStart": 2
+          },
+          {
+            "heading": "line 26 of the original file",
+            "lines": [
+              {
+                "kind": "context",
+                "newLine": 27,
+                "noNewlineAtEof": false,
+                "oldLine": 27,
+                "text": "line 27 of the original file"
+              },
+              {
+                "kind": "context",
+                "newLine": 28,
+                "noNewlineAtEof": false,
+                "oldLine": 28,
+                "text": "line 28 of the original file"
+              },
+              {
+                "kind": "context",
+                "newLine": 29,
+                "noNewlineAtEof": false,
+                "oldLine": 29,
+                "text": "line 29 of the original file"
+              }
+            ],
+            "newLines": 7,
+            "newStart": 27,
+            "oldLines": 7,
+            "oldStart": 27
+          }
+        ],
+        "kind": "text"
+      },
+      "change": {
+        "kind": "modified",
+        "path": "a.txt"
+      },
+      "parentIndex": 0,
+      "sha": "0000000000000000000000000000000000000002"
+    }
+  },
+  "GitService.CommitResolveChangeRequests": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/proj",
+          "sha": "0000000000000000000000000000000000000001"
+        },
+        "windowKey": "flow-git-76"
+      }
+    ],
+    "result": {
+      "changeRequests": [
+        {
+          "baseRef": "main",
+          "headRef": "feat",
+          "headSha": "0000000000000000000000000000000000000001",
+          "number": 7,
+          "state": "open",
+          "title": "Fix login",
+          "updatedAt": 0,
+          "url": "https://forge.test/acme/r/-/merge_requests/7"
+        }
+      ],
+      "kind": "ok"
+    }
+  },
+  "GitService.FileGoToTarget": {
+    "args": [
+      {
+        "params": {
+          "path": "a.txt",
+          "repoId": "<work>/proj",
+          "rev": "0000000000000000000000000000000000000001"
+        },
+        "windowKey": "flow-git-6"
+      }
+    ],
+    "result": {
+      "absPath": "<work>/proj/f.txt",
+      "hunks": [
+        {
+          "heading": "",
+          "lines": [
+            {
+              "kind": "context",
+              "newLine": 1,
+              "noNewlineAtEof": false,
+              "oldLine": 1,
+              "text": "one"
+            },
+            {
+              "kind": "context",
+              "newLine": 2,
+              "noNewlineAtEof": false,
+              "oldLine": 2,
+              "text": "two"
+            },
+            {
+              "kind": "context",
+              "newLine": 3,
+              "noNewlineAtEof": false,
+              "oldLine": 3,
+              "text": "three"
+            }
+          ],
+          "newLines": 4,
+          "newStart": 1,
+          "oldLines": 3,
+          "oldStart": 1
+        }
+      ],
+      "kind": "live"
+    }
+  },
+  "GitService.FileRead": {
+    "args": [
+      {
+        "params": {
+          "path": "a.txt",
+          "repoId": "<work>/proj",
+          "rev": "0000000000000000000000000000000000000001"
+        },
+        "windowKey": "flow-git-12"
+      }
+    ],
+    "result": {
+      "content": "accent changed\n",
+      "kind": "found"
+    }
+  },
+  "GitService.GitHostInfo": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "host": {
+        "changeRequest": "Merge request",
+        "changeRequestNoun": "merge request",
+        "changeRequestShort": "MR",
+        "cli": "Forge CLI",
+        "id": "forge",
+        "label": "Forge"
+      }
+    }
+  },
+  "GitService.GraphLoadMore": {
+    "args": [
+      {
+        "params": {
+          "pages": 1,
+          "range": {
+            "base": "0000000000000000000000000000000000000001",
+            "branch": "main"
+          },
+          "repoId": "<work>/hist"
+        },
+        "windowKey": "flow-git-15"
+      }
+    ],
+    "result": {
+      "started": true
+    }
+  },
+  "GitService.GraphRefresh": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "restarted": true
+    }
+  },
+  "GitService.GraphReportFailure": {
+    "args": [
+      {
+        "params": {
+          "reason": "corrupted",
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-2"
+      }
+    ],
+    "result": {}
+  },
+  "GitService.GraphStatus": {
+    "args": [
+      {
+        "params": {
+          "range": {
+            "base": "0000000000000000000000000000000000000001",
+            "branch": "feature"
+          },
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-30"
+      }
+    ],
+    "result": {
+      "exhausted": false,
+      "loaded": 100,
+      "remaining": 150
+    }
+  },
+  "GitService.OpRun": {
+    "args": [
+      {
+        "params": {
+          "op": {
+            "branch": "topic",
+            "kind": "worktreeAdd",
+            "mode": "newBranch",
+            "path": "<work>/trees/dup-branch",
+            "startPoint": "main"
+          },
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-107"
+      }
+    ],
+    "result": {
+      "error": {
+        "kind": "OperationInProgress",
+        "message": "Merging `f82c161` is in progress — finish or abort it before switching."
+      },
+      "head": {
+        "kind": "branch",
+        "name": "main"
+      },
+      "inProgress": {
+        "canAbort": true,
+        "canContinue": true,
+        "canSkip": false,
+        "conflictedPaths": ["f.txt"],
+        "isSequence": false,
+        "kind": "merge",
+        "otherSha": "0000000000000000000000000000000000000001",
+        "unmergedCount": 1
+      },
+      "ok": false
+    }
+  },
+  "GitService.PreflightCheckout": {
+    "args": [
+      {
+        "params": {
+          "mode": "switch",
+          "repoId": "<work>/local",
+          "target": "sibling"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "blockers": [
+        {
+          "kind": "blockedByTracked",
+          "paths": ["f.txt"]
+        }
+      ],
+      "carried": ["u.txt"],
+      "detaches": false,
+      "routes": ["discard", "stashAndCarry", "autoStash"],
+      "target": {
+        "kind": "branch",
+        "name": "other"
+      },
+      "verdict": "blocked"
+    }
+  },
+  "GitService.PreflightStashBranch": {
+    "args": [
+      {
+        "params": {
+          "branch": "from-stash",
+          "repoId": "<work>/local",
+          "sha": "0000000000000000000000000000000000000001"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "checkout": {
+        "blockers": [],
+        "carried": [],
+        "detaches": true,
+        "routes": [],
+        "target": {
+          "kind": "sha",
+          "name": "0000000000000000000000000000000000000001"
+        },
+        "verdict": "clean"
+      },
+      "name": {
+        "exists": false,
+        "valid": true
+      },
+      "verdict": "clean"
+    }
+  },
+  "GitService.PreflightWorktreeAdd": {
+    "args": [
+      {
+        "params": {
+          "branch": "wt-b",
+          "mode": "newBranch",
+          "path": "<work>/wt",
+          "repoId": "<work>/local",
+          "startPoint": "main"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "blockers": [
+        {
+          "kind": "pathExists",
+          "path": "<work>/wt1"
+        },
+        {
+          "branch": "wt-branch",
+          "kind": "branchCheckedOutElsewhere",
+          "worktreePath": "<work>/wt1"
+        }
+      ],
+      "branch": "wt-branch",
+      "mode": "existingBranch",
+      "notes": [],
+      "path": "<work>/wt1",
+      "routes": [],
+      "verdict": "blocked"
+    }
+  },
+  "GitService.PreflightWorktreeRemove": {
+    "args": [
+      {
+        "params": {
+          "path": "<work>/proj",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-105"
+      }
+    ],
+    "result": {
+      "blockers": [],
+      "confirmToken": "<masked>",
+      "path": "<work>/proj-wt-wt-a",
+      "requiresTypedConfirmation": true,
+      "routes": ["force"],
+      "verdict": "dirty"
+    }
+  },
+  "GitService.RefsList": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-11"
+      }
+    ],
+    "result": {
+      "branches": [
+        {
+          "checkedOutIn": "<home>/kira-space-wts/<id:1>/api/<wt>",
+          "committerDate": 1700000000,
+          "isHead": false,
+          "kind": "branch",
+          "objectId": "0000000000000000000000000000000000000001",
+          "refname": "refs/heads/feat/api-review-forward",
+          "shortName": "feat/api-review-forward",
+          "track": {
+            "ahead": 1,
+            "behind": 0
+          },
+          "upstream": "refs/remotes/origin/main"
+        },
+        {
+          "committerDate": 1700000000,
+          "isHead": true,
+          "kind": "branch",
+          "objectId": "0000000000000000000000000000000000000002",
+          "refname": "refs/heads/main",
+          "shortName": "main",
+          "upstream": "refs/remotes/origin/main"
+        }
+      ],
+      "head": {
+        "kind": "branch",
+        "name": "main"
+      },
+      "remoteBranches": [
+        {
+          "committerDate": 1700000000,
+          "isHead": false,
+          "kind": "remoteBranch",
+          "objectId": "0000000000000000000000000000000000000002",
+          "refname": "refs/remotes/origin/main",
+          "shortName": "origin/main"
+        }
+      ],
+      "tags": []
+    }
+  },
+  "GitService.RemoteCancel": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/local"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "cancelled": true
+    }
+  },
+  "GitService.RemotePullPreflight": {
+    "args": [
+      {
+        "params": {
+          "branch": "main",
+          "repoId": "<work>/local"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "ahead": 0,
+      "behind": 1,
+      "blockers": [],
+      "dirty": false,
+      "rebaseMerges": false,
+      "routes": [],
+      "source": "default",
+      "strategy": "ff-only",
+      "upstream": "refs/remotes/origin/main"
+    }
+  },
+  "GitService.RemotePushPreflight": {
+    "args": [
+      {
+        "params": {
+          "branch": "fix",
+          "remote": "origin",
+          "repoId": "<work>/x-other-name"
+        },
+        "windowKey": "flow-git-97"
+      }
+    ],
+    "result": {
+      "ahead": 1,
+      "behind": 0,
+      "fastForward": true,
+      "protectedBy": "main",
+      "remoteTip": "0000000000000000000000000000000000000001",
+      "resolvedBranch": "main",
+      "upstream": "refs/remotes/origin/main",
+      "wouldSetUpstream": false
+    }
+  },
+  "GitService.RemoteRun": {
+    "args": [
+      {
+        "params": {
+          "branch": "release/1",
+          "confirmToken": "<masked>",
+          "expectedRemoteTip": "0000000000000000000000000000000000000001",
+          "kind": "forcePush",
+          "plainForce": true,
+          "remote": "origin",
+          "repoId": "<work>/x-seen"
+        },
+        "windowKey": "flow-git-96"
+      }
+    ],
+    "result": {
+      "error": {
+        "kind": "Conflict",
+        "message": "Auto-merging f.txt\nCONFLICT (content): Merge conflict in f.txt\n\nRebasing (1/1)\rerror: could not apply bdf2f01... ours\nhint: Resolve all conflicts manually, mark them as resolved with\nhint: \"git add/rm <conflicted_files>\", then run \"git rebase --continue\".\nhint: You can instead skip this commit: run \"git rebase --skip\".\nhint: To abort and get back to the state before \"git rebase\", run \"git rebase --abort\".\nCould not apply bdf2f01... ours"
+      },
+      "head": {
+        "kind": "detached",
+        "sha": "0000000000000000000000000000000000000001"
+      },
+      "inProgress": {
+        "canAbort": true,
+        "canContinue": true,
+        "canSkip": true,
+        "conflictedPaths": ["f.txt"],
+        "headName": "refs/heads/main",
+        "isSequence": false,
+        "kind": "rebase",
+        "otherSha": "0000000000000000000000000000000000000001",
+        "unmergedCount": 1
+      },
+      "ok": false,
+      "updates": []
+    }
+  },
+  "GitService.RepoClose": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {}
+  },
+  "GitService.RepoOpen": {
+    "args": [
+      {
+        "params": {
+          "path": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "kind": "ok",
+      "repo": {
+        "commonDir": "<work>/main/.git",
+        "gitDir": "<work>/main/.git/worktrees/main-wt-side",
+        "head": {
+          "kind": "branch",
+          "name": "side"
+        },
+        "isBare": false,
+        "isLinkedWorktree": true,
+        "repoId": "<work>/main-wt-side",
+        "root": "<work>/main-wt-side"
+      }
+    }
+  },
+  "GitService.RepoSettingsGet": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/dialog"
+        },
+        "windowKey": "flow-git-69"
+      }
+    ],
+    "result": {
+      "kiraSpace.checkout.autoStash": true,
+      "kiraSpace.gitHost.provider": "auto",
+      "kiraSpace.graph.pageSize": 300,
+      "kiraSpace.graph.scope": "all",
+      "kiraSpace.pull.strategy": "auto",
+      "kiraSpace.review.baseCandidates": ["main", "master"],
+      "kiraSpace.stash.includeUntracked": true,
+      "kiraSpace.stash.showInGraph": true,
+      "kiraSpace.worktree.basePath": "",
+      "kiraSpace.worktree.prepareScript": ""
+    }
+  },
+  "GitService.RepoSettingsSet": {
+    "args": [
+      {
+        "params": {
+          "patch": {
+            "kiraSpace.checkout.autoStash": false,
+            "kiraSpace.pull.strategy": "rebase",
+            "kiraSpace.review.baseCandidates": ["develop", "main"]
+          },
+          "repoId": "<work>/dialog"
+        },
+        "windowKey": "flow-git-69"
+      }
+    ],
+    "result": {
+      "kiraSpace.checkout.autoStash": true,
+      "kiraSpace.gitHost.provider": "auto",
+      "kiraSpace.graph.pageSize": 150,
+      "kiraSpace.graph.scope": "all",
+      "kiraSpace.pull.strategy": "auto",
+      "kiraSpace.review.baseCandidates": ["main", "master"],
+      "kiraSpace.stash.includeUntracked": true,
+      "kiraSpace.stash.showInGraph": true,
+      "kiraSpace.worktree.basePath": "",
+      "kiraSpace.worktree.prepareScript": ""
+    }
+  },
+  "GitService.ResetWindow": {
+    "args": [
+      {
+        "windowKey": "w1"
+      }
+    ],
+    "result": {}
+  },
+  "GitService.ReviewCommentAdd": {
+    "args": [
+      {
+        "params": {
+          "at": "0000000000000000000000000000000000000001",
+          "body": "rename this",
+          "branch": "feat/api-keep",
+          "kind": "change",
+          "path": "r.txt",
+          "range": {
+            "end": 2,
+            "start": 2
+          },
+          "repoId": "<work>/api"
+        },
+        "windowKey": "flow-git-1"
+      }
+    ],
+    "result": {
+      "comment": {
+        "anchor": "exact",
+        "anchorSha": "0000000000000000000000000000000000000001",
+        "body": "Line one of note.\nLine two of note.",
+        "createdAt": 1700000000000,
+        "id": "<id:1>",
+        "kind": "change",
+        "origin": "commit",
+        "path": "a.txt",
+        "range": {
+          "end": 4,
+          "start": 2
+        },
+        "repliedAt": null,
+        "reply": "",
+        "sentAt": null,
+        "state": "open"
+      }
+    }
+  },
+  "GitService.ReviewCommentClear": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-35"
+      }
+    ],
+    "result": {
+      "removed": 1
+    }
+  },
+  "GitService.ReviewCommentEdit": {
+    "args": [
+      {
+        "params": {
+          "body": "tighten more",
+          "branch": "feat",
+          "id": "<id:1>",
+          "kind": "change",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "changed": true
+    }
+  },
+  "GitService.ReviewCommentExport": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-71"
+      }
+    ],
+    "result": {
+      "at": "0000000000000000000000000000000000000001",
+      "text": "Review comments — feat (1 comment)\n\na.txt:2-3\n  why a2?\n"
+    }
+  },
+  "GitService.ReviewCommentList": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-35"
+      }
+    ],
+    "result": {
+      "at": "0000000000000000000000000000000000000001",
+      "comments": [
+        {
+          "anchor": "exact",
+          "anchorSha": "0000000000000000000000000000000000000001",
+          "body": "a line 1, first",
+          "createdAt": 1700000000000,
+          "id": "<id:1>",
+          "kind": "change",
+          "origin": "commit",
+          "path": "a.txt",
+          "range": {
+            "end": 1,
+            "start": 1
+          },
+          "repliedAt": null,
+          "reply": "",
+          "sentAt": null,
+          "state": "open"
+        },
+        {
+          "anchor": "exact",
+          "anchorSha": "0000000000000000000000000000000000000001",
+          "body": "a line 1, second",
+          "createdAt": 1700000000000,
+          "id": "<id:2>",
+          "kind": "change",
+          "origin": "commit",
+          "path": "a.txt",
+          "range": {
+            "end": 1,
+            "start": 1
+          },
+          "repliedAt": null,
+          "reply": "",
+          "sentAt": null,
+          "state": "open"
+        },
+        {
+          "anchor": "exact",
+          "anchorSha": "0000000000000000000000000000000000000001",
+          "body": "a line 4",
+          "createdAt": 1700000000000,
+          "id": "<id:3>",
+          "kind": "change",
+          "origin": "commit",
+          "path": "a.txt",
+          "range": {
+            "end": 4,
+            "start": 4
+          },
+          "repliedAt": null,
+          "reply": "",
+          "sentAt": null,
+          "state": "open"
+        }
+      ]
+    }
+  },
+  "GitService.ReviewCommentRemove": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "id": "<id:1>",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-72"
+      }
+    ],
+    "result": {
+      "removed": true
+    }
+  },
+  "GitService.ReviewCommentSetState": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "id": "<id:1>",
+          "repoId": "<work>/proj",
+          "state": "addressed"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "changed": true
+    }
+  },
+  "GitService.ReviewFileDiff": {
+    "args": [
+      {
+        "params": {
+          "base": "main",
+          "branch": "feat",
+          "mode": "range",
+          "path": "a.txt",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "body": {
+        "hunks": [
+          {
+            "heading": "line 16",
+            "lines": [
+              {
+                "kind": "context",
+                "newLine": 17,
+                "noNewlineAtEof": false,
+                "oldLine": 17,
+                "text": "line 17"
+              },
+              {
+                "kind": "context",
+                "newLine": 18,
+                "noNewlineAtEof": false,
+                "oldLine": 18,
+                "text": "line 18"
+              },
+              {
+                "kind": "context",
+                "newLine": 19,
+                "noNewlineAtEof": false,
+                "oldLine": 19,
+                "text": "line 19"
+              }
+            ],
+            "newLines": 7,
+            "newStart": 17,
+            "oldLines": 7,
+            "oldStart": 17
+          },
+          {
+            "heading": "line 146",
+            "lines": [
+              {
+                "kind": "context",
+                "newLine": 147,
+                "noNewlineAtEof": false,
+                "oldLine": 147,
+                "text": "line 147"
+              },
+              {
+                "kind": "context",
+                "newLine": 148,
+                "noNewlineAtEof": false,
+                "oldLine": 148,
+                "text": "line 148"
+              },
+              {
+                "kind": "context",
+                "newLine": 149,
+                "noNewlineAtEof": false,
+                "oldLine": 149,
+                "text": "line 149"
+              }
+            ],
+            "newLines": 7,
+            "newStart": 147,
+            "oldLines": 7,
+            "oldStart": 147
+          }
+        ],
+        "kind": "text"
+      },
+      "deltaSource": "noSnapshot",
+      "lineCount": 200,
+      "path": "src/a.txt",
+      "reviewedAtSha": null,
+      "reviewedRanges": []
+    }
+  },
+  "GitService.ReviewFiles": {
+    "args": [
+      {
+        "params": {
+          "base": "main",
+          "branch": "feat",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-32"
+      }
+    ],
+    "result": {
+      "branchTip": "0000000000000000000000000000000000000001",
+      "files": [
+        {
+          "change": {
+            "kind": "added",
+            "path": "d0/f000.txt"
+          },
+          "review": {
+            "changedSinceReview": false,
+            "kind": "full",
+            "reviewedAt": 1700000000000,
+            "reviewedAtSha": "0000000000000000000000000000000000000001"
+          }
+        },
+        {
+          "change": {
+            "kind": "added",
+            "path": "d0/f007.txt"
+          },
+          "review": {
+            "changedSinceReview": false,
+            "kind": "full",
+            "reviewedAt": 1700000000000,
+            "reviewedAtSha": "0000000000000000000000000000000000000001"
+          }
+        },
+        {
+          "change": {
+            "kind": "added",
+            "path": "d0/f014.txt"
+          },
+          "review": {
+            "changedSinceReview": false,
+            "kind": "full",
+            "reviewedAt": 1700000000000,
+            "reviewedAtSha": "0000000000000000000000000000000000000001"
+          }
+        }
+      ],
+      "mergeBase": "0000000000000000000000000000000000000002"
+    }
+  },
+  "GitService.ReviewMark": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "path": "a.txt",
+          "ranges": [
+            {
+              "end": 8,
+              "start": 6
+            }
+          ],
+          "repoId": "<work>/proj",
+          "reviewed": true
+        },
+        "windowKey": "flow-git-32"
+      }
+    ],
+    "result": {
+      "review": {
+        "changedSinceReview": false,
+        "kind": "full",
+        "reviewedAt": 1700000000000,
+        "reviewedAtSha": "0000000000000000000000000000000000000001"
+      }
+    }
+  },
+  "GitService.ReviewMarkMany": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "paths": ["d0/f000.txt", "d1/f001.txt", "d2/f002.txt"],
+          "repoId": "<work>/proj",
+          "reviewed": true
+        },
+        "windowKey": "flow-git-74"
+      }
+    ],
+    "result": {
+      "results": [
+        {
+          "path": "d0/f000.txt",
+          "review": {
+            "changedSinceReview": false,
+            "kind": "full",
+            "reviewedAt": 1700000000000,
+            "reviewedAtSha": "0000000000000000000000000000000000000001"
+          }
+        },
+        {
+          "path": "d1/f001.txt",
+          "review": {
+            "changedSinceReview": false,
+            "kind": "full",
+            "reviewedAt": 1700000000000,
+            "reviewedAtSha": "0000000000000000000000000000000000000001"
+          }
+        },
+        {
+          "path": "d2/f002.txt",
+          "review": {
+            "changedSinceReview": false,
+            "kind": "full",
+            "reviewedAt": 1700000000000,
+            "reviewedAtSha": "0000000000000000000000000000000000000001"
+          }
+        }
+      ]
+    }
+  },
+  "GitService.ReviewRemovedDismiss": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "ids": ["<id:1>", "<id:2>"],
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-32"
+      }
+    ],
+    "result": {
+      "dismissed": 2
+    }
+  },
+  "GitService.ReviewRemovedList": {
+    "args": [
+      {
+        "params": {
+          "base": "lone",
+          "branch": "feat",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-33"
+      }
+    ],
+    "result": {
+      "entries": [
+        {
+          "contentKind": "text",
+          "id": "<id:1>",
+          "origin": "working",
+          "path": "c.txt",
+          "range": {
+            "end": 3,
+            "start": 2
+          },
+          "removedAt": 1700000000000,
+          "reviewedAt": 1700000000000,
+          "reviewedAtSha": "0000000000000000000000000000000000000001",
+          "text": "c2\nc3\n",
+          "truncated": false
+        },
+        {
+          "contentKind": "text",
+          "id": "<id:2>",
+          "origin": "working",
+          "path": "c.txt",
+          "range": {
+            "end": 2,
+            "start": 2
+          },
+          "removedAt": 1700000000000,
+          "reviewedAt": 1700000000000,
+          "reviewedAtSha": "0000000000000000000000000000000000000001",
+          "text": "c4\n",
+          "truncated": false
+        },
+        {
+          "contentKind": "text",
+          "id": "<id:3>",
+          "origin": "working",
+          "path": "d.txt",
+          "range": {
+            "end": 3,
+            "start": 3
+          },
+          "removedAt": 1700000000000,
+          "reviewedAt": 1700000000000,
+          "reviewedAtSha": "0000000000000000000000000000000000000001",
+          "text": "d3\n",
+          "truncated": false
+        }
+      ]
+    }
+  },
+  "GitService.ReviewResolveBase": {
+    "args": [
+      {
+        "params": {
+          "base": "main",
+          "branch": "merged",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-22"
+      }
+    ],
+    "result": {
+      "base": "main",
+      "branch": "feature",
+      "candidates": [
+        {
+          "kind": "remoteBranch",
+          "reason": "upstream",
+          "ref": "origin/feature"
+        },
+        {
+          "kind": "branch",
+          "reason": "defaultBranch",
+          "ref": "main"
+        },
+        {
+          "kind": "branch",
+          "reason": "defaultBranch",
+          "ref": "master"
+        }
+      ],
+      "range": {
+        "commitCount": 1,
+        "kind": "ready"
+      },
+      "reason": "defaultBranch"
+    }
+  },
+  "GitService.ReviewSnapshot": {
+    "args": [
+      {
+        "params": {
+          "branch": "feat",
+          "path": "a.txt",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "kind": "text",
+      "reviewedAtSha": "0000000000000000000000000000000000000001",
+      "text": "line1\nline2\nline3\nline4\n"
+    }
+  },
+  "GitService.SearchRun": {
+    "args": [
+      {
+        "params": {
+          "query": {
+            "caseSensitive": false,
+            "regex": true,
+            "text": "(?<=Zed )Zebra",
+            "wholeWord": false
+          },
+          "repoId": "<work>/hist"
+        },
+        "windowKey": "flow-git-66"
+      }
+    ],
+    "result": {
+      "complete": true,
+      "hits": [
+        {
+          "authorEmail": "author@example.com",
+          "authorName": "Test Author",
+          "authorTime": 1700000000,
+          "fields": ["subject"],
+          "sha": "0000000000000000000000000000000000000001",
+          "subject": "commit 1299 on topic-3"
+        },
+        {
+          "authorEmail": "author@example.com",
+          "authorName": "Test Author",
+          "authorTime": 1700000000,
+          "fields": ["subject"],
+          "sha": "0000000000000000000000000000000000000002",
+          "subject": "commit 1298 on topic-2"
+        },
+        {
+          "authorEmail": "author@example.com",
+          "authorName": "Test Author",
+          "authorTime": 1700000000,
+          "fields": ["subject"],
+          "sha": "0000000000000000000000000000000000000003",
+          "subject": "commit 1297 on topic-1"
+        }
+      ],
+      "kind": "ok",
+      "scanned": 2504,
+      "total": 111,
+      "truncated": false
+    }
+  },
+  "GitService.StashList": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/local"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "entries": [
+        {
+          "baseSha": "0000000000000000000000000000000000000001",
+          "baseSubject": "base",
+          "branch": "main",
+          "fileCount": 1,
+          "includedUntracked": true,
+          "index": 0,
+          "indexSha": "0000000000000000000000000000000000000002",
+          "message": "On main: second",
+          "sha": "0000000000000000000000000000000000000003",
+          "timestamp": 1700000000,
+          "untrackedSha": "0000000000000000000000000000000000000004"
+        },
+        {
+          "baseSha": "0000000000000000000000000000000000000001",
+          "baseSubject": "base",
+          "branch": "main",
+          "fileCount": 1,
+          "includedUntracked": false,
+          "index": 1,
+          "indexSha": "0000000000000000000000000000000000000002",
+          "message": "On main: first",
+          "sha": "0000000000000000000000000000000000000005",
+          "timestamp": 1700000000
+        }
+      ]
+    }
+  },
+  "GitService.StashShow": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/local",
+          "sha": "0000000000000000000000000000000000000001"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "changes": [
+        {
+          "kind": "modified",
+          "path": "b.txt"
+        },
+        {
+          "kind": "added",
+          "path": "u.txt"
+        }
+      ],
+      "sha": "0000000000000000000000000000000000000001"
+    }
+  },
+  "GitService.StatusGet": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/conflict"
+        },
+        "windowKey": "flow-git-104"
+      }
+    ],
+    "result": {
+      "autoFetch": null,
+      "counts": {
+        "staged": 0,
+        "unmerged": 1,
+        "unstaged": 0,
+        "untracked": 0
+      },
+      "dirtyPaths": ["c.txt"],
+      "dirtyTruncated": false,
+      "head": {
+        "kind": "branch",
+        "name": "main"
+      },
+      "inProgress": {
+        "canAbort": true,
+        "canContinue": true,
+        "canSkip": true,
+        "conflictedPaths": ["c.txt"],
+        "isSequence": false,
+        "kind": "cherryPick",
+        "otherSha": "0000000000000000000000000000000000000001",
+        "unmergedCount": 1
+      },
+      "isClean": false
+    }
+  },
+  "GitService.WorkingDetail": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-104"
+      }
+    ],
+    "result": {
+      "files": [
+        {
+          "kind": "deleted",
+          "path": "gone.txt"
+        },
+        {
+          "kind": "added",
+          "path": "new-staged.txt"
+        },
+        {
+          "kind": "modified",
+          "path": "staged.txt"
+        }
+      ]
+    }
+  },
+  "GitService.WorktreeList": {
+    "args": [
+      {
+        "params": {
+          "repoId": "<work>/local"
+        },
+        "windowKey": "w1"
+      }
+    ],
+    "result": {
+      "worktrees": [
+        {
+          "branch": "refs/heads/main",
+          "head": "0000000000000000000000000000000000000001",
+          "isBare": false,
+          "isCurrent": true,
+          "isDetached": false,
+          "isMain": true,
+          "locked": null,
+          "openElsewhere": false,
+          "path": "<work>/proj",
+          "prunable": null
+        },
+        {
+          "branch": "refs/heads/topic",
+          "head": "0000000000000000000000000000000000000001",
+          "isBare": false,
+          "isCurrent": false,
+          "isDetached": false,
+          "isMain": false,
+          "locked": null,
+          "openElsewhere": false,
+          "path": "<work>/trees/repo-topic",
+          "prunable": {
+            "reason": "gitdir file points to non-existent location"
+          }
+        },
+        {
+          "branch": null,
+          "head": "0000000000000000000000000000000000000001",
+          "isBare": false,
+          "isCurrent": false,
+          "isDetached": true,
+          "isMain": false,
+          "locked": null,
+          "openElsewhere": false,
+          "path": "<work>/trees/repo-v1",
+          "prunable": null
+        }
+      ]
+    }
+  }
+}

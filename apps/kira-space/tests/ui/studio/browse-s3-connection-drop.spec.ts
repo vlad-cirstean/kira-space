@@ -1,8 +1,8 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { CHANNEL } from '@shared/protocol/events';
-import { expect, studioTest as test } from '../fixtures';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { emitEvent } from '../support/mockRuntime';
+import { swapSession } from './support/connectionState';
 import {
   BUCKET_PATH,
   CAPS,
@@ -14,33 +14,20 @@ import {
 
 const PREFIX_PATH = `${BUCKET_PATH}/prefix:logs`;
 
-function rowMenu(page: Page, path: string) {
+function rowMenu(page: UiPage, path: string) {
   return page
     .locator('[data-testid="browse-view"]')
     .locator(`[data-testid="browse-row"][data-path="${path}"]`);
 }
 
-async function dropFromEvent(page: Page): Promise<void> {
-  await emitWailsEvent(page, CHANNEL.connectionState, {
+async function dropFromEvent(page: UiPage): Promise<void> {
+  await emitEvent(page, CHANNEL.connectionState, {
     connectionId: S3_ID,
     status: 'disconnected',
     serverVersion: null,
     error: null,
     since: 1735689600001,
     caps: null,
-  });
-}
-
-// The connection returns under a new session while the listing is old: caps stay and only the stale
-// gate disables entries.
-async function swapSession(page: Page): Promise<void> {
-  await emitWailsEvent(page, CHANNEL.connectionState, {
-    connectionId: S3_ID,
-    status: 'connected',
-    serverVersion: 'LocalStack',
-    error: null,
-    since: 1735689600002,
-    caps: CAPS,
   });
 }
 
@@ -59,7 +46,8 @@ test('s3 browse locks Upload and Delete entries after a drop', async ({ relaunch
   );
   await page.keyboard.press('Escape');
 
-  await swapSession(page);
+  // Caps stay over the new session: only the stale gate disables entries.
+  await swapSession(page, S3_ID, CAPS);
   await expect(page.locator('[data-testid="browse-stale"]')).toBeVisible();
   await expect(page.locator('[data-testid="browse-row"]').first()).toBeVisible();
   await expect(page.locator('[data-testid="browse-upload"]')).toBeDisabled();

@@ -174,3 +174,23 @@ export function connectionSummary(
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
 }
+
+/** The replies to one commit of `ops`: the write, then the page invalidation. */
+export function commitSnapshots(
+  connectionId: string,
+  path: string,
+  ops: unknown[],
+): PortSnapshot[] {
+  return [
+    {
+      op: DATA_OP.mutate,
+      payload: { connectionId, path, ops },
+      response: { kind: 'mutate', affectedRows: 1 },
+    },
+    {
+      op: DATA_OP.invalidate,
+      payload: { connectionId, path, scope: 'pages' },
+      response: { kind: 'invalidate' },
+    },
+  ];
+}

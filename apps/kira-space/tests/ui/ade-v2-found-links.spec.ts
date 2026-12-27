@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { openArchivedActivity, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -30,7 +29,7 @@ const initial = () => ({
   response: result('AdeTaskService.Artifacts#initial'),
 });
 
-const found = (page: Page) => page.locator(`${t('ade-links-row')}[data-origin="found"]`);
+const found = (page: UiPage) => page.locator(`${t('ade-links-row')}[data-origin="found"]`);
 
 test('contract: found links draw as related rows in their category sections', async ({
   relaunch,
@@ -62,7 +61,9 @@ test('contract: the card lists the sources; adding to links sends AddLink and ma
   const { window: page, control } = await openPlan(relaunch, [initial()]);
   await openTask(page, 'T_alerts');
   const card = await openCard(page, 'https://ex.test/a');
-  await expect(card.locator(t('ade-links-card-found')).locator('li')).toHaveCount(2);
+  await expect(
+    card.locator(t('ade-links-card-found')).getByRole('listitem', { includeHidden: true }),
+  ).toHaveCount(2);
   await expect(card.locator(t('ade-links-card-found'))).toContainText('Draft handover of');
   await expect(card.locator(t('ade-links-card-edit'))).toHaveCount(0);
   await expect(card.locator(t('ade-links-card-remove'))).toHaveCount(0);

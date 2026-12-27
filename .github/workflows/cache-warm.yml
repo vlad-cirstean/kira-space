@@ -45,7 +45,80 @@ jobs:
             ./internal/metrics/... \
             ./apps/kira-space/internal/localauth/... \
             ./apps/kira-space/internal/gitclient \
-            ./apps/kira-space/internal/datagrip/...
+            ./apps/kira-space/internal/datagrip/... \
+            ./internal/fswatch \
+            ./internal/fileservice \
+            ./internal/configfs \
+            ./apps/kira-space/internal/ade \
+            ./apps/kira-space/internal/flows/adeflow
+          go test -tags imagecliptest -run '^$' -exec true ./apps/kira-space/internal/imageclip/...
+          CGO_ENABLED=0 go vet ./internal/fswatch
+
+  # Mirrors the cargo download cache of pr.yml's Rust jobs, one entry per crate set: `ui` also
+  # serves `visual`, `site-shots` and pages.yml, which build the same test host.
+  cargo:
+    name: warm cargo (${{ matrix.job }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { job: rust, os: ubuntu-24.04 }
+          - { job: ui, os: ubuntu-24.04 }
+          - { job: gpui-window, os: ubuntu-24.04 }
+          - { job: app-macos, os: macos-26 }
+          - { job: app-stage, os: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/rust
+        with:
+          cache: ${{ matrix.job }}
+      - run: sh scripts/cargo.sh fetch --locked
+      - if: matrix.job == 'rust'
+        run: sh scripts/install-cargo-shear.sh
+      - if: startsWith(matrix.job, 'app-')
+        run: sh scripts/install-cargo-packager.sh
+
+  # Mirrors the Go build cache of pr.yml `rust (Linux)`.
+  go-rust:
+    name: warm rust Go cache (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          go-cache: rust
+      - run: bun run build:mobile
+      # The server tag of scripts/rust-check.sh. The sidecar tests add a tag of their own, which
+      # recompiles only the main package.
+      - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/genwire
+      - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
+
+  # Mirrors the Go build cache of pr.yml `app (macOS)`.
+  go-macos-app:
+    name: warm app Go cache (macOS)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          go-cache: macos-app
+      - run: bun run build:mobile
+      # The flags of scripts/package-app.sh: they are part of the cgo cache keys.
+      - name: Compile the bundle's Go binaries
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "26.0"
+          CGO_CFLAGS: -mmacosx-version-min=26.0
+          CGO_LDFLAGS: -mmacosx-version-min=26.0
+        run: |
+          CGO_ENABLED=1 go build -tags production -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-backend
+          for target in darwin-arm64 linux-amd64 linux-arm64; do
+            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
+              go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
+          done
 
   checks-linux:
     name: warm checks (Linux)
@@ -56,7 +129,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           go-cache: checks
-          gtk: "true"
       - name: Cache tsbuildinfo (same key as pr.yml)
         uses: actions/cache@v6
         with:
@@ -77,7 +149,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           go-cache: go-rest
-          gtk: "true"
       - run: bun run build
       - run: sh scripts/go-test-split.sh rest -run '^$' -exec true
 
@@ -87,16 +158,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Placeholder frontend/dist (as in pr.yml)
+      - name: Placeholder frontend/dist-mobile (as in pr.yml)
         run: |
-          mkdir -p apps/kira-space/frontend/dist apps/kira-space/frontend/dist-mobile
-          touch apps/kira-space/frontend/dist/.keep apps/kira-space/frontend/dist-mobile/.keep
+          mkdir -p apps/kira-space/frontend/dist-mobile
+          touch apps/kira-space/frontend/dist-mobile/.keep
       - uses: ./.github/actions/setup
         with:
           bun: "false"
-          bindings: "false"
           go-cache: go-ct
-          gtk: "true"
       - run: sh scripts/go-test-split.sh containers -run '^$' -exec true
 
   # Per-bundle Testcontainers image caches that pr.yml `go-containers (Linux)` restores but never
@@ -114,8 +183,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun: "false"
-          bindings: "false"
-          gtk: "true"
       - name: Compute the pin hash (same key as pr.yml)
         id: images
         run: echo "pins=$(sh scripts/go-test-split.sh --pins-hash)" >> "$GITHUB_OUTPUT"
@@ -163,8 +230,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun: "false"
-          bindings: "false"
-          gtk: "true"
       - name: Resolve this group's images (same key as pr.yml)
         id: images
         run: |
@@ -193,7 +258,7 @@ jobs:
           path: ~/matrix-images.tar
           key: ${{ steps.images.outputs.key }}
 
-  # Mirrors the browser caches of pr.yml `ui`, `visual` (webkit) and `ui-extra` (webkit, chromium);
+  # Mirrors the browser caches of pr.yml `site-shots` (webkit) and `ui-extra` (webkit, chromium);
   # apt system libraries are not cached, so not installed here.
   playwright:
     name: warm Playwright browsers (Linux)
@@ -202,8 +267,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-        with:
-          bindings: "false"
       - id: webkit
         uses: actions/cache/restore@v6
         with:

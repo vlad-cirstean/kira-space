@@ -175,6 +175,9 @@ type TaskBoard struct {
 	checker      *rebaseChecker
 	ctx          context.Context
 	cancel       context.CancelFunc
+	// quit ends at MarkQuit, before ctx.
+	quit     context.Context
+	markQuit context.CancelFunc
 
 	// taskFiles holds each task branch worktree's file session, keyed by branch row id.
 	taskFiles *codeworkspace.Registry
@@ -272,8 +275,9 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		deps.Now = time.Now
 	}
 	ctx, cancel := context.WithCancel(oplog.WithOrigin(context.Background(), oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerAuto}))
+	quit, markQuit := context.WithCancel(context.Background())
 	b := &TaskBoard{
-		deps: deps, ctx: ctx, cancel: cancel, taskFiles: codeworkspace.NewRegistry(), folderW: map[string]*folderWatcher{},
+		deps: deps, ctx: ctx, cancel: cancel, quit: quit, markQuit: markQuit, taskFiles: codeworkspace.NewRegistry(), folderW: map[string]*folderWatcher{},
 		remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
 		caches: map[string]*repoCaches{}, rebase: map[string]*rebaseCache{}, live: map[string]*liveRun{}, tuiGrants: map[string]tuiBinding{}, tuiSandbox: map[string]*liveTUISandbox{}, setupLive: map[string]*liveRun{},
 		archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
@@ -355,7 +359,7 @@ func (b *TaskBoard) goTracked(fn func()) {
 
 // Close stops pending work and releases the Conn.
 func (b *TaskBoard) Close() {
-	b.cancel()
+	b.BeginQuit()
 	b.closeMu.Lock()
 	b.closed = true
 	b.closeMu.Unlock()

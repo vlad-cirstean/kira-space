@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "24f04f723a6046ca86d6fb63fbfe4e28340a3461",
+      "new": "d1db6ea4541decac8b643d76fcf1c1454843bf3f",
+      "reason": "the test host holds spinners at rest: they now turn under reduced motion, and the host waits for the last frame"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "d1db6ea4541decac8b643d76fcf1c1454843bf3f",
+      "new": "6817444e63600210bd16bbafbc239caaf7808c20",
+      "reason": "merge of the chapter: the grid example's removal and the spinner hold stand together"
+    }
+  ]
+}

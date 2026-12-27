@@ -18,7 +18,7 @@ func columns(names ...string) []model.ColumnMeta {
 
 func TestComputeOrderBySql_EmptySortingKeyFallsBackToEveryColumn(t *testing.T) {
 	target := ReadTarget{SortingKey: "", Columns: columns("id", "ts", "payload")}
-	got, err := computeOrderBySql(nil, target)
+	got, err := computeOrderBySql(nil, target, false)
 	if err != nil {
 		t.Fatalf("computeOrderBySql: %v", err)
 	}
@@ -30,7 +30,7 @@ func TestComputeOrderBySql_EmptySortingKeyFallsBackToEveryColumn(t *testing.T) {
 
 func TestComputeOrderBySql_EmptySortingKeyAndNoColumnsStaysEmpty(t *testing.T) {
 	target := ReadTarget{SortingKey: "", Columns: nil}
-	got, err := computeOrderBySql(nil, target)
+	got, err := computeOrderBySql(nil, target, false)
 	if err != nil {
 		t.Fatalf("computeOrderBySql: %v", err)
 	}
@@ -41,7 +41,7 @@ func TestComputeOrderBySql_EmptySortingKeyAndNoColumnsStaysEmpty(t *testing.T) {
 
 func TestComputeOrderBySql_RealSortingKeyIsUsedVerbatim(t *testing.T) {
 	target := ReadTarget{SortingKey: "toYYYYMM(ts), id", Columns: columns("id", "ts")}
-	got, err := computeOrderBySql(nil, target)
+	got, err := computeOrderBySql(nil, target, false)
 	if err != nil {
 		t.Fatalf("computeOrderBySql: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestComputeOrderBySql_RealSortingKeyIsUsedVerbatim(t *testing.T) {
 func TestComputeOrderBySql_ExplicitSortStillTakesPrecedenceOverTheFallback(t *testing.T) {
 	target := ReadTarget{SortingKey: "", Columns: columns("id", "ts")}
 	sort := &model.SortSpec{Kind: "structured", Terms: []model.SortTerm{{Column: "ts", Direction: "desc"}}}
-	got, err := computeOrderBySql(sort, target)
+	got, err := computeOrderBySql(sort, target, false)
 	if err != nil {
 		t.Fatalf("computeOrderBySql: %v", err)
 	}

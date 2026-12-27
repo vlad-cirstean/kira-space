@@ -1,0 +1,88 @@
+"(root)" {"box":[0,0,1162,862],"bg":"#1b1b1e","painted":true}
+  "view-head" {"box":[0,0,1162,34],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"symbol-interface"},"box":[9.5,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+    "grpc-request-target" {"box":[30,8,119,18],"bg":"#1b1b1e"}
+      text "demo.Echo/SayHello" {"x":30,"right":148.18,"cy":17,"runs":[[0,18,"#d4d4d8",12,400,"ui"]]}
+    "grpc-method-chip" {"box":[155,8,127,18],"bg":"#1b1b1e"}
+      text "demo.Echo/SayHello" {"x":159,"right":277.8,"cy":16.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+    "grpc-save" {"box":[1080,6,74,22],"bg":"#1b1b1e"}
+      text "Save" {"x":1112,"right":1140.1,"cy":17,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
+      "icon" {"attrs":{"data-icon":"save"},"box":[1093,10.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "grpc-request-refresh" {"box":[8,40,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"refresh"},"box":[12.5,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "tooltip-trigger" {"box":[36,40,22,22],"bg":"#1b1b1e"}
+    "grpc-request-stop" {"box":[36,40,22,22],"bg":"#1b1b1e","opacity":0.5}
+      "icon" {"attrs":{"data-icon":"debug-stop"},"box":[40.5,44.5,13,13],"bg":"#1b1b1e","opacity":0.5,"ink":"#5e5e64~"}
+  "grpc-target-field" {"box":[64,40,423,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    "grpc-target" {"box":[73,41,405,20],"bg":"#27272c"}
+      text "demo.example.com:443" {"x":73,"right":217,"cy":51,"runs":[[0,20,"#d4d4d8",12,400,"data"]]}
+  "grpc-tls-toggle" {"box":[493,40,108,22],"bg":"#1b1b1e"}
+    "grpc-tls-tls" {"box":[493,40,41,22],"bg":"#36363c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,0,0,4]}
+      text "TLS" {"x":502,"right":524.37,"cy":51,"runs":[[0,3,"#d4d4d8",12,500,"ui"]]}
+    "grpc-tls-plaintext" {"box":[534,40,67,22],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"]},"radius":[0,4,4,0]}
+      text "Plaintext" {"x":542,"right":591.52,"cy":51,"runs":[[0,9,"#a1a1aa",12,500,"ui"]]}
+  "grpc-method-select" {"box":[607,40,423,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    text "demo.Echo/SayHello" {"x":616,"right":734.18,"cy":51,"runs":[[0,18,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1009,45,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+  "grpc-call" {"box":[1036,40,67,22],"bg":"#1b1b1e","borders":{"top":[1,"#3b6ed1"],"right":[1,"#3b6ed1"],"bottom":[1,"#3b6ed1"],"left":[1,"#3b6ed1"]},"radius":[4,4,4,4]}
+    text "Call" {"x":1068,"right":1089.66,"cy":51,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}
+    "icon" {"attrs":{"data-icon":"play"},"box":[1049,44.5,13,13],"bg":"#1b1b1e","ink":"#d4d4d8"}
+  "run-state" {"box":[1115,42.5,11,16.5],"bg":"#1b1b1e"}
+    "run-state-label" {"box":[1115,42.5,11,16.5],"bg":"#1b1b1e"}
+      text "—" {"x":1115,"right":1126,"cy":50.75,"runs":[[0,1,"#8e8e97",11,400,"ui"]]}
+  "grpc-incognito-toggle" {"box":[1132,40,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"eye-closed"},"box":[1136.5,44.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "grpc-request-pane-toggle" {"box":[8,74,207,22],"bg":"#1b1b1e"}
+    "grpc-request-pane-message" {"box":[8,74,69,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+      text "Message" {"x":16,"right":68.22,"cy":85,"runs":[[0,7,"#d4d4d8",12,500,"ui"]]}
+    "grpc-request-pane-metadata" {"box":[79,74,71,22],"bg":"#1b1b1e"}
+      text "Metadata" {"x":87,"right":141.15,"cy":85,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
+    "grpc-request-pane-schema" {"box":[152,74,63,22],"bg":"#1b1b1e"}
+      text "Schema" {"x":160,"right":206.42,"cy":85,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+  "grpc-beautify" {"box":[221,74,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"expand-all"},"box":[225.5,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "grpc-variables-overview-toggle" {"box":[249,74,22,22],"bg":"#1b1b1e"}
+    "icon" {"attrs":{"data-icon":"variable-group"},"box":[253.5,78.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+  "api-environment-select" {"box":[1100,74,54,22],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
+    text "Off" {"x":1109,"right":1126.59,"cy":85,"runs":[[0,3,"#d4d4d8",12,400,"ui"]]}
+    "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1133,79,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+  "request-split" {"box":[0,102,1162,760],"bg":"#1b1b1e"}
+    "request-splitter-pane-0" {"box":[0,102,1162,261],"bg":"#1b1b1e","borders":{"bottom":[1,"#323237"]}}
+      "grpc-request-pane" {"box":[0,102,1162,260],"bg":"#1b1b1e"}
+        "grpc-message-editor" {"box":[0,102,1162,260],"bg":"#1b1b1e"}
+          "editor-host" {"box":[0,102,1162,260],"bg":"#1b1b1e"}
+            "editor" {"box":[0,102,1162,260],"bg":"#1b1b1e"}
+              "editor-lines" {"box":[0,102,1162,260],"bg":"#1b1b1e"}
+                "editor-line" {"box":[46,110,101,18],"bg":"#1b1b1e"}
+                  text "{\"name\":\"Ada\"}" {"x":46,"right":146.8,"cy":119,"runs":[[0,1,"#d4d4d8",12,400,"data"],[1,7,"#9cdcfe",12,400,"data"],[7,8,"#d4d4d8",12,400,"data"],[8,13,"#ce9178",12,400,"data"],[13,14,"#d4d4d8",12,400,"data"]]}
+                "editor-line-numbers" {"box":[0,110,36,18],"bg":"#1b1b1e"}
+                  text "1" {"x":28,"right":35.2,"cy":119,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
+    "request-splitter" {"box":[0,361,1162,2],"bg":"#1b1b1e"}
+    "request-split-pane-1" {"box":[0,363,1162,499],"bg":"#1b1b1e"}
+      "grpc-response-pane-slot" {"box":[0,363,1162,499],"bg":"#1b1b1e"}
+        "grpc-response-pane" {"box":[0,363,1162,499],"bg":"#1b1b1e"}
+          "response-status-row" {"box":[0,363,1162,34],"bg":"#1b1b1e"}
+            "grpc-status-chip" {"box":[8,371,48,18],"bg":"#24332e~","painted":true,"radius":[4,4,4,4]}
+              text "OK (0)" {"x":12,"right":51.6,"cy":379.75,"runs":[[0,6,"#57bc8a",11,400,"data"]]}
+            "grpc-elapsed" {"box":[819,371.5,27,16.5],"bg":"#1b1b1e"}
+              text "12ms" {"x":819,"right":845.62,"cy":379.75,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+            "grpc-message-summary" {"box":[852,371.5,88,16.5],"bg":"#1b1b1e"}
+              text "1 message · 26 B" {"x":852,"right":939.74,"cy":379.75,"runs":[[0,16,"#8e8e97",11,400,"ui"]]}
+            "grpc-response-pane-toggle" {"box":[946,369,208,22],"bg":"#1b1b1e"}
+              "grpc-response-pane-messages" {"box":[946,369,75,22],"bg":"#1b1b1e"}
+                text "Messages" {"x":954,"right":1012.69,"cy":380,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
+              "grpc-response-pane-metadata" {"box":[1023,369,71,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+                text "Metadata" {"x":1031,"right":1085.15,"cy":380,"runs":[[0,8,"#d4d4d8",12,500,"ui"]]}
+              "grpc-response-pane-history" {"box":[1096,369,58,22],"bg":"#1b1b1e"}
+                text "History" {"x":1104,"right":1145.37,"cy":380,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
+          "grpc-response-metadata" {"box":[0,397,1162,465],"bg":"#1b1b1e"}
+            text "HEADER" {"x":6,"right":50.01,"cy":411.75,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
+            text "TRAILER" {"x":6,"right":50.63,"cy":459.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+            "key-value-list" {"box":[6,425,1150,18],"bg":"#1b1b1e"}
+              "key-value-row" {"box":[6,425,1150,18],"bg":"#1b1b1e"}
+                text "content-type" {"x":6,"right":92.4,"cy":434,"runs":[[0,12,"#a1a1aa",12,400,"data"]]}
+                text "application/grpc" {"x":105,"right":220.2,"cy":434,"runs":[[0,16,"#d4d4d8",12,400,"data"]]}
+            "key-value-list" {"box":[6,473,1150,18],"bg":"#1b1b1e"}
+              "key-value-row" {"box":[6,473,1150,18],"bg":"#1b1b1e"}
+                text "grpc-status" {"x":6,"right":85.2,"cy":482,"runs":[[0,11,"#a1a1aa",12,400,"data"]]}
+                text "0" {"x":98,"right":105.2,"cy":482,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}

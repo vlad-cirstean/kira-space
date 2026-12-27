@@ -1,55 +1,35 @@
-import type { Locator, Page } from '@playwright/test';
 import { sortableHover } from '@workbench/testing/ui/drag';
 import { registerOrderScenarios } from '@workbench/testing/ui/scenarios/automationsOrder';
-import { expect, studioTest as test } from '../fixtures';
+import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
+import { customScript, scriptCollection } from '@workbench/testing/ui/scenarios/scriptFixtures';
+import { studioTest as baseTest, expect, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
+import { attributeOfEach } from './support/attributes';
 
-const NOW = '2026-01-01T00:00:00.000Z';
-
-function script(id: string, collection: string, sortOrder: number) {
-  return {
-    id,
-    kind: 'script',
-    params: [],
-    smart: null,
-    name: `Job ${id}`,
-    command: `echo ${id}`,
-    workingDir: '/tmp/demo-repo',
-    dirMode: 'fixed',
-    useAdeDir: false,
-    color: 'green',
-    collection,
-    schedule: null,
-    savedSecrets: [],
-    sortOrder,
-    createdAt: NOW,
-    updatedAt: NOW,
-  };
-}
-const collection = (name: string, sortOrder: number) => ({ name, sortOrder });
+const test = baseTest.extend({
+  relaunch: async ({ relaunch }, use) => {
+    await use(completing(relaunch));
+  },
+});
 
 const SNAPSHOT = {
-  collections: [collection('X', 0), collection('Y', 1)],
+  collections: [scriptCollection('X', 0), scriptCollection('Y', 1)],
   scripts: [
-    script('s1', '', 0),
-    script('s2', '', 1),
-    script('s3', '', 2),
-    script('t1', 'X', 3),
-    script('t2', 'X', 4),
+    customScript('s1', '', 0),
+    customScript('s2', '', 1),
+    customScript('s3', '', 2),
+    customScript('t1', 'X', 3),
+    customScript('t2', 'X', 4),
   ],
 };
 const LIST = { channel: IPC.customScriptsList, response: SNAPSHOT };
 
-const scriptIds = (page: Page, scope: string) =>
-  page
-    .locator(`${scope} [data-nav-key^="script:"]`)
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-nav-key')));
-const groupIds = (page: Page) =>
-  page
-    .locator('[data-testid="script-group"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-name')));
+const scriptIds = (page: UiPage, scope: string) =>
+  attributeOfEach(page.locator(`${scope} [data-nav-key^="script:"]`), 'data-nav-key');
+const groupIds = (page: UiPage) =>
+  attributeOfEach(page.locator('[data-testid="script-group"]'), 'data-name');
 const calls = (
   control: { log(): { channel: string; args?: unknown }[] },
   channel: string,
@@ -59,7 +39,7 @@ const calls = (
     .filter((e) => e.channel === channel)
     .map((e) => e.args);
 
-async function open(page: Page): Promise<void> {
+async function open(page: UiPage): Promise<void> {
   await modeTab(page, 'automations').click();
   await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
 }
@@ -67,9 +47,9 @@ async function open(page: Page): Promise<void> {
 // `landed` asserts the dragged row reached its slot; if not, the pointer leaves and re-enters the
 // target.
 async function drag(
-  page: Page,
-  from: Locator,
-  to: Locator,
+  page: UiPage,
+  from: UiLocator,
+  to: UiLocator,
   landed?: () => Promise<void>,
 ): Promise<void> {
   const src = await from.boundingBox();
@@ -92,8 +72,8 @@ async function drag(
   await page.mouse.up();
 }
 
-const row = (page: Page, id: string) => page.locator(`[data-testid="script-${id}"]`);
-const header = (page: Page, name: string) =>
+const row = (page: UiPage, id: string) => page.locator(`[data-testid="script-${id}"]`);
+const header = (page: UiPage, name: string) =>
   page.locator(`[data-testid="script-group"][data-name="${name}"]`);
 
 test('drag reorders ungrouped scripts, a collection own scripts and the collections', async ({
@@ -101,6 +81,7 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
 }) => {
   const { window: page, control } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       LIST,
       { channel: IPC.customScriptsReorder, args: { collection: '', ids: ['s3', 's1', 's2'] } },
       { channel: IPC.customScriptsReorder, args: { collection: 'X', ids: ['t2', 't1'] } },
@@ -111,8 +92,8 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
 
   await drag(page, row(page, 's3'), row(page, 's1'));
   await expect
-    .poll(() => scriptIds(page, '[data-testid="script-list"] > div:first-child'))
-    .toEqual(['script:s3', 'script:s1', 'script:s2']);
+    .poll(() => scriptIds(page, '[data-testid="script-list"]'))
+    .toEqual(['script:s3', 'script:s1', 'script:s2', 'script:t1', 'script:t2']);
   expect(calls(control, IPC.customScriptsReorder)).toEqual([
     {
       ...contract<object>('script-order', 'args:CustomScriptsService.Reorder#ungrouped'),
@@ -130,9 +111,7 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
       ids: ['t2', 't1'],
     });
 
-  await drag(page, header(page, 'Y'), header(page, 'X'), () =>
-    expect(page.locator('[data-group-entry]').first()).toHaveClass(/opacity-50/, { timeout: 500 }),
-  );
+  await drag(page, header(page, 'Y'), header(page, 'X'));
   await expect.poll(() => groupIds(page)).toEqual(['Y', 'X']);
   expect(calls(control, IPC.customScriptsReorderCollections)).toEqual([
     {
@@ -143,7 +122,9 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
 });
 
 test('an active search pauses drag', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch({ control: [LIST] });
+  const { window: page, control } = await relaunch({
+    control: [{ channel: IPC.scriptRunsRestoreState, response: { items: [] } }, LIST],
+  });
   await open(page);
 
   await page.click('[data-testid="toggle-search"]');

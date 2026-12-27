@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mask"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/palette"
@@ -202,6 +203,11 @@ func (f File) Fields() model.ConnectionFields {
 		}
 	}
 	out.MaskReviewOn = f.MaskReview != nil
+	// Mask rules on a kind without masking keep MCP off. v0.5 minor bump: drop, and refuse such
+	// masks in validation.
+	if out.McpEnabled && len(f.Masks) > 0 && !mask.Applies(f.Kind) {
+		out.McpEnabled, out.McpHeld = false, true
+	}
 	return out
 }
 

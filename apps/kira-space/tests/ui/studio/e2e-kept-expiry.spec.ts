@@ -1,7 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import type { KeptList } from '@shared/domain/kept';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
+import { defaultSettings } from '../../support/appConstants';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
@@ -131,7 +131,8 @@ test('contract: the retention setting is sent as the recorded patch', async ({ r
   await openKeptPane(page);
   const field = page.locator('[data-testid="settings-kept-retention"]');
   await field.fill('5');
-  await field.blur();
+  // Leaving the field commits it.
+  await field.press('Tab');
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.settingsSet)?.args)
     .toEqual(set);

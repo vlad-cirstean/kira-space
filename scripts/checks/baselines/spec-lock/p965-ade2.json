@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-orchestrator.spec.ts",
+      "old": "766d2ca77ee7f4ed0570c5378567265b2e7e25e6",
+      "new": "d869f3722ea9a8a63f74b4cfc8f803db495be4d6",
+      "reason": "keyboard cases for the ADE parent chip, PR glyph and panel head menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts",
+      "old": "c23fd25a2ed6609f35750869dee541294a43d0a8",
+      "new": "5bed3b19d9c13cb5adf6ec26a989941218e0ab3e",
+      "reason": "keyboard cases for the ADE parent chip, PR glyph and panel head menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-menu.spec.ts",
+      "old": "277d878265324f476a29f5f376770b5cca747b71",
+      "new": "7871b1973ad466c45e177b1fc1803515db053ffb",
+      "reason": "keyboard cases for the ADE parent chip, PR glyph and panel head menu"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts",
+      "old": "5bed3b19d9c13cb5adf6ec26a989941218e0ab3e",
+      "new": "f2b94943ae20b16651d88944cc902c0ed982c439",
+      "reason": "one PR glyph case for click and keyboard, so it repeats nothing"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-menu.spec.ts",
+      "old": "7871b1973ad466c45e177b1fc1803515db053ffb",
+      "new": "006ce2a31bb9afdfc21b1ce294f684aaa4260688",
+      "reason": "panel head menu case opens by right click in the browser, as dispatchEvent needs none"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-agent-port.spec.ts",
+      "old": "a10e06c4835294aca81feb600348aed0a6c5fffd",
+      "new": "bcfc484a215a25ab7aedad32cb56530ac89c2e9f",
+      "reason": "GPUI submits the hosts, agent and import dialogs with Mod+Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts",
+      "old": "6ac6f487922f4574fecce78ee8dd7907db187ee8",
+      "new": "f591449722cf9db0c620b39fe0efdac33c317c85",
+      "reason": "GPUI submits the hosts, agent and import dialogs with Mod+Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-launch.spec.ts",
+      "old": "0c0e2dce75ad8292b717c37ddd7c575fd0ce4ad1",
+      "new": "596b79aaafdd1345778b3928405eff09c28c02b5",
+      "reason": "GPUI submits the hosts, agent and import dialogs with Mod+Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-agent-port.spec.ts",
+      "old": "bcfc484a215a25ab7aedad32cb56530ac89c2e9f",
+      "new": "3164ad93c4c1f531cf5d6cc3f983524e6b22fa25",
+      "reason": "the import chord case moves off a path that leaves a select focused"
+    }
+  ]
+}

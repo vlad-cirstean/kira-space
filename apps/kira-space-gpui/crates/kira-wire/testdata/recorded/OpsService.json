@@ -1,0 +1,144 @@
+{
+  "OpsService.Cancel": {
+    "args": [
+      {
+        "opId": "<id:1>"
+      }
+    ]
+  },
+  "OpsService.Recent": {
+    "args": [
+      {
+        "limit": 100
+      }
+    ],
+    "result": [
+      {
+        "background": false,
+        "cancellable": false,
+        "category": "git",
+        "command": "git fetch --progress 'https://***@127.0.0.1:1/r.git'",
+        "commandTruncated": false,
+        "connectionId": null,
+        "durationMs": 1,
+        "error": "fatal: unable to access 'https://127.0.0.1:1/r.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Couldn't connect to server\n\nfatal: unable to access 'https://127.0.0.1:1/r.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Couldn't connect to server\n",
+        "id": "<id:1>",
+        "kind": "fetch",
+        "module": "git",
+        "parentId": "",
+        "path": null,
+        "repeat": 1,
+        "repoName": "api",
+        "repoRoot": "<work>/api",
+        "rows": null,
+        "source": "Kira Space",
+        "startedAt": "<time>",
+        "status": "error",
+        "steps": [
+          {
+            "argv": "git for-each-ref '--format=%(refname)\u001f%(objectname)'",
+            "durationMs": 1,
+            "exitCode": 0,
+            "readOnly": true,
+            "status": "ok",
+            "stderr": null
+          },
+          {
+            "argv": "git config --get core.askPass",
+            "durationMs": 1,
+            "exitCode": 1,
+            "readOnly": true,
+            "status": "ok",
+            "stderr": null
+          },
+          {
+            "argv": "git fetch --progress 'https://***@127.0.0.1:1/r.git'",
+            "durationMs": 1,
+            "exitCode": 128,
+            "readOnly": false,
+            "status": "error",
+            "stderr": "fatal: unable to access 'https://127.0.0.1:1/r.git/': Failed to connect to 127.0.0.1 port 1 after 0 ms: Couldn't connect to server\n"
+          }
+        ],
+        "stepsDropped": 0,
+        "subject": "",
+        "tabId": null,
+        "taskId": "",
+        "trigger": "user"
+      },
+      {
+        "background": false,
+        "cancellable": false,
+        "category": "git",
+        "command": "git branch topic main",
+        "commandTruncated": false,
+        "connectionId": null,
+        "durationMs": 1,
+        "error": null,
+        "id": "<id:2>",
+        "kind": "branchCreate",
+        "module": "git",
+        "parentId": "",
+        "path": null,
+        "repeat": 1,
+        "repoName": "api",
+        "repoRoot": "<work>/api",
+        "rows": null,
+        "source": "Kira Space",
+        "startedAt": "<time>",
+        "status": "ok",
+        "steps": [
+          {
+            "argv": "git branch topic main",
+            "durationMs": 1,
+            "exitCode": 0,
+            "readOnly": false,
+            "status": "ok",
+            "stderr": null
+          },
+          {
+            "argv": "git status --porcelain=v2 --branch --untracked-files=normal --ignore-submodules=all -z",
+            "durationMs": 1,
+            "exitCode": 0,
+            "readOnly": true,
+            "status": "ok",
+            "stderr": null
+          }
+        ],
+        "stepsDropped": 0,
+        "subject": "",
+        "tabId": null,
+        "taskId": "",
+        "trigger": "user"
+      },
+      {
+        "background": true,
+        "cancellable": false,
+        "category": "git",
+        "command": "git rev-parse -q --verify HEAD",
+        "commandTruncated": false,
+        "connectionId": null,
+        "durationMs": 1,
+        "error": null,
+        "id": "<id:3>",
+        "kind": "rev-parse",
+        "module": "git",
+        "parentId": "",
+        "path": null,
+        "repeat": 1,
+        "repoName": "api",
+        "repoRoot": "<work>/api",
+        "rows": null,
+        "source": "Kira Space",
+        "startedAt": "<time>",
+        "status": "ok",
+        "steps": [],
+        "stepsDropped": 0,
+        "subject": "",
+        "tabId": null,
+        "taskId": "",
+        "trigger": "user"
+      }
+    ]
+  }
+}

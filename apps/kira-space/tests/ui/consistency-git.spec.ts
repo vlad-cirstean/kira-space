@@ -1,6 +1,5 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
+import { codicon, expect, part, test, type UiPage } from './fixtures';
 import {
   COMMIT_DETAIL,
   openCommitDetail,
@@ -18,9 +17,9 @@ import { buildGraphStreamChunk } from './support/graphStreamFixture';
 // Shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog text); Go suites hold
 // the backend side.
 
-const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
-const firstRow = (page: Page) =>
-  page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+const tid = (page: UiPage, id: string) => page.locator(`[data-testid="${id}"]`);
+const firstRow = (page: UiPage) =>
+  page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
 
 test('short SHA is 7 characters in the commit meta', async ({ relaunch }) => {
   const page = await openCommitDetail(relaunch);
@@ -89,7 +88,10 @@ test('the push menu offers Force push…', async ({ relaunch }) => {
       'refs.list': {
         ...PICKER_RESULTS['refs.list'],
         branches: [
-          refRow('main', { upstream: 'refs/remotes/origin/main', track: { ahead: 0, behind: 0 } }),
+          refRow('main', {
+            upstream: 'refs/remotes/origin/main',
+            track: { ahead: 0, behind: 0, name: 'origin/main' },
+          }),
         ],
         remoteBranches: [
           refRow('origin/main', {
@@ -127,7 +129,7 @@ test('the graph date column shows a compact age from the format catalog', async 
       dictionary: ['Fake Author', 'fake@example.com'],
       timestamp,
     }),
-    { exhausted: true, remaining: 0 },
+    { exhausted: true, remaining: 0, ...{ loaded: 0 } },
   );
   const page = await openPortGraph(relaunch, { chunks: [chunk], results: PICKER_RESULTS });
   // The date cell drops at this width; the row label carries the compact age.
@@ -173,6 +175,6 @@ test('row remove buttons use codicons: worktree trash', async ({ relaunch }) => 
 
   await page.getByRole('button', { name: /^Worktrees/ }).click();
   await expect(
-    page.getByRole('button', { name: 'Remove worktree' }).locator('.codicon-trash'),
+    page.getByRole('button', { name: 'Remove worktree' }).locator(`${codicon('trash')}`),
   ).toBeVisible();
 });

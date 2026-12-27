@@ -2,7 +2,7 @@ import { CHANNEL } from '@shared/protocol/events';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import { expect, studioTest, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Default boot answers "no update" (mockRuntime.ts's own WILDCARD_DEFAULTS[IPC.updateStatus]).
 
@@ -51,9 +51,7 @@ test('update available: the routed dialog shows, Later dismisses it, the item re
   ).toHaveCount(0);
   await expect
     .poll(() =>
-      window
-        .locator('[data-testid="status-bar-left"]')
-        .evaluate((el) => el.firstElementChild?.getAttribute('data-testid')),
+      window.locator('[data-testid="status-bar-left"] > *').first().getAttribute('data-testid'),
     )
     .toBe('update-available');
 
@@ -158,7 +156,7 @@ test('Update click installs: control log shows the install call', async ({ relau
 test('menu check, up to date: shows the latest-version text, Close closes', async ({ kira }) => {
   const { window } = kira;
 
-  await emitWailsEvent(window, CHANNEL.checkForUpdates, undefined);
+  await emitEvent(window, CHANNEL.checkForUpdates, undefined);
 
   await expect(window.locator('[data-testid="update-dialog-up-to-date"]')).toHaveText(
     'Kira Space 0.0.0-dev is the latest version.',
@@ -210,7 +208,7 @@ studioTest.describe('databases module', () => {
       ],
     });
 
-    await emitWailsEvent(window, CHANNEL.checkForUpdates, undefined);
+    await emitEvent(window, CHANNEL.checkForUpdates, undefined);
 
     const error = window.locator('[data-testid="update-dialog-check-error"]');
     await expect(error).toContainText('Updates are available only in release builds.');
@@ -238,7 +236,7 @@ studioTest.describe('databases module', () => {
         ],
       });
 
-      await emitWailsEvent(window, CHANNEL.checkForUpdates, undefined);
+      await emitEvent(window, CHANNEL.checkForUpdates, undefined);
 
       await expect(window.locator('[data-testid="update-dialog-versions"]')).toHaveText(
         'Kira Space 1.3.0 is available. You have 1.2.0.',
@@ -266,7 +264,7 @@ studioTest.describe('databases module', () => {
           { channel: IPC.updateCheck, error: { code: 'E_CONFLICT', message: 'Offline.' } },
         ],
       });
-      await emitWailsEvent(window, CHANNEL.checkForUpdates, undefined);
+      await emitEvent(window, CHANNEL.checkForUpdates, undefined);
       await expect(window.locator('[data-testid="update-dialog-check-error"]')).toBeVisible();
       await window.locator('[data-testid="update-dialog-close"]').click();
       await expect(window.locator('[data-testid="update-dialog"]')).toHaveCount(0);

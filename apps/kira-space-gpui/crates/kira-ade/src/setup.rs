@@ -1,0 +1,244 @@
+//! A branch's worktree setup: the prepare script's state, its log and Retry.
+
+use kira_ui::column;
+use kira_ui::scale::{Extent, Space};
+use kira_ui::timer::Interval;
+use kira_ui::timer::each_second;
+
+use gpui::{
+    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Subscription, Window,
+};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::behaviour::log_tail::{LogTail, TailChunk};
+use kira_core::clock::Clock;
+use kira_core::text::t;
+use kira_i18n::{
+    Arg, Translator, format,
+    messages::catalog::{common, space},
+};
+use kira_query::client;
+use kira_query::error::error_text;
+use kira_ui::controls::{
+    ButtonSize, ButtonVariant, ScriptState, action_button, error_alert, script_progress,
+};
+use kira_ui::forms::section_heading;
+use kira_ui::mark;
+use kira_wire::adewire::{BranchArgs, LogChunk, ReadLogArgs};
+use kira_wire::bridge;
+use kira_wire::channels::ADETASK_LOG;
+
+use crate::plan::PlanView;
+
+/// What the board says about one setup.
+#[derive(Clone, PartialEq)]
+pub(crate) struct SetupFacts {
+    pub(crate) state: String,
+    pub(crate) started_at: i64,
+    pub(crate) finished_at: Option<i64>,
+    pub(crate) note: String,
+    /// Repo label and branch name.
+    pub(crate) subject: String,
+    pub(crate) timeout: String,
+}
+
+pub(crate) struct Setup {
+    branch_id: String,
+    facts: SetupFacts,
+    log: LogTail,
+    retry: AsyncAction,
+    _push: Subscription,
+    tick: Option<Interval>,
+}
+
+fn tail(chunks: Vec<LogChunk>) -> Vec<TailChunk> {
+    chunks
+        .into_iter()
+        .map(|chunk| {
+            let lower = chunk.text.to_ascii_lowercase();
+            let exit = lower.split("exit code ").skip(1);
+            let failed = exit
+                .into_iter()
+                .any(|rest| rest.starts_with(|c: char| ('1'..='9').contains(&c)));
+            TailChunk {
+                seq: chunk.seq,
+                stream: if failed {
+                    "stderr".to_string()
+                } else {
+                    chunk.stream
+                },
+                text: chunk.text,
+            }
+        })
+        .collect()
+}
+
+impl Setup {
+    pub(crate) fn new(branch_id: String, facts: SetupFacts, cx: &mut Context<Self>) -> Self {
+        let watched = branch_id.clone();
+        let args = ReadLogArgs {
+            kind: "setup".to_string(),
+            id: branch_id.clone(),
+            after_seq: 0,
+        };
+        let call = client::call(bridge::ADE_TASK_SERVICE_READ_LOG, (args,), cx);
+        let push = LogTail::follow(
+            ADETASK_LOG,
+            move |event| {
+                let ours = event.kind == "setup" && event.id == watched;
+                ours.then(|| tail(event.chunks))
+            },
+            async move {
+                let page = call.wait().await.map_err(|error| error_text(&error))?;
+                Ok((tail(page.chunks), page.truncated))
+            },
+            |this: &mut Self| &mut this.log,
+            cx,
+        );
+        Self {
+            branch_id,
+            facts,
+            log: LogTail::default(),
+            retry: AsyncAction::default(),
+            _push: push,
+            tick: None,
+        }
+    }
+
+    fn retry(&mut self, cx: &mut Context<Self>) {
+        let args = BranchArgs {
+            branch_id: self.branch_id.clone(),
+        };
+        self.retry.run(
+            cx,
+            |this: &mut Self| &mut this.retry,
+            move |cx| client::call(bridge::ADE_TASK_SERVICE_RETRY_SETUP, (args,), cx).wait(),
+            |(), _, _| {},
+        );
+        cx.notify();
+    }
+
+    fn elapsed(&self, cx: &Context<Self>) -> String {
+        let running = self.facts.state == "running";
+        let end = match self.facts.finished_at {
+            _ if running => Clock::now(cx).as_millisecond(),
+            Some(at) => at,
+            None => return String::new(),
+        };
+        let translator = Translator::new(Clock::locale(cx).clone());
+        let spent = (end - self.facts.started_at) as f64;
+        let elapsed = format::compact_duration(&translator, spent, false);
+        if running && !self.facts.timeout.is_empty() {
+            return t(
+                cx,
+                common::OF_TOTAL_LABEL,
+                &[
+                    ("value", Arg::Text(elapsed)),
+                    ("total", Arg::Text(self.facts.timeout.clone())),
+                ],
+            );
+        }
+        elapsed
+    }
+}
+
+impl Render for Setup {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (state, title) = match self.facts.state.as_str() {
+            "failed" => (ScriptState::Failed, space::ADE_BOARD_SETUP_FAILED_TITLE),
+            "ready" => (ScriptState::Ready, space::ADE_BOARD_SETUP_READY_TITLE),
+            _ => (ScriptState::Running, space::ADE_BOARD_SETUP_RUNNING_TITLE),
+        };
+        let title = t(
+            cx,
+            common::DOT_PAIR_LABEL,
+            &[
+                ("first", Arg::Text(t(cx, title, &[]))),
+                ("second", Arg::Text(self.facts.subject.clone())),
+            ],
+        );
+        // The elapsed time counts up while the script runs.
+        each_second(&mut self.tick, self.facts.state == "running", cx);
+        let running = t(cx, common::STATE_RUNNING_STATUS, &[]);
+        let log = self.log.view("ade-run-log", cx);
+        let mut block = script_progress(state, title, running)
+            .elapsed(self.elapsed(cx))
+            .note(self.facts.note.clone());
+        if state == ScriptState::Failed {
+            let weak = cx.weak_entity();
+            block = block.action(
+                action_button("ade-setup-retry")
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .icon("refresh")
+                    .label(t(cx, space::ADE_SETUP_RETRY_LABEL, &[]))
+                    .pending(self.retry.pending())
+                    .on_press(move |_, cx| {
+                        weak.update(cx, |this: &mut Self, cx| this.retry(cx)).ok();
+                    }),
+            );
+        }
+        if state != ScriptState::Ready {
+            block = block.child(log.fit(Extent::H40.px()));
+        }
+        let error = error_alert("ade-setup-error", self.retry.error().map(|e| e.to_string()));
+        let progress = column(Space::S2).child(block).children(error);
+        let heading = section_heading(t(cx, space::ADE_SETUP_TITLE_LABEL, &[])).flush();
+        let body = column(Space::S1)
+            .child(heading)
+            .child(mark("ade-setup-progress", progress).data("branch-id", self.branch_id.clone()));
+        mark("ade-worktree-setup", body)
+    }
+}
+
+impl PlanView {
+    /// Keeps one setup block per branch of the task whose setup is not ready.
+    pub(crate) fn ensure_setups(&mut self, task_id: &str, cx: &mut Context<Self>) {
+        let Some(board) = self.board(cx) else { return };
+        let repos = self.repos(cx);
+        let mut wanted = Vec::new();
+        for branch in board.branches.iter().filter(|b| b.task_id == task_id) {
+            let Some(setup) = branch.setup.as_ref().filter(|s| s.state != "ready") else {
+                continue;
+            };
+            let label = self
+                .branch_facts(&branch.id, cx)
+                .map_or_else(String::new, |(_, _, repo)| repo);
+            let timeout = repos
+                .iter()
+                .find(|repo| repo.code_repo_id == branch.code_repo_id)
+                .map_or_else(String::new, |repo| repo.prepare_timeout.clone());
+            let facts = SetupFacts {
+                state: setup.state.clone(),
+                started_at: setup.started_at,
+                finished_at: setup.finished_at,
+                note: setup.note.clone(),
+                subject: format!("{label} {}", branch.name),
+                timeout,
+            };
+            wanted.push((branch.id.clone(), facts));
+        }
+        let mut kept = std::mem::take(&mut self.panel.setups);
+        for (id, facts) in wanted {
+            // A retry restarts the log, so a new start takes a new block.
+            let same = kept
+                .remove(&id)
+                .filter(|view| view.read(cx).facts.started_at == facts.started_at);
+            let view: Entity<Setup> = match same {
+                Some(view) => {
+                    view.update(cx, |this, cx| {
+                        if this.facts != facts {
+                            this.facts = facts;
+                            cx.notify();
+                        }
+                    });
+                    view
+                }
+                None => {
+                    let branch = id.clone();
+                    cx.new(|cx| Setup::new(branch, facts, cx))
+                }
+            };
+            self.panel.setups.insert(id, view);
+        }
+    }
+}

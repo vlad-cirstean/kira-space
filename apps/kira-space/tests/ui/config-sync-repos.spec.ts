@@ -1,9 +1,10 @@
+import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/driver/helpers';
 import { configSyncReviewTest, expect, test } from './fixtures';
 import { openAdeRepos } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // UI half of configsyncflow TestConfigSyncRepos: the repos module in pane and review window, and
@@ -55,14 +56,14 @@ test('contract: the pane offers Keep local and Combined for repository settings'
 }) => {
   const control: ControlSnapshot[] = [{ channel: IPC.configSyncStatus, response: status }];
   const { window: page } = await relaunch({ control });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-Shared config')).click();
   await expect(page.locator(t('config-sync-module-repos'))).toBeVisible();
   await expect(page.locator(t('config-sync-mode-repos'))).toHaveValue('combined');
   const options = await page
     .locator(t('config-sync-mode-repos'))
-    .locator('option')
+    .getByRole('option', { includeHidden: true })
     .allTextContents();
   expect(options).toEqual(['Keep local', 'Combined']);
 });
@@ -76,6 +77,7 @@ configSyncReviewTest(
         { channel: IPC.configSyncIsReviewWindow, response: true },
         { channel: IPC.configSyncPreview, response: preview },
         { channel: IPC.configSyncApply, response: applied },
+        { channel: IPC.configSyncCloseReview, response: null },
       ],
     });
     await expect(page.locator(t('config-sync-window'))).toBeVisible();
@@ -118,18 +120,8 @@ test('contract: Copy for shared config writes the backend text to the clipboard'
     { channel: IPC.configSyncRepoSharedText, response: sharedText },
   ]);
   await page.locator(t('repo-file')).waitFor();
-  await page.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
+  await recordClipboard(page);
   await page.locator(t('repo-file-copy-shared')).click();
   await expect.poll(() => calls(control, IPC.configSyncRepoSharedText)).toHaveLength(1);
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard[0]),
-    )
-    .toBe(sharedText);
+  await expect.poll(() => lastClipboardWrite(page)).toBe(sharedText);
 });

@@ -1,9 +1,8 @@
-import type { Page } from '@playwright/test';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../../ipc/redis/redis.fixture';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, settle, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, modeTab } from './support/apiMode';
 import { connectFirst, openConsoleFromMenu } from './support/connect';
@@ -15,7 +14,7 @@ import { expandRow, findRow, openBrowseLeaf } from './support/tree';
 
 const NOW = new Date('2026-01-15T12:00:00.000Z');
 
-async function connect(page: Page): Promise<void> {
+async function connect(page: UiPage): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
 }
@@ -47,7 +46,7 @@ test('a key-value tab re-reads nothing on a tab switch', async ({ relaunch }) =>
 
   await tabs.nth(1).click();
   await expect(rows.first()).toBeVisible();
-  await page.waitForTimeout(500);
+  await settle(page, 'a tab switch must issue no late read', 500);
   expect(await rows.count()).toBe(shown);
   expect((await stream.ops()).length).toBe(before);
 });
@@ -66,7 +65,7 @@ test('a console tab keeps its cursor across a tab switch', async ({ relaunch }) 
   await page.locator('[data-testid="tab"][data-tab-kind="console"]').first().click();
 
   await expect.poll(() => editorText(view)).toContain('SELECT 2;');
-  await view.locator('textarea.inputarea').focus();
+  await view.getByRole('textbox').focus();
   await page.keyboard.type('X');
   await expect.poll(() => editorText(view)).toContain('SELECT 2;X');
 });
@@ -78,16 +77,19 @@ test('a gRPC tab keeps its schema and history after six minutes away', async ({ 
       { channel: IPC.grpcHistoryList, args: { itemId: '', tabId: 'tab-grpc-1' }, response: [] },
       { channel: IPC.grpcDescribe, response: { services: [], mode: 'reflection', warnings: [] } },
     ],
+    clockTime: NOW,
   });
-  await page.clock.install({ time: NOW });
-  await page.clock.setFixedTime(NOW);
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
   const reads = () =>
     control.log().filter((e) => e.channel === IPC.grpcDescribe || e.channel === IPC.grpcHistoryList)
       .length;
   await expect.poll(reads).toBeGreaterThan(0);
-  await page.waitForTimeout(500);
+  await settle(
+    page,
+    'the first schema and history reads must all have arrived before they are counted',
+    500,
+  );
   const before = reads();
 
   await modeTab(page, 'studio').click();
@@ -95,6 +97,6 @@ test('a gRPC tab keeps its schema and history after six minutes away', async ({ 
   await modeTab(page, 'api').click();
 
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
-  await page.waitForTimeout(500);
+  await settle(page, 'a return to the tab must issue no late read', 500);
   expect(reads()).toBe(before);
 });

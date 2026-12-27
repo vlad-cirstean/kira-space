@@ -1,4 +1,4 @@
-import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
+import { CAPTURE_LAUNCH } from '@workbench/testing/screenshots/capture';
 import { expect, test } from '../../ui/fixtures';
 import { IPC } from '../../ui/support/ipcChannels';
 import { storyBoard } from '../support/buildStory';
@@ -22,6 +22,6 @@ test('agent api: temporary variables', async ({ relaunch, consoleErrors }) => {
   await win.click(t('open-settings'));
   await win.click(t('settings-section-Studio MCP variables'));
   await expect(win.locator(t('settings-kept-entry'))).toHaveCount(3);
-  await win.clock.setFixedTime(CAPTURE_NOW + 1000);
+  await win.clock.runFor(1000);
   await shoot(win, 'studio-temp-variables', consoleErrors);
 });

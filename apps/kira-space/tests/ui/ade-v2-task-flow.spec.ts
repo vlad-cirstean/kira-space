@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
@@ -11,7 +10,7 @@ interface BoardFx {
   tasks: { id: string; est: string }[];
 }
 
-async function openTask(page: Page, id: string): Promise<void> {
+async function openTask(page: UiPage, id: string): Promise<void> {
   await page
     .locator(`[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`)
     .click();
@@ -27,6 +26,7 @@ const CLEAR_RISK = {
       dirty: [],
       unmerged: 0,
       blocked: '',
+      dirtyToken: '',
     },
   ],
 };

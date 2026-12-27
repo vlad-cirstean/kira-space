@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-links-strip.spec.ts",
+      "old": "03ec0390c349c749bb9846e45be8a8a20c666f81",
+      "new": "8be2be5777e3bf5085948f9248bc963034725522",
+      "reason": "links strip: the menu key opens the card, as a right click does"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel-forward.spec.ts",
+      "old": "2f2188380183e592a6a6f6b95b0582e0c0b0fa5e",
+      "new": "95dba90cf933549376607544221cd365d300c51e",
+      "reason": "keys only: the tab menu key, Enter on a playbook row and on the forward preview"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sessions.spec.ts",
+      "old": "3c62ec132fed8acf6690ed2dfa636b8a9d7e69dc",
+      "new": "234da9e353ebb75f3df2390203315f9b9ba156a5",
+      "reason": "keys only: the tab menu key, Enter on a playbook row and on the forward preview"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-workflow-playbooks.spec.ts",
+      "old": "4c3f670ff6b098c8a529b89600fee0d30a4cda9b",
+      "new": "ec3db277028eb337622b184bf17c9f9b0fe1be62",
+      "reason": "keys only: the tab menu key, Enter on a playbook row and on the forward preview"
+    }
+  ]
+}

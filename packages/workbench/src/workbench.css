@@ -1,8 +1,0 @@
-/* Tailwind v4's `@source` is inert in a file with no `@import "tailwindcss"`, and its scan never
- * reaches a sibling package. This file imports into the same compiled root as `@theme/base.css`,
- * whose `@source "./"` it follows. Each app's main.ts imports only this file: base.css would
- * compile as two roots and double every utility. */
-@import "@theme/base.css";
-@import "./editor/edDecorations.css";
-@source "./";
-@source "../../docker-ui/src";

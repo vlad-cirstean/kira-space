@@ -12,9 +12,9 @@ test('branches stack together, and stacked rows indent', async ({ relaunch }) =>
   const { window: page } = await openPlan(relaunch);
   await openTask(page, 'T_bill');
   await expect(page.locator(t('ade-task-branch'))).toHaveCount(3);
-  const ids = await page
-    .locator(t('ade-task-branch'))
-    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.branchId));
+  const ids = await Promise.all(
+    (await page.locator(t('ade-task-branch')).all()).map((e) => e.getAttribute('data-branch-id')),
+  );
   expect(ids).toEqual(BRANCHES);
   const depth = async (id: string) =>
     Number(await page.locator(mine(id)).getAttribute('data-depth'));

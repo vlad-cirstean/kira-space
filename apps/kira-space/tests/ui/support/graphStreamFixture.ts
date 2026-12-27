@@ -1,6 +1,6 @@
-import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import type { PackedCommitChunk } from '@kira/git-ipc';
 import { encodeStreamPayload } from '@kira/git-ipc/codec';
+import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 
 // `graph.stream` pushes binary chunks that cannot cross `page.evaluate`'s JSON boundary: this file
 // encodes in Node and passes JSON-safe fields plus one base64 blob.
@@ -15,7 +15,6 @@ function multiBranchSha(row: number): string {
   return (row + 1).toString(16).padStart(2, '0').repeat(20);
 }
 
-export const MULTI_BRANCH_ROW_COUNT = 10;
 export const MULTI_BRANCH_SHAS = {
   featureNewerTip: multiBranchSha(0),
   featureNewerOldest: multiBranchSha(4),
@@ -25,7 +24,7 @@ export const MULTI_BRANCH_SHAS = {
   mainRoot: multiBranchSha(9),
 } as const;
 export const MULTI_BRANCH_FEATURE_NEWER_NAME = 'feature-newer';
-export const MULTI_BRANCH_FEATURE_OLDER_NAME = 'feature-older';
+const MULTI_BRANCH_FEATURE_OLDER_NAME = 'feature-older';
 export const MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT = 4;
 
 const MULTI_BRANCH_SUBJECTS = [
@@ -174,87 +173,5 @@ export function buildGraphStreamChunk(
       commitsFb: encoded.commits.$fb,
     },
     blob: Buffer.from(encoded.commits.d).toString('base64'),
-  };
-}
-
-export const FORK_INTERLEAVE_SUBJECTS = [
-  'f3',
-  'm6',
-  'm5',
-  'm4',
-  'm3',
-  'm2',
-  'x2',
-  'f2',
-  'x1',
-  'f1',
-  'm1',
-  'm0',
-] as const;
-
-/** Display order the plan wants for `FORK_INTERLEAVE_SUBJECTS`. */
-export const FORK_INTERLEAVE_DISPLAY_SUBJECTS = [
-  'f3',
-  'm6',
-  'm5',
-  'm4',
-  'm3',
-  'm2',
-  'x2',
-  'x1',
-  'f2',
-  'f1',
-  'm1',
-  'm0',
-] as const;
-
-const FORK_INTERLEAVE_PARENT_ROWS: readonly (readonly number[])[] = [
-  [7],
-  [2],
-  [3],
-  [4],
-  [5],
-  [10],
-  [8],
-  [9],
-  [10],
-  [10],
-  [11],
-  [],
-];
-
-export function buildForkInterleaveChunk(): PackedCommitChunk {
-  return buildPackedChunk(
-    FORK_INTERLEAVE_SUBJECTS.map((subject, row) => ({
-      sha: multiBranchSha(row),
-      subject,
-      parents: FORK_INTERLEAVE_PARENT_ROWS[row].map(multiBranchSha),
-    })),
-  );
-}
-
-export function buildForkInterleaveRefsList(): unknown {
-  const branch = (name: string, row: number, committerDate: number, isHead: boolean) => ({
-    refname: `refs/heads/${name}`,
-    kind: 'branch',
-    shortName: name,
-    objectId: multiBranchSha(row),
-    peeledObjectId: undefined,
-    upstream: undefined,
-    track: undefined,
-    committerDate,
-    isHead,
-    checkedOutIn: undefined,
-    annotation: undefined,
-  });
-  return {
-    branches: [
-      branch('main', 1, WIDEST_SAMPLE_TIMESTAMP, true),
-      branch('feat', 0, WIDEST_SAMPLE_TIMESTAMP + 2000, false),
-      branch('fix', 6, WIDEST_SAMPLE_TIMESTAMP + 1000, false),
-    ],
-    remoteBranches: [],
-    tags: [],
-    head: { kind: 'branch', name: 'main' },
   };
 }

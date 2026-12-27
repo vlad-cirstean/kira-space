@@ -48,7 +48,7 @@ type BindingSource func(collectionID string) (b Binding, found bool, err error)
 // store is handed in after both exist.
 func (s *Service) UseBindings(src BindingSource) { s.bindings = src }
 
-// NewService takes the *localauth.Authorizer main.go also passes connections.Service, so the
+// NewService takes the *localauth.Authorizer app wiring also passes connections.Service, so the
 // 5-minute reveal grace is shared.
 func NewService(env *repos.EnvironmentsRepo, collections *repos.VariablesRepo, auth *localauth.Authorizer, envSecrets, collSecrets SecretStore) *Service {
 	return &Service{deps: Deps{Env: env, Collections: collections, Auth: auth, EnvSecrets: envSecrets, CollSecrets: collSecrets}}

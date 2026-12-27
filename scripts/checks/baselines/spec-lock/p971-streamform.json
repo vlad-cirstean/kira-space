@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-write-states.spec.ts",
+      "old": "f62853b9a7074ff6bb6204dabeec4b3e966e8adc",
+      "new": "459fcd3f41ce65c59a282ee7d7d76a343f6b06af",
+      "reason": "a delete leaves the stream send form usable on web and GPUI"
+    }
+  ]
+}

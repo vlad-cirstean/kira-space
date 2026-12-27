@@ -1,7 +1,6 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, type Relaunch, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -39,8 +38,58 @@ const executeAt = (statement: string, transaction: 'idle' | 'open'): PortSnapsho
   response: { kind: 'execute', pages: [], transaction },
 });
 
-const tabClose = (page: Page, kind: string) =>
+const tabClose = (page: UiPage, kind: string) =>
   page.locator(`[data-testid="tab"][data-tab-kind="${kind}"] [data-testid="tab-close"]`);
+
+const cancelledRun = (statements: string[]): PortSnapshot & { untilCancel: boolean } => ({
+  op: DATA_OP.execute,
+  payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, statements },
+  error: {
+    code: 'E_CANCELLED',
+    message: 'cancelled',
+    details: JSON.stringify({ statementIndex: 2, inTransaction: true }),
+  },
+  untilCancel: true,
+});
+
+/** A console of the connection, answered by `port`. */
+async function openConsole(relaunch: Relaunch, port: PortSnapshot[]) {
+  const { window: page, stream } = await relaunch({ control: CONTROL, stream: port });
+  await connectAndExpand(page, 'Close DB', 'green');
+  await openConsoleFromMenu(page, COMPOSITE_PK_PATH);
+  return { page, stream, view: page.locator('[data-testid="console-view"]') };
+}
+
+type Console = Awaited<ReturnType<typeof openConsole>>;
+
+const executes = async (stream: Console['stream']) =>
+  (await stream.ops()).filter((o) => o.op === DATA_OP.execute);
+
+/** Runs the whole script and waits for its one request. */
+async function runScript(
+  page: UiPage,
+  view: Console['view'],
+  stream: Console['stream'],
+  script: string[],
+) {
+  await typeInto(view, page, script.join(';\n'), { paste: true });
+  await page.click('[data-testid="console-run-all"]');
+  await expect.poll(async () => (await executes(stream)).length).toBe(1);
+}
+
+async function expectRollback(stream: Console['stream']) {
+  const rollbacks = async () =>
+    (await executes(stream)).filter((o) => JSON.stringify(o.payload).includes('"ROLLBACK"')).length;
+  await expect.poll(rollbacks).toBe(1);
+}
+
+/** Closing the console tab asks; confirming closes it. */
+async function confirmConsoleClose(page: UiPage) {
+  await tabClose(page, 'console').click();
+  await expect(page.locator('[data-testid="confirm-dialog"]')).toBeVisible();
+  await page.click('[data-testid="confirm-dialog-confirm"]');
+  await expect(tabClose(page, 'console')).toHaveCount(0);
+}
 
 test('closing a grid tab with staged edits asks, and cancel keeps them', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
@@ -49,7 +98,7 @@ test('closing a grid tab with staged edits asks, and cancel keeps them', async (
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('staged');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
   await tabClose(page, 'data').click();
   const dialog = page.locator('[data-testid="confirm-dialog"]');
@@ -57,7 +106,7 @@ test('closing a grid tab with staged edits asks, and cancel keeps them', async (
   await page.click('[data-testid="confirm-dialog-close"]');
   await expect(dialog).toHaveCount(0);
   await expect(tabClose(page, 'data')).toHaveCount(1);
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
   await tabClose(page, 'data').click();
   await page.click('[data-testid="confirm-dialog-confirm"]');
@@ -67,13 +116,11 @@ test('closing a grid tab with staged edits asks, and cancel keeps them', async (
 test('closing a console tab with an open transaction asks, and confirm rolls it back', async ({
   relaunch,
 }) => {
-  const { window: page, stream } = await relaunch({
-    control: CONTROL,
-    stream: [...FIXTURE.port, executeAt('BEGIN', 'open'), executeAt('ROLLBACK', 'idle')],
-  });
-  await connectAndExpand(page, 'Close DB', 'green');
-  await openConsoleFromMenu(page, COMPOSITE_PK_PATH);
-  const view = page.locator('[data-testid="console-view"]');
+  const { page, stream, view } = await openConsole(relaunch, [
+    ...FIXTURE.port,
+    executeAt('BEGIN', 'open'),
+    executeAt('ROLLBACK', 'idle'),
+  ]);
   await typeInto(view, page, 'BEGIN;');
   await page.click('[data-testid="console-run-statement"]');
   await expect
@@ -90,53 +137,26 @@ test('closing a console tab with an open transaction asks, and confirm rolls it 
   await tabClose(page, 'console').click();
   await page.click('[data-testid="confirm-dialog-confirm"]');
   await expect(tabClose(page, 'console')).toHaveCount(0);
-  await expect
-    .poll(
-      async () =>
-        (await stream.ops()).filter(
-          (o) => o.op === DATA_OP.execute && JSON.stringify(o.payload).includes('"ROLLBACK"'),
-        ).length,
-    )
-    .toBe(1);
+  await expectRollback(stream);
 });
 
 test('closing a console tab after a script that failed past its BEGIN asks, and confirm rolls back', async ({
   relaunch,
 }) => {
-  const { window: page, stream } = await relaunch({
-    control: CONTROL,
-    stream: [
-      ...FIXTURE.port,
-      {
-        op: DATA_OP.execute,
-        payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, statements: MIGRATION },
-        error: MIGRATION_ERROR,
-      },
-      executeAt('ROLLBACK', 'idle'),
-    ],
-  });
-  await connectAndExpand(page, 'Close DB', 'green');
-  await openConsoleFromMenu(page, COMPOSITE_PK_PATH);
-  const view = page.locator('[data-testid="console-view"]');
-  await typeInto(view, page, MIGRATION.join(';\n'), { paste: true });
-  await page.click('[data-testid="console-run-all"]');
-  await expect
-    .poll(async () => (await stream.ops()).filter((o) => o.op === DATA_OP.execute).length)
-    .toBe(1);
+  const { page, stream, view } = await openConsole(relaunch, [
+    ...FIXTURE.port,
+    {
+      op: DATA_OP.execute,
+      payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, statements: MIGRATION },
+      error: MIGRATION_ERROR,
+    },
+    executeAt('ROLLBACK', 'idle'),
+  ]);
+  await runScript(page, view, stream, MIGRATION);
   await expect(page.locator('[data-testid="console-stop"]')).toBeDisabled();
 
-  await tabClose(page, 'console').click();
-  await expect(page.locator('[data-testid="confirm-dialog"]')).toBeVisible();
-  await page.click('[data-testid="confirm-dialog-confirm"]');
-  await expect(tabClose(page, 'console')).toHaveCount(0);
-  await expect
-    .poll(
-      async () =>
-        (await stream.ops()).filter(
-          (o) => o.op === DATA_OP.execute && JSON.stringify(o.payload).includes('"ROLLBACK"'),
-        ).length,
-    )
-    .toBe(1);
+  await confirmConsoleClose(page);
+  await expectRollback(stream);
 });
 
 // The close cancels the run after its BEGIN with the transaction open; the rollback goes out
@@ -145,41 +165,33 @@ test('closing a console tab mid-run still rolls back the transaction the run ope
   relaunch,
 }) => {
   const script = ['BEGIN', 'INSERT INTO app.t VALUES (1)', 'SELECT pg_sleep(60)'];
-  const { window: page, stream } = await relaunch({
-    control: CONTROL,
-    stream: [
-      ...FIXTURE.port,
-      {
-        op: DATA_OP.execute,
-        payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, statements: script },
-        error: {
-          code: 'E_CANCELLED',
-          message: 'cancelled',
-          details: JSON.stringify({ statementIndex: 2, inTransaction: true }),
-        },
-        untilCancel: true,
-      },
-      executeAt('ROLLBACK', 'idle'),
-    ],
-  });
-  await connectAndExpand(page, 'Close DB', 'green');
-  await openConsoleFromMenu(page, COMPOSITE_PK_PATH);
-  const view = page.locator('[data-testid="console-view"]');
-  await typeInto(view, page, script.join(';\n'), { paste: true });
-  await page.click('[data-testid="console-run-all"]');
-  await expect
-    .poll(async () => (await stream.ops()).filter((o) => o.op === DATA_OP.execute).length)
-    .toBe(1);
+  const { page, stream, view } = await openConsole(relaunch, [
+    ...FIXTURE.port,
+    cancelledRun(script),
+    executeAt('ROLLBACK', 'idle'),
+  ]);
+  await runScript(page, view, stream, script);
 
   await tabClose(page, 'console').click();
   await expect(tabClose(page, 'console')).toHaveCount(0);
   await expect(page.locator('[data-testid="confirm-dialog"]')).toHaveCount(0);
-  await expect
-    .poll(
-      async () =>
-        (await stream.ops()).filter(
-          (o) => o.op === DATA_OP.execute && JSON.stringify(o.payload).includes('"ROLLBACK"'),
-        ).length,
-    )
-    .toBe(1);
+  await expectRollback(stream);
+});
+
+// Stop ends only the wait. The late reply says the BEGIN stayed open, so closing asks.
+test('a stopped script that left a transaction open still asks, and confirm rolls it back', async ({
+  relaunch,
+}) => {
+  const script = ['BEGIN', 'UPDATE app.t SET a = 1', 'SELECT pg_sleep(60)'];
+  const { page, stream, view } = await openConsole(relaunch, [
+    ...FIXTURE.port,
+    cancelledRun(script),
+    executeAt('ROLLBACK', 'idle'),
+  ]);
+  await runScript(page, view, stream, script);
+  await page.click('[data-testid="console-stop"]');
+  await expect(page.locator('[data-testid="console-stop"]')).toBeDisabled();
+
+  await confirmConsoleClose(page);
+  await expectRollback(stream);
 });

@@ -1,5 +1,5 @@
 import { HIDDEN_UNTIL_SHOW_ALL } from '../support/taskLayout';
-import { expect, test } from './fixtures';
+import { expect, storedItem, test } from './fixtures';
 import {
   adeBoard,
   archivedTaskFx,
@@ -66,21 +66,25 @@ function snapshots(): ControlSnapshot[] {
   ];
 }
 
-const toggle = (page: import('@playwright/test').Page) =>
+const toggle = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator(t('ade-details-timeline-toggle'));
 
-async function openActivity(page: import('@playwright/test').Page): Promise<void> {
+async function openActivity(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await openTask(page, 'T_alerts');
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
-const sequence = (page: import('@playwright/test').Page) =>
-  page
-    .locator(`${t('ade-task-chain')} [data-kind]`)
-    .evaluateAll((els) =>
-      els.map((e) => e.getAttribute('data-event') ?? e.getAttribute('data-kind')),
-    );
+const sequence = async (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  Promise.all(
+    (await page.locator(`${t('ade-task-chain')} [data-kind]`).all()).map(
+      async (e) =>
+        (await e.getAttribute('data-event', { timeout: 500 }).catch(() => null)) ??
+        e.getAttribute('data-kind', { timeout: 500 }).catch(() => null),
+    ),
+  );
 
 test('the Timeline toggle is off by default and the list shows no events', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());
@@ -128,7 +132,7 @@ test('Show all adds the branch events', async ({ relaunch }) => {
 
   await showAll.click();
   await expect.poll(() => sequence(page)).toEqual(plain);
-  expect(await page.evaluate((k) => localStorage.getItem(k), SHOW_ALL_KEY)).toBe('false');
+  expect(await storedItem(page, SHOW_ALL_KEY)).toBe('false');
 });
 
 test('the choice persists across a reload and a relaunch', async ({ relaunch }) => {

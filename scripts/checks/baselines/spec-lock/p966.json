@@ -1,0 +1,156 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-copy-all.spec.ts",
+      "old": "2be60451ea319c9007d7964d342a7a1f012ba9d3",
+      "new": "e4586815716b41e7baec994e4317fe00e5cd4d36",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-image.spec.ts",
+      "old": "bb6b448930db3134d0c503cdf9dbf59a323dbfae",
+      "new": "ab6c445e93b94f744c96fc695495b8c30255780b",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "93427b2b2601c7fdddccd688c9f4aa496212c600",
+      "new": "b743b00541e3b312f13c94c4413ef371aff0cc7d",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "9aa3a9cedb21649e0eeae5d97d335b4e46ac5ed4",
+      "new": "05747dbf648f06f1cce81687d2d8ffea719c87cf",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/ipcChannels.ts",
+      "old": "b2f78e911adbf8381993c1d8883519df4c7e063a",
+      "new": "057261a38deedecd48e3f7bce16c8b99719f2d5c",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "9bffef5b25aaeeb6e45bbba413fdaf5cba4b3d5a",
+      "new": "d7bc3df56c10180194a0b77f39c20aa4340a9fd3",
+      "reason": "owner decision: proof screenshots save as PNG, so the JPEG expectations become PNG; an intended format change, no assertion weakened"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "4dc7ad571b21c36807b16cd3c68f29449efcc399",
+      "new": "8e129402c6599d503a499b0cc5a9f8aa6e421a6c",
+      "reason": "a native spec holds the drawn screenshot to the pane, and the fixtures let it ask for window pictures"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": null,
+      "new": "f8b118cd2fe723ce03895ff14a7db099979e5b77",
+      "reason": "a native spec holds the drawn screenshot to the pane, and the fixtures let it ask for window pictures"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-copy-all.spec.ts",
+      "old": "e4586815716b41e7baec994e4317fe00e5cd4d36",
+      "new": "55aea45a4e953e2507d381beeaa0eb9367668178",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/proof.ts",
+      "old": "05747dbf648f06f1cce81687d2d8ffea719c87cf",
+      "new": "ffcbdf31aa052c210e188ef6abcf34fad0e27a86",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": "f8b118cd2fe723ce03895ff14a7db099979e5b77",
+      "new": "bdc02c6aafebbf3725d718d14174c8914bbd7bf2",
+      "reason": "the several-picture clipboard mock is shared, and the picture comparison asks for equal sizes"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
+      "old": "570314b0c8754449aefb298c862fef5aa4f84fbb",
+      "new": "765fc8852128832ffacdf0baf510b4b4fd449b45",
+      "reason": "P966 M1-M3, L1, L2: a write or a tree Refresh reaches the other tabs; late send answer and key-field Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-write-states.spec.ts",
+      "old": "aa5b1123806e48c0eb3634fdf7ab0fcb2bddc73c",
+      "new": "ee95d237d1f30a1b976d9022aaf4fa0f92fae775",
+      "reason": "P966 M1-M3, L1, L2: a write or a tree Refresh reaches the other tabs; late send answer and key-field Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/committed-reload.spec.ts",
+      "old": null,
+      "new": "3f066ae3821f389308de3e0c4b7930d6422fab76",
+      "reason": "P966 M1-M3, L1, L2: a write or a tree Refresh reaches the other tabs; late send answer and key-field Enter"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/committed-reload.spec.ts",
+      "old": "3f066ae3821f389308de3e0c4b7930d6422fab76",
+      "new": "fbc6a09d2e8d34a09fa6d32e0e701997f22512ca",
+      "reason": "comment rewrap"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts",
+      "old": "dd775e0e3b31fce6ce31d5ee6f4be014b3c36ffe",
+      "new": "b148e911b363f12ab3d89509b46b58ea03ac4a06",
+      "reason": "New worktree local name, No repository open error"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-refs-popover.spec.ts",
+      "old": "4b9f8ab971b43a6f1cfaf90d97cf9fb671412546",
+      "new": "51e8b8fc992048687ff679f6c9d93bd757a9898b",
+      "reason": "New worktree local name, No repository open error"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "3b0ffffded6e9d417f573715c3a50c05fb5e47ee",
+      "new": "7c477a0a95b8eb71c12d39c2fee7194e0d45c4e6",
+      "reason": "Operations Automations facet"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/config-sync.spec.ts",
+      "old": "50f29e350b46787daea8c0d42a22f167eecdd475",
+      "new": "d95c02b62c909af5a539250b17f30cc5cc27a08c",
+      "reason": "Config sync review: diff after Deactivate, Deactivate during pull"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/config-sync.spec.ts",
+      "old": "d95c02b62c909af5a539250b17f30cc5cc27a08c",
+      "new": "f5dd532812e4f0567152ccab65c31975d5ad8181",
+      "reason": "Config sync preview type"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-pr-glyph.spec.ts",
+      "old": "121410828d07b0ec99a38334438a04d996747278",
+      "new": "cbd9df07b314443e1fd3da95bd2d5e4224be95d0",
+      "reason": "Proof window delete failure message"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "0deb1d1da372d4d4ab2577f98e763fcaf7622167",
+      "new": "bc2b16780c4d601b3eff4d31c0ac1f1206ff3292",
+      "reason": "Proof window delete failure message"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts",
+      "old": "34acdeac034516489e08d2c1266a6adc1a62c0ac",
+      "new": "3d46acbbdb33a8e2b456fdbb869a6ab657bc8ad0",
+      "reason": "Window focus never polls runs on GPUI too"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/graph-blank-rows.spec.ts",
+      "old": "ed46fcb19a0e8d622aed1712ae51f3b6b1d74a9b",
+      "new": "bda1abab2ebdd31c3c285e9527befe0c1ea3d5cc",
+      "reason": "Drop the graph relayout race case: it drives the browser layout worker, which GPUI has none of. kira-git tests/painted_row.rs holds rows painted and the click on its row across a publish, scroll included"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/layoutWorkerProbe.ts",
+      "old": "a5e476ca5b87b7e46380a680d45c92dbfb923c9c",
+      "new": null,
+      "reason": "Drop the graph relayout race case: it drives the browser layout worker, which GPUI has none of. kira-git tests/painted_row.rs holds rows painted and the click on its row across a publish, scroll included"
+    }
+  ],
+  "desktopAdded": 1,
+  "webOnlyDropped": 1
+}

@@ -1,6 +1,6 @@
 import { t } from '@theme/i18n';
 import { monthNames, weekdayNames } from '@workbench/behaviour/format';
-import type { Settings } from '../../../state/settingsDomain';
+import type { Settings } from '../../../settingsDomain';
 
 // Integer day offsets from `today` via `Date.UTC`/`civilFromDays`: no DST drift, no clock read.
 
@@ -45,13 +45,6 @@ export function parseEst(
 export function isoToDays(iso: string): number {
   const [y, mo, d] = iso.split('-').map(Number) as [number, number, number];
   return Date.UTC(y, mo - 1, d) / DAY_MS;
-}
-
-/** Day offset from `today` as ISO `YYYY-MM-DD`; undefined for `LATER`. Builds no `Date`: the
- * clock-read audit greps for it. */
-export function offsetToIso(today: string, k: number): string {
-  const { year, month0, date } = civilFromDays(isoToDays(today) + k);
-  return `${year}-${String(month0 + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
 }
 
 export function isoToOffset(today: string, iso: string): number {
@@ -126,10 +119,6 @@ export function nextWork(cal: Calendar, k: number): number {
   let n = k + 1;
   while (isOff(cal, n)) n++;
   return n;
-}
-
-export function firstWork(cal: Calendar, k: number): number {
-  return isOff(cal, k) ? nextWork(cal, k) : k;
 }
 
 export function monthLabel(month: number): string {

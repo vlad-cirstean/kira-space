@@ -1,11 +1,10 @@
-import type { Locator, Page } from '@playwright/test';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   expectCatalogText,
   setPseudoLocale,
 } from '../../../../../packages/workbench/src/testing/ui/copyCoverage';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
@@ -16,7 +15,7 @@ import { customScript } from './support/scriptFixture';
 
 const OLD_ID = 'c-cover-0001';
 
-const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
+const tid = (page: UiPage, id: string): UiLocator => page.locator(`[data-testid="${id}"]`);
 
 const CONTAINERS = [container(OLD_ID, 'solo', 'running'), container('c-old', 'old-job', 'exited')];
 
@@ -56,16 +55,17 @@ const NETWORKS = [
 ];
 
 const DOCKER_DATA = [
-  /solo|old-job|alpine|sha256|pgdata|shop_default|bridge|unix:|docker\.sock|hub\.docker/,
+  /solo|old-job|kira-flow-edit|alpine|sha256|pgdata|shop_default|bridge|unix:|docker\.sock|hub\.docker/,
   /^(Up|Exited)\b|^(Debian|linux|amd64|local|default)$/,
   /^(running|exited|paused|restarting|created|dead|no|always|on-failure|unless-stopped|tcp|udp|sctp|volume|bind)$/,
   /^workdir\b/,
   /^\s*[\d.,]+\s*(B|KB|MB|GB|kB|%|ms|s)?\s*$/,
   /\b\d+(\.\d+)?\s?(B|KB|MB|GB|kB)\b/,
   /\bago\b|\bUTC\b|\d{4}-\d{2}-\d{2}/,
+  /^\{"Id"|^(c-old|sh)$|^\d+ · local$|^[A-Z][a-z]{2} \d{1,2}, \d{4},/,
 ];
 
-async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]): Promise<Page> {
+async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]): Promise<UiPage> {
   const { page } = await setupDocker(relaunch, {
     containers: CONTAINERS,
     detail: {},
@@ -182,6 +182,9 @@ const PREVIEW = {
   hash: 'h1',
   needs: { tasks: [], branches: [] },
   ade: null,
+  secretIssue: '',
+  envSkipped: [],
+  envSecret: false,
 };
 
 function run(id: string, state: string, createdAt: number): Json {
@@ -210,6 +213,9 @@ function run(id: string, state: string, createdAt: number): Json {
     taskTitle: '',
     branchId: '',
     branchLabel: '',
+    provider: '',
+    resumedFrom: '',
+    resumable: false,
   };
 }
 
@@ -227,6 +233,10 @@ const AUTOMATIONS: ControlSnapshot[] = [
       lastGood: false,
       editable: true,
     },
+  },
+  {
+    channel: IPC.customScriptsForm,
+    response: { text: 'name: x\n', value: null, problem: null },
   },
   { channel: IPC.scriptRunsResolveDir, response: DIR },
   { channel: IPC.scriptRunsNextFires, response: [1_900_000_000_000, 1_900_086_400_000] },
@@ -249,7 +259,7 @@ const AUTOMATIONS_DATA = [
   /\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}|\b\d+\s?(ms|s|m|h)\b/,
 ];
 
-async function openAutomations(page: Page): Promise<void> {
+async function openAutomations(page: UiPage): Promise<void> {
   await setPseudoLocale(page);
   await modeTab(page, 'automations').click();
   await expect(tid(page, 'automations-panel')).toBeVisible();

@@ -1,0 +1,669 @@
+//! The form over the file's model.
+
+use gpui::prelude::FluentBuilder as _;
+use gpui_component::h_flex;
+use gpui_component::v_flex;
+use kira_core::folder::ask_folder;
+use kira_i18n::message::Message;
+use kira_ui::controls::remove_button;
+use kira_ui::controls::{hint, hint_of, text_with_data};
+use kira_ui::layout::row;
+use kira_ui::layout::spacer;
+use kira_ui::layout::{column, grow};
+use kira_ui::scale::SCRIPT_EDITOR_H;
+use kira_ui::scale::Space;
+use kira_ui::scale::Width;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,
+    Window, div, px,
+};
+use kira_core::text::{filled, t};
+use kira_i18n::messages::catalog::{common, space};
+use kira_ui::Fit;
+use kira_ui::controls::{
+    ActionButton, ButtonSize, ButtonVariant, InlineKind, action_button, inline_state,
+};
+use kira_ui::forms::{
+    Field, FormInput, field, field_legend, form_input, form_textarea, sync_placeholder,
+};
+use kira_ui::mark::{mark, text};
+use kira_ui::tokens::colours;
+use kira_wire::Json;
+
+use crate::choice::choice;
+
+use super::RepoFile;
+use super::refs::{Choices, Place, Target};
+use crate::automations::{error_line, list_at, put, strings, text_at};
+use kira_ui::forms::BoxHost;
+
+const SETUP_EXAMPLE: &str = "pnpm install";
+const VERSION_EXAMPLE: &str = "curl -s https://staging.example.com/version";
+
+/// A script leaf's tab. Switching it alone writes nothing.
+pub(super) struct Mode {
+    run: bool,
+    /// Whether the leaf held a reference at the last draw.
+    present: bool,
+    /// "None" in the picker clears the reference and keeps the tab.
+    keep: bool,
+}
+
+impl BoxHost for RepoFile {
+    fn boxes(&mut self) -> &mut kira_ui::forms::Boxes<Self> {
+        &mut self.boxes
+    }
+}
+
+/// A row object of the list at `key`, or an empty one.
+fn row_at(model: &Json, key: &str, at: usize) -> serde_json::Map<String, Json> {
+    list_at(model, &[key])
+        .get(at)
+        .and_then(Json::as_object)
+        .cloned()
+        .unwrap_or_default()
+}
+
+impl RepoFile {
+    fn write_at(&mut self, path: &[&str], value: Option<Json>, cx: &mut Context<Self>) {
+        put(&mut self.form.model, path, value);
+        self.changed(cx);
+    }
+
+    fn set_list(&mut self, key: &str, list: Vec<Json>, cx: &mut Context<Self>) {
+        self.write_at(&[key], Some(Json::Array(list)), cx);
+    }
+
+    fn set_env(
+        &mut self,
+        at: usize,
+        edit: impl FnOnce(&mut serde_json::Map<String, Json>),
+        cx: &mut Context<Self>,
+    ) {
+        let mut row = row_at(&self.form.model, "environments", at);
+        edit(&mut row);
+        let mut list = list_at(&self.form.model, &["environments"]).to_vec();
+        if let Some(held) = list.get_mut(at) {
+            *held = Json::Object(row);
+            self.set_list("environments", list, cx);
+        }
+    }
+
+    /// The model holds at most one of the text and the reference: a write of either drops the
+    /// other.
+    fn set_prepare(&mut self, value: String, cx: &mut Context<Self>) {
+        if !value.is_empty() {
+            put(&mut self.form.model, &["worktree", "prepare_run"], None);
+        }
+        self.write_at(&["worktree", "prepare_script"], Some(Json::from(value)), cx);
+    }
+
+    pub(super) fn set_reference(
+        &mut self,
+        target: Target,
+        next: Option<Json>,
+        cx: &mut Context<Self>,
+    ) {
+        if next.is_none() {
+            let key = mode_key(target);
+            if let Some(mode) = self.modes.get_mut(&key) {
+                mode.keep = true;
+            }
+        }
+        match target {
+            Target::Prepare => {
+                if next.is_some() {
+                    put(&mut self.form.model, &["worktree", "prepare_script"], None);
+                }
+                self.write_at(&["worktree", "prepare_run"], next, cx);
+            }
+            Target::Env(at) => self.set_env(
+                at,
+                |row| match next {
+                    Some(reference) => {
+                        row.remove("deployed_sha_script");
+                        row.insert("deployed_sha_run".into(), reference);
+                    }
+                    None => {
+                        row.remove("deployed_sha_run");
+                    }
+                },
+                cx,
+            ),
+            Target::Service(at) => {
+                let mut list = list_at(&self.form.model, &["services"]).to_vec();
+                match next {
+                    Some(reference) if at < list.len() => list[at] = reference,
+                    Some(reference) => {
+                        list.push(reference);
+                        self.blank_service = false;
+                    }
+                    None if at < list.len() => {
+                        list.remove(at);
+                        self.blank_service = true;
+                    }
+                    None => return,
+                }
+                self.set_list("services", list, cx);
+            }
+        }
+    }
+
+    /// Whether the leaf shows the reference picker.
+    fn run_mode(&mut self, target: Target, present: bool) -> bool {
+        let mode = self.modes.entry(mode_key(target)).or_insert(Mode {
+            run: present,
+            present,
+            keep: false,
+        });
+        if mode.present != present {
+            mode.present = present;
+            if !present && mode.keep {
+                mode.keep = false;
+            } else {
+                mode.run = present;
+            }
+        }
+        mode.run
+    }
+
+    fn mode_tabs(
+        &self,
+        testid: &'static str,
+        target: Target,
+        run: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let items = [
+            ("command", t(cx, common::FIELD_COMMAND_LABEL, &[])),
+            ("run", t(cx, common::SCRIPT_LABEL, &[])),
+        ];
+        let toggle = choice(
+            format!("{testid}-mode"),
+            &items,
+            if run { "run" } else { "command" },
+            move |this: &mut Self, value, cx| {
+                if let Some(mode) = this.modes.get_mut(&mode_key(target)) {
+                    mode.run = value == "run";
+                    cx.notify();
+                }
+            },
+            cx,
+        );
+        h_flex().child(toggle).into_any_element()
+    }
+
+    /// The one-line input under `key`, showing `value`.
+    fn input(
+        &mut self,
+        (key, testid): (String, &'static str),
+        value: &str,
+        placeholder: Option<String>,
+        typed: impl Fn(&mut Self, String, &mut Context<Self>) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> FormInput {
+        let state = self.line(&key, value, Box::new(typed), window, cx);
+        if let Some(placeholder) = placeholder {
+            sync_placeholder(&state, placeholder.into(), window, cx);
+        }
+        form_input(testid, &state)
+            .font_data()
+            .disabled(self.disabled())
+    }
+
+    /// A button of the form, off while the text does not decode.
+    fn button(
+        &self,
+        testid: &'static str,
+        press: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> ActionButton {
+        let weak = cx.weak_entity();
+        action_button(testid)
+            .disabled(self.disabled())
+            .on_press(move |_, cx| {
+                weak.update(cx, |this, cx| press(this, cx)).ok();
+            })
+    }
+
+    fn remove_button(
+        &self,
+        testid: &'static str,
+        tooltip: String,
+        press: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> ActionButton {
+        let weak = cx.weak_entity();
+        remove_button(testid, "close", tooltip.clone())
+            .tooltip(kira_ui::overlay::tooltip_card(tooltip))
+            .disabled(self.disabled())
+            .on_press(move |_, cx| {
+                weak.update(cx, |this, cx| press(this, cx)).ok();
+            })
+    }
+
+    /// The body of a section that lists things: what it is for, the rows or that there are
+    /// none, why the list was refused, and the button that adds one.
+    fn list_section(
+        &self,
+        intro: impl IntoElement,
+        rows: Vec<AnyElement>,
+        empty: (&'static str, Message),
+        error: (&str, &'static str),
+        add: ActionButton,
+        cx: &Context<Self>,
+    ) -> gpui::Div {
+        let mut out = column(Space::S6).child(intro);
+        out = if rows.is_empty() {
+            let line = inline_state(InlineKind::Empty).child(text(t(cx, empty.1, &[])));
+            out.child(mark(empty.0, div().child(line)))
+        } else {
+            out.child(column(Space::S5).children(rows))
+        };
+        out.children(self.error_for(error.0).map(|e| error_line(error.1, e)))
+            .child(h_flex().items_stretch().child(add))
+    }
+
+    fn dialog_button(
+        &self,
+        testid: &'static str,
+        label: String,
+        press: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> ActionButton {
+        self.button(testid, press, cx)
+            .label(label)
+            .variant(ButtonVariant::Dialog)
+            .size(ButtonSize::KiraLg)
+    }
+
+    fn repository(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+        let nickname = text_at(&self.form.model, &["nickname"]);
+        let input = self.input(
+            ("repo-nick".into(), "repo-nick"),
+            &nickname,
+            None,
+            |this, value, cx| this.write_at(&["nickname"], Some(Json::from(value)), cx),
+            window,
+            cx,
+        );
+        field_set(
+            t(cx, space::REPO_CONFIG_REPOSITORY_LABEL, &[]),
+            column(Space::S6).child(
+                field(t(cx, space::REPO_CONFIG_NICKNAME_LABEL, &[]))
+                    .child(input.fit(Fit::Wide(Width::W56)))
+                    .description(t(cx, space::REPO_CONFIG_NICKNAME_DESCRIPTION, &[]))
+                    .when_some(self.error_for("/nickname"), |field, e| {
+                        field.error_at("repo-nick-error", e)
+                    }),
+            ),
+        )
+    }
+
+    fn prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Field {
+        let reference = self
+            .form
+            .model
+            .get("worktree")
+            .and_then(|w| w.get("prepare_run"))
+            .cloned();
+        let run = self.run_mode(Target::Prepare, reference.is_some());
+        let body = if run {
+            self.script_ref(
+                "repo-prepare",
+                Target::Prepare,
+                Place::Worktree,
+                reference.as_ref(),
+                window,
+                cx,
+            )
+        } else {
+            let value = text_at(&self.form.model, &["worktree", "prepare_script"]);
+            let state = self.area(
+                "repo-prepare",
+                &value,
+                Box::new(|this: &mut Self, value, cx| this.set_prepare(value, cx)),
+                window,
+                cx,
+            );
+            v_flex()
+                .h(px(SCRIPT_EDITOR_H))
+                .child(
+                    form_textarea("repo-prepare", &state)
+                        .fill()
+                        .font_data()
+                        .disabled(self.disabled()),
+                )
+                .into_any_element()
+        };
+        field(t(cx, space::REPO_CONFIG_PREPARE_LABEL, &[]))
+            .child(
+                column(Space::S4)
+                    .child(self.mode_tabs("repo-prepare", Target::Prepare, run, cx))
+                    .child(body),
+            )
+            .description(t(
+                cx,
+                space::REPO_CONFIG_PREPARE_DESCRIPTION,
+                &[("command", SETUP_EXAMPLE.into())],
+            ))
+            .description_data(SETUP_EXAMPLE)
+            .when_some(self.error_for("/worktree/prepare_script"), |field, e| {
+                field.error_at("repo-prepare-error", e)
+            })
+    }
+
+    fn worktrees(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+        let prepare = self.prepare(window, cx);
+        let timeout = text_at(&self.form.model, &["worktree", "prepare_timeout"]);
+        let timeout = self.input(
+            ("repo-timeout".into(), "repo-timeout"),
+            &timeout,
+            None,
+            |this, value, cx| {
+                this.write_at(
+                    &["worktree", "prepare_timeout"],
+                    Some(Json::from(value)),
+                    cx,
+                );
+            },
+            window,
+            cx,
+        );
+        let base = text_at(&self.form.model, &["worktree", "base_path"]);
+        let placeholder = t(cx, space::REPO_CONFIG_BASE_PATH_PLACEHOLDER, &[]);
+        let base = self.input(
+            ("repo-base-path".into(), "repo-base-path"),
+            &base,
+            Some(placeholder),
+            |this, value, cx| {
+                this.write_at(&["worktree", "base_path"], Some(Json::from(value)), cx);
+            },
+            window,
+            cx,
+        );
+        let choose = self.dialog_button(
+            "repo-base-path-choose",
+            t(cx, common::ACTION_CHOOSE_LABEL, &[]),
+            Self::choose_base_path,
+            cx,
+        );
+        let body = column(Space::S6)
+            .child(prepare)
+            .child(
+                field(t(cx, common::FIELD_TIMEOUT_LABEL, &[]))
+                    .child(timeout.fit(Fit::Wide(Width::W24)))
+                    .when_some(self.error_for("/worktree/prepare_timeout"), |field, e| {
+                        field.error_at("repo-timeout-error", e)
+                    }),
+            )
+            .child(
+                field(t(cx, space::REPO_CONFIG_BASE_PATH_LABEL, &[]))
+                    .child(row(Space::S3).child(base.fit(Fit::Grow)).child(choose))
+                    .description(t(cx, space::REPO_CONFIG_BASE_PATH_DESCRIPTION, &[]))
+                    .when_some(self.error_for("/worktree/base_path"), |field, e| {
+                        field.error_at("repo-base-path-error", e)
+                    }),
+            );
+        field_set(t(cx, common::MODULE_WORKTREES_LABEL, &[]), body)
+    }
+
+    fn choose_base_path(&mut self, cx: &mut Context<Self>) {
+        let title = t(cx, space::REPO_CONFIG_BASE_PATH_CHOOSE_TITLE_TITLE, &[]);
+        self.error = None;
+        cx.notify();
+        ask_folder(title, cx, |this, chosen, cx| match chosen {
+            Ok(path) => this.write_at(&["worktree", "base_path"], Some(Json::from(path)), cx),
+            Err(error) => this.error = Some(error),
+        });
+    }
+
+    fn branches(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+        let list = strings(list_at(&self.form.model, &["integration_branches"]));
+        if list != filled(self.targets.split(',')) {
+            self.targets = list.join(", ");
+        }
+        let placeholder = t(cx, space::REPO_CONFIG_TARGETS_EXAMPLE, &[]);
+        let shown = self.targets.clone();
+        let input = self.input(
+            ("repo-targets".into(), "repo-targets"),
+            &shown,
+            Some(placeholder),
+            |this, value, cx| {
+                let list = filled(value.split(','))
+                    .into_iter()
+                    .map(Json::from)
+                    .collect();
+                this.targets = value;
+                this.set_list("integration_branches", list, cx);
+            },
+            window,
+            cx,
+        );
+        field_set(
+            t(cx, common::MODULE_BRANCHES_LABEL, &[]),
+            column(Space::S6).child(
+                field(t(cx, space::REPO_CONFIG_TARGETS_LABEL, &[]))
+                    .child(input)
+                    .description(t(cx, space::REPO_CONFIG_TARGETS_DESCRIPTION, &[]))
+                    .when_some(self.error_for("/integration_branches"), |field, e| {
+                        field.error_at("repo-targets-error", e)
+                    }),
+            ),
+        )
+    }
+
+    fn env_row(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let env = Json::Object(row_at(&self.form.model, "environments", at));
+        let name = text_at(&env, &["name"]);
+        let placeholder = t(cx, space::REPO_ENV_NAME_EXAMPLE, &[]);
+        let name = self.input(
+            (format!("repo-env-name-{at}"), "repo-env-name"),
+            &name,
+            Some(placeholder),
+            move |this, value, cx| {
+                this.set_env(
+                    at,
+                    |row| {
+                        row.insert("name".into(), Json::from(value));
+                    },
+                    cx,
+                );
+            },
+            window,
+            cx,
+        );
+        let reference = env.get("deployed_sha_run").cloned();
+        let target = Target::Env(at);
+        let run = self.run_mode(target, reference.is_some());
+        let script = if run {
+            self.script_ref(
+                "repo-env-script",
+                target,
+                Place::Repo,
+                reference.as_ref(),
+                window,
+                cx,
+            )
+        } else {
+            let value = text_at(&env, &["deployed_sha_script"]);
+            let placeholder = t(cx, space::REPO_ENV_SCRIPT_EXAMPLE, &[]);
+            self.input(
+                (format!("repo-env-script-{at}"), "repo-env-script"),
+                &value,
+                Some(placeholder),
+                move |this, value, cx| {
+                    this.set_env(
+                        at,
+                        |row| {
+                            if value.is_empty() {
+                                row.remove("deployed_sha_script");
+                            } else {
+                                row.remove("deployed_sha_run");
+                                row.insert("deployed_sha_script".into(), Json::from(value));
+                            }
+                        },
+                        cx,
+                    );
+                },
+                window,
+                cx,
+            )
+            .into_any_element()
+        };
+        let remove = self.remove_button(
+            "repo-env-remove",
+            t(cx, space::REPO_ENV_REMOVE_TOOLTIP, &[]),
+            move |this, cx| {
+                let mut list = list_at(&this.form.model, &["environments"]).to_vec();
+                if at < list.len() {
+                    list.remove(at);
+                    this.set_list("environments", list, cx);
+                }
+            },
+            cx,
+        );
+        let body = column(Space::S3)
+            .child(
+                row(Space::S3)
+                    .child(name.fit(Fit::Wide(Width::W40)))
+                    .child(spacer())
+                    .child(remove),
+            )
+            .child(
+                column(Space::S4)
+                    .child(self.mode_tabs("repo-env-script", target, run, cx))
+                    .child(script),
+            );
+        div()
+            .id(("repo-env-row", at))
+            .child(mark("repo-env", body))
+            .into_any_element()
+    }
+
+    fn environments(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+        let count = list_at(&self.form.model, &["environments"]).len();
+        let rows: Vec<AnyElement> = (0..count).map(|at| self.env_row(at, window, cx)).collect();
+        let add = self.dialog_button(
+            "repo-add-env",
+            t(cx, space::REPO_ENV_ADD_LABEL, &[]),
+            |this, cx| {
+                let mut list = list_at(&this.form.model, &["environments"]).to_vec();
+                list.push(serde_json::json!({ "name": "" }));
+                this.set_list("environments", list, cx);
+            },
+            cx,
+        );
+        let intro = t(
+            cx,
+            space::REPO_CONFIG_ENVIRONMENTS_INTRO_HINT,
+            &[("command", VERSION_EXAMPLE.into())],
+        );
+        let body = self.list_section(
+            hint_of(text_with_data(intro, VERSION_EXAMPLE)),
+            rows,
+            ("repo-env-empty", common::NO_ENVIRONMENTS_EMPTY),
+            ("/environments", "repo-env-error"),
+            add,
+            cx,
+        );
+        let title = t(cx, space::REPO_CONFIG_ENVIRONMENTS_TITLE, &[]);
+        field_set(title, body)
+    }
+
+    fn service_row(
+        &mut self,
+        at: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let reference = list_at(&self.form.model, &["services"]).get(at).cloned();
+        let picker = self.script_ref(
+            "repo-service",
+            Target::Service(at),
+            Place::Service,
+            reference.as_ref(),
+            window,
+            cx,
+        );
+        let remove = self.remove_button(
+            "repo-service-remove",
+            t(cx, space::REPO_CONFIG_SERVICES_REMOVE_TOOLTIP, &[]),
+            move |this, cx| {
+                let mut list = list_at(&this.form.model, &["services"]).to_vec();
+                if at < list.len() {
+                    list.remove(at);
+                    this.set_list("services", list, cx);
+                } else {
+                    this.blank_service = false;
+                    cx.notify();
+                }
+            },
+            cx,
+        );
+        let body = row(Space::S3)
+            .items_start()
+            .child(grow().child(picker))
+            .child(remove);
+        div()
+            .id(("repo-service-row", at))
+            .child(mark("repo-service", body))
+            .into_any_element()
+    }
+
+    fn services(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
+        let count =
+            list_at(&self.form.model, &["services"]).len() + usize::from(self.blank_service);
+        let rows: Vec<AnyElement> = (0..count)
+            .map(|at| self.service_row(at, window, cx))
+            .collect();
+        let add = self
+            .dialog_button(
+                "repo-add-service",
+                t(cx, space::REPO_CONFIG_SERVICES_ADD_LABEL, &[]),
+                |this, cx| {
+                    this.blank_service = true;
+                    cx.notify();
+                },
+                cx,
+            )
+            .disabled(self.disabled() || self.blank_service);
+        let body = self.list_section(
+            hint(t(cx, space::REPO_CONFIG_SERVICES_INTRO_HINT, &[])),
+            rows,
+            ("repo-services-empty", space::REPO_CONFIG_SERVICES_EMPTY),
+            ("/services", "repo-services-error"),
+            add,
+            cx,
+        );
+        field_set(t(cx, common::REQUIRED_SERVICES_TITLE, &[]), body)
+    }
+
+    pub(super) fn fields(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        self.choices = Rc::new(Choices::read(cx));
+        let out = column(Space::S6)
+            .text_color(colours::FG.hsla())
+            .child(self.repository(window, cx))
+            .child(self.worktrees(window, cx))
+            .child(self.branches(window, cx))
+            .child(self.environments(window, cx))
+            .child(self.services(window, cx));
+        mark("repo-config-form", out).into_any_element()
+    }
+}
+
+/// A legend straight over its fields, as an HTML fieldset draws it: no gap between them.
+fn field_set(legend: String, body: gpui::Div) -> gpui::Div {
+    column(Space::S0).child(field_legend(legend)).child(body)
+}
+
+fn mode_key(target: Target) -> String {
+    match target {
+        Target::Prepare => "prepare".into(),
+        Target::Env(at) => format!("env-{at}"),
+        Target::Service(at) => format!("service-{at}"),
+    }
+}

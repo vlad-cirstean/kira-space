@@ -117,9 +117,8 @@ const (
 	modeMasked = "masked"
 )
 
-// browseKinds have a structured browse: the shared relational builder plus ClickHouse's; mirrors
-// the shared BROWSE_KINDS.
-var browseKinds = map[string]bool{"postgres": true, "mysql": true, "mariadb": true, "sqlite": true, "clickhouse": true}
+// browseKinds have a structured browse; mirrors the shared BROWSE_KINDS.
+var browseKinds = map[string]bool{"postgres": true, "mysql": true, "mariadb": true, "sqlite": true, "clickhouse": true, "mongodb": true}
 
 // HasBrowse reports whether kind supports browse_table.
 func HasBrowse(kind string) bool { return browseKinds[kind] }

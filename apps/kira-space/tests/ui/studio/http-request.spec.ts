@@ -1,7 +1,7 @@
-import type { Locator } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { dividerDrawn, expect, part, scroll, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { caretAt } from '../support/upperPort';
 import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
@@ -30,8 +30,13 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   await expect(view).toBeVisible();
 
   await expect
-    .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
-    .not.toBe('none');
+    .poll(() =>
+      dividerDrawn(
+        view.locator(`${part('request-splitter')}`),
+        view.locator('[data-testid="request-splitter-pane-0"]'),
+      ),
+    )
+    .toBe(true);
 
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/users?limit=10');
   const paramRows = page.locator('[data-testid="http-param-row"]');
@@ -56,7 +61,7 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
 
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('200');
-  await expect(status).toHaveClass(/ok/);
+  await expect(status).toHaveAttribute('data-variant', 'ok');
 
   const httpSendCalls = control.log().filter((e) => e.channel === IPC.httpSend);
   expect(httpSendCalls).toHaveLength(1);
@@ -69,8 +74,8 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
 
   expect(control.log().some((e) => e.channel === IPC.tabsSave)).toBe(true);
 
-  const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
-  await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
+  const bodyEditor = page.locator(`[data-testid="http-response-pane"] ${part('response-body')}`);
+  await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
 
   await page.click('[data-testid="http-response-view-raw"]');
@@ -120,7 +125,7 @@ test('Http request — a 404 shows its own hint', async ({ relaunch }) => {
 
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('404');
-  await expect(status).toHaveClass(/err/);
+  await expect(status).toHaveAttribute('data-variant', 'error');
   await status.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /no resource at this URL/,
@@ -133,7 +138,7 @@ test('Http request — a header value completes from its own name', async ({ rel
   await openHttpModeAndNewRequest(page);
   await page.click('[data-testid="http-request-pane-headers"]');
   const rows = page.locator('[data-testid="http-header-row"]');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
 
   const firstRow = rows.first();
   await firstRow.locator('[data-testid="http-header-name"]').fill('Content-Type');
@@ -165,6 +170,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   const RESTORED_TAB = {
     id: 'tab-restore-1',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -185,7 +191,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
@@ -197,7 +203,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
     'https://api.example.com/widgets',
   );
   const bodyEditor = page.locator('[data-testid="http-request-pane"]');
-  await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
+  await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{"name":"gizmo"}');
 
   await page.click('[data-testid="http-request-pane-headers"]');
@@ -254,6 +260,7 @@ test('Http request — a header description survives a tab reload', async ({ rel
   const RESTORED_TAB = {
     id: 'tab-restore-desc',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -287,17 +294,18 @@ test('Http request — a header description survives a tab reload', async ({ rel
   );
 });
 
-test('Http request — a new header row scrolls into view when it appears (D16)', async ({
-  relaunch,
-}) => {
+/** A restored request tab with thirty headers, the headers pane open. */
+function manyHeadersTab(id: string) {
   const headers = Array.from({ length: 30 }, (_, i) => ({
     name: `X-Header-${i}`,
     value: `v${i}`,
     enabled: true,
+    description: '',
   }));
-  const RESTORED_TAB = {
-    id: 'tab-scroll-1',
+  return {
+    id,
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -314,6 +322,12 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
       requestPaneHeight: 0,
     },
   };
+}
+
+test('Http request — a new header row scrolls into view when it appears (D16)', async ({
+  relaunch,
+}) => {
+  const RESTORED_TAB = manyHeadersTab('tab-scroll-1');
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [RESTORED_TAB] }],
   });
@@ -337,45 +351,27 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
 
 // Growth guard: deleting the second row of forty must not scroll to the fortieth.
 test('Http request — deleting a header row does not scroll (D16 guard)', async ({ relaunch }) => {
-  const headers = Array.from({ length: 30 }, (_, i) => ({
-    name: `X-Header-${i}`,
-    value: `v${i}`,
-    enabled: true,
-  }));
-  const RESTORED_TAB = {
-    id: 'tab-scroll-2',
-    connectionId: null,
-    path: 'request',
-    kind: 'http-request',
-    order: 0,
-    active: true,
-    state: {
-      method: 'GET',
-      url: '',
-      headers,
-      bodyMode: 'none',
-      body: '',
-      requestPane: 'headers',
-      responsePane: 'body',
-      responseView: 'pretty',
-      requestPaneHeight: 0,
-    },
-  };
+  const RESTORED_TAB = manyHeadersTab('tab-scroll-2');
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [RESTORED_TAB] }],
   });
 
   const table = page.locator('[data-testid="http-headers-table"]');
   await expect(table).toBeVisible();
-  await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(table)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="http-header-row"]');
-  await rows
-    .nth(20)
-    .locator('[data-testid="http-header-remove"]')
-    .evaluate((el: HTMLElement) => el.click());
+  await rows.nth(1).locator('[data-testid="http-header-remove"]').click();
   await expect(rows).toHaveCount(30);
-  await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(table)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 });
 
 test('Http request — an incognito tab sends with incognito:true and is never in a tabsSave', async ({
@@ -463,6 +459,7 @@ test('Http request — a Settings-segment override survives a tab restore', asyn
   const RESTORED_TAB = {
     id: 'tab-settings-restore',
     connectionId: null,
+    workspaceId: null,
     path: 'request',
     kind: 'http-request',
     order: 0,
@@ -539,61 +536,6 @@ test('Http request — Clear cookie jar asks first and clears', async ({ relaunc
   await expect.poll(() => clears().length).toBe(1);
 });
 
-interface GrowMeasurement {
-  textareaHeight: number;
-  overlayHeight: number;
-  scrollHeight: number;
-  clientHeight: number;
-  lineStarts: number[];
-  lineCount: number;
-}
-
-function measureGrowField(wrap: Locator): Promise<GrowMeasurement> {
-  return wrap.evaluate((wrapEl) => {
-    const textarea = wrapEl.querySelector('textarea') as HTMLTextAreaElement;
-    const overlay = wrapEl.querySelector('.highlight-overlay') as HTMLElement;
-    const textareaRect = textarea.getBoundingClientRect();
-    const overlayRect = overlay.getBoundingClientRect();
-
-    const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-    const textNodes: Text[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) textNodes.push(n as Text);
-    function locate(index: number): { node: Text; offset: number } {
-      let remaining = index;
-      for (const node of textNodes) {
-        if (remaining <= node.length) return { node, offset: remaining };
-        remaining -= node.length;
-      }
-      const last = textNodes[textNodes.length - 1];
-      return { node: last, offset: last.length };
-    }
-    const text = textarea.value;
-    const tops: number[] = [];
-    for (let i = 0; i < text.length; i++) {
-      const range = document.createRange();
-      const loc = locate(i);
-      const end = Math.min(loc.offset + 1, loc.node.length);
-      range.setStart(loc.node, loc.offset);
-      range.setEnd(loc.node, end);
-      const rect = range.getClientRects()[0];
-      tops.push(rect ? rect.top : Number.NaN);
-    }
-    const lineStarts = [0];
-    for (let i = 1; i < tops.length; i++) {
-      if (Math.abs(tops[i] - tops[i - 1]) > 1) lineStarts.push(i);
-    }
-
-    return {
-      textareaHeight: textareaRect.height,
-      overlayHeight: overlayRect.height,
-      scrollHeight: textarea.scrollHeight,
-      clientHeight: textarea.clientHeight,
-      lineStarts,
-      lineCount: lineStarts.length,
-    };
-  });
-}
-
 test('Http request — a grow field wraps its textarea and overlay onto the same lines', async ({
   relaunch,
 }) => {
@@ -604,57 +546,32 @@ test('Http request — a grow field wraps its textarea and overlay onto the same
   const firstRow = page.locator('[data-testid="http-header-row"]').first();
   await firstRow.locator('[data-testid="http-header-name"]').fill('X-Long');
   const valueField = firstRow.locator('[data-testid="http-header-value"]');
-  const wrap = valueField.locator('xpath=..');
-
-  let length = 40;
-  await valueField.fill('x'.repeat(length));
-  await expect(wrap.locator('.highlight-overlay')).toBeVisible();
-  let measurement = await measureGrowField(wrap);
-  while (measurement.lineCount < 3 && length < 1000) {
-    length += 20;
+  const height = async (length: number) => {
     await valueField.fill('x'.repeat(length));
-    measurement = await measureGrowField(wrap);
-  }
+    return (await valueField.boundingBox())?.height ?? 0;
+  };
 
-  expect(measurement.lineCount).toBeGreaterThanOrEqual(3);
-  expect(measurement.lineCount).toBeLessThanOrEqual(4);
-  expect(Math.abs(measurement.textareaHeight - measurement.overlayHeight)).toBeLessThanOrEqual(1);
-  expect(measurement.scrollHeight).toBeLessThanOrEqual(measurement.clientHeight);
+  // Searches for the longest value that still takes one line.
+  const oneLine = await height(1);
+  let perLine = 1;
+  for (let tooLong = 1024; tooLong - perLine > 1; ) {
+    const middle = Math.floor((perLine + tooLong) / 2);
+    if ((await height(middle)) === oneLine) perLine = middle;
+    else tooLong = middle;
+  }
+  const lineHeight = (await height(perLine + 1)) - oneLine;
+  expect(lineHeight).toBeGreaterThan(0);
+
+  // Not quite three full lines: a scrollbar a browser shows while it resizes narrows them.
+  const length = perLine * 3 - 12;
+  expect(await height(length)).toBe(oneLine + 2 * lineHeight);
 
   // Click near the end of the visible 3rd line: the caret must land within that line.
-  const line3Start = measurement.lineStarts[2];
-  const line4Start = measurement.lineStarts[3] as number | undefined;
-  const nearEndIndex = (line4Start ?? measurement.lineStarts[2] + 1) - 1;
-
-  const click = await wrap.evaluate((wrapEl, charIndex: number) => {
-    const overlay = wrapEl.querySelector('.highlight-overlay') as HTMLElement;
-    const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-    const textNodes: Text[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) textNodes.push(n as Text);
-    let remaining = charIndex;
-    let node = textNodes[0];
-    let offset = 0;
-    for (const n of textNodes) {
-      if (remaining <= n.length) {
-        node = n;
-        offset = remaining;
-        break;
-      }
-      remaining -= n.length;
-    }
-    const range = document.createRange();
-    const end = Math.min(offset + 1, node.length);
-    range.setStart(node, offset);
-    range.setEnd(node, end);
-    const rect = range.getClientRects()[0];
-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  }, nearEndIndex);
-
-  await page.mouse.click(click.x, click.y);
-
-  const selectionStart = await valueField.evaluate(
-    (el: HTMLTextAreaElement) => el.selectionStart ?? 0,
-  );
-  expect(selectionStart).toBeGreaterThanOrEqual(line3Start);
-  if (line4Start !== undefined) expect(selectionStart).toBeLessThan(line4Start);
+  const box = await valueField.boundingBox();
+  if (!box) throw new Error('the value field has no box');
+  const top = box.y + (oneLine - lineHeight) / 2;
+  await page.mouse.click(box.x + box.width - 12, top + 2.5 * lineHeight);
+  const caret = await caretAt(valueField);
+  expect(caret).toBeGreaterThanOrEqual(2 * perLine);
+  expect(caret).toBeLessThanOrEqual(length);
 });

@@ -1,0 +1,289 @@
+//! What is not a commit: the uncommitted-changes strip over the graph, and the detail pane of the
+//! working tree or of a stash.
+
+use gpui::{
+    AnyElement, App, Context, EventEmitter, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, Styled as _, Subscription, Window, div, px,
+};
+use gpui_component::v_flex;
+use kira_core::clock::Clock;
+use kira_core::text::short_sha;
+use kira_core::text::t;
+use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
+use kira_git_state::host::CommitFile;
+use kira_git_state::store::DecorationRef;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::git;
+use kira_i18n::{Arg, format};
+use kira_ui::controls::Tone;
+use kira_ui::controls::clipped_tip;
+use kira_ui::controls::muted_sm;
+use kira_ui::controls::toned;
+use kira_ui::controls::{badge, error_alert};
+use kira_ui::list::{RowLook, list_row};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::panel::toolbar;
+use kira_ui::scale::Space;
+use kira_ui::tokens::colours;
+use kira_wire::porcelain::{FileChange, StashEntry};
+
+use crate::detail_pane::opened;
+use crate::list::{lane_colors, row_metrics};
+use crate::pane::{FilePane, PaneEvent, PaneFiles, pane_loading};
+use crate::view::RepoGraphView;
+
+/// The head row is nearly always on the first page; unloaded, the strip draws no node.
+const HEAD_SCAN_LIMIT: u32 = 200;
+
+/// The pane of the working tree while its strip is selected, else of the selected stash.
+pub(crate) struct LocalPane {
+    pane: PaneFiles,
+    _subscriptions: [Subscription; 3],
+}
+
+impl EventEmitter<PaneEvent> for LocalPane {}
+
+impl LocalPane {
+    pub(crate) fn new(pane: PaneFiles, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let (working, stashes) = {
+            let session = pane.session.read(cx);
+            (session.working.clone(), session.stashes.clone())
+        };
+        let subscriptions = [
+            cx.observe_in(&working, window, |this: &mut Self, _, _, cx| this.sync(cx)),
+            cx.observe(&stashes, |this: &mut Self, _, cx| this.sync(cx)),
+            cx.subscribe_in(&pane.tree, window, Self::on_files),
+        ];
+        let mut this = Self {
+            pane,
+            _subscriptions: subscriptions,
+        };
+        this.sync(cx);
+        this
+    }
+
+    fn listed(&self, cx: &App) -> (Option<String>, Vec<FileChange>) {
+        let session = self.pane.session.read(cx);
+        let working = session.working.read(cx);
+        if working.selected() {
+            return (Some("working".to_owned()), working.files().to_vec());
+        }
+        let stashes = session.stashes.read(cx);
+        let sha = stashes.selected().map(|entry| entry.sha.clone());
+        (sha, stashes.changes().unwrap_or_default().to_vec())
+    }
+
+    fn sync(&mut self, cx: &mut Context<Self>) {
+        let (shown, files) = self.listed(cx);
+        if self.pane.shown != shown {
+            self.pane.shown = shown;
+            self.pane.tree.update(cx, |tree, cx| tree.reset(cx));
+        }
+        self.pane
+            .tree
+            .update(cx, |tree, cx| tree.set_files(&files, cx));
+        cx.notify();
+    }
+
+    fn stash(&self, cx: &App) -> Option<StashEntry> {
+        let session = self.pane.session.read(cx);
+        if session.working.read(cx).selected() {
+            return None;
+        }
+        session.stashes.read(cx).selected().cloned()
+    }
+
+    fn head(&self, cx: &Context<Self>) -> AnyElement {
+        let bar = toolbar();
+        let Some(stash) = self.stash(cx) else {
+            let title = t(cx, git::DETAIL_WORKING_TITLE, &[]);
+            return mark("detail-head", bar.child(text(title))).into_any_element();
+        };
+        let base = short_sha(&stash.base_sha).to_owned();
+        let age = format::age_compact(
+            &self.pane.translator,
+            stash.timestamp,
+            Clock::now(cx).as_millisecond(),
+        );
+        let mut bar = bar
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(clipped_tip("stash-message", stash.message.clone())),
+            )
+            .child(badge("stash-base").label(base).data_font(true));
+        if stash.included_untracked {
+            bar = bar.child(badge("stash-untracked-badge").label(t(
+                cx,
+                git::STASH_UNTRACKED_EXAMPLE,
+                &[],
+            )));
+        }
+        let bar = bar.child(toned(Tone::Muted, age));
+        mark("detail-head", bar).into_any_element()
+    }
+
+    fn failed(&self, message: Message, error: &str, cx: &Context<Self>) -> String {
+        t(cx, message, &[("error", Arg::from(error))])
+    }
+}
+
+impl FilePane for LocalPane {
+    fn files(&self) -> &PaneFiles {
+        &self.pane
+    }
+
+    fn open_path(&mut self, path: String, pinned: bool, cx: &mut Context<Self>) {
+        let stash = self.stash(cx);
+        let Some(host) = self.pane.host(cx) else {
+            return;
+        };
+        let Some(stash) = stash else {
+            host.open_working_diff(&path, cx);
+            return;
+        };
+        let open = host.open_in_editor(
+            CommitFile {
+                sha: stash.sha,
+                path: path.clone(),
+                parent_index: Some(0),
+                pinned,
+                fallback_sha: stash.untracked_sha,
+            },
+            cx,
+        );
+        cx.spawn(async move |this, cx| {
+            let Err(error) = open.await else { return };
+            this.update(cx, |_, cx| {
+                cx.emit(PaneEvent::Say(opened(&path, Some(error), cx)));
+            })
+            .ok();
+        })
+        .detach();
+    }
+}
+
+impl Render for LocalPane {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let session = self.pane.session.read(cx);
+        let working = session.working.read(cx);
+        let selected = working.selected();
+        let error = if selected {
+            working.error().map(str::to_owned)
+        } else {
+            session.stashes.read(cx).error().map(str::to_owned)
+        };
+        let loading = !selected && session.stashes.read(cx).changes().is_none();
+        let mut pane = v_flex().size_full().min_h_0();
+        if let Some(error) = error.as_deref().filter(|_| !selected) {
+            let message = self.failed(git::STASH_LOAD_ERROR_ERROR, error, cx);
+            pane = pane.children(error_alert("stash-load-error", Some(message)).strip());
+        }
+        pane = pane.child(self.head(cx));
+        pane = match error.filter(|_| selected) {
+            Some(error) => pane.child(
+                query_state(
+                    QueryVariant::Pane,
+                    QueryState::Failed {
+                        message: self.failed(git::DETAIL_WORKING_ERROR, &error, cx).into(),
+                        retry: None,
+                    },
+                    cx,
+                )
+                .element(),
+            ),
+            None if loading => pane.child(pane_loading(cx)),
+            None => pane.child(div().flex_1().min_h_0().child(self.pane.tree.clone())),
+        };
+        mark("detail-pane", pane)
+    }
+}
+
+impl RepoGraphView {
+    /// The lane and colour of the checked-out commit's row, when it is loaded.
+    fn head_node(&self, cx: &App) -> Option<(u32, u32)> {
+        let graph = self.session.read(cx).graph.read(cx);
+        let store = graph.store();
+        let row = (0..store.len().min(HEAD_SCAN_LIMIT)).find(|&row| {
+            store.decorations(row).iter().any(|decoration| {
+                matches!(
+                    decoration,
+                    DecorationRef::Head | DecorationRef::Branch { is_head: true, .. }
+                )
+            })
+        })?;
+        let display = graph.order().plan().display_row_of(row)?;
+        let layout = graph.layout();
+        (display < layout.row_count()).then(|| (layout.lane_of(display), layout.color_of(display)))
+    }
+
+    /// Pinned above the rows, so the working tree needs no synthetic one.
+    pub(crate) fn uncommitted_strip(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let status = self.session.read(cx).ops.read(cx).status()?;
+        if status.is_clean {
+            return None;
+        }
+        let counts = &status.counts;
+        let total = counts.staged + counts.unstaged + counts.untracked + counts.unmerged;
+        let mut paths = status.dirty_paths.join("\n");
+        if status.dirty_truncated {
+            paths.push_str("\n\u{2026}");
+        }
+        let label = t(
+            cx,
+            git::STRIP_UNCOMMITTED_COUNT_LABEL,
+            &[("count", Arg::from(total))],
+        );
+        let mut node = div().flex_none().h_full().w(px(self.fit.graph));
+        if let Some((lane, color)) = self.head_node(cx) {
+            node = node.child(kira_graph::working_node(lane_colors(), lane, color));
+        }
+        let view = cx.weak_entity();
+        let fill = colours::BG_INPUT.hsla();
+        // Hugs its words, so the tooltip is theirs alone.
+        let words = kira_ui::row(Space::S0).child(mark(
+            "uncommitted-strip-label",
+            muted_sm(label.clone())
+                .id("uncommitted-strip-text")
+                .min_w_0()
+                .truncate()
+                .delayed_tooltip(tooltip(paths, None)),
+        ));
+        Some(
+            list_row("uncommitted-strip", label)
+                .look(RowLook {
+                    ground: Some(colours::BG.hsla()),
+                    hover: Some(fill),
+                    gap: Some(Space::S2),
+                    ring: true,
+                    plain_cursor: true,
+                    ..RowLook::default()
+                })
+                .inset(Space::S0)
+                .button()
+                .height_px(px(row_metrics(cx).compact))
+                .leading(node)
+                .body(words)
+                .on_press(move |_, cx| {
+                    view.update(cx, |this, cx| this.select_working(cx)).ok();
+                })
+                .into_any_element(),
+        )
+    }
+
+    fn select_working(&mut self, cx: &mut Context<Self>) {
+        let working = self.session.read(cx).working.clone();
+        working.update(cx, |working, cx| working.select(true, cx));
+        self.set_detail_open(true, cx);
+        cx.notify();
+    }
+
+    /// Whether the detail region shows the working tree or a stash instead of a commit.
+    pub(crate) fn shows_local(&self, cx: &App) -> bool {
+        let session = self.session.read(cx);
+        session.working.read(cx).selected() || session.stashes.read(cx).selected().is_some()
+    }
+}

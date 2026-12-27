@@ -1,0 +1,124 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "18c27b06b33d68c8f22471c4d6ee6467cb262141",
+      "new": "02b41cd0f82de45197dfb63c4bbbbc12bfa0f17a",
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "f403d5c33e34f43a28920234a56526f6c14fe7b0",
+      "new": "2c6798b29d2a030e1527857866d889cf099d5d20",
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "7b53a880f39c7a450c549f56b0a20efe41161a52",
+      "new": "5eb88484b85a24af82679287bbf8fba510d58e11",
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs",
+      "old": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
+      "new": "90c513fa653376f8492a5d9ff80b5756002d9f31",
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs",
+      "old": "30763c024de02c37d2240598bd1f803f6d90803f",
+      "new": null,
+      "reason": "Kind tab read by aria-pressed, and a long thread's state button read after scrolling to it: GPUI has no data-state and counts a clipped element as not visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "02b41cd0f82de45197dfb63c4bbbbc12bfa0f17a",
+      "new": "18c27b06b33d68c8f22471c4d6ee6467cb262141",
+      "reason": "Takes back this stream's row: another stream recorded the same change of this file from the same id, so the two forked"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "2c6798b29d2a030e1527857866d889cf099d5d20",
+      "new": "f403d5c33e34f43a28920234a56526f6c14fe7b0",
+      "reason": "Takes back this stream's row: another stream recorded the same change of this file from the same id, so the two forked"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs",
+      "old": "90c513fa653376f8492a5d9ff80b5756002d9f31",
+      "new": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
+      "reason": "Takes back this stream's row: another stream recorded the same change of this file from the same id, so the two forked"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs",
+      "old": null,
+      "new": "30763c024de02c37d2240598bd1f803f6d90803f",
+      "reason": "Takes back this stream's row: another stream recorded the same change of this file from the same id, so the two forked"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-since.spec.ts",
+      "old": "1cf2fdf6186f5b7df65c143b9624e4ee4d116678",
+      "new": "6861e6fb15cf3421d33df4d4120df0f3c77d540d",
+      "reason": "Review hunk mark read as data-review and the rail as margin boxes level with their lines, since GPUI has neither data-state nor computed styles; missing head fixture carries the wire's fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "3e462d6c19c86ef9cbbf58a22d213abefb23c74a",
+      "new": "987af3f8efd32310a18b04069de8c320be62c736",
+      "reason": "Review hunk mark read as data-review and the rail as margin boxes level with their lines, since GPUI has neither data-state nor computed styles; missing head fixture carries the wire's fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "5eb88484b85a24af82679287bbf8fba510d58e11",
+      "new": "d75d8593e531f74c1e348d2cd97efd843a80d4cf",
+      "reason": "Review hunk mark read as data-review and the rail as margin boxes level with their lines, since GPUI has neither data-state nor computed styles; missing head fixture carries the wire's fields"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-deleted.spec.ts",
+      "old": "5c301a316dc84280abd5d823151a98c9782081e6",
+      "new": "0683f43d5a17cb26476e82ccf942fcc2595b13e3",
+      "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-uncommitted.spec.ts",
+      "old": "e28339bd4b0ef307be323557d1f425171a08ccd7",
+      "new": "a2d700d4c5bcfc7f96b7b63f50d98f4c5674320d",
+      "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "987af3f8efd32310a18b04069de8c320be62c736",
+      "new": "6130294196529a3cbaf22b85a5ca44600e58e5e1",
+      "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "d75d8593e531f74c1e348d2cd97efd843a80d4cf",
+      "new": "11e5d863ccf00e4f6a5cf2c4f2f2bc848354215b",
+      "reason": "Uncommitted diffs now read the file review and its comments, so the specs mock those reads; deleted and comment fixtures carry the wire's own shapes (named commits, string ids)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-since.spec.ts",
+      "old": "6861e6fb15cf3421d33df4d4120df0f3c77d540d",
+      "new": "3d13294e7934bfc90c793953715bd300b2e73ae0",
+      "reason": "Restore the web computed-style and data-state assertions beside the position and state checks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "6130294196529a3cbaf22b85a5ca44600e58e5e1",
+      "new": "90d6da5d99a716b91d37f1df39de3af55e5695bd",
+      "reason": "Restore the web computed-style and data-state assertions beside the position and state checks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "11e5d863ccf00e4f6a5cf2c4f2f2bc848354215b",
+      "new": "f92cb18d6c0293ddf0d6066085a5ad4b1ba919fc",
+      "reason": "Restore the web computed-style and data-state assertions beside the position and state checks"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewOverlays.ts",
+      "old": null,
+      "new": "3bcdfda058d5c45742fa783f67d73bdee047f2a0",
+      "reason": "Restore the web computed-style and data-state assertions beside the position and state checks"
+    }
+  ]
+}

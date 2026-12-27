@@ -1,20 +1,33 @@
-import { expect, type Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import type { MarkNode } from '@workbench/testing/ui/driver/host';
+import { driverOf } from '@workbench/testing/ui/driver/ops';
 
-async function surfaces(page: Page, logs: readonly string[]): Promise<Record<string, string>> {
-  const dom = await page.evaluate(() => ({
-    body: document.body.innerText,
-    inputs: [...document.querySelectorAll('input, textarea')]
-      .map((el) => (el as HTMLInputElement).value)
-      .join('\n'),
-    local: JSON.stringify({ ...localStorage }),
-    session: JSON.stringify({ ...sessionStorage }),
-  }));
-  return { ...dom, console: logs.join('\n') };
+/** What the app draws: every text, and every input's own value. */
+function drawn(mark: MarkNode, body: string[], inputs: string[]): void {
+  if (mark.value !== undefined) inputs.push(mark.value);
+  for (const child of mark.children ?? []) {
+    if ('n' in child) drawn(child, body, inputs);
+    else body.push(child.text);
+  }
+}
+
+async function surfaces(page: UiPage, logs: readonly string[]): Promise<Record<string, string>> {
+  const driver = driverOf(page);
+  const body: string[] = [];
+  const inputs: string[] = [];
+  drawn(await driver.markTree(null), body, inputs);
+  return {
+    body: body.join('\n'),
+    inputs: inputs.join('\n'),
+    local: JSON.stringify(await driver.storedItems()),
+    console: logs.join('\n'),
+  };
 }
 
 /** Fails when value shows in body text, input values, storage or console lines. */
 export async function expectNoLeak(
-  page: Page,
+  page: UiPage,
   value: string,
   logs: readonly string[],
 ): Promise<void> {

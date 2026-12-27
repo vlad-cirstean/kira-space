@@ -1,7 +1,8 @@
-import { expect, filesTest, test } from './fixtures';
+import { expect, filesTest, part, test } from './fixtures';
 import { contract } from './support/contract';
+import { openedRepo, repoOpenOk } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Same scenario as flows/windowflow TestOpenedFilesWindow: the files window shows only opened files
@@ -17,6 +18,7 @@ const REPO = {
   sortOrder: 1,
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
+  hidden: false,
 };
 
 const withRepo = (t: Target): Target => (t.repoId ? { ...t, repoId: REPO.id } : t);
@@ -54,10 +56,11 @@ function boot(targets: Target[]): ControlSnapshot[] {
   ];
 }
 
-const tabs = (page: import('@playwright/test').Page) => page.locator('[data-testid="tab"]');
+const tabs = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  page.locator('[data-testid="tab"]');
 
 filesTest('contract: a files window shows only its file tabs', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: boot(pending) });
+  const { window: page } = await relaunch({ control: boot(pending), gitStream: openedRepo(REPO) });
   await expect(tabs(page)).toHaveCount(2);
   await expect(page.locator('[data-testid="tab"][data-tab-kind="repo-file"]')).toContainText(
     'a.go',
@@ -79,17 +82,20 @@ filesTest('contract: a files window shows only its file tabs', async ({ relaunch
 });
 
 filesTest('contract: a later open adds a tab to the same window', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch({ control: boot(pending) });
+  const { window: page, control } = await relaunch({
+    control: boot(pending),
+    gitStream: openedRepo(REPO),
+  });
   await expect(tabs(page)).toHaveCount(2);
 
   control.respond(IPC.openedFilesPending, reuse);
-  await emitWailsEvent(page, IPC.openedFilesArrived, null);
+  await emitEvent(page, IPC.openedFilesArrived, null);
   const repoTab = page.locator('[data-testid="tab"][data-tab-kind="repo-file"]');
   await expect(repoTab).toHaveAttribute('data-active', 'true');
   await expect(tabs(page)).toHaveCount(2);
 
   control.respond(IPC.openedFilesPending, terminal);
-  await emitWailsEvent(page, IPC.openedFilesArrived, null);
+  await emitEvent(page, IPC.openedFilesArrived, null);
   const line = terminal[0]?.line;
   await expect(repoTab).toHaveAttribute('data-active', 'true');
   await expect(tabs(page)).toHaveCount(2);
@@ -106,7 +112,7 @@ filesTest('contract: a later open adds a tab to the same window', async ({ relau
 });
 
 filesTest('contract: a repo file and a loose file close as one strip', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: boot(pending) });
+  const { window: page } = await relaunch({ control: boot(pending), gitStream: openedRepo(REPO) });
   await expect(tabs(page)).toHaveCount(2);
 
   const loose = page.locator('[data-testid="tab"][data-tab-kind="local-file"]');
@@ -120,6 +126,38 @@ filesTest('contract: a repo file and a loose file close as one strip', async ({ 
   await expect(page.locator('[data-testid="opened-files-empty"]')).toBeVisible();
   await expect(page.locator('[data-testid="opened-files-window"]')).toBeVisible();
 });
+
+filesTest(
+  'contract: the status bar blames the caret line of a repository file',
+  async ({ relaunch }) => {
+    const blame = {
+      ...contract<{ author: string }>('git-blame', 'git:blame.line#line-2'),
+      sha: 'a'.repeat(40),
+      authorTimeSeconds: 1_700_000_000,
+    };
+    const { window: page } = await relaunch({
+      control: boot(pending),
+      gitStream: {
+        repoId: REPO.repoId,
+        extraResults: { 'repo.open': repoOpenOk(REPO), 'blame.line': blame },
+      },
+    });
+    const status = page.locator('[data-testid="blame-status"]');
+    const repoTab = page.locator('[data-testid="tab"][data-tab-kind="repo-file"]');
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(status).toHaveCount(0);
+
+    await repoTab.click();
+    await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
+    await page.keyboard.press('ArrowDown');
+    await expect(status).toContainText(blame.author);
+
+    await page.locator('[data-testid="tab"][data-tab-kind="local-file"]').click();
+    await expect(status).toHaveCount(0);
+    await repoTab.click();
+    await expect(status).toContainText(blame.author);
+  },
+);
 
 test('contract: a workbench window never drains opened files', async ({ relaunch }) => {
   const { window: page, control } = await relaunch();

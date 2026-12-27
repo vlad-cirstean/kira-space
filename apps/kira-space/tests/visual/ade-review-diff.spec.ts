@@ -1,4 +1,4 @@
-import { expect, reviewTest } from '../ui/fixtures';
+import { expect, look, part, reviewTest } from '../ui/fixtures';
 import { HUNK_COMMENT, openHunkDiff, renderedLine, t } from '../ui/support/reviewHunkDiff';
 
 // The review diff's compact gutter: hunk row, commented line, open thread with a long body, hover
@@ -13,11 +13,15 @@ reviewTest('review diff gutter and open thread', async ({ relaunch }) => {
       (_, i) => `Review note ${i + 1}: keep this branch free of the fallback.`,
     ).join('\n'),
   };
-  const { page, modified } = await openHunkDiff(relaunch, { comments: [comment] });
+  const opened = await openHunkDiff(relaunch, { comments: [comment] });
+  const { page } = opened;
+  const { modified } = opened;
   await page.setViewportSize({ width: 1400, height: 900 });
-  await expect(renderedLine(modified, 'CHANGED 100')).toHaveCount(1, { timeout: 15_000 });
-  await modified.locator('.kira-review-ln-comment').click();
+  await expect(renderedLine(modified, 'CHANGED 100')).toHaveCount(1, {
+    timeout: 15_000,
+  });
+  await modified.locator(part('review-line-number-comment')).click();
   await expect(page.locator(t('review-thread'))).toBeVisible();
   await renderedLine(modified, 'line 102').hover();
-  await expect(page.locator(t('repo-diff-editor'))).toHaveScreenshot('review-diff-gutter.png');
+  await look(page.locator(t('repo-diff-editor')), 'review-diff-gutter.png');
 });

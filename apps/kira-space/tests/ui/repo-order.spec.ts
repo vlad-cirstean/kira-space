@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
-import { expect, test } from './fixtures';
+import { expect, settle, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
-import { installGitStreamMock } from './support/gitStreamMock';
+import { installGitStreamMock, repoOpenOk } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { repoRowById } from './support/repoRows';
@@ -44,12 +43,12 @@ const WORKTREES = {
   })),
 };
 
-const orderOf = (page: Page) =>
-  page
-    .locator(t('repo-row'))
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-repo-id')));
+const orderOf = async (page: UiPage) =>
+  Promise.all(
+    (await page.locator(t('repo-row')).all()).map((row) => row.getAttribute('data-repo-id')),
+  );
 
-async function dragAbove(page: Page, from: string, to: string): Promise<void> {
+async function dragAbove(page: UiPage, from: string, to: string): Promise<void> {
   const src = await repoRowById(page, from).boundingBox();
   const dst = await repoRowById(page, to).boundingBox();
   if (!src || !dst) throw new Error('repo row has no box');
@@ -84,7 +83,7 @@ test('Alt+ArrowUp on a repo or worktree row moves nothing', async ({ relaunch })
     control: [LIST, { channel: IPC.codeWorkspaceReorderRepos, response: [B, A] }],
   });
   await installGitStreamMock(page, A.repoId, {
-    'repo.open': undefined,
+    'repo.open': repoOpenOk(A),
     'worktree.list': WORKTREES,
   });
 
@@ -110,7 +109,7 @@ test('an active search pauses drag', async ({ relaunch }) => {
 
   await dragAbove(page, B.id, A.id);
   // Absence of a call: nothing to await, no later event on the same channel.
-  await page.waitForTimeout(100);
+  await settle(page, 'a paused drag sends nothing; no later event marks its end', 100);
   expect(calls(control, IPC.codeWorkspaceReorderRepos)).toHaveLength(0);
   expect(await orderOf(page)).toEqual([A.id, B.id]);
 });

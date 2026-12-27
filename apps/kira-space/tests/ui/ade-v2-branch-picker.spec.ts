@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -35,7 +34,7 @@ const added = () => ({ ...adeFixture<{ task: unknown }>('add-existing-branch'), 
 const listing = { channel: IPC.adeTaskCandidateBranches, response: candidates };
 const issueRead = { channel: IPC.adeTaskReadLinkText, response: issueReading };
 
-async function openBranchTab(page: Page): Promise<void> {
+async function openBranchTab(page: UiPage): Promise<void> {
   await page.locator(t('ade-add')).click();
   await page.locator(t('ade-add-tab-branch')).click();
 }
@@ -60,7 +59,12 @@ test('fuzzy filter ranks and highlights', async ({ relaunch }) => {
     'data-testid',
     'ade-branch-option-feat/tracked',
   );
-  await expect(page.locator(option('feat/tracked')).locator('mark').first()).toBeVisible();
+  await expect(
+    page
+      .locator(option('feat/tracked'))
+      .locator(`${part('text-mark')}`)
+      .first(),
+  ).toBeVisible();
   await page.locator(t('ade-branch-search')).fill('sara');
   await expect(page.locator(ROWS)).toHaveCount(1);
   await expect(page.locator(option('feat/theirs'))).toBeVisible();

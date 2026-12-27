@@ -1,12 +1,12 @@
 // Contract ade-session-status, backend half: adeflow TestSessionStatusBackgroundAndUnseen.
-import type { Page } from '@playwright/test';
+
 import {
   AGENT_CASES,
   type AgentCase,
   expectAgentMark,
   sessionsOf,
 } from '../support/taskAgentState';
-import { expect, test } from './fixtures';
+import { expect, settle, test, type UiPage } from './fixtures';
 import {
   adeFixture,
   emitAgentEvent,
@@ -19,7 +19,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // A session with background tasks still works; a finished, unviewed one is unseen until its pane
 // shows in a focused window.
@@ -56,9 +56,9 @@ const sessionsControl = (key: 'background' | 'unseen' | 'seen') => [
   { channel: IPC.mobileLaunchOpened, response: null },
 ];
 
-const tabIcon = (page: Page) => page.locator(`${t('ade-session-tab-tk01')} [data-activity]`);
-const item = (page: Page) => page.locator(t('status-agents'));
-const cardState = (page: Page) =>
+const tabIcon = (page: UiPage) => page.locator(`${t('ade-session-tab-tk01')} [data-activity]`);
+const item = (page: UiPage) => page.locator(t('status-agents'));
+const cardState = (page: UiPage) =>
   page.locator(`${t('ade-card')}[data-task-id="T_bill"] ${t('ade-card-sessions')}`);
 
 test('contract: a Stop with background tasks left keeps the session working until the last Stop', async ({
@@ -72,7 +72,7 @@ test('contract: a Stop with background tasks left keeps the session working unti
   await emitAgentEvent(page, TERMINAL, 'Stop', '', { background: 2 });
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'working');
   await expect(item(page)).toHaveAttribute('data-kind', 'working');
-  await expect(cardState(page)).toHaveAttribute('data-state', 'running');
+  await expect(cardState(page)).toHaveAttribute('data-sessions', 'running');
 
   await emitAgentEvent(page, TERMINAL, 'PreToolUse', '', { agentId: 'a1' });
   await emitAgentEvent(page, TERMINAL, 'SubagentStop', '', { agentId: 'a1', background: 1 });
@@ -97,16 +97,16 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, sessionsControl('unseen'));
-  await expect(cardState(page)).toHaveAttribute('data-state', 'unseen');
+  await expect(cardState(page)).toHaveAttribute('data-sessions', 'unseen');
   await openSessions(page, 'T_bill');
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'unseen');
   await page.locator(t('ade-session-tab-tk01')).hover();
   await expect(page.locator(t('ade-session-tip'))).toContainText('Finished, not viewed');
 
-  await page.waitForTimeout(800);
+  await settle(page, 'a finished session nobody looks at must not be marked seen', 800);
   expect(calls(control, IPC.adeTaskMarkSessionSeen)).toHaveLength(0);
 
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
+  await emitEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
     branchId: 'b_billdash',
@@ -118,13 +118,13 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   control.respond(IPC.adeTaskSessions, sessionsAt('seen'));
   await emitSessions(page);
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'idle');
-  await expect(cardState(page)).toHaveAttribute('data-state', 'open');
+  await expect(cardState(page)).toHaveAttribute('data-sessions', 'open');
 
   const stopped = sessionsAt('seen') as { sessions: WireSession[] };
   for (const sess of stopped.sessions) sess.state = 'stopped';
   control.respond(IPC.adeTaskSessions, stopped);
   await emitSessions(page);
-  await expect(cardState(page)).toHaveAttribute('data-state', 'none');
+  await expect(cardState(page)).toHaveAttribute('data-sessions', 'none');
 });
 
 test('the task agent indicator follows the shared table on the card and the shelf row', async ({

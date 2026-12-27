@@ -1,5 +1,5 @@
 import { codeEditorText, replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, test } from './fixtures';
+import { clipboard, expect, part, test } from './fixtures';
 import { openWorkflows } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -27,6 +27,20 @@ test('the list shows playbooks with their phases', async ({ relaunch }) => {
   await expect(page.locator(row('bad.md')).locator(t('ade-wf-row-error'))).toHaveCount(1);
   await expect(page.locator(row('README.md'))).toHaveCount(0);
   await expect(page.locator(t('ade-wf-row'))).toHaveCount(3);
+  await page.locator(row('alpha.md')).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(t('ade-wf-md'))).toBeVisible();
+});
+
+test('playbook rows are reached with Tab and opened with Space', async ({ relaunch }) => {
+  const { window: page } = await openWorkflows(relaunch, [withPlaybooks]);
+  const rows = page.locator(t('ade-wf-row'));
+  await expect(rows).toHaveCount(3);
+  await rows.nth(0).focus();
+  await page.keyboard.press('Tab');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(rows.nth(1)).toHaveAttribute('data-selected', 'true');
 });
 
 test('a playbook opens in the markdown editor; typing then Cmd+S saves the text', async ({
@@ -42,13 +56,24 @@ test('a playbook opens in the markdown editor; typing then Cmd+S saves the text'
   expect(calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(0);
   // A click on the lines sometimes leaves Monaco unfocused, so Cmd+S goes nowhere.
   await area.getByRole('textbox', { name: 'Playbook markdown' }).focus();
-  await expect(area.locator('.monaco-editor')).toHaveClass(/focused/);
+  await expect(area.getByRole('textbox', { name: 'Playbook markdown' })).toBeFocused();
   await page.keyboard.press('Meta+s');
   await expect.poll(() => calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskSavePlaybook)[0]?.args).toMatchObject({
     fileName: 'alpha.md',
     text: next,
   });
+});
+
+test('Cmd+Enter saves a playbook too', async ({ relaunch }) => {
+  const { window: page, control } = await openWorkflows(relaunch, [withPlaybooks]);
+  await page.locator(row('alpha.md')).click();
+  const area = page.locator(t('ade-wf-md'));
+  await expect.poll(() => codeEditorText(area)).not.toBe('');
+  await replaceCodeEditorText(page, area, 'replaced');
+  await area.getByRole('textbox', { name: 'Playbook markdown' }).focus();
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(1);
 });
 
 test('a save refused for a changed file offers Reload and Overwrite', async ({ relaunch }) => {
@@ -103,7 +128,7 @@ test('markdown editor: Select All, Undo, Redo and Cmd+S run inside Monaco', asyn
   await expect.poll(() => codeEditorText(area)).not.toBe('');
   const before = await codeEditorText(area);
   const typed = 'replaced';
-  await area.locator('.view-lines').click();
+  await area.locator(part('editor-lines')).click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.insertText(typed);
   await expect.poll(() => codeEditorText(area)).toBe(typed);
@@ -113,4 +138,14 @@ test('markdown editor: Select All, Undo, Redo and Cmd+S run inside Monaco', asyn
   await expect.poll(() => codeEditorText(area)).toBe(typed);
   await page.keyboard.press('Meta+s');
   await expect.poll(() => calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(1);
+});
+
+test('Copy puts the playbook text on the clipboard and says so', async ({ relaunch }) => {
+  const { window: page } = await openWorkflows(relaunch, [withPlaybooks]);
+  await page.locator(row('alpha.md')).click();
+  const copy = page.locator(t('ade-wf-copy'));
+  await expect(copy).toBeEnabled();
+  await copy.click();
+  await expect(copy).toContainText('Copied');
+  expect(await clipboard.read(page)).toBe(text('AdeTaskService.PlaybookText#new'));
 });

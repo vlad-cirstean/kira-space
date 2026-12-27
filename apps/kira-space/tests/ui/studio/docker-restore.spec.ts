@@ -1,6 +1,6 @@
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { emitWailsEvent, waitForWailsListener } from '../support/mockRuntime';
+import { emitEvent, waitForListener } from '../support/mockRuntime';
 import { openDocker, setupDocker } from './support/dockerFixture';
 
 type Json = Record<string, unknown>;
@@ -10,10 +10,10 @@ const pendingFixture = () => contract<Json>('docker-restore', 'DockerService.Res
 const argsFixture = () => contract<Json>('docker-restore', 'args:DockerService.RestoreContainers');
 const resultFixture = () => contract<Json>('docker-restore', 'DockerService.RestoreContainers');
 
-const banner = (page: import('@playwright/test').Page) =>
+const banner = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="docker-restore-banner"]');
 
-async function openDialog(page: import('@playwright/test').Page): Promise<void> {
+async function openDialog(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await page.locator('[data-testid="docker-restore-review"]').click();
   await expect(page.locator('[data-testid="restore-dialog"]')).toBeVisible();
 }
@@ -33,7 +33,7 @@ test('a pending restore shows the banner; Review lists projects, running and del
   await expect(project.locator('[data-testid="restore-member"]')).toHaveCount(2);
   await expect(
     page.locator('[data-testid="restore-row"][data-id="id-solo"] [data-slot="checkbox"]'),
-  ).toHaveAttribute('data-state', 'checked');
+  ).toBeChecked();
   await expect(page.locator('[data-testid="restore-selection"]')).toHaveText('2 of 2 selected');
 
   await page.locator('[data-testid="restore-unavailable-toggle"]').click();
@@ -120,13 +120,13 @@ test('a pushed pending state shows the banner without a reload', async ({ relaun
   // A push before the panel subscribes is dropped: wait for the listener, then push once. The
   // backend state moves with the push, as it does for real: a view that mounts after the push
   // fetches the state and must see the same thing.
-  await waitForWailsListener(page, 'kira:docker:restore');
+  await waitForListener(page, 'kira:docker:restore');
   state.restore = pendingFixture();
-  await emitWailsEvent(page, 'kira:docker:restore', pendingFixture());
+  await emitEvent(page, 'kira:docker:restore', pendingFixture());
   await expect(banner(page)).toBeVisible();
 
   state.restore = NONE;
-  await emitWailsEvent(page, 'kira:docker:restore', NONE);
+  await emitEvent(page, 'kira:docker:restore', NONE);
   await expect(banner(page)).toHaveCount(0);
 });
 

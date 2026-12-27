@@ -1,13 +1,12 @@
-import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { adeCard as card, openPlan, SCRIPTS, SMART, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Scripts in ADE on the mocked bridge: menus, run dialog, chip, panel, step card.
@@ -27,6 +26,7 @@ function preview(over: Record<string, unknown> = {}) {
     kind: 'smart',
     missing: [],
     blocker: '',
+    secretIssue: '',
     dir: {
       path: '/wt/api/alerts',
       mode: 'worktree',
@@ -45,6 +45,8 @@ function preview(over: Record<string, unknown> = {}) {
     ],
     suffix: 'When you are finished, call the finish_step tool.',
     env: [],
+    envSkipped: [],
+    envSecret: false,
     command: '',
     model: 'sonnet',
     maxBudgetUsd: 1,
@@ -84,6 +86,9 @@ function run(state: string, extra: Record<string, unknown> = {}) {
     sessionId: 's1',
     prompt: 'Review feat/alerts.',
     params: [],
+    provider: 'claude',
+    resumedFrom: '',
+    resumable: false,
     tools: { tools: [], allowedTools: [], mcpServers: [] },
     taskId: 'T_alerts',
     taskTitle: 'Usage alerts by email',
@@ -99,6 +104,7 @@ const BASE: ControlSnapshot[] = [
   { channel: IPC.scriptRunsStart, response: { runId: 'run-1', terminal: null } },
   { channel: IPC.scriptRunsList, response: [] },
   { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
+  { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
 ];
 
 /** BASE with `extra` snapshots replacing a default of the same channel. */
@@ -107,7 +113,7 @@ function withBase(...extra: ControlSnapshot[]): ControlSnapshot[] {
   return [...BASE.filter((e) => !over.has(e.channel)), ...extra];
 }
 
-async function rightClick(page: Page, taskId: string): Promise<void> {
+async function rightClick(page: UiPage, taskId: string): Promise<void> {
   await page.locator(card(taskId)).click({ button: 'right', position: { x: 60, y: 30 } });
 }
 
@@ -192,7 +198,7 @@ test('a task chip shows a running automation and a failed one until its run is o
     withBase({ channel: IPC.scriptRunsList, response: [run('running')] }),
   );
   const chip = page.locator(`${card('T_alerts')} ${t('ade-automation-chip')}`);
-  await expect(chip).toHaveAttribute('data-state', 'running');
+  await expect(chip).toHaveAttribute('data-run-state', 'running');
   await expect(chip).toContainText('Review diff');
 
   const ops = page.locator(t('status-ops'));
@@ -201,12 +207,15 @@ test('a task chip shows a running automation and a failed one until its run is o
   await expect(page.locator(t('status-ops-row'))).toContainText('Review diff');
   await page.keyboard.press('Escape');
 
-  await emitWailsEvent(
+  await emitEvent(
     page,
     IPC.scriptRunsChanged,
-    run('failed', { outcome: { status: 'failed', reason: 'no diff to review' } }),
+    run('failed', {
+      // A whole outcome: the wire's decoder refuses one with fields left out.
+      outcome: { status: 'failed', reason: 'no diff to review', source: 'agent', reported: true },
+    }),
   );
-  await expect(chip).toHaveAttribute('data-state', 'failed');
+  await expect(chip).toHaveAttribute('data-run-state', 'failed');
   await expect(chip).toContainText('failed');
 
   await chip.click();
@@ -224,7 +233,7 @@ test('the task panel lists the task automations and stops a running one', async 
   await selectTask(page, 'T_alerts');
   const block = page.locator(t('ade-automations'));
   await expect(block.locator(t('ade-automation-row'))).toHaveCount(2);
-  await expect(block.locator(`${t('ade-automation-row')}[data-state="running"]`)).toContainText(
+  await expect(block.locator(`${t('ade-automation-row')}[data-run-state="running"]`)).toContainText(
     'feat/alerts',
   );
   await block.locator(t('ade-automation-stop')).click();
@@ -268,16 +277,27 @@ test('the Runs entry asks for the task and the run dialog lists tasks', async ({
 });
 
 test('the automation submenu shows a disabled hint without scripts', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.customScriptsList, response: { collections: [], scripts: [] } },
-  ]);
+  const { window: page } = await openPlan(relaunch, [savedScripts([])]);
   await rightClick(page, 'T_alerts');
   await page.locator(t('menu-item-ade-task-automation')).click();
   await expect(page.locator(t('menu-item-ade-automation-none'))).toBeDisabled();
 });
 
 // Contract ade-automation. Task and branch ids are the fixture board's; the rest is backend's.
-const ALERTS = { taskId: 'T_alerts', taskTitle: 'Usage alerts by email', branchId: 'd_alerts_api' };
+const ALERTS = {
+  taskId: 'T_alerts',
+  taskTitle: 'Usage alerts by email',
+  branchId: 'd_alerts_api',
+  branchLabel: '',
+};
+
+/** The saved scripts answer with `scripts` in place of the fixtures' two. */
+function savedScripts(scripts: unknown[]): ControlSnapshot {
+  return {
+    channel: IPC.customScriptsList,
+    response: { ...(SCRIPTS.response as object), scripts },
+  };
+}
 
 function contractRun(key: string, extra: Record<string, unknown> = {}) {
   const script = contract('ade-automation', 'CustomScriptsService.Create', {
@@ -302,18 +322,15 @@ test('contract: a smart script runs in the task worktree, Running chip then Succ
   const { run: done } = contractRun('Get#done', { finishedAt: 4_000 });
   const { window: page } = await openPlan(
     relaunch,
-    withBase(
-      { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
-      { channel: IPC.scriptRunsList, response: [running] },
-    ),
+    withBase(savedScripts([script]), { channel: IPC.scriptRunsList, response: [running] }),
   );
   const chip = page.locator(`${card('T_alerts')} ${t('ade-automation-chip')}`);
-  await expect(chip).toHaveAttribute('data-state', 'running');
+  await expect(chip).toHaveAttribute('data-run-state', 'running');
   await expect(chip).toContainText(script.name);
   await chip.click();
   await expect(page.locator(t('script-run-header')).locator(t('run-status'))).toHaveText('Running');
 
-  await emitWailsEvent(page, IPC.scriptRunsChanged, done);
+  await emitEvent(page, IPC.scriptRunsChanged, done);
   await expect(page.locator(t('script-run-header')).locator(t('run-status'))).toHaveText(
     'Succeeded',
   );
@@ -331,10 +348,10 @@ test('contract: the run dialog shows the backend preview for the task branch', a
   const branch = pv.prompt.find((p) => p.var === 'branch')?.value ?? '';
   const { window: page } = await openPlan(
     relaunch,
-    withBase(
-      { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
-      { channel: IPC.scriptRunsPreview, response: { ...pv, ade: { ...pv.ade, ...ALERTS } } },
-    ),
+    withBase(savedScripts([script]), {
+      channel: IPC.scriptRunsPreview,
+      response: { ...pv, ade: { ...pv.ade, ...ALERTS } },
+    }),
   );
   await rightClick(page, 'T_alerts');
   await page.locator(t('menu-item-ade-task-automation')).click();

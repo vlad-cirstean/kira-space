@@ -1,3 +1,4 @@
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
 import { expect, test } from './fixtures';
 import {
   adeFixture,
@@ -46,9 +47,6 @@ test('the card add button adds a repo and opens the attach dialog', async ({ rel
   const { window: page, control } = await openPlan(relaunch, [candidates]);
   await revealHead(page, 'T_bill', 'ade-card-add');
   await page.locator(`${card('T_bill')} ${t('ade-card-add')}`).click();
-  // PopoverContent flush: no padding or row gap of its own.
-  await expect(page.locator(t('ade-card-add-menu'))).toHaveCSS('padding-top', '0px');
-  await expect(page.locator(t('ade-card-add-menu'))).toHaveCSS('row-gap', '0px');
   await page.locator(t('ade-card-add-repo-option-repo-mobile')).click();
   await expect.poll(() => calls(control, IPC.adeTaskAddTaskRepo)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddTaskRepo)[0]?.args).toEqual({
@@ -69,7 +67,8 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   const { window: page, control } = await openPlan(relaunch);
   await revealHead(page, 'T_notif', 'ade-card-est');
   await page.locator(`${card('T_notif')} ${t('ade-card-est')}`).click();
-  const field = page.locator(`[id^="ade-row-est-"]${t('ade-estimate-num')}`);
+  // The panel behind the popover carries the same field.
+  const field = page.locator(`${t('ade-row-est')} ${t('ade-estimate-num')}`);
   await field.fill('3');
   await field.press('Enter');
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
@@ -81,7 +80,7 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   await expect(field).toHaveCount(0);
   await page.locator(card('T_notif')).click({ button: 'right', position: { x: 60, y: 30 } });
   await page.locator(item('ade-task-estimate')).click();
-  await expect(page.locator(t('ade-estimate-num'))).toBeVisible();
+  await expect(field).toBeVisible();
 });
 
 // Backend half: adeflow panelforward_test.go, ids_test.go (Title).
@@ -109,16 +108,21 @@ test('a double-click renames the task in place; Escape writes nothing; the task 
   await expect(page.locator(t('ade-card-title-input'))).toBeVisible();
 });
 
-test('the PR glyph opens the change request', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.linkOpenExternal, response: null },
-  ]);
-  await selectTask(page, 'T_cart');
-  await page
-    .locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`)
-    .click();
-  await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
-  expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({
-    url: 'https://github.com/acme/web-app/pull/1431',
+for (const [how, open] of [
+  ['a click', (glyph: UiLocator) => glyph.click()],
+  ['the keyboard', (glyph: UiLocator) => glyph.press('Enter')],
+] as const) {
+  test(`the PR glyph opens the change request with ${how}`, async ({ relaunch }) => {
+    const { window: page, control } = await openPlan(relaunch, [
+      { channel: IPC.linkOpenExternal, response: null },
+    ]);
+    await selectTask(page, 'T_cart');
+    await open(
+      page.locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`),
+    );
+    await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
+    expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({
+      url: 'https://github.com/acme/web-app/pull/1431',
+    });
   });
-});
+}

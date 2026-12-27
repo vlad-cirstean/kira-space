@@ -1,0 +1,20 @@
+{
+  "WindowsService.Ensure": {
+    "args": [
+      {
+        "windowKey": "A"
+      }
+    ],
+    "result": {
+      "mode": "ade"
+    }
+  },
+  "WindowsService.SetMode": {
+    "args": [
+      {
+        "mode": "ade",
+        "windowKey": "w-a"
+      }
+    ]
+  }
+}

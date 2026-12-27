@@ -1,9 +1,14 @@
-import type { Locator, Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { test as bootTest, expect, studioTest as test } from '../fixtures';
+import {
+  test as bootTest,
+  expect,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+} from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -27,14 +32,13 @@ const KNOWN_NAMES: Record<string, string> = {
   docker: 'Docker',
 };
 
-function anyModeTab(page: Page, mode: string): Locator {
+function anyModeTab(page: UiPage, mode: string): UiLocator {
   return page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
 }
 
-async function renderedModes(page: Page): Promise<string[]> {
-  return page
-    .locator('[data-testid="mode-tab"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-mode') ?? ''));
+async function renderedModes(page: UiPage): Promise<string[]> {
+  const tabs = await page.locator('[data-testid="mode-tab"]').all();
+  return Promise.all(tabs.map(async (e) => (await e.getAttribute('data-mode')) ?? ''));
 }
 
 const CONTROL: ControlSnapshot[] = [
@@ -42,7 +46,9 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-async function createAndConnect(page: import('@playwright/test').Page): Promise<void> {
+async function createAndConnect(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await connectAndExpand(page, 'Mode DB');
 }
 
@@ -53,8 +59,8 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
 
   const rendered = await renderedModes(page);
   expect(rendered.filter((m) => KNOWN_MODES.includes(m))).toEqual(KNOWN_MODES);
-  await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
-  await expect(modeTab(page, 'api')).not.toHaveClass(/is-active/);
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-testid="project-panel"]')).toContainText('Connections');
 
   await createAndConnect(page);
@@ -62,7 +68,10 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await orderItemsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await page.click('[data-testid="page-size-1000"]');
-  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   const studioTab = page.locator('[data-testid="tab"]');
   await expect(studioTab).toHaveCount(1);
@@ -90,8 +99,8 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
     .filter((entry) => entry.channel === IPC.tabsSave).length;
 
   await modeTab(page, 'api').click();
-  await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
-  await expect(modeTab(page, 'studio')).not.toHaveClass(/is-active/);
+  await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-testid="tab-strip-empty"]')).toBeVisible();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
@@ -104,13 +113,16 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   expect(tabsSaveCallsAfterSwitch).toBe(tabsSaveCallsBeforeSwitch);
 
   await modeTab(page, 'studio').click();
-  await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
   const restoredTab = page.locator('[data-testid="tab"]');
   await expect(restoredTab).toHaveCount(1);
   await expect(restoredTab).toHaveAttribute('data-tab-id', studioTabId ?? '');
-  await expect(restoredTab).toHaveClass(/is-active/);
+  await expect(restoredTab).toHaveAttribute('data-active', 'true');
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   const panelWidthAfter = (await page.locator('[data-testid="project-panel"]').boundingBox())
     ?.width;
@@ -137,8 +149,8 @@ bootTest(
       control: [{ channel: IPC.windowsEnsure, response: { mode: 'api' } }],
     });
 
-    await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
-    await expect(modeTab(page, 'studio')).not.toHaveClass(/is-active/);
+    await expect(modeTab(page, 'api')).toHaveAttribute('aria-pressed', 'true');
+    await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
   },
 );
@@ -146,15 +158,20 @@ bootTest(
 test('a window-close flush saves pending tab state at once, then acks (P168 Part 13 F21)', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch({ control: CONTROL });
+  const { window: page, control } = await relaunch({
+    control: [...CONTROL, { channel: IPC.windowFlushed, response: null }],
+  });
   await createAndConnect(page);
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await page.click('[data-testid="page-size-1000"]');
-  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   // The page-size save lands before the ack; the debounce may fire first, so no exact count.
-  await emitWailsEvent(page, IPC.windowFlushBeforeClose, {});
+  await emitEvent(page, IPC.windowFlushBeforeClose, {});
   await expect.poll(() => control.log().some((e) => e.channel === IPC.windowFlushed)).toBe(true);
   const log = control.log();
   const ackAt = log.findIndex((e) => e.channel === IPC.windowFlushed);
@@ -210,95 +227,25 @@ test('every mode tab is icon-only, named, with a tooltip', async ({ relaunch }) 
 
   await modeTab(page, 'automations').hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText('Runs');
-  await expect(modeTab(page, 'studio')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
   await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
 });
 
-// Ink measurement: screenshot the icon and find painted pixels, not the fixed box.
-async function inkBounds(
-  locator: Locator,
-): Promise<{ top: number; bottom: number; left: number; right: number } | null> {
-  const box = await locator.boundingBox();
-  if (!box) return null;
-  const base64 = (await locator.screenshot()).toString('base64');
-  const rel = await locator.page().evaluate(async (b64) => {
-    const img = new Image();
-    const loaded = new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error('mode-tab ink screenshot failed to decode'));
-    });
-    img.src = `data:image/png;base64,${b64}`;
-    await loaded;
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('mode-tab ink measurement: no 2d context');
-    ctx.drawImage(img, 0, 0);
-    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    // The crop's corner pixel is its background: the icon box paints no fill.
-    const bg = [data[0], data[1], data[2]];
-    const THRESHOLD = 24; // per-channel delta counted as "ink"
-    let minX = Number.POSITIVE_INFINITY;
-    let maxX = Number.NEGATIVE_INFINITY;
-    let minY = Number.POSITIVE_INFINITY;
-    let maxY = Number.NEGATIVE_INFINITY;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4;
-        const dr = Math.abs(data[i] - bg[0]);
-        const dg = Math.abs(data[i + 1] - bg[1]);
-        const db = Math.abs(data[i + 2] - bg[2]);
-        if (dr > THRESHOLD || dg > THRESHOLD || db > THRESHOLD) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
-      }
-    }
-    if (minX === Number.POSITIVE_INFINITY) return null;
-    return { minX, maxX, minY, maxY, width, height };
-  }, base64);
-  if (!rel) return null;
-  const scaleX = box.width / rel.width;
-  const scaleY = box.height / rel.height;
-  return {
-    left: box.x + rel.minX * scaleX,
-    right: box.x + (rel.maxX + 1) * scaleX,
-    top: box.y + rel.minY * scaleY,
-    bottom: box.y + (rel.maxY + 1) * scaleY,
-  };
-}
-
-async function modeTabInk(
-  page: Page,
-  mode: string,
-): Promise<{ centreOffsetX: number; centreOffsetY: number; iconRightInset: number }> {
-  const tab = anyModeTab(page, mode);
-  const tabBox = await tab.boundingBox();
-  const iconBoxLocator = tab.locator('[data-testid="mode-tab-icon"]');
-  const iconBox = await iconBoxLocator.boundingBox();
-  const iconInk = await inkBounds(iconBoxLocator);
-  if (!tabBox || !iconBox || !iconInk) {
-    throw new Error(`mode tab "${mode}" has no measurable icon ink`);
-  }
-  return {
-    centreOffsetX: Math.abs((iconInk.left + iconInk.right) / 2 - (tabBox.x + tabBox.width / 2)),
-    centreOffsetY: Math.abs((iconInk.top + iconInk.bottom) / 2 - (tabBox.y + tabBox.height / 2)),
-    iconRightInset: iconBox.x + iconBox.width - iconInk.right,
-  };
-}
-
-test('a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438)', async ({
-  relaunch,
-}) => {
+test('a mode tab’s icon is 16px and centred in its tab', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
-
   for (const mode of await renderedModes(page)) {
-    const { centreOffsetX, centreOffsetY, iconRightInset } = await modeTabInk(page, mode);
-    expect(iconRightInset).toBeLessThanOrEqual(3.5);
-    expect(centreOffsetX).toBeLessThanOrEqual(2.5);
-    expect(centreOffsetY).toBeLessThanOrEqual(2.5);
+    const tab = anyModeTab(page, mode);
+    const [outer, icon] = await Promise.all([
+      tab.boundingBox(),
+      tab.locator('[data-testid="mode-tab-icon"]').boundingBox(),
+    ]);
+    if (!outer || !icon) throw new Error(`mode tab "${mode}" has no icon box`);
+    expect([icon.width, icon.height]).toEqual([16, 16]);
+    expect(Math.abs(icon.x + icon.width / 2 - (outer.x + outer.width / 2))).toBeLessThanOrEqual(
+      0.5,
+    );
+    expect(Math.abs(icon.y + icon.height / 2 - (outer.y + outer.height / 2))).toBeLessThanOrEqual(
+      0.5,
+    );
   }
 });

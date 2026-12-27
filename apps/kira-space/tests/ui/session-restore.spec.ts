@@ -1,11 +1,10 @@
-import { expect, type Page } from '@playwright/test';
 import {
   type SessionRestoreResult,
   type SessionRestoreState,
   sessionRestoreResultSchema,
   sessionRestoreStateSchema,
 } from '@shared/domain/sessionRestore';
-import { test } from './fixtures';
+import { expect, settle, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -72,6 +71,10 @@ const plainScript = (s: SessionRestoreState) => {
     sortOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    schedule: null,
+    environment: '',
+    mcp: null,
+    savedSecrets: [],
   };
 };
 
@@ -88,12 +91,12 @@ const base = (state: SessionRestoreState, claim = true) => [
   { channel: IPC.sessionRestoreClose, response: null },
 ];
 
-const dialog = (page: Page) => page.locator('[data-testid="restore-dialog"]');
-const row = (page: Page, id: string) =>
+const dialog = (page: UiPage) => page.locator('[data-testid="restore-dialog"]');
+const row = (page: UiPage, id: string) =>
   page.locator(`[data-testid="restore-row"][data-id="${id}"]`);
-const check = (page: Page, id: string) =>
+const check = (page: UiPage, id: string) =>
   row(page, id).locator('[data-testid="restore-row-toggle"]');
-const option = (page: Page, id: string) =>
+const option = (page: UiPage, id: string) =>
   row(page, id).locator('[data-testid="restore-option-toggle"]');
 
 test('contract: the dialog opens at launch with Scripts, Docker and Agents and the Continue defaults', async ({
@@ -104,18 +107,14 @@ test('contract: the dialog opens at launch with Scripts, Docker and Agents and t
 
   await expect(dialog(page)).toBeVisible();
   await expect(page.locator('[data-testid="restore-group"]')).toHaveCount(3);
-  const groups = await page
-    .locator('[data-testid="restore-group"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-group')));
+  const shown = await page.locator('[data-testid="restore-group"]').all();
+  const groups = await Promise.all(shown.map((e) => e.getAttribute('data-group')));
   expect(groups).toEqual(['Scripts', 'Docker', 'Agents']);
   await expect(page.locator('[data-testid="restore-selection"]')).toHaveText('4 of 4 selected');
 
   for (const a of state.agents) {
-    await expect(check(page, a.id)).toHaveAttribute('data-state', 'checked');
-    await expect(option(page, a.id)).toHaveAttribute(
-      'data-state',
-      a.continueDefault ? 'checked' : 'unchecked',
-    );
+    await expect(check(page, a.id)).toBeChecked();
+    await expect(option(page, a.id)).toBeChecked({ checked: a.continueDefault });
   }
   await expect(page.locator('[data-testid="restore-dismiss"]')).toHaveCount(0);
   expect(calls(control, IPC.sessionRestoreClaim)).toHaveLength(1);
@@ -145,12 +144,12 @@ test('unchecking Resume unchecks and disables Continue; a required Continue stay
   });
   await expect(dialog(page)).toBeVisible();
 
-  await expect(option(page, required.id)).toHaveAttribute('data-state', 'checked');
+  await expect(option(page, required.id)).toBeChecked();
   await expect(option(page, required.id)).toBeDisabled();
   await expect(option(page, busy.id)).toBeEnabled();
 
   await check(page, busy.id).click();
-  await expect(option(page, busy.id)).toHaveAttribute('data-state', 'unchecked');
+  await expect(option(page, busy.id)).not.toBeChecked();
   await expect(option(page, busy.id)).toBeDisabled();
   await check(page, busy.id).click();
   await expect(option(page, busy.id)).toBeEnabled();
@@ -163,9 +162,13 @@ test('contract: Restore sends the chosen items, starts the script without openin
   const result = withTerminalIds(mixedResult());
   const { window: page, control } = await relaunch({
     control: [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       ...base(state),
       { channel: IPC.sessionRestoreRestore, response: result },
       { channel: IPC.windowsEnsure, response: { mode: 'git' } },
+      // Nothing is detached to claim: the backend refuses, and the tab opens its own shell.
+      { channel: IPC.terminalClaim, error: { code: 'E_CONTRACT', message: 'nothing to claim' } },
+      { channel: IPC.terminalResize, response: null },
     ],
   });
   await expect(dialog(page)).toBeVisible();
@@ -232,7 +235,7 @@ test('contract: a partial result keeps the dialog open with the row errors and n
     agentFail.error,
   );
   await expect(dialog(page)).toBeVisible();
-  await page.waitForTimeout(2000);
+  await settle(page, 'a failure toast would appear in this time', 2000);
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   expect(
     calls(control, IPC.terminalOpen).filter(

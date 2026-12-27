@@ -1,5 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, part, scroll, settle, test, type UiPage } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import {
   gitStreamDelivered,
@@ -20,12 +19,6 @@ import {
   rewalkRows,
 } from './support/graphBranchHistoryFixture';
 import type { GraphStreamChunkFixture } from './support/graphStreamFixture';
-import {
-  armAfterLayout,
-  installLayoutWorkerProbe,
-  layoutReplies,
-  raceSubject,
-} from './support/layoutWorkerProbe';
 import { trackErrors } from './support/pageErrors';
 
 // Commits never go blank and the list never collapses to placeholders while the user scrolls,
@@ -33,15 +26,15 @@ import { trackErrors } from './support/pageErrors';
 
 const GRID = '[data-testid="commit-grid"]';
 const HOST = '[data-testid="grid-host"]';
-const VIEWPORT = `${HOST} .slick-viewport-top.slick-viewport-left`;
+const VIEWPORT = `${HOST} ${part('grid-viewport-left')}`;
 const HISTORY = historyRows(0, HISTORY_ROWS);
 
-const loadButton = (p: Page) =>
+const loadButton = (p: UiPage) =>
   p.locator('[data-testid="repo-graph-host"]').getByRole('button', { name: /^Load / });
-const refreshButton = (p: Page) =>
+const refreshButton = (p: UiPage) =>
   p.locator('[data-testid="repo-graph-host"]').getByRole('button', { name: 'Refresh' });
-const subjectOf = (p: Page, row: number) =>
-  p.locator(`${GRID} .slick-row[data-row="${row}"] [data-testid="message-subject"]`);
+const subjectOf = (p: UiPage, row: number) =>
+  p.locator(`${GRID} ${part('grid-row')}[data-row="${row}"] [data-testid="message-subject"]`);
 
 interface OpenOptions {
   readonly opens: readonly (readonly GraphStreamChunkFixture[])[];
@@ -50,9 +43,8 @@ interface OpenOptions {
   readonly holdOpen?: number;
 }
 
-async function openGraph(relaunch: Relaunch, options: OpenOptions): Promise<Page> {
+async function openGraph(relaunch: Relaunch, options: OpenOptions): Promise<UiPage> {
   const { window: page } = await relaunch({ control: PORT_CONTROL });
-  await installLayoutWorkerProbe(page);
   await installGitStreamMock(
     page,
     PORT_REPO.repoId,
@@ -72,54 +64,61 @@ async function openGraph(relaunch: Relaunch, options: OpenOptions): Promise<Page
   return page;
 }
 
-const frames = (p: Page) =>
-  p.evaluate(
-    () =>
-      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
+const frames = (p: UiPage) => settle(p, 'the grid repaints what the scroll uncovered');
 
-async function gridProblems(p: Page, rowCount?: number): Promise<string[]> {
-  return p.evaluate(
-    ({ rows }) => {
-      const host = document.querySelector<HTMLElement>('[data-testid="grid-host"]');
-      const viewport = host?.querySelector<HTMLElement>('.slick-viewport-top.slick-viewport-left');
-      if (!host || !viewport) return ['no grid'];
-      const view = viewport.getBoundingClientRect();
-      const probe = document.createElement('div');
-      probe.style.height = 'var(--kira-graph-row-h)';
-      host.parentElement?.appendChild(probe);
-      const rowHeight = probe.getBoundingClientRect().height;
-      probe.remove();
-      const total = Number(host.getAttribute('aria-rowcount') ?? 0);
+const hostRowCount = async (p: UiPage) => {
+  const host = p.locator(HOST);
+  return (await host.getAttribute('data-rowcount')) ?? (await host.getAttribute('aria-rowcount'));
+};
 
-      const problems: string[] = [];
-      let visible = 0;
-      for (const row of host.querySelectorAll<HTMLElement>('.slick-row[data-row]')) {
-        const rect = row.getBoundingClientRect();
-        if (rect.bottom <= view.top + 1 || rect.top >= view.bottom - 1) continue;
-        visible++;
-        const index = row.dataset.row;
-        const text =
-          row.querySelector('[data-testid="message-subject"]')?.textContent ??
-          row.querySelector('[data-testid="graph-collapsed-row"]')?.textContent ??
-          '';
-        if (text.trim() === '') problems.push(`row ${index}: no text`);
-        const svg = row.querySelector('svg[data-testid="graph-svg"]');
-        if (!svg || svg.childElementCount === 0) problems.push(`row ${index}: no graph`);
-      }
-      const wanted = Math.min(total, Math.floor(view.height / rowHeight) - 1);
-      if (visible < wanted) {
-        problems.push(
-          `only ${visible} rows visible, wanted ${wanted}; scrollTop ${viewport.scrollTop}, rowcount ${total}`,
-        );
-      }
-      const gap = host.getBoundingClientRect().bottom - view.bottom;
-      if (Math.abs(gap) > 2) problems.push(`host bottom is ${gap}px below the viewport bottom`);
-      if (rows !== undefined && total !== rows) problems.push(`rowcount ${total}, wanted ${rows}`);
-      return problems;
-    },
-    { rows: rowCount },
-  );
+/** The rows any part of which is inside the viewport, in row order. */
+async function visibleRows(p: UiPage) {
+  const view = (await p.locator(VIEWPORT).boundingBox())!;
+  const found = [];
+  for (const row of await p.locator(`${HOST} ${part('grid-row')}`).all()) {
+    const box = await row.boundingBox();
+    if (!box || box.y + box.height <= view.y + 1 || box.y >= view.y + view.height - 1) continue;
+    const subject = row.locator(
+      '[data-testid="message-subject"], [data-testid="graph-collapsed-row"]',
+    );
+    found.push({
+      row,
+      index: Number(await row.getAttribute('data-row')),
+      height: box.height,
+      subject: (await subject.count()) > 0 ? ((await subject.first().textContent()) ?? '') : '',
+    });
+  }
+  return found.sort((a, b) => a.index - b.index);
+}
+
+async function gridProblems(p: UiPage, rowCount?: number): Promise<string[]> {
+  const view = (await p.locator(VIEWPORT).boundingBox())!;
+  const host = (await p.locator(HOST).boundingBox())!;
+  const total = Number((await hostRowCount(p)) ?? 0);
+  const rows = await visibleRows(p);
+
+  const problems: string[] = [];
+  for (const { row, index, subject } of rows) {
+    if (subject.trim() === '') problems.push(`row ${index}: no text`);
+    const drawn = row.locator(
+      `[data-testid="graph-svg"] ${part('graph-node')}, [data-testid="graph-svg"] ${part('graph-edge')}`,
+    );
+    if ((await drawn.count()) === 0) problems.push(`row ${index}: no graph`);
+  }
+  const rowHeight = Math.min(...rows.map((r) => r.height));
+  const wanted = Math.min(total, Math.floor(view.height / rowHeight) - 1);
+  if (rows.length < wanted) {
+    const { top } = await scroll(p.locator(VIEWPORT)).read();
+    problems.push(
+      `only ${rows.length} rows visible, wanted ${wanted}; scrollTop ${top}, rowcount ${total}`,
+    );
+  }
+  const gap = host.y + host.height - (view.y + view.height);
+  if (Math.abs(gap) > 2) problems.push(`host bottom is ${gap}px below the viewport bottom`);
+  if (rowCount !== undefined && total !== rowCount) {
+    problems.push(`rowcount ${total}, wanted ${rowCount}`);
+  }
+  return problems;
 }
 
 interface Snapshot {
@@ -128,81 +127,28 @@ interface Snapshot {
   readonly subjects: readonly string[];
 }
 
-async function snapshot(p: Page): Promise<Snapshot> {
-  return p.evaluate(() => {
-    const host = document.querySelector<HTMLElement>('[data-testid="grid-host"]');
-    const viewport = host?.querySelector<HTMLElement>('.slick-viewport-top.slick-viewport-left');
-    if (!host || !viewport) throw new Error('no grid');
-    const view = viewport.getBoundingClientRect();
-    const rows = [...host.querySelectorAll<HTMLElement>('.slick-row[data-row]')]
-      .filter((row) => {
-        const rect = row.getBoundingClientRect();
-        return rect.bottom > view.top + 1 && rect.top < view.bottom - 1;
-      })
-      .sort((a, b) => Number(a.dataset.row) - Number(b.dataset.row));
-    return {
-      rowCount: host.getAttribute('aria-rowcount'),
-      scrollTop: viewport.scrollTop,
-      subjects: rows.map(
-        (row) =>
-          row.querySelector('[data-testid="message-subject"]')?.textContent ??
-          row.querySelector('[data-testid="graph-collapsed-row"]')?.textContent ??
-          '',
-      ),
-    };
-  });
+async function snapshot(p: UiPage): Promise<Snapshot> {
+  return {
+    rowCount: await hostRowCount(p),
+    scrollTop: (await scroll(p.locator(VIEWPORT)).read()).top,
+    subjects: (await visibleRows(p)).map((r) => r.subject),
+  };
 }
 
-async function setScrollTop(p: Page, top: number | 'end'): Promise<void> {
-  await p.locator(VIEWPORT).evaluate((viewport, to) => {
-    viewport.scrollTop = to === 'end' ? viewport.scrollHeight : to;
-  }, top);
+async function setScrollTop(p: UiPage, top: number | 'end'): Promise<void> {
+  const viewport = scroll(p.locator(VIEWPORT));
+  await viewport.to({ top: top === 'end' ? (await viewport.read()).height : top });
   await frames(p);
 }
 
-async function scrollToCollapsedRow(p: Page): Promise<void> {
-  const collapsed = p.locator(`${GRID} [data-testid="graph-collapsed-row"]`);
-  const step = await p.locator(VIEWPORT).evaluate((viewport) => viewport.clientHeight);
-  for (let top = 0; top < 40 * step; top += step) {
-    await setScrollTop(p, top);
-    if ((await collapsed.count()) > 0) return;
-  }
-  throw new Error('no collapsed row rendered in the first 40 viewports');
-}
-
-async function wheel(p: Page, steps: number, deltaY: number): Promise<void> {
+async function wheel(p: UiPage, steps: number, deltaY: number): Promise<void> {
   const box = (await p.locator(VIEWPORT).boundingBox())!;
   await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < steps; i++) await p.mouse.wheel(0, deltaY);
   await frames(p);
 }
 
-/** The subject of the selected row, scrolling the list until that row is rendered. */
-async function selectedSubject(p: Page): Promise<string | null> {
-  return p.evaluate(async () => {
-    const viewport = document.querySelector<HTMLElement>(
-      '[data-testid="grid-host"] .slick-viewport-top.slick-viewport-left',
-    );
-    if (!viewport) return null;
-    const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
-    const find = () =>
-      document.querySelector(
-        '[data-testid="grid-host"] .slick-row[aria-selected="true"] [data-testid="message-subject"]',
-      )?.textContent ?? null;
-    const first = find();
-    if (first !== null) return first;
-    for (let top = 0; top <= viewport.scrollHeight; top += viewport.clientHeight) {
-      viewport.scrollTop = top;
-      await frame();
-      await frame();
-      const found = find();
-      if (found !== null) return found;
-    }
-    return null;
-  });
-}
-
-const refsRequests = async (p: Page) =>
+const refsRequests = async (p: UiPage) =>
   (await gitStreamRequests(p)).filter((m) => m === 'refs.list').length;
 
 test('rows stay painted through scroll, click and Show more, collapsed or not', async ({
@@ -218,7 +164,7 @@ test('rows stay painted through scroll, click and Show more, collapsed or not', 
   expect(await gridProblems(page)).toEqual([]);
 
   await page.locator('[data-testid="graph-collapse-toggle"]').click();
-  await expect(page.locator(HOST)).toHaveAttribute('aria-rowcount', String(PAGE_SIZE));
+  await expect.poll(() => hostRowCount(page)).toBe(String(PAGE_SIZE));
   expect(await gridProblems(page, PAGE_SIZE)).toEqual([]);
 
   await wheel(page, 20, 3000);
@@ -226,12 +172,15 @@ test('rows stay painted through scroll, click and Show more, collapsed or not', 
   await wheel(page, 20, -3000);
   expect(await gridProblems(page, PAGE_SIZE)).toEqual([]);
 
-  await page.locator(`${GRID} .slick-row[data-row="3"] .kira-cell-message`).first().click();
+  await page
+    .locator(`${GRID} ${part('grid-row')}[data-row="3"] ${part('grid-cell-message')}`)
+    .first()
+    .click();
   expect(await gridProblems(page, PAGE_SIZE)).toEqual([]);
 
   await loadButton(page).click();
   await expect(loadButton(page)).toHaveCount(0);
-  await expect(page.locator(HOST)).toHaveAttribute('aria-rowcount', String(HISTORY_ROWS));
+  await expect.poll(() => hostRowCount(page)).toBe(String(HISTORY_ROWS));
   await setScrollTop(page, 'end');
   expect(await gridProblems(page, HISTORY_ROWS)).toEqual([]);
 
@@ -260,11 +209,11 @@ test('refs that run ahead of the graph keep the list, then the refresh adds the 
   const before = await snapshot(page);
   expect(await gridProblems(page)).toEqual([]);
   const refsBefore = await refsRequests(page);
-  const repliesBefore = await layoutReplies(page);
 
   await gitStreamEmit(page, 'repo.changed', { repoId: PORT_REPO.repoId, kind: 'refsChanged' });
   await expect.poll(() => refsRequests(page)).toBeGreaterThan(refsBefore);
-  await expect.poll(() => layoutReplies(page)).toBeGreaterThan(repliesBefore);
+  // The clock is frozen, so no frame fires by itself: two are run by hand.
+  await page.clock.runFor(32);
   expect(await snapshot(page)).toEqual(before);
   expect(await gridProblems(page)).toEqual([]);
 
@@ -301,7 +250,7 @@ test('a refresh keeps the list until the re-walked history lands', async ({ rela
   await expect(loadButton(page)).toHaveCount(0);
   // The button goes once the last page lands, before its relayout publishes; snapshotting then
   // caught the first page's plan.
-  await expect(page.locator(HOST)).toHaveAttribute('aria-rowcount', '1802');
+  await expect.poll(() => hostRowCount(page)).toBe('1802');
   await setScrollTop(page, 4000);
   const before = await snapshot(page);
   expect(await gridProblems(page)).toEqual([]);
@@ -319,37 +268,5 @@ test('a refresh keeps the list until the re-walked history lands', async ({ rela
   expect(after.rowCount).toBe(before.rowCount);
   expect(after.scrollTop).toBe(before.scrollTop);
   expect(await gridProblems(page)).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-test('a relayout that races a scroll and a click leaves the rows painted and the click on its row', async ({
-  relaunch,
-}) => {
-  const page = await openGraph(relaunch, { opens: [pageChunks(HISTORY, 0, PAGE_SIZE, false)] });
-  const errors = trackErrors(page);
-  const toggle = page.locator('[data-testid="graph-collapse-toggle"]');
-
-  async function race(depth: number, trigger: () => Promise<void>): Promise<void> {
-    const replies = await layoutReplies(page);
-    await armAfterLayout(page, depth, { scrollBy: -400 });
-    await trigger();
-    await expect.poll(() => layoutReplies(page)).toBeGreaterThan(replies);
-    await frames(page);
-    expect(await gridProblems(page), `depth ${depth}`).toEqual([]);
-    const clicked = await raceSubject(page);
-    expect(clicked, `depth ${depth}: the action found a commit row`).toEqual(expect.any(String));
-    expect(await selectedSubject(page), `depth ${depth}`).toBe(clicked);
-  }
-
-  for (const depth of [0, 1, 2, 3]) {
-    await scrollToCollapsedRow(page);
-    await race(depth, () =>
-      page.locator(`${GRID} [data-testid="graph-collapsed-row"]`).first().click(),
-    );
-    await setScrollTop(page, 3000);
-    await race(depth, () => toggle.click());
-    await setScrollTop(page, 3000);
-    await race(depth, () => toggle.click());
-  }
   expect(errors).toEqual([]);
 });

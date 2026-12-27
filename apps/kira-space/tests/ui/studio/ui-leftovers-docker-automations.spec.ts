@@ -1,13 +1,13 @@
-import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
+import { attributeOfEach } from './support/attributes';
 import { container, NO_RESOURCES, openDocker, setupDocker } from './support/dockerFixture';
 
 const CONTAINERS = [container('c-a', 'alpha', 'running'), container('c-b', 'bravo', 'running')];
@@ -22,33 +22,38 @@ async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]) {
   return { page, docker };
 }
 
-const row = (page: Page, name: string) =>
+const row = (page: UiPage, name: string) =>
   page.locator(`[data-testid="docker-row"][data-name="${name}"]`);
 
-async function openLogs(page: Page, docker: Awaited<ReturnType<typeof dockerPage>>['docker']) {
+async function openLogs(page: UiPage, docker: Awaited<ReturnType<typeof dockerPage>>['docker']) {
   await row(page, 'alpha').dblclick();
   await expect(page.locator('[data-testid="docker-logs"]')).toBeVisible();
   await expect.poll(() => docker.calls('LogsOpen').length).toBeGreaterThan(0);
   return (docker.calls('LogsOpen')[0].args as { streamId: string }).streamId;
 }
 
+// The palette's colours for ANSI 31 and 32.
+const ANSI_RED = 'rgb(187, 0, 0)';
+const ANSI_GREEN = 'rgb(0, 187, 0)';
+
 test('docker logs: ANSI colour renders as styled spans', async ({ relaunch }) => {
   const { page, docker } = await dockerPage(relaunch);
   const streamId = await openLogs(page, docker);
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId,
     lines: [{ stream: 'stdout', text: '\u001b[31mred\u001b[0m plain' }],
     ended: false,
   });
   const line = page.locator('[data-testid="docker-log-line"]').first();
   await expect(line).toContainText('red plain');
-  await expect(line.locator('span', { hasText: 'red' }).first()).toHaveAttribute('style', /color/);
+  const coloured = line.locator(`${part('ansi-span')}`, { hasText: 'red' }).first();
+  await expect.poll(() => style(coloured, 'color')).toBe(ANSI_RED);
 });
 
 test('docker logs: filter keeps matching lines and marks them', async ({ relaunch }) => {
   const { page, docker } = await dockerPage(relaunch);
   const streamId = await openLogs(page, docker);
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId,
     lines: [
       { stream: 'stdout', text: 'boom one' },
@@ -61,7 +66,7 @@ test('docker logs: filter keeps matching lines and marks them', async ({ relaunc
   const rows = page.locator('[data-testid="docker-log-line"]');
   await field.fill('boom');
   await expect(rows).toHaveCount(2);
-  await expect(page.locator('[data-testid="docker-log-line"] mark')).toHaveCount(2);
+  await expect(page.locator(`[data-testid="docker-log-line"] ${part('text-mark')}`)).toHaveCount(2);
   await expect(page.locator('[data-testid="docker-logs-matches"]')).toHaveText('2 of 3 lines');
   await field.press('Escape');
   await expect(rows).toHaveCount(3);
@@ -105,6 +110,8 @@ const SCRIPT_CONTROL: ControlSnapshot[] = [
           createdAt: '2026-01-01T00:00:00Z',
           updatedAt: '2026-01-01T00:00:00Z',
           savedSecrets: [],
+          environment: '',
+          mcp: null,
         }),
       ],
     },
@@ -121,6 +128,10 @@ const SCRIPT_CONTROL: ControlSnapshot[] = [
       lastGood: false,
       editable: true,
     },
+  },
+  {
+    channel: IPC.customScriptsForm,
+    response: { text: 'name: x\n', value: null, problem: null },
   },
   { channel: IPC.scriptRunsNextFires, response: [1_900_000_000_000] },
 ];
@@ -172,7 +183,7 @@ test('contract: the run log keeps ANSI colour', async ({ relaunch }) => {
     ],
   });
   await modeTab(page, 'automations').click();
-  await emitWailsEvent(page, IPC.scriptRunsChanged, {
+  await emitEvent(page, IPC.scriptRunsChanged, {
     ...done,
     createdAt: 2_000,
     startedAt: 2_000,
@@ -183,7 +194,8 @@ test('contract: the run log keeps ANSI colour', async ({ relaunch }) => {
   await page.locator('[data-testid="menu-item-open-run"]').click();
   const log = page.locator('[data-testid="script-run-view"] [data-testid="run-log"]');
   await expect(log).toContainText('green tail');
-  await expect(log.locator('span', { hasText: 'green' }).first()).toHaveAttribute('style', /color/);
+  const coloured = log.locator(`${part('ansi-span')}`, { hasText: 'green' }).first();
+  await expect.poll(() => style(coloured, 'color')).toBe(ANSI_GREEN);
 });
 
 test('tab strip: Alt+ArrowRight moves the focused tab one place', async ({ relaunch }) => {
@@ -196,10 +208,10 @@ test('tab strip: Alt+ArrowRight moves the focused tab one place', async ({ relau
   }
   const chips = page.locator('[data-testid="tab-strip-row"] [data-testid="tab"]');
   await expect(chips).toHaveCount(2);
-  const order = () => chips.evaluateAll((els) => els.map((el) => el.getAttribute('data-tab-id')));
+  const order = () => attributeOfEach(chips, 'data-tab-id');
   const [first, second] = (await order()) as string[];
 
-  await chips.first().locator('button').first().focus();
+  await chips.first().getByRole('button').first().focus();
   await page.keyboard.press('Alt+ArrowRight');
   await expect.poll(order).toEqual([second, first]);
 });

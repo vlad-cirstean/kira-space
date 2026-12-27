@@ -16,8 +16,6 @@ export const TIMING = {
   tabsSave: 1000,
   /** "Copied" feedback on the copy control. */
   copiedFeedback: 1500,
-  /** First-letter type-ahead buffer reset. */
-  typeahead: 500,
   /** Live-region clear-then-set gap. */
   reannounce: 100,
   postedStatus: 6000,

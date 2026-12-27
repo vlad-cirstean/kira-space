@@ -14,8 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The agent never sees a real name via alias, quoted alias or expression; UI half:
-// tests/ui/studio/mask-copy.spec.ts.
+// browse_table gives the agent no spelling that reads a real name; run_query is not masked. UI
+// half: tests/ui/studio/mask-copy.spec.ts.
 func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -93,17 +93,24 @@ func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 	}
 	f.app.Contract(t, "studio-mask", "mcp:browse", out.Rows)
 
-	// No spelling of the column leaks a real value: alias, quoted alias, expression.
-	for _, stmt := range []string{
-		`select name as n from composite_pk`,
-		`select "name", name as "n2" from composite_pk`,
-		`select lower(name), upper(name), substr(name, 1, 3) from composite_pk`,
-		`select * from composite_pk`,
+	// A browse has no spelling that reaches a real name: alias, expression, comparison, order.
+	for _, args := range []map[string]any{
+		{"columns": []any{"name as n"}},
+		{"columns": []any{"lower(name)"}},
+		{"columns": []any{"NAME"}},
+		{"filters": []any{map[string]any{"column": "name", "op": "eq", "value": "Ada Lovelace"}}},
+		{"filters": []any{map[string]any{"column": "name", "op": "like", "value": "Ada%"}}},
+		{"order": []any{map[string]any{"column": "name", "direction": "asc"}}},
 	} {
-		r := runQuery(t, sess, f.connID, stmt)
-		if body := strings.ToLower(text(r)); strings.Contains(body, "lovelace") || strings.Contains(body, "brien") || strings.Contains(body, "ada ") {
-			t.Fatalf("%q leaked a real name: %s", stmt, text(r))
+		r := browseTableOf(t, sess, f.connID, "composite_pk", args)
+		if body := strings.ToLower(text(r)); !r.IsError || strings.Contains(body, "lovelace ") || strings.Contains(body, "brien") {
+			t.Fatalf("browse_table %v = %s, want a refusal with no real name", args, text(r))
 		}
+	}
+
+	// A custom query is not masked: the read mode alone decides it.
+	if r := runQuery(t, sess, f.connID, `select name from composite_pk`); r.IsError || !strings.Contains(text(r), "Ada Lovelace") {
+		t.Fatalf("run_query = %s, want the real names", text(r))
 	}
 
 	// The rule survives a restart.

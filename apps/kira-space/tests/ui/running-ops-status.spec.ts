@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { codicon, expect, settle, test } from './fixtures';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -38,10 +38,10 @@ test('a cancellable op stops through OpsService.Cancel; a fixed one cannot; back
   const item = window.locator('[data-testid="status-ops"]');
   await expect(item).toHaveText('2');
   await expect(item).toHaveAttribute('aria-label', '2 operations running');
-  await expect(item.locator('.codicon-run-all')).toHaveCount(1);
+  await expect(item.locator(`${codicon('run-all')}`)).toHaveCount(1);
   await expect(item.locator('[data-slot="spinner"]')).toHaveCount(0);
   await expect(
-    window.locator('[data-testid="mode-tab"][data-mode="automations"] .codicon-run-all'),
+    window.locator(`[data-testid="mode-tab"][data-mode="automations"] ${codicon('run-all')}`),
   ).toHaveCount(1);
   await item.click();
   const rows = window.locator('[data-testid="status-ops-row"]');
@@ -56,3 +56,35 @@ test('a cancellable op stops through OpsService.Cancel; a fixed one cannot; back
     .poll(() => control.log().filter((e) => e.channel === IPC.opsCancel))
     .toEqual([{ channel: IPC.opsCancel, args: { opId: 'op-push' } }]);
 });
+
+test('a second click on the running count closes its popover', async ({ relaunch }) => {
+  const { window } = await relaunch({ control: CONTROL });
+  const item = window.locator('[data-testid="status-ops"]');
+  await item.click();
+  await expect(window.locator('[data-testid="status-ops-popover"]')).toBeVisible();
+  await item.click();
+  await settle(window, 'a reopen would draw in the next frame');
+  await expect(window.locator('[data-testid="status-ops-popover"]')).toHaveCount(0);
+});
+
+test('a press outside the running popover closes it and reaches what is under', async ({
+  relaunch,
+}) => {
+  const { window } = await relaunch({ control: CONTROL });
+  await window.locator('[data-testid="status-ops"]').click();
+  await expect(window.locator('[data-testid="status-ops-popover"]')).toBeVisible();
+  const tab = window.locator('[data-testid="mode-tab"][data-mode="automations"]');
+  await tab.click();
+  await expect(window.locator('[data-testid="status-ops-popover"]')).toHaveCount(0);
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const button of ['right', 'middle'] as const) {
+  test(`a ${button} press outside the running popover closes it`, async ({ relaunch }) => {
+    const { window } = await relaunch({ control: CONTROL });
+    await window.locator('[data-testid="status-ops"]').click();
+    await expect(window.locator('[data-testid="status-ops-popover"]')).toBeVisible();
+    await window.locator('[data-testid="mode-tab"][data-mode="automations"]').click({ button });
+    await expect(window.locator('[data-testid="status-ops-popover"]')).toHaveCount(0);
+  });
+}

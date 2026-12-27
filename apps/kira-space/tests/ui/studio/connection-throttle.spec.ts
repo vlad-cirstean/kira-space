@@ -25,7 +25,7 @@ async function open(
     value.throttle_per_sec = throttle;
   }
   const text = `${lines.join('\n')}\n`;
-  const { page } = await openConnectionTab(relaunch, { text, value }, tab);
+  const { page } = await openConnectionTab(relaunch, { text, value, ...{ problem: null } }, tab);
   return page;
 }
 

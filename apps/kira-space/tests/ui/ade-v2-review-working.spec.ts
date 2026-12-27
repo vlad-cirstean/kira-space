@@ -1,4 +1,4 @@
-import { expect, reviewTest } from './fixtures';
+import { expect, part, reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -79,7 +79,7 @@ reviewTest('committed and uncommitted files sit in separate sections', async ({ 
   await expect(rows).toHaveCount(working.files.length);
   const box = rows.first().getByRole('checkbox');
   await expect(box).toHaveCount(1);
-  await expect(box).toHaveAttribute('data-state', 'indeterminate');
+  await expect(box).toHaveAttribute('aria-checked', 'mixed');
   await box.click();
   await expect
     .poll(() => calls(mock, IPC.adeTaskReviewWorkingMark).map((c) => c.args))
@@ -102,10 +102,10 @@ reviewTest('a working tab is badged and its hunk mark reviews the lines', async 
     .first()
     .click();
   await expect(page.locator(t('repo-diff-uncommitted'))).toHaveText('Uncommitted');
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
   const mark = modified.getByTestId('review-hunk-mark');
-  await expect(mark).toHaveAttribute('data-state', 'actionable');
+  await expect(mark).toHaveAttribute('data-review', 'actionable');
   await mark.click();
   await expect.poll(() => calls(mock, IPC.adeTaskReviewWorkingMark).length).toBeGreaterThan(0);
   expect(calls(mock, IPC.adeTaskReviewWorkingMark)[0]?.args).toMatchObject({
@@ -137,13 +137,13 @@ reviewTest(
       .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
       .first()
       .click();
-    const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+    const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
     await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
-    await modified.locator('.view-lines').click();
+    await modified.locator(part('editor-lines')).click();
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowDown');
 
-    await expect(page.locator('.kira-blame-inline')).toContainText(blame.author);
+    await expect(page.locator(part('editor-blame'))).toContainText(blame.author);
     const sent = calls(mock, IPC.adeTaskFileBlame).map((c) => c.args);
     expect(sent.length).toBeGreaterThan(0);
     for (const args of sent) {
@@ -163,11 +163,11 @@ reviewTest(
       .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
       .first()
       .click();
-    const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+    const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
     const line = renderedLine(modified, 'C!');
     await expect(line).toHaveCount(1, { timeout: 15_000 });
     await line.hover();
-    await modified.locator('.kira-review-ln-add').click();
+    await modified.locator(part('review-line-number-added')).click();
     const thread = page.locator(t('review-thread'));
     await expect(thread.getByTestId('review-thread-kind-question')).toBeVisible();
     await expect(thread.getByTestId('review-thread-kind-host')).toHaveCount(0);
@@ -197,7 +197,7 @@ reviewTest('a working comment paints on its line and carries the badge', async (
         ...GIT.extraResults,
         'review.comment.list': {
           at: 'a'.repeat(40),
-          comments: listed.comments.map((c, i) => ({ ...c, id: i + 1 })),
+          comments: listed.comments.map((c, i) => ({ ...c, id: String(i + 1) })),
         },
       },
     },
@@ -207,13 +207,33 @@ reviewTest('a working comment paints on its line and carries the badge', async (
     .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
     .first()
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
-  await expect(modified.locator('.kira-review-ln-comment')).toHaveText(
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
+  await expect(modified.locator(part('review-line-number-comment'))).toHaveText(
     String(comment.range.start),
     { timeout: 15_000 },
   );
   await page.locator(t('review-pane-comments')).click();
   await expect(page.locator(t('review-comment-uncommitted'))).toHaveText('Uncommitted');
+});
+
+reviewTest('a working comment opens the working diff', async ({ relaunch }) => {
+  const comment = listed.comments[0];
+  if (!comment) throw new Error('contract has no comment');
+  const { window: page } = await relaunch({
+    control: control(listed.comments),
+    gitStream: {
+      ...GIT,
+      extraResults: {
+        ...GIT.extraResults,
+        'review.comment.list': { at: 'a'.repeat(40), comments: [comment] },
+      },
+    },
+  });
+  await page.locator(t('ade-review-window')).waitFor();
+  await page.locator(t('review-working-tree')).waitFor();
+  await page.locator(t('review-pane-comments')).click();
+  await page.getByRole('button', { name: `Open ${comment.path}` }).click();
+  await expect(page.locator(t('repo-diff-uncommitted'))).toHaveText('Uncommitted');
 });
 
 reviewTest('a refused hunk mark reloads the file and tells the user', async ({ relaunch }) => {
@@ -233,7 +253,7 @@ reviewTest('a refused hunk mark reloads the file and tells the user', async ({ r
     .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
     .first()
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
   const diffReads = () => calls(mock, IPC.adeTaskReviewWorkingDiff).length;
   const before = diffReads();
@@ -295,7 +315,7 @@ reviewTest('a comment jump to an uncommitted file highlights its row', async ({ 
         ...GIT.extraResults,
         'review.comment.list': {
           at: 'a'.repeat(40),
-          comments: listed.comments.map((c, i) => ({ ...c, id: i + 1 })),
+          comments: listed.comments.map((c, i) => ({ ...c, id: String(i + 1) })),
         },
       },
     },

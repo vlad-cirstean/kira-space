@@ -1,0 +1,176 @@
+//! Settings > CLI tools: what the app sees of the code-host CLIs, and the commands that fix them.
+//! The CLIs own their credentials.
+
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
+};
+use kira_core::announce::announce;
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::text::t;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::client;
+use kira_ui::column;
+use kira_ui::controls::data_text;
+use kira_ui::controls::{
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, action_button, alert,
+    badge, copy_button, detail_section, error_alert,
+};
+use kira_ui::controls::{code_block, hint, hint_of};
+use kira_ui::mark::{mark, text};
+use kira_ui::row;
+use kira_ui::scale::Space;
+use kira_ui::style::KiraStyle as _;
+use kira_wire::bridge::{GIT_HOST_SERVICE_TOOLS, Tool, ToolsArgs};
+
+pub(crate) struct CliToolsPane {
+    tools: Vec<Tool>,
+    probe: AsyncAction,
+    opening: AsyncAction,
+}
+
+fn step_label(purpose: &str) -> Option<Message> {
+    Some(match purpose {
+        "install" => common::CLI_TOOL_STEP_INSTALL_LABEL,
+        "extension" => common::CLI_TOOL_STEP_EXTENSION_LABEL,
+        "defaults" => common::CLI_TOOL_STEP_DEFAULTS_LABEL,
+        "login" => common::CLI_TOOL_STEP_LOGIN_LABEL,
+        "loginToken" => common::CLI_TOOL_STEP_LOGIN_TOKEN_LABEL,
+        "check" => common::CLI_TOOL_STEP_CHECK_LABEL,
+        _ => return None,
+    })
+}
+
+impl CliToolsPane {
+    pub(crate) fn new(cx: &mut Context<Self>) -> Self {
+        let mut pane = Self {
+            tools: Vec::new(),
+            probe: AsyncAction::default(),
+            opening: AsyncAction::default(),
+        };
+        pane.load(false, cx);
+        pane
+    }
+
+    fn load(&mut self, refresh: bool, cx: &mut Context<Self>) {
+        let call = client::call(GIT_HOST_SERVICE_TOOLS, (ToolsArgs { refresh },), cx);
+        self.probe.run(
+            cx,
+            |this| &mut this.probe,
+            move |_| call.wait(),
+            |result, this, _| this.tools = result.tools,
+        );
+    }
+
+    fn card(&self, tool: &Tool, cx: &mut Context<Self>) -> AnyElement {
+        let provider = tool.provider.clone();
+        let (variant, state) = match tool.status.kind.as_str() {
+            "ok" => (BadgeVariant::Ok, space::SETTINGS_CLI_TOOLS_STATE_OK_STATUS),
+            "unauthenticated" => (
+                BadgeVariant::Warn,
+                space::SETTINGS_CLI_TOOLS_STATE_UNAUTHENTICATED_STATUS,
+            ),
+            _ => (BadgeVariant::Error, common::CLI_TOOL_NOT_FOUND_STATUS),
+        };
+        let status = badge(format!("cli-tool-status-{provider}"))
+            .variant(variant)
+            .label(t(cx, state, &[]));
+        let mut card = column(Space::S4).child(hint(tool.cli.clone()));
+        let s = &tool.status;
+        let details: Vec<String> = [&s.version, &s.account, &s.site]
+            .into_iter()
+            .filter(|v| !v.is_empty())
+            .cloned()
+            .collect();
+        if !details.is_empty() {
+            card = card.child(mark(
+                format!("cli-tool-details-{provider}"),
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_by(Space::S5)
+                    .children(details.into_iter().map(|d| hint_of(data_text(d)))),
+            ));
+        }
+        if s.kind != "ok" && !s.reason.is_empty() {
+            let tone = if variant == BadgeVariant::Error {
+                AlertVariant::Warn
+            } else {
+                AlertVariant::Info
+            };
+            card = card.child(mark(
+                format!("cli-tool-reason-{provider}"),
+                alert(tone).child(text(s.reason.clone())),
+            ));
+        }
+        let mut steps = column(Space::S3);
+        for (at, step) in tool.setup.steps.iter().enumerate() {
+            let label =
+                step_label(&step.purpose).map_or_else(|| step.purpose.clone(), |m| t(cx, m, &[]));
+            let command = step.command.clone();
+            let copied = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
+            let id = format!("cli-tool-copy-{provider}-{}", step.purpose);
+            let copy = copy_button(id, t(cx, common::COPY_COMMAND_LABEL, &[]), move |_| {
+                command.clone()
+            })
+            .on_copied(move |_, cx| announce(copied.clone(), cx));
+            steps = steps.child(
+                column(Space::S1).child(hint(label)).child(
+                    row(Space::S2)
+                        .child(div().flex_1().min_w_0().child(code_block(
+                            format!("cli-tool-command-{provider}-{at}"),
+                            step.command.clone(),
+                        )))
+                        .child(copy),
+                ),
+            );
+        }
+        let url = tool.setup.docs_url.clone();
+        card = card
+            .child(mark(format!("cli-tool-steps-{provider}"), steps))
+            .child(
+                row(Space::S0).child(
+                    action_button(format!("cli-tool-docs-{provider}"))
+                        .label(t(cx, common::CLI_TOOL_DOCS_LABEL, &[]))
+                        .variant(ButtonVariant::Link)
+                        .size(ButtonSize::Inline)
+                        .on_press(super::opens(url, |this: &mut Self| &mut this.opening, cx)),
+                ),
+            );
+        let title = tool.label.clone();
+        let section = detail_section(None, title, Some(status.into_any_element()), card);
+        mark(format!("cli-tool-{provider}"), section)
+            .variant(CardVariant::Section.name())
+            .into_any_element()
+    }
+}
+
+impl Render for CliToolsPane {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut view =
+            column(Space::S5).child(hint(t(cx, space::SETTINGS_CLI_TOOLS_DESCRIPTION, &[])));
+        view = view.children(error_alert(
+            "cli-tools-error",
+            self.probe
+                .error()
+                .or_else(|| self.opening.error())
+                .map(str::to_owned),
+        ));
+        for tool in &self.tools.clone() {
+            view = view.child(self.card(tool, cx));
+        }
+        let weak = cx.weak_entity();
+        view.child(
+            row(Space::S0).child(
+                action_button("cli-tools-refresh")
+                    .label(t(cx, space::SETTINGS_CLI_TOOLS_REFRESH_LABEL, &[]))
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::KiraLg)
+                    .pending(self.probe.pending())
+                    .on_press(move |_, cx| {
+                        weak.update(cx, |this, cx| this.load(true, cx)).ok();
+                    }),
+            ),
+        )
+    }
+}

@@ -1,9 +1,10 @@
 import { dragTab } from '@workbench/testing/ui/drag';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
+import { attributeOfEach } from './support/attributes';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import {
@@ -23,22 +24,27 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-async function menuItemIds(page: import('@playwright/test').Page): Promise<string[]> {
+async function menuItemIds(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<string[]> {
   const menu = page.locator('[data-testid="context-menu"]');
-  return menu
+  const items = await menu
     .locator(
       '[data-testid^="menu-item-"]:not([data-testid$="-shortcut"]), [data-slot="dropdown-menu-separator"]',
     )
-    .evaluateAll((els) =>
-      els.map((el) =>
-        el.getAttribute('data-slot') === 'dropdown-menu-separator'
-          ? '--separator--'
-          : (el.getAttribute('data-testid') ?? '').replace('menu-item-', ''),
-      ),
-    );
+    .all();
+  return Promise.all(
+    items.map(async (el) =>
+      (await el.getAttribute('data-slot')) === 'dropdown-menu-separator'
+        ? '--separator--'
+        : ((await el.getAttribute('data-testid')) ?? '').replace('menu-item-', ''),
+    ),
+  );
 }
 
-async function createAndConnect(page: import('@playwright/test').Page): Promise<void> {
+async function createAndConnect(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await connectAndExpand(page, 'Tabs DB');
 }
 
@@ -60,10 +66,16 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
 
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await page.click('[data-testid="page-size-1000"]');
-  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   await tabLocator(page, tab1Id).click();
-  await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   await tabLocator(page, tab1Id).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
@@ -85,7 +97,10 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   await expect(tabs).toHaveCount(3);
   const tab3Id = await tabs.nth(2).getAttribute('data-tab-id');
   if (!tab3Id) throw new Error('expected a third tab id');
-  await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute('data-state', 'on');
+  await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   await (await findRow(page, '')).locator('[data-testid="tree-twisty"]').click();
   await tabLocator(page, tab3Id).click({ button: 'right' });
@@ -124,7 +139,7 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   );
 
   // The colour lives in the connection's file: an edit there reaches the open tab.
-  await emitWailsEvent(page, IPC.connectionsChanged, [{ ...CONNECTION_SUMMARY, color: 'magenta' }]);
+  await emitEvent(page, IPC.connectionsChanged, [{ ...CONNECTION_SUMMARY, color: 'magenta' }]);
   await expect(tab).toHaveAttribute('data-color', 'magenta');
   await expect(tab).toHaveAttribute('data-hue', 'magenta');
   await expect(tab).toHaveCSS('background-color', hueBand('magenta').hover);
@@ -134,7 +149,7 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   );
 });
 
-test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunch }) => {
+async function openTwelveTabs(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const { window: page } = await relaunch({ control: CONTROL });
   await createAndConnect(page);
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
@@ -143,20 +158,25 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
     await page.click('[data-testid="menu-item-open-data-new-tab"]');
   }
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(12);
+  return page;
+}
 
+test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunch }) => {
+  const page = await openTwelveTabs(relaunch);
   const strip = page.locator('[data-testid="tab-strip-row"]');
-  const overflowX = await strip.evaluate((el) => getComputedStyle(el).overflowX);
-  expect(overflowX).not.toBe('hidden');
-  const { scrollWidth, clientWidth } = await strip.evaluate((el) => ({
-    scrollWidth: el.scrollWidth,
-    clientWidth: el.clientWidth,
-  }));
+  const { width: scrollWidth, clientWidth } = await scroll(strip).read();
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 
-  const scrollLeftBefore = await strip.evaluate((el) => el.scrollLeft);
+  const left = () =>
+    scroll(strip)
+      .read()
+      .then((s) => s.left);
+  // The newest tab is active and revealed: rewind first, so a forward wheel has room.
   await strip.hover();
+  await page.mouse.wheel(0, -4000);
+  await expect.poll(left).toBe(0);
   await page.mouse.wheel(0, 300);
-  await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(scrollLeftBefore);
+  await expect.poll(left).toBeGreaterThan(0);
 
   await page.locator('[data-testid="tab"]').first().click();
   await expect
@@ -168,6 +188,13 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
     })
     .toBe(true);
 });
+
+/** Sortable's ghost class, which no tab keeps once the drop lands. */
+async function expectNoGhostTab(page: UiPage): Promise<void> {
+  for (const tab of await page.locator('[data-testid="tab"]').all()) {
+    await expect(tab).not.toHaveAttribute('data-dragging', 'true');
+  }
+}
 
 test('tab strip: drag reorders tabs; click, middle-click and close still work (P137)', async ({
   relaunch,
@@ -181,13 +208,12 @@ test('tab strip: drag reorders tabs; click, middle-click and close still work (P
   }
   const chips = page.locator('[data-testid="tab-strip-row"] [data-testid="tab"]');
   await expect(chips).toHaveCount(3);
-  const rowOrder = () =>
-    chips.evaluateAll((els) => els.map((el) => el.getAttribute('data-tab-id')));
+  const rowOrder = () => attributeOfEach(chips, 'data-tab-id');
   const [a, b, c] = (await rowOrder()) as string[];
 
   await dragTab(page, tabLocator(page, c), tabLocator(page, a));
   await expect.poll(rowOrder).toEqual([c, a, b]);
-  await expect(page.locator('[data-testid="tab"].opacity-50')).toHaveCount(0);
+  await expectNoGhostTab(page);
   await expect
     .poll(() => {
       const saves = control.log().filter((e) => e.channel === IPC.tabsSave);
@@ -198,11 +224,11 @@ test('tab strip: drag reorders tabs; click, middle-click and close still work (P
 
   await dragTab(page, tabLocator(page, c), tabLocator(page, b));
   await expect.poll(rowOrder).toEqual([a, b, c]);
-  await expect(page.locator('[data-testid="tab"].opacity-50')).toHaveCount(0);
+  await expectNoGhostTab(page);
 
-  await tabLocator(page, a).locator('button').first().click();
+  await tabLocator(page, a).getByRole('button').first().click();
   await expect(tabLocator(page, a)).toHaveAttribute('data-active', 'true');
-  await tabLocator(page, b).locator('button').first().click({ button: 'middle' });
+  await tabLocator(page, b).getByRole('button').first().click({ button: 'middle' });
   await expect(tabLocator(page, b)).toHaveCount(0);
   await expect.poll(rowOrder).toEqual([a, c]);
   await tabLocator(page, a).locator('[data-testid="tab-close"]').click();

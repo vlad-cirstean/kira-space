@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, settle, style, test } from './fixtures';
 import {
   adeBoard,
   adeFixture,
@@ -12,6 +12,7 @@ import {
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
+import { expectAtRowHeight } from './support/drawn';
 import { IPC } from './support/ipcChannels';
 import { openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
@@ -79,13 +80,17 @@ const panel = (): ControlSnapshot[] => [
   { channel: IPC.adeTaskSessions, response: sessions() },
 ];
 
-async function openActivity(page: import('@playwright/test').Page): Promise<void> {
+async function openActivity(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await openTask(page, 'T_alerts');
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 }
 
-async function expectBandUnderTitle(page: import('@playwright/test').Page): Promise<string> {
+async function expectBandUnderTitle(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<string> {
   const band = page.locator(`${t('ade-panel-head')} ${t('ade-task-band')}`);
   const [bandBox, titleBox, tabBox] = await Promise.all([
     band.boundingBox(),
@@ -98,13 +103,13 @@ async function expectBandUnderTitle(page: import('@playwright/test').Page): Prom
   );
   expect((tabBox?.y ?? 0) - ((bandBox?.y ?? 0) + (bandBox?.height ?? 0))).toBeLessThanOrEqual(5);
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
-  const bg = await band.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const bg = await style(band, 'background-color');
   expect(BAND_RGB).toContain(bg);
   // The tab and actions row under the header carries the same band.
-  const barBg = await page
-    .locator('[data-slot="panel-bar"]:has([data-testid^="ade-panel-tab-"])')
-    .locator('..')
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  const barBg = await style(
+    page.locator(':has(> [data-slot="panel-bar"]:has([data-testid^="ade-panel-tab-"]))'),
+    'background-color',
+  );
   expect(barBg).toBe(bg);
   return bg;
 }
@@ -186,6 +191,9 @@ test('session links open the Sessions tab on that session', async ({ relaunch })
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
 
   await page.locator(t('ade-panel-tab-main')).click();
+  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
+  await settle(page, 'a card left open would draw again with the tab');
+  await expect(page.locator(t('ade-links-card'))).toHaveCount(0);
   const other = await openCard(page, 'Other docs');
   await expect(other.locator(t('ade-origin-session'))).toHaveCount(0);
 });
@@ -219,12 +227,12 @@ test('Main tab rows share one grid', async ({ relaunch }) => {
     `${t('ade-main-fields')} [data-slot="field"][data-orientation="responsive"]`,
   );
   expect(await fields.count()).toBeGreaterThanOrEqual(3);
-  const boxes = await fields.evaluateAll((els) =>
-    els.map((el) => {
-      const label = el.querySelector(':scope > [data-slot="field-label"]');
-      const control = Array.from(el.children).find((c) => c !== label);
-      const lb = label?.getBoundingClientRect();
-      const cb = control?.getBoundingClientRect();
+  const boxes = await Promise.all(
+    (await fields.all()).map(async (el) => {
+      const label = el.locator(':scope > [data-slot="field-label"]');
+      const control = el.locator(':scope > :not([data-slot="field-label"])').first();
+      const lb = (await label.count()) > 0 ? await label.boundingBox() : null;
+      const cb = (await control.count()) > 0 ? await control.boundingBox() : null;
       return {
         labelX: lb?.x ?? null,
         controlX: cb?.x ?? null,
@@ -240,14 +248,15 @@ test('Main tab rows share one grid', async ({ relaunch }) => {
     expect(b.labelX ?? 99).toBeLessThan(b.controlX ?? 0);
     expect(Math.abs(b.labelY - b.controlY)).toBeLessThan(8);
   }
-  const rows = await page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`).evaluateAll((els) =>
-    els.map((el) => ({
-      depth: Number((el as HTMLElement).dataset.depth),
-      lead:
-        el.querySelector(':scope > [data-slot="ade-row-lead"]')?.getBoundingClientRect().x ?? null,
-      height: el.getBoundingClientRect().height,
-      minHeight: Number.parseFloat(getComputedStyle(el).minHeight),
-    })),
+  const rows = await Promise.all(
+    (await page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`).all()).map(async (el) => {
+      const lead = el.locator(':scope > [data-slot="ade-row-lead"]');
+      return {
+        depth: Number(await el.getAttribute('data-depth')),
+        lead: (await lead.count()) > 0 ? ((await lead.boundingBox())?.x ?? null) : null,
+        height: (await el.boundingBox())?.height ?? 0,
+      };
+    }),
   );
   const leadAt = (d: number) => uniq(rows.filter((r) => r.depth === d).map((r) => r.lead));
   const depths = [...new Set(rows.map((r) => r.depth))].sort();
@@ -255,5 +264,16 @@ test('Main tab rows share one grid', async ({ relaunch }) => {
   for (const d of depths.slice(1)) {
     expect((leadAt(d)[0] ?? 0) - (leadAt(d - 1)[0] ?? 0)).toBe(14);
   }
-  for (const r of rows) expect(Math.round(r.height)).toBe(Math.round(r.minHeight));
+});
+
+test('a Main tab row is as tall as its minimum height', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, panel());
+  await page.setViewportSize({ width: 2200, height: 960 });
+  await openTask(page, 'T_bill');
+  const rows = page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`);
+  await expect(rows.first()).toBeVisible();
+  await expect(rows.and(page.locator(t('ade-task-branch-pr'))).first()).toBeVisible();
+  for (const row of await rows.all()) {
+    await expectAtRowHeight(row);
+  }
 });

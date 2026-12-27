@@ -164,3 +164,32 @@ func TestInstaller_Cancel_KillsWholeGroup(t *testing.T) {
 	testx.WaitUntil(t, 2*time.Second, func() bool { return !testx.ProcessAlive(selfPid) })
 	testx.WaitUntil(t, 2*time.Second, func() bool { return !testx.ProcessAlive(childPid) })
 }
+
+// A wrong pid breaks updates in the field with no local sign.
+func TestInstaller_Stage_WaitPID(t *testing.T) {
+	for name, tc := range map[string]struct{ given, want int }{
+		"host process": {given: 4242, want: 4242},
+		"own process":  {given: 0, want: os.Getpid()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			argFile := filepath.Join(dir, "arg")
+			script := fmt.Sprintf("#!/bin/sh\n%s\nprintf '%%s' \"$1\" > %q\nprintf 'staged v9.9.9\\n' >&3\n",
+				installContract, argFile)
+			i := NewInstaller(Space, "1.0.0", tc.given)
+			i.logPath = filepath.Join(dir, "install.log")
+			i.fetch = func(context.Context) ([]byte, error) { return []byte(script), nil }
+
+			if err := i.Stage(context.Background(), "v9.9.9"); err != nil {
+				t.Fatalf("Stage() = %v, want nil", err)
+			}
+			got, err := os.ReadFile(argFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := "--wait-pid=" + strconv.Itoa(tc.want); string(got) != want {
+				t.Fatalf("script got %q, want %q", got, want)
+			}
+		})
+	}
+}

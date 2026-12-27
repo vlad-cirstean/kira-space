@@ -163,6 +163,14 @@ func (op *MutationRowOp) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// CheckKeys refuses a key the op's kind does not have (jsonx.KeyChecker); the row values'
+// keys are column names, so they stay free.
+func (MutationRowOp) CheckKeys(data json.RawMessage) error {
+	return checkArmKeys(data, "kind", map[string][]string{
+		"update": {"key", "changes", "expect"}, "insert": {"values"}, "delete": {"key", "expect"},
+	})
+}
+
 func unmarshalExpect(raw json.RawMessage) (RowValues, error) {
 	if len(raw) == 0 {
 		return nil, nil
@@ -174,13 +182,13 @@ func unmarshalExpect(raw json.RawMessage) (RowValues, error) {
 	return expect, nil
 }
 
-// MutationPlan is domain/mutations.ts's MutationPlan — adapter-side only, always one table.
+// MutationPlan is adapter-side only, always one table.
 type MutationPlan struct {
 	Path NodePath
 	Ops  []MutationRowOp
 }
 
-// MutationResult is domain/mutations.ts's MutationResult.
+// MutationResult is what applying a plan returns.
 type MutationResult struct {
 	AffectedRows int `json:"affectedRows"`
 }

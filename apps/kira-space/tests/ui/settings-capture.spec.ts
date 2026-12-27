@@ -1,13 +1,12 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { failedStatus, offStatus, requestedStatus } from './support/capture';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // UI half of captureflow's settings scenario: the Capture pane in Settings.
 
-async function openPane(page: Page): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+async function openPane(page: UiPage): Promise<void> {
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Capture"]').click();
 }
 
@@ -37,7 +36,7 @@ test('Save writes the toggle', async ({ relaunch }) => {
 test('the recorder turns a keydown into an accelerator and reset restores the default', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await relaunch();
+  const { window: page, control } = await relaunch({ mac: true });
   await openPane(page);
   const hotkey = page.locator(id('settings-capture-hotkey'));
   await hotkey.focus();
@@ -77,8 +76,8 @@ test('a failed registration shows the OS reason and a push updates the status', 
   await openPane(page);
   const status = page.locator(id('settings-capture-status'));
   await expect(status).toContainText(failedStatus.reason as string);
-  await emitWailsEvent(page, IPC.captureStatusChanged, requestedStatus);
+  await emitEvent(page, IPC.captureStatusChanged, requestedStatus);
   await expect(status).not.toContainText(failedStatus.reason as string);
-  await emitWailsEvent(page, IPC.captureStatusChanged, offStatus);
+  await emitEvent(page, IPC.captureStatusChanged, offStatus);
   await expect(status).toBeVisible();
 });

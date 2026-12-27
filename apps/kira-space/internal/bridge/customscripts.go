@@ -26,11 +26,9 @@ type (
 	CustomScriptsDeleteCollectionArgs   = scripts.DeleteCollectionArgs
 )
 
-// Publish emits the latest snapshot on ChannelCustomScriptsChanged. The loader's Emit hook calls
-// it.
-//
-//wails:ignore
-func (s *CustomScriptsService) Publish(emit appevent.Emitter, snap scripts.Snapshot) {
+// PublishCustomScripts emits the latest snapshot on ChannelCustomScriptsChanged, the loader's Emit
+// hook. A function, so no renderer can call it.
+func PublishCustomScripts(emit appevent.Emitter, snap scripts.Snapshot) {
 	emit.Emit(ChannelCustomScriptsChanged, snap)
 }
 

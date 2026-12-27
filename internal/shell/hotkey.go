@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"log/slog"
 	"os"
 	"strings"
@@ -26,7 +25,7 @@ type HotkeyState struct {
 	Reason      string `json:"reason,omitempty"`
 }
 
-// IsWayland follows Wails' own rule: XDG_SESSION_TYPE wins, else WAYLAND_DISPLAY.
+// IsWayland: XDG_SESSION_TYPE wins, else WAYLAND_DISPLAY.
 func IsWayland() bool {
 	switch strings.ToLower(os.Getenv("XDG_SESSION_TYPE")) {
 	case "wayland":
@@ -37,8 +36,8 @@ func IsWayland() bool {
 	return os.Getenv("WAYLAND_DISPLAY") != ""
 }
 
-// HotkeyBinding holds the one active global accelerator; Settings writes, startup apply and the
-// ErrorHandler race, so every method locks.
+// HotkeyBinding holds the one active global accelerator; Settings writes and startup apply race, so
+// every method locks.
 type HotkeyBinding struct {
 	mu      sync.Mutex
 	sc      GlobalShortcuts
@@ -95,19 +94,6 @@ func (b *HotkeyBinding) unregister(accel string) {
 	if err := b.sc.Unregister(accel); err != nil {
 		slog.Debug("unregister global shortcut", "scope", "capture", "err", err)
 	}
-}
-
-func (b *HotkeyBinding) ReportError(err error) HotkeyState {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.state.State != HotkeyActive && b.state.State != HotkeyRequested {
-		return b.state
-	}
-	if !b.wayland() {
-		b.current = "" // Wails rolls the registration back on an OS rejection
-	}
-	b.state = HotkeyState{State: HotkeyFailed, Accelerator: b.state.Accelerator, Reason: fmt.Sprint(err)}
-	return b.state
 }
 
 func (b *HotkeyBinding) State() HotkeyState {

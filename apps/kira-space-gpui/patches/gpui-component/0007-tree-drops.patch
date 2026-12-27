@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:25 +0000
+Subject: tree-drops
+
+Memory: `after_tree_drops` runs a closure behind the syntax trees queued for the drop thread. A release
+before they are gone left about 160 MB of a 5 MB diff's trees in the heap. `DiffState::is_presented` says
+whether highlighting is in, so the app can release the heap that work freed. Drop when a gpui-component
+release covers it.
+
+diff --git a/src/diff/state.rs b/src/diff/state.rs
+index b37bebdc2fa1c4a1010e3f776605c5eace7e2a30..dfd43ba06c2001fb1c73d4b85d2bded8ed31f8c1 100644
+--- a/src/diff/state.rs
++++ b/src/diff/state.rs
+@@ -1674,6 +1674,12 @@ impl DiffState {
+         self._presentation = Task::ready(());
+     }
+ 
++    /// Whether the syntax and inline emphasis of every file are in. Observers are notified as
++    /// each lands.
++    pub fn is_presented(&self) -> bool {
++        self.presentations.iter().all(Option::is_some)
++    }
++
+     /// Prepares syntax and inline emphasis for files that lack it, one file at
+     /// a time on the background executor, reusing highlighters per language.
+     /// Starts on first render, so builders applied after `new` take effect.
+diff --git a/src/highlighter/highlighter.rs b/src/highlighter/highlighter.rs
+index 108016238034256234b90fd5b6c1f1cd6ef31c24..e041e34713f621210e0a446cc70b3f0bac25de70 100644
+--- a/src/highlighter/highlighter.rs
++++ b/src/highlighter/highlighter.rs
+@@ -3683,6 +3683,19 @@ impl Drop for SyntaxHighlighter {
+     }
+ }
+ 
++/// The drop thread takes values in order, so `after` runs behind every drop queued before it.
++pub(super) fn queue_after_drops(after: impl FnOnce() + Send + 'static) {
++    struct OnDrop<F: FnOnce()>(Option<F>);
++    impl<F: FnOnce()> Drop for OnDrop<F> {
++        fn drop(&mut self) {
++            if let Some(after) = self.0.take() {
++                after();
++            }
++        }
++    }
++    drop_in_background(OnDrop(Some(after)));
++}
++
+ /// Drop `value` on a shared background thread, or right here if that thread cannot be started.
+ fn drop_in_background(value: impl Send + 'static) {
+     static DROPPER: OnceLock<Option<mpsc::Sender<Box<dyn Send>>>> = OnceLock::new();
+diff --git a/src/highlighter/mod.rs b/src/highlighter/mod.rs
+index 625b14fb232cd3efc27e6ef9ea6177df07c64d54..9bd910b3f87a6316e8217c06750ba0e6d0d2705f 100644
+--- a/src/highlighter/mod.rs
++++ b/src/highlighter/mod.rs
+@@ -1,4 +1,14 @@
+ mod language_name;
++
++/// Runs `after` once the syntax trees already handed to the background are freed: on that thread,
++/// or right here when this build or platform has none.
++pub fn after_tree_drops(after: impl FnOnce() + Send + 'static) {
++    #[cfg(feature = "tree-sitter")]
++    highlighter::queue_after_drops(after);
++    #[cfg(not(feature = "tree-sitter"))]
++    after();
++}
++
+ pub use gpui_base::input::{
+     Diagnostic, DiagnosticEntry, DiagnosticRelatedInformation, DiagnosticSet, DiagnosticSeverity,
+     DiagnosticSummary, DiagnosticTag, RelatedInformation,

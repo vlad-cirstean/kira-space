@@ -32,6 +32,8 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
   predate this rule and stay as shipped, never renumbered.
 - Full test runs (Go, typecheck, lint, site and package tests, flow tests, UI suites) run only in CI.
   No full run before a push; implementers run targeted checks only.
+- Phase check: `bun run check:phase <phase start commit>`, at each phase end, green before the row is
+  marked Done. It runs what the git hooks leave out (`docs/architecture/check-pipeline.md`).
 
 ## Minor bumps drop legacy code
 
@@ -83,17 +85,25 @@ PR CI:
 
 ## Frontend
 
-- Lean on shadcn-vue, Tailwind CSS, VueUse, Pinia, TanStack Query; never hand-roll an equivalent.
-  Every planning pass adapts its design to them, whether or not spec row says so:
-  - new UI surface styles with Tailwind utility classes, not a scoped `<style>` block;
-  - component primitive (button, dialog, dropdown, menu, popover) comes from shadcn-vue;
-  - browser/DOM composable (debounce, resize and intersection observers, event-listener wiring,
-    local-storage sync, clipboard) comes from VueUse;
-  - shared client state lives in a Pinia store;
-  - server state (anything fetched over the bridge with loading, error and cache handling) goes
-    through TanStack Query.
+Desktop (`apps/kira-space-gpui`):
 
-  Decline one only against a real requirement it cannot meet, and name that requirement.
+- Views build from `kira-ui`. A missing control is added there with a gallery section, never in a
+  slice.
+- A slice registers through `Slice`. It never depends on another slice; slices talk through
+  `Actions`.
+- Reads go through `kira-query`, shared state lives in one store per concern. A view never calls the
+  backend.
+- User text goes through `kira-i18n`. Each control and text carries its mark.
+- A new widget need goes to `gpui-component` or `gpui-base` first. Declining names the requirement.
+
+Phone (`apps/kira-space/frontend/mobile` and the packages it loads):
+
+- Lean on shadcn-vue, Tailwind CSS, VueUse, Pinia, TanStack Query; never hand-roll an equivalent.
+  Every planning pass adapts its design to them, whether or not spec row says so. Decline one only
+  against a real requirement it cannot meet, and name that requirement.
+- New UI styles with Tailwind utility classes, not a scoped `<style>` block. Component primitives
+  come from shadcn-vue, browser composables from VueUse, shared client state from Pinia, server
+  state from TanStack Query.
 - Every Vue component is `<script setup lang="ts">`. Composition API only: no Options API, no
   `defineComponent`, no second plain `<script>` block.
 - One Pinia store, one concern. Store owns a single subsystem's state, never a grab-bag app-wide
@@ -104,12 +114,12 @@ PR CI:
 - New feature tests behave like a full e2e, split at IPC boundary: same scenario runs once on
   backend (flow test, assert result) and once on frontend (UI spec, assert same result). Together
   they prove the feature end to end; each half stays easy to validate. Applies to every new feature.
-  Keep `e2e-real` for what cannot be split.
+  Desktop UI specs run on the GPUI test host, phone specs on Playwright. What cannot be split is a
+  real-window spec in `apps/kira-space-gpui/specs/`.
 - Adapter conformance suites (`apps/kira-space/internal/adapters/*/*_test.go`) are exempt from
   unit-test bar. They are sole successor to deleted `packages/db-fixtures/*.spec.ts`; nothing else
-  exercises a Go adapter capability by capability (`tests/e2e-real/` only spot-checks a scenario or
-  two per kind). Keep per-capability coverage even where it reads like a CRUD round-trip; prune only
-  genuine duplication.
+  exercises a Go adapter capability by capability. Keep per-capability coverage even where it reads
+  like a CRUD round-trip; prune only genuine duplication.
 - Real-container adapter tests split into two suites by design. *General* suite runs in normal
   dev/CI loop: basic per-adapter connectivity sanity, not full permutation matrix. *Complete* suite
   runs only on demand and in CI: full auth/config permutation matrix per adapter (root vs.
@@ -170,7 +180,8 @@ owning package or library, guard family in `scripts/dedup/families.ts`, when to 
   (`docs/WORKING_AGREEMENT.md` reuse-search bullets).
 - A commit that adds a shared seam adds its `primitives.md` row, and its `families.ts` entry where
   a pattern can express a hand-rolled copy, in the same commit.
-- `bun site/scripts/check-docs.ts` (pre-commit, `lint:rules`) fails on a row whose owner path,
+- `bun site/scripts/check-docs.ts` (`lint:rules`, `check:phase`
+  and CI) fails on a row whose owner path,
   package or library is gone, an unknown family id, or a `families.ts` family with a library or
   owner path and no row.
 

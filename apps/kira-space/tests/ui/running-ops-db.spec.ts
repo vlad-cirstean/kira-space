@@ -5,7 +5,7 @@ import { expect, studioTest as test } from './fixtures';
 import { postgresConnectionSummary } from './studio/support/postgresFixture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Status bar running-ops widget. Backend half: dbmcpflow TestDbMcpCancelOperation and
 // TestDbMcpCancelScriptRun.
@@ -63,7 +63,7 @@ test('contract: the widget lists a running op and run; Stop sends the cancel and
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.opsCancel)?.args)
     .toEqual({ opId: 'op-live' });
-  await emitWailsEvent(page, IPC.opUpdate, { ...OP, status: 'cancelled', durationMs: 5 });
+  await emitEvent(page, IPC.opUpdate, { ...OP, status: 'cancelled', durationMs: 5 });
   await expect(rows).toHaveCount(1);
   await expect(item).toHaveText('1');
 
@@ -72,7 +72,7 @@ test('contract: the widget lists a running op and run; Stop sends the cancel and
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.scriptRunsStop)?.args)
     .toEqual({ id: 'run-live' });
-  await emitWailsEvent(page, IPC.scriptRunsChanged, run('cancelled'));
+  await emitEvent(page, IPC.scriptRunsChanged, run('cancelled'));
   await expect(item).toHaveCount(0);
 });
 

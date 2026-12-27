@@ -33,6 +33,9 @@ func (r *WindowsRepo) SetMode(key string, mode string) error {
 	return r.shared().SetMode(key, mode, model.WindowModes)
 }
 
+// ListAll is List plus the review windows, which only a restarted backend opens again.
+func (r *WindowsRepo) ListAll() ([]model.WindowRecord, error) { return r.shared().List() }
+
 // List returns every restorable window record in `order` (review windows excluded); read once at
 // startup, so unprepared.
 func (r *WindowsRepo) List() ([]model.WindowRecord, error) {

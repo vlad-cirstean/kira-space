@@ -2,6 +2,7 @@ package dbmcp
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -58,6 +59,8 @@ type fakeQueryRunner struct {
 	// lane counts ExecuteRead calls (the read lane); main counts Execute calls.
 	lane atomic.Int32
 	main atomic.Int32
+	// err fails every execution.
+	err error
 }
 
 func (f *fakeQueryRunner) ClassifyStatement(context.Context, string, string) (adapters.OpClass, error) {
@@ -67,7 +70,7 @@ func (f *fakeQueryRunner) ClassifyStatement(context.Context, string, string) (ad
 func (f *fakeQueryRunner) Execute(context.Context, adapterhost.ExecuteRequestWire) (adapterhost.ExecuteResponse, error) {
 	f.executed.Add(1)
 	f.main.Add(1)
-	return adapterhost.ExecuteResponse{}, nil
+	return adapterhost.ExecuteResponse{}, f.err
 }
 
 func (f *fakeQueryRunner) Browse(context.Context, adapterhost.BrowseRequest) (page.Page, error) {
@@ -93,13 +96,58 @@ type fakeColumnReviewNone struct{}
 func (fakeColumnReviewNone) For(context.Context, model.ConnectionSummary) maskreview.Withheld {
 	return maskreview.Withheld{}
 }
+func (fakeColumnReviewNone) Recheck(context.Context, model.ConnectionSummary) maskreview.Withheld {
+	return maskreview.Withheld{}
+}
 func (fakeColumnReviewNone) Cached(string) (maskreview.Withheld, bool) {
 	return maskreview.Withheld{}, false
 }
-func (fakeColumnReviewNone) Recheck(context.Context, model.ConnectionSummary, maskreview.Rescan) maskreview.Withheld {
-	return maskreview.Withheld{}
-}
 func (fakeColumnReviewNone) MarkStale(string) {}
+
+type staleRecorder struct {
+	fakeColumnReviewNone
+	stale atomic.Int32
+}
+
+func (r *staleRecorder) MarkStale(string) { r.stale.Add(1) }
+
+// A failed script can have committed its first statements, so the column check is stale too.
+func TestRunQueryMarksColumnCheckStaleAfterFailedWrite(t *testing.T) {
+	conns := &fakeConnsMutable{summary: model.ConnectionSummary{
+		ID: "c1", Name: "conn", Kind: "sqlite", McpEnabled: true,
+		McpReadMode: "allow", McpWriteMode: "allow", McpDdlMode: "allow",
+	}}
+	review := &staleRecorder{}
+	s := &Server{cfg: Config{
+		Conns: conns, Query: &fakeQueryRunner{class: adapters.ClassDDL, err: errors.New("second statement failed")},
+		Approvals: NewApprovalBroker(time.Now, nil), MaskRules: fakeMaskRulesNone{}, ColumnReview: review,
+		ExplainThreshold: func() int { return 1000 },
+		PreviewResponses: func() bool { return false },
+	}}
+	args := runQueryArgs{ConnectionID: "c1", SQL: "ALTER TABLE t ADD ssn text; SELECT bad", Mode: modeDDL}
+	if res, _, err := s.runQuery(context.Background(), nil, args); err == nil && (res == nil || !res.IsError) {
+		t.Fatal("the failing ddl reported success")
+	}
+	if review.stale.Load() == 0 {
+		t.Fatal("column check not marked stale after a failed ddl")
+	}
+}
+
+func TestHeldResultWithheldOnceModeDenies(t *testing.T) {
+	conns := &fakeConnsMutable{summary: model.ConnectionSummary{
+		ID: "c1", Name: "conn", Kind: "sqlite", McpEnabled: true, McpReadMode: "allow",
+	}}
+	s := &Server{cfg: Config{Conns: conns}}
+	rv := queryResolution{summary: conns.summary, mode: modeRead, class: adapters.ClassRead}
+	args := runQueryArgs{ConnectionID: "c1"}
+	if msg := s.recheckHeld(context.Background(), rv, args, maskset{}); msg != "" {
+		t.Fatalf("allowed read withheld: %q", msg)
+	}
+	conns.setReadMode("deny")
+	if msg := s.recheckHeld(context.Background(), rv, args, maskset{}); !strings.Contains(msg, "no longer allows read") {
+		t.Fatalf("denied read released: %q", msg)
+	}
+}
 
 type fakeMaskRulesNone struct{}
 

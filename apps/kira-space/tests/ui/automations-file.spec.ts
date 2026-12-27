@@ -24,6 +24,7 @@ test('contract: a script whose fixed folder is gone still lists', async ({ relau
   const { window: page } = await relaunch({
     control: [
       { channel: IPC.windowsEnsure, response: { mode: 'git' } },
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
       { channel: IPC.customScriptsList, response: { ...valid, scripts: [fixed] } },
     ],
   });

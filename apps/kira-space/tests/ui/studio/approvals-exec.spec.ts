@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import { defaultSettings } from '../../support/appConstants';
+import { codicon, expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { expectOn } from '../support/toggleGroup';
@@ -14,9 +13,9 @@ import { execBase, openExecPane, settingsWith } from './support/execPane';
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec', key);
 const t = (id: string) => `[data-testid="${id}"]`;
-const field = (page: Page, id: string) => page.locator(t(`exec-approval-field-${id}`));
+const field = (page: UiPage, id: string) => page.locator(t(`exec-approval-field-${id}`));
 
-async function openRaw(page: Page) {
+async function openRaw(page: UiPage) {
   const toggle = page.locator(t('exec-approval-raw-toggle'));
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator(t('exec-approval-raw'))).toHaveCount(0);
@@ -37,13 +36,19 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
   await expect(page.locator(t('exec-approval-box-command'))).toBeVisible();
   // One labelled field per concern, action first; the context is in the header.
   const headline = page.locator(t('exec-approval-headline'));
-  await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText(['Namespace']);
+  await expect(
+    page.locator(`${t('exec-approval-fields')} ${t('exec-approval-caption')}`),
+  ).toHaveText(['Namespace']);
   await expect(field(page, 'action')).toContainText('delete');
-  await expect(field(page, 'action').locator('.codicon-trash')).toHaveClass(/text-error/);
+  // --kira-error
+  await expect(field(page, 'action').locator(`${codicon('trash')}`)).toHaveCSS(
+    'color',
+    'rgb(230, 110, 104)',
+  );
   await expect(field(page, 'action').locator('[data-token="verb"]')).toHaveCount(0);
   await expect(headline).toContainText('pod');
   await expect(headline).toContainText('web-1');
-  await expect(field(page, 'kind').locator('.codicon-vm')).toHaveCount(1);
+  await expect(field(page, 'kind').locator(`${codicon('vm')}`)).toHaveCount(1);
   await expect(field(page, 'name')).toContainText('web-1');
   await expect(field(page, 'namespace')).toHaveText('default');
   await expect(page.locator(t('exec-approval-field-context'))).toHaveCount(0);
@@ -89,16 +94,17 @@ test('contract: a kubectl scale shows its replicas as a field and no note on a p
   await installClipboardSpy(page);
   await expect(page.locator(t('exec-approval-headline'))).toContainText('scale');
   await expect(field(page, 'resource')).toContainText('deployment');
-  await expect(field(page, 'resource').locator('.codicon-layers')).toHaveCount(1);
+  await expect(field(page, 'resource').locator(`${codicon('layers')}`)).toHaveCount(1);
   await expect(field(page, 'resource')).toContainText('orders-api');
-  await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText([
-    'Namespace',
-    'Replicas',
-  ]);
+  await expect(
+    page.locator(`${t('exec-approval-fields')} ${t('exec-approval-caption')}`),
+  ).toHaveText(['Namespace', 'Replicas']);
   await expect(field(page, 'namespace')).toHaveText('default');
   await expect(field(page, 'replicas')).toHaveText('3');
   await expect(field(page, 'replicas').locator('[data-token="number"]')).toHaveCount(1);
-  await expect(page.locator(`${t('exec-approval-fields')} dt .codicon`)).toHaveCount(2);
+  await expect(page.locator(`${t('exec-approval-fields')} ${part('field-term-icon')}`)).toHaveCount(
+    2,
+  );
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('\\');
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--');
   await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(0);
@@ -187,7 +193,7 @@ test('contract: an unsupported command shows each note on the line of its flag',
     );
   for (const flag of ['--grace-period=0', '--force']) {
     await expect(line(flag)).toHaveAttribute('data-tone', 'error');
-    await expect(line(flag).locator('.codicon-error')).toHaveCount(1);
+    await expect(line(flag).locator(`${codicon('error')}`)).toHaveCount(1);
   }
   await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(2);
 });
@@ -265,13 +271,13 @@ const rulesOf = (key: string) =>
   contract<RulesPatch>('dbmcp-exec', `args:SettingsService.Set#${key}`);
 
 async function addRule(
-  page: Page,
+  page: UiPage,
   tool: string,
   rule: { action: Rule['action']; target: string; verbs: string[]; effects: string[] },
 ) {
   await page.click(t(`settings-exec-rules-add-${tool}`));
   await page.click(t(`exec-rule-action-${rule.action}`));
-  const input = page.locator('[data-testid="exec-rule-targets"] input');
+  const input = page.getByTestId('exec-rule-targets').getByRole('textbox');
   await input.fill(rule.target);
   await input.press('Enter');
   if (rule.verbs.includes('*')) await page.click(t('exec-rule-any-verb'));
@@ -308,7 +314,10 @@ test('contract: a missing CLI shows install steps for this OS and its docs link'
   });
   await openExecPane(page);
   await expect(page.locator(t('settings-exec-tool-status-kubectl'))).toContainText('Not installed');
-  await expect(page.locator(`${t('settings-exec-tool-steps-kubectl')} li`)).toHaveCount(2);
+  await expect(
+    page.locator(t('settings-exec-tool-steps-kubectl')).getByRole('listitem'),
+  ).toHaveCount(2);
+  await page.locator(t('settings-exec-tool-docs-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-tool-docs-kubectl'))).toBeVisible();
   await expect(page.locator(t('settings-exec-tool-copy-kubectl-check'))).toBeVisible();
 });
@@ -343,6 +352,7 @@ test('contract: kubectl rules add, edit and remove send the lists the backend en
   const rows = page.locator(t('settings-exec-rule-kubectl'));
 
   await openExecPane(page);
+  await page.locator(t('settings-exec-rules-empty-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-rules-empty-kubectl'))).toBeVisible();
 
   await addRule(page, 'kubectl', {
@@ -359,6 +369,7 @@ test('contract: kubectl rules add, edit and remove send the lists the backend en
 
   await rows.first().locator(t('exec-rule-remove')).click();
   await expect.poll(lastSet).toEqual({ patch: { dbMcp: { execRules: [] } } });
+  await page.locator(t('settings-exec-rules-empty-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-rules-empty-kubectl'))).toBeVisible();
 
   await addRule(page, 'kubectl', {
@@ -376,8 +387,8 @@ test('contract: kubectl rules add, edit and remove send the lists the backend en
   await page.click(t('exec-rule-verb-get'));
   await page.click(t('exec-rule-effect-write'));
   await page.click(t('exec-rule-any-effect'));
-  const input = page.locator('[data-testid="exec-rule-targets"] input');
-  await page.locator('[data-testid="exec-rule-targets"] button').first().click();
+  const input = page.getByTestId('exec-rule-targets').getByRole('textbox');
+  await page.getByTestId('exec-rule-targets').getByRole('button').first().click();
   await input.fill('kind-dev');
   await input.press('Enter');
   await page.click(t('exec-rule-save'));
@@ -391,6 +402,7 @@ test('contract: kubectl rules add, edit and remove send the lists the backend en
     verbs: ['*'],
     effects: ['*'],
   });
+  await page.locator(t('settings-exec-allow-any-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-allow-any-kubectl'))).toBeVisible();
   await addRule(page, 'kubectl', {
     action: 'deny',
@@ -417,7 +429,7 @@ test('contract: curl rules use host targets and send the lists the backend enfor
   });
   await openExecPane(page);
   await page.click(t('settings-exec-rules-add-curl'));
-  const input = page.locator('[data-testid="exec-rule-targets"] input');
+  const input = page.getByTestId('exec-rule-targets').getByRole('textbox');
   await input.fill('a/b');
   await input.press('Enter');
   await expect(page.locator(t('exec-rule-target-error'))).toBeVisible();
@@ -505,6 +517,7 @@ test('every effect denied with no allow rule warns that all commands are refused
     ],
   });
   await openExecPane(page);
+  await page.locator(t('settings-exec-no-allow-kubectl')).scrollIntoViewIfNeeded();
   await expect(page.locator(t('settings-exec-no-allow-kubectl'))).toBeVisible();
   await expect(page.locator(t('settings-exec-no-allow-curl'))).toBeHidden();
 });

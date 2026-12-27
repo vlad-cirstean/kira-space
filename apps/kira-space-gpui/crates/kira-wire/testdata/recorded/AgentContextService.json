@@ -1,0 +1,44 @@
+{
+  "AgentContextService.Get": {
+    "result": {
+      "editable": false,
+      "exists": true,
+      "file": "context.md",
+      "folder": "agent",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "keepsOnResume": ["Claude Code"],
+      "lastGood": true,
+      "maxBytes": 32768,
+      "path": "<space>/config/agent/context.md",
+      "problem": {
+        "line": 2,
+        "message": "The text has an invalid encoding."
+      },
+      "text": ""
+    }
+  },
+  "AgentContextService.Save": {
+    "args": [
+      {
+        "baseHash": "0000000000000000000000000000000000000000000000000000000000000001",
+        "text": "Be terse.\n"
+      }
+    ],
+    "result": {
+      "editable": true,
+      "exists": true,
+      "file": "context.md",
+      "folder": "agent",
+      "hash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "keepsOnResume": ["Claude Code"],
+      "lastGood": true,
+      "maxBytes": 32768,
+      "path": "<space>/config/agent/context.md",
+      "problem": {
+        "line": 0,
+        "message": "The text is larger than 32768 bytes."
+      },
+      "text": "éaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+}

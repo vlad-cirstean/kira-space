@@ -16,7 +16,7 @@ export interface ApprovalsControl {
 
 export const approvalsControlKey: InjectionKey<ApprovalsControl> = Symbol('approvalsControl');
 
-export function useApprovalsControl(): ApprovalsControl {
+function useApprovalsControl(): ApprovalsControl {
   const control = inject(approvalsControlKey);
   if (!control) throw new Error('approvalsControlKey is not provided');
   return control;
@@ -41,7 +41,7 @@ export function useApprovals() {
 }
 
 /** Answers ids with one decision. The queue's push removes the settled items. */
-export function useAnswerApprovals() {
+function useAnswerApprovals() {
   const control = useApprovalsControl();
   return useMutation({
     mutationKey: ['approvals', 'answer'],

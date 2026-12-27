@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "2a67561b88db12747424a67e58165f4810f40c83",
+      "new": "08db6ebc1d89908881f124d9abdcd66e94035ad3",
+      "reason": "find in the request body gets a case, run on both drivers"
+    }
+  ]
+}

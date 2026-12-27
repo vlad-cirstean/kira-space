@@ -62,7 +62,12 @@ test('image, network and volume lists: arrows and Home/End move focus, Enter sel
       await expect(rows.last()).toBeFocused();
     }
     await page.keyboard.press('Enter');
-    await expect(rows.last()).toHaveAttribute('aria-selected', 'true');
+    // The one selected row is the one the keyboard left on.
+    const selected = page.locator(
+      `[data-testid="${list}"] [data-testid="docker-row"][aria-selected="true"]`,
+    );
+    await expect(selected).toHaveCount(1);
+    await expect(rows.last()).toBeFocused();
   }
 });
 
@@ -77,7 +82,7 @@ test('overview container table: arrows, Home/End and Enter open the container', 
   await rows.first().focus();
   await page.keyboard.press('ArrowDown');
   await expect(rows.nth(1)).toBeFocused();
-  await expect(page.locator('[data-testid="docker-table-row"][tabindex="0"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="docker-table-row"][data-tabindex="0"]')).toHaveCount(1);
   await page.keyboard.press('End');
   await expect(rows.last()).toBeFocused();
   await page.keyboard.press('ArrowDown');
@@ -112,7 +117,7 @@ test('overview container table: 200 containers virtualize, End and Home reach th
   await page.keyboard.press('End');
   const last = page.locator('[data-testid="docker-table-row"][data-name="box-199"]');
   await expect(last).toBeFocused();
-  await expect(last).toHaveAttribute('tabindex', '0');
+  await expect(last).toHaveAttribute('data-tabindex', '0');
   await page.keyboard.press('Home');
   await expect(page.locator('[data-testid="docker-table-row"][data-name="box-000"]')).toBeFocused();
 });

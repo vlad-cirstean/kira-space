@@ -2,7 +2,7 @@
 // studio-readonly).
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -79,7 +79,7 @@ test('a write on a read-only connection shows the backend refusal and nothing el
   const view = page.locator('[data-testid="console-view"]');
   const error = view.locator('[data-testid="console-error"]');
   for (const r of [insert, drop]) {
-    await view.locator('.view-lines').click();
+    await view.locator(part('editor-lines')).click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText(r.statement);
     await page.click('[data-testid="console-run-all"]');

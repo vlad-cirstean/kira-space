@@ -311,6 +311,10 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 		if err != nil {
 			return model.ObjectMeta{}, err
 		}
+		kind := nodeKindFor(objectSegment.Name, target.TableType)
+		if kind == "" {
+			return model.ObjectMeta{}, adapters.New(adapters.CodeNotFound, "relation \""+databaseSegment.Name+"\".\""+objectSegment.Name+"\" not found", nil)
+		}
 		indexes, err := listIndexes(exec, databaseSegment.Name, objectSegment.Name)
 		if err != nil {
 			return model.ObjectMeta{}, err
@@ -328,15 +332,17 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 			return model.ObjectMeta{}, err
 		}
 		var rowEstimate *int
-		if objectSegment.Kind == "table" {
+		if kind == "table" {
 			rowEstimate, err = getRowEstimateFor(exec, objectSegment.Name)
 			if err != nil {
 				return model.ObjectMeta{}, err
 			}
 		}
 
+		markNested(target.Columns)
+
 		return model.ObjectMeta{
-			Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
+			Path: model.EncodePath(path.Segments), Kind: kind, Name: objectSegment.Name,
 			QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: target.Columns,
 			PrimaryKey: target.PrimaryKey, ForeignKeys: foreignKeys, ReferencedBy: referencedBy,
 			Indexes: indexes, RowEstimate: rowEstimate, Comment: nil, // SQLite has no column/table comment concept
@@ -386,6 +392,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 		result, err := readPage(driverCtx, conn, op, target, readReq{
 			Projection: req.Projection, Filter: req.Filter, Sort: req.Sort,
 			PageSize: req.PageSize, Cursor: req.Cursor, Conditions: req.Conditions,
+			NoImplicitOrder: req.NoImplicitOrder,
 		})
 		if err != nil {
 			return nil, err

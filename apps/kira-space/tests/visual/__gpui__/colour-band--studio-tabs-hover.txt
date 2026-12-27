@@ -1,0 +1,17 @@
+"(root)" {"box":[0,0,1122,34],"bg":"#131315","painted":true}
+  "tab-strip" {"box":[0,0,1122,34],"bg":"#131315","painted":true}
+    "tab-strip-row" {"box":[0,0,216,34],"bg":"#131315"}
+      "tab" {"box":[4,4,118,26],"bg":"#042b39","painted":true,"radius":[4,4,4,4]}
+        "icon" {"attrs":{"data-icon":"table"},"box":[11,10.5,13,13],"bg":"#042b39","ink":"#a1a1aa"}
+        "tab-activate" {"box":[28,8,67,18],"bg":"#042b39"}
+          "tab-title" {"box":[28,8,67,18],"bg":"#042b39"}
+            text "order_items" {"x":28,"right":94.81,"cy":17,"runs":[[0,11,"#a1a1aa",12,400,"ui"]]}
+        "tab-close" {"box":[99,9,16,16],"bg":"#042b39"}
+          "icon" {"attrs":{"data-icon":"close"},"box":[99,9,16,16],"bg":"#042b39","ink":"#a1a1aa"}
+      "tab" {"box":[124,4,88,26],"bg":"#042b39","painted":true,"radius":[4,4,4,4]}
+        "icon" {"attrs":{"data-icon":"table"},"box":[131,10.5,13,13],"bg":"#042b39","ink":"#d4d4d8"}
+        "tab-activate" {"box":[148,8,37,18],"bg":"#042b39"}
+          "tab-title" {"box":[148,8,37,18],"bg":"#042b39"}
+            text "orders" {"x":148,"right":184.71,"cy":17,"runs":[[0,6,"#d4d4d8",12,400,"ui"]]}
+        "tab-close" {"box":[189,9,16,16],"bg":"#042b39"}
+          "icon" {"attrs":{"data-icon":"close"},"box":[189,9,16,16],"bg":"#042b39","ink":"#a1a1aa"}

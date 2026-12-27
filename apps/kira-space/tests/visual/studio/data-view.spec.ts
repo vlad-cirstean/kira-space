@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { connectFirst, createConnection } from '../../ui/studio/support/connect';
 import { mariadbCreateArgs, newConnectionControl } from '../../ui/studio/support/connectionArgs';
+import { gridCell } from '../../ui/studio/support/grid';
 import {
   DB_PATH,
   mariadbConnectionSummary,
@@ -10,7 +11,6 @@ import {
   orderItemsFixture,
 } from '../../ui/studio/support/mariadbFixture';
 import { expandRow, findRow } from '../../ui/studio/support/tree';
-import { settleFonts } from './support/settle';
 
 const CONNECTION_ID = 'conn-visual-data-view';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'VisualDataView', 'amber');
@@ -37,7 +37,22 @@ async function connectAndOpenGrid(page: Page): Promise<void> {
 test('data grid at rest (P6)', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
+  await look(page, 'data-grid.png');
+});
 
-  await settleFonts(page);
-  await expect(page).toHaveScreenshot('data-grid.png');
+test('data grid with a filter typed', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
+  await connectAndOpenGrid(page);
+
+  await page.locator('[data-testid="filter-where-input"]').fill('id <= 5');
+  await look(page, 'data-grid-filtered.png');
+});
+
+test('data grid with a cell open in the editor', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
+  await connectAndOpenGrid(page);
+
+  await gridCell(page, 0, 'quantity').click();
+  await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
+  await look(page, 'data-grid-cell-editor.png');
 });
