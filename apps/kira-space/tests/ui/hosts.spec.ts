@@ -168,3 +168,13 @@ test('a press outside the indicator popover closes it and reaches what is under'
   await expect(page.locator(t('host-indicator-menu'))).toHaveCount(0);
   await expect(tab).toHaveAttribute('aria-pressed', 'true');
 });
+
+for (const button of ['right', 'middle'] as const) {
+  test(`a ${button} press outside the indicator popover closes it`, async ({ relaunch }) => {
+    const { window: page } = await relaunch({ control: withHosts(connected) });
+    await page.locator(t('host-indicator')).click();
+    await expect(page.locator(t('host-indicator-menu'))).toBeVisible();
+    await page.locator(`${t('mode-tab')}[data-mode="automations"]`).click({ button });
+    await expect(page.locator(t('host-indicator-menu'))).toHaveCount(0);
+  });
+}

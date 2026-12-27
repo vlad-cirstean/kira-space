@@ -20,6 +20,14 @@ pub(crate) fn over_window<E: Styled + IntoElement>(layer: E, window: &Window) ->
         .child(layer.w(viewport.width).h(viewport.height))
 }
 
+/// The buttons whose press outside a popover or menu closes it.
+pub(crate) fn dismisses(button: MouseButton) -> bool {
+    matches!(
+        button,
+        MouseButton::Left | MouseButton::Right | MouseButton::Middle
+    )
+}
+
 pub trait Surface: Styled + Sized {
     /// Popover, menu and toast.
     fn floating_surface(self) -> Self {

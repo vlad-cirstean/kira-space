@@ -34,7 +34,7 @@ use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
-use crate::overlay::surface::{Surface as _, over_window};
+use crate::overlay::surface::{Surface as _, dismisses, over_window};
 use crate::overlay::tooltip::{TooltipCard, tooltip, tooltip_of};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
@@ -1156,18 +1156,14 @@ impl ContextMenu {
 impl RenderOnce for ContextMenu {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let close = self.menu.on_close.clone();
-        let close_right = close.clone();
         deferred(over_window(
             div()
                 .id("context-menu-backdrop")
                 .occlude()
-                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                    if let Some(close) = &close {
-                        close(window, cx);
-                    }
-                })
-                .on_mouse_down(MouseButton::Right, move |_, window, cx| {
-                    if let Some(close) = &close_right {
+                .on_any_mouse_down(move |event, window, cx| {
+                    if dismisses(event.button)
+                        && let Some(close) = &close
+                    {
                         close(window, cx);
                     }
                 })
@@ -1179,8 +1175,7 @@ impl RenderOnce for ContextMenu {
                         .child(
                             // A press on the menu is not a press on the backdrop.
                             div()
-                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+                                .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
                                 .child(self.menu),
                         ),
                 ),

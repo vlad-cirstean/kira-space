@@ -78,3 +78,13 @@ test('a press outside the running popover closes it and reaches what is under', 
   await expect(window.locator('[data-testid="status-ops-popover"]')).toHaveCount(0);
   await expect(tab).toHaveAttribute('aria-pressed', 'true');
 });
+
+for (const button of ['right', 'middle'] as const) {
+  test(`a ${button} press outside the running popover closes it`, async ({ relaunch }) => {
+    const { window } = await relaunch({ control: CONTROL });
+    await window.locator('[data-testid="status-ops"]').click();
+    await expect(window.locator('[data-testid="status-ops-popover"]')).toBeVisible();
+    await window.locator('[data-testid="mode-tab"][data-mode="automations"]').click({ button });
+    await expect(window.locator('[data-testid="status-ops-popover"]')).toHaveCount(0);
+  });
+}
