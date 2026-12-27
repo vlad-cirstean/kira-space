@@ -20,7 +20,6 @@ use gpui_component::input::{
     set_completion_look, set_popover_decorator,
 };
 use gpui_component::{ActiveTheme as _, Sizable as _, Size};
-use kira_ui::controls::DATA_FONT;
 use kira_ui::mark::mark;
 use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use kira_ui::scale;
@@ -394,6 +393,14 @@ find_host!(
     |view, with, all, window, cx| view.replace_match(with, all, window, cx)
 );
 
+/// The family an editor draws in; `fixed` for the one no font setting moves.
+pub(crate) fn face(fixed: bool) -> SharedString {
+    match fixed {
+        true => kira_ui::style::code_font(),
+        false => kira_ui::style::data_font(),
+    }
+}
+
 impl Editor {
     /// An empty editable code editor of a form, named `label`.
     pub fn empty(
@@ -485,14 +492,6 @@ impl Editor {
                 _subscriptions: [changes, moves],
             }
         })
-    }
-
-    /// The family it draws in.
-    fn face(&self) -> SharedString {
-        match self.options.fixed_font {
-            true => kira_ui::style::code_font(),
-            false => DATA_FONT.into(),
-        }
     }
 
     fn on_input(&mut self, state: Entity<EditorState>, event: &InputEvent, cx: &mut Context<Self>) {
@@ -899,7 +898,7 @@ impl Editor {
 
     /// Paints the blame after the text is laid out, so it follows the caret and the scroll.
     fn blame_layer(&self, blame: SharedString, cx: &Context<Self>) -> impl IntoElement {
-        let face = self.face();
+        let face = face(self.options.fixed_font);
         let state = self.state.clone();
         let (held, editor) = (self.blame_at.clone(), cx.entity_id());
         canvas(
@@ -957,7 +956,7 @@ impl Editor {
     /// itself and records none. Each carries the colours the highlighter gives that line alone,
     /// which is what a spec can read of them. A release build draws none.
     fn line_probe(&self) -> impl IntoElement {
-        let face = self.face();
+        let face = face(self.options.fixed_font);
         let state = self.state.clone();
         let (matches, current) = (self.walk.matches.clone(), self.walk.current);
         let problems = self.problems.clone();
@@ -1419,13 +1418,13 @@ impl Render for Editor {
             .readonly(self.options.readonly)
             .active_line(self.file_viewer)
             .gutter_style(match self.line_numbers {
-                true => gutter(self.face(), window, cx),
+                true => gutter(face(self.options.fixed_font), window, cx),
                 false => GutterStyle::default().with_gap(px(0.)),
             })
             .h(gpui::relative(1.))
             .appearance(!self.options.flush)
             .bordered(!self.options.flush)
-            .font_family(self.face());
+            .font_family(face(self.options.fixed_font));
         // A fitted editor has no numbers and a frame of its own: the smallest size pads least.
         let input = match self.line_numbers {
             true => input,

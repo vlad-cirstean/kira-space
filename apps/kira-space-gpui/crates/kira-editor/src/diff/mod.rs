@@ -33,6 +33,7 @@ pub use marks::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow};
 use crate::find::Walk;
 use crate::find_panel::{FindPanel, find_host, open_panel};
 use crate::monaco;
+use crate::view::face;
 use crate::view::{FindNext, FindPrevious};
 use crate::{EditorLanguage, Find, FindQuery};
 
@@ -825,20 +826,13 @@ impl DiffView {
         self
     }
 
-    fn face(&self) -> SharedString {
-        match self.fixed_font {
-            true => kira_ui::style::code_font(),
-            false => kira_ui::style::data_font(),
-        }
-    }
-
     /// The gutter, fills and filler of the web's diff editor.
     fn look(&self, window: &Window, cx: &Context<Self>) -> DiffLook {
         // Monaco's columns: five characters at least, a glyph margin one line high.
         let room = f32::from(u8::try_from(self.number_digits.max(5)).unwrap_or(u8::MAX));
         let size = cx.theme().mono_font_size;
         DiffLook {
-            number_width: crate::view::digit_width(self.face(), window, cx) * room,
+            number_width: crate::view::digit_width(face(self.fixed_font), window, cx) * room,
             original_lead: if self.glyph_margin {
                 size * 1.5
             } else {
@@ -927,7 +921,7 @@ impl Render for DiffView {
         });
         let body = match diff {
             Some(diff) => body.child(
-                diff.font_family(self.face())
+                diff.font_family(face(self.fixed_font))
                     // As the web's editor, which has no file or hunk header.
                     .header_visible(false)
                     .split_ratio(ratio)

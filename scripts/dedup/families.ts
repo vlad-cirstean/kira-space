@@ -812,6 +812,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\b(?:named_)?value_chip\(/ },
   },
   {
+    // An editor's family is `face`, which picks Monaco's own or the data font.
+    id: 'gpui-editor-face',
+    rs: {
+      body: /\bcode_font\(\)/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/src\/style\.rs|kira-editor\/src\/view\.rs)$/,
+    },
+    lib: { rs: /\bface\(/ },
+  },
+  {
     // A terminal's start grid typed by hand: `START_SIZE`;
     // an agent's terminal: `open_agent_terminal`.
     id: 'gpui-start-size',
