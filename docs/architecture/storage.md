@@ -65,7 +65,7 @@ On-disk state: data home, SQLite schema and migrations, secrets, metadata cache,
 - Where OS authentication is unavailable (Linux, or a Mac with neither biometry nor a login password), the reveal falls back to the in-app confirmDialog(), which grants that one reveal without recording a grace window.
 - Connect, Test, and Duplicate use the stored secret unprompted; the reveal gate only covers turning a secret into visible text.
 - The connection dialog (fields mode, non-file kinds) and the tree menu's Update credentials… (saved fields-mode network connection) accept a pasted block of labelled text such as user/pass pairs, PGPASSWORD=…, Key=value; DSN pairs or psql/mysql flags.
-- project/credentialPaste/parse.ts parses pasted credentials in the renderer only: the blob never crosses the bridge and never reaches a store, localStorage, the op log or the console; only the resulting fields go through the existing create/update secret path.
+- `kira-studio/src/connections/paste.rs` parses pasted credentials in the app only: the blob never crosses to the backend and never reaches a store, the op log or the console; only the resulting fields go through the existing create/update secret path.
 - The credential paste panel shows a review (masked password, guessed badge, candidate picker) and applies nothing until Apply; it clears its text and result on apply, cancel and unmount, which drops references but does not zero memory since JS strings are immutable.
 - Credential paste does not parse URIs, URLs, JDBC, JSON, YAML or percent-decoding; URIs stay in the Connection URI field.
 - Update credentials… writes username and password only, keeps every other field, and reconnects a live connection on a password-only change (Go already reconnects on a username change).
@@ -292,7 +292,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - The 100-message count cap exists because a streaming call's messages have no natural single-payload bound to truncate to, so a count cap does the job a byte cap did for HTTP (D11).
 - The gRPC history 32 MiB budget (a quarter of HTTP's) reflects gRPC being a newer, narrower-audience protocol, not that a gRPC call matters less.
 - Adopt/SweepOrphans and the generated scope_key for gRPC history are ports of ResponseHistoryRepo's mechanism, unchanged in shape.
-- gRPC's response pane has three segments (Messages, Metadata, History) and deliberately has no Raw pane; RawExchangePane.vue is not inherited (P11 decision resolving P9 OQ-9).
+- gRPC's response pane has three segments (Messages, Metadata, History) and deliberately has no Raw pane (P11 decision resolving P9 OQ-9).
 - No Raw pane for gRPC because its raw view would be HTTP/2 DATA frames of length-prefixed protobuf, a transport debugging tool, while the Messages segment (protojson, exactly what was sent and received) is already the faithful view.
 - S3 connections reuse the connections columns like SQS fields mode: host/port unused, database holds the AWS region, username holds the AWS named profile.
 - S3 static keys are accepted only in URI mode and stored encrypted in the uri column (P181).
@@ -350,7 +350,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - A fourth L1 kind, `columns` (SchemaColumns: every relation in a container with its columns, one round trip), shares the L1 row, keyed on the container (database/schema node); `connection_metadata_cache`'s unique index is (connection_id, path), not including kind.
 - `columns` is merged into one row per container rather than one row per relation, because per-relation rows would compete with the tree's `children` rows for the 200-row-per-connection budget on a large schema.
 - `columns` follows the same connection-epoch freshness rule as other kinds, is refreshed on explicit Invalidate, and is readable with no live connection because a cache hit is served before the connection is checked.
-- The `columns` cache backs SQL console schema-aware completion/diagnostics/hover (`state/schemaColumns.ts`) automatically when a console or data tab opens over a cached container; the completion layer never opens a connection or fetches on its own.
+- The `columns` cache backs SQL console schema-aware completion/diagnostics/hover  automatically when a console or data tab opens over a cached container; the completion layer never opens a connection or fetches on its own.
 - L1 freshness is tracked per kind inside the shared row (P24 D3): refreshing a container's `children` does not freshen its `columns`, and vice versa, which is why the per-kind `fetchedAt` map exists.
 - L2 result-page cache is an in-memory LRU in the engine, byte-budgeted (default 64 MB, configurable), keyed by hash of {connectionId, path, filter, projection, sort, pageSize, pageToken}, never persisted.
 - L2 is invalidated by manual refresh, any local mutation on the same target, and disconnect.
@@ -358,18 +358,14 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - Counts compute only on explicit user request, never automatically, because they are the most expensive read in the app.
 - No speculative fetching: a page loads only in response to a user action (Next/Previous, filter/sort/projection change, Refresh, Count button); background prefetch and automatic count-on-open were removed by user request as unwanted background work, not kept as an opt-out setting.
 - The settings Cache pane shows usage, hit rate and a Clear caches action.
-- The renderer keeps a fourth, deliberately unbudgeted cache tier: five page stores (one per page kind, each holding one loaded page per open tab) plus the parsed-tree cache in `views/shared/document/rows.ts`, released on tab close and pruned to the rendered window on scroll in all five stores (P5 C3).
-- The renderer cache has no byte budget by decision: evicting a cold tab's page was declined twice, trading RAM for the ≤ 50 ms cached-tab-switch interaction budget (docs/PERF.md §2.2 lever L-B); ten tabs of large pages means uncapped renderer memory.
+- The app keeps a fourth, deliberately unbudgeted cache tier: the page each tab shows, held outside its view (`kira-studio/src/page_store.rs`), released on tab close.
+- That tier has no byte budget by decision: evicting a cold tab's page was declined twice, trading RAM for the cached-tab-switch interaction budget (docs/PERF.md §2.2 lever L-B); ten tabs of large pages means uncapped app memory.
 - The follow-up for renderer memory (docs/HISTORY.md v1.1 P5 §8 OQ-2) is surfacing the figure next to the Cache pane's usage, not eviction, and is handed to P7.
-- The renderer caches bridge-fetched server state with TanStack Query, one QueryClient per window (`packages/workbench/src/state/queryClient.ts`).
-- API client data (collections tree, saved HTTP/gRPC requests, variables, environments, active environment) are query entries with staleTime Infinity: never refetched on a timer, only invalidated.
-- Go broadcasts `kira:api:dataChanged` on every API-data mutation (`emitApiData` in bridge/apidata.go) with a batch of {kind, ...scope} changes; the boot-time listener maps each to `queryClient.invalidateQueries` so every window refetches only the changed scopes.
-- `draftMerge.ts` keeps an unsaved edit in the active window from being clobbered by the invalidation refetch.
-- The default `gcTime` is 5 minutes, so a query nobody observes for 5 minutes is dropped and its next mount reads again. `KEEP_WHILE_OPEN` (`gcTime: Infinity`, in `queryClient.ts`) is only for keys with bounded cardinality: a singleton, an app-wide list, or a per-open-tab key removed when that tab closes (gRPC schema, API history lists, mask rules). Input-keyed transient keys (completion, filter editors, previews, docker per id) keep the default, since `Infinity` would grow without bound.
-- Kira-owned data is `staleTime: Infinity` and invalidated by the write that changes it. `staleTime: 0` or a short `staleTime` stays only for data Kira does not own and cannot observe: CLI tool and agent usage polls, docker polls, git branch and rebase previews, and the stream partition list.
-- P175 moved history lists/snapshots (`[domain, itemId, scratchTabId]`, `[domain+'Snapshot', id]`) and gRPC schema (`['grpcSchema', 'proto'|'reflection', ...]`, mirroring Go's descriptor cacheKey) onto TanStack Query.
-- Hidden panes refresh lazily via each query's `enabled` flag (P8 D11), and Pinia stores keep UI state only.
-- Mutations must call `cancelQueries` after the bridge call and before `setQueryData`, so an in-flight list fetch cannot resurrect a deleted row.
+- The app caches backend-fetched server state in `kira-query` (never stale by time, no retry, no focus or reconnect fetch).
+- API client data (collections tree, saved HTTP/gRPC requests, variables, environments, active environment) is never refetched on a timer, only invalidated.
+- Go broadcasts `kira:api:dataChanged` on every API-data mutation (`emitApiData` in bridge/apidata.go) with a batch of {kind, ...scope} changes; the app invalidates the matching queries so every window refetches.
+- An answer nothing reads is dropped after 5 minutes (`Keep::Idle`). `Keep::WhileOpen` is only for keys with few values, whose use removes them.
+- Kira-owned data is invalidated by the write that changes it. Data Kira does not own and cannot observe (CLI tool and agent usage, docker, git branch and rebase previews, stream partition list) is read again by its view.
 - The shared cookie jar is stdlib `net/http/cookiejar` with `golang.org/x/net/publicsuffix.List`; in-memory, process-wide, never persisted. Clear swaps in a fresh jar (stdlib has no Clear); incognito sends use a throwaway jar. Kira never lists or deletes single cookies.
 
 ## File service (P700)
