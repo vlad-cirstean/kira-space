@@ -25,7 +25,7 @@ jobs:
         timeout-minutes: 10
         with:
           go-cache: macos
-      - name: Build frontend bundle (main.go's `//go:embed all:frontend/dist-mobile` needs this directory to exist before Go can compile the root package)
+      - name: Build the phone app (apps/kira-space/frontend/mobileassets.go embeds frontend/dist-mobile, so Go cannot compile without it)
         run: bun run build
       - run: bun run verify:packaging
       - name: Cache golangci-lint binary (keyed on the install script, which pins the version, and go.mod, which pins the toolchain it's built against)
@@ -152,7 +152,13 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
       - uses: ./.github/actions/rust
+        with:
+          # `ui (Linux)` builds the same test host.
+          cache: ui
       - run: bun run test:visual
+      # That run compares only the states it drew; this fails on a listed or committed state that
+      # no spec drew. It reads the run's dumps.
+      - run: bun apps/kira-space-gpui/specs/look/compare.ts --baseline
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -160,6 +166,7 @@ jobs:
           path: |
             test-results/
             apps/kira-space/test-results/
+            node_modules/.cache/kira-look/baseline.md
           retention-days: 7
 
   # The Pages capture, so a failing shot blocks the PR before the merge: the phone app in WebKit,
@@ -173,6 +180,9 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
       - uses: ./.github/actions/rust
+        with:
+          # `ui (Linux)` builds the same test host.
+          cache: ui
       - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)
         uses: actions/cache@v6
         with:
@@ -344,7 +354,7 @@ jobs:
           git config --global user.email "ci@kira-studio.test"
       - name: Raise the inotify instance limit (internal/gitsession runs t.Parallel(); each open repo holds one inotify instance, and Ubuntu's stock 128 can hang the parallel suite)
         run: sudo sysctl -w fs.inotify.max_user_instances=8192
-      - name: Build frontend bundles (the root main package embeds frontend/dist-mobile)
+      - name: Build the phone app (apps/kira-space/frontend embeds it)
         run: bun run build
       - run: sh scripts/go-test-split.sh rest/${{ matrix.shard }} -timeout 7m
 
@@ -371,7 +381,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Placeholder frontend/dist-mobile (go list ./... in scripts/go-test-split.sh enumerates every package in the module, including the root main — their `//go:embed` directives fail the whole listing if the directory doesn't exist at all, even though nothing here imports or tests those packages)
+      - name: Placeholder frontend/dist-mobile (go list ./... in scripts/go-test-split.sh enumerates every package; the `//go:embed` of apps/kira-space/frontend fails the whole listing when the directory is missing)
         run: |
           mkdir -p apps/kira-space/frontend/dist-mobile
           touch apps/kira-space/frontend/dist-mobile/.keep

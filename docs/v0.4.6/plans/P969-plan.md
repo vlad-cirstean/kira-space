@@ -153,7 +153,9 @@ drops a required name and hides which part is red. Not done.
 - **M3, stale step text.** Two step names in `pr.yml` (`checks`, `go-shard`) and one in `go-containers` say the root main package
   embeds `frontend/dist-mobile`. No root main package is left; `apps/kira-space/frontend/mobileassets.go` embeds it. Reword.
 - **M4, `pages.yml` shot key.** Every path it names exists. It misses two inputs of a shot: `apps/kira-space-gpui/Cargo.toml` and
-  `.github/actions/rust/action.yml` (GPU driver version comes from its packages). Add both.
+  `.github/actions/rust/action.yml` (GPU driver version comes from its packages). Add both. The last read also found
+  `apps/kira-space-gpui/harness/**` (`kira-testhost` builds it) and the `tests/visual/support` and `tests/mobile` fixtures the
+  shot specs import: added.
 - **M5, docs.** Named rows only, table below.
 - **M6, last read, after E lands.** Section 7 list against the final tree.
 
