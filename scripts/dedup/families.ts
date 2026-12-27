@@ -199,7 +199,6 @@ export const FAMILIES: readonly Family[] = [
       name: n('virtual|visiblerange|rowheight'),
       body: /scrollTop\s*\/\s*\w*(?:row|item)?height/i,
     },
-    lib: { ts: /@tanstack\/vue-virtual|useVirtualizer/ },
   },
   {
     id: 'dialog',

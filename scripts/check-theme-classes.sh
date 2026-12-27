@@ -341,10 +341,6 @@ check_class_in_attrs_all 'twisty' 'TreeTwisty (packages/workbench/src/components
 check_class_in_attrs_all 'tree-row' 'the shared literal utility string via cn() (see base.css)'
 check_class_in_attrs_all 'spin' 'animate-spin plus data-testid="tree-row-spinner"'
 
-# `.virtual-row`/`.sticky-row` scoped copies, replaced by VIRTUAL_ROW_CLASS/STICKY_ROW_CLASS.
-check_class_in_attrs_all 'virtual-row' 'VIRTUAL_ROW_CLASS (packages/workbench/src/behaviour/virtualRows.ts)'
-check_class_in_attrs_all 'sticky-row' 'STICKY_ROW_CLASS (packages/workbench/src/behaviour/virtualRows.ts)'
-
 check_class_in_attrs_all 'definition-table' 'border-r border-border last:border-r-0 on DEF_TD'
 
 check_class_all 'step-btn' 'data-testid="number-step-up"/"number-step-down"'
