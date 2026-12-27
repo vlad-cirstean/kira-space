@@ -323,7 +323,7 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - Run one UI half: `sh scripts/test-ui-gpui.sh <spec> -g "contract:"`.
 - Biome ignores the directories; never hand-format them.
 - Phone specs set `server.state.replies.{me,pair,expired,backlog,backlogItem}` from a contract. Studio
-  specs push an engine `cache:stats` event with `pushCacheStats` (`tests/ui/support/mockStream.ts`).
+  specs push an engine `cache:stats` event with `pushCacheStats` (`tests/ui/studio/support/mockStream.ts`).
 - A `bun run ... &` job dies with its tool call; start long suites with `setsid nohup`.
 - Complete-gated flow tests that write contracts need `KIRA_FLOW_COMPLETE=1 KIRA_FLOW_DOCKER=require`.
 
@@ -767,8 +767,8 @@ This server exists only inside the app process: `apps/kira-space/cmd/` holds the
 
 ## shadcn-vue — adding a component set in this environment
 
-`shadcn-vue add` cannot run here: this repo has no `components.json`/CLI wiring. Pull from the
-registry directly:
+The phone app's components come from shadcn-vue (`apps/kira-space/frontend/components.json` names the style and aliases).
+Do not run `shadcn-vue add`; pull from the registry directly:
 
 1. `curl -sS "https://shadcn-vue.com/r/styles/reka-nova/<name>.json" -o /tmp/<name>.json`.
 2. For each `files[]` entry, strip the `styles/reka-nova/ui/` prefix and write it under

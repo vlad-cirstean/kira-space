@@ -158,10 +158,10 @@ Typed `data-*` on `Mark` (`kira-ui/src/mark.rs`): `variant`, `tone`, `kind`, `pa
 
 ### Attributes without a mark field
 
-The web attributes below have no drawn-element field. A mark carries each as the native field or `data-*` named here;
-a spec reads that name.
+The ARIA and HTML attributes below have no drawn-element field. A mark carries each as the native field or `data-*`
+named here; a spec reads that name.
 
-| Web | Mark |
+| Attribute | Mark |
 |---|---|
 | `data-state` (filter checkbox: `on`, `off`, `partial`) | native `checked`: `true`, `false`, `mixed` |
 | `aria-valuenow` | native `value` |
@@ -253,42 +253,19 @@ A call with no mock, an app error, text no mark records and a host leak each fai
 drains it first: `report(page)` from `driver/ops.ts`. Spec fixtures do not export it: only a driver case
 reads it.
 
-### Blank run
-
-A blank run (`--blank`) ends with
-`scripts/checks/blankReport.ts`, which lists the tests that passed against an empty screen.
-
 ### Pending tests
 
 `scripts/checks/baselines/gpui-pending.json`, ratchet format: one metric per test, key
-`<file under tests/ui> › <describe titles> › <title>`. The config leaves them out;
-`KIRA_UI_PENDING=include` runs them, and so does a blank run.
-
-The first list (2,347 tests) came from one full GPUI run of the web specs (2,392 reached, 45 pass). A ratchet
-row has no reason field, so the reasons live here, by failure line of that run:
-
-| Count | Reason |
-|---|---|
-| 2,182 | `not built: app`: the spec opens the app view, which does not exist on GPUI yet. Includes `grid-copy-insert:60`, `grid-copy-menu:66` and `:181`, `grid-copy-truncated:52` (each opens `app` and fails at once) |
-| 99, 32, 22, 3 | `not built:` `ade-review-window`, `ade-files-window`, `opened-files-window`, `config-sync-window` |
-| 9 | `timezoneId and locale have no meaning on GPUI`: `cell-editor` and eight `proof-markdown` tests set them per test; they wait for the P960 clock and locale |
-
-A test leaves the list when it passes; `--full` after a run drops it. Driver time per test, 42 contract cases, one
-worker, fresh context each: median 87 ms, p90 133 ms, min 52 ms (P957: 87 to 128 ms).
+`<file under tests/ui> › <describe titles> › <title>`. The config leaves listed tests out;
+`KIRA_UI_PENDING=include` runs them, and so does a blank run. The list is empty. It only shrinks: a test leaves it
+when it passes, and `--full` after a run drops it.
 
 ### Blank run
 
-`test:ui:gpui -- --blank` over every test (2,392): 19 pass, 534 fail outside `expect`, 1,839 fail in `expect`. The 19
-passes, each with its reason:
-
-- 16 are absence claims (`toHaveCount(0)`, `toBeHidden`, "opens nothing") that an empty screen satisfies:
-  `ade-agent-port` restore cancelled; `ade-v2-git-exec` push raises no card; `ade-v2-kira-requests` no wait;
-  `ade-v2-review` other window boots the workbench and no uncommitted section; `ade-v2-status-glance`; `ade-v2-task-step`
-  no editor; `agent-usage` hidden; `host-offline` picker hidden; `module-actions` three "does nothing"; `repo-config-file`
-  no notice; `datagrip-import` cancel; `dbmcp-approval-mode` no mismatch tag; `mcp-prepare` other window. The same spec
-  or its neighbours hold a present claim on the same mark.
-- 3 are backend contract tests with no screen (`connection-explain-threshold`, `connection-mcp-expensive`,
-  `e2e-select-failures-db`); they pass on the real host too.
+`bun run test:ui:gpui --blank` runs the specs against an empty screen and ends with
+`scripts/checks/blankReport.ts`, which lists the tests that passed. A pass there is a vacuous claim, unless it is an
+absence claim (`toHaveCount(0)`, `toBeHidden`, "opens nothing") whose spec or neighbours hold a present claim on the
+same mark, or a backend contract test with no screen.
 
 ### Driver contract
 

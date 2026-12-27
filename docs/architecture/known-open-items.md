@@ -46,7 +46,7 @@ Known open items: real, currently-true limitations, one list.
 - **`wget <url>` in the API import dialog parses as URL `wget` (v0.3.13).** It gets a `multiple-urls` warning; only the paste path checks `looksLikeCurlCommand`.
 - **Review marks stay `full` after a content change (v0.3.13).** The file carries `changedSinceReview` instead of resetting to unreviewed.
 - **ADE SQLite reads queue behind writes (P622).** `internal/sqlitex` opens one connection (`SetMaxOpenConns(1)`), shared with Kira Studio, so every read waits for any write in flight. A read pool needs a read-after-write audit of every repo method and a rollback switch. P622 cut the reads and writes that queued most (board snapshot, deferred marks, log trim, runs index). Delete once a read pool ships.
-- **Board history rides the board wire (P622).** `adewire.Board.History` ships every archived task with each board read. The frontend reads it only through `useBoardHistory` (`ade/v2/readQueries.ts`), so a lazy query of its own is a contained follow-up (backend and frontend together). Delete once history has its own query.
+- **Board history rides the board wire (P622).** `adewire.Board.History` ships every archived task with each board read. The desktop reads it from the board answer (`kira-ade` `plan/jump.rs`, `finder.rs`), so a lazy query of its own is a contained follow-up (backend and client together). Delete once history has its own query.
 - **A state switch or rename holds `taskMu` across a git read (P623, P775).** `followRow` takes the row's task lock, then reads `BranchInventory` under it. No path holds the task lock across a git write or a network call. The read also takes `repoMutex` (`lockedInventory`; order task lock then repo lock). Delete once the inventory read moves out of the lock with a re-check.
 - **`TestDbMcpBrowsePreferredThroughClaude` is flaky (P623).** Real-claude suite: the model sometimes calls `run_query` instead of `browse_table`; it also fails on the pre-chapter base. Fix is tuning the Studio DB tool descriptions. Delete once the test is stable.
 - **Config sync repos.** Deactivation is per shared unit, not per target repo. A local `environments` list loses its comments on a combined write. An origin change on a registered repo is seen at the next refresh, not live.
@@ -258,8 +258,8 @@ repo-wide).
 - **The task Files window's search cannot match a pattern spanning multiple lines.** The scanner hands the matcher one
   line at a time (`^`/`$` anchor per line, D5); a `--multiline`-equivalent search is out of scope.
 - **No standalone merge or rebase operation exists anywhere in this stack** (P67e §7). `op.run`'s
-  `OpRequest` kinds have no such kind, `packages/git-ipc`'s contract has none, and `packages/git-ui`
-  has no `MergeDialog`/`RebaseDialog`. Merge and rebase are reachable only as `remote.run`'s own pull
+  `OpRequest` kinds have no such kind, `packages/git-ipc`'s contract has none, and the git crates
+  have no merge or rebase dialog. Merge and rebase are reachable only as `remote.run`'s own pull
   strategies (`ff-only`/`merge`/`rebase`).
   P111 only added a `rebaseMerges` flag onto that existing pull path — still
   no standalone operation. Building one needs a new `OpRequest` kind, a new `opSpec`, a new preflight, a new dialog and a contract change — out of scope until a
@@ -273,7 +273,7 @@ Performance:
 - **No light theme; `ade`'s kept tone and palette values are dark-only (P138)**. Kira Space has
   one dark `:root`; design §7 has no light palette. Kept tone text measures 1.6-2.4:1 on white
   (amber 1.79, red 2.40, green 1.78, blue 2.02, purple 2.11, grey 2.03) and work palette inks
-  below 3:1 on white (`ade/v2/tones.ts`, `palette.ts`). All `ade` chrome resolves through `--kira-*`, so a light `:root` flips it with no
+  below 3:1 on white (`ade/v2/tones.ts`). All `ade` chrome resolves through `--kira-*`, so a light `:root` flips it with no
   `ade` edit. Closing this needs light tone variants plus a light `:root` in `packages/theme`,
   which changes kept values. Since P672 Part 7 only the plan board, task cards and the task step action outline (P692, same `--kira-status-*` values through theme `status-*` utilities) use the kept tones; every other `ade` surface uses theme tones.
   Step markers (`details/stepMarks.ts`) measure on the dark `#1b1b1e` ground: ok `#57bc8a` 7.34:1, warn `#d5b449` 8.55:1, info `#69a1e8` 6.43:1, error `#e66e68` 5.56:1, muted `#a1a1aa` 6.70:1. A future light theme must keep every marker at 3:1 or higher.

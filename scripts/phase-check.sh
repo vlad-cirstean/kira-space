@@ -1,8 +1,8 @@
 #!/bin/sh
 # phase-check.sh — every check the git hooks leave out, run at each phase end: all rule checks,
-# golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences,
-# duplication, Go tests, crate rules, cargo-shear, clippy, Rust tests, the generated wire code and,
-# on Linux, the real-window specs of the GPUI app.
+# golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, the look
+# compare's self-check, duplication, Go tests, crate rules, cargo-shear, clippy, Rust tests, the
+# generated wire code and, on Linux, the real-window specs of the GPUI app.
 # Stamped: an unchanged member is skipped.
 # Usage: bun run check:phase [base]
 # `base` is the phase's start commit and scopes the Go tests, nested lint and Rust; without it the

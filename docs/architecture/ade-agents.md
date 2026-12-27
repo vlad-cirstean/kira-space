@@ -113,7 +113,7 @@ answers. Bound as `PromptsService` (`List`, `MainWindow`, `Claim`, `Raise`, `Dis
 - A registry change calls Reroute, so a queued prompt lands on the next window.
 - The push kira:prompts:changed carries the full routed list; kira:prompts:reveal carries one id for a window.
 - Claim(id, windowKey) pins a prompt to a window (used by 'Review and run').
-- PromptHost (packages/workbench/src/prompts/) is mounted once in each App.vue and shows the oldest prompt whose target is its window.
+- PromptHost (kira-shell/src/prompts/) is one per window and shows the oldest prompt whose target is that window.
 - A kind dialog takes entry, renders its owner's state and emits hide on Escape; hidden prompts stay in the list until the owner closes them.
 - Prompt notifications are per kind, with id prompt:<kind> and thread kira-prompts; sent on open when the target window is not focused, with a count title when several wait, and removed when the last of the kind closes.
 - Prompt notifications are gated by advanced.notifyPrompts, which defaults to on.
@@ -123,7 +123,7 @@ answers. Bound as `PromptsService` (`List`, `MainWindow`, `Claim`, `Raise`, `Dis
 - Activation trace (P396): internal/shell.AttachActivationTrace and Attach log app and window activation events at Debug (scope=window); WindowRegistry.Focus logs "window raise" and Router.Open logs "prompt raise" at Info.
 - shell.WindowRegistry.Focus calls App.Show first on darwin only (unhide after Cmd+H); on Windows and Linux App.Show re-shows every window, so it is skipped there. A window Studio hid on last close comes back through Show.
 - Platform behaviour of a raise. macOS: unhide, un-minimise, show, activate; macOS switches to the window's Space under the default Mission Control setting "When switching to an application, switch to a Space with open windows". Windows: best effort; foreground lock usually refuses SetForegroundWindow from a background app and the taskbar button flashes; a window on another virtual desktop is not switched to. Linux: best effort; gtk_window_present, Wayland compositors usually show "is ready" instead of focusing, workspace switch depends on the window manager.
-- The notification sink is internal/desknotify (Sink, WailsSink), shared with internal/agentnotify; macOS shows them only for an app bundle.
+- The notification sink is internal/desknotify.Sink, delivered through the desktop shell by internal/sidecar/hostadapter (Notifier) and shared with internal/agentnotify; macOS shows them only for an app bundle.
 - The stream no longer carries credential.request or credential.provide (contract 47); the relay snapshot kira:git:credential plus GitCredentialService.Provide is the only path for Git credentials.
 - Prompt routing is tested by flows/promptflow in both apps, dbmcpflow TestDbMcpApprovalRoutes and TestDbMcpApprovalFocus, Space gitflow TestCredentialRoutes, mobileflow TestMobilePairingRoutes, tests/ui/prompts.spec.ts; the recording sink is internal/flowtest/notifysink.
 

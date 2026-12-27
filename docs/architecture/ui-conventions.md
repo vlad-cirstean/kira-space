@@ -134,7 +134,7 @@ rules are in [`gpui-ui.md`](gpui-ui.md).
 - Add a domain error code (e.g. E_CONNECT, E_AUTH, E_QUERY, E_ENGINE_DOWN, E_GIT_*, E_PREPARING) only where a UI branches on it.
 - OS errno strings such as ESRCH are not error codes.
 - E_BAD_REQUEST means user input was refused, including over-long ADE message, yaml and script inputs (backend.space.ade.messageTooLong, scriptTooLarge, yamlTooLarge).
-- E_CONFLICT means a state precondition failed, such as a stale baseHash. The client tests it with `isConflict`.
+- E_CONFLICT means a state precondition failed, such as a stale baseHash. The desktop tests it with `is_conflict` (`kira-core` `behaviour/action.rs`).
 - E_CONTRACT means a caller bug (the UI always sets the value).
 - User-visible error messages are catalog text via ipcerr.T(code, key, params) (adapters.T for adapters); raw text from outside Kira (driver, server, git, OS) stays verbatim.
 - ipcerr.Contract(format, args…) and ipcerr.Required(field) produce E_CONTRACT with English developer text.
@@ -161,7 +161,7 @@ rules are in [`gpui-ui.md`](gpui-ui.md).
 | App-wide panel geometry | Layout store (Go DB) |
 | Per-tab view state | Tab `state_json` |
 | Per-device convenience | `usePersistedState`, key `kira.<module>.<name>` |
-| Git view state | `ViewStateStore` |
+| Git view state | `ViewState` (`kira-git-state/src/view_state.rs`) |
 | Files under KIRA_SPACE_HOME | Atomic write (`internal/fileservice`) |
 | LLM prompt overrides | `<home>/config/prompts/llm-prompts.json` (`internal/fileservice`), see "App prompts" |
 
