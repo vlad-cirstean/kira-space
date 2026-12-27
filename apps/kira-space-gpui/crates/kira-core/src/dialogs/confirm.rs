@@ -2,6 +2,7 @@
 //! An answer runs once the dialog's update ended, so it may ask the next question.
 
 use gpui::{App, Context, Task};
+use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::ConfirmIds;
 
@@ -95,6 +96,11 @@ impl From<Question> for Asked {
             ids: None,
         }
     }
+}
+
+/// `body`, then the sentence saying the step cannot be undone.
+pub fn irreversible(body: &str, cx: &App) -> String {
+    join_sentences(&[body, &t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])])
 }
 
 type Answer = Box<dyn FnOnce(Choice, &mut App)>;

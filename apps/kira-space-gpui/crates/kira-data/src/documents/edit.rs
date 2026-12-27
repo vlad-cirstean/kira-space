@@ -3,7 +3,7 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, SharedString, Subscription, Window, div, px};
 use kira_core::behaviour::answer::answered_in;
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId, chord};
 use kira_core::view::confirm::ask_view;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
@@ -299,10 +299,9 @@ impl DocumentView {
         let id = doc.id.clone();
         let args = [("id", Arg::from(id.as_str()))];
         let body = say_with(studio::DOCUMENTS_DELETE_CONFIRM_BODY, &args, cx);
-        let irreversible = say(common::CONFIRM_IRREVERSIBLE_BODY, cx);
         let question = Question::delete(
             say(studio::DOCUMENTS_DELETE_CONFIRM_TITLE, cx).to_string(),
-            format!("{body} {irreversible}"),
+            irreversible(&body, cx),
             cx,
         );
         ask_view(question, window, cx, move |view, window, cx| {

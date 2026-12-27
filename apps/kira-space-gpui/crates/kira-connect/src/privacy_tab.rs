@@ -24,7 +24,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::{AsyncAction, held};
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
 use kira_core::view::confirm::ask_view;
@@ -734,7 +734,7 @@ impl FileDialog {
                 studio::PROJECT_CONNECTION_DIALOG_REGENERATE_CONFIRM_TITLE,
                 &[],
             ),
-            format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])),
+            irreversible(&body, cx),
             t(cx, studio::COMMON_REGENERATE_LABEL, &[]),
         );
         ask_view(question, window, cx, |this, _, cx| this.regenerate_key(cx));

@@ -410,6 +410,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bask(?:_either)?(?:_view)?\(\s*Question::/ },
   },
   {
+    // The sentence saying a step cannot be undone is joined by `irreversible`.
+    id: 'gpui-irreversible',
+    rs: {
+      body: /\bCONFIRM_IRREVERSIBLE_BODY\b/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/dialogs\/confirm\.rs$/,
+    },
+  },
+  {
     id: 'gpui-reveal-gate',
     // A secret behind the OS gate is revealed by `reveal` or `gate`: no screen matches the answer.
     rs: {

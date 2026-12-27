@@ -3,7 +3,7 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div};
 use gpui_component::input::{InputEvent, InputState, SelectAll, TextareaState};
-use kira_core::dialogs::confirm::{Question, Tone};
+use kira_core::dialogs::confirm::{Question, Tone, irreversible};
 use kira_core::tabs::OpenTab;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::{popover_footer, primary_button};
@@ -400,12 +400,7 @@ impl KeyValuePane {
             )
         };
         let body = say_with(body, &[("name", Arg::from(name.as_str()))], cx);
-        let irreversible = say(common::CONFIRM_IRREVERSIBLE_BODY, cx);
-        let question = Question::delete(
-            say(title, cx).to_string(),
-            format!("{body} {irreversible}"),
-            cx,
-        );
+        let question = Question::delete(say(title, cx).to_string(), irreversible(&body, cx), cx);
         ask_view(question, window, cx, move |view, window, cx| {
             if view.stale(cx) {
                 let lost = say(studio::COMMON_CONNECTION_LOST_ERROR, cx);

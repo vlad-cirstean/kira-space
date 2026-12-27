@@ -8,13 +8,13 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::held;
 use kira_core::clock::Clock;
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::per_window::PerWindow;
 use kira_core::settings::{SettingsDialog, SettingsStore};
 use kira_core::text::t;
 use kira_core::view::choice::{framed_pick, view_checkbox};
 use kira_i18n::Translator;
-use kira_i18n::format::{self, join_sentences};
+use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::request::{HttpState, Settings};
 use kira_ui::KiraStyle as _;
@@ -451,10 +451,9 @@ impl HttpView {
 /// The jar is shared by every request, so this asks first.
 fn clear_jar(window: gpui::AnyWindowHandle, cx: &mut Context<HttpView>) {
     let body = t(cx, studio::HTTP_SETTINGS_CLEAR_JAR_CONFIRM_BODY, &[]);
-    let irreversible = t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]);
     let question = Question::danger(
         t(cx, studio::HTTP_SETTINGS_CLEAR_JAR_CONFIRM_TITLE, &[]),
-        join_sentences(&[&body, &irreversible]),
+        irreversible(&body, cx),
         t(cx, common::ACTION_CLEAR_LABEL, &[]),
     );
     confirm(question, cx, window, |view, cx| {

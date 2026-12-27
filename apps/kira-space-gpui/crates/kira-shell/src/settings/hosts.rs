@@ -20,7 +20,7 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::announce;
 use kira_core::behaviour::action::{AsyncAction, held};
-use kira_core::dialogs::confirm::{self, Question};
+use kira_core::dialogs::confirm::{self, Question, irreversible};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::hosts::{HostList, state_dot, state_label};
 use kira_core::text::t;
@@ -31,7 +31,6 @@ use kira_core::view::dialog_host::{
     DialogHost, DialogView, discard_and_close, framed, submit_footer_without_chip, submits,
 };
 use kira_core::view::overlays::open_menu;
-use kira_i18n::format::join_sentences;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Call, Keep};
@@ -290,10 +289,7 @@ impl HostsPane {
                 }),
             ));
         }
-        let body = join_sentences(&[
-            &named(space::SETTINGS_HOSTS_REMOVE_CONFIRM_BODY, cx),
-            &t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]),
-        ]);
+        let body = irreversible(&named(space::SETTINGS_HOSTS_REMOVE_CONFIRM_BODY, cx), cx);
         out.push(item(
             "remove",
             common::ACTION_REMOVE_LABEL,

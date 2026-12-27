@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui::{AnyWindowHandle, App, WeakEntity, WindowId};
 use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::announce;
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
@@ -322,7 +322,6 @@ pub(crate) fn confirm_delete(
 ) {
     let (top, items) = panel.delete_plan(rows, cx);
     let Some(first) = top.first() else { return };
-    let irreversible = t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]);
     let (title, message) = if top.len() == 1 {
         // A folder and a collection take their subtree, which the question says.
         let (title, body) = match first.kind {
@@ -341,7 +340,7 @@ pub(crate) fn confirm_delete(
         };
         let name = panel.name_of(first, cx);
         let body = t(cx, body, &[("name", name.into())]);
-        (t(cx, title, &[]), join_sentences(&[&body, &irreversible]))
+        (t(cx, title, &[]), irreversible(&body, cx))
     } else {
         let counts: Vec<String> = [
             (RowKind::Request, studio::API_IMPORT_REPORT_REQUESTS_LABEL),
@@ -386,8 +385,8 @@ pub(crate) fn confirm_delete(
             &body,
             nested.as_deref().unwrap_or_default(),
             open.as_deref().unwrap_or_default(),
-            &irreversible,
         ]);
+        let message = irreversible(&message, cx);
         (title, message)
     };
     let question = Question::delete(title, message, cx);

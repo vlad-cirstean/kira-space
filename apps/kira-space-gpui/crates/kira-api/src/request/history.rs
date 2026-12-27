@@ -35,9 +35,8 @@ use kira_ui::tokens::colours;
 use serde::de::DeserializeOwned;
 
 use super::{Draft as _, RequestView, filter_input, pressed};
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::view::confirm::ask;
-use kira_i18n::format::join_sentences;
 
 /// The backend trims a scope to this many entries.
 const PER_SCOPE_LIMIT: usize = 30;
@@ -435,10 +434,9 @@ fn ask_clear(
     cx: &mut App,
 ) {
     let body = t(cx, body, &[]);
-    let irreversible = t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]);
     let question = Question::danger(
         t(cx, title, &[]),
-        join_sentences(&[&body, &irreversible]),
+        irreversible(&body, cx),
         t(cx, common::ACTION_CLEAR_LABEL, &[]),
     );
     ask(question, window.window_handle().window_id(), cx, run);

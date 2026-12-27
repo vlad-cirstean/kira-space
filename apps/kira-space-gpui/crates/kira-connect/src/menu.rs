@@ -3,7 +3,7 @@
 use gpui::{AnyWindowHandle, App, Entity, Task, WindowId};
 use kira_core::actions::Actions;
 use kira_core::announce;
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::OpenTab;
@@ -376,7 +376,7 @@ fn confirm_delete(at: At, name: &str, cx: &mut App) {
         &[("name", name.to_owned().into())],
     );
     let title = t(cx, studio::PROJECT_DELETE_CONNECTION_CONFIRM_TITLE, &[]);
-    let message = format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]));
+    let message = irreversible(&body, cx);
     let question = Question::delete(title, message, cx);
     ask(question, at.ctx.window, cx, move |cx| {
         let id = at.connection_id.clone();

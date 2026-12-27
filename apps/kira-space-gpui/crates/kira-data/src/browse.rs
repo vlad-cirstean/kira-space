@@ -24,7 +24,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
 use kira_core::commands::Registration;
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::dialogs::context_menu::MenuItem;
 use kira_core::layout::LayoutStore;
 use kira_core::tabs::store::TabsStore;
@@ -482,10 +482,9 @@ impl BrowseView {
     fn ask_delete(&mut self, node: &TreeNode, window: &mut Window, cx: &mut Context<Self>) {
         let args = [("name", Arg::from(node.name.as_str()))];
         let body = view::say_with(studio::BROWSE_DELETE_OBJECT_CONFIRM_BODY, &args, cx);
-        let irreversible = say(common::CONFIRM_IRREVERSIBLE_BODY, cx);
         let question = Question::delete(
             say(studio::BROWSE_DELETE_OBJECT_CONFIRM_TITLE, cx).to_string(),
-            format!("{body} {irreversible}"),
+            irreversible(&body, cx),
             cx,
         );
         let (path, name) = (node.path.clone(), node.name.clone());

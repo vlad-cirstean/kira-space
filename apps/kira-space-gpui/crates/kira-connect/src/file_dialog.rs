@@ -13,7 +13,7 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::behaviour::config_draft::{self, ConfigForm, ConfigFormHost};
 use kira_core::behaviour::draft::{GuardedDraft, Source};
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::config_secrets::send_typed;
@@ -651,7 +651,7 @@ impl FileDialog {
         );
         let question = Question::delete(
             t(cx, studio::PROJECT_DELETE_CONNECTION_CONFIRM_TITLE, &[]),
-            format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])),
+            irreversible(&body, cx),
             cx,
         );
         ask_view(question, window, cx, |this, _, cx| this.delete(cx));

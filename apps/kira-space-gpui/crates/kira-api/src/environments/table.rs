@@ -23,7 +23,7 @@ use gpui::{
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, SharedString,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, canvas, div, point, px,
 };
-use kira_core::dialogs::confirm::Question;
+use kira_core::dialogs::confirm::{Question, irreversible};
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioRow, run_shortcut};
 use kira_core::shortcuts::{Scope, Shortcut, ShortcutId};
 use kira_core::text::t;
@@ -474,7 +474,6 @@ impl EnvironmentsView {
     }
 
     fn ask_delete_environment(&mut self, id: String, name: &str, cx: &mut Context<Self>) {
-        let irreversible = t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]);
         let body = t(
             cx,
             workbench::ENVIRONMENTS_DELETE_CONFIRM_BODY,
@@ -482,7 +481,7 @@ impl EnvironmentsView {
         );
         let question = Question::delete(
             t(cx, workbench::ENVIRONMENTS_DELETE_CONFIRM_TITLE, &[]),
-            kira_i18n::format::join_sentences(&[&body, &irreversible]),
+            irreversible(&body, cx),
             cx,
         );
         let window = self.window;
