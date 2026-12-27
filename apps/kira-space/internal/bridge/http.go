@@ -40,7 +40,7 @@ type HttpSendArgs struct {
 	Options httpclient.Options `json:"options"`
 }
 
-// Send runs through Host.RunOp with a nil ConnectionID. the dispatcher supplies ctx, so closing the
+// Send runs through Host.RunOp with a nil ConnectionID. The dispatcher supplies ctx, so closing the
 // window aborts it.
 func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.Response, error) {
 	if args.OpID == "" {

@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// goldenFrame is encodeResponse output the TS decoder spec decodes field by field, so an encode
-// slip cannot hide behind a matching test encoder.
+// goldenFrame is encodeResponse output that apps/kira-space-gpui/crates/kira-wire/tests/frames.rs
+// decodes field by field, so an encode slip cannot hide behind a matching test encoder.
 type goldenFrame struct {
 	name    string
 	payload any
