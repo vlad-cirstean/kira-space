@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // Dir is the nearest directory holding go.mod, at or above the test's working directory.
@@ -15,7 +17,7 @@ func Dir(t testing.TB) string {
 		t.Fatal(err)
 	}
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+		if ok, err := fileservice.Host().Exists(filepath.Join(dir, "go.mod")); err == nil && ok {
 			return dir
 		}
 		up := filepath.Dir(dir)
