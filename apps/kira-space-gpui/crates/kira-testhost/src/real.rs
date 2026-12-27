@@ -451,6 +451,7 @@ impl Driver {
                 dx,
                 dy,
                 modifiers,
+                ..
             } => {
                 let open = target(self, cx)?;
                 let at = cx.update(|cx| self.screen_point(&open, x, y, cx));

@@ -552,6 +552,7 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
             .h(px(RAW))
             .pad_x(Space::S4)
             .overflow_scroll()
+            .restrict_scroll_to_axis()
             .child(text(doc.body.clone()))
             .thumbs()
             .into_any_element(),

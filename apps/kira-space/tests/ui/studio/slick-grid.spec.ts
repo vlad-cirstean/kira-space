@@ -451,6 +451,19 @@ test('a column min width fits its header, and no edge scrolls past its end', asy
   await expect.poll(offsets).toEqual(end);
 });
 
+test('a mostly vertical trackpad gesture never moves the grid sideways', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndOpenSpikeGrid(page);
+  const viewport = rightViewport(page);
+  const at = (await viewport.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(15, 60);
+  await expect.poll(async () => (await scroll(viewport).read()).top).toBeGreaterThan(0);
+  expect((await scroll(viewport).read()).left).toBe(0);
+  await page.mouse.wheel(300, 0);
+  await expect.poll(async () => (await scroll(viewport).read()).left).toBeGreaterThan(0);
+});
+
 test('P195 — a reload with very different data keeps the settled column widths', async ({
   relaunch,
 }) => {

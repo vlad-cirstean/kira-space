@@ -38,6 +38,7 @@ use super::{
     selection::SelectionUnit,
     undo_manager::{EditIntent, UndoManager},
 };
+use crate::OngoingScrollExt as _;
 use crate::ScrollbarPlacement;
 use crate::Side;
 use crate::actions::{SelectDown, SelectLeft, SelectRight, SelectUp};
@@ -579,6 +580,8 @@ pub struct InputBaseState<M: InputModeKind> {
     pub(super) wheel_taken: Option<bool>,
     /// A pending physical start transferred with this dispatch's claim.
     pub(super) wheel_start: bool,
+    /// The scroll gesture under way, which holds its axis.
+    wheel_axis: std::cell::Cell<gpui::OngoingScroll>,
     /// The deferred scroll offset to apply on next layout.
     pub(crate) deferred_scroll_offset: Option<Point<Pixels>>,
     /// Authoritative `f64` vertical scroll offset (`<= 0.0`) to preserve precision past `2^24` px.
@@ -1155,6 +1158,7 @@ impl<M: InputModeKind> InputBaseState<M> {
             wheel_hold: Default::default(),
             wheel_taken: None,
             wheel_start: false,
+            wheel_axis: Default::default(),
             scroll_size: gpui::size(px(0.), px(0.)),
             scroll_y_f64: 0.0,
             deferred_scroll_y_f64: None,
@@ -3233,7 +3237,16 @@ impl<M: InputModeKind> InputBaseState<M> {
             .last_layout
             .as_ref()
             .map_or(window_line_height, |layout| layout.line_height);
-        crate::event::wheel_pixels(event.delta, line_height, self.input_bounds.size)
+        let mut delta =
+            crate::event::wheel_pixels(event.delta, line_height, self.input_bounds.size);
+        // A trackpad gesture keeps to the axis it set out on. A wheel is not filtered. The same
+        // packet asked for twice filters to the same delta.
+        if event.delta.precise() {
+            let mut gesture = self.wheel_axis.get();
+            gesture.lock_axis(&mut delta, event.touch_phase);
+            self.wheel_axis.set(gesture);
+        }
+        delta
     }
 
     pub(super) fn on_scroll_wheel(

@@ -7,7 +7,7 @@ use unicode_width::UnicodeWidthChar as _;
 use gpui::{
     AnyElement, AnyView, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollEvent, SharedString,
+    MouseMoveEvent, OngoingScroll, ParentElement as _, Pixels, Render, ScrollEvent, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px, relative,
 };
 use kira_ui::style::font_size;
@@ -81,6 +81,8 @@ pub struct GridView {
     dragged: HashMap<SharedString, f64>,
     pub(crate) top: ScrollTop,
     pub(crate) left: f64,
+    /// The scroll gesture under way, which holds its axis.
+    gesture: OngoingScroll,
     /// Of the body, as last painted.
     pub(crate) size: (f64, f64),
     /// Of the body's top left corner in the window, as last painted.
@@ -206,6 +208,7 @@ impl GridView {
             drag: None,
             thumb: None,
             hovered: false,
+            gesture: OngoingScroll::default(),
             editor: None,
             ended_at: None,
             coloured: true,
@@ -820,7 +823,11 @@ impl Render for GridView {
                 }
             }))
             .on_scroll(cx.listener(move |grid, event: &ScrollEvent, _, cx| {
-                let delta = event.delta.pixel_delta(px(height as f32));
+                let mut delta = event.delta.pixel_delta(px(height as f32));
+                // A trackpad gesture keeps to the axis it set out on. A wheel is not filtered.
+                if event.delta.precise() {
+                    grid.gesture.filter(&mut delta, event.touch_phase);
+                }
                 grid.scroll_by(
                     -f64::from(f32::from(delta.x)),
                     -f64::from(f32::from(delta.y)),

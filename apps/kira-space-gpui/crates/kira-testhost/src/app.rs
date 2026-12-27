@@ -387,13 +387,19 @@ impl ViewContext {
                 dx,
                 dy,
                 modifiers: held,
+                phase,
             } => {
+                let touch_phase = match phase.as_deref() {
+                    None => TouchPhase::Moved,
+                    Some("started") => TouchPhase::Started,
+                    Some(other) => return Err(Error::bad(format!("unknown wheel phase: {other}"))),
+                };
                 let event = ScrollEvent {
                     position: point(px(x), px(y)),
                     // DOM deltas point the other way.
                     delta: ScrollDelta::Pixels(point(px(-dx), px(-dy))),
                     modifiers: modifiers(&held)?,
-                    touch_phase: TouchPhase::Moved,
+                    touch_phase,
                     ..ScrollEvent::default()
                 };
                 self.send(PlatformInput::Scroll(event))?;

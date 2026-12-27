@@ -721,7 +721,7 @@ impl RenderOnce for LogLines {
                     at
                 }
             });
-            uniform_list(
+            let mut list = uniform_list(
                 ElementId::Name(format!("{testid}-rows").into()),
                 count,
                 move |range, _, _| range.map(|index| rows.row(index)).collect(),
@@ -729,9 +729,10 @@ impl RenderOnce for LogLines {
             .track_scroll(&scroll)
             .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
             .with_width_from_item(Some(longest))
-            .flex_1()
-            .thumbs_of(&scroll)
-            .into_any_element()
+            .flex_1();
+            // It scrolls both ways, and has no method that holds a gesture to one axis.
+            list.interactivity().base_style.restrict_scroll_to_axis = Some(true);
+            list.thumbs_of(&scroll).into_any_element()
         };
         let mut frame = frame;
         if let Some(message) = self.truncated.clone() {

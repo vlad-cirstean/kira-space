@@ -26,7 +26,21 @@ const D_STAT_NEW = { size: 20, hash: 'hash-d2' };
 
 const LONG = Array.from({ length: 400 }, (_, i) => `export const row${i} = ${i};\n`).join('');
 
+/** Lines wider than the editor, and more of them than it shows. */
+const WIDE = Array.from({ length: 400 }, (_, i) => `// row${i} ${'word '.repeat(80)}\n`).join('');
+
 const CONTROL: ControlSnapshot[] = [
+  {
+    channel: IPC.codeWorkspaceReadFile,
+    args: { id: REPO.id, path: 'wide.ts' },
+    response: {
+      kind: 'found',
+      text: WIDE,
+      bytes: WIDE.length,
+      limitBytes: LIMIT,
+      language: 'typescript',
+    },
+  },
   {
     channel: IPC.codeWorkspaceReadFile,
     args: { id: REPO.id, path: 'long.ts' },
@@ -167,5 +181,26 @@ filesTest(
     );
     expect(readD).toHaveLength(2);
     expect((readD[1].args as { ifStat?: unknown }).ifStat).toEqual(D_STAT);
+  },
+);
+
+filesTest(
+  'a mostly vertical trackpad gesture never moves a file sideways',
+  async ({ relaunch }) => {
+    const { window: page } = await relaunch({
+      control: boot('wide.ts'),
+      gitStream: openedRepo(REPO),
+    });
+    const lines = editorLines(page);
+    await expect(lines).toContainText('row0 ');
+    const first = lines.locator(part('editor-line')).first();
+    const left = async () => (await first.boundingBox())?.x ?? Number.NaN;
+    const start = await left();
+    await lines.hover();
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(15, 60);
+    await expect(lines).not.toContainText('row0 ');
+    expect(await left()).toBe(start);
+    await page.mouse.wheel(300, 0);
+    await expect.poll(left).toBeLessThan(start);
   },
 );

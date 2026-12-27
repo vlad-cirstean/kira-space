@@ -3233,6 +3233,7 @@ impl Preview {
             .id("db-mcp-preview-scroll")
             .max_h(px(scale::BODY_MAX_H))
             .overflow_scroll()
+            .restrict_scroll_to_axis()
             .on_drag_move::<RowDrag>(cx.listener(|this, event: &DragMoveEvent<RowDrag>, _, cx| {
                 let at = event.drag(cx).row;
                 if let Some((from, height)) = this.drag_from {

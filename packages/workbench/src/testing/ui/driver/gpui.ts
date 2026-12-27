@@ -537,6 +537,20 @@ export class GpuiSession {
 
   // ---- input
 
+  /**
+   * Scrolls by one event per axis, each a gesture of its own: a view holds a trackpad gesture to
+   * one axis, and would drop the other.
+   */
+  async wheel(x: number, y: number, dx: number, dy: number): Promise<void> {
+    for (const [sideways, down] of [
+      [dx, 0],
+      [0, dy],
+    ] as const) {
+      if (!sideways && !down) continue;
+      await this.input('wheel', { x, y, dx: sideways, dy: down, phase: 'started' });
+    }
+  }
+
   async input(cmd: string, fields: Record<string, unknown>): Promise<Reply> {
     await this.pump();
     const reply = await this.send(cmd, fields);
@@ -883,12 +897,7 @@ export class GpuiLocator implements UiLocator {
         const dx = delta(target.x, target.w, clip.x, clip.w);
         const dy = delta(target.y, target.h, clip.y, clip.h);
         if (!dx && !dy) continue;
-        await this.session.input('wheel', {
-          x: clip.x + clip.w / 2,
-          y: clip.y + clip.h / 2,
-          dx,
-          dy,
-        });
+        await this.session.wheel(clip.x + clip.w / 2, clip.y + clip.h / 2, dx, dy);
         const after = this.single()?.mark.box;
         moved = !!after && (after.x !== target.x || after.y !== target.y);
         if (moved) break;
@@ -1090,12 +1099,12 @@ export class GpuiLocator implements UiLocator {
     if (this.session.blank) return;
     const { mark } = await this.one();
     if (!mark.scroll || !mark.clip) throw this.describeMiss('cannot be scrolled');
-    await this.session.input('wheel', {
-      x: mark.clip.x + mark.clip.w / 2,
-      y: mark.clip.y + mark.clip.h / 2,
-      dx: to.left === undefined ? 0 : to.left - mark.scroll.left,
-      dy: to.top === undefined ? 0 : to.top - mark.scroll.top,
-    });
+    await this.session.wheel(
+      mark.clip.x + mark.clip.w / 2,
+      mark.clip.y + mark.clip.h / 2,
+      to.left === undefined ? 0 : to.left - mark.scroll.left,
+      to.top === undefined ? 0 : to.top - mark.scroll.top,
+    );
   }
 
   async waitFor(

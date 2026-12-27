@@ -55,6 +55,9 @@ pub(crate) enum Command {
         dy: f32,
         #[serde(default)]
         modifiers: Vec<String>,
+        /// `started` opens a new gesture; absent, the event moves the one under way.
+        #[serde(default)]
+        phase: Option<String>,
     },
     Hit {
         node: usize,
