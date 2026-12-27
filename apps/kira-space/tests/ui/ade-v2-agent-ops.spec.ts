@@ -3,7 +3,7 @@ import { openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Agent ops the backend records show on the task card as a chip while running; only a failure past
 // 2 s toasts.
@@ -33,7 +33,7 @@ function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
 }
 
 const push = (page: UiPage, record: Record<string, unknown>) =>
-  emitWailsEvent(page, IPC.opUpdate, record);
+  emitEvent(page, IPC.opUpdate, record);
 
 async function open(relaunch: Parameters<typeof openPlan>[0]) {
   const { window: page } = await openPlan(relaunch, [{ channel: IPC.opsRecent, response: [] }]);

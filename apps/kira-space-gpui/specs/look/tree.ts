@@ -1,19 +1,14 @@
-// A dump of either side, reduced to what the compare reads: boxes relative to the region, colours
+// A dump, reduced to what the compare reads: boxes relative to the region, colours
 // blended over what is behind them, and only what shows.
 
 import { FONT_FAMILIES } from '@workbench/testing/screenshots/fontFamilies.ts';
 import type { MarkNode, Rect, TextNode } from '@workbench/testing/ui/driver/host.ts';
-import { genericMarks } from '@workbench/testing/ui/driver/parts.ts';
 
 export interface Dump {
   state: string;
   /** The colour behind the region. */
   base?: string;
   tree: MarkNode;
-  /** Web only: what elements that are no mark paint. */
-  unnamed?: string[];
-  /** Web only: the tree never came to rest. */
-  unsettled?: boolean;
 }
 
 /** How one stretch of a text is set. */
@@ -84,7 +79,7 @@ const veiled = (under: string, veil: string[] | undefined): string =>
 const ROLES: Record<string, string> = {
   [FONT_FAMILIES.ui]: 'ui',
   [FONT_FAMILIES.data]: 'data',
-  // The data font the appearance setting names; the web capture draws it as the data face.
+  // The data font the appearance setting names; the look draws it as the data face.
   Menlo: 'data',
 };
 
@@ -121,7 +116,7 @@ const textOf = (node: TextNode, under: string, origin: Rect): LookText => {
     };
   });
   return {
-    // The web dump collapses white space as CSS does, narrow no-break spaces included.
+    // White space collapses as CSS does, narrow no-break spaces included.
     text: (node.shown ?? node.text).replace(/\s+/g, ' '),
     x: x - origin.x,
     right: x + width - origin.x,
@@ -146,7 +141,27 @@ const corners = (radius: MarkNode['radius']): number[] => {
   return typeof radius === 'number' ? [radius, radius, radius, radius] : radius;
 };
 
-const GENERIC = genericMarks();
+/** Test ids that only wrap or tag content: the compare looks through them. */
+const GENERIC: ReadonlySet<string> = new Set([
+  'menu-label',
+  'graph-edge',
+  'graph-node',
+  'text-mark',
+  'diff-hidden-link',
+  'icon-svg',
+  'diagram-svg',
+  'diagram-label',
+  'rich-image',
+  'rich-bold',
+  'truncated-text',
+  'popover-text',
+  'colorized-token',
+  'field-label',
+  'ansi-span',
+  'api-approval-token',
+  'filter-label',
+  'console-input',
+]);
 
 interface Into {
   texts: LookText[];

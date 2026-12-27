@@ -50,8 +50,8 @@ type OpenFilesRequest struct{ Title, FilterName, FilterPattern string }
 // OpenDirectoryRequest is OpenFileRequest without filters.
 type OpenDirectoryRequest struct{ Title string }
 
-// Dialogs is the native-dialog seam; every method returns "" for a cancelled dialog, Wails' only
-// cancel signal.
+// Dialogs is the native-dialog seam; every method returns "" for a cancelled dialog, the host's
+// only cancel signal.
 type Dialogs interface {
 	SaveFile(req SaveFileRequest) (string, error)
 	OpenFile(req OpenFileRequest) (string, error)
@@ -84,7 +84,7 @@ func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResu
 
 func (s *FilesService) ChooseOpen(args FilesChooseOpenArgs) (FilesChooseOpenResult, error) {
 	req := OpenFileRequest{Title: args.Title}
-	if name, pattern, ok := wailsFilter(args.Filters); ok {
+	if name, pattern, ok := dialogFilter(args.Filters); ok {
 		req.FilterName, req.FilterPattern = name, pattern
 	}
 
@@ -108,7 +108,7 @@ func (s *FilesService) ChooseOpen(args FilesChooseOpenArgs) (FilesChooseOpenResu
 
 func (s *FilesService) ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpenManyResult, error) {
 	req := OpenFilesRequest{Title: args.Title}
-	if name, pattern, ok := wailsFilter(args.Filters); ok {
+	if name, pattern, ok := dialogFilter(args.Filters); ok {
 		req.FilterName, req.FilterPattern = name, pattern
 	}
 	paths, err := s.Dialogs.OpenFiles(req)
@@ -152,9 +152,9 @@ func (s *FilesService) ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFold
 	return FilesChooseFolderResult{Canceled: false, Path: &path}, nil
 }
 
-// wailsFilter flattens per-group filters into the one extension set Wails' macOS open panel
+// dialogFilter flattens per-group filters into the one extension set the macOS open panel
 // applies.
-func wailsFilter(filters []FileFilter) (name, pattern string, ok bool) {
+func dialogFilter(filters []FileFilter) (name, pattern string, ok bool) {
 	if len(filters) == 0 {
 		return "", "", false
 	}
@@ -173,7 +173,7 @@ func wailsFilter(filters []FileFilter) (name, pattern string, ok bool) {
 	return filters[0].Name, strings.Join(patterns, ";"), true
 }
 
-// downloadsDir substitutes Electron's downloads path; Wails' EnvironmentManager has no path API.
+// downloadsDir substitutes Electron's downloads path.
 func downloadsDir() string {
 	home, err := os.UserHomeDir()
 	if err != nil {

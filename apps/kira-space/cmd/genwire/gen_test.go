@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
@@ -25,7 +23,7 @@ func TestReproducesHandWrittenModules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	in.services = []application.Service{application.NewService(&bridge.LayoutService{})}
+	in.services = []any{&bridge.LayoutService{}}
 	in.channels = nil
 	for _, r := range channeltypes.Rows {
 		if r.Name == bridge.ChannelLayoutChanged {

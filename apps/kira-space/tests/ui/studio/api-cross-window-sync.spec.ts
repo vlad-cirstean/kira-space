@@ -1,7 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import {
   bindActiveEnvironment,
   modeTab,
@@ -48,7 +48,7 @@ test('an environments change adds an environment, and the selector lists it with
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="api-environment-menu"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'environments' }] });
+  await emitEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'environments' }] });
 
   await trigger.click();
   const options = page.locator('[data-testid="api-environment-option"]');
@@ -128,7 +128,7 @@ test('a variables change for the active environment resolves the URL chip and Co
   await page.click('[data-testid="copy-as-curl-dialog-close"]');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.apiDataChanged, {
+  await emitEvent(page, IPC.apiDataChanged, {
     changes: [{ kind: 'variables', scope: 'environment', ownerId: 'env-1' }],
   });
 
@@ -194,7 +194,7 @@ test('a tree change removes an open request item, and Save falls back to Save as
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeDisabled();
 
-  await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'tree' }] });
+  await emitEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'tree' }] });
   await expect(row).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeEnabled();
 

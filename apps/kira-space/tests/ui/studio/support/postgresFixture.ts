@@ -567,7 +567,7 @@ export function postgresConnectionSummary(
 export const BIG_ROWS_PATH = `${APP_PATH}/table:big_rows`;
 export const NULLS_PATH = `${APP_PATH}/table:nulls_and_unicode`;
 
-export const BIG_ROWS_META = {
+const BIG_ROWS_META = {
   path: 'database:kira_test/schema:app/table:big_rows',
   kind: 'table',
   name: 'big_rows',

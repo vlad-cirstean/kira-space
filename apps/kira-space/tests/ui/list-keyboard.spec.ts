@@ -46,7 +46,7 @@ import {
 } from './support/adeV2';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 const NOW = '2026-01-01T00:00:00.000Z';
@@ -288,7 +288,7 @@ taskFilesWindowTest(
       truncatedStart: false,
       truncatedEnd: false,
     });
-    await emitWailsEvent(page, IPC.codeSearch, {
+    await emitEvent(page, IPC.codeSearch, {
       searchId: 'search-1',
       seq: 0,
       files: [

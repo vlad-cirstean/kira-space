@@ -13,8 +13,7 @@ sh scripts/cargo.sh build --locked -p kira-app
 # The app starts the kira-backend beside its own binary.
 bin="$(sh scripts/cargo.sh target-dir)/debug"
 
-# Never `server` on macOS: it compiles the file handlers out. Elsewhere it keeps the backend off
-# the webview toolkit.
+# Never `server` on macOS: it compiles the file handlers out. Elsewhere it resolves the host's git.
 tags=server
 [ "$(uname -s)" != Darwin ] || tags=
 sh scripts/build-gate.sh build go build -tags "$tags" -o "$bin/kira-backend" \

@@ -1,12 +1,9 @@
-import { expect, part, scroll, test, type UiPage, webEvalAll } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { openPortGraph, PORT_REPO, type Relaunch } from './support/gitUiPortFixtures';
 import {
-  buildForkInterleaveChunk,
-  buildForkInterleaveRefsList,
   buildGraphStreamChunk,
   buildMultiBranchChunk,
   buildMultiBranchRefsList,
-  FORK_INTERLEAVE_DISPLAY_SUBJECTS,
 } from './support/graphStreamFixture';
 
 // Date-ordered layout over the multi-branch fixture: main (3 commits), feature-newer (5,
@@ -123,40 +120,5 @@ test('collapse toggled off lists every row in store order and never overlaps row
   expect(rows.length).toBeGreaterThanOrEqual(10);
   for (let i = 1; i < rows.length; i++) {
     expect(rows[i].top).toBeGreaterThanOrEqual(rows[i - 1].bottom - 1);
-  }
-});
-
-test('sibling branches that interleave render contiguously, each with a real edge to the fork', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const page = await openPortGraph(relaunch, {
-    chunks: [buildGraphStreamChunk(PORT_REPO.repoId, 0, buildForkInterleaveChunk())],
-    results: { 'refs.list': buildForkInterleaveRefsList() },
-  });
-  await page.locator('[data-testid="graph-collapse-toggle"]').click();
-  await expect(page.locator(`${grid} ${part('grid-row')}[data-row="11"]`)).toBeVisible();
-
-  for (const [row, subject] of FORK_INTERLEAVE_DISPLAY_SUBJECTS.entries()) {
-    await expect(messageCell(page, row)).toContainText(new RegExp(`\\b${subject}\\b`));
-  }
-  await expectSolidEdges(page);
-
-  for (const [tipRow, lastRow] of [
-    [7, 10],
-    [9, 10],
-  ]) {
-    const cx = await page
-      .locator(
-        `${grid} ${part('grid-row')}[data-row="${tipRow}"] [data-testid="graph-svg"] ${part('graph-node')}`,
-      )
-      .first()
-      .getAttribute('cx');
-    const laneStart = new RegExp(`(^|[ M])${cx}[, ]`);
-    for (let row = tipRow; row <= lastRow; row++) {
-      const ds = await webEvalAll(rowPaths(page, row), (els) =>
-        els.map((el) => el.getAttribute('d') ?? ''),
-      );
-      expect(ds.some((d) => laneStart.test(d))).toBe(true);
-    }
   }
 });

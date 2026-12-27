@@ -13,7 +13,6 @@ import {
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { expectDescribes } from './support/twoDrivers';
 
 // The agent's newest reply shows under its session on the task's Main tab, the Sessions tab and
 // the plan card, clamped to two lines.
@@ -97,8 +96,6 @@ test('the reply is phrasing content, named apart from the tab button', async ({ 
   // Inside the button: the reply stays out of its accessible name.
   const button = main(page).getByRole('button');
   expect(await button.getAttribute('aria-label')).not.toContain('word');
-  // A browser also names the element kind and the description; GPUI has neither.
-  await expectDescribes(button, said, 'word');
 });
 
 test('a running session with no reply says so, a stopped one shows an empty block', async ({

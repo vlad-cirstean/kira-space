@@ -11,7 +11,6 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
-import { inlineColorOf } from './support/webOnly';
 
 const CONNECTION_ID = 'conn-row-coloring';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Row Coloring DB', 'blue');
@@ -41,10 +40,6 @@ async function computedColor(page: UiPage, column: string): Promise<string> {
   return style(gridCell(page, column), 'color');
 }
 
-async function inlineColor(page: UiPage, column: string): Promise<string> {
-  return inlineColorOf(page, gridCell(page, column));
-}
-
 test('colouring on (default boot) — a number column is coloured, a text column is not', async ({
   relaunch,
 }) => {
@@ -57,9 +52,7 @@ test('colouring on (default boot) — a number column is coloured, a text column
   await expect.poll(() => computedColor(page, 'hash')).toBe(PLAIN_COLOR);
 });
 
-test('colouring off at boot — both columns plain, no inline colour at all', async ({
-  relaunch,
-}) => {
+test('colouring off at boot — both columns plain', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: [
       CONNECTION_CREATE_SNAPSHOT,
@@ -77,8 +70,6 @@ test('colouring off at boot — both columns plain, no inline colour at all', as
   await connectAndOpenBigRows(page);
   await expect.poll(() => computedColor(page, 'id')).toBe(PLAIN_COLOR);
   expect(await computedColor(page, 'hash')).toBe(PLAIN_COLOR);
-  expect(await inlineColor(page, 'id')).toBe('');
-  expect(await inlineColor(page, 'hash')).toBe('');
 });
 
 test('saving the toggle repaints the open grid', async ({ relaunch }) => {
@@ -105,5 +96,4 @@ test('saving the toggle repaints the open grid', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="settings-save"]')).toHaveCount(0);
 
   await expect.poll(() => computedColor(page, 'id')).toBe(PLAIN_COLOR);
-  expect(await inlineColor(page, 'id')).toBe('');
 });

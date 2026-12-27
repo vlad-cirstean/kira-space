@@ -2,7 +2,6 @@ import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { modeTab } from '../../ui/studio/support/apiMode';
 import { customScript } from '../../ui/studio/support/scriptFixture';
 import { IPC } from '../../ui/support/ipcChannels';
-import { settleFonts } from './support/settle';
 
 // The Runs panel and the run dialog, compared with GPUI only.
 
@@ -50,11 +49,8 @@ test('runs panel and run dialog', async ({ relaunch }) => {
   await window.setViewportSize({ width: 1400, height: 900 });
   await modeTab(window, 'automations').click();
   await expect(window.locator('[data-testid="script-rec-1"]')).toBeVisible();
-  await settleFonts(window);
-  await look(window.locator('[data-testid="automations-panel"]'), 'runs-panel.png', {
-    picture: false,
-  });
+  await look(window.locator('[data-testid="automations-panel"]'), 'runs-panel.png');
   await window.locator('[data-testid="script-rec-1"] [data-testid="script-play"]').click();
   await expect(window.locator('[data-testid="run-dialog"]')).toBeVisible();
-  await look(window.locator('[data-testid="run-dialog"]'), 'run-dialog.png', { picture: false });
+  await look(window.locator('[data-testid="run-dialog"]'), 'run-dialog.png');
 });

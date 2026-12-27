@@ -17,8 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// Emitter is the push seam to the renderer, implemented by internal/shell so bridge imports no
-// Wails.
+// Emitter is the push seam to the renderer; the host implements it, so bridge imports no host.
 type Emitter = appevent.Emitter
 
 type Deps struct {

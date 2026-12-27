@@ -1,5 +1,4 @@
 import { installDockerMocks } from '@workbench/testing/ui/dockerMock';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { modeTab } from './support/apiMode';
@@ -132,22 +131,14 @@ async function showTab(page: UiPage, tab: 'inplace' | 'recreate'): Promise<void>
   await expect(tid(page, `docker-edit-section-${tab}`)).toBeVisible();
 }
 
-/** Picks a network to attach: a native select on the web, a menu in the GPUI app. */
+/** Picks a network to attach from the menu. */
 async function attachChoice(page: UiPage, name: string): Promise<void> {
-  if (!otherDriver(page)) {
-    await tid(page, 'docker-edit-network-select').selectOption(name);
-    return;
-  }
   await tid(page, 'docker-edit-network-select').click();
   await tid(page, `docker-edit-network-option-${name}`).click();
 }
 
-/** Ends an edit of a text field: blur on the web, Tab in the GPUI app. */
-async function commit(page: UiPage, input: UiLocator): Promise<void> {
-  if (!otherDriver(page)) {
-    await input.blur();
-    return;
-  }
+/** Ends an edit of a text field. */
+async function commit(page: UiPage): Promise<void> {
   await page.keyboard.press('Tab');
 }
 
@@ -218,7 +209,7 @@ test('contract: in-place apply sends the recorded args and keeps recreate edits'
     '[data-testid="docker-edit-network"][data-name="kira-flow-edit"] [data-testid="docker-edit-network-aliases"]',
   );
   await aliases.fill('svc, api');
-  await commit(page, aliases);
+  await commit(page);
   await attachChoice(page, 'kira-flow-edit2');
   await tid(page, 'docker-edit-network-add').click();
   await showTab(page, 'recreate');

@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { onWeb } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { blurFocused, expect, look, part, studioTest as test } from '../../ui/fixtures';
 import {
@@ -18,7 +17,6 @@ import {
   orderItemsFixture,
 } from '../../ui/studio/support/mariadbFixture';
 import { expandRow, openRowMenu } from '../../ui/studio/support/tree';
-import { settleFonts } from './support/settle';
 
 const CONNECTION_ID = 'conn-visual-console';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'VisualConsole', 'blue');
@@ -78,8 +76,6 @@ test('SQL console at rest with syntax-highlighted content (P6)', async ({ relaun
   // Monaco's caret blink and scrollbar fade are JS-driven, so captures never pair. Blur the editor
   // and mask the scrollbar.
   await blurFocused(page);
-  await onWeb(page, (web) => expect(web.locator('.monaco-editor.focused')).toHaveCount(0));
-  await settleFonts(page);
   await look(page, 'console.png', {
     mask: [view.locator('.monaco-scrollable-element > .scrollbar.vertical')],
   });
@@ -100,8 +96,7 @@ test('SQL console with completions open', async ({ relaunch }) => {
 
   await typeInto(view, page, 'sel');
   await expect(page.locator(part('suggest-widget')).filter({ visible: true })).toBeVisible();
-  await settleFonts(page);
-  await look(page, 'console-completion.png', { picture: false });
+  await look(page, 'console-completion.png');
 });
 
 test('SQL console with a failed statement', async ({ relaunch }) => {
@@ -112,8 +107,7 @@ test('SQL console with a failed statement', async ({ relaunch }) => {
   await page.click('[data-testid="console-run-all"]');
   await expect(view.locator('[data-testid="console-error"]')).toBeVisible();
   await blurFocused(page);
-  await settleFonts(page);
-  await look(page, 'console-error.png', { picture: false });
+  await look(page, 'console-error.png');
 });
 
 test('SQL console results with find open', async ({ relaunch }) => {
@@ -126,6 +120,5 @@ test('SQL console results with find open', async ({ relaunch }) => {
   await page.click('[data-testid="console-search"]');
   await page.fill('[data-testid="console-search-input"]', 'wid');
   await expect(view.locator('[data-testid="console-search-count"]')).toContainText('1 of 1');
-  await settleFonts(page);
-  await look(page, 'console-find.png', { picture: false });
+  await look(page, 'console-find.png');
 });

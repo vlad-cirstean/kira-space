@@ -4,7 +4,6 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
-import { settleFonts } from './support/settle';
 
 // The exec result review and the run card's review option. Contract exec-review.
 
@@ -18,7 +17,6 @@ async function showExec(page: Page, key: string, ready: string): Promise<void> {
   await page.setViewportSize({ width: 1400, height: 900 });
   await pushApprovals(page, [liveItem(execItem(key), 600, Date.now())]);
   await expect(page.locator(`[data-testid="${ready}"]`).first()).toBeVisible();
-  await settleFonts(page);
 }
 const dialog = (page: Page) => page.locator('[data-testid="approvals-dialog"]');
 const mask = (page: Page) => [page.locator('[data-testid="approval-countdown"]')];

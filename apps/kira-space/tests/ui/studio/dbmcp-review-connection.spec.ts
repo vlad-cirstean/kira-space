@@ -4,7 +4,7 @@ import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/appro
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openSettings } from './support/settings';
 
 // Contract dbmcp-review-connection. A connection's review setting overrides the app switch.
@@ -42,7 +42,7 @@ test('contract: a file edit that sets the review override reaches the settings g
   await page.click('[data-testid="settings-section-Studio MCP connections"]');
   await expect(page.locator(`[data-testid="db-mcp-connection-review-${ID}"]`)).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.connectionsChanged, [{ ...reviewed(), id: ID }]);
+  await emitEvent(page, IPC.connectionsChanged, [{ ...reviewed(), id: ID }]);
   await expect(page.locator(`[data-testid="db-mcp-connection-review-${ID}"]`)).toHaveText(
     'Results always reviewed',
   );

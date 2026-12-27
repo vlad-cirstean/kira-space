@@ -2,7 +2,7 @@ import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // The Mobile access settings pane and the phone pairing prompt.
 
@@ -62,7 +62,7 @@ const device = {
 };
 
 async function openPane(window: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
-  await emitWailsEvent(window, IPC.openSettings, undefined);
+  await emitEvent(window, IPC.openSettings, undefined);
   await window.locator('[data-testid="settings-section-Mobile access"]').click();
 }
 
@@ -73,7 +73,7 @@ test('the plaintext warning shows whether the server is off or on', async ({ rel
   await openPane(window);
   const warning = window.locator('[data-testid="mobile-access-plaintext-warning"]');
   await expect(warning).toContainText('plain HTTP');
-  await emitWailsEvent(window, IPC.mobileStatus, runningStatus);
+  await emitEvent(window, IPC.mobileStatus, runningStatus);
   await expect(warning).toBeVisible();
 });
 
@@ -121,7 +121,7 @@ test('a status event with reason away shows it and hides the QR', async ({ relau
   await openPane(window);
   await expect(window.locator('[data-testid="mobile-access-step-app"]')).toBeVisible();
 
-  await emitWailsEvent(window, IPC.mobileStatus, awayStatus);
+  await emitEvent(window, IPC.mobileStatus, awayStatus);
   await expect(window.locator('[data-testid="mobile-access-stopped-reason"]')).toContainText(
     'not on the trusted network 192.168.1.0/24',
   );
@@ -235,7 +235,7 @@ test('a device row says how many terminals the phone controls', async ({ relaunc
   });
   await openPane(window);
   await expect(window.locator('[data-testid="mobile-device-terminals-dev-1"]')).toHaveCount(0);
-  await emitWailsEvent(window, IPC.mobileTerminals, [
+  await emitEvent(window, IPC.mobileTerminals, [
     {
       terminalId: 't1',
       sessionId: 's1',
@@ -259,7 +259,7 @@ test('a pushed device list replaces the rendered one', async ({ relaunch }) => {
   const empty = window.locator('[data-testid="mobile-devices-empty"]');
   await empty.scrollIntoViewIfNeeded();
   await expect(empty).toBeVisible();
-  await emitWailsEvent(window, IPC.mobileDevices, [device]);
+  await emitEvent(window, IPC.mobileDevices, [device]);
   const row = window.locator('[data-testid="mobile-device-row-dev-1"]');
   await row.scrollIntoViewIfNeeded();
   await expect(row).toBeVisible();
@@ -283,7 +283,7 @@ test('contract: the pairing prompt shows the code and origin; approve and deny c
   const dialog = window.locator('[data-testid="mobile-pairing-dialog"]');
   await expect(dialog).toHaveCount(0);
 
-  await emitWailsEvent(window, IPC.mobilePairing, { pending: request, queued: 1 });
+  await emitEvent(window, IPC.mobilePairing, { pending: request, queued: 1 });
   await emitPrompts(window, [routed('mobile-pairing', request.requestId)]);
   await expect(dialog).toBeVisible();
   await expect(window.locator('[data-testid="mobile-pairing-code"]')).toHaveText('4821');
@@ -303,7 +303,7 @@ test('contract: the pairing prompt shows the code and origin; approve and deny c
     .poll(() => control.log().find((e) => e.channel === IPC.mobilePairingApprove)?.args)
     .toEqual({ id: request.requestId });
 
-  await emitWailsEvent(window, IPC.mobilePairing, {
+  await emitEvent(window, IPC.mobilePairing, {
     pending: { ...request, requestId: 'req-2' },
     queued: 1,
   });

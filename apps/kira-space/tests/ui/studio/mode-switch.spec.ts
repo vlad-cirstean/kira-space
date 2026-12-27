@@ -2,15 +2,13 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import {
   test as bootTest,
   expect,
-  screenshot,
   studioTest as test,
   type UiLocator,
   type UiPage,
-  webEval,
 } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -173,7 +171,7 @@ test('a window-close flush saves pending tab state at once, then acks (P168 Part
   );
 
   // The page-size save lands before the ack; the debounce may fire first, so no exact count.
-  await emitWailsEvent(page, IPC.windowFlushBeforeClose, {});
+  await emitEvent(page, IPC.windowFlushBeforeClose, {});
   await expect.poll(() => control.log().some((e) => e.channel === IPC.windowFlushed)).toBe(true);
   const log = control.log();
   const ackAt = log.findIndex((e) => e.channel === IPC.windowFlushed);
@@ -233,100 +231,7 @@ test('every mode tab is icon-only, named, with a tooltip', async ({ relaunch }) 
   await expect(modeTab(page, 'studio')).toHaveAttribute('aria-pressed', 'true');
 });
 
-// Ink measurement: screenshot the icon and find painted pixels, not the fixed box.
-async function inkBounds(
-  locator: UiLocator,
-): Promise<{ top: number; bottom: number; left: number; right: number } | null> {
-  const box = await locator.boundingBox();
-  if (!box) return null;
-  const base64 = (await screenshot(locator)).toString('base64');
-  const rel = await webEval(
-    locator.page(),
-    async (b64) => {
-      const img = new Image();
-      const loaded = new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('mode-tab ink screenshot failed to decode'));
-      });
-      img.src = `data:image/png;base64,${b64}`;
-      await loaded;
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('mode-tab ink measurement: no 2d context');
-      ctx.drawImage(img, 0, 0);
-      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      // The crop's corner pixel is its background: the icon box paints no fill.
-      const bg = [data[0], data[1], data[2]];
-      const THRESHOLD = 24; // per-channel delta counted as "ink"
-      let minX = Number.POSITIVE_INFINITY;
-      let maxX = Number.NEGATIVE_INFINITY;
-      let minY = Number.POSITIVE_INFINITY;
-      let maxY = Number.NEGATIVE_INFINITY;
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const i = (y * width + x) * 4;
-          const dr = Math.abs(data[i] - bg[0]);
-          const dg = Math.abs(data[i + 1] - bg[1]);
-          const db = Math.abs(data[i + 2] - bg[2]);
-          if (dr > THRESHOLD || dg > THRESHOLD || db > THRESHOLD) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-      if (minX === Number.POSITIVE_INFINITY) return null;
-      return { minX, maxX, minY, maxY, width, height };
-    },
-    base64,
-  );
-  if (!rel) return null;
-  const scaleX = box.width / rel.width;
-  const scaleY = box.height / rel.height;
-  return {
-    left: box.x + rel.minX * scaleX,
-    right: box.x + (rel.maxX + 1) * scaleX,
-    top: box.y + rel.minY * scaleY,
-    bottom: box.y + (rel.maxY + 1) * scaleY,
-  };
-}
-
-async function modeTabInk(
-  page: UiPage,
-  mode: string,
-): Promise<{ centreOffsetX: number; centreOffsetY: number; iconRightInset: number }> {
-  const tab = anyModeTab(page, mode);
-  const tabBox = await tab.boundingBox();
-  const iconBoxLocator = tab.locator('[data-testid="mode-tab-icon"]');
-  const iconBox = await iconBoxLocator.boundingBox();
-  const iconInk = await inkBounds(iconBoxLocator);
-  if (!tabBox || !iconBox || !iconInk) {
-    throw new Error(`mode tab "${mode}" has no measurable icon ink`);
-  }
-  return {
-    centreOffsetX: Math.abs((iconInk.left + iconInk.right) / 2 - (tabBox.x + tabBox.width / 2)),
-    centreOffsetY: Math.abs((iconInk.top + iconInk.bottom) / 2 - (tabBox.y + tabBox.height / 2)),
-    iconRightInset: iconBox.x + iconBox.width - iconInk.right,
-  };
-}
-
-test('a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: [] });
-
-  for (const mode of await renderedModes(page)) {
-    const { centreOffsetX, centreOffsetY, iconRightInset } = await modeTabInk(page, mode);
-    expect(iconRightInset).toBeLessThanOrEqual(3.5);
-    expect(centreOffsetX).toBeLessThanOrEqual(2.5);
-    expect(centreOffsetY).toBeLessThanOrEqual(2.5);
-  }
-});
-
-test('a mode tab’s icon is 16px and centred in its tab @desktop', async ({ relaunch }) => {
+test('a mode tab’s icon is 16px and centred in its tab', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
   for (const mode of await renderedModes(page)) {
     const tab = anyModeTab(page, mode);

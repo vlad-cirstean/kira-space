@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { pendingAfter, reportMetrics, resolved, unlistedAdditions } from './gpuiPending';
-import { countTagged, LOCK_PATH, type LockState, lockViolations, type SpecLock } from './specLock';
+import { countTagged, type LockState, lockViolations, type SpecLock } from './specLock';
 
 const FILE = 'apps/kira-space/tests/ui/a.spec.ts';
 const row = (old: string, next: string, reason = 'driver gap') => ({
@@ -16,8 +16,6 @@ const state = (part: Partial<LockState>): LockState => ({
   head,
   current: { [FILE]: 'new' },
   webOnly: 2,
-  desktopOnly: 0,
-  bothTags: 0,
   ...part,
 });
 
@@ -43,8 +41,6 @@ describe('spec lock', () => {
     ],
     ['an empty reason', { lock: { ...head, a: { rows: [row('old', 'new', ' ')] } } }],
     ['more @web tests', { webOnly: 3 }],
-    ['an undeclared @desktop test', { desktopOnly: 1 }],
-    ['a test tagged both ways', { bothTags: 1 }],
     ['@web back above a drop', { lock: { ...moved, a: { ...moved.a!, webOnlyDropped: 1 } } }],
     [
       'a row that skips an id, with no HEAD',
@@ -71,12 +67,12 @@ test('tags count tests, not tags', () => {
   const source = `
     test.describe('d', { tag: '@web' }, () => {
       test('a', async () => {});
-      test('b @desktop', async () => {});
+      test('b', async () => {});
     });
     test('c @web', async () => {});
     test('d', { tag: ['@web-only', '@web/x'] }, async () => {});
   `;
-  expect(countTagged([source])).toEqual({ web: 3, desktop: 1, both: 1 });
+  expect(countTagged([source])).toBe(3);
 });
 
 describe('pending list', () => {

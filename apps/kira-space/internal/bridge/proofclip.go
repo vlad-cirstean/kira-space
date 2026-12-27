@@ -72,7 +72,7 @@ func removeClipDir(path string) {
 }
 
 // ServiceShutdown removes every batch's files at quit, since screenshots must not outlive it;
-// Wails calls it, unbound.
+// The host calls it, unbound.
 func (s *ProofService) ServiceShutdown() error {
 	for _, path := range s.clips.unclosed() {
 		removeClipDir(path)

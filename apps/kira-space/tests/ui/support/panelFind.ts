@@ -1,6 +1,6 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 
 // The app picks Cmd or Ctrl from the UA, which Linux WebKit reports as macOS.
 async function pressFind(page: UiPage): Promise<void> {

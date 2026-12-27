@@ -17,6 +17,6 @@ for (const [name, item] of [
   test(`capture: ${name}`, async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: captureControl(item), mac: false });
     await expect(page.locator('[data-testid="capture-window"]')).toBeVisible();
-    await look(page, `capture-${name}.png`, { picture: false });
+    await look(page, `capture-${name}.png`);
   });
 }

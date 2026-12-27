@@ -1,5 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { retention as heldEntities } from '@workbench/testing/ui/driver/web';
+import { retention as heldEntities } from '@workbench/testing/ui/driver/ops';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
@@ -9,17 +9,10 @@ import {
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import {
-  expect,
-  part,
-  studioTest as test,
-  type UiLocator,
-  type UiPage,
-  webEval,
-} from '../fixtures';
+import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import {
   connectFirst,
@@ -70,14 +63,6 @@ async function connectAndExpand(page: UiPage, name: string): Promise<void> {
 async function openDefinitionFromMenu(page: UiPage, path: string): Promise<void> {
   await openRowMenu(page, path);
   await page.click('[data-testid="menu-item-open-definition"]');
-}
-
-async function retainedBytes(page: UiPage): Promise<number> {
-  return webEval(page, () => window.__kiraRetainedBytes?.() ?? -1);
-}
-
-async function retention(page: UiPage): Promise<unknown> {
-  return webEval(page, () => window.__kiraRetention?.() ?? null);
 }
 
 async function waitForGrid(page: UiPage): Promise<void> {
@@ -223,9 +208,7 @@ test('deleting a connection takes its row out of the tree and leaves the other',
   await expect(connectionRootRow(page, 'Leaks B')).toBeVisible();
 });
 
-test('deleting a connection drops its tabs and their stored state @desktop', async ({
-  relaunch,
-}) => {
+test('deleting a connection drops its tabs and their stored state', async ({ relaunch }) => {
   test.setTimeout(60_000);
   const { window: page, control } = await relaunch({
     control: [...CONTROL, { channel: IPC.tabsSave, response: null }],
@@ -246,7 +229,7 @@ test('deleting a connection drops its tabs and their stored state @desktop', asy
   await page.click('[data-testid="menu-item-delete"]');
   await acceptConfirm(page);
   // The backend's push is what tells every window its list.
-  await emitWailsEvent(page, IPC.connectionsChanged, [SUMMARY_B]);
+  await emitEvent(page, IPC.connectionsChanged, [SUMMARY_B]);
   await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="data-grid"]')).toHaveCount(1);
@@ -269,7 +252,7 @@ async function returnsToBaseline(page: UiPage, round: () => Promise<void>): Prom
   expect(await heldEntities(page)).toEqual(baseline);
 }
 
-test('closing data, console, definition and repeated tabs returns the app to baseline @desktop', async ({
+test('closing data, console, definition and repeated tabs returns the app to baseline', async ({
   relaunch,
 }) => {
   test.setTimeout(180_000);
@@ -304,7 +287,7 @@ test('closing data, console, definition and repeated tabs returns the app to bas
   });
 });
 
-test('closing document tabs returns the app to baseline @desktop', async ({ relaunch }) => {
+test('closing document tabs returns the app to baseline', async ({ relaunch }) => {
   const conn = mongoConnectionSummary('conn-leaks-doc', 'Mongo DB', 'green');
   const fixture = widgetsFixture(conn.id);
   const { window: page } = await relaunch({
@@ -321,9 +304,7 @@ test('closing document tabs returns the app to baseline @desktop', async ({ rela
   });
 });
 
-test('closing browse and key-value tabs returns the app to baseline @desktop', async ({
-  relaunch,
-}) => {
+test('closing browse and key-value tabs returns the app to baseline', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
   await connectFirst(page);
   await expandRow(page, '');
@@ -347,7 +328,7 @@ test('closing browse and key-value tabs returns the app to baseline @desktop', a
   });
 });
 
-test('closing stream tabs returns the app to baseline @desktop', async ({ relaunch }) => {
+test('closing stream tabs returns the app to baseline', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: sqsControl, stream: sqsPorts });
   await connectFirst(page);
   await expandRow(page, '');
@@ -360,9 +341,7 @@ test('closing stream tabs returns the app to baseline @desktop', async ({ relaun
   });
 });
 
-test('closing gRPC and HTTP request tabs returns the app to baseline @desktop', async ({
-  relaunch,
-}) => {
+test('closing gRPC and HTTP request tabs returns the app to baseline', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: [
       {
@@ -379,73 +358,4 @@ test('closing gRPC and HTTP request tabs returns the app to baseline @desktop', 
     await page.click('[data-testid="new-request"]');
     await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
   });
-});
-
-test('leak sweep — tab/store symmetry, connection delete purges the tree', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  test.setTimeout(120_000);
-  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
-
-  await createConnection(page, 'postgres', 'Leaks A');
-
-  await connectAndExpand(page, 'Leaks A');
-
-  const baseline1 = await retainedBytes(page);
-  const retentionBaseline1 = await retention(page);
-
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await waitForGrid(page);
-
-  await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
-  const consoleView = page.locator('[data-testid="console-view"]');
-  await expect(consoleView).toBeVisible();
-  await typeInto(consoleView, page, 'SELECT * FROM generate_series(1, 5000) AS n;');
-  await page.click('[data-testid="console-run-all"]');
-  await expect(consoleView.locator('[data-testid="console-result-grid"]')).toHaveCount(1);
-  await page.click('[data-testid="console-explain"]');
-  await expect(consoleView.locator('[data-testid="explain-result-view"]')).toBeVisible();
-  expect((await retention(page)) as { explainPlans: number }).toMatchObject({ explainPlans: 1 });
-
-  await openDefinitionFromMenu(page, ORDER_ITEMS_PATH);
-  await expect(page.locator('[data-testid="definition-view"]')).toBeVisible();
-
-  expect(await retainedBytes(page)).toBeGreaterThan(baseline1);
-
-  await closeAllTabs(page);
-  expect(await retainedBytes(page)).toBe(baseline1);
-  expect(await retention(page)).toEqual(retentionBaseline1);
-
-  const baseline2 = await retainedBytes(page);
-  const retentionBaseline2 = await retention(page);
-  for (let i = 0; i < 20; i++) {
-    await openRowMenu(page, ORDER_ITEMS_PATH);
-    await page.click('[data-testid="menu-item-open-data-new-tab"]');
-    await waitForGrid(page);
-  }
-  await expect(page.locator('[data-testid="tab"]')).toHaveCount(20);
-  await closeAllTabs(page);
-  expect(await retainedBytes(page)).toBe(baseline2);
-  expect(await retention(page)).toEqual(retentionBaseline2);
-
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  await waitForGrid(page);
-  const freshCountButton = page.locator('[data-testid="toolbar-count"]');
-  await expect(freshCountButton).not.toHaveClass(/stale/);
-  await freshCountButton.hover();
-  await expect(page.locator('[data-slot="tooltip-content"]')).toContainText('Count all rows');
-  await page.mouse.move(0, 0);
-  await closeAllTabs(page);
-
-  await openTabsOnTwoConnections(page);
-
-  expect(await webEval(page, () => window.__kiraTreeConnectionIds?.())).toContain(CONN_A);
-
-  await connectionRootRow(page, 'Leaks A').click({ button: 'right' });
-  await page.click('[data-testid="menu-item-delete"]');
-  await acceptConfirm(page);
-  await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
-
-  // Not ported: tab and tree-store pruning hang off `connectionsChanged`, which mockRuntime cannot
-  // emit.
 });

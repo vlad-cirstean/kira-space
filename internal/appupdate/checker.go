@@ -1,4 +1,4 @@
-// Package appupdate checks for and installs releases without githost/github, httpclient or Wails,
+// Package appupdate checks for and installs releases without githost/github or httpclient,
 // so an httptest server drives it.
 package appupdate
 

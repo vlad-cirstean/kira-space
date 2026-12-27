@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Keep-awake while Claude Code runs is a Space setting, saved with the dialog.
 
@@ -8,7 +8,7 @@ test('the Claude Code switch saves agent.keepAwakeWithAgents with the dialog', a
   relaunch,
 }) => {
   const { window: page, control } = await relaunch();
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Agent"]').click();
   const sw = page.locator('[data-testid="settings-agent-keep-awake"]');
   await expect(sw).toHaveAttribute('aria-checked', 'false');

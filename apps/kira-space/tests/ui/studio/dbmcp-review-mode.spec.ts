@@ -4,7 +4,7 @@ import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/appro
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openConnectionTab } from './support/connectionForm';
 
 const KEY = 'dbmcp-review-mode';
@@ -140,7 +140,7 @@ test('contract: a requested result shows no bulk approve', async ({ relaunch }) 
     ],
   });
   await pushApprovals(page, [liveItem(it), liveItem(other)]);
-  await emitWailsEvent(page, CHANNEL.promptsReveal, { id: `approval:${it.id}` });
+  await emitEvent(page, CHANNEL.promptsReveal, { id: `approval:${it.id}` });
   await expect(card(page, it).locator('[data-testid="db-mcp-preview-body"]')).toBeVisible();
   await expect(page.locator('[data-testid="approvals-approve-all"]')).toHaveCount(0);
   await page.click('[data-testid="approvals-deny-all"]');

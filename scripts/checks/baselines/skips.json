@@ -62,13 +62,6 @@
     "skip.go:internal/terminal/session_test.go": 1,
     "skip.go:internal/testx/testx.go": 1,
     "skip.go:internal/toolexec/exec_test.go": 2,
-    "skip.ts:apps/kira-space/tests/e2e-real/docker-real.spec.ts": 1,
-    "skip.ts:apps/kira-space/tests/e2e-real/mariadb-real.spec.ts": 1,
-    "skip.ts:apps/kira-space/tests/e2e-real/multiwindow-real.spec.ts": 1,
-    "skip.ts:apps/kira-space/tests/e2e-real/postgres-real.spec.ts": 1,
-    "skip.ts:apps/kira-space/tests/e2e-real/sqlite-real.spec.ts": 1,
-    "skip.ts:apps/kira-space/tests/perf/heap-ram.spec.ts": 21,
-    "skip.ts:apps/kira-space/tests/ui/studio/native-copy.spec.ts": 1,
     "skip.ts:site/tests/docs.spec.ts": 1,
     "skip.ts:site/tests/visual.spec.ts": 1
   }

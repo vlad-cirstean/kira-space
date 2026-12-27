@@ -2,7 +2,7 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
-import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
+import { clipboardRead, clipboardReset } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { gridCell, gutterCell } from './support/grid';
@@ -47,25 +47,21 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-async function copyInsert(page: UiPage, browserName: string): Promise<string> {
-  await clipboardReset(page, browserName);
+async function copyInsert(page: UiPage): Promise<string> {
+  await clipboardReset(page);
   await gutterCell(page, 1).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-rows"]').hover();
   await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
   await page.click('[data-testid="menu-item-copy-rows-insert"]');
-  return clipboardRead(page, browserName);
+  return clipboardRead(page);
 }
 
-test('Copy as INSERT writes the contract statement for every type', async ({
-  relaunch,
-  browserName,
-}) => {
+test('Copy as INSERT writes the contract statement for every type', async ({ relaunch }) => {
   test.setTimeout(120_000);
   const { window: page } = await relaunch({
     control: CONTROL,
     stream: PORT,
-    prepare: (p) => prepareRealClipboard(p, browserName),
   });
   await connectAndExpand(page, 'Insert DB', 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
@@ -73,5 +69,5 @@ test('Copy as INSERT writes the contract statement for every type', async ({
 
   await gutterCell(page, 0).click();
   await gutterCell(page, ROWS.length - 1).click({ modifiers: ['Shift'] });
-  expect(await copyInsert(page, browserName)).toBe(INSERT);
+  expect(await copyInsert(page)).toBe(INSERT);
 });

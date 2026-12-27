@@ -3,7 +3,7 @@ import { adeBoard, openPlan, revealRow, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { GIT, reviewControl, t, target, webAppRepoControl } from './support/reviewHunkDiff';
 import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
@@ -77,7 +77,7 @@ test('a branch with nothing to review stays disabled', async ({ relaunch }) => {
   await expect(page.locator(tip)).toContainText('no uncommitted changes');
   // The menu command takes the selected task: it must be the one under test.
   await selectTask(page, 'T_deps');
-  await emitWailsEvent(page, IPC.reviewCode, null);
+  await emitEvent(page, IPC.reviewCode, null);
   await expect(btn).toBeDisabled();
   expect(openCalls(control)).toHaveLength(0);
 });

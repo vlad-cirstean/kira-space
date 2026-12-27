@@ -21,7 +21,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 const rowPaths = async (page: UiPage) =>
   Promise.all(
@@ -166,7 +166,7 @@ test('contract: the viewer shows inline blame, Uncommitted for an edited line, a
   await page.keyboard.press('ArrowDown');
   await expect(inline).toHaveText(/Uncommitted/);
 
-  await emitWailsEvent(page, IPC.settingsChanged, {
+  await emitEvent(page, IPC.settingsChanged, {
     ...defaultSettings,
     appearance: { ...defaultSettings.appearance, inlineBlame: false },
   });
@@ -184,7 +184,7 @@ test('contract: search lists matches and a match opens its file', async ({ relau
     branchId: FILES_BRANCH,
     query: 'needle',
   });
-  await emitWailsEvent(page, IPC.codeSearch, taskSearchEvent());
+  await emitEvent(page, IPC.codeSearch, taskSearchEvent());
   const hits = contract<Record<string, number[]>>('ade-task-files', 'search');
   const files = page.locator(t('ade-files-search-file-row'));
   await expect(files).toHaveCount(Object.keys(hits).length);
@@ -227,7 +227,7 @@ test('search results stream out of order and merge by path', async ({ relaunch }
   });
   // b.ts arrives first, before the start's reply; the event overtakes the reply and must not be
   // dropped.
-  await emitWailsEvent(page, IPC.codeSearch, {
+  await emitEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 0,
     files: [group('b.ts')],
@@ -237,7 +237,7 @@ test('search results stream out of order and merge by path', async ({ relaunch }
   const fileRows = page.locator(t('ade-files-search-file-row'));
   await expect(fileRows).toHaveCount(1);
 
-  await emitWailsEvent(page, IPC.codeSearch, {
+  await emitEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 1,
     files: [group('a.ts')],
@@ -259,7 +259,7 @@ test('a file whose matches were cut says so', async ({ relaunch }) => {
   const input = page.locator(t('ade-files-search-input'));
   await input.fill('const');
   await input.press('Enter');
-  await emitWailsEvent(page, IPC.codeSearch, {
+  await emitEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 0,
     files: [{ path: 'a.ts', truncated: true, matches: [] }],
@@ -501,7 +501,7 @@ test('contract: a push opens the file in the viewer at its line', async ({ relau
     branchId: FILES_BRANCH,
     open,
   });
-  await emitWailsEvent(page, IPC.adeTaskFilesOpen, open);
+  await emitEvent(page, IPC.adeTaskFilesOpen, open);
   await expect(
     page.locator(`[data-testid="ade-files-viewer"][data-path="${open.path}"]`),
   ).toBeVisible();
@@ -512,7 +512,7 @@ test('a push with nothing kept on the target opens nothing', async ({ relaunch }
   const { window: page, control } = await openFilesWindow(relaunch);
   await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
   const before = calls(control, IPC.adeTaskFilesWindowTarget).length;
-  await emitWailsEvent(page, IPC.adeTaskFilesOpen, open);
+  await emitEvent(page, IPC.adeTaskFilesOpen, open);
   await expect
     .poll(() => calls(control, IPC.adeTaskFilesWindowTarget).length)
     .toBeGreaterThan(before);

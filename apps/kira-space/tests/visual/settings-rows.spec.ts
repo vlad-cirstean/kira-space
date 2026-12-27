@@ -151,9 +151,7 @@ for (const { section, name, row } of cases) {
     const list = window.locator(`[data-testid="${row}"]`);
     await expect(list).toBeAttached();
     await list.scrollIntoViewIfNeeded();
-    await look(window.locator('[data-testid="settings-dialog"]'), `${name}.png`, {
-      picture: false,
-    });
+    await look(window.locator('[data-testid="settings-dialog"]'), `${name}.png`);
   });
 }
 
@@ -161,5 +159,5 @@ test('settings rows: row density preview', async ({ relaunch }) => {
   const { window } = await relaunch();
   await openSettings(window);
   await window.locator('[data-testid="settings-row-coloring"]').scrollIntoViewIfNeeded();
-  await look(window.locator('[data-testid="settings-dialog"]'), 'density.png', { picture: false });
+  await look(window.locator('[data-testid="settings-dialog"]'), 'density.png');
 });

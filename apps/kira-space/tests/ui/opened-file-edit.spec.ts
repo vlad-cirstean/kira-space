@@ -2,7 +2,7 @@ import { expect, filesTest, part, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Same scenarios as flows/windowflow TestOpenedFileEdit and flows/appflow TestUnsavedClose: a loose
@@ -161,12 +161,12 @@ filesTest('contract: a held window close asks to discard, then closes', async ({
   const set = calls(control, IPC.lifecycleSetUnsaved).at(-1)?.args as Record<string, unknown>;
   expect(Object.keys(set).sort()).toEqual(Object.keys(closing).sort());
 
-  await emitWailsEvent(page, IPC.windowCloseHeld, null);
+  await emitEvent(page, IPC.windowCloseHeld, null);
   await expect(page.locator(t('confirm-dialog-message'))).toContainText('unsaved');
   await page.locator(t('confirm-dialog-close')).click();
   expect(calls(control, IPC.lifecycleCloseDiscarding)).toHaveLength(0);
 
-  await emitWailsEvent(page, IPC.windowCloseHeld, null);
+  await emitEvent(page, IPC.windowCloseHeld, null);
   await page.locator(t('confirm-dialog-confirm')).click();
   await expect.poll(() => calls(control, IPC.lifecycleCloseDiscarding)).toHaveLength(1);
   const close = calls(control, IPC.lifecycleCloseDiscarding)[0]?.args as Record<string, unknown>;

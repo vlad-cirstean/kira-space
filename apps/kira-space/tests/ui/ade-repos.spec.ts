@@ -5,7 +5,7 @@ import { adeFixture, adeV2Control, hueBand, openAdeRepos, type openPlan } from '
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // The ADE Repositories page: import, per-repo configuration and scan folders.
@@ -141,7 +141,7 @@ test('a repos push re-reads the shared list without the ade module open', async 
     control: adeV2Control([{ channel: IPC.windowsEnsure, response: { mode: 'git' } }]),
   });
   const before = calls(control, IPC.codeWorkspaceListRepos).length;
-  await emitWailsEvent(page, IPC.adeTaskReposChanged, null);
+  await emitEvent(page, IPC.adeTaskReposChanged, null);
   await expect
     .poll(() => calls(control, IPC.codeWorkspaceListRepos).length)
     .toBeGreaterThan(before);

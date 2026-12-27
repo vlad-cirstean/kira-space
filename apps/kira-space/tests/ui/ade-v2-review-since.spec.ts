@@ -13,12 +13,6 @@ import {
   target,
   webAppRepoControl,
 } from './support/reviewHunkDiff';
-import {
-  expectAddedBackground,
-  expectAddedFileStyles,
-  expectNoReviewClass,
-  expectSinceReviewStyles,
-} from './support/reviewOverlays';
 
 // A diff colours the same reviewed or not: partial review shows as a gutter rail, never a content
 // background.
@@ -126,7 +120,6 @@ reviewTest('a file changed since its review colours like a normal diff', async (
       'LINE2',
       'line5',
     ]);
-    await expectSinceReviewStyles(pane);
   };
   await check(modified);
   await expect(host.locator(`${part('diff-original')} ${part('diff-line-delete')}`)).toHaveCount(1);
@@ -153,7 +146,6 @@ reviewTest('a fully reviewed file shows no rail and no tint', async ({ relaunch 
     'reviewed',
   );
   await expect(modified.locator(part('review-line-reviewed'))).toHaveCount(0);
-  await expectNoReviewClass(modified);
 });
 
 const workingControl = (file: object, diff: object) =>
@@ -207,7 +199,6 @@ reviewTest(
   async ({ relaunch }) => {
     const modified = await openAdded(relaunch, 'unreviewed');
     await expect(modified.locator(part('review-line-reviewed'))).toHaveCount(0);
-    await expectAddedBackground(modified, false);
   },
 );
 
@@ -217,7 +208,6 @@ reviewTest(
     const modified = await openAdded(relaunch, 'reviewed');
     await expect.poll(() => level(modified, rails(modified), ['C!'])).toEqual(['C!']);
     await onlyInMargin(modified);
-    await expectAddedBackground(modified, true);
   },
 );
 
@@ -270,5 +260,4 @@ reviewTest('an added file colours every line the same, reviewed or not', async (
   await onlyInMargin(modified);
   const inserts = modified.locator(part('diff-line-insert'));
   expect(await level(modified, inserts, names)).toEqual(names);
-  await expectAddedFileStyles(modified);
 });

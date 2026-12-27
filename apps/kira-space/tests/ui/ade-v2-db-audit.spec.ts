@@ -11,7 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Studio audit trail in the Details list. Contract ade-db-audit; backend half flows/adeflow
@@ -166,7 +166,7 @@ test('a dbAudit push refetches the trail', async ({ relaunch }) => {
   await openActivity(page);
   await expect.poll(() => calls(control, IPC.adeTaskDbAudit).length).toBeGreaterThan(0);
   const before = calls(control, IPC.adeTaskDbAudit).length;
-  await emitWailsEvent(page, IPC.adeTaskDbAuditChanged, { taskId: 'T_alerts' });
+  await emitEvent(page, IPC.adeTaskDbAuditChanged, { taskId: 'T_alerts' });
   await expect
     .poll(() => calls(control, IPC.adeTaskDbAudit).length, { timeout: 15_000 })
     .toBeGreaterThan(before);

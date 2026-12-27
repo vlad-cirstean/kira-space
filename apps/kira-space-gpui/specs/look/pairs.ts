@@ -9,9 +9,6 @@ const HAIR_UP_TO = 4;
 /** How far a node may stand from where the region puts it, each level within tolerance. */
 const DRIFT = 3;
 
-/** Icon names that differ between the two icon sets: web name to GPUI name. */
-const ICONS: Record<string, string> = {};
-
 export interface Finding {
   state: string;
   testid: string;
@@ -21,8 +18,8 @@ export interface Finding {
   /** The string of the text the value belongs to. */
   text?: string;
   prop: string;
-  web: string | number | null;
-  gpui: string | number | null;
+  left: string | number | null;
+  right: string | number | null;
 }
 
 export interface Compared {
@@ -34,7 +31,7 @@ export interface Compared {
 }
 
 type Value = string | number | null;
-type Put = (prop: string, web: Value, gpui: Value, tolerance?: number) => void;
+type Put = (prop: string, left: Value, right: Value, tolerance?: number) => void;
 
 interface Run extends Compared {
   state: string;
@@ -53,9 +50,10 @@ const colourEqual = (a: string, b: string): boolean => {
   );
 };
 
-const equals = (web: Value, gpui: Value, tolerance: number): boolean => {
-  if (typeof web === 'number' && typeof gpui === 'number') return Math.abs(web - gpui) <= tolerance;
-  return isColour(web) && isColour(gpui) ? colourEqual(web, gpui) : web === gpui;
+const equals = (left: Value, right: Value, tolerance: number): boolean => {
+  if (typeof left === 'number' && typeof right === 'number')
+    return Math.abs(left - right) <= tolerance;
+  return isColour(left) && isColour(right) ? colourEqual(left, right) : left === right;
 };
 
 const shown = (v: Value): Value => {
@@ -65,9 +63,9 @@ const shown = (v: Value): Value => {
 
 const putter =
   (run: Run, node: LookNode, text?: string): Put =>
-  (prop, web, gpui, tolerance = TOLERANCE) => {
+  (prop, left, right, tolerance = TOLERANCE) => {
     run.values += 1;
-    if (equals(web, gpui, tolerance)) return;
+    if (equals(left, right, tolerance)) return;
     const { testid, attrs } = node;
     run.findings.push({
       state: run.state,
@@ -75,13 +73,13 @@ const putter =
       attrs,
       text,
       prop,
-      web: shown(web),
-      gpui: shown(gpui),
+      left: shown(left),
+      right: shown(right),
     });
   };
 
 interface Lone {
-  side: 'web' | 'gpui';
+  side: 'left' | 'right';
   node: LookNode;
 }
 
@@ -111,13 +109,13 @@ function open(side: Lone['side'], parent: LookNode, other: LookNode, lone: Lone[
   return { ...parent, children: kept, texts };
 }
 
-function pool(web: LookNode, gpui: LookNode): { web: LookNode; gpui: LookNode; lone: Lone[] } {
+function pool(left: LookNode, right: LookNode): { left: LookNode; right: LookNode; lone: Lone[] } {
   const lone: Lone[] = [];
-  let [left, right] = [web, gpui];
+  let [a, b] = [left, right];
   for (;;) {
     const before = lone.length;
-    [left, right] = [open('web', left, right, lone), open('gpui', right, left, lone)];
-    if (lone.length === before) return { web: left, gpui: right, lone };
+    [a, b] = [open('left', a, b, lone), open('right', b, a, lone)];
+    if (lone.length === before) return { left: a, right: b, lone };
   }
 }
 
@@ -128,8 +126,8 @@ const offset = (a: LookText, b: LookText, parents: [LookNode, LookNode]) => ({
 });
 
 function pairTexts(parents: [LookNode, LookNode]) {
-  const [web, gpui] = parents;
-  const rest = [...gpui.texts];
+  const [left, right] = parents;
+  const rest = [...right.texts];
   const pairs: [LookText, LookText][] = [];
   const take = (text: LookText, wanted: (other: LookText) => boolean): boolean => {
     let best = -1;
@@ -144,10 +142,10 @@ function pairTexts(parents: [LookNode, LookNode]) {
     pairs.push([text, rest.splice(best, 1)[0] as LookText]);
     return true;
   };
-  const unmatched = web.texts.filter((text) => !take(text, (other) => other.text === text.text));
+  const unmatched = left.texts.filter((text) => !take(text, (other) => other.text === text.text));
   // A wrong string is one finding and not two missing texts, where both are the node's own and
   // stand at about the same place.
-  const webOnly = unmatched.filter(
+  const leftOnly = unmatched.filter(
     (text) =>
       !!text.lifted ||
       !take(text, (other) => {
@@ -155,7 +153,7 @@ function pairTexts(parents: [LookNode, LookNode]) {
         return !other.lifted && far.y <= 8 && far.x <= 24;
       }),
   );
-  return { pairs, webOnly, gpuiOnly: rest };
+  return { pairs, leftOnly, rightOnly: rest };
 }
 
 type SegmentProp = 'colour' | 'size' | 'weight' | 'family';
@@ -173,25 +171,25 @@ function styles(put: Put, a: LookText, b: LookText): void {
   for (const prop of SEGMENT_PROPS) {
     const found = new Map<string, [Value, Value]>();
     for (const [i, j] of places) {
-      const web = at(a.segments, i as number)?.[prop] ?? null;
-      const gpui = at(b.segments, j as number)?.[prop] ?? null;
-      found.set(`${web} ${gpui}`, [web, gpui]);
+      const left = at(a.segments, i as number)?.[prop] ?? null;
+      const right = at(b.segments, j as number)?.[prop] ?? null;
+      found.set(`${left} ${right}`, [left, right]);
     }
-    for (const [web, gpui] of found.values()) put(`text ${prop}`, web, gpui, 0);
+    for (const [left, right] of found.values()) put(`text ${prop}`, left, right, 0);
   }
 }
 
 function visible(
   put: Put,
   prefix: string,
-  web: LookNode['cut'],
-  gpui: LookNode['cut'],
+  left: LookNode['cut'],
+  right: LookNode['cut'],
   whole: [LookNode['box'], LookNode['box']],
   parents: [LookNode, LookNode],
 ): void {
-  if (!web && !gpui) return;
-  const a = web ?? whole[0];
-  const b = gpui ?? whole[1];
+  if (!left && !right) return;
+  const a = left ?? whole[0];
+  const b = right ?? whole[1];
   put(`${prefix}visible x`, a.x - parents[0].box.x, b.x - parents[1].box.x);
   put(`${prefix}visible y`, a.y - parents[0].box.y, b.y - parents[1].box.y);
   put(`${prefix}visible w`, a.w, b.w);
@@ -206,112 +204,109 @@ const boxOf = (text: LookText): LookNode['box'] => ({
 });
 
 function texts(run: Run, parents: [LookNode, LookNode]): void {
-  const [web, gpui] = parents;
+  const [left, right] = parents;
   const found = pairTexts(parents);
-  for (const text of found.webOnly) putter(run, web, text.text)('text', 'yes', 'no');
-  for (const text of found.gpuiOnly) putter(run, gpui, text.text)('text', 'no', 'yes');
+  for (const text of found.leftOnly) putter(run, left, text.text)('text', 'yes', 'no');
+  for (const text of found.rightOnly) putter(run, right, text.text)('text', 'no', 'yes');
   for (const [a, b] of found.pairs) {
-    const put = putter(run, web, a.text);
+    const put = putter(run, left, a.text);
     put('text string', a.text, b.text);
-    put('text left', a.x - web.box.x, b.x - gpui.box.x);
-    put('text right', a.right - web.box.x, b.right - gpui.box.x);
-    put('text centre y', a.cy - web.box.y, b.cy - gpui.box.y);
+    put('text left', a.x - left.box.x, b.x - right.box.x);
+    put('text right', a.right - left.box.x, b.right - right.box.x);
+    put('text centre y', a.cy - left.box.y, b.cy - right.box.y);
     put('text truncated', String(a.truncated), String(b.truncated));
     visible(put, 'text ', a.cut, b.cut, [boxOf(a), boxOf(b)], parents);
     styles(put, a, b);
   }
 }
 
-const iconName = (name: string | undefined): string | null =>
-  name === undefined ? null : (ICONS[name] ?? name);
-
-function own(run: Run, web: LookNode, gpui: LookNode, root: boolean): void {
-  const put = putter(run, web);
-  if (root || web.painted || gpui.painted) put('background', web.background, gpui.background);
+function own(run: Run, left: LookNode, right: LookNode, root: boolean): void {
+  const put = putter(run, left);
+  if (root || left.painted || right.painted) put('background', left.background, right.background);
   for (const side of SIDES) {
-    const [a, b] = [web.borders[side], gpui.borders[side]];
+    const [a, b] = [left.borders[side], right.borders[side]];
     put(`border ${side} width`, a?.width ?? 0, b?.width ?? 0, HAIR);
     put(`border ${side} colour`, a?.colour ?? null, b?.colour ?? null);
   }
-  web.radius.forEach((corner, i) => {
-    put('radius', corner, gpui.radius[i] ?? 0);
+  left.radius.forEach((corner, i) => {
+    put('radius', corner, right.radius[i] ?? 0);
   });
-  put('opacity', web.opacity, gpui.opacity, 0.01);
-  put('ink', web.ink, gpui.ink);
-  const [a, b] = [web.attrs['data-icon'], gpui.attrs['data-icon']];
-  if (a !== undefined || b !== undefined) put('icon', iconName(a), b ?? null);
+  put('opacity', left.opacity, right.opacity, 0.01);
+  put('ink', left.ink, right.ink);
+  const [a, b] = [left.attrs['data-icon'], right.attrs['data-icon']];
+  if (a !== undefined || b !== undefined) put('icon', a ?? null, b ?? null);
 }
 
 /** `parents` are the paired parents, which positions are taken from: a shifted box is one finding,
  * not one per descendant. `roots` catch what adds up level by level within the tolerance. */
 function node(
   run: Run,
-  web: LookNode,
-  gpui: LookNode,
+  left: LookNode,
+  right: LookNode,
   parents: [LookNode, LookNode],
   roots: [LookNode, LookNode],
   drifted: boolean,
 ): void {
   run.nodes += 1;
   // A masked node's content changes by itself; only its presence is looked at.
-  if (web.masked || gpui.masked) return;
-  const put = putter(run, web);
+  if (left.masked || right.masked) return;
+  const put = putter(run, left);
   const [a, b] = parents;
   const before = run.findings.length;
-  const root = web === roots[0];
-  put('x', web.box.x - a.box.x, gpui.box.x - b.box.x);
-  put('y', web.box.y - a.box.y, gpui.box.y - b.box.y);
+  const root = left === roots[0];
+  put('x', left.box.x - a.box.x, right.box.x - b.box.x);
+  put('y', left.box.y - a.box.y, right.box.y - b.box.y);
   let off = drifted || run.findings.length > before;
   if (!off && !root) {
     for (const axis of ['x', 'y'] as const) {
-      const from = web.box[axis] - roots[0].box[axis];
-      const to = gpui.box[axis] - roots[1].box[axis];
+      const from = left.box[axis] - roots[0].box[axis];
+      const to = right.box[axis] - roots[1].box[axis];
       if (Math.abs(from - to) <= DRIFT) continue;
       put(`drift ${axis}`, from, to, DRIFT);
       off = true;
     }
   }
   for (const side of ['w', 'h'] as const) {
-    const thin = Math.min(web.box[side], gpui.box[side]) <= HAIR_UP_TO;
-    put(side, web.box[side], gpui.box[side], thin ? HAIR : TOLERANCE);
+    const thin = Math.min(left.box[side], right.box[side]) <= HAIR_UP_TO;
+    put(side, left.box[side], right.box[side], thin ? HAIR : TOLERANCE);
   }
-  visible(put, '', web.cut, gpui.cut, [web.box, gpui.box], parents);
-  own(run, web, gpui, root);
-  const found = pool(web, gpui);
+  visible(put, '', left.cut, right.cut, [left.box, right.box], parents);
+  own(run, left, right, root);
+  const found = pool(left, right);
   for (const { side, node: lone } of found.lone) {
-    putter(run, lone)('present', side === 'web' ? 'yes' : 'no', side === 'web' ? 'no' : 'yes');
+    putter(run, lone)('present', side === 'left' ? 'yes' : 'no', side === 'left' ? 'no' : 'yes');
   }
-  texts(run, [found.web, found.gpui]);
+  texts(run, [found.left, found.right]);
   for (const finding of run.findings.slice(before)) {
-    if (finding.testid === web.testid) finding.under = a.testid;
+    if (finding.testid === left.testid) finding.under = a.testid;
   }
-  children(run, found.web, found.gpui, roots, off);
+  children(run, found.left, found.right, roots, off);
 }
 
 /** Grids recycle and reorder their row nodes, so a row that names its record pairs by it. */
-const alike = (web: LookNode, gpui: LookNode): boolean => {
-  const [a, b] = [web.attrs['data-row'], gpui.attrs['data-row']];
-  return web.testid === gpui.testid && (a === undefined || b === undefined || a === b);
+const alike = (left: LookNode, right: LookNode): boolean => {
+  const [a, b] = [left.attrs['data-row'], right.attrs['data-row']];
+  return left.testid === right.testid && (a === undefined || b === undefined || a === b);
 };
 
 function children(
   run: Run,
-  web: LookNode,
-  gpui: LookNode,
+  left: LookNode,
+  right: LookNode,
   roots: [LookNode, LookNode],
   drifted: boolean,
 ): void {
-  const rest = [...gpui.children];
-  for (const child of web.children) {
+  const rest = [...right.children];
+  for (const child of left.children) {
     const at = rest.findIndex((other) => alike(child, other));
     if (at < 0) putter(run, child)('present', 'yes', 'no');
-    else node(run, child, rest.splice(at, 1)[0] as LookNode, [web, gpui], roots, drifted);
+    else node(run, child, rest.splice(at, 1)[0] as LookNode, [left, right], roots, drifted);
   }
   for (const extra of rest) putter(run, extra)('present', 'no', 'yes');
 }
 
-export function compareTrees(state: string, web: LookNode, gpui: LookNode): Compared {
+export function compareTrees(state: string, left: LookNode, right: LookNode): Compared {
   const run: Run = { state, findings: [], nodes: 0, values: 0 };
-  node(run, web, gpui, [web, gpui], [web, gpui], false);
+  node(run, left, right, [left, right], [left, right], false);
   return { findings: run.findings, nodes: run.nodes, values: run.values };
 }

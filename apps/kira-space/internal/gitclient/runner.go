@@ -1,6 +1,6 @@
 // Package gitclient spawns the user's own `git` through os/exec and owns every process run against
 // a repository.
-// It has no Wails dependency; bridge/git.go adapts its types to bound services.
+// bridge/git.go adapts its types to bound services.
 package gitclient
 
 import (

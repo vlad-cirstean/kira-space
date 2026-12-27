@@ -2,15 +2,8 @@ package shell
 
 import "github.com/kirathecat/kira-studio/internal/appstorage"
 
-// Config is the one per-app string this package's window/menu building needs — the seam
-// for the app name window.go/menu.go use.
-type Config struct {
-	AppName     string // menu title
-	WindowTitle string // "Kira Studio" / "Kira Space" — window.go's one divergent line
-}
-
 // Signaller is the subset of *appevent.Events the quit and close-flush handshakes call; each app's
-// bridge.Events embeds it, so main.go passes it unadapted.
+// bridge.Events embeds it, so app wiring passes it unadapted.
 type Signaller interface {
 	Broadcast(channel string)
 	SignalTo(windowKey, channel string)

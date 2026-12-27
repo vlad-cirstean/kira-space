@@ -10,7 +10,6 @@ import {
   openS3Browse,
   s3Control,
 } from '../../ui/studio/support/s3Fixture';
-import { settleFonts } from './support/settle';
 
 const USER_NS = `${REDIS_DB0}/namespace:user`;
 const USER1_NS = `${USER_NS}/namespace:1`;
@@ -26,9 +25,7 @@ test('redis browse with a key open', async ({ relaunch }) => {
   await expect(
     page.locator('[data-testid="browse-detail-pane"] [data-testid="keyvalue-pane"]'),
   ).toBeVisible();
-
-  await settleFonts(page);
-  await look(page, 'browse-redis-key.png', { picture: false });
+  await look(page, 'browse-redis-key.png');
 });
 
 test('s3 browse with an object open', async ({ relaunch }) => {
@@ -42,7 +39,5 @@ test('s3 browse with an object open', async ({ relaunch }) => {
   await expect(
     page.locator('[data-testid="browse-detail-pane"] [data-testid="keyvalue-pane"]'),
   ).toBeVisible();
-
-  await settleFonts(page);
-  await look(page, 'browse-s3-object.png', { picture: false });
+  await look(page, 'browse-s3-object.png');
 });

@@ -1,9 +1,9 @@
 import type { AppMetricsSample } from '@shared/protocol/events';
 import { expect, insideAt, part, scroll, style, test } from './fixtures';
+import { tokenRgb } from './support/drawn';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { expectOn } from './support/toggleGroup';
-import { cssColour, interfaceFont } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 const TAB_A = {
@@ -79,21 +79,8 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect.poll(() => openNewCalls().length).toBe(1);
 });
 
-test('the title bar title sits inside the drag region, clear of the window controls', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window } = await relaunch();
-  const title = window.locator('[data-testid="titlebar-app-title"]');
-  const bar = window.locator(':has(> [data-testid="titlebar-app-title"])');
-  const offset = (await title.boundingBox())!.x - (await bar.boundingBox())!.x;
-  const inset = Number.parseFloat(await style(bar, 'padding-left'));
-  expect(inset).toBe(84);
-  expect(offset).toBe(inset);
-  expect((await style(title, '--wails-draggable')).trim()).toBe('drag');
-});
-
 // The desktop bar drags its window by the press on itself, so the title sits in it, uncovered.
-test('the title bar title sits inside the drag region, clear of the window controls @desktop', async ({
+test('the title bar title sits inside the drag region, clear of the window controls', async ({
   relaunch,
 }) => {
   const { window } = await relaunch();
@@ -179,7 +166,7 @@ test('the keep-awake button turns on from a pushed kira:keepAwake:changed event 
   const button = window.locator('[data-testid="toggle-keep-awake"]');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
 
-  await emitWailsEvent(window, IPC.keepAwake, { manual: true, supported: true, error: '' });
+  await emitEvent(window, IPC.keepAwake, { manual: true, supported: true, error: '' });
 
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
@@ -200,7 +187,7 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
   const { window } = await relaunch();
   await expect(window.locator('[data-testid="app-metrics"]')).toHaveCount(0);
 
-  await emitWailsEvent(window, IPC.appMetrics, METRICS);
+  await emitEvent(window, IPC.appMetrics, METRICS);
 
   await expect(window.locator('[data-testid="app-metrics"]')).toBeVisible();
   await expect(window.locator('[data-testid="app-metrics-cpu"]')).toHaveText('4.0%');
@@ -256,18 +243,18 @@ test('the metrics readout takes the interface font and its tooltip the elevated 
   relaunch,
 }) => {
   const { window } = await relaunch();
-  await emitWailsEvent(window, IPC.appMetrics, METRICS);
+  await emitEvent(window, IPC.appMetrics, METRICS);
   await expect(window.locator('[data-testid="app-metrics-cpu"]')).toHaveText('4.0%');
 
   const family = (selector: string) => style(window.locator(selector).first(), 'font-family');
-  expect(await family('[data-testid="app-metrics-cpu"]')).toBe(await interfaceFont(window));
+  expect(await family('[data-testid="app-metrics-cpu"]')).toBe('Inter');
 
   await window.locator('[data-testid="app-metrics"]').hover();
   await expect(window.locator('[data-testid="tooltip-details-title"]')).toBeVisible();
   const tipSel = '[data-slot="tooltip-content"][data-variant="default"]';
   await expect(window.locator(tipSel)).toHaveCSS(
     'background-color',
-    await cssColour(window, '--kira-bg-elevated'),
+    tokenRgb('--kira-bg-elevated'),
   );
 });
 
@@ -275,7 +262,7 @@ test('kira:menu:openSettings opens the Settings dialog', async ({ relaunch }) =>
   const { window } = await relaunch();
   await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
 
-  await emitWailsEvent(window, IPC.openSettings, undefined);
+  await emitEvent(window, IPC.openSettings, undefined);
 
   await expect(window.locator('[data-testid="settings-dialog"]')).toBeVisible();
 });
@@ -293,10 +280,10 @@ test('kira:menu:toggleProjectPanel toggles the project panel', async ({ relaunch
   const panel = window.locator('[data-testid="project-panel"]');
   await expect(panel).toBeVisible();
 
-  await emitWailsEvent(window, IPC.toggleProjectPanel, undefined);
+  await emitEvent(window, IPC.toggleProjectPanel, undefined);
   await expect(panel).toHaveCount(0);
 
-  await emitWailsEvent(window, IPC.toggleProjectPanel, undefined);
+  await emitEvent(window, IPC.toggleProjectPanel, undefined);
   await expect(panel).toBeVisible();
 });
 
@@ -305,10 +292,10 @@ test('kira:menu:toggleOperationsPanel toggles the operations dock', async ({ rel
   const dock = window.locator('[data-testid="operations-panel"]');
   await expect(dock).toHaveCount(0);
 
-  await emitWailsEvent(window, IPC.toggleOperationsPanel, undefined);
+  await emitEvent(window, IPC.toggleOperationsPanel, undefined);
   await expect(dock).toBeVisible();
 
-  await emitWailsEvent(window, IPC.toggleOperationsPanel, undefined);
+  await emitEvent(window, IPC.toggleOperationsPanel, undefined);
   await expect(dock).toHaveCount(0);
 });
 
@@ -317,7 +304,7 @@ test('kira:menu:tabNext activates the next tab in the active workspace', async (
   const activeTab = () => window.locator('[data-testid="tab"][data-active="true"]');
   await expect(activeTab()).toHaveAttribute('data-tab-id', 'tab-a');
 
-  await emitWailsEvent(window, IPC.tabNext, undefined);
+  await emitEvent(window, IPC.tabNext, undefined);
 
   await expect(activeTab()).toHaveAttribute('data-tab-id', 'tab-b');
 });
@@ -326,7 +313,7 @@ test('kira:menu:tabClose closes the active tab', async ({ relaunch }) => {
   const { window } = await relaunch({ control: TWO_TABS });
   await expect(window.locator('[data-testid="tab"]')).toHaveCount(2);
 
-  await emitWailsEvent(window, IPC.tabClose, undefined);
+  await emitEvent(window, IPC.tabClose, undefined);
 
   const remaining = window.locator('[data-testid="tab"]');
   await expect(remaining).toHaveCount(1);

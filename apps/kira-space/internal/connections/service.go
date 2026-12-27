@@ -154,7 +154,7 @@ func New(d Deps) *Service {
 	}
 }
 
-// Start wires the preconnect exit handler; split from New so main.go controls order and tests
+// Start wires the preconnect exit handler; split from New so app wiring controls order and tests
 // attach first.
 func (s *Service) Start() {
 	s.deps.Preconnect.OnExit(s.onPreconnectExit)

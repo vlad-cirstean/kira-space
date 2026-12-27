@@ -1,7 +1,6 @@
 import type { ProofViewStateEntry } from '@shared/domain/proof';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { webPage } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../../ipc/support/types';
 import { adeFixture } from '../../support/adeV2';
 import { contract } from '../../support/contract';
@@ -210,50 +209,6 @@ export async function openProofWindow(
 }
 
 export const RESULT_VIEWPORT = `[data-testid="proof-step-result"] ${part('grid-viewport')}`;
-
-export async function diffClipboardImage(
-  page: UiPage,
-  shot: Buffer,
-  index = 0,
-): Promise<{ width: number; height: number; mean: number; over: number }> {
-  return webPage(page).evaluate(
-    async ({ b64, index }) => {
-      const clip = (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages[index];
-      if (!clip) throw new Error('no copied image');
-      const decode = async (blob: Blob): Promise<ImageData> => {
-        const bmp = await createImageBitmap(blob);
-        const c = document.createElement('canvas');
-        c.width = bmp.width;
-        c.height = bmp.height;
-        const ctx = c.getContext('2d');
-        if (!ctx) throw new Error('no 2d context');
-        ctx.drawImage(bmp, 0, 0);
-        return ctx.getImageData(0, 0, bmp.width, bmp.height);
-      };
-      const a = await decode(clip);
-      const raw = atob(b64);
-      const bytes = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
-      const b = await decode(new Blob([bytes], { type: 'image/png' }));
-      const width = Math.min(a.width, b.width);
-      const height = Math.min(a.height, b.height);
-      let sum = 0;
-      let over = 0;
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const i = (y * a.width + x) * 4;
-          const j = (y * b.width + x) * 4;
-          let d = 0;
-          for (let k = 0; k < 3; k++)
-            d = Math.max(d, Math.abs((a.data[i + k] ?? 0) - (b.data[j + k] ?? 0)));
-          sum += d;
-          if (d > 48) over++;
-        }
-      }
-      return { width, height, mean: sum / (width * height), over: over / (width * height) };
-    },
-    { b64: shot.toString('base64'), index },
-  );
-}
 
 type ImageKey = 'jpeg' | 'png' | 'svg' | 'tall';
 const IMAGE_KEYS: ImageKey[] = ['jpeg', 'png', 'svg', 'tall'];

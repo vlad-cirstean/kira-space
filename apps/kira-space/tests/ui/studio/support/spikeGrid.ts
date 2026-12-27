@@ -18,7 +18,7 @@ import { findRow } from './tree';
 // The 1000 x 61 grid the SlickGrid specs scroll.
 const CONNECTION_ID = 'conn-slick-spike';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Slick Spike DB', 'magenta');
-export const SPIKE_GRID_PATH = `${APP_PATH}/table:spike_grid`;
+const SPIKE_GRID_PATH = `${APP_PATH}/table:spike_grid`;
 export const ROW_COUNT = 1000;
 const TEXT_COLUMNS = 57; // 60 data columns, 61 with the gutter
 

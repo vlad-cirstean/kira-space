@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { openReviewListing } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { switchModule } from './support/moduleRoundTrip';
 import { expectPanelFind } from './support/panelFind';
 import type { ControlSnapshot } from './support/types';
@@ -80,6 +80,6 @@ test('menu Find event focuses the panel search holding focus', async ({ relaunch
   const { window: page } = await relaunch({ control: GIT_CONTROL });
   await installGitStreamMock(page, REPO.repoId);
   await page.locator(t('toggle-search')).focus();
-  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await emitEvent(page, IPC.viewFind, undefined);
   await expect(page.locator(t('tree-search'))).toBeFocused();
 });

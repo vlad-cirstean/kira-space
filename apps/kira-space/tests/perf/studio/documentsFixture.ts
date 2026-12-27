@@ -1,23 +1,18 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect } from '../../ui/fixtures';
-import { createConnection } from '../../ui/studio/support/connect';
 import { mongoCreateArgs } from '../../ui/studio/support/connectionArgs';
 import {
-  DB_PATH,
   mongoConnectionSummary,
   WIDGETS_PATH,
   widgetsFixture,
 } from '../../ui/studio/support/mongoFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import { IPC } from '../../ui/support/ipcChannels';
 
 // Shared by the documents probes: a Mongo widgets collection served with `n` synthetic documents.
 
-export const CONNECTION_ID = 'conn-doc-perf';
+const CONNECTION_ID = 'conn-doc-perf';
 const SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo Perf', 'red');
-export const FIXTURE = widgetsFixture(CONNECTION_ID);
+const FIXTURE = widgetsFixture(CONNECTION_ID);
 
 export const CONTROL: ControlSnapshot[] = [
   { channel: IPC.connectionsList, response: [] },
@@ -45,7 +40,7 @@ export function makeDocs(n: number, padBytes = 0): { ids: string[]; bodies: stri
   return { ids, bodies };
 }
 
-export function readSnapshot(
+function readSnapshot(
   pageSize: number,
   docs: { ids: string[]; bodies: string[] },
   hasMore: boolean,
@@ -79,27 +74,6 @@ export function readSnapshot(
       source: 'server',
     },
   };
-}
-
-export async function connectMongo(page: Page): Promise<void> {
-  await createConnection(page, 'mongodb', 'Mongo Perf');
-  const connRow = connectionRow(page);
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-}
-
-/** Connects, expands to the widgets collection and opens it (first page rendered). */
-export async function openWidgets(page: Page): Promise<void> {
-  await connectMongo(page);
-  await (await findRow(page, WIDGETS_PATH)).dblclick();
-  await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
-    timeout: 15_000,
-  });
 }
 
 /** The stream of the whole collection on one 10,000-row page, after the default first page. */

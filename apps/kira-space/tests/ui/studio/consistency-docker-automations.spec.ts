@@ -1,8 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { codicon, expect, part, style, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
-import { expectNoWebIconStrays, expectWebClass } from '../support/upperPort';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import {
   container,
@@ -98,7 +97,6 @@ test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) =
     handlers: NO_RESOURCES,
   });
   await openDocker(page);
-  await expectWebClass(page.locator('[data-testid="docker-engine-cpu"]'), /text-kira-xl/, false);
 
   const icon = page.locator('[data-testid="docker-group-icon"]').first();
   await expect(icon).toBeVisible();
@@ -106,14 +104,13 @@ test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) =
 
   const running = page.locator('[data-testid="docker-row"][data-name="shop-web-1"]');
   await running.click();
-  await expectNoWebIconStrays(page.locator('[data-testid="docker-panel"]'), running);
   const start = page.locator(`[data-testid="docker-action-start"] ${codicon()}`);
   await expect(start).toHaveCSS('width', '13px');
 
   await page.locator('[data-testid="docker-tab-logs"]').click();
   await expect.poll(() => docker.calls('LogsOpen').length).toBe(1);
   const { streamId } = docker.calls('LogsOpen')[0].args as { streamId: string };
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId,
     lines: [
       { stream: 'stdout', text: 'all fine' },
@@ -124,7 +121,6 @@ test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) =
   const lines = page.locator('[data-testid="docker-log-line"]');
   const fine = lines.filter({ hasText: 'all fine' });
   const failed = lines.filter({ hasText: 'boom failure' });
-  await expectWebClass(failed, /text-error/);
   expect(await style(failed, 'color')).not.toBe(await style(fine, 'color'));
   await page.locator('[data-testid="docker-logs-filter"]').fill('boom');
   await expect(failed.locator(part('text-mark'))).toHaveText('boom');

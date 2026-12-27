@@ -1,8 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, test, webEval } from './fixtures';
+import { expect, test } from './fixtures';
 import { editorText } from './studio/support/editorText';
-import { dbQueryItem, responseReview } from './support/approvalItems';
+import { responseReview } from './support/approvalItems';
 import { contract } from './support/contract';
 
 // Frontend half of adeflow TestOrchestratorSpawn and dbmcpflow TestDbMcpExplainApproval: Go
@@ -56,26 +56,6 @@ test('a payload the kind cannot read shows an error and Deny, never a blank card
   await expect(card.locator(t('approval-unreadable'))).toBeVisible();
   await expect(page.locator(t(`approval-deny-${it.id}`))).toBeVisible();
   await expect(page.locator(t(`approval-approve-${it.id}`))).toHaveCount(0);
-});
-
-// Monaco and its worker cost tens of MB: only kinds that render in it may load it.
-const monacoLoaded = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
-  webEval(page, () => 'MonacoEnvironment' in self);
-
-test('an ADE approval does not load Monaco', { tag: '@web' }, async ({ relaunch }) => {
-  const it = first('ade-orchestrator', 'ApprovalsService.List#taskCreateNoBase');
-  const { window: page } = await relaunch({});
-  await pushApprovals(page, [it]);
-  await expect(page.locator(t(`approval-item-${it.id}`))).toBeVisible();
-  expect(await monacoLoaded(page)).toBe(false);
-});
-
-test('a db.query approval loads Monaco', { tag: '@web' }, async ({ relaunch }) => {
-  const it = dbQueryItem('db.query:1', 3);
-  const { window: page } = await relaunch({});
-  await pushApprovals(page, [it]);
-  await expect(page.locator(t(`approval-item-${it.id}`))).toBeVisible();
-  await expect.poll(() => monacoLoaded(page)).toBe(true);
 });
 
 test('the response table columns resize by key, between their bounds', async ({ relaunch }) => {

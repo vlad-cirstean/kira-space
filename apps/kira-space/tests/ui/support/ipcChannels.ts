@@ -551,7 +551,7 @@ export const IPC = {
   proofCommitShotClip: 'kira:proof:commitShotClip',
   proofCloseShotClip: 'kira:proof:closeShotClip',
   proofChanged: 'kira:proof:changed',
-  // Every API-client mutation broadcasts the scopes it touched via Emit, driven by emitWailsEvent.
+  // Every API-client mutation broadcasts the scopes it touched via Emit, driven by emitEvent.
   apiDataChanged: 'kira:api:dataChanged',
   environmentsChanged: 'kira:environments:changed',
   savedQueriesChanged: 'kira:savedQueries:changed',

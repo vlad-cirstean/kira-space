@@ -38,9 +38,7 @@ export type CallAnswer =
   | { readonly kind: 'error'; readonly error: CallError };
 
 /** `held` resolves once the spec releases the channel. */
-export type CallOutcome =
-  | CallAnswer
-  | { readonly kind: 'held'; readonly answer: Promise<CallAnswer> };
+type CallOutcome = CallAnswer | { readonly kind: 'held'; readonly answer: Promise<CallAnswer> };
 
 /** A call no snapshot, responder or default answers; the matcher also returns an `E_FIXTURE_MISS`
  * error for it. */
@@ -243,7 +241,7 @@ export function createCallMatcher(
 
 /** Shape `internal/bridge` writes for a bound method's error: `.message` is `ipcerr.Error`'s
  * JSON, `.cause` the same; `unwrap` reads `.cause` first. */
-export function runtimeErrorBody(code: string, message: string, details?: unknown): string {
+function runtimeErrorBody(code: string, message: string, details?: unknown): string {
   const body: Record<string, unknown> = { code, message };
   if (details !== undefined) body.details = details;
   return JSON.stringify({ kind: 'RuntimeError', message: JSON.stringify(body), cause: body });

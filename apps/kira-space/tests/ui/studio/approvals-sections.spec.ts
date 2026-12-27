@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, part, style, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
+import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { box, left, near, right, TOL } from '../support/approvalGeometry';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -105,11 +105,6 @@ test('an opened stored row puts its field in the same column', async ({ relaunch
   const storedField = c.locator(t('api-input-saved'));
   near(await left(storedField), await left(needField), 'stored field left');
   near(await right(storedField), await right(needField), 'stored field right');
-});
-
-test('an opened stored row is laid out as a grid', { tag: '@web' }, async ({ relaunch }) => {
-  const { content } = await openStoredRow(relaunch);
-  expect(await style(content, 'display')).toBe('grid');
 });
 
 test('curl card: kept, request, values, select boxes in order, 8px apart', async ({ relaunch }) => {

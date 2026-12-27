@@ -1,68 +1,18 @@
-/** A named state of a named region, for the two look checks. A `visual` run takes the picture of
- * `toHaveScreenshot`. With `KIRA_LOOK=<dir>` either driver writes what it drew as
- * `<dir>/<web|gpui>/<state>.json`, which `specs/look/compare.ts` pairs; `KIRA_LOOK_PICTURES=1` adds
- * a PNG of the whole window beside it. */
+/** A named state of a named region, for the look checks. With `KIRA_LOOK=<dir>` the driver writes
+ * what it drew as `<dir>/gpui/<state>.json`, which `specs/look/compare.ts` reads. */
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import {
-  expect,
-  type Locator,
-  type Page,
-  type PageAssertionsToHaveScreenshotOptions,
-  test,
-} from '@playwright/test';
-import { installCaptureFonts } from '../screenshots/capture.ts';
+import { test } from '@playwright/test';
 import type { MarkNode } from './driver/host.ts';
-import { lookParts } from './driver/parts.ts';
+import { driverOf, type UiDriverOps } from './driver/ops.ts';
 import type { UiLocator, UiPage } from './driver/surface';
-import { otherDriver, type UiDriverOps } from './driver/web.ts';
-import { type WebTree, webTree } from './lookTree.ts';
 
 export const LOOK_DIR = process.env.KIRA_LOOK;
-export const LOOK_PICTURES = Boolean(LOOK_DIR && process.env.KIRA_LOOK_PICTURES);
 
-export type LookOptions = PageAssertionsToHaveScreenshotOptions & {
-  /** `false` for a state no committed picture covers. */
-  picture?: false;
-};
-
-/** The fonts `kira-testhost` shapes with. */
-export const lookFonts = (page: Page): Promise<void> => installCaptureFonts(page, { force: true });
-
-/** Ends what fades or slides in; a spinner, which never ends, stands at its start. */
-const stillAnimations = (page: Page): Promise<void> =>
-  page.evaluate(() => {
-    for (const animation of document.getAnimations()) {
-      if (animation.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY)
-        animation.cancel();
-      else animation.finish();
-    }
-  });
-
-async function settled(region: Locator): Promise<WebTree & { unsettled?: true }> {
-  const read = async () => {
-    await stillAnimations(region.page());
-    return webTree(region, lookParts());
-  };
-  await region.page().evaluate(() => document.fonts.ready);
-  let tree = await read();
-  for (let i = 0; i < 20; i++) {
-    await region.page().waitForTimeout(100);
-    const next = await read();
-    const same = JSON.stringify(next) === JSON.stringify(tree);
-    tree = next;
-    if (same) return tree;
-  }
-  return { ...tree, unsettled: true };
+export interface LookOptions {
+  /** Regions whose content changes by itself: only their presence is compared. */
+  mask?: readonly UiLocator[];
 }
-
-/** Marks what `toHaveScreenshot` would paint over, so the compare leaves it out as well. */
-const setMasked = async (mask: readonly Locator[], on: boolean): Promise<void> => {
-  for (const locator of mask)
-    await locator.evaluateAll((elements, add) => {
-      for (const element of elements) element.toggleAttribute('data-look-mask', add);
-    }, on);
-};
 
 function blank(node: MarkNode, masked: ReadonlySet<number>): MarkNode {
   if (masked.has(node.n)) return { ...node, masked: true, children: [] };
@@ -70,8 +20,7 @@ function blank(node: MarkNode, masked: ReadonlySet<number>): MarkNode {
   return { ...node, children };
 }
 
-/** The marks `mask` names on GPUI. A selector with no meaning there, a browser's own scrollbar,
- * names none. */
+/** The marks `mask` names. A selector with no meaning on marks names none. */
 async function maskedMarks(driver: UiDriverOps, mask: readonly UiLocator[]): Promise<Set<number>> {
   const found = new Set<number>();
   for (const locator of mask) {
@@ -89,15 +38,10 @@ function stateOf(name: string): string {
   return `${spec}--${name.replace(/\.png$/, '')}`;
 }
 
-async function write(
-  side: 'web' | 'gpui',
-  state: string,
-  dump: { base?: string; tree: MarkNode; unnamed?: string[]; unsettled?: true },
-): Promise<string> {
-  const dir = join(LOOK_DIR as string, side);
+async function write(state: string, dump: { base?: string; tree: MarkNode }): Promise<void> {
+  const dir = join(LOOK_DIR as string, 'gpui');
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, `${state}.json`), JSON.stringify({ state, ...dump }));
-  return join(dir, `${state}.png`);
 }
 
 export async function look(
@@ -105,37 +49,19 @@ export async function look(
   name: string,
   options: LookOptions = {},
 ): Promise<void> {
-  const { picture, ...shot } = options;
   const page = 'mouse' in target ? target : target.page();
   const region = 'mouse' in target ? null : target;
-  const driver = otherDriver(page);
-  if (!driver) {
-    const web = page as Page;
-    if (!LOOK_DIR) {
-      if (picture !== false) await expect(target as Page).toHaveScreenshot(name, shot);
-      return;
-    }
-    if (region) await (region as Locator).waitFor();
-    const mask = shot.mask ?? [];
-    await setMasked(mask, true);
-    const dump = await settled((region as Locator | null) ?? web.locator('body'));
-    await setMasked(mask, false);
-    const png = await write('web', stateOf(name), dump);
-    if (LOOK_PICTURES)
-      await web.screenshot({ path: png, animations: 'disabled', caret: 'hide', mask });
-    return;
-  }
+  const driver = driverOf(page);
   if (!LOOK_DIR) return;
   if (region) {
-    // As the web's element screenshot, which scrolls a target below the fold into view.
+    // Scrolls a target below the fold into view.
     await region.scrollIntoViewIfNeeded();
     await region.waitFor();
   }
-  const masked = await maskedMarks(driver, (shot.mask ?? []) as unknown as UiLocator[]);
+  const masked = await maskedMarks(driver, options.mask ?? []);
   const tree = await driver.markTree(region);
   const base = region ? tree.under : tree.background;
-  const png = await write('gpui', stateOf(name), { base, tree: blank(tree, masked) });
-  if (LOOK_PICTURES) await driver.screenshot(png);
+  await write(stateOf(name), { base, tree: blank(tree, masked) });
   if (process.env.KIRA_LOOK_IDLE) await countIdleDraws(page as UiPage, driver, stateOf(name));
 }
 

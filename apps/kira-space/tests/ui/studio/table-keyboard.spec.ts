@@ -1,6 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { center } from '@workbench/testing/ui/panelResize';
 import {
   controlSnapshots as redisControl,
@@ -59,7 +58,7 @@ test('stream column grip: grey hover, grey drag', async ({ relaunch }) => {
   await page.mouse.down();
   await page.mouse.move(at.x + 30, at.y, { steps: 4 });
   // GPUI paints the drag over the grip: the pointer may leave it.
-  const painted = otherDriver(page) ? grip.locator('[data-testid="resize-grip-drag"]') : grip;
+  const painted = grip.locator('[data-testid="resize-grip-drag"]');
   await expect(painted).toHaveCSS('background-color', 'rgb(142, 142, 151)');
   await page.mouse.up();
 });

@@ -1,7 +1,7 @@
 # UI specs on GPUI
 
-The UI specs speak one driver-neutral interface, `packages/workbench/src/testing/ui/driver/`. Web runs them in
-Playwright's browser. GPUI runs them against `kira-testhost`: no browser, no window, no X server.
+The UI specs speak one driver-neutral interface, `packages/workbench/src/testing/ui/driver/`. They run against
+`kira-testhost`: no browser, no window, no X server.
 
 ## Driver seam
 
@@ -9,14 +9,13 @@ Playwright's browser. GPUI runs them against `kira-testhost`: no browser, no win
 |---|---|
 | Surface types (`UiPage`, `UiLocator`, `UiExpect`, `UiMouse`, `UiKeyboard`, `UiClock`) | `surface.ts`, imported as `@workbench/testing/ui/driver/api` |
 | `expect` for support files and scenarios | `driver/expect.ts` |
-| `style`, `scroll`, `clipboard`, `settle`, `onWeb`, `webPage` | `driver/web.ts`; a second driver calls `registerDriver` |
+| `style`, `scroll`, `clipboard`, `settle`, `report` | `driver/ops.ts`; the driver calls `registerDriver` |
 | Call matcher contract | `driver/calls.ts` |
-| Part names for what web marks with a class only | `driver/parts.ts` |
+| Part names for what has no test id | `driver/parts.ts` |
 
 `api` resolves to `surface.ts`, so `bun run typecheck:tests` refuses anything only a browser has.
 
-The driver is per run: `apps/kira-space/playwright.gpui.config.ts` sets `KIRA_UI_DRIVER=gpui`, which only the
-fixtures read. `bun run test:ui:gpui [--blank] [playwright args]` builds the host and runs that config.
+`bun run test:ui:gpui [--blank] [playwright args]` builds the host and runs that config.
 
 | Variable | Meaning |
 |---|---|
@@ -67,7 +66,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 
 | `cmd` | Fields | `result` |
 |---|---|---|
-| `open` | `view`, `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?`, `mac?` (the app reports macOS, as a web spec's WebKit does; not with `pixels`) | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
+| `open` | `view`, `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?`, `mac?` (the app reports macOS; not with `pixels`) | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
 | `close` | | `{ "leaks": [string], "open": [call id], "storage": { key: string } }` |
 | `storage` | | `{ key: string }`: what local storage holds now |
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
@@ -82,8 +81,8 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 | `stream` | `stream`, then `data` (base64) or `close: true` | none |
 | `clock` | `advance` (ms), or `next: true` (jump to the next timer) | `advance`: none. `next`: `{ "advanced": ms }`, `null` with no pending timer |
 | `cursor` | | `{ "cursor": string }`: the pointer asked for where the mouse is, by CSS name. The driver answers `style(x, 'cursor')` with it, after a hover |
-| `retention` | | `{ "live": { type: count } }`: entities made since `open` and still alive (`retention` of `driver/web.ts`) |
-| `holdwork` | | none: work started through `kira_core::background` from now on does not start (`holdWork` of `driver/web.ts`; no-op on web) |
+| `retention` | | `{ "live": { type: count } }`: entities made since `open` and still alive (`retention` of `driver/ops.ts`) |
+| `holdwork` | | none: work started through `kira_core::background` from now on does not start (`holdWork` of `driver/ops.ts`) |
 | `clipboard` | `text?` | without `text`: `{ "text": string or null }`; with it: writes |
 | `screenshot` | `path` | `{ "width", "height" }`; writes a PNG of the window, needs `pixels` at `open` |
 
@@ -179,33 +178,21 @@ a spec reads that name.
 
 ## Widget gallery and shared widget specs
 
-Specs of `kira-ui` widgets live in `apps/kira-space/tests/ui/widgets/`, one file per group, and run on both drivers.
+Specs of `kira-ui` widgets live in `apps/kira-space/tests/ui/widgets/`, one file per group.
 
 | Part | Where |
 |---|---|
 | GPUI pages (`controls`, `forms`, `overlay`, `lists`, `panels`) | `crates/kira-gallery`; window binary needs feature `gallery`, off in `kira-app` |
 | Test host views | `gallery-<page>`, plus `gallery-log-live` (a log with an append button) |
 | Coverage check | `crates/kira-gallery/src/coverage.rs`: every public widget export of a `kira-ui` family appears in a gallery page, or sits in `NOT_WIDGETS` with a reason |
-| Web twin | `driver/gallery/`: one Vite build per page of the real Vue components, `bun run build:gallery`, output `node_modules/.cache/kira-gallery/<page>` |
-| Shared data | `driver/gallery/gallery.json`, read by the twin |
-| Fixture | `tests/ui/widgets/fixtures.ts`: `galleryTest(page, readySelector)` serves the build on web and opens `gallery-<page>` on GPUI |
+| Fixture | `tests/ui/widgets/fixtures.ts`: `galleryTest(page, readySelector)` opens `gallery-<page>` |
 
-`build:test` builds the twin. The twin ships in no build: it is not under any app's source root.
+## Look
 
-Web states the truth: a spec is written and run on web first, then on GPUI. A difference between the two is a widget
-bug, never a looser assertion.
-
-## Look compare
-
-The `visual` specs name the states, with `look(target, name)` of their fixtures. Without `KIRA_LOOK` that is
-`toHaveScreenshot` on web and nothing on GPUI. With `KIRA_LOOK=<dir>` each side writes `<dir>/web|gpui/<state>.json`
-(the mark tree; web derives it from the DOM and `driver/parts.ts`), and `KIRA_LOOK_PICTURES=1` adds a full PNG at
-scale 2. GPUI draws through `HeadlessAppContext` and a wgpu renderer, so pictures need a Vulkan driver (lavapipe
-is enough). `specs/look/compare.ts` pairs the two, judges against `specs/look/accepted.ts` and, with `--pictures`,
-puts each pair side by side. How to run it: `apps/kira-space-gpui/README.md`. It is a tool, not a gate.
-
-A state only one side can draw is a finding (`(state) | present`). `picture: false` marks a state that exists for
-the compare only.
+The `visual` specs name the states, with `look(target, name)` of their fixtures; without `KIRA_LOOK` it does
+nothing. With `KIRA_LOOK=<dir>` it writes `<dir>/gpui/<state>.json` (the mark tree), which `specs/look/compare.ts`
+holds against the committed dumps in `tests/visual/__gpui__`. How to run it: `apps/kira-space-gpui/README.md`.
+`look(..., { mask })` compares a region that changes by itself by presence only.
 
 ## Run rules
 
@@ -224,10 +211,6 @@ the compare only.
   every spec. Support files and scenarios import the driver modules.
 - check-conventions N28 (`scripts/checks/specNeutral.ts`) refuses browser access, class, tag and XPath selectors
   and `'REASON?'` in a spec. It has no allow list.
-- A test only a browser can run carries Playwright's `tag: '@web'`, never `@web` in its title. A spec takes web-only
-  helpers (`testing/ui/webOnly.ts`) from its fixtures import. The raw hatches (`webEval`, `webEvalAll`,
-  `cdpSession`, `webRoute`, `webInitScript`) sit in a helper or an `@web` test, never in an untagged test body.
-- A test of what only the desktop app does carries `@desktop` in its title; the web `ui` project leaves it out.
 - `scripts/checks/specLock.ts` locks each spec and the files that decide what a spec proves by git blob id. One
   lock file per stream, `baselines/spec-lock/<stream>.json`; `p961.json` also holds the first ids. The rows of all
   files must lead each path from its first id to its id in the tree, so two streams changing one spec from the same
@@ -241,17 +224,17 @@ the compare only.
 ## TypeScript driver
 
 `driver/gpui.ts` (session, page, locator), `gpuiExpect.ts`, `selectors.ts`, `style.ts`, `realm.ts`, `host.ts`.
-`fixtures.ts` is the one reader of `KIRA_UI_DRIVER`; on GPUI no browser and no static server start.
+No browser and no static server start.
 
 In-page mocks run unchanged in a Node `vm` realm per context, with virtual timers. A host call is a `fetch` of
 `/wails/runtime` in that realm, so a mock that wraps `fetch` sees it first. Host streams reach the realm's
 `window._wails.streamFactory`.
 
-### Differences from web
+### What differs from a browser
 
 | Spec writes | On GPUI |
 |---|---|
-| `toHaveClass`, `toContainClass`, `toHaveJSProperty`, `toHaveScreenshot` | Throws, negated too: a mark has no class or DOM property. Assert a state attribute, `toHaveCSS`, or tag `@web` |
+| `toHaveClass`, `toContainClass`, `toHaveJSProperty`, `toHaveScreenshot` | Throws, negated too: a mark has no class or DOM property. Assert a state attribute, `toHaveCSS` |
 | `toHaveCSS`, `style` | `color`, `background-color`, `border-color`, `border-radius`, `opacity`, `width`, `height`, and a border side's width and colour. Another property throws |
 | Selector | `data-*`, `role`, `value`, `disabled`, `aria-label`, `aria-selected`, `aria-expanded`, `aria-checked`, `aria-disabled`. A class, id, tag, `data-state`, other attribute or XPath throws; so does `getAttribute` of one |
 | `focus`, `press` on a locator | Clicks first when it is not focused |
@@ -259,7 +242,7 @@ In-page mocks run unchanged in a Node `vm` realm per context, with virtual timer
 | `clock.setFixedTime`, `clock.setSystemTime` | Throws |
 | `timezoneId`, `locale` options | The window's clock takes them; UTC and `en-US` when absent |
 | `goto`, `reload` | Fresh view and mocks, same backend answers |
-| A mock that computes its answers | `serveService(page, prefix, answer)` in `mockRuntime.ts`, on both drivers; never `page.route` |
+| A mock that computes its answers | `serveService(page, prefix, answer)` in `mockRuntime.ts`; never `page.route` |
 
 A missing element passes `toBeHidden`, `not.toBeVisible`, `not.toBeAttached` and `toHaveCount(0)`. It fails every
 other assertion in both directions, as in Playwright. `expect.poll` and `toPass` retry on virtual time.
@@ -267,7 +250,7 @@ other assertion in both directions, as in Playwright. `expect.poll` and `toPass`
 ### Teardown
 
 A call with no mock, an app error, text no mark records and a host leak each fail the test. A spec that means one
-drains it first: `report(page)` from `driver/web.ts`. Spec fixtures do not export it: only a driver case
+drains it first: `report(page)` from `driver/ops.ts`. Spec fixtures do not export it: only a driver case
 reads it.
 
 ### Comparing drivers
@@ -310,9 +293,8 @@ passes, each with its reason:
 
 ### Driver contract
 
-`driver/contract/cases.ts` holds the cases; `apps/kira-space/tests/ui/driver-contract.spec.ts` runs them. Web loads
-`driver/contract/probe/index.html`; GPUI opens the view `probe`, which must draw that page's test ids, at its
-positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour:
+`driver/contract/cases.ts` holds the cases; `apps/kira-space/tests/ui/driver-contract.spec.ts` runs them against
+the view `probe` (window 1440 x 960, absolute boxes), which behaves so:
 
 - Every backend call is `AppService.Info` with one argument object: `{}` (`call`), `{ held: true }` (`call-held`),
   `{ n: 1 }` and `{ n: 2 }` (`call-two`). The screen shows the result's `version`, or `error: <message>`.

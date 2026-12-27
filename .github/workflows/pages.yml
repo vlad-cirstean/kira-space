@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    # Cache miss: bindings, WebKit, the phone build, a cold kira-testhost build, shots and site.
+    # Cache miss: WebKit, the phone build, a cold kira-testhost build, shots and site.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -37,8 +37,6 @@ jobs:
           mkdir -p .shots-fallback
           find screenshots -mindepth 1 -maxdepth 1 ! -name assets -exec mv {} .shots-fallback/ \;
       - uses: ./.github/actions/setup
-        with:
-          bindings: ${{ steps.shots.outputs.cache-hit != 'true' && 'true' || 'false' }}
       - uses: ./.github/actions/rust
         if: steps.shots.outputs.cache-hit != 'true'
       - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)

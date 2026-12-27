@@ -1,6 +1,6 @@
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { emitWailsEvent, waitForWailsListener } from '../support/mockRuntime';
+import { emitEvent, waitForListener } from '../support/mockRuntime';
 import { openDocker, setupDocker } from './support/dockerFixture';
 
 type Json = Record<string, unknown>;
@@ -120,13 +120,13 @@ test('a pushed pending state shows the banner without a reload', async ({ relaun
   // A push before the panel subscribes is dropped: wait for the listener, then push once. The
   // backend state moves with the push, as it does for real: a view that mounts after the push
   // fetches the state and must see the same thing.
-  await waitForWailsListener(page, 'kira:docker:restore');
+  await waitForListener(page, 'kira:docker:restore');
   state.restore = pendingFixture();
-  await emitWailsEvent(page, 'kira:docker:restore', pendingFixture());
+  await emitEvent(page, 'kira:docker:restore', pendingFixture());
   await expect(banner(page)).toBeVisible();
 
   state.restore = NONE;
-  await emitWailsEvent(page, 'kira:docker:restore', NONE);
+  await emitEvent(page, 'kira:docker:restore', NONE);
   await expect(banner(page)).toHaveCount(0);
 });
 

@@ -1,6 +1,5 @@
 import { TIMING } from '@workbench/behaviour/timing';
 import { codicon, expect, test } from './fixtures';
-import { stubClipboardWrite } from './support/clipboardWrite';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -36,14 +35,10 @@ const RECORD = {
   path: null,
 };
 
-async function openRow(
-  relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
-  writeText: string,
-) {
+async function openRow(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const control: ControlSnapshot[] = [{ channel: IPC.opsRecent, response: [RECORD] }];
   const { window } = await relaunch({ control });
   await window.click('[data-testid="toggle-operations-panel"]');
-  await stubClipboardWrite(window, writeText);
   await window.clock.install();
   const row = window.locator('[data-testid="op-row"]').first();
   await row.hover();
@@ -53,20 +48,11 @@ async function openRow(
 test('a copy shows the check glyph, then reverts after the feedback window', async ({
   relaunch,
 }) => {
-  const button = await openRow(relaunch, 'async () => {}');
+  const button = await openRow(relaunch);
   await expect(button.locator(`${codicon('copy')}`)).toBeVisible();
   await button.click();
   await expect(button.locator(`${codicon('check')}`)).toBeVisible();
   await expect(button).not.toHaveAttribute('data-tone', 'error');
   await button.page().clock.runFor(TIMING.copiedFeedback + 100);
   await expect(button.locator(`${codicon('copy')}`)).toBeVisible();
-});
-
-test('a rejected clipboard write puts the button in error tone', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const button = await openRow(relaunch, "async () => { throw new Error('denied'); }");
-  await button.click();
-  await expect(button).toHaveAttribute('data-tone', 'error');
-  await expect(button.locator(`${codicon('check')}`)).toHaveCount(0);
 });

@@ -1,9 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem } from '@workbench/testing/ui/approvals';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { scroll } from '@workbench/testing/ui/driver/ops';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { onWeb, scroll } from '@workbench/testing/ui/driver/web';
-import { webLocator } from '@workbench/testing/ui/webOnly';
 import { contract } from '../../support/contract';
 
 const pick = (file: string, key: string): ApprovalItem => {
@@ -115,23 +114,10 @@ export async function scrollBodyToEnd(page: UiPage): Promise<{
 
 export async function editorOverflows(page: UiPage): Promise<number[]> {
   const editors = page.locator(`[data-testid="approvals-dialog"] ${part('editor')}`);
-  let overflows: number[] | undefined;
-  await onWeb(page, async () => {
-    overflows = await webLocator(editors).evaluateAll((els) =>
-      els.map((el) => {
-        const right = el.getBoundingClientRect().right;
-        const ends = [...el.querySelectorAll('.view-line span')].map(
-          (s) => s.getBoundingClientRect().right,
-        );
-        return Math.max(0, ...ends) - right;
-      }),
-    );
-  });
-  if (overflows) return overflows;
   return Promise.all((await editors.all()).map(unwrappedBy));
 }
 
-/** A GPUI line mark is as wide as its unbroken text and starts where the editor draws the line,
+/** A line mark is as wide as its unbroken text and starts where the editor draws the line,
  * so a wider line must push the next one down by the rows it wraps to. */
 async function unwrappedBy(editor: UiLocator): Promise<number> {
   const width = (await editor.boundingBox())?.width ?? 0;

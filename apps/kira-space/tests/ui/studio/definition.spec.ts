@@ -376,7 +376,7 @@ test('Definition tab — Copy writes the contract DDL bytes', async ({ relaunch 
 });
 
 // The web's definition rows take no focus, so only the desktop app is stepped through by keys.
-test('Definition tab — the columns by keys @desktop', async ({ relaunch }) => {
+test('Definition tab — the columns by keys', async ({ relaunch }) => {
   const page = await openOrderItemsDefinition(relaunch);
   const rows = page
     .locator('[data-testid="definition-columns"]')

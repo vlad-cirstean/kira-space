@@ -1,5 +1,5 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { recordClipboard } from '@workbench/testing/ui/webOnly';
+import { recordClipboard } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, part, type Relaunch, studioTest as test } from '../fixtures';
 import {
@@ -17,7 +17,7 @@ import {
   nullsAndUnicodeFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { assertCellTipShows, CUT_TIP } from './support/tooltip';
+import { assertTooltipShows, CUT_TIP } from './support/tooltip';
 import { findRow } from './support/tree';
 
 // Copying a cell the engine cut at 64 KiB says so, never a plain copy. Go half: dbflow
@@ -60,7 +60,7 @@ async function openTruncatedGrid(relaunch: Relaunch): Promise<UiPage> {
 
 test('a truncated cell says why it is cut', async ({ relaunch }) => {
   const page = await openTruncatedGrid(relaunch);
-  await assertCellTipShows(page, gridCell(page, 3, 'big_text'), CUT_TIP);
+  await assertTooltipShows(page, gridCell(page, 3, 'big_text'), CUT_TIP);
 });
 
 test('copying a truncated cell announces the truncation', async ({ relaunch }) => {

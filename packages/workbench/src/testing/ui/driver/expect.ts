@@ -1,5 +1,6 @@
-/** `expect` for UI specs, support files and scenarios. A web run keeps Playwright's own object; the
- * GPUI fixtures swap it for the whole run. The binding is live: importers call what it holds. */
+/** `expect` for UI specs, support files and scenarios. The GPUI fixtures swap in the driver's for
+ * the whole run; the phone's keeps Playwright's own. The binding is live: importers call what it
+ * holds. */
 import { expect as playwrightExpect } from '@playwright/test';
 import type { UiExpect } from '@workbench/testing/ui/driver/api';
 

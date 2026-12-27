@@ -1,7 +1,7 @@
 import { expect, look, test } from '../ui/fixtures';
 import { adeV2Control, FIXED_NOW } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
-import { emitWailsEvent } from '../ui/support/mockRuntime';
+import { emitEvent } from '../ui/support/mockRuntime';
 
 // The status bar with running agents, a running op, an update and metrics.
 const RUN = {
@@ -51,7 +51,7 @@ async function boot(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunc
     ]),
     clockTime: FIXED_NOW,
   });
-  await emitWailsEvent(app.window, IPC.appMetrics, {
+  await emitEvent(app.window, IPC.appMetrics, {
     cpuPercent: 3.4,
     memoryBytes: 512 * 1024 * 1024,
     logicalCPUs: 8,

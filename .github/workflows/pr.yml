@@ -67,7 +67,6 @@ jobs:
         timeout-minutes: 10
         with:
           go-cache: checks
-          gtk: "true"
       # A manual run names no target branch, and the history rules would compare HEAD with itself.
       - name: Compare the history rules of a manual run with the merge base
         if: github.event_name == 'workflow_dispatch'
@@ -100,6 +99,8 @@ jobs:
       - run: bun run lint:cycles
       - run: bun run lint:dead:go
       - run: bun run lint:dup
+      - name: The look compare finds what it is seeded with
+        run: bun apps/kira-space-gpui/specs/look/compare.ts --self-check
       - name: Cache go-licenses binary (keyed on the install script, which pins the version, and go.mod, which pins the toolchain it's built against)
         uses: actions/cache@v6
         with:
@@ -112,55 +113,7 @@ jobs:
       - run: bun run verify:packaging
       - run: bun run test:unit
 
-  # Playwright `ui` project in 10 shards over one test build. fail-fast off: a red shard must not
-  # hide others. The 25 min cap covers setup (10) and the WebKit install (7) on a cold cache plus a
-  # shard's tests (about 8); 15 cut a healthy shard off at test 235 of 263.
-  ui-shard:
-    name: ui (Linux, shard ${{ matrix.shard }}/10)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        timeout-minutes: 10
-      - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
-      - name: Install WebKit with its system libraries
-        run: sh scripts/retry.sh 2 180 sh scripts/playwright-install.sh webkit
-        timeout-minutes: 7
-      - run: bun run build:test
-      - run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui --shard=${{ matrix.shard }}/10
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-report-ui-${{ matrix.shard }}
-          path: |
-            test-results/
-            apps/kira-space/test-results/
-          retention-days: 7
-
-  ui:
-    name: ui (Linux)
-    needs: ui-shard
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - env:
-          RESULT: ${{ needs.ui-shard.result }}
-        run: |
-          echo "ui shards: $RESULT"
-          test "$RESULT" = success
-
-  # ipc-frontend, real-clipboard grid copy, the phone app, then ui-timing alone on an idle machine.
-  # `--no-deps` skips the `ui` project it depends on locally.
+  # The phone app.
   ui-extra:
     name: ui-extra (Linux)
     runs-on: ubuntu-24.04
@@ -177,20 +130,9 @@ jobs:
       - name: Install WebKit and Chromium with their system libraries
         run: sh scripts/retry.sh 2 240 sh scripts/playwright-install.sh webkit chromium
         timeout-minutes: 9
-      - run: bun run build:test
-      - name: IPC frontend tests (consume the fixtures internal/adapters/*'s own suites generate)
-        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ipc-frontend
-      - name: Real-clipboard grid copy tests (Chromium; the same spec runs in `ui` on WebKit)
-        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-clipboard
-      - name: "ADE shell retention after leave (Chromium, CDP heap and DOM counters)"
-        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-heap
       - run: bun run build:mobile
       - name: Phone app tests (iOS WebKit profile, plus the non-secure origin on Chromium)
         run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=mobile-ios --project=mobile-insecure
-      - name: The web and GPUI look compare finds what it is seeded with
-        run: bun apps/kira-space-gpui/specs/look/compare.ts --self-check
-      - name: Wall-clock budget tests (alone, no other browser contending for the CPU)
-        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-timing --no-deps
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -200,27 +142,17 @@ jobs:
             apps/kira-space/test-results/
           retention-days: 7
 
-  # Visual regression (webkit), Space and Studio baselines, captured only from this environment.
+  # The committed GPUI look: every state of the `visual` specs against its dump, no browser.
   visual:
     name: visual (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         timeout-minutes: 10
-        with:
-          visual-fonts: "true"
-      - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
-      - name: Install WebKit with its system libraries
-        run: sh scripts/retry.sh 2 180 sh scripts/playwright-install.sh webkit
-        timeout-minutes: 7
-      - run: bun run build:test
-      - run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=visual
+      - uses: ./.github/actions/rust
+      - run: bun run test:visual
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -270,9 +202,7 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          bindings: "false"
           go-cache: rust
-          gtk: "true"
       - uses: ./.github/actions/rust
       - name: Give git a global author identity (see go-shard)
         run: |
@@ -282,8 +212,8 @@ jobs:
 
   # The UI specs on the GPUI test host, no browser. Tests on the pending list are left out by the
   # config, never skipped. One job: the suite takes less than the build each shard would repeat.
-  ui-gpui:
-    name: ui-gpui (Linux)
+  ui:
+    name: ui (Linux)
     runs-on: ubuntu-24.04
     # Headroom for a cold build of the test host before the specs.
     timeout-minutes: 45
@@ -296,7 +226,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-ui-gpui
+          name: playwright-report-ui
           path: |
             test-results/
             apps/kira-space/test-results/
@@ -313,10 +243,6 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          bindings: "false"
-          # The backend links Wails, whose cgo packages need the GTK headers even with
-          # `-tags server`.
-          gtk: "true"
           # cache-warm.yml `warm rust Go cache` builds this backend into the same entry.
           go-cache: rust
           cache-save: "false"
@@ -354,7 +280,6 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          bindings: "false"
           go-cache: macos-app
       - uses: ./.github/actions/rust
       - name: Fetch the Metal compiler when Xcode lacks it
@@ -375,9 +300,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         timeout-minutes: 10
-        with:
-          bindings: "false"
-          gtk: "true"
       - uses: ./.github/actions/rust
       - run: sh scripts/ci-apt-install.sh xdotool
       - run: sh scripts/package-app.sh --stage
@@ -414,7 +336,6 @@ jobs:
         timeout-minutes: 10
         with:
           go-cache: go-rest
-          gtk: "true"
           # One saver keeps the PR-scope Go cache warm without an entry per shard per push.
           cache-save: ${{ matrix.shard == 'other' && 'true' || 'false' }}
       - name: Give git a global author identity (gitsession exercises production code that shells out to real git commit-creating commands through gitclient's own exec runner, which never sets GIT_AUTHOR_*/GIT_COMMITTER_* itself; a fresh runner has none)
@@ -492,9 +413,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          bindings: "false"
           go-cache: go-ct
-          gtk: "true"
       - name: Pull missing images in the background (present images are skipped; mirror.gcr.io avoids Docker Hub rate limits on shared runner IPs)
         run: |
           nohup sh -c 'while kill -0 "$(cat "$RUNNER_TEMP/load.pid")" 2>/dev/null; do sleep 1; done; sh scripts/pull-test-images.sh $(sh scripts/go-test-split.sh --kinds ${{ steps.images.outputs.bundles }})' > "$RUNNER_TEMP/images.log" 2>&1 &
@@ -543,9 +462,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          bindings: "false"
           go-cache: go-ct
-          gtk: "true"
           cache-save: "false"
       - name: Resolve this group's images (the cache key is their exact pinned tags)
         id: images
@@ -599,9 +516,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          bindings: "false"
           go-cache: go-ct
-          gtk: "true"
           cache-save: "false"
       - env:
           TESTCONTAINERS_RYUK_DISABLED: "true"

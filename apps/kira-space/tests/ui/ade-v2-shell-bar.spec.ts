@@ -1,6 +1,6 @@
 import { expect, scroll, test } from './fixtures';
 import { openPlan } from './support/adeV2';
-import { expectGridBar, token } from './support/twoDrivers';
+import { token } from './support/drawn';
 
 // The shell top bar keeps every control reachable: it wraps when narrow.
 
@@ -37,7 +37,6 @@ test('at 1440px the top bar is one grid line', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1440, height: 900 });
   const nav = page.locator(bar);
-  await expectGridBar(nav);
   expect((await nav.boundingBox())?.height).toBe(Number.parseFloat(token('--kira-bar-h')));
   const centres: number[] = [];
   for (const control of await page.locator(controls).all()) {

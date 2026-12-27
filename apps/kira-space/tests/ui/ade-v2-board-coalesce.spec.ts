@@ -2,7 +2,7 @@ import { expect, settle, test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // A burst of board pushes costs one refetch behind the running one, never a restart.
 
@@ -20,7 +20,7 @@ test('five pushes during one slow board fetch give two fetches and the final boa
   control.release(IPC.adeTaskBoard);
   await expect(page.locator('[data-testid="ade-card"]').first()).toBeVisible();
   const before = calls(control, IPC.adeTaskBoard).length;
-  for (let i = 0; i < 5; i++) await emitWailsEvent(page, IPC.adeTaskBoardChanged, null);
+  for (let i = 0; i < 5; i++) await emitEvent(page, IPC.adeTaskBoardChanged, null);
   await expect.poll(() => calls(control, IPC.adeTaskBoard).length).toBe(before + 1);
   control.release(IPC.adeTaskBoard);
   await expect.poll(() => calls(control, IPC.adeTaskBoard).length).toBe(before + 2);
@@ -39,7 +39,7 @@ test('a push naming other tasks leaves this panel and the change requests alone'
   const panel = forTask(control, 'T_alerts').length;
   const board = calls(control, IPC.adeTaskBoard).length;
   const requests = calls(control, IPC.adeTaskChangeRequests).length;
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+  await emitEvent(page, IPC.adeTaskBoardChanged, {
     refs: false,
     taskIds: ['T_cart'],
     history: false,
@@ -48,7 +48,7 @@ test('a push naming other tasks leaves this panel and the change requests alone'
   await settle(page, 'a push for another task must refetch nothing of this panel', 300);
   expect(forTask(control, 'T_alerts')).toHaveLength(panel);
   expect(calls(control, IPC.adeTaskChangeRequests)).toHaveLength(requests);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+  await emitEvent(page, IPC.adeTaskBoardChanged, {
     refs: true,
     taskIds: ['T_alerts'],
     history: false,

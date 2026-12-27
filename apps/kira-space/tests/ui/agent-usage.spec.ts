@@ -3,8 +3,7 @@ import { codicon, expect, style, test, type UiPage } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
-import { interfaceFont } from './support/twoDrivers';
+import { emitEvent } from './support/mockRuntime';
 
 // The Claude Code usage limits item in the ADE status bar, and its Settings switch.
 
@@ -136,7 +135,7 @@ test('one colour and spaced parts', async ({ relaunch }) => {
   expect(Math.abs(second.left - first.right - 16)).toBeLessThanOrEqual(0.5);
   await expect(page.locator('[data-testid="agent-usage-divider"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 41));
+  await emitEvent(page, IPC.agentUsage, snapshot(85, 41));
   await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 41%']);
 
   // A visible divider separates the environment item from the usage item.
@@ -179,7 +178,7 @@ test('the loading state says it is reading', async ({ relaunch }) => {
 test('the readout uses the interface font like the rest of the bar', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
   const family = (selector: string) => style(page.locator(selector).first(), 'font-family');
-  expect(await family('[data-testid="agent-usage-text"]')).toBe(await interfaceFont(page));
+  expect(await family('[data-testid="agent-usage-text"]')).toBe('Inter');
 });
 
 test('contract: a session snapshot shows its windows', async ({ relaunch }) => {
@@ -215,10 +214,10 @@ test('the usage item sits in the left group right after the environment, with th
 test('no tone at warn or error levels', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 10)));
   const calm = await expectOneColour(page);
-  await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 10));
+  await emitEvent(page, IPC.agentUsage, snapshot(85, 10));
   await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 10%']);
   expect(await expectOneColour(page)).toBe(calm);
-  await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 97));
+  await emitEvent(page, IPC.agentUsage, snapshot(85, 97));
   await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 97%']);
   expect(await expectOneColour(page)).toBe(calm);
 });
@@ -252,7 +251,7 @@ test('shows unavailable when the read fails', async ({ relaunch }) => {
 test('a pushed snapshot replaces the shown values', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(10, 20)));
   await expect(windowsOf(page)).toHaveText(['5h 10%', '7d 20%']);
-  await emitWailsEvent(page, IPC.agentUsage, snapshot(30, 40));
+  await emitEvent(page, IPC.agentUsage, snapshot(30, 40));
   await expect(windowsOf(page)).toHaveText(['5h 30%', '7d 40%']);
 });
 
@@ -273,7 +272,7 @@ test('hidden while the setting is off', async ({ relaunch }) => {
 
 test('the Settings switch saves agent.usageEnabled', async ({ relaunch }) => {
   const { window: page, control } = await relaunch();
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Agent"]').click();
   const sw = page.locator('[data-testid="settings-agent-usage"]');
   await expect(sw).toHaveAttribute('aria-checked', 'true');

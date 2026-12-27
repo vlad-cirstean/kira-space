@@ -1,6 +1,6 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { wordPoint } from '@workbench/testing/ui/driver/ops';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { wordPoint } from '@workbench/testing/ui/driver/web';
 
 // One shared copy of typeInto/hoverWord.
 

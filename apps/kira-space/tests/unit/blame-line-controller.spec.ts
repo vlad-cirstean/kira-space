@@ -2,11 +2,7 @@
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import {
-  emitWailsEvent,
-  resetCallFactory,
-  setCallFactory,
-} from '@workbench/testing/unit/wailsRuntime';
+import { emitEvent, resetCallFactory, setCallFactory } from '@workbench/testing/unit/wailsRuntime';
 import type { ResultOf } from '../../../../packages/git-ipc/src/index.ts';
 import type { BlameLineControllerDeps } from '../../frontend/src/views/repo/blameLine';
 
@@ -98,7 +94,7 @@ function fakeBlameCalls(): {
   return {
     calls,
     emitRepoChanged: (repoId: string) => {
-      emitWailsEvent('kira:git:repo.changed', { repoId, kind: 'refsChanged' });
+      emitEvent('kira:git:repo.changed', { repoId, kind: 'refsChanged' });
     },
   };
 }

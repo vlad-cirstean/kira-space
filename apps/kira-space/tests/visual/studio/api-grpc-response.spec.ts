@@ -57,9 +57,7 @@ async function openGrpcResult(page: UiPage): Promise<void> {
 test('gRPC request with a unary response', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: GRPC_CONTROL });
   await openGrpcResult(page);
-  await look(page.locator('[data-testid="grpc-request-view"]'), 'grpc-request-view.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="grpc-request-view"]'), 'grpc-request-view.png');
 });
 
 test('gRPC response metadata', async ({ relaunch }) => {
@@ -67,9 +65,7 @@ test('gRPC response metadata', async ({ relaunch }) => {
   await openGrpcResult(page);
   await page.click('[data-testid="grpc-response-pane-metadata"]');
   await expect(page.locator('[data-testid="grpc-response-metadata"]')).toContainText('grpc-status');
-  await look(page.locator('[data-testid="grpc-request-view"]'), 'grpc-response-metadata.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="grpc-request-view"]'), 'grpc-response-metadata.png');
 });
 
 const EMPTY_REQUEST = {
@@ -159,9 +155,7 @@ async function openHistory(page: UiPage): Promise<void> {
 test('HTTP history list', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: HTTP_CONTROL });
   await openHistory(page);
-  await look(page.locator('[data-testid="http-response-pane"]'), 'http-response-history.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="http-response-pane"]'), 'http-response-history.png');
 });
 
 test('HTTP response headers of a stored entry', async ({ relaunch }) => {
@@ -170,9 +164,7 @@ test('HTTP response headers of a stored entry', async ({ relaunch }) => {
   await page.locator('[data-testid="http-history-row"]').nth(0).click();
   await page.click('[data-testid="http-response-pane-headers"]');
   await expect(page.locator('[data-testid="http-response-pane"]')).toContainText('X-New');
-  await look(page.locator('[data-testid="http-response-pane"]'), 'http-response-headers.png', {
-    picture: false,
-  });
+  await look(page.locator('[data-testid="http-response-pane"]'), 'http-response-headers.png');
 });
 
 test('HTTP response diff', async ({ relaunch }) => {
@@ -185,5 +177,5 @@ test('HTTP response diff', async ({ relaunch }) => {
   const dialog = page.locator('[data-testid="http-diff-dialog"]');
   await expect(dialog.locator('[data-testid="http-diff-header-row"]')).toHaveCount(2);
   await expect(dialog.locator(part('diff-editor'))).toBeVisible({ timeout: 10_000 });
-  await look(dialog, 'http-response-diff.png', { picture: false });
+  await look(dialog, 'http-response-diff.png');
 });

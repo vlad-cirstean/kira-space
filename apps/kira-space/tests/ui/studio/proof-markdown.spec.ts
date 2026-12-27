@@ -1,16 +1,6 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import {
-  codicon,
-  expect,
-  part,
-  scroll,
-  studioTest as test,
-  type UiPage,
-  webEval,
-  webRoute,
-} from '../fixtures';
+import { codicon, expect, part, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { installClipboardSpy } from './support/clipboard';
 import {
   MARKDOWN_KEYS,
   markdownControl,
@@ -19,14 +9,9 @@ import {
   markdownText,
   markdownViewStates,
   openProofWindow,
-  pngHeight,
   proofBoot,
   SESSION_ID,
 } from './support/proof';
-
-// UI half of the proof-markdown scenario; the Go half is proofflow TestProofMarkdown.
-
-const CAPTURE_MS = 60_000;
 
 // biome-ignore lint/suspicious/noExplicitAny: logged bridge args
 type Json = Record<string, any>;
@@ -126,50 +111,6 @@ test('contract: flowchart and sequence steps draw', async ({ relaunch, uiServer 
   await stepReady(page);
 });
 
-test('contract: the drawn svg holds no script, image or outside link', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
-  const { window: page } = await open(relaunch, uiServer.url);
-  await tab(page, 3).click();
-  await expect(diagram(page).locator(`${part('diagram-svg')}`)).toBeVisible();
-  await stepReady(page);
-  const unsafe = await webEval(diagram(page), (root) => ({
-    tags: root.querySelectorAll('script, foreignObject, image, a, iframe').length,
-    links: [...root.querySelectorAll('*')].filter((el) =>
-      ['href', 'xlink:href'].some((a) => {
-        const v = el.getAttribute(a);
-        return v !== null && !v.startsWith('#');
-      }),
-    ).length,
-  }));
-  expect(unsafe).toEqual({ tags: 0, links: 0 });
-});
-
-// Mermaid fails an image node whose load the CSP blocks, so the window shows its error state:
-// nothing leaves the window.
-test('contract: a remote image node is never fetched', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
-  let remote = 0;
-  const text =
-    'Before.\n\n```mermaid\nflowchart LR\n  I@{ img: "https://example.invalid/x.png" }\n  I --> J\n```';
-  const { window: page } = await open(relaunch, uiServer.url, [], { 3: { data: { text } } });
-  await webRoute(page, '**/example.invalid/**', (route) => {
-    remote++;
-    return route.abort();
-  });
-  await tab(page, 3).click();
-  await expect(page.locator('[data-testid="proof-diagram-error"]')).toBeVisible();
-  await expect(page.locator('[data-testid="proof-diagram-source"]')).toContainText(
-    'example.invalid',
-  );
-  await expect(diagram(page).locator('image')).toHaveCount(0);
-  await stepReady(page);
-  expect(remote).toBe(0);
-});
-
 test('contract: a mermaid block that does not parse shows the message and its source', async ({
   relaunch,
   uiServer,
@@ -253,37 +194,6 @@ test('contract: an agent edit shows as the current revision with the new table r
     .filter({ has: page.getByRole('cell') });
   await expect(shown).toHaveCount(rows);
   await expect(shown.last()).toContainText('worker');
-});
-
-test('contract: the copied screenshot holds the markdown', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
-  test.setTimeout(180_000);
-  const { window: page } = await open(relaunch, uiServer.url);
-  await tab(page, 1).click();
-  await expect(diagram(page).locator(`${part('diagram-svg')}`)).toBeVisible();
-  await installClipboardSpy(page, { image: true });
-  const button = page.locator('[data-testid="proof-shot-more"]');
-  await button.hover();
-  await button.click();
-  await page.locator('[data-testid="proof-shot-copy"]').click();
-  await expect
-    .poll(
-      () =>
-        webEval(
-          page,
-          () => (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages.length,
-        ),
-      { timeout: CAPTURE_MS },
-    )
-    .toBe(1);
-  const bytes = await webEval(page, async () => {
-    const blob = (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages[0];
-    const buf = new Uint8Array((await blob?.arrayBuffer()) ?? new ArrayBuffer(0));
-    return btoa(String.fromCharCode(...buf.slice(0, 44)));
-  });
-  expect(pngHeight(bytes)).toBeGreaterThan(100);
 });
 
 test('a malformed markdown payload shows the load-failed state', async ({ relaunch, uiServer }) => {

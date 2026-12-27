@@ -1,10 +1,9 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import type { MarkNode } from '@workbench/testing/ui/driver/host';
+import { driverOf } from '@workbench/testing/ui/driver/ops';
 import { part } from '@workbench/testing/ui/driver/parts';
 import { textsOf } from '@workbench/testing/ui/driver/selectors';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
-import { webLocator } from '@workbench/testing/ui/webOnly';
 
 // Shared steps for specs typing into a CodeTextEditor; Monaco virtualises lines, so full text is
 // read from the debug attribute on the editor root.
@@ -45,26 +44,10 @@ const manyColoured = (mark: MarkNode): boolean =>
     : (mark.children ?? []).some((child) => !('text' in child) && manyColoured(child));
 
 /** The editor root has the language, and one line paints at least two distinct token colours
- *  (a key and a value). Without a browser the colours are those the highlighter gives the line. */
+ *  (a key and a value). The colours are those the highlighter gives the line. */
 export async function expectHighlighted(host: UiLocator, language: string): Promise<void> {
   const root = editorRoot(host);
   await expect(root).toHaveAttribute('data-language', language);
-  const driver = otherDriver(root.page());
-  if (driver) {
-    await expect.poll(async () => manyColoured(await driver.markTree(root))).toBe(true);
-    return;
-  }
-  await expect
-    .poll(() =>
-      webLocator(root.locator(part('editor-line'))).evaluateAll((lines) => {
-        for (const line of lines) {
-          const colours = new Set(
-            [...line.querySelectorAll('span > span')].map((s) => getComputedStyle(s).color),
-          );
-          if (colours.size > 1) return true;
-        }
-        return false;
-      }),
-    )
-    .toBe(true);
+  const driver = driverOf(root.page());
+  await expect.poll(async () => manyColoured(await driver.markTree(root))).toBe(true);
 }

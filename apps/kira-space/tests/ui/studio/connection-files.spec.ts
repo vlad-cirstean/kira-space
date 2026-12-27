@@ -6,7 +6,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { connectionRow } from './support/tree';
 
 // Contract connection-files and connection-files-removed-kind; backend halves dbflow
@@ -61,7 +61,7 @@ test('contract: a file edit repaints the row name and color', async ({ relaunch 
   const { window: page } = await relaunch({ control: boot() });
   await expect(await connectionRow(page, 'Local')).toBeVisible();
 
-  await emitWailsEvent(page, IPC.connectionsChanged, edited());
+  await emitEvent(page, IPC.connectionsChanged, edited());
   const row = await connectionRow(page, edited()[0]?.name ?? '');
   await expect(row).toHaveCSS('background-color', hueBand('green').rest);
 });
@@ -80,7 +80,7 @@ test('contract: a bad edit marks the row as unreadable and keeps the last valid 
   await expect(row).toBeVisible();
   await expect(row.locator('[data-testid="tree-connection-problem"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.connectionConfigChanged, null);
+  await emitEvent(page, IPC.connectionConfigChanged, null);
   const marker = row.locator('[data-testid="tree-connection-problem"]');
   await expect(marker).toBeVisible();
   await expect(marker).toContainText('Can’t be read');

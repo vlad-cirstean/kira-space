@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { CAPTURE_LAUNCH } from '@workbench/testing/screenshots/capture';
+import { blurFocused } from '@workbench/testing/ui/driver/ops';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { blurFocused } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { openHttpModeAndNewRequest } from '../../ui/studio/support/apiMode';
@@ -21,7 +21,7 @@ import {
 import { gridCell, gutterCell, sortIndicators } from '../../ui/studio/support/grid';
 import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import { IPC } from '../../ui/support/ipcChannels';
-import { emitWailsEvent } from '../../ui/support/mockRuntime';
+import { emitEvent } from '../../ui/support/mockRuntime';
 import { shoot } from '../support/shoot';
 import {
   ACME,
@@ -399,7 +399,7 @@ test('studio docker', async ({ relaunch, consoleErrors }) => {
   await openContainer(page, 'shop-web-1', 'logs');
   await expect.poll(() => docker.calls('LogsOpen').length).toBe(1);
   const { streamId } = docker.calls('LogsOpen')[0].args as { streamId: string };
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId,
     lines: [
       { stream: 'stdout', text: 'ready on http://0.0.0.0:3000' },

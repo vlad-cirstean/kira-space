@@ -1,40 +1,6 @@
-import { expect, part, style, studioTest as test, webEval } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
-
-test('the workbench is inset from the window edge on two sides, none from the title bar (P31 D8)', {
-  tag: '@web',
-}, async ({ kira }) => {
-  const { window } = kira;
-  const shell = window.locator(`${part('workbench-shell')}`);
-  const [top, right, bottom, left] = await Promise.all(
-    ['top', 'right', 'bottom', 'left'].map((side) => style(shell, `padding-${side}`)),
-  );
-  const padding = { top, right, bottom, left };
-  expect(padding.top).toBe('0px');
-  expect(padding.right).toBe('6px');
-  expect(padding.left).toBe('6px');
-  expect(padding.bottom).toBe('2px');
-
-  const [shellBox, projectBox] = await Promise.all([
-    shell.boundingBox(),
-    window.locator('[data-testid="project-panel"]').boundingBox(),
-  ]);
-  if (!shellBox || !projectBox) throw new Error('bounding boxes not found');
-  expect(projectBox.x - shellBox.x).toBeGreaterThanOrEqual(6);
-});
-
-// Chromium's unstyled default for this pseudo-element is opaque white until base.css overrides it.
-test("the scrollbar corner is not left at Chromium's opaque-white default (P42 F17)", {
-  tag: '@web',
-}, async ({ kira }) => {
-  const { window } = kira;
-  const corner = await webEval(
-    window,
-    () => getComputedStyle(document.documentElement, '::-webkit-scrollbar-corner').backgroundColor,
-  );
-  expect(corner).not.toBe('rgb(255, 255, 255)');
-});
+import { emitEvent } from '../support/mockRuntime';
 
 test('the title bar has a New window button, rightmost of the action row, that calls WindowsService.OpenNew once per click', async ({
   relaunch,
@@ -101,12 +67,12 @@ test('the keep-awake button turns on from a ChannelKeepAwake broadcast with no c
   await expect(button).toBeVisible();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
 
-  await emitWailsEvent(window, IPC.keepAwake, { manual: true, supported: true, error: '' });
+  await emitEvent(window, IPC.keepAwake, { manual: true, supported: true, error: '' });
 
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the workbench is inset from the window edge on the sides and bottom only @desktop', async ({
+test('the workbench is inset from the window edge on the sides and bottom only', async ({
   kira,
 }) => {
   const { window } = kira;

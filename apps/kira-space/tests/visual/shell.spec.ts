@@ -4,16 +4,16 @@ import { emitPrompts, routed, showConfirmDialog } from '@workbench/testing/ui/pr
 import { expect, look, part, test } from '../ui/fixtures';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
-import { emitWailsEvent } from '../ui/support/mockRuntime';
+import { emitEvent } from '../ui/support/mockRuntime';
 import { openRepoTerminal, repoTerminalControl } from '../ui/support/repoTerminal';
 
 // The window's own surfaces at rest: what no module draws.
 
 test('command palette', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   await expect(page.locator('[data-testid="command-palette-item"]').first()).toBeVisible();
-  await look(page.locator('[data-slot="dialog-content"]'), 'palette.png', { picture: false });
+  await look(page.locator('[data-slot="dialog-content"]'), 'palette.png');
 });
 
 test('config sync toast', async ({ relaunch }) => {
@@ -35,7 +35,7 @@ test('config sync toast', async ({ relaunch }) => {
   });
   const toast = page.locator('[data-testid="config-sync-toast"]');
   await expect(toast).toBeVisible();
-  await look(toast, 'toast.png', { picture: false });
+  await look(toast, 'toast.png');
 });
 
 test('quit confirm dialog', async ({ relaunch }) => {
@@ -48,7 +48,7 @@ test('quit confirm dialog', async ({ relaunch }) => {
     ],
   });
   const dialog = await showConfirmDialog(page, routed('quit', 'app'));
-  await look(dialog, 'confirm.png', { picture: false });
+  await look(dialog, 'confirm.png');
 });
 
 test('update dialog', async ({ relaunch }) => {
@@ -69,7 +69,7 @@ test('update dialog', async ({ relaunch }) => {
   await emitPrompts(page, [routed('update', '1.3.0')]);
   const dialog = page.locator('[data-testid="update-dialog"]');
   await expect(dialog).toBeVisible();
-  await look(dialog, 'update-dialog.png', { picture: false });
+  await look(dialog, 'update-dialog.png');
 });
 
 test('restore offer', async ({ relaunch }) => {
@@ -86,7 +86,7 @@ test('restore offer', async ({ relaunch }) => {
   });
   const dialog = page.locator('[data-testid="restore-dialog"]');
   await expect(dialog).toBeVisible();
-  await look(dialog, 'restore-offer.png', { picture: false });
+  await look(dialog, 'restore-offer.png');
 });
 
 test('repository terminal', async ({ relaunch }) => {
@@ -94,5 +94,5 @@ test('repository terminal', async ({ relaunch }) => {
   await openRepoTerminal(page);
   const host = page.locator('[data-testid="repo-terminal-host"]');
   await expect(host.locator(part('terminal-rows'))).toBeVisible();
-  await look(host, 'terminal.png', { picture: false });
+  await look(host, 'terminal.png');
 });

@@ -34,3 +34,12 @@ Dropped on purpose, chapter version kept:
 - Compare header status as `note`/`caption`: the chapter inks the status word.
 - Privacy rule checkbox `muted()`: the chapter's `field_label()`.
 - History rows, variables popover, tab error counts, MCP toggles, filter and MCP table lists: the chapter draws them with `list_row`, `toggle_group` and tab counts.
+
+## H4 and P968 B+C
+
+- H4 green on `24daf92f58`: web `ui` 2807 passed, 1 skipped; GPUI 2790/2790; phone 122; `ipc-frontend` 7;
+  `ui-timing` 13. P966 Done. Rollback point in `P968.md` 15.
+- P968 B and C landed, `3f66c834b2`; wave gate green. Not run: `build:mobile`, phone specs, full suites.
+- `ade-v2-status-glance.spec.ts:133`: load flake (37-47 s alone, limit 60 s; one 31 min virtual clock
+  advance takes 36.5 s).
+- Until P968 D, a clean checkout fails `typecheck:web` and `bun run build`.

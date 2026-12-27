@@ -1,7 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { CHANNEL } from '@shared/protocol/events';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { emitWailsEvent } from './mockRuntime';
+import { emitEvent } from './mockRuntime';
 import { emitPrompts, routed } from './prompts';
 
 /** A recorded item given a live clock: it expires `seconds` from now. */
@@ -11,7 +11,7 @@ export function liveItem(item: ApprovalItem, seconds = 600, createdAt = Date.now
 
 /** Pushes the queue's whole list and router entries targeting the UI suite's window. */
 export async function pushApprovals(page: UiPage, items: ApprovalItem[]): Promise<void> {
-  await emitWailsEvent(page, CHANNEL.approvalsChanged, items);
+  await emitEvent(page, CHANNEL.approvalsChanged, items);
   await emitPrompts(
     page,
     items.map((i) => routed('approval', i.id)),

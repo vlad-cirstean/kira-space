@@ -428,8 +428,8 @@ func (s *MobileAccessService) Deny(args MobileIDArgs) (MobilePairingActionResult
 	return toWireMobileResult(s.Broker.Deny(args.ID)), nil
 }
 
-// StartMobileIfEnabled and StopMobile are main.go's hooks, package-level so Wails does not bind
-// them.
+// StartMobileIfEnabled and StopMobile are app wiring's hooks, package-level so they are not
+// bound.
 func StartMobileIfEnabled(s *MobileAccessService) {
 	cfg, err := s.Deps.Repos.Settings.GetAll()
 	if err != nil {

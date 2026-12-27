@@ -2,7 +2,7 @@ import { configSyncReviewTest, expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // UI half of configsyncflow TestConfigSync: the Shared config pane, toast and review window.
@@ -52,7 +52,7 @@ async function openPane(
   control: ControlSnapshot[],
 ) {
   const { window: page, control: handle } = await relaunch({ control });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-Shared config')).click();
   return { page, handle };

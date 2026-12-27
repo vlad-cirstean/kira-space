@@ -1,8 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { domClick, expect, part, type Relaunch, settle, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
-import { pressMenuKey } from '../support/mockRuntime';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { commitSnapshots, readSnapshot } from './support/engineFixture';
@@ -153,7 +151,7 @@ test('a page read started over the commit reload still ends the commit', async (
   // The reload after the commit is on the wire: F5 reads over it.
   await expect.poll(reads, { timeout: 15_000 }).toBe(2);
   await gridCell(page, 2, 'name').click();
-  await pressMenuKey(page, 'F5', IPC.viewRefresh);
+  await page.keyboard.press('F5');
   await expect.poll(reads, { timeout: 15_000 }).toBe(3);
 
   // Add row stays off while a commit is pending.

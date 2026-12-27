@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // A phone controls an agent terminal: the holding window shows an overlay and Reconnect; a phone
 // launch opens its terminal here.
@@ -30,7 +30,7 @@ function calls(log: { log(): { channel: string; args?: unknown }[] }, channel: s
 }
 
 async function phoneLaunch(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
+  await emitEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
     branchId: 'b_billdash',
@@ -56,13 +56,13 @@ test('contract: a hold shows the overlay and the strip badge; Reconnect reclaims
   await expect(page.locator(t('ade-tui-pane'))).toBeVisible();
   await expect(page.locator(t('ade-tui-phone-overlay'))).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.mobileTerminals, [hold]);
+  await emitEvent(page, IPC.mobileTerminals, [hold]);
   await expect(page.locator(t('ade-tui-phone-overlay'))).toContainText(
     "Controlled from Ana's phone",
   );
   await expect(page.locator(t('ade-session-phone'))).toBeVisible();
 
-  await emitWailsEvent(page, IPC.mobileTerminals, [
+  await emitEvent(page, IPC.mobileTerminals, [
     { ...hold, connected: false, returnsAt: 1_790_070_060_000 },
   ]);
   await expect(page.locator(t('ade-tui-phone-offline'))).toContainText('returns here at');
@@ -72,7 +72,7 @@ test('contract: a hold shows the overlay and the strip badge; Reconnect reclaims
     .poll(() => calls(log, IPC.mobileReclaimTerminal)[0]?.args)
     .toMatchObject({ terminalId: 'term-tk01' });
 
-  await emitWailsEvent(page, IPC.mobileTerminals, []);
+  await emitEvent(page, IPC.mobileTerminals, []);
   await expect(page.locator(t('ade-tui-phone-overlay'))).toHaveCount(0);
   await expect(page.locator(t('ade-session-phone'))).toHaveCount(0);
 });

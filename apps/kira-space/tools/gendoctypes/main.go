@@ -1,4 +1,4 @@
-// Command gendoctypes renders internal/filetypes into both Info plists; rerun after build-assets.
+// Command gendoctypes renders internal/filetypes into the Info plist.
 // Usage: go run ./apps/kira-space/tools/gendoctypes [--check]
 package main
 
@@ -21,7 +21,6 @@ const (
 
 var plists = []string{
 	"apps/kira-space/build/darwin/Info.plist",
-	"apps/kira-space/build/darwin/Info.dev.plist",
 }
 
 func main() {

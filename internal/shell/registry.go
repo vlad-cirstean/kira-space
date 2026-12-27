@@ -5,8 +5,8 @@ import (
 	"sync"
 )
 
-// Window is one open window as the registry sees it: a Wails window, or the sidecar's view of one
-// the desktop shell owns.
+// Window is one open window as the registry sees it: the sidecar's view of one the desktop shell
+// owns.
 type Window interface {
 	// Close runs the window's own close request path (flush handshake included).
 	Close()
@@ -190,8 +190,8 @@ func (r *WindowRegistry) Touch(key string) {
 	}
 }
 
-// Geometry snapshots every live window for the tab-drop hit-test; a Wails window hops to the main
-// thread for its state, so read it outside r.mu.
+// Geometry snapshots every live window for the tab-drop hit-test; a handle may call the shell for
+// its state, so read it outside r.mu.
 func (r *WindowRegistry) Geometry() []WindowGeom {
 	type live struct {
 		key string
@@ -229,8 +229,8 @@ func (r *WindowRegistry) Focused(key string) bool {
 	return ok && e.win != nil && e.win.Focused()
 }
 
-// AnyFocused reports whether any window is key; never call it on the main thread (a Wails window
-// hops to it); handles are probed outside r.mu.
+// AnyFocused reports whether any window is key; never call it on the main thread (a handle may
+// call the shell); handles are probed outside r.mu.
 func (r *WindowRegistry) AnyFocused() bool {
 	r.mu.Lock()
 	wins := make([]Window, 0, len(r.entries))

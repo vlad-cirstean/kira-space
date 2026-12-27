@@ -282,7 +282,7 @@ func pageTooLarge(rawBytes int) bool {
 	return pageSizeEstimate(rawBytes) > maxResponsePayloadBytes
 }
 
-// maxErrorMessageBytes caps error text; an oversize frame would kill the Wails writer.
+// maxErrorMessageBytes caps error text; an oversize frame would end the stream.
 const maxErrorMessageBytes = 64 << 10
 
 func capErrorMessage(msg string) string {

@@ -19,7 +19,7 @@ import {
 import { openSettings } from './studio/support/settings';
 import { expandRow, findRow, openRowMenu } from './studio/support/tree';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // A saved Appearance setting changes what real screens draw, not only the settings dialog.
 
@@ -35,7 +35,7 @@ async function save(
   await pick();
   await page.click('[data-testid="settings-save"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
-  await emitWailsEvent(page, IPC.settingsChanged, {
+  await emitEvent(page, IPC.settingsChanged, {
     ...defaultSettings,
     appearance: { ...defaultSettings.appearance, ...appearance },
   });

@@ -4,7 +4,7 @@ import { expect, scroll, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { matrixCell, matrixRow, openVariablesTab } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
@@ -361,7 +361,7 @@ test('an import report lists unset secrets and opens the Variables tab', async (
   });
   const page = app.window;
   await openHttpMode(page);
-  await emitWailsEvent(page, CHANNEL.importPostman, undefined);
+  await emitEvent(page, CHANNEL.importPostman, undefined);
   await expect(page.locator('[data-testid="import-report-secrets"]')).toContainText(
     'client_secret',
   );

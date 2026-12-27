@@ -5,7 +5,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, style, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import { attributeOfEach } from './support/attributes';
 import { container, NO_RESOURCES, openDocker, setupDocker } from './support/dockerFixture';
@@ -39,7 +39,7 @@ const ANSI_GREEN = 'rgb(0, 187, 0)';
 test('docker logs: ANSI colour renders as styled spans', async ({ relaunch }) => {
   const { page, docker } = await dockerPage(relaunch);
   const streamId = await openLogs(page, docker);
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId,
     lines: [{ stream: 'stdout', text: '\u001b[31mred\u001b[0m plain' }],
     ended: false,
@@ -53,7 +53,7 @@ test('docker logs: ANSI colour renders as styled spans', async ({ relaunch }) =>
 test('docker logs: filter keeps matching lines and marks them', async ({ relaunch }) => {
   const { page, docker } = await dockerPage(relaunch);
   const streamId = await openLogs(page, docker);
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId,
     lines: [
       { stream: 'stdout', text: 'boom one' },
@@ -183,7 +183,7 @@ test('contract: the run log keeps ANSI colour', async ({ relaunch }) => {
     ],
   });
   await modeTab(page, 'automations').click();
-  await emitWailsEvent(page, IPC.scriptRunsChanged, {
+  await emitEvent(page, IPC.scriptRunsChanged, {
     ...done,
     createdAt: 2_000,
     startedAt: 2_000,

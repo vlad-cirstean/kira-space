@@ -1,10 +1,10 @@
 import { editorWithin } from '@workbench/testing/ui/codeEditor';
-import { expect, filesTest, part, test, type UiLocator, type UiPage, webEval } from './fixtures';
+import { expect, filesTest, part, test, type UiLocator, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { repoRowById, repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
@@ -62,7 +62,7 @@ async function printLine(page: UiPage, line: string): Promise<string> {
     .locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-active="true"]')
     .getAttribute('data-tab-id');
   expect(terminalId).not.toBeNull();
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from(`${line}\r\n`).toString('base64'),
     end: Buffer.byteLength(`${line}\r\n`),
@@ -373,27 +373,7 @@ async function cursorAt(
 ): Promise<{ line: number; col: number } | null> {
   const root = editorWithin(page.locator(editor)).first();
   const said = await root.getAttribute('data-kira-cursor');
-  if (said) {
-    const [line = 0, col = 0] = said.split(':').map(Number);
-    return { line, col };
-  }
-  return webEval(page.locator(editor), (el) => {
-    const cursor = el.querySelector('.cursor')?.getBoundingClientRect();
-    const rows = [...el.querySelectorAll('.view-lines .view-line')].map((r) => ({
-      r: r.getBoundingClientRect(),
-      text: r.textContent ?? '',
-    }));
-    if (!cursor || rows.length === 0) return null;
-    rows.sort((a, b) => a.r.top - b.r.top);
-    const idx = rows.findIndex((row) => cursor.top + cursor.height / 2 < row.r.bottom);
-    const row = rows[idx];
-    const widest = rows.reduce((a, b) => (b.text.length > a.text.length ? b : a));
-    if (!row || !widest.text.length) return null;
-    const span = el.querySelector('.view-line span span, .view-line span');
-    const charWidth = (span?.getBoundingClientRect().width ?? 0) / (span?.textContent?.length || 1);
-    return {
-      line: idx + 1,
-      col: Math.round((cursor.left - row.r.left) / (charWidth || 1)) + 1,
-    };
-  });
+  if (!said) return null;
+  const [line = 0, col = 0] = said.split(':').map(Number);
+  return { line, col };
 }

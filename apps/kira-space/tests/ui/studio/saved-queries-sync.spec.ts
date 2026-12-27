@@ -3,7 +3,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import {
@@ -61,7 +61,7 @@ test('a saved-queries change refetches the console menu once; reopening reads no
   expect(reads()).toBe(1);
   await page.keyboard.press('Escape');
 
-  await emitWailsEvent(page, IPC.savedQueriesChanged, {
+  await emitEvent(page, IPC.savedQueriesChanged, {
     connectionId: CONNECTION_ID,
     kind: 'console',
   });
@@ -76,7 +76,7 @@ test('a saved-queries change refetches the console menu once; reopening reads no
   expect(reads()).toBe(2);
   await page.keyboard.press('Escape');
 
-  await emitWailsEvent(page, IPC.savedQueriesChanged, {
+  await emitEvent(page, IPC.savedQueriesChanged, {
     connectionId: CONNECTION_ID,
     kind: 'console',
   });

@@ -526,13 +526,13 @@ func (a *App) stop() {
 }
 
 // Quit runs the app-quit sequence: BeforeFlush, Teardown, then ServiceShutdown on each bound
-// service, as Wails does.
+// service, newest first.
 func (a *App) Quit(t testing.TB) {
 	t.Helper()
 	a.stop()
 	svcs := a.W.Bound()
 	for i := len(svcs) - 1; i >= 0; i-- {
-		if s, ok := svcs[i].Instance().(boundmethods.Shutdowner); ok {
+		if s, ok := svcs[i].(boundmethods.Shutdowner); ok {
 			if err := s.ServiceShutdown(); err != nil {
 				t.Errorf("ServiceShutdown: %v", err)
 			}

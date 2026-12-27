@@ -3,7 +3,6 @@ import { expect, type studioTest } from '../../../ui/fixtures';
 import { readSnapshot } from '../../../ui/studio/support/engineFixture';
 import { openRedisBrowse, REDIS_DB0 } from '../../../ui/studio/support/redisFixture';
 import { openBrowseLeaf } from '../../../ui/studio/support/tree';
-import { settleFonts } from './settle';
 
 type Relaunch = Parameters<Parameters<typeof studioTest>[2]>[0]['relaunch'];
 
@@ -37,6 +36,5 @@ export async function openRedisKey(
   await page.locator(`[data-testid="browse-row"][data-path="${ns}"]`).dblclick();
   await openBrowseLeaf(page, path);
   await expect(page.locator('[data-testid="keyvalue-row"]').first()).toBeVisible();
-  await settleFonts(page);
   return page;
 }

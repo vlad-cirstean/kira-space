@@ -26,7 +26,7 @@ type HotkeyState struct {
 	Reason      string `json:"reason,omitempty"`
 }
 
-// IsWayland follows Wails' own rule: XDG_SESSION_TYPE wins, else WAYLAND_DISPLAY.
+// IsWayland: XDG_SESSION_TYPE wins, else WAYLAND_DISPLAY.
 func IsWayland() bool {
 	switch strings.ToLower(os.Getenv("XDG_SESSION_TYPE")) {
 	case "wayland":
@@ -104,7 +104,7 @@ func (b *HotkeyBinding) ReportError(err error) HotkeyState {
 		return b.state
 	}
 	if !b.wayland() {
-		b.current = "" // Wails rolls the registration back on an OS rejection
+		b.current = "" // the host keeps no registration after an OS rejection
 	}
 	b.state = HotkeyState{State: HotkeyFailed, Accelerator: b.state.Accelerator, Reason: fmt.Sprint(err)}
 	return b.state

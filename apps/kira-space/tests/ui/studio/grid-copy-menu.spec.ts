@@ -2,7 +2,7 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { primaryChord } from './support/chord';
-import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
+import { clipboardRead, clipboardReset } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { executeSnap } from './support/consolePages';
@@ -65,7 +65,6 @@ async function openMenuItem(page: UiPage, id: string, submenu?: string): Promise
 
 test('console grid — right-click copy acts on the selection and matches the keyboard', async ({
   relaunch,
-  browserName,
 }) => {
   const CONNECTION_ID = 'conn-grid-copy-console';
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -83,7 +82,6 @@ test('console grid — right-click copy acts on the selection and matches the ke
   const { window: page } = await relaunch({
     control: CONTROL,
     stream: PORT,
-    prepare: (p) => prepareRealClipboard(p, browserName),
   });
   await connectAndExpand(page, 'Grid Copy DB', 'cyan');
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
@@ -105,23 +103,23 @@ test('console grid — right-click copy acts on the selection and matches the ke
   const copyChord = await primaryChord(page, 'c');
 
   const keyboardCopy = async (): Promise<string> => {
-    await clipboardReset(page, browserName);
+    await clipboardReset(page);
     await results
       .locator(`${part('grid-focus')}`)
       .first()
       .focus();
     await page.keyboard.press(copyChord);
-    return clipboardRead(page, browserName);
+    return clipboardRead(page);
   };
   const menuCopy = async (
     target: ReturnType<typeof cellAt>,
     id: string,
     submenu?: string,
   ): Promise<string> => {
-    await clipboardReset(page, browserName);
+    await clipboardReset(page);
     await target.click({ button: 'right' });
     await openMenuItem(page, id, submenu);
-    return clipboardRead(page, browserName);
+    return clipboardRead(page);
   };
 
   await gutterAt(0).click();
@@ -180,7 +178,6 @@ test('console grid — right-click copy acts on the selection and matches the ke
 
 test('data grid — right-click copy matches the keyboard per selection kind', async ({
   relaunch,
-  browserName,
 }) => {
   const CONNECTION_ID = 'conn-grid-copy-data';
   const FIXTURE = bigRowsFixture(CONNECTION_ID);
@@ -194,7 +191,6 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
   const { window: page } = await relaunch({
     control: CONTROL,
     stream: FIXTURE.port,
-    prepare: (p) => prepareRealClipboard(p, browserName),
   });
   await connectAndExpand(page, 'Grid Copy Data DB', 'green');
   await (await findRow(page, BIG_ROWS_PATH)).dblclick();
@@ -202,23 +198,23 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
   const copyChord = await primaryChord(page, 'c');
 
   const keyboardCopy = async (): Promise<string> => {
-    await clipboardReset(page, browserName);
+    await clipboardReset(page);
     await page
       .locator(`[data-testid="data-grid"] ${part('grid-focus')}`)
       .first()
       .focus();
     await page.keyboard.press(copyChord);
-    return clipboardRead(page, browserName);
+    return clipboardRead(page);
   };
   const menuCopy = async (
     target: ReturnType<typeof gridCell>,
     id: string,
     submenu?: string,
   ): Promise<string> => {
-    await clipboardReset(page, browserName);
+    await clipboardReset(page);
     await target.click({ button: 'right' });
     await openMenuItem(page, id, submenu);
-    return clipboardRead(page, browserName);
+    return clipboardRead(page);
   };
 
   await gutterCell(page, 0).click();
@@ -245,13 +241,13 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
   await gridCell(page, 0, 'id').click();
   await gridCell(page, 2, 'id').click({ modifiers: ['Shift'] });
   expect(await keyboardCopy()).toBe('1\n2\n3');
-  await clipboardReset(page, browserName);
+  await clipboardReset(page);
   await gridCell(page, 1, 'id').click({ button: 'right' });
   await page.locator('[data-testid="menu-item-copy-rows"]').hover();
   await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
   await expect(page.locator('[data-testid="menu-item-copy-rows-tsv-shortcut"]')).toHaveCount(0);
   await page.click('[data-testid="menu-item-copy-rows-tsv"]');
-  const wholeRows = (await clipboardRead(page, browserName)).split('\n');
+  const wholeRows = (await clipboardRead(page)).split('\n');
   expect(wholeRows).toHaveLength(3);
   for (const line of wholeRows) expect(line).toMatch(/^\d+\t[0-9a-f]{32}$/);
 

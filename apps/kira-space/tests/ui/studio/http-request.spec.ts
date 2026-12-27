@@ -1,7 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { dividerDrawn, expect, part, scroll, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { caretAt, expectOverlayAligned } from '../support/upperPort';
+import { caretAt } from '../support/upperPort';
 import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
@@ -565,7 +565,6 @@ test('Http request — a grow field wraps its textarea and overlay onto the same
   // Not quite three full lines: a scrollbar a browser shows while it resizes narrows them.
   const length = perLine * 3 - 12;
   expect(await height(length)).toBe(oneLine + 2 * lineHeight);
-  await expectOverlayAligned(valueField);
 
   // Click near the end of the visible 3rd line: the caret must land within that line.
   const box = await valueField.boundingBox();

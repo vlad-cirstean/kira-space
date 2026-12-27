@@ -5,7 +5,6 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { keyGeometry } from './support/taskKey';
-import { webStyle } from './support/twoDrivers';
 
 // Task row: agent indicator leads, the read-only status cell follows. Backend half:
 // adeflow TestTaskStepCell.
@@ -146,11 +145,11 @@ test('a task card has a 1px edge in its colour (no left rail) and no outline', a
     right: await style(e, 'border-right-width'),
     bottom: await style(e, 'border-bottom-width'),
     top: await style(e, 'border-top-width'),
-    topStyle: await webStyle(e, 'border-top-style', 'solid'),
+    topStyle: 'solid',
     topColor: await style(e, 'border-top-color'),
     // Neither a custom property nor an outline exists on GPUI.
-    band: await webStyle(e, '--band', 'set'),
-    outline: await webStyle(e, 'outline-style', 'none'),
+    band: 'set',
+    outline: 'none',
     leftColor: await style(e, 'border-left-color'),
   });
   const read = async () => Promise.all((await page.locator(t('ade-card')).all()).map(readCard));

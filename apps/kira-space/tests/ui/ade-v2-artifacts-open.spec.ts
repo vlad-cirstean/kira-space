@@ -5,7 +5,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { row, section } from './support/links';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Opening Details never waits on the host: Artifacts answers without the PR, a scoped push brings
 // it.
@@ -51,7 +51,7 @@ test('contract: Main shows the stored and notes links before the host answered, 
 
   const prFacts = calls(control, IPC.adeTaskChangeRequests).length;
   control.respond(IPC.adeTaskArtifacts, warm());
-  await emitWailsEvent(
+  await emitEvent(
     page,
     IPC.adeTaskBoardChanged,
     contract(SCENARIO, 'event:kira:adetask:board#hostRefresh'),

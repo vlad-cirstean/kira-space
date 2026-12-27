@@ -5,13 +5,13 @@ import { CHANNEL } from '@shared/protocol/events';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { PREVIEW, PROJECT_DIR } from './support/datagripFixture';
 import { connectionSummary } from './support/engineFixture';
 
 // The DataGrip import is a menu-bar command, so these specs drive the channel the menu item emits.
-async function importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promise<void> {
-  await emitWailsEvent(page, CHANNEL.importDataGrip, undefined);
+async function importFromMenu(page: Parameters<typeof emitEvent>[0]): Promise<void> {
+  await emitEvent(page, CHANNEL.importDataGrip, undefined);
 }
 
 const EXISTING: ConnectionSummary = {

@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
@@ -27,7 +26,7 @@ const rustfmtTimeout = time.Minute
 
 // input is what the generated types cover.
 type input struct {
-	services []application.Service
+	services []any
 	channels []channeltypes.Row
 	// hostCalls are the calls to the shell, hostReports the other host-lane values.
 	hostCalls   []hostcall.Method
@@ -175,7 +174,7 @@ func (g *generator) rust(t reflect.Type, path string) (*rtype, error) {
 
 var errorType = reflect.TypeFor[error]()
 
-func (g *generator) services(services []application.Service) error {
+func (g *generator) services(services []any) error {
 	methods := boundmethods.Of(services)
 	sort.SliceStable(methods, func(i, j int) bool { return methods[i].FullName() < methods[j].FullName() })
 	for _, m := range methods {
@@ -215,10 +214,10 @@ func (g *generator) services(services []application.Service) error {
 	return nil
 }
 
-func serviceInstance(services []application.Service, name string) any {
+func serviceInstance(services []any, name string) any {
 	for _, s := range services {
-		if t := reflect.TypeOf(s.Instance()); t.Elem().Name() == name {
-			return s.Instance()
+		if t := reflect.TypeOf(s); t.Elem().Name() == name {
+			return s
 		}
 	}
 	return nil

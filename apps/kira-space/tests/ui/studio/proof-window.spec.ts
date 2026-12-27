@@ -3,23 +3,19 @@ import {
   part,
   type Relaunch,
   scroll,
-  settle,
   style,
   studioTest as test,
   type UiLocator,
   type UiPage,
-  webEval,
 } from '../fixtures';
 import { contract } from '../support/contract';
+import { PIXEL_RATIO } from '../support/drawn';
 import { IPC } from '../support/ipcChannels';
 import { selectedText } from '../support/selection';
-import { pixelRatio } from '../support/twoDrivers';
-import { installClipboardSpy } from './support/clipboard';
 import { editorText } from './support/editorText';
 import { stepListByKeys } from './support/menu';
 import {
   bigTable,
-  diffClipboardImage,
   explainedControl,
   LONG_QUERY,
   openProofWindow,
@@ -32,17 +28,10 @@ import {
   shotLocation,
   stepSnapshot,
   threeSteps,
-  viewState,
 } from './support/proof';
 
 // A capture clones thousands of styled nodes; headless WebKit takes seconds per tab.
 const CAPTURE_MS = 60_000;
-
-const copiedImageCount = (page: UiPage) =>
-  webEval(
-    page,
-    () => (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages.length,
-  );
 
 const tabTitles = (page: UiPage) =>
   page.locator('[data-testid="proof-tabs"] [data-testid="tab"]').allInnerTexts();
@@ -257,7 +246,7 @@ test('a long key-value value shows in full', async ({ relaunch, uiServer }) => {
   await stepListByKeys(page, rows);
 });
 
-test('proof header and step text select @desktop', async ({ relaunch, uiServer }) => {
+test('proof header and step text select', async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: explainedControl() });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
@@ -269,26 +258,7 @@ test('proof header and step text select @desktop', async ({ relaunch, uiServer }
   }
 });
 
-test('proof text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {
-  const { window: page } = await relaunch({ control: explainedControl() });
-  await openProofWindow(page, uiServer.url);
-  await stepsReady(page);
-  const selectionOf = () => webEval(page, () => window.getSelection()?.toString() ?? '');
-  for (const id of ['proof-summary', 'proof-step-description']) {
-    const target = page.locator(`[data-testid="${id}"]`);
-    await target.click({ clickCount: 3 });
-    expect(await selectionOf()).toContain(((await target.textContent()) ?? '').trim());
-  }
-});
-
-test('proof document text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {
-  const { page, value } = await openDocValue(relaunch, uiServer.url);
-  await value.click({ clickCount: 3 });
-  const text = ((await value.textContent()) ?? '').trim();
-  expect(await webEval(page, () => window.getSelection()?.toString() ?? '')).toContain(text);
-});
-
-test('proof document values select @desktop', async ({ relaunch, uiServer }) => {
+test('proof document values select', async ({ relaunch, uiServer }) => {
   const { page, value } = await openDocValue(relaunch, uiServer.url);
   const text = ((await value.textContent()) ?? '').trim();
   await value.click({ clickCount: 3 });
@@ -442,97 +412,14 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
 });
 
 // The fling half is the web list's velocity runway; the GPUI grid has none.
-test('a restored result scroll returns with its rows drawn @desktop', async ({
-  relaunch,
-  uiServer,
-}) => {
+test('a restored result scroll returns with its rows drawn', async ({ relaunch, uiServer }) => {
   const { page, viewport } = await scrollResultAndLeave(relaunch, uiServer.url);
   await returnToResult(page, viewport);
   await expectRowsDrawn(page);
-});
-
-test('a restored result scroll renders at rest, not as a fling', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
-  const { page, viewport } = await scrollResultAndLeave(relaunch, uiServer.url);
-  await webEval(page, () => window.__kiraScrollTrace?.start());
-  await returnToResult(page, viewport);
-  await settle(page, 'the scroll trace records the frames after the restore', 300);
-  const result = await webEval(page, () => window.__kiraScrollTrace?.stop());
-  expect(result).not.toBeNull();
-  // No gesture happened: any runway velocity is the restore jump.
-  expect(result?.summary.runwayVelocity.max).toBe(0);
-
-  await expectRowsDrawn(page);
-});
-
-test('the copied screenshot matches the screen, scroll and highlight included', {
-  tag: '@web',
-}, async ({ relaunch, uiServer }) => {
-  const { window: page } = await relaunch({
-    control: proofControl([
-      stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(), query: LONG_QUERY }),
-      {
-        channel: IPC.proofViewState,
-        response: [
-          viewState(1, {
-            queryScrollTop: 160,
-            resultScrollTop: 900,
-            resultScrollLeft: 220,
-            selection: { kind: 'cell', row: 40, col: 3 },
-          }),
-        ],
-      },
-    ]),
-  });
-  await openProofWindow(page, uiServer.url);
-  await stepsReady(page);
-  await expect(
-    page.locator(`[data-testid="proof-step-result"] ${part('grid-cell-selected')}`),
-  ).toHaveCount(1);
-  await installClipboardSpy(page, { image: true });
-
-  await page.locator('[data-testid="proof-shot-more"]').click();
-  await page.locator('[data-testid="proof-shot-copy"]').click();
-
-  await expect.poll(() => copiedImageCount(page), { timeout: CAPTURE_MS }).toBe(1);
-
-  await page.mouse.move(0, 0);
-  const shot = await page.locator('[data-testid="proof-centre"]').screenshot();
-  const diff = await diffClipboardImage(page, shot);
-  expect(diff.width).toBeGreaterThan(800);
-  expect(diff.over).toBeLessThan(0.02);
-  expect(diff.mean).toBeLessThan(6);
 });
 
 const savedFiles = (log: { channel: string; args: unknown }[]) =>
   log.filter((c) => c.channel === IPC.proofSavePngTo).map((c) => c.args as Json);
-
-test('the copied screenshot includes an open cell editor', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
-  const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
-  await openProofWindow(page, uiServer.url);
-  await stepsReady(page);
-  await page
-    .locator('[data-testid="proof-step-result"] [data-testid="console-result-row"][data-row="0"]')
-    .locator('[data-testid="console-result-cell"][data-column="name"]')
-    .click();
-  await expect(page.locator('[data-testid="cell-editor"]')).toBeVisible();
-  await installClipboardSpy(page, { image: true });
-
-  await page.locator('[data-testid="proof-shot-more"]').click();
-  await page.locator('[data-testid="proof-shot-copy"]').click();
-  await expect.poll(() => copiedImageCount(page), { timeout: CAPTURE_MS }).toBe(1);
-
-  await page.mouse.move(0, 0);
-  const shot = await page.locator('[data-testid="proof-centre"]').screenshot();
-  const diff = await diffClipboardImage(page, shot);
-  expect(diff.over).toBeLessThan(0.02);
-  expect(diff.mean).toBeLessThan(6);
-});
 
 test('save screenshots writes every tab into a new Desktop folder with no picker', async ({
   relaunch,
@@ -559,7 +446,7 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
     '02-Doc-hit.png',
     '03-Stats.png',
   ]);
-  const dpr = await pixelRatio(page);
+  const dpr = PIXEL_RATIO;
   for (const f of files) {
     expect(f.folderId).toBe('shot_test');
     expect(f.pngBase64.startsWith('iVBORw0KGgo')).toBe(true);
@@ -584,7 +471,7 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
   ).toMatchObject({ folderId: 'shot_test' });
 });
 
-test('the menu shows and changes where screenshots go @desktop', async ({ relaunch, uiServer }) => {
+test('the menu shows and changes where screenshots go', async ({ relaunch, uiServer }) => {
   const { page, control, more, location } = await openLocationWindow(relaunch, uiServer.url);
   // The block keeps the path's case, and does not overprint the item below it.
   const expectLocation = async (path: string): Promise<void> => {
@@ -602,39 +489,6 @@ test('the menu shows and changes where screenshots go @desktop', async ({ relaun
   await pickLocation(page, control, 'choose', IPC.proofChooseShotLocation);
   await more.click();
   await expectLocation(String(shotLocation(true).path));
-  await pickLocation(page, control, 'reset', IPC.proofResetShotLocation);
-});
-
-test('the menu shows and changes the save location', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
-  const { page, control, more, location } = await openLocationWindow(relaunch, uiServer.url);
-  // Block must not clip, uppercase, or overprint the item below it.
-  const expectLocationLayout = async (): Promise<void> => {
-    const layout = await webEval(location, (el) => {
-      const choose = document.querySelector('[data-testid="proof-shot-location-choose"]');
-      return {
-        clipped: el.scrollHeight > el.clientHeight + 1,
-        transform: getComputedStyle(el).textTransform,
-        bottom: el.getBoundingClientRect().bottom,
-        chooseTop: choose?.getBoundingClientRect().top ?? 0,
-      };
-    });
-    expect(layout.clipped).toBe(false);
-    expect(layout.transform).toBe('none');
-    expect(layout.bottom).toBeLessThanOrEqual(layout.chooseTop);
-  };
-  await more.click();
-  await expect(location).toContainText(String(shotLocation().path));
-  await expectLocationLayout();
-  await expect(location).toContainText('Default');
-  await expect(page.locator('[data-testid="proof-shot-location-reset"]')).toHaveCount(0);
-
-  await pickLocation(page, control, 'choose', IPC.proofChooseShotLocation);
-  await more.click();
-  await expect(location).toContainText(String(shotLocation(true).path));
-  await expectLocationLayout();
   await pickLocation(page, control, 'reset', IPC.proofResetShotLocation);
 });
 

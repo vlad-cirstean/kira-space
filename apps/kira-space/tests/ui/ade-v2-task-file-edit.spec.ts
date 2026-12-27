@@ -11,7 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Same scenario as flows/adeflow TestTaskFileEdit: the task Files viewer edits a worktree file and
@@ -148,7 +148,7 @@ test('unsaved edits are reported, and a held window close asks to discard them',
   await expect
     .poll(() => calls(control, IPC.lifecycleSetUnsaved).at(-1)?.args)
     .toMatchObject({ count: 1 });
-  await emitWailsEvent(page, IPC.windowCloseHeld, null);
+  await emitEvent(page, IPC.windowCloseHeld, null);
   await expect(page.locator(t('confirm-dialog-message'))).toContainText('unsaved');
   await page.locator(t('confirm-dialog-confirm')).click();
   await expect.poll(() => calls(control, IPC.lifecycleCloseDiscarding)).toHaveLength(1);

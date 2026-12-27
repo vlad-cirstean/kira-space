@@ -254,7 +254,7 @@ func CaptureApply(s *CaptureService, c model.CaptureSettings) shell.HotkeyState 
 	return after
 }
 
-// CaptureReportShortcutError turns an asynchronous Wails registration failure into the failed
+// CaptureReportShortcutError turns an asynchronous registration failure into the failed
 // state; unbound function.
 func CaptureReportShortcutError(s *CaptureService, err error) {
 	if s.Binding == nil {

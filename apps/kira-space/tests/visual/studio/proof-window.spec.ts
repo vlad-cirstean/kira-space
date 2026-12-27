@@ -1,4 +1,3 @@
-import { onWeb } from '@workbench/testing/ui/driver/web';
 import { expect, look, part, studioTest as test } from '../../ui/fixtures';
 import {
   bigTable,
@@ -90,9 +89,6 @@ test.describe('proof markdown', () => {
       .click();
     await ready(page);
     await expect(page.locator('[data-testid="proof-diagram"]')).toBeVisible();
-    await onWeb(page, (web) =>
-      expect(web.locator('[data-testid="proof-diagram"] svg')).toBeVisible(),
-    );
     await look(page.locator(WINDOW), name);
   };
 

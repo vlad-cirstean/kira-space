@@ -429,9 +429,9 @@ test('a kept review comes back with its filter and diff mode', async ({ relaunch
     .toMatchObject({ mode: 'range' });
 });
 
-test('a repository that fails to open says so in the review view and offers Retry', {
-  tag: '@desktop',
-}, async ({ relaunch }) => {
+test('a repository that fails to open says so in the review view and offers Retry', async ({
+  relaunch,
+}) => {
   const failure = { __error: { code: 'internal', message: 'repository is locked' } };
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),

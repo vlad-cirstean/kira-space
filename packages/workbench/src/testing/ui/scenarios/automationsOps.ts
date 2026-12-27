@@ -2,7 +2,7 @@ import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { appNow, lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
+import { appNow, lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot } from '../mockRuntime';
 import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';

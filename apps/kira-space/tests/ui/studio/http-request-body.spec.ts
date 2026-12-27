@@ -1,4 +1,4 @@
-import { style } from '@workbench/testing/ui/driver/web';
+import { style } from '@workbench/testing/ui/driver/ops';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, apiTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';

@@ -1,9 +1,9 @@
 import { expect, test } from './fixtures';
 import { adeBoard, openActivity, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
 import { contract } from './support/contract';
+import { expectCutAt20ch } from './support/drawn';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { expectCutAt20ch } from './support/twoDrivers';
 
 // The status cell shows the step the agent is on, then the wait chips; the owner edits only what
 // the task waits on. Backend half: adeflow TestTaskStepCell. Contract ade-task-step.

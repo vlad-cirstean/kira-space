@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { UiLocator } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
 import { GpuiSession } from '@workbench/testing/ui/driver/gpui';
-import { scroll } from '@workbench/testing/ui/driver/web';
+import { scroll } from '@workbench/testing/ui/driver/ops';
 import { percentileNearestRank } from '../../ui/studio/support/measure';
 
 // What the app itself spent on each request, as the host reports it. A spec's own round trips and

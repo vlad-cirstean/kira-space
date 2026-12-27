@@ -1,11 +1,8 @@
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
-import { expect, part, scroll, settle, test, type UiPage, webEval } from './fixtures';
+import { expect, part, scroll, settle, test, type UiPage } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import {
   CHUNK_ROWS,
-  CROSS_PAGE_FROM,
-  CROSS_PAGE_TO,
   PAGE_SIZE,
   PAGING_ROWS,
   pagingRows,
@@ -94,7 +91,6 @@ const MOCK_RESULTS = {
 };
 
 const GRID = '[data-testid="commit-grid"]';
-const VIEWPORT = `${GRID} ${part('grid-viewport-left')}`;
 // The first viewport is the left pane's.
 const viewportOf = (p: UiPage) => p.locator(`${GRID} ${part('grid-viewport-top')}`).first();
 const rowAt = (p: UiPage, row: number) =>
@@ -122,48 +118,16 @@ async function openRepo(p: UiPage, errors: string[]): Promise<void> {
  * centred.
  */
 async function scrollToRow(p: UiPage, row: number, loadedRows: number): Promise<void> {
-  if (otherDriver(p)) {
-    // Steers by the drawn rows, as the in-page loop below does.
-    const viewport = viewportOf(p);
-    const target = rowAt(p, row).locator('[data-testid="graph-svg"]');
-    for (let i = 0; i < 30 && (await target.count()) === 0; i++) {
-      const drawn = p.locator(`${GRID} ${part('grid-row')}`);
-      const mid = Number(await drawn.nth((await drawn.count()) >> 1).getAttribute('data-row'));
-      const { top, height } = await scroll(viewport).read();
-      await scroll(viewport).to({ top: Math.max(0, top + ((row - mid) * height) / loadedRows) });
-    }
-    await expect(target.first()).toBeVisible();
-    return;
+  // Steers by the drawn rows, as the in-page loop below does.
+  const viewport = viewportOf(p);
+  const target = rowAt(p, row).locator('[data-testid="graph-svg"]');
+  for (let i = 0; i < 30 && (await target.count()) === 0; i++) {
+    const drawn = p.locator(`${GRID} ${part('grid-row')}`);
+    const mid = Number(await drawn.nth((await drawn.count()) >> 1).getAttribute('data-row'));
+    const { top, height } = await scroll(viewport).read();
+    await scroll(viewport).to({ top: Math.max(0, top + ((row - mid) * height) / loadedRows) });
   }
-  await webEval(
-    p.locator(VIEWPORT),
-    async (vp, args) => {
-      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      const avg = vp.scrollHeight / args.loadedRows;
-      for (let i = 0; i < 30; i++) {
-        const rows = [...vp.querySelectorAll('.slick-row[data-row]')].map((el) =>
-          Number(el.getAttribute('data-row')),
-        );
-        const target = vp.querySelector(`.slick-row[data-row="${args.row}"]`);
-        if (target) {
-          target.scrollIntoView({ block: 'center' });
-          await frame();
-          await frame();
-          if (
-            vp.querySelector(`.slick-row[data-row="${args.row}"] svg[data-testid="graph-svg"] > *`)
-          )
-            return;
-          continue;
-        }
-        const mid = rows.length ? rows[Math.floor(rows.length / 2)]! : 0;
-        vp.scrollTop += (args.row - mid) * avg || args.row * avg;
-        await frame();
-        await frame();
-      }
-      throw new Error(`row ${args.row} never rendered`);
-    },
-    { row, loadedRows },
-  );
+  await expect(target.first()).toBeVisible();
 }
 
 /** Per visible row: node x's the row SVG clips, full-height runs' x's, node x's. */
@@ -196,39 +160,7 @@ async function drawnReports(p: UiPage): Promise<RowReport[]> {
 }
 
 async function visibleReports(p: UiPage): Promise<RowReport[]> {
-  if (otherDriver(p)) return drawnReports(p);
-  return webEval(
-    p,
-    ({ viewportSel, gridSel }) => {
-      const vp = document.querySelector(viewportSel)!.getBoundingClientRect();
-      const out: RowReport[] = [];
-      for (const el of document.querySelectorAll(`${gridSel} .slick-row[data-row]`)) {
-        const rect = el.getBoundingClientRect();
-        if (rect.bottom <= vp.top || rect.top >= vp.bottom) continue;
-        const svg = el.querySelector('svg[data-testid="graph-svg"]');
-        if (!svg) continue;
-        const width = svg.getBoundingClientRect().width;
-        const height = svg.getBoundingClientRect().height;
-        const clipped: number[] = [];
-        const nodes: number[] = [];
-        for (const c of svg.querySelectorAll('circle')) {
-          const cx = Number(c.getAttribute('cx'));
-          const r = Number(c.getAttribute('r'));
-          nodes.push(cx);
-          if (cx + r > width) clipped.push(cx);
-        }
-        const runs: number[] = [];
-        for (const path of svg.querySelectorAll('path')) {
-          for (const m of (path.getAttribute('d') ?? '').matchAll(/M([\d.]+),-[\d.]+ V([\d.]+)/g)) {
-            if (Number(m[2]) > height) runs.push(Number(m[1]));
-          }
-        }
-        out.push({ row: Number(el.getAttribute('data-row')), clipped, runs, nodes });
-      }
-      return out;
-    },
-    { viewportSel: VIEWPORT, gridSel: GRID },
-  );
+  return drawnReports(p);
 }
 
 let widestNode = 0;
@@ -239,16 +171,6 @@ async function clippedNodes(p: UiPage): Promise<string[]> {
   return reports
     .filter((r) => r.clipped.length > 0)
     .map((r) => `row ${r.row}: cx ${r.clipped.join(',')}`);
-}
-
-/**
- * A lane holds one open edge or one node per row; two runs on one x mean a line is drawn over
- * another.
- */
-async function stackedRuns(p: UiPage): Promise<string[]> {
-  return (await visibleReports(p))
-    .filter((r) => new Set(r.runs).size < r.runs.length || r.runs.some((x) => r.nodes.includes(x)))
-    .map((r) => `row ${r.row}: runs ${r.runs.join(',')} nodes ${r.nodes.join(',')}`);
 }
 
 async function sweep(
@@ -279,47 +201,6 @@ async function loadMore(p: UiPage): Promise<void> {
     `commit ${PAGING_ROWS - 1}`,
   );
 }
-
-test('outer-lane commits keep their node across scroll, click and Load more', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: win } = await relaunch({ control: CONTROL });
-  const errors: string[] = [];
-  await openRepo(win, errors);
-
-  await scrollToRow(win, PAGE_SIZE - 1, PAGE_SIZE);
-  expect(await clippedNodes(win)).toEqual([]);
-  await rowAt(win, PAGE_SIZE - 5)
-    .locator(part('grid-cell-message'))
-    .click();
-  expect(await clippedNodes(win)).toEqual([]);
-
-  await loadMore(win);
-  const sweepRows = range(PAGE_SIZE, PAGING_ROWS, 30);
-  expect(await sweep(win, sweepRows, PAGING_ROWS, clippedNodes)).toEqual([]);
-  expect(widestNode).toBeGreaterThan(60); // the sweep did reach outer lanes
-  expect(errors).toEqual([]);
-});
-
-test("a merge's second-parent line keeps its own lane, before and after Load more", {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: win } = await relaunch({ control: CONTROL });
-  const errors: string[] = [];
-  await openRepo(win, errors);
-
-  const page1Rows = range(0, 120, 20);
-  const boundary = [CROSS_PAGE_FROM - 5, PAGE_SIZE - 1];
-  expect(await sweep(win, page1Rows, PAGE_SIZE, stackedRuns)).toEqual([]);
-  expect(await sweep(win, boundary, PAGE_SIZE, stackedRuns)).toEqual([]);
-
-  await loadMore(win);
-  expect(
-    await sweep(win, [CROSS_PAGE_FROM - 5, CROSS_PAGE_TO + 5], PAGING_ROWS, stackedRuns),
-  ).toEqual([]);
-  expect(await sweep(win, page1Rows, PAGING_ROWS, stackedRuns)).toEqual([]);
-  expect(errors).toEqual([]);
-});
 
 const handle = (p: UiPage, name: string) =>
   p.getByRole('separator', { name: `Resize ${name} column`, exact: true });

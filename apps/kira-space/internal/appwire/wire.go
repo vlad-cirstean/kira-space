@@ -47,7 +47,7 @@ import (
 )
 
 // RunArgvShim runs the askpass and gitbridge (git's ext:: helper for host tasks) subcommands
-// before anything Wails-related, so they never start a window.
+// before the app boots, so they never start one.
 func RunArgvShim(args []string) (code int, ok bool) {
 	if len(args) < 2 {
 		return 0, false

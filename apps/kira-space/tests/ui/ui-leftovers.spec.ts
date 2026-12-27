@@ -1,5 +1,4 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   controlSnapshots as redisControl,
@@ -18,7 +17,6 @@ import {
   test,
   type UiLocator,
   type UiPage,
-  webEval,
 } from './fixtures';
 import { httpResponse, modeTab, savedHttpRequest } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
@@ -57,7 +55,7 @@ import { gitStreamParams } from './support/gitStreamMock';
 import { BASE_RESULTS, PORT_CONTROL, PORT_REPO, SHA_A, SHA_B } from './support/gitUiPortFixtures';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
 
@@ -71,16 +69,14 @@ const SEARCH_MATCH =
 test('the review code event opens the review; a window keydown does not', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await selectTask(page, 'T_deps');
-  // Where the menu accelerator is the keydown itself, only the platform's modifier opens. That
-  // driver reads Meta as that modifier, so Cmd names the raw platform key.
-  const native = otherDriver(page) !== undefined;
-  const pressed = native ? 1 : 0;
+  // The menu accelerator is the keydown itself, so only the platform's modifier opens. The driver
+  // reads Meta as that modifier, so Cmd names the raw platform key.
   await page.keyboard.press('Control+Shift+R');
-  await page.keyboard.press(native ? 'Cmd+Shift+R' : 'Meta+Shift+R');
-  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(pressed);
+  await page.keyboard.press('Cmd+Shift+R');
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(1);
 
-  await emitWailsEvent(page, IPC.reviewCode, null);
-  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(pressed + 1);
+  await emitEvent(page, IPC.reviewCode, null);
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(2);
 });
 
 test('the Claude usage status item is one control-sm row high', async ({ relaunch }) => {
@@ -110,7 +106,7 @@ test('an outside click keeps a dirty git credential dialog open', async ({ relau
     prompt: "Password for 'https://example.com':",
     masked: true,
   };
-  await emitWailsEvent(window, IPC.gitCredential, [prompt]);
+  await emitEvent(window, IPC.gitCredential, [prompt]);
   await emitPrompts(window, [routed('git-credential', 'req-1')]);
   const dialog = window.locator(t('git-credential-dialog'));
   await expect(dialog).toBeVisible();
@@ -512,42 +508,7 @@ studioTest.describe('databases module', () => {
   }
 
   studioTest(
-    'right-click on a KeyValue row selects it before the menu shows',
-    { tag: '@web' },
-    async ({ relaunch }) => {
-      const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
-      const { rows } = await openBigHash(page);
-
-      // Records the row's aria-selected at the instant the menu node is inserted.
-      await webEval(
-        page,
-        ({ menu }) => {
-          const w = window as unknown as { __selectedAtMenu: string | null };
-          w.__selectedAtMenu = null;
-          new MutationObserver(() => {
-            if (w.__selectedAtMenu !== null || !document.querySelector(menu)) return;
-            w.__selectedAtMenu =
-              document
-                .querySelectorAll('[data-testid="keyvalue-row"]')[2]
-                ?.getAttribute('aria-selected') ?? 'missing';
-          }).observe(document.body, { childList: true, subtree: true });
-        },
-        { menu: MENU },
-      );
-      await rows.nth(2).click({ button: 'right' });
-      await expect(page.locator(MENU)).toBeVisible();
-      await expect(rows.nth(2)).toHaveAttribute('aria-selected', 'true');
-      expect(
-        await webEval(
-          page,
-          () => (window as unknown as { __selectedAtMenu: string }).__selectedAtMenu,
-        ),
-      ).toBe('true');
-    },
-  );
-
-  studioTest(
-    'a right click on a KeyValue row selects it as the menu shows @desktop',
+    'a right click on a KeyValue row selects it as the menu shows',
     async ({ relaunch }) => {
       const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
       const { rows } = await openBigHash(page);
@@ -687,35 +648,6 @@ studioTest.describe('databases module', () => {
     await modeTab(page, 'api').click();
     await expect(collectionRow(page, 'item-health')).toBeVisible();
   });
-
-  studioTest(
-    'a tooltip layer sits above TextPromptDialog',
-    { tag: '@web' },
-    async ({ relaunch }) => {
-      const { window: page } = await relaunch({
-        control: [...GRID_CONTROL, { channel: IPC.queriesList, response: [] }],
-        stream: GRID_FIXTURE.port,
-      });
-      await connectAndExpand(page, 'Leftover DB', 'green');
-      await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
-      await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-      await page.click('[data-testid="filter-history-button"]');
-      await page.click('[data-testid="save-current-filter"]');
-      const prompt = page.locator('[data-testid="text-prompt"]');
-      await expect(prompt).toBeVisible();
-
-      const [promptZ, tooltipZ] = await webEval(page, () => {
-        const scrim = document.querySelector('[data-testid="text-prompt"]') as HTMLElement;
-        const probe = document.createElement('div');
-        probe.style.cssText = 'position:fixed;z-index:var(--kira-z-tooltip)';
-        document.body.appendChild(probe);
-        const z = getComputedStyle(probe).zIndex;
-        probe.remove();
-        return [getComputedStyle(scrim).zIndex, z];
-      });
-      expect(Number(tooltipZ)).toBeGreaterThan(Number(promptZ));
-    },
-  );
 
   studioTest(
     'tree rows and toolbar buttons use the default cursor; a link button uses pointer',

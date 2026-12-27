@@ -319,7 +319,7 @@ const (
 	grpcCoalesceInterval = 60 * time.Millisecond
 	grpcCoalesceMaxBatch = 64
 	// grpcCoalesceMaxBytes bounds a batch's JSON so large messages (up to 16 MiB) flush singly, not
-	// 64 per Wails event.
+	// 64 per event.
 	grpcCoalesceMaxBytes = 4 << 20
 )
 

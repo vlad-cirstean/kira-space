@@ -10,7 +10,6 @@ import {
 } from './support/adeV2';
 import { pick } from './support/branchMenu';
 import { t } from './support/capture';
-import { expectFlushAddMenu } from './support/flushMenu';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -48,7 +47,6 @@ test('the card add button adds a repo and opens the attach dialog', async ({ rel
   const { window: page, control } = await openPlan(relaunch, [candidates]);
   await revealHead(page, 'T_bill', 'ade-card-add');
   await page.locator(`${card('T_bill')} ${t('ade-card-add')}`).click();
-  await expectFlushAddMenu(page);
   await page.locator(t('ade-card-add-repo-option-repo-mobile')).click();
   await expect.poll(() => calls(control, IPC.adeTaskAddTaskRepo)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddTaskRepo)[0]?.args).toEqual({

@@ -1,4 +1,4 @@
-import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';

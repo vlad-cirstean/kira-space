@@ -1,4 +1,4 @@
-import { expect, test, webEval } from './fixtures';
+import { expect, test } from './fixtures';
 import { openReviewListing, SHA_A } from './support/gitUiPortFixtures';
 
 // One geometry case per floating mechanism of the shared git-ui stack (tooltip, dropdown menu,
@@ -11,45 +11,6 @@ async function expandedRow(relaunch: Parameters<typeof openReviewListing>[0]) {
   await expect(row).toHaveAttribute('aria-expanded', 'true');
   return page;
 }
-
-test('a tooltip flips above a trigger with no room below', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const page = await expandedRow(relaunch);
-  const { height } = page.viewportSize() ?? { height: 720 };
-
-  const tree = page.locator('[data-testid="file-tree"] [role="tree"]');
-  await expect(tree).toBeVisible();
-  await webEval(
-    tree,
-    (container, top) => {
-      const btn = document.createElement('button');
-      btn.id = 'geometry-tooltip-trigger';
-      btn.textContent = 'x';
-      btn.setAttribute('data-kira-tip', 'Geometry test tooltip');
-      Object.assign(btn.style, {
-        position: 'fixed',
-        top: `${top}px`,
-        left: '400px',
-        width: '20px',
-        height: '20px',
-      });
-      container.appendChild(btn);
-    },
-    height - 24,
-  );
-
-  const trigger = page.locator('#geometry-tooltip-trigger');
-  await trigger.focus();
-  const tip = page.locator('[data-slot="tooltip-content"]');
-  await expect(tip).toBeVisible();
-
-  const tipBox = await tip.boundingBox();
-  const triggerBox = await trigger.boundingBox();
-  if (!tipBox || !triggerBox) throw new Error('tooltip or trigger has no box');
-  expect(tipBox.y + tipBox.height).toBeLessThanOrEqual(triggerBox.y + 1);
-  expect(tipBox.y).toBeGreaterThanOrEqual(0);
-});
 
 test('a dropdown menu flips above the click point with no room below', async ({ relaunch }) => {
   const page = await expandedRow(relaunch);

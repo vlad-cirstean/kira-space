@@ -12,13 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 )
 
 // BoundMethods names every bound method as Service.Method.
-func BoundMethods(svcs []application.Service) []string {
+func BoundMethods(svcs []any) []string {
 	methods := boundmethods.Of(svcs)
 	out := make([]string, len(methods))
 	for i, m := range methods {

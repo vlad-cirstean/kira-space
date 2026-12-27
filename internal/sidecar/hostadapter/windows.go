@@ -13,7 +13,7 @@ import (
 )
 
 // Windows opens windows on the shell and applies what it reports about them: the registry, bounds
-// rows, the close handshake and the row decision, as openwindow.go does for Wails windows.
+// rows, the close handshake and the row decision.
 type Windows struct {
 	host      Caller
 	lifecycle shell.Lifecycle

@@ -6,6 +6,5 @@ import { join } from 'node:path';
 export default async function lookSetup(): Promise<void> {
   const dir = process.env.KIRA_LOOK;
   if (!dir) return;
-  const side = process.env.KIRA_UI_DRIVER === 'gpui' ? 'gpui' : 'web';
-  await rm(join(dir, side), { recursive: true, force: true });
+  await rm(join(dir, 'gpui'), { recursive: true, force: true });
 }

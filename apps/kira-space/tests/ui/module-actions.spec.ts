@@ -4,7 +4,7 @@ import { withGrpcHistory } from './studio/grpcHistory';
 import { openPlan } from './support/adeV2';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 const test = baseTest.extend({
@@ -84,7 +84,7 @@ const createdKinds = (control: { log(): { channel: string; args?: unknown }[] })
 test('New in Databases opens the new connection dialog', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await modeTab(page, 'studio').click();
-  await emitWailsEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.new, undefined);
   await expect(page.locator(panel('new-connection-dialog'))).toBeVisible();
 });
 
@@ -93,9 +93,9 @@ test('New in API opens an HTTP request tab; New Alternate opens a gRPC one', asy
 }) => {
   const { window: page } = await relaunch({ control: withGrpcHistory() });
   await modeTab(page, 'api').click();
-  await emitWailsEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.new, undefined);
   await expect(page.locator(panel('http-request-view'))).toBeVisible();
-  await emitWailsEvent(page, IPC.newAlternate, undefined);
+  await emitEvent(page, IPC.newAlternate, undefined);
   await expect(page.locator(panel('grpc-request-view'))).toBeVisible();
   await expect(page.locator(panel('tab'))).toHaveCount(2);
 });
@@ -108,7 +108,7 @@ test('Environments in API opens the Variables tab', async ({ relaunch }) => {
     ],
   });
   await modeTab(page, 'api').click();
-  await emitWailsEvent(page, IPC.apiEnvironments, undefined);
+  await emitEvent(page, IPC.apiEnvironments, undefined);
   await expect(page.locator(panel('variables-matrix'))).toBeVisible();
 });
 
@@ -125,12 +125,12 @@ test('Import in API picks Postman files; in Databases it scans a DataGrip projec
   const calls = (channel: string) => control.log().filter((e) => e.channel === channel);
 
   await modeTab(page, 'api').click();
-  await emitWailsEvent(page, IPC.import, undefined);
+  await emitEvent(page, IPC.import, undefined);
   await expect.poll(() => calls(IPC.filesChooseOpenMany)).toHaveLength(1);
   expect(calls(IPC.filesChooseFolder)).toHaveLength(0);
 
   await modeTab(page, 'studio').click();
-  await emitWailsEvent(page, IPC.import, undefined);
+  await emitEvent(page, IPC.import, undefined);
   await expect.poll(() => calls(IPC.filesChooseFolder)).toHaveLength(1);
   expect(calls(IPC.filesChooseOpenMany)).toHaveLength(1);
 });
@@ -141,13 +141,13 @@ test('New in Automations creates a script and opens its file; New Alternate a sm
   const { window: page, control } = await relaunch({ control: SCRIPTS });
   await expect(page.locator(panel('automations-panel'))).toBeVisible();
 
-  await emitWailsEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.new, undefined);
   await expect(page.locator(panel('run-file-dialog'))).toBeVisible();
   expect(createdKinds(control)).toEqual(['script']);
 
   await page.keyboard.press('Escape');
   await expect(page.locator(panel('run-file-dialog'))).toHaveCount(0);
-  await emitWailsEvent(page, IPC.newAlternate, undefined);
+  await emitEvent(page, IPC.newAlternate, undefined);
   await expect(page.locator(panel('run-file-dialog'))).toBeVisible();
   expect(createdKinds(control)).toEqual(['script', 'smart']);
 });
@@ -157,10 +157,10 @@ test('New in Automations with the project panel hidden shows the panel and creat
 }) => {
   const { window: page, control } = await relaunch({ control: SCRIPTS });
   await expect(page.locator(panel('automations-panel'))).toBeVisible();
-  await emitWailsEvent(page, IPC.toggleProjectPanel, undefined);
+  await emitEvent(page, IPC.toggleProjectPanel, undefined);
   await expect(page.locator(panel('automations-panel'))).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.new, undefined);
   await expect(page.locator(panel('automations-panel'))).toBeVisible();
   await expect(page.locator(panel('run-file-dialog'))).toBeVisible();
   expect(createdKinds(control)).toEqual(['script']);
@@ -168,7 +168,7 @@ test('New in Automations with the project panel hidden shows the panel and creat
 
 test('New in Agents opens the Add popover', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  await emitWailsEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.new, undefined);
   await expect(page.locator(panel('ade-add-popover'))).toBeVisible();
 });
 
@@ -182,7 +182,7 @@ test('New in Git opens a terminal tab at the active repository root', async ({ r
   // Opening the repository opens its graph, which asks for git.
   await installGitStreamMock(page, REPO.repoId);
   await page.locator(`${panel('repo-row')}[data-repo-id="${REPO.id}"]`).click();
-  await emitWailsEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.new, undefined);
   await expect(page.locator(part('terminal-rows'))).toBeVisible();
   await expect
     .poll(() =>
@@ -201,7 +201,7 @@ test('New in Git with no repository active opens nothing', async ({ relaunch }) 
   const { window: page, control } = await relaunch({
     control: [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }],
   });
-  await emitWailsEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.new, undefined);
   await expect(page.locator(part('terminal-rows'))).toHaveCount(0);
   expect(control.log().filter((e) => e.channel === IPC.terminalOpen)).toHaveLength(0);
 });
@@ -229,8 +229,8 @@ test('New in Docker does nothing', async ({ relaunch }) => {
     ],
   });
   await modeTab(page, 'docker').click();
-  await emitWailsEvent(page, IPC.new, undefined);
-  await emitWailsEvent(page, IPC.newAlternate, undefined);
+  await emitEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.newAlternate, undefined);
   await expect(page.locator(panel('new-connection-dialog'))).toHaveCount(0);
   await expect(page.locator(panel('tab'))).toHaveCount(0);
 });
@@ -243,6 +243,6 @@ filesTest('New in the opened-files window does nothing', async ({ relaunch }) =>
       { channel: IPC.windowsEnsure, response: { mode: 'studio' } },
     ],
   });
-  await emitWailsEvent(page, IPC.new, undefined);
+  await emitEvent(page, IPC.new, undefined);
   await expect(page.locator(panel('new-connection-dialog'))).toHaveCount(0);
 });

@@ -13,7 +13,6 @@ import {
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { PG_CONN } from './studio/support/copyScenarios';
 import { openExecPane, settingsWith } from './studio/support/execPane';
-import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';
 import {
   adeFixture,
@@ -25,7 +24,7 @@ import {
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent, waitForWailsListener } from './support/mockRuntime';
+import { emitEvent, waitForListener } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import type { ControlSnapshot } from './support/types';
 
@@ -74,7 +73,7 @@ test('the menu command palette event lists Stop all and the two API-only command
     control: [{ channel: IPC.collectionsList, response: { collections: [], items: [] } }],
   });
   await page.locator('[data-testid="mode-tab"][data-mode="api"]').click();
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   await expect(page.locator(t('command-palette-input'))).toBeVisible();
   const items = page.locator(t('command-palette-item'));
   await expect(items).toHaveCount(3);
@@ -88,7 +87,7 @@ test('the menu command palette event lists Stop all and the two API-only command
 test('the command palette lists only Stop all outside API mode', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   const items = page.locator(t('command-palette-item'));
   await expect(items).toHaveCount(1);
   await expect(items).toHaveAttribute('data-command-id', 'work.stopAll');
@@ -110,8 +109,8 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
     .locator(`${part('diff-editor')} ${part('editor')}`)
     .first()
     .click();
-  await waitForWailsListener(page, IPC.viewFind);
-  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await waitForListener(page, IPC.viewFind);
+  await emitEvent(page, IPC.viewFind, undefined);
   await expect(page.locator(`${part('editor')} ${part('find-widget-open')}`).first()).toBeVisible();
 });
 
@@ -126,7 +125,7 @@ test('the ADE panel width comes back from the stored layout', async ({ relaunch 
 
 test('Appearance shows the font family field', async ({ relaunch }) => {
   const { window: page } = await relaunch();
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-section-Appearance')).click();
   await expect(page.locator(t('settings-font-family'))).toBeVisible();
   await expect(page.locator(t('font-preview'))).toBeVisible();
@@ -310,39 +309,6 @@ studioTest.describe('databases module', () => {
   );
 
   studioTest(
-    'reduced motion: dialogs skip animation, the loading Spinner keeps animate-spin',
-    { tag: '@web' },
-    async ({ relaunch }) => {
-      const { window: page } = await relaunch({ control: [] });
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await openSettings(page);
-
-      const duration = await style(
-        page.locator('[data-testid="settings-dialog"]'),
-        'animation-duration',
-      );
-      const raw = duration.split(',')[0].trim();
-      const ms = raw.endsWith('ms') ? Number.parseFloat(raw) : Number.parseFloat(raw) * 1000;
-      expect(ms).toBeLessThanOrEqual(0.01);
-      await page.keyboard.press('Escape');
-
-      await installDockerMocks(page, {
-        bridgePkg: BRIDGE_PKG,
-        handlers: {
-          Status: () => DOCKER_OK,
-          Containers: () => new Promise<never>(() => undefined),
-        },
-      });
-      await modeTab(page, 'docker').click();
-      await expect(
-        page.locator(
-          `[data-testid="docker-panel"] [data-testid="query-loading"] ${codicon()}${part('spinning')}`,
-        ),
-      ).toBeVisible();
-    },
-  );
-
-  studioTest(
     'LinkService.OpenExternal rejection is announced in the live region',
     async ({ relaunch }) => {
       const { window: page } = await relaunch({
@@ -455,12 +421,12 @@ studioTest.describe('databases module', () => {
     const { window: page } = await relaunch({
       control: [{ channel: IPC.connectionsList, response: [] }],
     });
-    await emitWailsEvent(page, IPC.newConnection, null);
+    await emitEvent(page, IPC.newConnection, null);
     await expect(page.locator('[data-testid="new-connection-dialog"]')).toBeVisible();
     await page.click('[data-testid="new-connection-close"]');
     await expect(page.locator('[data-testid="new-connection-dialog"]')).toHaveCount(0);
 
-    await emitWailsEvent(page, IPC.openSettings, null);
+    await emitEvent(page, IPC.openSettings, null);
     await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
   });
 });

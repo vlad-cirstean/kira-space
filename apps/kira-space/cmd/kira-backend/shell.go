@@ -6,7 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/frontend"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appboot"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appshell"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/editorlaunch"
@@ -30,7 +29,7 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 		Authorizer: localauth.New(time.Now, localauth.Evaluate, localauth.Available),
 		Emitter:    server.Events(), Browser: desktop, FileOpener: desktop, TaskRevealer: desktop,
 		Editor: editorlaunch.VSCode{}, ImageClipboard: proofPasteboard(server),
-		Dialogs: appshell.NewDialogs(hostadapter.Dialogs{Host: server}), Locator: appboot.PlatformLocator(),
+		Dialogs: dialogs{hostadapter.Dialogs{Host: server}}, Locator: appboot.PlatformLocator(),
 		KeepAwakeDriver: keepawake.NewPlatformDriver(), MobileAssets: frontend.MobileAssets(),
 		FileHandlers: filehandlers.NewRegistry(),
 	}

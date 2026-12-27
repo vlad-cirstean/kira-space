@@ -1,7 +1,7 @@
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import { boxCenter } from '@workbench/testing/ui/drag';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import { calls } from '../../support/ipcCalls';
 import { IPC } from '../../support/ipcChannels';
 

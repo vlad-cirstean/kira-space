@@ -3,7 +3,7 @@ import {
   expectHighlighted,
   replaceCodeEditorText,
 } from '@workbench/testing/ui/codeEditor';
-import { settle } from '@workbench/testing/ui/driver/web';
+import { settle } from '@workbench/testing/ui/driver/ops';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';

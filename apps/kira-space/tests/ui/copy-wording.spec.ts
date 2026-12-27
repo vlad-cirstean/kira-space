@@ -18,7 +18,7 @@ import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './studio/support/sqsFixtur
 import { expandRow, findRow, openRowMenu } from './studio/support/tree';
 import { adeFixture, adeV2Control, openAdeRepos, openPlan, revealRow } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // The wording of confirm dialogs, empty states, plurals and the reset action; each assertion pins
@@ -68,7 +68,7 @@ test('the plan board with no repositories says how to add them', async ({ relaun
 
 test('a settings field resets with Reset to default', async ({ relaunch }) => {
   const { window: page } = await relaunch();
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-section-Agent')).click();
   await expect(page.locator(t('settings-reset-agent-notifyIncludeMessage'))).toHaveAccessibleName(
     'Reset to default',
@@ -252,7 +252,7 @@ studioTest.describe('databases module', () => {
 
   studioTest('command palette placeholder and title', async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: [] });
-    await emitWailsEvent(page, IPC.commandPalette, null);
+    await emitEvent(page, IPC.commandPalette, null);
 
     await expect(page.locator('[data-testid="command-palette-input"]')).toHaveAttribute(
       'placeholder',

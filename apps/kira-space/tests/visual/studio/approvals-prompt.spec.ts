@@ -3,7 +3,6 @@ import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/appro
 import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
-import { settleFonts } from './support/settle';
 
 const mask = (page: import('@playwright/test').Page) => [
   page.locator('[data-testid="approval-countdown"]'),
@@ -51,7 +50,6 @@ test('data review with a resized row', async ({ relaunch }) => {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 50, { steps: 6 });
   await page.mouse.up();
   await page.mouse.move(0, 0);
-  await settleFonts(page);
   await look(page.locator('[data-testid="approvals-dialog"]'), 'approvals-review-resized-row.png', {
     mask: mask(page),
   });

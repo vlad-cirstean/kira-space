@@ -2,7 +2,7 @@ import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // The File types settings pane. Contract file-handlers; backend half: appflow
@@ -36,7 +36,7 @@ async function openPane(
   control: ControlSnapshot[],
 ) {
   const { window: page, control: handle } = await relaunch({ control });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-File types')).click();
   return { page, handle };

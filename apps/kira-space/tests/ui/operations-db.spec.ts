@@ -8,9 +8,8 @@ import {
 } from './studio/support/postgresFixture';
 import { contract } from './support/contract';
 import { dbOp, unmaskedOps } from './support/dbOps';
-import { expectNoMarginUnderProjectPanel } from './support/dockGap';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -162,7 +161,6 @@ test('Operations panel — the dock spans the full shell width, flush under proj
     Math.abs(projectBox.y + projectBox.height - (mainBox.y + mainBox.height)),
   ).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.y - (projectBox.y + projectBox.height) - 6)).toBeLessThanOrEqual(0.5);
-  await expectNoMarginUnderProjectPanel(window);
 });
 
 // Drag, keyboard step and clamp through the real separator, not the clamp math.
@@ -300,7 +298,7 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
   await page.clock.pauseAt(t0 + PAUSE_MS);
   await page.click('[data-testid="toggle-operations-panel"]');
 
-  await emitWailsEvent(page, IPC.opUpdate, {
+  await emitEvent(page, IPC.opUpdate, {
     ...running,
     ...base,
     startedAt: new Date(t0 + PAUSE_MS).toISOString(),
@@ -314,7 +312,7 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
   await page.clock.runFor(2000);
   await expect(elapsed).toHaveText('0:02');
 
-  await emitWailsEvent(page, IPC.opUpdate, { ...ok, ...base, durationMs: 2300 });
+  await emitEvent(page, IPC.opUpdate, { ...ok, ...base, durationMs: 2300 });
   await expect(elapsed).toHaveCount(0);
   await expect(row).toContainText('2.3');
 
@@ -347,7 +345,7 @@ test('contract: a delayed pre-connect row counts down before the connect', async
   await page.clock.pauseAt(t0 + PAUSE_MS);
   await page.click('[data-testid="toggle-operations-panel"]');
 
-  await emitWailsEvent(page, IPC.opUpdate, {
+  await emitEvent(page, IPC.opUpdate, {
     ...running,
     id: 'op-pre-delay',
     connectionId: 'conn-pre-2',

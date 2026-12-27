@@ -1,7 +1,7 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll, settle } from '@workbench/testing/ui/driver/ops';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll, settle } from '@workbench/testing/ui/driver/web';
 
 export function treeContainer(page: UiPage): UiLocator {
   return page.locator(`[data-testid="tree-background"] ${part('tree-list')}`);

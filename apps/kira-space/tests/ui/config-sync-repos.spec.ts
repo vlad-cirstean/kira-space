@@ -1,10 +1,10 @@
-import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
+import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/driver/helpers';
 import { configSyncReviewTest, expect, test } from './fixtures';
 import { openAdeRepos } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // UI half of configsyncflow TestConfigSyncRepos: the repos module in pane and review window, and
@@ -56,7 +56,7 @@ test('contract: the pane offers Keep local and Combined for repository settings'
 }) => {
   const control: ControlSnapshot[] = [{ channel: IPC.configSyncStatus, response: status }];
   const { window: page } = await relaunch({ control });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-Shared config')).click();
   await expect(page.locator(t('config-sync-module-repos'))).toBeVisible();

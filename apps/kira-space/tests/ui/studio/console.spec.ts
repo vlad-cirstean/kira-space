@@ -1,6 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
@@ -30,8 +29,8 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { expectResultCellSelected, selectedResultCells } from './support/states';
 import { expandRow, openRowMenu } from './support/tree';
-import { expectResultCellSelected, selectedResultCells } from './support/webOnly';
 
 const UNDO_KEY = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_KEY = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y';
@@ -334,7 +333,7 @@ test('Query console — a new console takes the keyboard', async ({ relaunch }) 
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
   // Monaco takes focus only on a click, so the web half ends here.
-  if (!otherDriver(page)) return;
+
   await page.keyboard.type('select 1');
   await expect.poll(() => editorText(view)).toBe('select 1');
 });
@@ -392,7 +391,7 @@ test('Query console — a filter change clears the tabular selection, and a gutt
     );
 
   await cellAt(1).click();
-  await expectResultCellSelected(page, cellAt(1));
+  await expectResultCellSelected(cellAt(1));
 
   await page.click('[data-testid="console-search"]');
   const searchToolbar = consoleView.locator('[data-testid="console-search-bar"]');
@@ -402,10 +401,10 @@ test('Query console — a filter change clears the tabular selection, and a gutt
   await expect(searchToolbar.locator('[data-testid="console-search-count"]')).toContainText('of 2');
   await page.click('[data-testid="console-search-filter-rows"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
-  await expect(await selectedResultCells(page, results)).toHaveCount(0);
+  await expect(selectedResultCells(results)).toHaveCount(0);
 
   await gutterAt(1).click();
-  await expectResultCellSelected(page, cellAt(1));
+  await expectResultCellSelected(cellAt(1));
 });
 
 test('Query console — the one-cell selection highlight clears (not jumps) when its own row is filtered out (finding 2)', async ({
@@ -457,7 +456,7 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
     );
 
   await cellAt(2).click();
-  await expectResultCellSelected(page, cellAt(2));
+  await expectResultCellSelected(cellAt(2));
 
   await page.click('[data-testid="console-search"]');
   const searchToolbar = consoleView.locator('[data-testid="console-search-bar"]');
@@ -468,7 +467,7 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   await page.click('[data-testid="console-search-filter-rows"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(4);
 
-  await expect(await selectedResultCells(page, results)).toHaveCount(0);
+  await expect(selectedResultCells(results)).toHaveCount(0);
 });
 
 test('Query console — result-tab right-click: close, close others, close to the right (P42)', async ({
@@ -752,8 +751,8 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
     );
 
   await gutterAt(0).click();
-  await expectResultCellSelected(page, cellAt(0, 0));
-  await expectResultCellSelected(page, cellAt(0, 1));
+  await expectResultCellSelected(cellAt(0, 0));
+  await expectResultCellSelected(cellAt(0, 1));
   await gutterAt(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-rows"]').hover();
@@ -762,8 +761,8 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   expect(await lastClipboardWrite(page)).toBe('1\t2');
 
   await headerAt(1).click();
-  await expectResultCellSelected(page, cellAt(0, 1));
-  await expectResultCellSelected(page, cellAt(1, 1));
+  await expectResultCellSelected(cellAt(0, 1));
+  await expectResultCellSelected(cellAt(1, 1));
   await headerAt(1).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.click('[data-testid="menu-item-copy-column"]');
@@ -771,9 +770,9 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
 
   await cellAt(0, 0).click();
   await cellAt(1, 1).click({ modifiers: ['Shift'] });
-  await expectResultCellSelected(page, cellAt(0, 0));
-  await expectResultCellSelected(page, cellAt(1, 1));
-  await expectResultCellSelected(page, cellAt(2, 0), false);
+  await expectResultCellSelected(cellAt(0, 0));
+  await expectResultCellSelected(cellAt(1, 1));
+  await expectResultCellSelected(cellAt(2, 0), false);
 
   await cellAt(0, 0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
@@ -854,7 +853,7 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   ];
 
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
-  await installClipboardSpy(page, { lazy: true });
+  await installClipboardSpy(page);
   await createConnection(page, 'mongodb', 'Console Doc Copy');
   await connectFirst(page);
   await expandRow(page, '');

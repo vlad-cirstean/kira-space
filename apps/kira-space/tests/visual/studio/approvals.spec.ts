@@ -3,7 +3,6 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { withTimes } from '../../ui/studio/support/keptTimes';
 import { contract } from '../../ui/support/contract';
-import { settleFonts } from './support/settle';
 
 // The approvals dialog with three queued writes, then minimised to the toast.
 
@@ -17,7 +16,6 @@ test('approvals dialog and toast', async ({ relaunch }) => {
   const dialog = page.locator('[data-testid="approvals-dialog"]');
   await expect(dialog).toBeVisible();
   await expect(page.locator('[data-testid="db-mcp-approval-statement"]').first()).toBeVisible();
-  await settleFonts(page);
   await look(dialog, 'approvals-dialog.png', {
     mask: [page.locator('[data-testid="approval-countdown"]')],
   });
@@ -25,7 +23,6 @@ test('approvals dialog and toast', async ({ relaunch }) => {
   await page.keyboard.press('Shift+Escape');
   const toast = page.locator('[data-testid="approvals-toast"]');
   await expect(toast).toBeVisible();
-  await settleFonts(page);
   await look(toast, 'approvals-toast.png', {
     mask: [page.locator('[data-testid="approvals-toast-expires"]')],
   });
@@ -55,7 +52,6 @@ test('curl approval with a needed and a stored value row', async ({ relaunch }) 
   const dialog = page.locator('[data-testid="approvals-dialog"]');
   await expect(dialog).toBeVisible();
   await expect(page.locator('[data-testid="api-input-otp"]')).toBeVisible();
-  await settleFonts(page);
   await look(dialog, 'approvals-api-input.png', {
     mask: [
       page.locator('[data-testid="approval-countdown"]'),
@@ -78,7 +74,6 @@ test('kubectl list read with a select filter and a keep', async ({ relaunch }) =
   await page.setViewportSize({ width: 1400, height: 900 });
   await pushApprovals(page, [liveItem(kubeItem('list'), 600, Date.now())]);
   await expect(page.locator('[data-testid="exec-approval-box-select"]')).toBeVisible();
-  await settleFonts(page);
   await look(
     page.locator('[data-testid="approvals-dialog"]'),
     'approvals-exec-kubectl-select.png',
@@ -91,7 +86,6 @@ test('curl read that sends a kept secret in a header', async ({ relaunch }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await pushApprovals(page, [liveItem(withTimes(kubeItem('curl')), 600, Date.now())]);
   await expect(page.locator('[data-testid="exec-approval-box-kept"]')).toBeVisible();
-  await settleFonts(page);
   await look(page.locator('[data-testid="approvals-dialog"]'), 'approvals-exec-curl-kept.png', {
     mask: [...countdown(page), page.locator('[data-testid="kept-expiry"]')],
   });

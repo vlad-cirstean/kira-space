@@ -1,5 +1,5 @@
 /** The GPUI driver: one `kira-testhost` context per test behind the `UiPage` surface. Backend calls
- * and streams the host reports are answered by the same mocks the web run uses; time is virtual, so
+ * and streams the host reports are answered by the in-page mocks; time is virtual, so
  * a wait is a jump to the next timer and nothing sleeps. */
 import type { Locator, Page } from '@playwright/test';
 import type { Element } from 'domhandler';
@@ -13,6 +13,7 @@ import {
   type TestHost,
   type TextNode,
 } from './host.ts';
+import { registerDriver, type ServiceAnswer, type UiDriverOps, type UiReport } from './ops.ts';
 import { createRealm, createTimers, type MockSocket, type Realm, type Timers } from './realm.ts';
 import {
   checkOptions,
@@ -43,7 +44,6 @@ import type {
   UiPage,
   UiSize,
 } from './surface';
-import { registerDriver, type ServiceAnswer, type UiDriverOps, type UiReport } from './web.ts';
 
 export const CLIPPED = 'laid out but clipped out of view: neither visible nor hidden on GPUI';
 
@@ -60,7 +60,7 @@ export interface OpenOptions {
   windowKey: string;
   timezone?: string;
   locale?: string;
-  /** The app takes itself to run on macOS, as the web run's browser reports. */
+  /** The app takes itself to run on macOS. */
   mac?: boolean;
   /** Lets `screenshot` draw the window. */
   pixels?: boolean;
@@ -283,7 +283,6 @@ export class GpuiSession {
 
   report(): UiReport {
     const report: UiReport = {
-      driver: 'gpui',
       misses: (this.matcher?.misses().splice(0) ?? []).map((miss) => miss.channel),
       errors: this.errors.splice(0),
       rawText: [...this.rawText],
@@ -370,7 +369,7 @@ export class GpuiSession {
       );
   }
 
-  /** The `fetch` under the in-page mocks: the same matching as the web carrier's route. */
+  /** The `fetch` under the in-page mocks: it answers from the mocked calls. */
   private async carry(_input: unknown, init?: RequestInit): Promise<Response> {
     const { args } = JSON.parse(String(init?.body)) as {
       args: { methodName: string; args?: unknown[] };

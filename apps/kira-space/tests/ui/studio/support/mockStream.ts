@@ -10,7 +10,7 @@ import {
   type Page as WirePage,
 } from '@shared/protocol/page';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { addMockScript, inMockPage } from '@workbench/testing/ui/driver/web';
+import { addMockScript, inMockPage } from '@workbench/testing/ui/driver/ops';
 import type { LogicalPage, LogicalPortResponse, PortSnapshot } from '../../../ipc/support/types';
 import { type EncodedFrame, encodeFrame, type FramePayload } from '../../../support/encodeFrame';
 

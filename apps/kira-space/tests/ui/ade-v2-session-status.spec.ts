@@ -19,7 +19,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // A session with background tasks still works; a finished, unviewed one is unseen until its pane
 // shows in a focused window.
@@ -106,7 +106,7 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   await settle(page, 'a finished session nobody looks at must not be marked seen', 800);
   expect(calls(control, IPC.adeTaskMarkSessionSeen)).toHaveLength(0);
 
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
+  await emitEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
     branchId: 'b_billdash',

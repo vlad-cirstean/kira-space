@@ -4,7 +4,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { addLine, openCard } from './support/links';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // The Plan's right-hand panel: task fields, notes, branch details, force push, resize.
 
@@ -364,7 +364,7 @@ test('the Advanced switch saves ade.headlessSettingSources with the dialog', asy
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Advanced"]').click();
   const sw = page.locator('[data-testid="settings-ade-headless-sources"]');
   await expect(sw).toHaveAttribute('aria-checked', 'false');

@@ -12,7 +12,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 test('the task strip lists sessions by recency', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -91,9 +91,7 @@ test('a refused Restart shows its error on the panel', async ({ relaunch }) => {
   );
 });
 
-test('the tab menu lists Restart, Close and Copy session ID in order', { tag: '@desktop' }, async ({
-  relaunch,
-}) => {
+test('the tab menu lists Restart, Close and Copy session ID in order', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
   await page.locator(t('ade-session-tab-tk01')).click({ button: 'right' });
@@ -203,7 +201,7 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.mobileLaunchOpened, response: null },
   ]);
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
+  await emitEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
     branchId: 'b_billdash',

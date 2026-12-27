@@ -1,8 +1,8 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
+import { clipboardWrites, recordClipboard } from '@workbench/testing/ui/driver/helpers';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { clipboardWrites, recordClipboard } from '@workbench/testing/ui/webOnly';
-import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
+import { type ControlSnapshot, emitEvent } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<'linkOpenExternal' | 'terminal' | 'terminalOpen'>;
@@ -32,7 +32,7 @@ export function registerTerminalLinkScenarios(env: Env, options: Options): void 
       .locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-active="true"]')
       .getAttribute('data-tab-id');
     expect(terminalId).not.toBeNull();
-    await emitWailsEvent(page, IPC.terminal, {
+    await emitEvent(page, IPC.terminal, {
       terminalId,
       data: Buffer.from(line).toString('base64'),
       end: Buffer.byteLength(line),

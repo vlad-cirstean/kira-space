@@ -50,7 +50,7 @@ import {
 import { responseReview } from './support/approvalItems';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 const FIXTURES = resolve(__dirname, '../fixtures/ade-v2');
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -206,7 +206,7 @@ test('settings dialog, every pane', async ({ relaunch }) => {
       { channel: IPC.appInfo, response: { ...about, go: 'go1.0', wails: 'v3.0.0', kiraHome: '' } },
     ],
   });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await setPseudoLocale(page);
   const agent = contract<{ productLabel: string; models: { label: string }[] }>(
@@ -367,7 +367,7 @@ studioTest.describe('databases module', () => {
   studioTest('command palette', async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: [] });
     await setPseudoLocale(page);
-    await emitWailsEvent(page, IPC.commandPalette, null);
+    await emitEvent(page, IPC.commandPalette, null);
     await expect(loc(page, 'command-palette-input')).toBeVisible();
     await expectCatalogText(page.locator('[data-slot="dialog-content"]'), { allow: ALLOW });
   });

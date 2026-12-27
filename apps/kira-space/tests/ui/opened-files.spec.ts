@@ -2,7 +2,7 @@ import { expect, filesTest, part, test } from './fixtures';
 import { contract } from './support/contract';
 import { openedRepo, repoOpenOk } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Same scenario as flows/windowflow TestOpenedFilesWindow: the files window shows only opened files
@@ -89,13 +89,13 @@ filesTest('contract: a later open adds a tab to the same window', async ({ relau
   await expect(tabs(page)).toHaveCount(2);
 
   control.respond(IPC.openedFilesPending, reuse);
-  await emitWailsEvent(page, IPC.openedFilesArrived, null);
+  await emitEvent(page, IPC.openedFilesArrived, null);
   const repoTab = page.locator('[data-testid="tab"][data-tab-kind="repo-file"]');
   await expect(repoTab).toHaveAttribute('data-active', 'true');
   await expect(tabs(page)).toHaveCount(2);
 
   control.respond(IPC.openedFilesPending, terminal);
-  await emitWailsEvent(page, IPC.openedFilesArrived, null);
+  await emitEvent(page, IPC.openedFilesArrived, null);
   const line = terminal[0]?.line;
   await expect(repoTab).toHaveAttribute('data-active', 'true');
   await expect(tabs(page)).toHaveCount(2);

@@ -12,7 +12,7 @@ import { contract } from '../support/contract';
 import { openedRepo } from '../support/gitStreamMock';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { filesWindowControl } from '../support/repoFiles';
 import type { ControlSnapshot } from '../support/types';
 import { modeTab } from './support/apiMode';
@@ -132,7 +132,7 @@ test('a tab handed over by another window arrives last and active', async ({ rel
   });
   await openApi(page);
   control.respond(IPC.tabsInbound, inbound);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
 
   const strip = page.locator('[data-testid="tab"]');
   await expect(strip).toHaveCount(2);
@@ -151,7 +151,7 @@ test('an incognito tab arrives marked and is never saved here', async ({ relaunc
     IPC.tabsInbound,
     inbound.map((entry) => ({ ...entry, incognito: true })),
   );
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
 
   await expect(tabLocator(page, 'h1')).toBeVisible();
   await expect(tabLocator(page, 'h1').locator(`${codicon('eye-closed')}`)).toBeVisible();
@@ -277,7 +277,7 @@ test('a live Runs terminal leaves with its screen and is never closed', async ({
     ]),
   });
   const id = await openRunsTerminal(page);
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: id,
     data: b64('hello-moved\r\n'),
     end: 13,
@@ -309,7 +309,7 @@ test('a Runs terminal that exited before the hold leaves as exited, with its cod
     ]),
   });
   const id = await openRunsTerminal(page);
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: id,
     data: b64('a1\r\n'),
     end: 4,
@@ -319,7 +319,7 @@ test('a Runs terminal that exited before the hold leaves as exited, with its cod
 
   await dragTabOut(page, tabLocator(page, id), { x: -60, y: 200 });
   await expect.poll(() => calls(control, IPC.terminalHold)).toHaveLength(1);
-  await emitWailsEvent(page, IPC.terminal, { terminalId: id, end: 4, exited: true, exitCode: 3 });
+  await emitEvent(page, IPC.terminal, { terminalId: id, end: 4, exited: true, exitCode: 3 });
   await expect(tabLocator(page, id)).toHaveCount(0);
 
   const [move] = sentMoves(control);
@@ -340,7 +340,7 @@ test('a refused Runs terminal move releases the hold and keeps the tab', async (
     ]),
   });
   const id = await openRunsTerminal(page);
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: id,
     data: b64('x'),
     end: 1,
@@ -398,13 +398,13 @@ test('a live Runs terminal arrives with snapshot, held bytes, then live output',
       },
     },
   ]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
 
   await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
   await expect(tabLocator(page, 't1')).toHaveAttribute('data-active', 'true');
   const rows = page.locator(part('terminal-rows'));
   await expect(rows).toContainText('held-bytes');
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: 't1',
     data: b64('live-after\r\n'),
     end: 17,
@@ -438,7 +438,7 @@ test('an exited Runs terminal arrives with its stored status and adopts nothing'
       },
     },
   ]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator(part('terminal-rows'))).toContainText('done-screen');
   await expect(page.locator('[data-testid="repo-terminal-footer"]')).toContainText('code 3');
   expect(calls(control, IPC.terminalAdopt)).toHaveLength(0);
@@ -477,7 +477,7 @@ test('a script-run tab moves by menu without terminal calls and arrives as a run
   expect(calls(control, IPC.terminalHold)).toHaveLength(0);
 
   control.respond(IPC.tabsInbound, [{ incognito: false, focus: true, tab: runTab('sr2') }]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator('[data-testid="script-run-view"]')).toBeVisible();
 });
 
@@ -508,7 +508,7 @@ test('a moved terminal keeps the modes its program set', async ({ relaunch }) =>
   control.respond(IPC.tabsInbound, [
     arriving('t4', 'shell\r\n\x1b[?2004h\x1b[?1h\x1b[?1049h\x1b[Hfull-screen'),
   ]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator(part('terminal-rows'))).toContainText('full-screen');
   await dragTabOut(page, tabLocator(page, 't4'), { x: -60, y: 200 });
   await expect(tabLocator(page, 't4')).toHaveCount(0);
@@ -529,7 +529,7 @@ test('a terminal no view has shown answers its program’s cursor query', async 
   });
   // The second arrival takes the view, so the first is never drawn.
   control.respond(IPC.tabsInbound, [arriving('t5', '\x1b[6n'), arriving('t6', 'shown')]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator(part('terminal-rows'))).toContainText('shown');
   await expect.poll(() => written(control, 't5')).toBe('\x1b[1;1R');
 });
@@ -542,7 +542,7 @@ test('typed text, layout characters included, reaches the pty as it is', async (
     ]),
   });
   control.respond(IPC.tabsInbound, [arriving('t7', 'ready')]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator(part('terminal-rows'))).toContainText('ready');
   await page.locator(part('terminal-screen')).click();
   await page.keyboard.type('a@ é {}');
@@ -566,7 +566,7 @@ test('a screen handed over is read at the size it was written for', async ({ rel
       },
     },
   ]);
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect(page.locator(part('terminal-rows'))).toContainText('marker');
   expect(await page.locator(part('terminal-rows')).innerText()).toMatch(/\s{99}marker/);
 });

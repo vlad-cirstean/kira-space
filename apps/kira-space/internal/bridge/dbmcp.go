@@ -29,7 +29,7 @@ const dbMcpTokenName = "mcp-db"
 type DbMcpService struct {
 	Deps      appcore.Deps
 	Installer harness.MCPInstaller
-	// Approvals is the prompt-mode broker, built once in main.go so it outlives server restarts.
+	// Approvals is the prompt-mode broker, built once by app wiring so it outlives server restarts.
 	Approvals *dbmcp.ApprovalBroker
 	// ExecEnv is the PATH and kubeconfig exec runs kubectl with; nil leaves exec unregistered.
 	ExecEnv func() execcmd.Env
@@ -142,7 +142,7 @@ func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 	}
 }
 
-// NewDbMcpSessions returns the pool for db_mcp steps; a package func, as a Wails-bound pool would
+// NewDbMcpSessions returns the pool for db_mcp steps; a package func, as a bound method would
 // hand tokens to the renderer.
 func NewDbMcpSessions(s *DbMcpService) *dbmcp.SessionPool {
 	return dbmcp.NewSessionPool(s.Approvals, func(*dbmcp.SessionTokens) dbmcp.Config {
@@ -332,7 +332,7 @@ func (s *DbMcpService) stop() {
 	s.embedded.Stop()
 }
 
-// StartDbMcpIfEnabled and StopDbMcp are main.go's boot and shutdown hooks, package-level like
+// StartDbMcpIfEnabled and StopDbMcp are app wiring's boot and shutdown hooks, package-level like
 // startIfEnabled.
 func StartDbMcpIfEnabled(s *DbMcpService) { s.startIfEnabled() }
 func StopDbMcp(s *DbMcpService)           { s.stop() }

@@ -1,5 +1,4 @@
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { webEval } from './fixtures';
 import {
   calls,
   captureControl,
@@ -18,7 +17,7 @@ import {
   unmasked,
 } from './support/capture';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // UI half of captureflow/capture_test.go and adeflow/capturereview_test.go: renders
 // tests/contract/capture.json and checks the keyboard model.
@@ -116,18 +115,6 @@ test('a GitHub issue shows its label; Enter adds it to Later', async ({ relaunch
   });
 });
 
-test('the selection covers the whole title on open', { tag: '@web' }, async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: captureControl(githubIssueItem) });
-  const title = page.locator(t('capture-title'));
-  await expect(title).toBeFocused();
-  const sel = await webEval(title, (el: HTMLInputElement) => [
-    el.selectionStart,
-    el.selectionEnd,
-    el.value.length,
-  ]);
-  expect(sel).toEqual([0, githubIssueItem.title.length, githubIssueItem.title.length]);
-});
-
 test('the title is focused and selected on open; a key replaces it', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: captureControl(githubIssueItem) });
   const title = page.locator(t('capture-title'));
@@ -148,26 +135,10 @@ test('a pushed item refocuses its title, and a key replaces it', async ({ relaun
   await title.press('Tab');
   await expect(title).not.toBeFocused();
   // Contract ids are masked, so a pushed item needs its own.
-  await emitWailsEvent(page, IPC.captureItem, { ...githubIssueItem, id: 'pushed-item' });
+  await emitEvent(page, IPC.captureItem, { ...githubIssueItem, id: 'pushed-item' });
   await expect(title).toBeFocused();
   await page.keyboard.type('x');
   await expect(title).toHaveValue('x');
-});
-
-test('the selection covers the whole title of a pushed item', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const { window: page } = await relaunch({ control: captureControl(textItem) });
-  const title = page.locator(t('capture-title'));
-  await page.keyboard.type('x');
-  await webEval(title, (el: HTMLInputElement) => el.blur());
-  await expect(title).not.toBeFocused();
-  // Contract ids are masked, so a pushed item needs its own.
-  await emitWailsEvent(page, IPC.captureItem, { ...githubIssueItem, id: 'pushed-item' });
-  await expect(title).toBeFocused();
-  await expect(title).toHaveValue(githubIssueItem.title);
-  const sel = await webEval(title, (el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]);
-  expect(sel).toEqual([0, githubIssueItem.title.length]);
 });
 
 test('a branch that could not be added shows the notice; Enter closes without a second add', async ({
@@ -208,7 +179,7 @@ test('an empty clipboard shows the empty state and Enter dismisses', async ({ re
 
 test('a pushed item replaces the content', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: captureControl(textItem) });
-  await emitWailsEvent(page, IPC.captureItem, changeRequestItem);
+  await emitEvent(page, IPC.captureItem, changeRequestItem);
   await expect(page.locator(t('capture-label'))).toHaveText('PR #7 acme/api');
 });
 

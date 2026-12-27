@@ -126,7 +126,7 @@ func (s *Shortcuts) forget(accelerator string) {
 	delete(s.callbacks, accelerator)
 }
 
-// Fired runs accelerator's callback on its own goroutine, as Wails does.
+// Fired runs accelerator's callback on its own goroutine.
 func (s *Shortcuts) Fired(accelerator string) {
 	s.mu.Lock()
 	fn := s.callbacks[accelerator]

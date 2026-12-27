@@ -1,5 +1,5 @@
-// Package desknotify posts OS desktop notifications. The Wails sink compiles on every platform;
-// each app registers the native service only on macOS (its notify_darwin.go).
+// Package desknotify posts OS desktop notifications. The sidecar's host sink
+// (internal/sidecar/hostadapter) delivers them through the desktop shell.
 package desknotify
 
 // Note is one notification; Data round-trips through the OS so a click can find its target.

@@ -54,7 +54,7 @@ type Quitter struct {
 	closeOnce sync.Once
 }
 
-// NewQuitter takes the teardown halves pre-wrapped in sync.OnceFunc so main.go states the order
+// NewQuitter takes the teardown halves pre-wrapped in sync.OnceFunc so app wiring states the order
 // once; flushTimeout caps the whole handshake, not each window.
 func NewQuitter(events Signaller, beforeFlush, teardown func(), flushTimeout time.Duration, liveWindowKeys func() []string) *Quitter {
 	return &Quitter{
@@ -109,8 +109,8 @@ func (q *Quitter) start() {
 	}
 }
 
-// Attach sets what ends the process after construction: ShouldQuit goes to application.New as a
-// method value before the app exists. quit asks ShouldQuit again, as App.Quit does.
+// Attach sets what ends the process after construction, since the host is bound later. quit asks
+// ShouldQuit again.
 func (q *Quitter) Attach(quit func()) {
 	q.quit.Store(&quit)
 }

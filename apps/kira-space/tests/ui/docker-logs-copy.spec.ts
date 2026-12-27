@@ -2,7 +2,7 @@ import { expect, scroll, studioTest as test } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { openContainer, openDocker, setupDocker } from './studio/support/dockerFixture';
 import { copyRows, logContentHeight } from './support/logSpecs';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 const TOTAL = 20_050;
 const CAP = 20_000;
@@ -24,7 +24,7 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
     for (let n = from; n < from + BATCH && n <= TOTAL; n++) {
       lines.push({ stream: 'stdout', text: `line ${n}` });
     }
-    await emitWailsEvent(page, 'kira:docker:logs', { streamId, lines, ended: false });
+    await emitEvent(page, 'kira:docker:logs', { streamId, lines, ended: false });
   }
 
   const rows = page.locator('[data-testid="docker-log-line"]');
@@ -51,7 +51,7 @@ test('docker logs: Copy log with a filter writes only the matching lines', async
   const { streamId } = docker.calls('LogsOpen')[0].args as { streamId: string };
 
   const texts = ['boom one', 'quiet', 'boom two'];
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId,
     lines: texts.map((text) => ({ stream: 'stdout', text })),
     ended: false,
