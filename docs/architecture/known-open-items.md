@@ -323,8 +323,5 @@ Performance:
   `checks (Linux)` passes 8 min, move its Go compile to `go-linux`. Delete once measured.
 - **The `install smoke (macOS)` fix is unmeasured (v0.4.7).** It runs only in `release.yml`, so the first run is the
   release after the merge. Delete once it passes.
-- **Two retired check names are still reported (v0.4.7).** Owner step, after the merge: remove `checks (macOS)` and
-  `site shots (Linux)` from the ruleset "Protected branches". Then delete the `retired` job of `pr.yml`, in that order:
-  a listed name that no job reports blocks every merge.
 - **A PR does not compile optimised macOS code (v0.4.7).** `app (macOS)` builds with the unoptimised `ci` profile. An
   error that shows only when macOS-only code is optimised appears first in `release.yml`, after the merge.

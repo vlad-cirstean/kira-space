@@ -427,19 +427,3 @@ jobs:
       - name: Newest servers
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/db-compat.sh --max --mirror --skip-pinned
-
-  # Names the ruleset still requires. Remove a row once the ruleset no longer lists it.
-  retired:
-    name: ${{ matrix.check }}
-    needs: [app-macos, visual]
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    strategy:
-      matrix:
-        check: ['checks (macOS)', 'site shots (Linux)']
-    steps:
-      - env:
-          APP: ${{ needs.app-macos.result }}
-          VISUAL: ${{ needs.visual.result }}
-        run: test "$APP" = success && test "$VISUAL" = success
