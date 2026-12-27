@@ -63,16 +63,16 @@ export interface LockFile {
 /** Lock files by stream name. */
 export type SpecLock = Record<string, LockFile>;
 
-const rowsOf = (lock: SpecLock): LockRow[] =>
-  Object.keys(lock)
-    .sort()
-    .flatMap((stream) => lock[stream]!.rows);
+const streamsOf = (lock: SpecLock): [string, LockFile][] =>
+  Object.entries(lock).sort(([a], [b]) => (a < b ? -1 : 1));
+
+const rowsOf = (lock: SpecLock): LockRow[] => streamsOf(lock).flatMap(([, file]) => file.rows);
 
 /** Rows of `lock` that `head` does not have; each file is append-only. */
 export function newRows(lock: SpecLock, head: SpecLock | null): LockRow[] {
-  return Object.keys(lock)
-    .sort()
-    .flatMap((stream) => lock[stream]!.rows.slice(head?.[stream]?.rows.length ?? 0));
+  return streamsOf(lock).flatMap(([stream, file]) =>
+    file.rows.slice(head?.[stream]?.rows.length ?? 0),
+  );
 }
 
 const webOnlyAllowed = (lock: SpecLock): number =>
@@ -83,9 +83,9 @@ type Id = string | null;
 /**
  * Where the rows leave a path: each row takes one from its old id and gives one to its new id, the
  * first id counting as given. A path whose rows form one chain has a single 1 at its last id. The
- * order of rows, and so of files, does not matter.
+ * order of rows, and so of files, does not matter. `null` when the rows fork.
  */
-function ends(path: string, first: Id, rows: readonly LockRow[]): [Id, number][] {
+function chainEnd(path: string, first: Id, rows: readonly LockRow[]): { id: Id } | null {
   const net = new Map<Id, number>([[first, 1]]);
   const add = (id: Id, n: number) => net.set(id, (net.get(id) ?? 0) + n);
   for (const row of rows) {
@@ -93,7 +93,8 @@ function ends(path: string, first: Id, rows: readonly LockRow[]): [Id, number][]
     add(row.old, -1);
     add(row.new, 1);
   }
-  return [...net].filter(([, n]) => n !== 0);
+  const [end, other] = [...net].filter(([, n]) => n !== 0);
+  return end && !other && end[1] === 1 ? { id: end[0] } : null;
 }
 
 const lockedPaths = (lock: SpecLock, current: Record<string, string>): Set<string> =>
@@ -111,8 +112,8 @@ function chainViolations(lock: SpecLock, current: Record<string, string>): strin
     if (row.reason.trim() === '') out.push(`${row.path} has a lock row without a reason`);
   }
   for (const path of lockedPaths(lock, current)) {
-    const at = ends(path, initial[path] ?? null, rows);
-    if (at.length === 1 && at[0]![1] === 1 && at[0]![0] === (current[path] ?? null)) continue;
+    const end = chainEnd(path, initial[path] ?? null, rows);
+    if (end && end.id === (current[path] ?? null)) continue;
     out.push(
       `${path} changed without a lock row, or its rows do not form one chain from its first id to ` +
         'its present one (specLock.ts --row <stream> <reason>)',
@@ -213,7 +214,9 @@ export function readLockAt(ref: string): SpecLock | null {
     .split('\0')
     .filter((p) => p.endsWith('.json'));
   if (paths.length > 0) {
-    return Object.fromEntries(paths.map((p) => [streamOf(p), readAt<LockFile>(ref, p)!]));
+    return Object.fromEntries(
+      paths.map((p) => [streamOf(p), JSON.parse(git(['show', `${ref}:${p}`])) as LockFile]),
+    );
   }
   const old = readAt<LockFile>(ref, LEGACY_LOCK_PATH);
   if (!old) return null;
@@ -281,16 +284,16 @@ function addRows(lock: SpecLock, stream: string, reason: string): number {
   const all = rowsOf(lock);
   const rows: LockRow[] = [];
   for (const path of lockedPaths(lock, current)) {
-    const at = ends(path, initial[path] ?? null, all);
+    const end = chainEnd(path, initial[path] ?? null, all);
     const is = current[path] ?? null;
-    if (at.length !== 1 || at[0]![1] !== 1) {
+    if (!end) {
       console.error(
         `specLock: the rows of ${path} fork: two streams changed it from one id. Set the old id ` +
           'of your own unlanded row to the new id of the landed one, then run this again',
       );
       return 1;
     }
-    if (at[0]![0] !== is) rows.push({ path, old: at[0]![0], new: is, reason });
+    if (end.id !== is) rows.push({ path, old: end.id, new: is, reason });
   }
   const own = lock[stream] ?? { rows: [] };
   const tagged = taggedNow(current);
