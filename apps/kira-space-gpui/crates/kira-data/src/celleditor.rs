@@ -347,6 +347,9 @@ impl CellPanel {
             self.diff_open = false;
             self.time.picker = None;
             self.generating = None;
+            for editor in [&self.editor, &self.decoded] {
+                editor.update(cx, |editor, cx| editor.new_document(cx));
+            }
         }
         let reseed =
             moved || self.cell.as_ref().map(|c| &c.value) != cell.as_ref().map(|c| &c.value);
