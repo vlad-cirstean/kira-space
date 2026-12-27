@@ -208,6 +208,7 @@ impl RunningOps {
                 layout.update(cx, |layout, cx| layout.show_operations_panel(cx));
             });
         let popover = point_popover("status-ops-popover", at)
+            .above(true)
             .toggle(self.button.clone())
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)))
             .child(section_heading(t(cx, workbench::STATUS_BAR_OPS_TITLE, &[])));
@@ -245,7 +246,7 @@ impl Render for RunningOps {
             .tooltip(card)
             .bounds_into(self.button.clone())
             .on_press_at(move |drawn, _, cx| {
-                let at = drawn.bottom_left();
+                let at = drawn.origin;
                 view.update(cx, |this, cx| {
                     let at = this.open.is_none().then_some(at);
                     this.show(at, cx);

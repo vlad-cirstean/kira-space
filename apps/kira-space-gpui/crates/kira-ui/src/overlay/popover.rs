@@ -38,6 +38,7 @@ pub struct PointPopover {
     body_focus: bool,
     top: bool,
     align_end: bool,
+    above: bool,
     inline: bool,
     holds_draft: bool,
     toggles: Vec<Rc<Cell<Bounds<Pixels>>>>,
@@ -54,6 +55,7 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
         body_focus: false,
         top: true,
         align_end: false,
+        above: false,
         inline: false,
         holds_draft: false,
         toggles: Vec::new(),
@@ -71,6 +73,8 @@ setters!(PointPopover {
     top: val(bool),
     /// `at` is the surface's top right corner, not its top left one.
     align_end: val(bool),
+    /// `at` is under the surface: it opens upward, as from a button of the status bar.
+    above: val(bool),
     /// Draws the surface where it stands: the gallery.
     inline: val(bool),
     /// It holds typed text or an unapplied selection, which a stray press must not drop: only a
@@ -140,13 +144,17 @@ impl RenderOnce for PointPopover {
             })
             .child(
                 anchored()
-                    .anchor(if self.align_end {
-                        Anchor::TopRight
-                    } else {
-                        Anchor::TopLeft
+                    .anchor(match (self.above, self.align_end) {
+                        (false, false) => Anchor::TopLeft,
+                        (false, true) => Anchor::TopRight,
+                        (true, false) => Anchor::BottomLeft,
+                        (true, true) => Anchor::BottomRight,
                     })
                     .position(self.at)
-                    .offset(gpui::point(px(0.0), px(GAP)))
+                    .offset(gpui::point(
+                        px(0.0),
+                        px(if self.above { -GAP } else { GAP }),
+                    ))
                     .snap_to_window_with_margin(px(lengths::S_1))
                     .child(marked),
             );
