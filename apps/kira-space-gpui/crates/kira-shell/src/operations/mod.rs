@@ -223,8 +223,8 @@ impl OpsPanel {
         };
         if !autos.is_empty() {
             records.extend(autos);
-            // Oldest first, as the log holds them.
-            records.sort_by(|a, b| a.started_at.cmp(&b.started_at));
+            // Newest first, as the log holds them.
+            records.sort_by(|a, b| b.started_at.cmp(&a.started_at));
         }
         let refs: Vec<&Record> = records.iter().collect();
         let mut items = Vec::new();

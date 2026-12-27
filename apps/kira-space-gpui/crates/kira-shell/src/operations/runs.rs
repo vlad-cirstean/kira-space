@@ -47,7 +47,8 @@ pub(super) fn record(run: &Run, cx: &App) -> Record {
     Record {
         id: format!("{ID_PREFIX}{}", run.id),
         started_at: Timestamp::from_millisecond(started)
-            .map(|at| at.to_string())
+            // Milliseconds always, as the log writes them: the list sorts on this text.
+            .map(|at| format!("{at:.3}"))
             .unwrap_or_default(),
         duration_ms: run.finished_at.map(|end| end - started),
         category: KIND.into(),

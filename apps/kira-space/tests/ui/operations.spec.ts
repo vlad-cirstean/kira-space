@@ -493,6 +493,35 @@ test('the Automations facet shows the script runs alone, any other facet hides t
   await expect(runRow).toHaveCount(0);
 });
 
+test('a listed script run keeps the list newest first', async ({ relaunch }) => {
+  const script = contract('automations', 'CustomScriptsService.Create#failed', {
+    schema: customScriptSchema,
+  });
+  const run = {
+    ...contract('automations', 'ScriptRunsService.Get#failed', { schema: scriptRunSchema }),
+    id: 'run-order',
+    createdAt: Date.parse(NOW),
+    startedAt: Date.parse(NOW),
+  };
+  const { window } = await openDock(
+    relaunch,
+    [
+      opRecord({ id: 'op-newer', startedAt: '2026-01-01T00:00:00.500Z' }),
+      opRecord({ id: 'op-older', startedAt: '2025-12-31T23:59:00.000Z' }),
+    ],
+    [
+      { channel: IPC.scriptRunsRestoreState, response: { items: [] } },
+      { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
+      { channel: IPC.scriptRunsList, response: [run] },
+    ],
+  );
+  const rows = window.locator('[data-testid="op-row"]');
+  await expect(rows).toHaveCount(3);
+  await expect
+    .poll(async () => Promise.all((await rows.all()).map((r) => r.getAttribute('data-op-id'))))
+    .toEqual(['op-newer', 'run:run-order', 'op-older']);
+});
+
 test('hovering a row shows Copy command, which writes the clipboard', async ({ relaunch }) => {
   const { window } = await openDock(relaunch, [opRecord({ id: 'op-copy' })]);
   await recordClipboard(window);
