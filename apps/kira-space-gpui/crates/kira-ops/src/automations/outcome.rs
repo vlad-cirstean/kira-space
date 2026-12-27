@@ -1,21 +1,22 @@
 //! How a finished run ended, and what can be done with it: copy, resume, run again, continue.
 
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _, Window, div,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _, Window,
+    div,
 };
 use gpui_component::h_flex;
-use kira_core::announce;
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::runs::{OutcomeLine, outcome_lines};
 use kira_core::tabs::repo::TerminalLaunch;
 use kira_core::text::t;
+use kira_core::view::copy::{CopyWords, worded_copy_button};
 use kira_i18n::messages::catalog::{automations as msg, common};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::failure_words;
 use kira_ui::controls::muted;
-use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::layout::column;
 use kira_ui::layout::row;
 use kira_ui::mark::{mark, text};
@@ -211,28 +212,23 @@ impl RunResult {
         let mut buttons = row(Space::S2).items_stretch();
         let report = run.clone();
         let terminal = self.terminal.clone();
-        let copied = Copied::keyed("run-copy", window, cx);
-        let label = if copied.read(cx).on() {
-            common::COPY_COPIED_ANNOUNCE
-        } else {
-            common::COPY_FOR_AGENT_LABEL
+        let words = CopyWords {
+            label: common::COPY_FOR_AGENT_LABEL,
+            copied: common::COPY_COPIED_ANNOUNCE,
+            announce: msg::RUN_REPORT_COPIED_ANNOUNCE,
+        };
+        let text = move |cx: &App| {
+            let tail = terminal
+                .as_deref()
+                .map(|id| kira_terminal::tail_text(id, TAIL_LINES, cx))
+                .unwrap_or_default();
+            run_report(&report, &tail, cx)
         };
         buttons = buttons.child(
-            action_button("run-copy")
+            worded_copy_button("run-copy", "run-copy", words, text, window, cx)
                 .icon("copy")
-                .label(t(cx, label, &[]))
                 .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
-                .on_press(move |_, cx| {
-                    let tail = terminal
-                        .as_deref()
-                        .map(|id| kira_terminal::tail_text(id, TAIL_LINES, cx))
-                        .unwrap_or_default();
-                    let body = run_report(&report, &tail, cx);
-                    let said = t(cx, msg::RUN_REPORT_COPIED_ANNOUNCE, &[]);
-                    announce::copy(body, said, cx);
-                    copied.update(cx, Copied::show);
-                }),
+                .size(ButtonSize::Kira),
         );
         if run.resumable {
             let (weak, run) = (cx.weak_entity(), run.clone());

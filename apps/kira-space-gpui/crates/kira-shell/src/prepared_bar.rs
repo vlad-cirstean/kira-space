@@ -12,14 +12,14 @@ use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
 };
-use kira_core::announce;
 use kira_core::slices::SliceWindow;
 use kira_core::tabs::kinds::TERMINAL;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::copy::{CopyWords, worded_copy_button};
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_terminal::TerminalView;
-use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip::tooltip_card;
@@ -75,18 +75,17 @@ impl PreparedTerminal {
                 .variant(ButtonVariant::Dialog)
                 .size(ButtonSize::Kira)
         };
-        let state = Copied::keyed(format!("prepared-script:{}", self.tab_id), window, cx);
-        let words = if state.read(cx).on() {
-            common::COPY_COPIED_ANNOUNCE
-        } else {
-            common::ACTION_COPY_LABEL
+        let words = CopyWords {
+            label: common::ACTION_COPY_LABEL,
+            copied: common::COPY_COPIED_ANNOUNCE,
+            announce: common::COPY_COPIED_ANNOUNCE,
         };
         let value = script.clone();
-        let copy = button("prepared-script-copy", t(cx, words, &[])).on_press(move |_, cx| {
-            let said = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
-            announce::copy(value.to_string(), said, cx);
-            state.update(cx, Copied::show);
-        });
+        let key = format!("prepared-script:{}", self.tab_id);
+        let text = move |_: &App| value.to_string();
+        let copy = worded_copy_button("prepared-script-copy", key, words, text, window, cx)
+            .variant(ButtonVariant::Dialog)
+            .size(ButtonSize::Kira);
         let (view, value) = (self.view.clone(), script.clone());
         let mut insert = button(
             "prepared-script-insert",

@@ -786,6 +786,17 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bCopied::keyed\(|(?<!fn )\bcopy_button\(/ },
   },
   {
+    // A copy button with words of its own is `worded_copy_button`.
+    id: 'gpui-worded-copy',
+    rs: {
+      body: /\bCopied::keyed\(/,
+      // `send_bar` takes its text from a later call.
+      notIn:
+        /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/copy\.rs$|kira-review-window\/src\/review\/send_bar\.rs$)/,
+    },
+    lib: { rs: /\bworded_copy_button\(/ },
+  },
+  {
     // A terminal's start grid typed by hand: `START_SIZE`;
     // an agent's terminal: `open_agent_terminal`.
     id: 'gpui-start-size',

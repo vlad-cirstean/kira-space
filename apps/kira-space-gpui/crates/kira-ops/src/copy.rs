@@ -3,8 +3,9 @@
 use gpui::{App, SharedString, Window};
 use kira_core::announce;
 use kira_core::text::t;
+use kira_core::view::copy::{CopyWords, worded_copy_button};
 use kira_i18n::messages::catalog::common;
-use kira_ui::controls::{ActionButton, Copied, CopyButton, action_button, copy_button};
+use kira_ui::controls::{ActionButton, CopyButton, copy_button};
 
 /// An icon button that copies `value`.
 pub(crate) fn copy_value_button(
@@ -24,18 +25,10 @@ pub(crate) fn copy_log_button(
     window: &mut Window,
     cx: &mut App,
 ) -> ActionButton {
-    let copied = Copied::keyed(testid, window, cx);
-    let label = if copied.read(cx).on() {
-        common::COPY_COPIED_LOG_ANNOUNCE
-    } else {
-        common::ACTION_COPY_LOG_LABEL
+    let words = CopyWords {
+        label: common::ACTION_COPY_LOG_LABEL,
+        copied: common::COPY_COPIED_LOG_ANNOUNCE,
+        announce: common::COPY_COPIED_LOG_ANNOUNCE,
     };
-    action_button(testid)
-        .icon("copy")
-        .label(t(cx, label, &[]))
-        .on_press(move |_, cx| {
-            let said = t(cx, common::COPY_COPIED_LOG_ANNOUNCE, &[]);
-            announce::copy(text(cx), said, cx);
-            copied.update(cx, Copied::show);
-        })
+    worded_copy_button(testid, testid, words, text, window, cx).icon("copy")
 }

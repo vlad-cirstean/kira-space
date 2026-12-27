@@ -18,6 +18,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::behaviour::draft::Source;
 use kira_core::text::t;
+use kira_core::view::copy::{CopyWords, worded_copy_button};
 use kira_editor::{EditorLanguage, EditorOptions, ProblemMark, ProblemMarks};
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
@@ -25,7 +26,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, CallError, Keep};
 use kira_query::key::Prefix;
 use kira_query::query::Query;
-use kira_ui::controls::{ButtonSize, ButtonVariant, Copied, action_button};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::overlay::tooltip;
 use kira_ui::panel::{detail_header, pane_frame, panel};
@@ -125,25 +126,18 @@ impl PlaybookPane {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let copied = Copied::keyed("ade-wf-copy", window, cx);
-        let words = if copied.read(cx).on() {
-            common::COPY_COPIED_ANNOUNCE
-        } else {
-            common::ACTION_COPY_LABEL
+        let disabled = source.is_none();
+        let words = CopyWords {
+            label: common::ACTION_COPY_LABEL,
+            copied: common::COPY_COPIED_ANNOUNCE,
+            announce: common::COPY_COPIED_ANNOUNCE,
         };
-        action_button("ade-wf-copy")
-            .label(t(cx, words, &[]))
+        let text = move |_: &App| source.as_ref().map(|s| s.value.clone()).unwrap_or_default();
+        worded_copy_button("ade-wf-copy", "ade-wf-copy", words, text, window, cx)
             .icon("copy")
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
-            .disabled(source.is_none())
-            .on_press(move |_, cx| {
-                if let Some(source) = &source {
-                    let said = t(cx, common::COPY_COPIED_ANNOUNCE, &[]);
-                    kira_core::announce::copy(source.value.clone(), said, cx);
-                    copied.update(cx, Copied::show);
-                }
-            })
+            .disabled(disabled)
             .into_any_element()
     }
 }
