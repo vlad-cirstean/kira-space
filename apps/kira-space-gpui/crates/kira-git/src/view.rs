@@ -1785,7 +1785,9 @@ fn width_probe(
     gpui::canvas(
         move |bounds, _, cx| {
             let width = f32::from(bounds.size.width);
-            measure.update(cx, |this, cx| said(this, width, cx));
+            let measure = measure.clone();
+            // gpui drops a notify while a frame is drawn.
+            cx.defer(move |cx| measure.update(cx, |this, cx| said(this, width, cx)));
         },
         |_, (), _, _| {},
     )

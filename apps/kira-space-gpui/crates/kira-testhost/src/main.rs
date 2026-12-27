@@ -48,13 +48,12 @@ impl Host {
             }
             command => {
                 let context = self.context.as_mut().ok_or_else(no_context)?;
-                context.take_redrawn();
                 let began = Instant::now();
                 let settled = context.run(command).and_then(|result| {
                     reply.result = result;
                     context.settle()
                 });
-                let busy = began.elapsed().saturating_sub(context.take_redrawn());
+                let busy = began.elapsed();
                 reply.busy_ms = Some(busy.as_secs_f64() * 1e3);
                 settled
             }

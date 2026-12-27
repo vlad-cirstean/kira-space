@@ -20,7 +20,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyWindowHandle, App, Bounds, ClipboardItem, Context, Div, Entity, FocusHandle,
-    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, SharedString,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, SharedString,
     StatefulInteractiveElement as _, Styled as _, WeakEntity, Window, canvas, div, point, px,
 };
 use kira_core::dialogs::confirm::Question;
@@ -850,10 +850,16 @@ impl EnvironmentsView {
             .collect()
     }
 
+    /// How far the value columns are scrolled. A wheel adds past the end and gpui clamps only in
+    /// layout, after this view is built.
+    fn sideways(&self) -> Pixels {
+        (-self.scroll.offset().x).clamp(px(0.0), self.scroll.max_offset().x)
+    }
+
     /// Adds what follows the Name column to `line`. Scrolled sideways, it is clipped at that
     /// column's right edge. Painted in reading order either way: Tab follows paint order.
     fn scrolled(&self, line: Div, cells: Vec<AnyElement>) -> Div {
-        let under = -self.scroll.offset().x;
+        let under = self.sideways();
         if under <= px(0.0) {
             // No wrapper: its extra measure pass shapes truncated text that is never drawn.
             return line.children(cells);
@@ -876,7 +882,7 @@ impl EnvironmentsView {
             .h_full()
             .pad_x(Space::S4)
             .relative()
-            .left(-self.scroll.offset().x)
+            .left(self.sideways())
             .occlude()
     }
 

@@ -761,18 +761,22 @@ impl Render for GridView {
                     f64::from(f32::from(bounds.origin.x)),
                     f64::from(f32::from(bounds.origin.y)),
                 );
-                grid.update(cx, |grid, cx| {
-                    grid.origin = origin;
-                    if grid.size != size {
-                        let shorter = size.1 < grid.size.1;
-                        grid.size = size;
-                        // A panel that opens below takes height from a row just scrolled into view.
-                        if let Some(row) = grid.revealed.filter(|_| shorter) {
-                            let rows = grid.source.row_count();
-                            grid.top = grid.top.revealing(row, rows, row_height(), size.1);
+                let grid = grid.clone();
+                // gpui drops a notify while a frame is drawn.
+                cx.defer(move |cx| {
+                    grid.update(cx, |grid, cx| {
+                        grid.origin = origin;
+                        if grid.size != size {
+                            let shorter = size.1 < grid.size.1;
+                            grid.size = size;
+                            // A panel opening below takes height from a row just revealed.
+                            if let Some(row) = grid.revealed.filter(|_| shorter) {
+                                let rows = grid.source.row_count();
+                                grid.top = grid.top.revealing(row, rows, row_height(), size.1);
+                            }
+                            cx.notify();
                         }
-                        cx.notify();
-                    }
+                    });
                 });
             },
             {

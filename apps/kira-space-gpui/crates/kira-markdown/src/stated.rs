@@ -9,8 +9,8 @@ use kira_ui::style::TextSize;
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, Bounds, Div, Entity, FontWeight, IntoElement as _, ParentElement as _, Pixels,
-    Point, Role, SharedString, Size, Styled as _, div, point, px, size,
+    AnyElement, App, Bounds, Div, Entity, FontWeight, IntoElement as _, ParentElement as _, Pixels,
+    Point, Role, SharedString, Size, Styled as _, canvas, div, point, px, size,
 };
 use gpui_component::text::{CaretAffinity, TextViewState};
 use kira_ui::mark::{mark, text, unseen};
@@ -42,6 +42,36 @@ fn inner(node: &Node) -> Option<Range<usize>> {
     Some(start..end)
 }
 
+/// `spots`, built from where `state` last painted `ranges`. The view's text paints after the spots
+/// are laid out, so a frame that moved it draws once more.
+fn following(
+    state: Entity<TextViewState>,
+    ranges: Vec<Range<usize>>,
+    spots: impl gpui::IntoElement,
+) -> AnyElement {
+    let read = move |cx: &App| {
+        let state = state.read(cx);
+        let at = ranges.iter().map(|range| painted(state, range));
+        at.collect::<Vec<_>>()
+    };
+    let settle = canvas(
+        {
+            let read = read.clone();
+            move |_, _, cx| read(cx)
+        },
+        move |_, used, window, cx| {
+            if read(cx) != used {
+                let view = window.current_view();
+                cx.defer(move |cx| cx.notify(view));
+            }
+        },
+    );
+    over()
+        .child(spots)
+        .child(settle.absolute().size_0())
+        .into_any_element()
+}
+
 /// Where the text view painted the source bytes `range`, up to the end of its last line.
 fn painted(state: &TextViewState, range: &Range<usize>) -> Option<Bounds<Pixels>> {
     let from = state.bounds_for_source_offset(range.start, CaretAffinity::Downstream)?;
@@ -68,8 +98,11 @@ pub(crate) fn table(state: Entity<TextViewState>, source: &str) -> AnyElement {
                 .collect()
         })
         .collect();
+    let ranges = rows.iter().flatten().filter_map(|(_, range)| range.clone());
+    let ranges = ranges.collect();
+    let shown = state.clone();
     let spots = roots_at(move |area, _, cx| {
-        let state = state.read(cx);
+        let state = shown.read(cx);
         let rows = rows.into_iter().enumerate().map(|(at, cells)| {
             let cells = cells.into_iter().map(|(words, range)| {
                 let (id, role) = match at {
@@ -99,7 +132,7 @@ pub(crate) fn table(state: Entity<TextViewState>, source: &str) -> AnyElement {
             .role(Role::Table, SharedString::default());
         vec![(table.into_any_element(), area)]
     });
-    over().child(spots.size_full()).into_any_element()
+    following(state, ranges, spots.size_full())
 }
 
 fn find_leaves(node: &Node, source: &str, out: &mut Vec<(SharedString, usize)>) {
@@ -133,8 +166,10 @@ pub(crate) fn prose(state: Entity<TextViewState>, source: &str) -> AnyElement {
     if let Some(tree) = parsed(source) {
         find_leaves(&tree, source, &mut found);
     }
+    let ranges = found.iter().map(|&(_, start)| start..start).collect();
+    let shown = state.clone();
     let spots = roots_at(move |area, _, cx| {
-        let state = state.read(cx);
+        let state = shown.read(cx);
         found
             .into_iter()
             .filter_map(|(words, start)| {
@@ -145,7 +180,7 @@ pub(crate) fn prose(state: Entity<TextViewState>, source: &str) -> AnyElement {
             })
             .collect()
     });
-    over().child(spots.size_full()).into_any_element()
+    following(state, ranges, spots.size_full())
 }
 
 /// What a note's text view draws without marks of its own.
@@ -218,8 +253,10 @@ pub(crate) fn note(state: Entity<TextViewState>, source: &str) -> AnyElement {
     if let Some(tree) = parsed(source) {
         find_pieces(&tree, 0, &mut found);
     }
+    let ranges = found.iter().map(|found| found.range.clone()).collect();
+    let shown = state.clone();
     let spots = roots_at(move |_, _, cx| {
-        let state = state.read(cx);
+        let state = shown.read(cx);
         found
             .into_iter()
             .filter_map(|found| {
@@ -258,7 +295,7 @@ pub(crate) fn note(state: Entity<TextViewState>, source: &str) -> AnyElement {
             })
             .collect()
     });
-    over().child(spots.size_full()).into_any_element()
+    following(state, ranges, spots.size_full())
 }
 
 /// A link or heading of a read document: its role, its text and the source bytes of that text.
@@ -288,8 +325,10 @@ pub(crate) fn anchors(source: &str) -> Vec<Anchor> {
 
 /// Unseen boxes where the text view painted `anchors`, so a click on one lands on the real text.
 pub(crate) fn placed(state: Entity<TextViewState>, anchors: Vec<Anchor>) -> AnyElement {
-    roots_at(move |_, _, cx| {
-        let state = state.read(cx);
+    let ranges = anchors.iter().map(|(.., range)| range.clone()).collect();
+    let shown = state.clone();
+    let spots = roots_at(move |_, _, cx| {
+        let state = shown.read(cx);
         anchors
             .into_iter()
             .filter_map(|(role, name, range)| {
@@ -303,10 +342,8 @@ pub(crate) fn placed(state: Entity<TextViewState>, anchors: Vec<Anchor>) -> AnyE
                 Some((element, bounds))
             })
             .collect()
-    })
-    .absolute()
-    .size_full()
-    .into_any_element()
+    });
+    following(state, ranges, spots.absolute().size_full())
 }
 
 /// A diagram is one picture: these are the shapes and labels of its SVG, in its pixels.

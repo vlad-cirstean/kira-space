@@ -2,13 +2,16 @@
 
 use gpui::{App, Entity};
 
-/// Keeps what prepaint measured and asks for the frame that draws it. A notify, because
-/// `Window::refresh` does nothing while a frame is drawn.
+/// Keeps what prepaint measured and asks for the frame that draws it. Deferred, because gpui
+/// drops a notify and a `Window::refresh` while a frame is drawn.
 pub(super) fn keep_measured(flag: &Entity<bool>, now: bool, cx: &mut App) {
     if now != *flag.read(cx) {
-        flag.update(cx, |flag, cx| {
-            *flag = now;
-            cx.notify();
+        let flag = flag.clone();
+        cx.defer(move |cx| {
+            flag.update(cx, |flag, cx| {
+                *flag = now;
+                cx.notify();
+            });
         });
     }
 }

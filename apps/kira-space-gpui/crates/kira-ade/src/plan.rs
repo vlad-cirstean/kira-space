@@ -36,6 +36,7 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query
 use kira_core::view::toasts::toast_error;
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::scale::{DIALOG_TOP, HISTORY_DOT_X, Height, IconSize, Radius, Space, Width};
+use kira_ui::timer::{Interval, each_second};
 use kira_ui::{Ground, pane_root};
 use kira_ui::{column, row};
 use later::ShelfDrag;
@@ -198,6 +199,7 @@ pub(crate) struct PlanView {
     pub(crate) ops: Ops,
     /// Tasks whose archive risk is being read.
     reading_risk: HashMap<String, AsyncAction>,
+    tick: Option<Interval>,
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
     estimating: Option<Estimating>,
     estimate: AsyncAction,
@@ -425,6 +427,7 @@ impl PlanView {
             jump: jump::Jump::default(),
             ops: Ops::default(),
             reading_risk: HashMap::new(),
+            tick: None,
             renaming: None,
             archived_children: None,
             estimating: None,
@@ -1074,6 +1077,18 @@ impl Render for PlanView {
             self.open_estimate(task_id, None, window, cx);
         }
         let model = self.model(cx);
+        // The preparing tag counts up while a setup runs.
+        let preparing = self
+            .queries
+            .as_ref()
+            .and_then(|q| q.board.state(cx).data)
+            .is_some_and(|board| {
+                board
+                    .branches
+                    .iter()
+                    .any(|b| b.setup.as_ref().is_some_and(|s| s.state == "running"))
+            });
+        each_second(&mut self.tick, preparing, cx);
         let error = self
             .queries
             .as_ref()
