@@ -123,6 +123,7 @@ impl Desktop {
 }
 
 fn application() -> Application {
+    crate::platform::plain_text_weight();
     gpui_platform::application()
         .with_assets(gpui_kit_assets::AllAssets)
         .with_quit_mode(QuitMode::Explicit)

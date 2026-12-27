@@ -3,18 +3,50 @@
 use std::ptr::NonNull;
 
 use block2::RcBlock;
+use core_foundation_sys::base::CFRelease;
+use core_foundation_sys::preferences::{
+    CFPreferencesCopyAppValue, kCFPreferencesCurrentApplication,
+};
 use gpui::{App, DisplayId, Pixels, Point, Window, point, px};
 use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
 use objc2_app_kit::{
     NSView, NSWindow, NSWorkspace, NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 };
 use objc2_core_graphics::CGDisplayBounds;
-use objc2_foundation::NSNotification;
+use objc2_foundation::{NSDictionary, NSNotification, NSNumber, NSString, NSUserDefaults};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use kira_core::log;
 
 use crate::os_events::in_app_bundle;
+
+/// Turns macOS stem thickening off for this app: GPUI thickens glyphs by luminance unless
+/// `AppleFontSmoothing` reads as 0, which leaves light text on dark heavy. A registered default is
+/// searched last and never saved, so a value the user set wins. Call before the first glyph.
+pub(crate) fn plain_text_weight() {
+    let key = NSString::from_str("AppleFontSmoothing");
+    let off = NSNumber::new_isize(0);
+    let off: &AnyObject = &off;
+    let defaults = NSDictionary::from_slices(&[&*key], &[off]);
+    // SAFETY: the value is a number, a property list type as registration takes.
+    unsafe { NSUserDefaults::standardUserDefaults().registerDefaults(&defaults) };
+    // Read back through GPUI's own call: nothing documents that it sees a registered default.
+    // SAFETY: `NSString` is toll-free bridged to `CFString`, and a value returned is owned here.
+    unsafe {
+        let name = Retained::as_ptr(&key).cast();
+        let value = CFPreferencesCopyAppValue(name, kCFPreferencesCurrentApplication);
+        if value.is_null() {
+            log::warn(
+                "window",
+                "AppleFontSmoothing is not set, text stays thickened",
+                None,
+            );
+        } else {
+            CFRelease(value);
+        }
+    }
+}
 
 /// The `NSWindow` of a GPUI window.
 fn native(window: &Window) -> Option<Retained<NSWindow>> {

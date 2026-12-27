@@ -28,6 +28,9 @@ mod platform {
 
     pub(crate) use crate::motion::watch as watch_reduce_motion;
 
+    /// Only macOS thickens the glyphs it draws.
+    pub(crate) fn plain_text_weight() {}
+
     /// The desktop's notification service takes a note from any process.
     pub(crate) fn notifies() -> bool {
         true

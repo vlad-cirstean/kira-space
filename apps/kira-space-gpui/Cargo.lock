@@ -3967,6 +3967,7 @@ dependencies = [
  "ashpd 0.13.13",
  "async-channel",
  "block2 0.6.2",
+ "core-foundation-sys",
  "futures-util",
  "global-hotkey",
  "gpui",
