@@ -74,8 +74,8 @@ document-type block (rerun `go run ./apps/kira-space/tools/gendoctypes` after ch
 `CFBundleDevelopmentRegion`, `CFBundleDisplayName`, `CFBundleInfoDictionaryVersion`, `CSResourcesFileMapped` and
 `LSRequiresCarbon`.
 
-The minimum macOS is 26.0 on purpose (`LSMinimumSystemVersion`, `install.sh` preflight, README and site copy; S14
-guards the plists). The script sets `MACOSX_DEPLOYMENT_TARGET` and `-mmacosx-version-min` to 26.0.
+The minimum macOS is 26.0 on purpose (`LSMinimumSystemVersion`, `install.sh` preflight, README and site copy;
+`verify-packaging.sh` checks the plist). The script sets `MACOSX_DEPLOYMENT_TARGET` and `-mmacosx-version-min` to 26.0.
 
 ### Where the version comes from
 
@@ -96,8 +96,8 @@ around with a bundled private key.
 `LAContext.evaluatePolicy(.deviceOwnerAuthentication)` to confirm the device owner before
 decrypting a saved password for display; whether an ad-hoc-signed bundle is allowed to present that
 prompt at all has not been confirmed on real hardware. If it turns out not to be, the app is still
-correct — it falls back to the existing in-app confirmation dialog (`confirmDialog()`) exactly as
-it does on Linux — but "macOS Touch ID confirmation" would then be a Developer-ID-signing-only
+correct — the backend reports it unavailable and the app asks its own confirmation
+(`kira-core/src/view/reveal.rs`) exactly as it does on Linux — but "macOS Touch ID confirmation" would then be a Developer-ID-signing-only
 capability until this app is properly signed. §6.3 of
 `docs/HISTORY.md (v1.1 P14)` is where the answer, once observed on a
 real Mac, gets recorded.
@@ -120,8 +120,8 @@ human to launch the packaged app and use it.
 Earlier observations were of the previous bundle. None is recorded for this one.
 
 1. `bun run package` completes. — *not yet run* on the GPUI bundle
-2. `codesign -dv --verbose=2 "apps/kira-space/bin/Kira Space.app"` reports `Signature=adhoc`. There is no
-   nested vendored Node binary to check separately any more (P58f M10). — *not yet run* on the GPUI bundle
+2. `codesign -dv --verbose=2 "apps/kira-space/bin/Kira Space.app"` reports `Signature=adhoc`. —
+   *not yet run* on the GPUI bundle
 3. `bun run verify:packaging` passes against the real bundle — i.e. A1/A3/N2 actually execute
    instead of reporting "skipped". — *not yet run* on the GPUI bundle
 4. Launching the app shows the main window. A backend that does not start shows a window with the message, and the
@@ -187,24 +187,23 @@ size. A green `verify:packaging` on Linux never proves a release bundle.
 
 **Status:** applied. `.github/workflows/` holds `pr.yml`, `pr-auto-merge.yml`, `release-on-merge.yml`,
 `release.yml`, `release-retention.yml`, `cache-warm.yml` and `pages.yml`
-(`db-compat.yml` and `test-matrix.yml` existed at one point but were folded into `release.yml`'s own
-jobs, see `docs/architecture/testing.md`).
+(the adapter matrix and db-compat are jobs of `pr.yml`, see `docs/architecture/testing.md`).
 
 **`pr.yml`** (trigger: `pull_request` to `main` plus `workflow_dispatch`; no push, so `main` is reached
 only through a PR). Only the three aggregates (`go (Linux)`, `test-matrix (Linux)`, `db-compat (Linux)`) and the `go-split` consumer `go-shard` `needs` anything; every other job starts at once:
 
 | Job | Runner | What it does |
 |---|---|---|
-| `checks (macOS)` | `macos-26` (pinned, not `macos-latest`) | cgo-aware `go vet`/build (catches darwin build-tag breaks) and the darwin&&cgo-only test packages; `bun run verify:packaging` (S18 runs the source-only scan under macOS grep) |
+| `checks (macOS)` | `macos-26` (pinned, not `macos-latest`) | the phone build, `bun run verify:packaging` (S18 runs the source-only scan under macOS grep), golangci-lint, `go build ./...` (catches darwin build-tag breaks) and the darwin-relevant test packages |
 | `checks (Linux)` | `ubuntu-24.04` | lint and rule checks, typecheck, the phone build, golangci-lint (root and nested modules), Go and TS dead code, cycles, duplication, look compare self-check, licences, audits, `verify:packaging` and the bun unit tests |
 | `ui (Linux)` | `ubuntu-24.04` | The UI specs on the GPUI test host, one job. A required-check name |
-| `ui-extra (Linux)` | `ubuntu-24.04` | The phone app specs (`mobile-ios`, `mobile-insecure`) |
+| `ui-extra (Linux)` | `ubuntu-24.04` | The phone app build and its specs (`mobile-ios`, `mobile-insecure`) |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
-| `gpui-window (Linux)` | `ubuntu-24.04` | The specs that need a real window, under Xvfb on lavapipe |
+| `gpui-window (Linux)` | `ubuntu-24.04` | Every spec in `apps/kira-space-gpui/specs` on a real window, under Xvfb on lavapipe; Docker images and `dbus-daemon` for the `real-*` specs |
 | `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh`), `verify:packaging`, then clippy of the shipped crates, macOS-only code included |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
-| `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look states against their committed dumps, no browser |
-| `site shots (Linux)` | `ubuntu-24.04` | `bun run screenshots`; a console error or fixture miss fails the PR |
+| `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew |
+| `site shots (Linux)` | `ubuntu-24.04` | `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`; a failed shot fails the PR |
 | `go-split (Linux)` | `ubuntu-24.04` | Prints the `go-shard` matrix from `scripts/go-test-split.sh --matrix rest`, so the shard list lives only in the script |
 | `go (Linux, <shard>)` | `ubuntu-24.04` | Go packages that start no container, in shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else), 12 min, `go test -timeout 7m` |
 | `go (Linux)` | `ubuntu-24.04` | Aggregate: fails unless `go-split` and every shard passed. The required-check name for go |
@@ -231,10 +230,13 @@ The bundle assertion lives only in `release.yml`'s own "Assert packaged bundle a
 
 **Main cache warming (P330).** `pr.yml` has no push trigger, and PR runs save caches into their own
 `refs/pull/N/merge` scope, which no other PR or release restores. `cache-warm.yml` runs on `main`
-after each merge and saves what `pr.yml` restores: Go modules, the Go build caches, the cargo caches, bun,
-tsbuildinfo, the golangci-lint binary, the Testcontainers image bundles
-(`tc-images-<os>-<bundle>-<pins-hash>`, one tar of only the bundle's test images; the hash changes only when
-an image pin changes) and the per-group `test-matrix` image caches (`matrix-images-*`; each on a miss only).
+after each merge and saves what `pr.yml` restores: Go modules, the Go build caches (`macos`, `macos-app`,
+`rust`, `checks`, `go-rest`, `go-ct`), the cargo download caches (`rust`, `ui`, `gpui-window`, `app-macos`,
+`app-stage`; `ui` also serves `visual`, `site shots` and `pages.yml`), bun, tsbuildinfo, the golangci-lint
+binary, the Playwright browsers, the four Testcontainers image bundles (`sql`, `kv`, `stream`, `flow`;
+`tc-images-<os>-<bundle>-<pins-hash>`, one tar of only the bundle's test images; the hash changes only when
+an image pin changes) and the per-group `test-matrix` image caches (`matrix-images-*`; images on a miss
+only). The cargo target directory is not cached: it exceeds the repository's cache limit.
 It installs and compiles, no tests: `go test -run '^$' -exec true` builds test binaries and runs
 nothing.
 
@@ -247,7 +249,7 @@ nothing.
    from"); it asserts the write landed before building.
 2. `tag` resolves the tag to a commit and refuses a tag that already has a published release, and
    a non-prerelease tag whose commit is not on `main`; then `build (macOS)` starts at that commit. `build` restores the setup action's
-   caches from `main` and saves none; `cache-warm.yml` is what fills `main`'s caches. It fetches the Metal compiler
+   caches and the `app-macos` cargo cache from `main` and saves none; `cache-warm.yml` is what fills `main`'s caches. It fetches the Metal compiler
    when Xcode lacks it, runs `bun run package` (90 minute limit), names the image
    `kira-space-macos-arm64.dmg`, runs `verify:packaging` and the
    bundle and disk image assert, hashes the image and uploads it as artifact `release-dmgs`.
@@ -292,7 +294,7 @@ re-asserting the absence of the silent kind:
 
 - **S1** — no `electron-updater`/`update-electron-app` dependency in `package.json`.
 - **S2** — no updater code in `apps/` or `packages/`. Source only (P724): text files, with `bin`,
-  `dist`, `dist-mobile`, `node_modules` and `bindings` excluded, same as S10.
+  `dist`, `dist-mobile` and `node_modules` excluded, same as S10.
 - **S5** — `package.json`'s `package` script still runs `scripts/package-app.sh`, so the shipped `.dmg` always has
   something to upload; it fails if the entry point is swapped for something that could publish.
 
@@ -306,7 +308,8 @@ More static checks:
   (`appupdate` now lives there). The one allowed hit is `internal/appupdate/checker.go`'s `indexURL`
   (index metadata, never a binary). `scripts/` is deliberately excluded: `scripts/install.sh` is
   the one sanctioned downloader, see below. The scan reads source only (P724): `grep -I` skips
-  binaries and `bin`, `dist`, `dist-mobile`, `node_modules`, `bindings` are excluded. After
+  binaries and `bin`, `dist`, `dist-mobile`, `node_modules` are excluded. The Dockerfiles under
+  `internal/hosts/dockerhost/images` are exempt: `docker build` runs them, with pinned sha256s. After
   `bun run package` the Go binaries in `bin/` embed that `indexURL`; counting them failed v0.3.22's
   release run, which no local or PR run could show (no binary there). S18 covers it.
 - **S11** (P119) — the curl installer and its Go counterpart agree on their one shared contract:
@@ -315,8 +318,8 @@ More static checks:
   `raw.githubusercontent.com` appears exactly once across `apps/`, `packages/`, `internal/`
   (`InstallScriptURL`); `install.sh`'s `ASSET` equals `internal/appupdate`'s `macAsset` (P653); `install.sh`'s `INDEX_ASSET` equals `internal/appupdate`'s `releaseIndexAsset` and `release.yml` names it (P707); `shellcheck` runs against the script when it's on `PATH`.
 - **S18** (P724) — self-test of the S10 scan. Builds a tiny `mktemp -d` fixture: `checker.go` with the
-  `indexURL` line, fake binaries under `bin/` and a `.app`, plus `dist`, `dist-mobile`,
-  `node_modules` and `bindings` files, all carrying a release-download URL. The S10 scan and verdict
+  `indexURL` line, fake binaries under `bin/` and a `.app`, plus `dist-mobile` and
+  `node_modules` files, all carrying a release-download URL. The S10 scan and verdict
   must pass on it, then fail once a `.ts` source file under `apps/` adds a reference. Runs in every
   `verify:packaging`, including the `checks (macOS)` PR job, so the scan is proven before a release.
 - **S17** (P707) — `scripts/check-install-resolve.ts` runs `resolve_release` and `download_release` against a
@@ -336,11 +339,11 @@ repo-root `internal/appupdate`, no `gh` CLI dependency — public metadata needs
 credential, and a web redirect has no 60 requests an hour API limit) and, when `internal/releaseline`
 finds a step, shows a status-bar item (`apps/kira-space/internal/bridge/update.go`,
 `kira-shell/src/status.rs`) that opens a modal
-dialog (`kira-shell/src/prompts/update.rs`) with an **Update** button. Clicking it re-checks availability, then `internal/
-appupdate.Installer` fetches `scripts/install.sh` fresh from `main` (never bundled), validates its
-contract marker, and spawns it detached with `--wait-pid`/`--notify-fd`/`--tag=<target>`; the script and the app hand off
-over an fd once the disk image is staged, the app quits, and the script swaps the bundle into
-`/Applications` and reopens it. **Nothing downloads or installs without that click** — S10/S11
+dialog (`kira-core/src/view/update.rs`, opened by `kira-shell/src/prompts/update.rs`) with an **Update** button.
+Clicking it calls the backend, whose `internal/appupdate.Installer` fetches `scripts/install.sh` fresh from `main` (never bundled), validates its
+contract marker, and spawns it detached with `--wait-pid=<the app's process>`/`--notify-fd`/`--tag=<target>`; the script
+reports over that fd once the new bundle is staged and verified, the backend asks the app to quit, and the script
+swaps the bundle into `/Applications` and reopens it. **Cancel** stops an install only while it stages. **Nothing downloads or installs without that click** — S10/S11
 above are what keep the app-code half of that true; `scripts/install.sh` itself is the one
 sanctioned exception, run by the user's own action. A dev/test build (`buildinfo.Version` one of
 `0.0.0`/`0.0.0-dev`/`0.0.0-unknown`) makes no request and refuses `InstallUpdate` outright. And
@@ -383,8 +386,8 @@ notarization (SPEC.md §1/§3), then a SPEC.md scope change reversing "no silent
 update feed and background-updater wiring — P119's click-triggered install is a deliberately
 different, smaller thing than this.
 
-**Whether the release workflow has actually run:** yes, by tag push since v0.2.x. The dispatch path
-first runs at the v0.2.12 merge.
+**Whether the release workflow has actually run:** yes, by tag push since v0.2.x, for the earlier bundle. It has
+not run with the GPUI bundle (`docs/architecture/known-open-items.md`).
 
 **The DB compatibility suite and the adapter matrix run on every PR (P614), outside `bun run test:go`.**
 `scripts/db-compat.sh` (`bun run test:compat`, P16) runs the same per-engine conformance packages
@@ -400,7 +403,7 @@ auth/config tier) is the same shape and made the same move: the `test-matrix` jo
 
 1. Ruleset "Protected branches" (`refs/heads/main`): add **Require status checks to pass**, source
    GitHub Actions. Add these checks: `checks (macOS)`, `checks (Linux)`, `ui (Linux)`,
-   `ui-extra (Linux)`, `visual (Linux)`, `go (Linux)`, `go-containers (Linux)`,
+   `ui-extra (Linux)`, `visual (Linux)`, `site shots (Linux)`, `go (Linux)`, `go-containers (Linux)`,
    `test-matrix (Linux)`, `db-compat (Linux)`, `rust (Linux)`,
    `gpui-window (Linux)`, `app (macOS)`, `app-stage (Linux)`. Each matrix job (go shards, test-matrix groups,
    db-compat min/max) gates through its aggregate; never list leg names or `go-split (Linux)`. Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
