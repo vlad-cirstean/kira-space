@@ -271,8 +271,11 @@ nothing.
    release, or its assets, by hand: retention (below) keeps each minor's last release because the
    updater steps to it. `install-smoke` runs `install.sh` three times, no retry or delay: the latest-release path,
    `--tag=<tag>` over it, then (plain tag, patch not 0) a self-update from the lowest release of the tag's minor in the index,
-   without `--tag`, which must stage `<tag>`. After each install it waits for `kira-backend` to run, stops the app and
-   requires both processes gone. It then asserts no run logged `using the GitHub API`.
+   without `--tag`, which must stage `<tag>`. Before that lowest release, it stops leftover processes (`kira-runner`
+   included) and moves `~/.kira-space` aside: an older build refuses a newer database. After each install it waits for
+   `kira-backend` to run (when the bundle has one), requires the app running with no startup alert, stops the app and
+   requires both processes gone. A failed launch prints processes, logs and crash reports. It then asserts no run
+   logged `using the GitHub API`.
    Never re-dispatch `release.yml` for a tag retention deleted: `publish`
    refuses only a tag that has a published release, so it would republish an old version.
 
