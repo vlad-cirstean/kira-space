@@ -32,8 +32,7 @@
     "tests/visual/**/*.ts",
     "tests/ipc/**/*.ts",
     "tests/support/**/*.ts",
-    "tests/screenshots/**/*.ts",
-    "../../packages/db-fixtures/support/**/*.ts"
+    "tests/screenshots/**/*.ts"
   ],
   // testing/unit/* imports `bun:test` but this project's `types` is `["node"]`:
   // apps/tests/unit/tsconfig.json is its real project, as for colocated packages/*/src *.spec.ts.
