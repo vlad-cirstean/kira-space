@@ -42,7 +42,7 @@ use kira_wire::proof::{StepDetail, ViewState};
 use super::page;
 use super::saved::{self, Saver, ViewStates};
 use crate::celleditor::{self, CellPanel, PanelEvent, Selected};
-use crate::doc_list::{self, Doc, DocList, ListState, copy_document_menu};
+use crate::doc_list::{self, Doc, DocList, ListState};
 use crate::grid::source::{Meta, PageSource, column_order};
 use crate::keyvalue::value_column;
 use crate::result_grid;
@@ -720,26 +720,6 @@ impl DocList for StepView {
             Some(Body::Documents(_, state)) => Some(state),
             _ => None,
         }
-    }
-
-    fn open_row_menu(
-        &mut self,
-        row: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(doc) = self
-            .docs()
-            .and_then(|docs| docs.get(row).map(|d| d.body.clone()))
-        else {
-            return;
-        };
-        if let Some(state) = self.list_state_mut() {
-            state.selected = Some(row);
-        }
-        open_menu(window, at, vec![copy_document_menu(&doc, cx)], cx);
-        cx.notify();
     }
 }
 

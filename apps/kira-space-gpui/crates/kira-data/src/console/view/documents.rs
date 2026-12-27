@@ -3,10 +3,9 @@
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Pixels, Point, Window, div};
+use gpui::{AnyElement, App, Context, div};
 use kira_core::announce::copy;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
-use kira_core::view::overlays::open_menu;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::document::{CopyAll, copy_all};
@@ -116,25 +115,8 @@ impl DocList for ConsoleView {
         self.find.matched(row)
     }
 
-    fn open_row_menu(
-        &mut self,
-        row: usize,
-        at: Point<Pixels>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(docs) = self.docs() else {
-            return;
-        };
-        let Some(doc) = docs.get(row) else {
-            return;
-        };
-        if let Some(state) = self.list_state_mut() {
-            state.selected = Some(row);
-        }
-        let items = vec![copy_document_menu(&doc.body, cx), self.copy_all_menu(cx)];
-        open_menu(window, at, items, cx);
-        cx.notify();
+    fn row_menu_items(&self, body: &str, cx: &mut Context<Self>) -> Vec<MenuItem> {
+        vec![copy_document_menu(body, cx), self.copy_all_menu(cx)]
     }
 }
 

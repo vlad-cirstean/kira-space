@@ -18,6 +18,7 @@ use gpui::{
     AnyElement, App, Context, Entity, HighlightStyle, Pixels, Point, SharedString, Window, div, px,
 };
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::view::overlays::open_menu;
 use kira_i18n::format;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
@@ -165,13 +166,29 @@ pub(crate) trait DocList: Render + Sized {
         cx.notify();
     }
 
+    /// What the menu of a document offers.
+    fn row_menu_items(&self, body: &str, cx: &mut Context<Self>) -> Vec<MenuItem> {
+        vec![copy_document_menu(body, cx)]
+    }
+
     fn open_row_menu(
         &mut self,
         row: usize,
         at: Point<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    );
+    ) {
+        let docs = self.docs();
+        let Some(doc) = docs.as_ref().and_then(|docs| docs.get(row)) else {
+            return;
+        };
+        if let Some(state) = self.list_state_mut() {
+            state.selected = Some(row);
+        }
+        let items = self.row_menu_items(&doc.body, cx);
+        open_menu(window, at, items, cx);
+        cx.notify();
+    }
 
     /// `Some` for a row the search matched; `true` for the match the bar stands on.
     fn search_match(&self, _row: usize) -> Option<bool> {
