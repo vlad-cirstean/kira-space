@@ -169,11 +169,7 @@ pub(crate) use turned_fields;
 
 /// A page reply of a kind the view does not show.
 pub(crate) fn unexpected(page: &Page) -> EngineError {
-    EngineError {
-        code: String::new(),
-        message: format!("unexpected {} page", page.kind()),
-        details: None,
-    }
+    EngineError::local(format!("unexpected {} page", page.kind()))
 }
 
 pub(crate) trait PageHost: Sized + 'static {
@@ -315,11 +311,7 @@ pub(crate) trait PageHost: Sized + 'static {
             Err(error) => {
                 let state = self.paged_state();
                 state.status = Status::Error;
-                state.error = Some(EngineError {
-                    code: String::new(),
-                    message: error,
-                    details: None,
-                });
+                state.error = Some(EngineError::local(error));
             }
         }
     }

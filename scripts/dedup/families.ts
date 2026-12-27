@@ -768,6 +768,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bannounce::copy\(/ },
   },
   {
+    // An error with no engine code is `EngineError::local`.
+    id: 'gpui-engine-error',
+    rs: {
+      body: /EngineError\s*\{\s*code:\s*String::new\(\)/,
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/engine\.rs$/,
+    },
+    lib: { rs: /\bEngineError::local\(/ },
+  },
+  {
     // A "Copied" mark timed by hand: `copy_button` or `Copied::keyed`.
     id: 'gpui-copy-state',
     rs: {

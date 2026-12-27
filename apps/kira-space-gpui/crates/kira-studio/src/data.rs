@@ -57,14 +57,6 @@ pub enum Scope {
     Pages,
 }
 
-fn broken(message: impl Into<String>) -> EngineError {
-    EngineError {
-        code: String::new(),
-        message: message.into(),
-        details: None,
-    }
-}
-
 /// Sends `op` and takes what `pick` wants from the reply.
 fn send<T: 'static>(
     op: &'static str,
@@ -73,16 +65,18 @@ fn send<T: 'static>(
     cx: &mut App,
 ) -> Task<Result<T, EngineError>> {
     let Some(engine) = engine::engine(cx) else {
-        return Task::ready(Err(broken("the engine stream is not available")));
+        return Task::ready(Err(EngineError::local(
+            "the engine stream is not available",
+        )));
     };
     let reply = engine.request(op, payload, cx);
     cx.spawn(async move |_| {
         let bytes = reply.await?;
-        match frame::decode(&bytes).map_err(|error| broken(error.to_string()))? {
+        match frame::decode(&bytes).map_err(|error| EngineError::local(error.to_string()))? {
             Frame::Response { result, .. } => {
-                pick(result?).ok_or_else(|| broken(format!("{op}: unexpected reply")))
+                pick(result?).ok_or_else(|| EngineError::local(format!("{op}: unexpected reply")))
             }
-            Frame::Event { .. } => Err(broken(format!("{op}: answered by an event"))),
+            Frame::Event { .. } => Err(EngineError::local(format!("{op}: answered by an event"))),
         }
     })
 }

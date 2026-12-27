@@ -13,6 +13,17 @@ pub struct EngineError {
     pub details: Option<Value>,
 }
 
+impl EngineError {
+    /// A failure raised on this side of the stream: no engine code.
+    pub fn local(message: impl Into<String>) -> Self {
+        Self {
+            code: String::new(),
+            message: message.into(),
+            details: None,
+        }
+    }
+}
+
 impl std::fmt::Display for EngineError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.message)

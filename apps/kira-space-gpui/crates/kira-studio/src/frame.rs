@@ -131,10 +131,8 @@ pub fn decode(bytes: &[u8]) -> Result<Frame, FrameError> {
     let id = frame.id();
     if frame.ok() {
         // A data operation has no client timeout, so an answer that cannot be read must fail it.
-        let result = payload(&frame).map_err(|error| EngineError {
-            code: String::new(),
-            message: format!("frame: payload decode failed: {}", error.0),
-            details: None,
+        let result = payload(&frame).map_err(|error| {
+            EngineError::local(format!("frame: payload decode failed: {}", error.0))
         });
         return Ok(Frame::Response { id, result });
     }

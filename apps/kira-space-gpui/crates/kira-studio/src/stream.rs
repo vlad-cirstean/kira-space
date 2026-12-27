@@ -46,14 +46,6 @@ impl StreamProtocol for EngineProtocol {
     }
 }
 
-fn failed(message: impl Into<String>) -> EngineError {
-    EngineError {
-        code: String::new(),
-        message: message.into(),
-        details: None,
-    }
-}
-
 struct StreamEngine {
     streams: Entity<Streams<EngineProtocol>>,
 }
@@ -68,7 +60,9 @@ fn has_timeout(op: &str) -> bool {
 async fn reply(request: Request<EngineProtocol>) -> Result<Vec<u8>, EngineError> {
     match request.next().await {
         Ok(Some(bytes)) => Ok(bytes),
-        Ok(None) | Err(_) => Err(failed("engine stream closed before this request answered")),
+        Ok(None) | Err(_) => Err(EngineError::local(
+            "engine stream closed before this request answered",
+        )),
     }
 }
 
@@ -98,7 +92,7 @@ impl Engine for StreamEngine {
                     details: error.details,
                 }));
             }
-            Err(error) => return Task::ready(Err(failed(error_text(&error)))),
+            Err(error) => return Task::ready(Err(EngineError::local(error_text(&error)))),
         };
         if !has_timeout(op) {
             return cx.spawn(async move |_| reply(request).await);
@@ -110,7 +104,7 @@ impl Engine for StreamEngine {
             let late = first.clone();
             let _timeout = cx.background_spawn(async move {
                 timer.await;
-                late.try_send(Err(failed(format!("{op}: no answer in time"))))
+                late.try_send(Err(EngineError::local(format!("{op}: no answer in time"))))
                     .ok();
             });
             let _answer = cx.spawn(async move |_| {
@@ -119,7 +113,7 @@ impl Engine for StreamEngine {
             outcome
                 .recv()
                 .await
-                .unwrap_or_else(|_| Err(failed("engine stream closed")))
+                .unwrap_or_else(|_| Err(EngineError::local("engine stream closed")))
         })
     }
 }
