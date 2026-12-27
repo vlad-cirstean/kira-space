@@ -28,7 +28,7 @@ runs:
           .tools/cargo-shear-*
           .tools/cargo-packager-*
           .tools/crates
-        # One entry per OS: whoever saves it fetches every crate and installs both cargo tools first.
+        # One entry per OS: its saver fetches every crate and installs both cargo tools first.
         key: cargo-${{ runner.os }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/patches/crates.txt', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
         restore-keys: |
           cargo-${{ runner.os }}-
@@ -42,11 +42,11 @@ runs:
           .tools/cargo-shear-*
           .tools/cargo-packager-*
           .tools/crates
-        # One entry per OS: whoever saves it fetches every crate and installs both cargo tools first.
+        # One entry per OS: its saver fetches every crate and installs both cargo tools first.
         key: cargo-${{ runner.os }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/patches/crates.txt', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
         restore-keys: |
           cargo-${{ runner.os }}-
-    # Keyed on what decides a dependency's build, never on the commit: an unchanged set is one entry.
+    # Keyed on what decides a dependency's build, not on the commit: an unchanged set is one entry.
     - name: Name the compiled dependency set
       id: deps
       if: inputs.target != ''
@@ -70,8 +70,8 @@ runs:
           echo "prefix=$prefix"
           echo "key=$prefix$HASH"
         } >> "$GITHUB_OUTPUT"
-    # A PR may start from an older set, cargo then rebuilds what changed. Never on main, where the old
-    # units would pile up in the entry.
+    # A PR may start from an older set, cargo then rebuilds what changed. Never on main, where the
+    # old units would pile up in the entry.
     - name: Restore compiled dependencies
       id: target
       if: inputs.target != ''
@@ -86,7 +86,7 @@ runs:
       env:
         SET: ${{ inputs.target }}
       run: sh scripts/rust-deps.sh "$SET"
-    # Saved at once, so that a job that fails later has still saved; a PR's entry stays in its scope.
+    # Saved at once, so a job that fails later has still saved; a PR's entry stays in its scope.
     - name: Save compiled dependencies
       if: inputs.target != '' && steps.target.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6

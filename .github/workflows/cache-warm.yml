@@ -24,8 +24,8 @@ concurrency:
 
 jobs:
   # Mirrors pr.yml `app (macOS)`: its Go build cache, cargo downloads, compiled dependencies and
-  # golangci-lint binary. Keep the package list in step with it. It asks for its Mac after `rust`, the
-  # Linux jobs, so that a release.yml build of the same merge asks first.
+  # golangci-lint binary. Keep the package list in step with it. It asks for its Mac after `rust`,
+  # the Linux jobs, so that a release.yml build of the same merge asks first.
   macos:
     name: warm app (macOS)
     needs: rust
@@ -84,7 +84,8 @@ jobs:
           done
 
   # The compiled dependency sets pr.yml and pages.yml restore on Linux, and the download cache. Each
-  # job fetches every crate and installs both cargo tools, so whichever saves that entry saves it full.
+  # job fetches every crate and installs both cargo tools, so whichever saves that entry saves it
+  # full.
   rust:
     name: warm rust ${{ matrix.set }} (Linux)
     runs-on: ubuntu-24.04
@@ -134,8 +135,9 @@ jobs:
               go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
           done
 
-  # Mirrors the bun and tsbuildinfo caches of pr.yml `checks (Linux)`, plus the browser caches of `visual` (webkit) and `ui-extra`
-  # (webkit, chromium); apt system libraries are not cached, so not installed here.
+  # Mirrors the bun and tsbuildinfo caches of pr.yml `checks (Linux)`, plus the browser caches of
+  # `visual` (webkit) and `ui-extra` (webkit, chromium); apt system libraries are not cached, so not
+  # installed here.
   checks-linux:
     name: warm checks (Linux)
     runs-on: ubuntu-24.04
