@@ -58,6 +58,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'exit-drain',
+    go: {
+      // The wall-clock cut on a read after the child exited.
+      body: /Set(?:Read)?Deadline\(\s*time\.Now\(\)\.Add\(\s*[\w.]*[Dd]rain/,
+      notIn: /(?:^|\/)internal\/drainread\//,
+    },
+  },
+  {
     id: 'retry',
     go: { name: n('retry|backoff|attempt'), body: /attempts?\w*\+\+|attempts?\w*\s*<\s*\w+/i },
     ts: { name: n('retry|backoff|attempt'), body: /attempts?\w*\s*(?:\+\+|\+=\s*1)/i },

@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/drainread"
 	"github.com/kirathecat/kira-studio/internal/notify"
 	"github.com/kirathecat/kira-studio/internal/procroots"
 )
@@ -62,7 +63,7 @@ type Exit struct {
 var (
 	settleWindow = 2 * time.Second
 	killGrace    = 2 * time.Second
-	// stderrDrain bounds the wait for stderr after the leader exits; a group member holding the
+	// stderrDrain is the wait for stderr bytes after the leader exits; a group member holding the
 	// pipe would stall it.
 	stderrDrain = 200 * time.Millisecond
 	// groupPoll is how often a reaped leader's group is probed for surviving members.
@@ -89,7 +90,7 @@ type entry struct {
 	// while a member lives.
 	groupGone chan struct{}
 
-	stderrR    *os.File
+	stderr     *drainread.Reader
 	readerDone chan struct{} // closed when the stderr reader has stopped
 
 	tailMu sync.Mutex
@@ -311,11 +312,11 @@ func spawn(connectionID, command string) (*entry, chan outcome, error) {
 	e.pid = cmd.Process.Pid
 	untrack := procroots.Scripts.Track(e.pid)
 
-	e.stderrR = stderrR
+	e.stderr = drainread.New(stderrR, func() { _ = stderrR.SetReadDeadline(time.Now()) })
 	go func() {
 		defer close(e.readerDone)
 		defer stderrR.Close()
-		_, _ = io.Copy(stderrWriter{e: e}, stderrR)
+		_, _ = io.Copy(stderrWriter{e: e}, e.stderr)
 	}()
 
 	outcomeCh := make(chan outcome, 1)
@@ -505,7 +506,7 @@ func (s *Supervisor) killEntry(connectionID string, e *entry) {
 // drainStderr picks up stderr buffered after the leader exits, bounded in case a surviving member
 // holds the pipe open.
 func (e *entry) drainStderr() {
-	_ = e.stderrR.SetReadDeadline(time.Now().Add(stderrDrain))
+	e.stderr.Expire(stderrDrain)
 	<-e.readerDone
 }
 
