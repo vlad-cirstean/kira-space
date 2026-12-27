@@ -85,7 +85,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P974: Popups close after their one action | Owner, 2026-12-27: in the task details, clicking a session should close the popup and does not; look for every place where a dialog or popup can only do one action, and move on once it is done. A pick, opened link or jump closes its popup; forms, multi-selects and popups with several actions stay open. Audit of every popup, shared fix in `picker_popover`, specs. Starts after P973. Plan: `plans/P974.md`. | Done |
 | P975: Library patches as patch files | Owner, 2026-12-27: keep every patch to `gpui-base` and `gpui-component`, cosmetic ones included, but as patch files only. The full copies in `apps/kira-space-gpui/vendor/` leave the repo; a pinned script downloads the published 1.1.0 crates, checks their SHA-256 and applies the patches before cargo resolves. No behaviour or look change, no baseline update: the expanded sources equal the tracked ones byte for byte. Starts after P973 and P974, whose vendor edits become patches too. Plan: `plans/P975.md`. | Done |
 | P976: Popovers close on a press anywhere outside | Found in P974 (its plan, section 10): a `point_popover` backdrop covers only its host's box, so the host indicator and Sessions popovers stay open on a press elsewhere; running operations is built the same way, unprobed. Fixed at the shared owner: the backdrop covers the window and lets the press through, and a second click on the trigger still closes. Popovers that hold a draft (forms, multi-selects) keep today's reach; pickers behave as P974 left them. Specs. Independent of P975. Plan: `plans/P976.md`. | Done |
-| P977: Real Rust duplicates get one owner | Owner, on the duplicates script: "look into them and fix all that are real duplications". Rust only. All 101 groups of the script were read: 15 are real, 86 are false alarms, and each has a verdict in the plan. The 15 make 14 merges: irreversible confirm text, menu entries, local engine errors, copy buttons with a word, trimmed parts, grid row and value, find over key-value rows, document row menu, leaving a draft, file cell, number field, named value chip, editor face, approval target. Each gets one owner, a primitives row where the seam is shared, and a guard where a pattern can express it. Wrappers that only forward go. No behaviour or look change. No baseline raised: file cell and number field each land with one repeated look removed in the same crate. Two streams. Plan: `plans/P977.md`. | Open |
+| P977: Real Rust duplicates get one owner | Owner, on the duplicates script: "look into them and fix all that are real duplications". Rust only. All 101 groups of the script were read: 15 are real, 86 are false alarms, and each has a verdict in the plan. The 15 make 14 merges: irreversible confirm text, menu entries, local engine errors, copy buttons with a word, trimmed parts, grid row and value, find over key-value rows, document row menu, leaving a draft, file cell, number field, named value chip, editor face, approval target. Each gets one owner, a primitives row where the seam is shared, and a guard where a pattern can express it. Wrappers that only forward go. No behaviour or look change. No baseline raised: file cell and number field each land with one repeated look removed in the same crate. Two streams. Plan: `plans/P977.md`. | Done |
 
 ## Results
 
@@ -461,3 +461,15 @@ spec refactor the touched files passed. `check:phase 8d3f484b3a` green. Look bas
 
 Not probed: the new context menu specs against the old backdrop. A right or middle press outside closes them
 too; a draft popover still closes only on a left press inside its host.
+
+### P977: Real Rust duplicates get one owner (Done)
+
+Result: built to `plans/P977.md`. All 14 merges have one owner. New guards: `gpui-irreversible`, `gpui-menu-entry`,
+`gpui-engine-error`, `gpui-worded-copy`, `gpui-trimmed-parts`, `gpui-value-chip`, `gpui-editor-face`. No duplication
+or look baseline raised. The phase check first failed because the gallery did not show `named_value_chip`; it does
+now, and `check:phase 14b41568ee` is green. The plan's specs and the changed specs: 455 of 455. `specLock.ts` lost its
+non-null assertions.
+
+The duplicates script on a current index reports 146 groups, down from 160. One pair of the 14 still shows, in its
+`calls` and `jaccard` sweeps: `ask_delete` in `browse.rs` and `delete` in `documents/edit.rs`. The shared sentence has
+one owner; what is left is two delete questions with their own words and actions.
