@@ -4,20 +4,9 @@ import type { OwnershipPair } from './ownership';
 /** Permanent check-copy exemptions: text the guard flags that is not user-facing wording. */
 export const EXEMPTIONS: readonly Exemption[] = [
   {
-    rule: 'U67',
-    path: 'packages/shared/protocol/frame.ts',
-    reason: 'protocol decode diagnostic, same class as backend error text (P266)',
-  },
-  {
     rule: 'U64',
     path: 'apps/kira-space/frontend/src/ade/v2/AdeActivityIcon.vue',
     reason: '`z` is the waiting-on-monitor glyph, not text',
-  },
-  {
-    rule: 'U67',
-    path: 'packages/theme/src/components/ui/sonner/Sonner.vue',
-    reason:
-      '`title` and `description` are vue-sonner class slots holding Tailwind classes, not text',
   },
 ];
 

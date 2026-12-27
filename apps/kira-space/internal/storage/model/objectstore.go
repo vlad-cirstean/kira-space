@@ -7,7 +7,7 @@ type ObjectDownloadRequest struct {
 	DestPath string
 }
 
-// ObjectTransferResult is domain/objectStore.ts's ObjectTransferResult.
+// ObjectTransferResult reports the bytes one transfer moved.
 type ObjectTransferResult struct {
 	Bytes int64 `json:"bytes"`
 }

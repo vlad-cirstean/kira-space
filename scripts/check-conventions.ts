@@ -810,17 +810,9 @@ const BLUE_LITERAL = new RegExp(`['"\`][^'"\`]*(?<![\\w-])${BLUE_UTILITY}[^'"\`]
 // Swatch pickers paint the data colour when checked.
 const N18_CLASS_ALLOW = ['packages/theme/src/colour.ts'];
 // On-state controls paint the --kira-toggle-* / --kira-progress-fill greys, never --primary.
-const ON_STATE_FILES = [
-  'packages/theme/src/components/ui/checkbox/Checkbox.vue',
-  'packages/theme/src/components/ui/switch/Switch.vue',
-  'packages/theme/src/components/ui/radio-group/RadioGroupItem.vue',
-  'packages/theme/src/components/ui/progress/Progress.vue',
-];
+const ON_STATE_FILES = ['packages/theme/src/components/ui/progress/Progress.vue'];
 const BLUE_ON_STATE =
   /(?<![\w-])(?:bg|border|text|ring)-(?:primary|accent|info|focus)(?:-foreground)?(?![\w-])/;
-// An `as-child` tooltip trigger overwrites data-state, so on-state fills key on aria-checked.
-const STATE_KEYED_ON =
-  /data-\[state=(?:checked|indeterminate)\]:(?:bg-toggle-on|border-toggle-on-edge)(?![\w-])/;
 const N18_CLASS_DIRS = [
   'apps/kira-space/frontend/src',
   'apps/kira-space/frontend/mobile',
@@ -905,15 +897,6 @@ export function selectionClassHits(path: string, source: string): Hit[] {
         rule: 'N18',
         path,
         message: `line ${i + 1}: on-state control uses ${blueOn}; use bg-toggle-on, border-toggle-on-edge, text-toggle-mark`,
-      });
-    }
-    const stateKeyed =
-      onState && !path.endsWith('Progress.vue') ? STATE_KEYED_ON.exec(line)?.[0] : undefined;
-    if (stateKeyed) {
-      hits.push({
-        rule: 'N18',
-        path,
-        message: `line ${i + 1}: ${stateKeyed} keys on data-state; use aria-checked or aria-[checked=mixed]`,
       });
     }
     const behind = BLUE_BEHIND_VARIANT.exec(line)?.[0];

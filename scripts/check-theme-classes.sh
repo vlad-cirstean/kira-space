@@ -286,7 +286,7 @@ check_class_all 'p-float' 'bg-elevated border border-border rounded-kira shadow-
 check_class_all 'p-panel' 'rounded-kira bg-bg overflow-hidden flex flex-col min-h-0'
 check_class_all 'p-tab' 'h-control-lg inline-flex items-center gap-1 px-1.5 rounded-kira-sm border cursor-pointer max-w-52 shrink-0 text-kira-md (plus a local tab-chip hook class where a scoped selector needs one)'
 check_class_all 'p-row' 'h-control flex items-center gap-1 px-1.5 rounded-kira-sm text-fg text-kira-md cursor-pointer (plus hover:bg-field or a selection ternary)'
-check_class_all 'p-method' 'methodTextClass() (packages/theme/src/methodColor.ts)'
+check_class_all 'p-method' 'methodTextClass()'
 check_class_all 'p-conn-dot' 'the owner band (bandStyle, banded variant) or ColourChip, no dot (packages/theme/src/colour.ts)'
 check_class_all 'p-tab-rail' 'tabChipVariants banded + bandStyle(hue) (packages/theme/src/colour.ts)'
 check_class_all 'p-tree-rail' 'rowVariants banded + bandStyle(hue) (packages/theme/src/colour.ts)'
@@ -347,7 +347,7 @@ check_class_in_attrs_all 'sticky-row' 'STICKY_ROW_CLASS (packages/workbench/src/
 
 check_class_in_attrs_all 'definition-table' 'border-r border-border last:border-r-0 on DEF_TD'
 
-check_class_all 'step-btn' 'data-testid="number-step-up"/"number-step-down" (packages/theme/src/NumberStepperInput.vue)'
+check_class_all 'step-btn' 'data-testid="number-step-up"/"number-step-down"'
 
 
 # GitPane.vue's two <h3> headers carried a dead `section-subhead` with no CSS.
@@ -355,7 +355,7 @@ check_class_all 'section-subhead' 'dropped -- had zero CSS backing (see settings
 
 # `p-seg`, `section-pane` and `footer-status` are attribute-scoped: doc comments name them.
 check_class_in_attrs_all 'p-seg' 'ToggleGroup (packages/theme/src/components/ui/toggle-group)'
-check_class_all 'has-stepper' 'NumberStepperInput (packages/theme/src/NumberStepperInput.vue)'
+check_class_all 'has-stepper' 'NumberStepperInput'
 check_class_all 'ph-active' 'NumberStepperInput'"'"'s own placeholder-active styling'
 # Regex name: no single suffix can be enumerated.
 check_class_all 'sugg-[a-z]+' 'p-completion-row/p-completion-label/p-completion-detail'
@@ -439,21 +439,6 @@ check_chip_copy() {
   fi
 }
 check_chip_copy
-
-# Scoped to these two primitives; rounded-kira is legitimate elsewhere.
-check_toggle_radius() {
-  if [ -n "$TC_COLLECT" ]; then
-    return 0
-  fi
-  hits=$(grep -rnoP --include='*.vue' --include='*.ts' \
-    -- 'rounded-kira(?![-\w])' "$THEME_SRC/components/ui/toggle" "$THEME_SRC/components/ui/toggle-group" 2>/dev/null || true)
-  if [ -n "$hits" ]; then
-    echo "check-theme-classes: Toggle/ToggleGroup radius at the panel tier -- use rounded-kira-sm (the control tier):" >&2
-    echo "$hits" >&2
-    STATUS=1
-  fi
-}
-check_toggle_radius
 
 # Four-value chrome type scale: a stock Tailwind size or the xs step reaching chrome is a
 # regression. Data-view sites are exempt inside check_font_scale.

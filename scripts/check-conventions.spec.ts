@@ -367,18 +367,9 @@ describe('N18 selection stays neutral', () => {
     expect(hits('p/X.vue', "'aria-selected:bg-accent'")).toHaveLength(1);
     expect(hits('p/X.vue', "selected ? 'border-select-edge' : 'border-border'")).toEqual([]);
     expect(hits('p/X.vue', "'text-info hover:underline'")).toEqual([]);
-    const checkbox = 'packages/theme/src/components/ui/checkbox/Checkbox.vue';
-    expect(hits(checkbox, "'data-[state=checked]:bg-primary'")[0]?.rule).toBe('N18');
-    expect(hits(checkbox, "'aria-checked:bg-toggle-on aria-checked:text-toggle-mark'")).toEqual([]);
-    expect(hits(checkbox, "'data-[state=checked]:bg-toggle-on'")[0]?.message).toContain(
-      'aria-checked',
-    );
-    expect(
-      hits(
-        'packages/theme/src/components/ui/progress/Progress.vue',
-        'class="bg-primary size-full"',
-      ),
-    ).toHaveLength(1);
+    const progress = 'packages/theme/src/components/ui/progress/Progress.vue';
+    expect(hits(progress, 'class="bg-primary size-full"')[0]?.rule).toBe('N18');
+    expect(hits(progress, 'class="bg-progress-fill size-full"')).toEqual([]);
     expect(hits('p/X.spec.ts', "selected ? 'border-focus' : ''")).toEqual([]);
   });
 

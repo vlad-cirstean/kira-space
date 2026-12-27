@@ -46,7 +46,7 @@ type Step struct {
 	Stderr     *string `json:"stderr"`
 }
 
-// Record is the wire shape; it matches packages/shared/domain/ops.ts plus Space fields.
+// Record is the wire shape.
 type Record struct {
 	ID           string  `json:"id"`
 	StartedAt    string  `json:"startedAt"`
