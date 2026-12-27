@@ -22,7 +22,7 @@ use kira_wire::model::MutationRowOp;
 
 use super::DataView;
 use super::preview::Preview;
-use super::source::column_order;
+use super::source::{cell_value, column_order};
 use crate::paged::PageHost as _;
 use crate::view::{detail, say, say_with};
 
@@ -178,18 +178,9 @@ impl DataView {
     /// [`Self::value_at`] by page column.
     pub(super) fn value_of(&self, row: usize, source: usize) -> Option<String> {
         let rows = self.rows.as_ref()?;
-        let page = rows.page();
-        let name = &page.columns.get(source)?.name;
-        if let Some(at) = row.checked_sub(page.row_count) {
-            let insert = self.pending.inserts().get(at)?;
-            let found = insert.values.0.iter().find(|(n, _)| n == name);
-            return found.and_then(|(_, v)| v.clone());
-        }
-        if let Some(staged) = self.pending.staged(rows, row, name) {
-            return staged.clone();
-        }
-        let chunk = page.chunks.get(source)?;
-        (!chunk.is_null(row)).then(|| chunk.text(row).into_owned())
+        cell_value(rows, &self.pending, row, source, |name| {
+            self.pending.staged(rows, row, name)
+        })
     }
 
     pub(super) fn begin_edit(

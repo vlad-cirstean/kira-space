@@ -66,6 +66,40 @@ pub(crate) struct PageSource {
     empty: SharedString,
 }
 
+/// The page row, or insert past the page, at display position `at` of the shown list.
+pub(super) fn shown_row(shown: Option<&[usize]>, page_rows: usize, at: usize) -> usize {
+    match shown {
+        Some(shown) => shown
+            .get(at)
+            .copied()
+            .unwrap_or_else(|| page_rows + at.saturating_sub(shown.len())),
+        None => at,
+    }
+}
+
+/// The staged or loaded value of page column `source` in an existing or inserted row, `None` for
+/// NULL. `staged` reads the edit of a page row by column name.
+pub(super) fn cell_value<'a>(
+    rows: &RowIndex,
+    pending: &Pending,
+    row: usize,
+    source: usize,
+    staged: impl FnOnce(&str) -> Option<&'a Option<String>>,
+) -> Option<String> {
+    let page = rows.page();
+    let name = &page.columns.get(source)?.name;
+    if let Some(at) = row.checked_sub(page.row_count) {
+        let insert = pending.inserts().get(at)?;
+        let found = insert.values.0.iter().find(|(n, _)| n == name);
+        return found.and_then(|(_, v)| v.clone());
+    }
+    if let Some(value) = staged(name) {
+        return value.clone();
+    }
+    let chunk = page.chunks.get(source)?;
+    (!chunk.is_null(row)).then(|| chunk.text(row).into_owned())
+}
+
 pub(super) fn column_kind(class: TypeClass) -> ColumnKind {
     match class {
         TypeClass::Number => ColumnKind::Number,
@@ -122,13 +156,8 @@ impl PageSource {
     /// The page row, or insert past the page, drawn at display row `at`.
     fn data_row(&self, at: u64) -> Option<usize> {
         let at = usize::try_from(at).ok()?;
-        Some(match &self.meta.shown {
-            Some(shown) => shown
-                .get(at)
-                .copied()
-                .unwrap_or_else(|| self.page_rows() + at - shown.len()),
-            None => at,
-        })
+        let shown = self.meta.shown.as_ref().map(|shown| shown.as_slice());
+        Some(shown_row(shown, self.page_rows(), at))
     }
 
     /// The mask of `value` in `column`, when the preview hides it.
@@ -138,23 +167,10 @@ impl PageSource {
 
     /// The staged or loaded value of an existing or inserted row, `None` for NULL.
     pub(crate) fn value(&self, row: usize, column: usize) -> Option<String> {
-        let page = self.rows.page();
         let &source = self.order.get(column)?;
-        let name = &page.columns.get(source)?.name;
-        if let Some(at) = row.checked_sub(page.row_count) {
-            let insert = self.pending.inserts().get(at)?;
-            return insert
-                .values
-                .0
-                .iter()
-                .find(|(n, _)| n == name)
-                .and_then(|(_, v)| v.clone());
-        }
-        if let Some(value) = self.staged(row, name) {
-            return value.clone();
-        }
-        let chunk = page.chunks.get(source)?;
-        (!chunk.is_null(row)).then(|| chunk.text(row).into_owned())
+        cell_value(&self.rows, &self.pending, row, source, |name| {
+            self.staged(row, name)
+        })
     }
 
     fn staged(&self, row: usize, name: &str) -> Option<&Option<String>> {

@@ -418,13 +418,11 @@ impl DataView {
     /// The page row, or insert past the page, at display row `at`.
     fn data_row(&self, at: u64) -> usize {
         let at = usize::try_from(at).unwrap_or(usize::MAX);
-        match &self.shown {
-            Some(shown) => shown
-                .get(at)
-                .copied()
-                .unwrap_or_else(|| self.page_rows() + at.saturating_sub(shown.len())),
-            None => at,
-        }
+        source::shown_row(
+            self.shown.as_ref().map(|shown| shown.as_slice()),
+            self.page_rows(),
+            at,
+        )
     }
 
     /// Where page row or insert `row` is drawn.
