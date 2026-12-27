@@ -190,28 +190,24 @@ size. A green `verify:packaging` on Linux never proves a release bundle.
 (the adapter matrix and db-compat are jobs of `pr.yml`, see `docs/architecture/testing.md`).
 
 **`pr.yml`** (trigger: `pull_request` to `main` plus `workflow_dispatch`; no push, so `main` is reached
-only through a PR). Only the three aggregates (`go (Linux)`, `test-matrix (Linux)`, `db-compat (Linux)`) and the `go-split` consumer `go-shard` `needs` anything; every other job starts at once:
+only through a PR). Only the `retired` stand-ins `needs` anything; every other job starts at once. In a job that
+merges several checks, each step runs after an earlier one failed, so one run reports every failure:
 
 | Job | Runner | What it does |
 |---|---|---|
-| `checks (macOS)` | `macos-26` (pinned, not `macos-latest`) | the phone build, `bun run verify:packaging` (S18 runs the source-only scan under macOS grep), golangci-lint, `go build ./...` (catches darwin build-tag breaks) and the darwin-relevant test packages |
 | `checks (Linux)` | `ubuntu-24.04` | lint and rule checks, typecheck, the phone build, golangci-lint (root and nested modules), Go and TS dead code, cycles, duplication, look compare self-check, licences, audits, `verify:packaging` and the bun unit tests |
 | `ui (Linux)` | `ubuntu-24.04` | The UI specs on the GPUI test host, one job. A required-check name |
 | `ui-extra (Linux)` | `ubuntu-24.04` | The phone app build and its specs (`mobile-ios`, `mobile-insecure`) |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
 | `gpui-window (Linux)` | `ubuntu-24.04` | Every spec in `apps/kira-space-gpui/specs` on a real window, under Xvfb on lavapipe; Docker images and `dbus-daemon` for the `real-*` specs |
-| `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` without the 300 MB size budget, then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
+| `app (macOS)` | `macos-26` (pinned, not `macos-latest`) | The phone build, golangci-lint, `go build ./...` (catches darwin build-tag breaks) and the darwin-relevant test packages; then the GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` without the 300 MB size budget (S18 runs the source-only scan under macOS grep), then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
-| `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew |
-| `site shots (Linux)` | `ubuntu-24.04` | `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`; a failed shot fails the PR |
-| `go-split (Linux)` | `ubuntu-24.04` | Prints the `go-shard` matrix from `scripts/go-test-split.sh --matrix rest`, so the shard list lives only in the script |
-| `go (Linux, <shard>)` | `ubuntu-24.04` | Go packages that start no container, in shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else), 12 min, `go test -timeout 7m` |
-| `go (Linux)` | `ubuntu-24.04` | Aggregate: fails unless `go-split` and every shard passed. The required-check name for go |
-| `go-containers (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers (adapters, `ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow`), one job, 15 min, `go test -timeout 7m`. Restore-only per-bundle image caches (`tc-images-*`); a miss pulls only the missing kinds through the mirror. No bun or real frontend build |
-| `test-matrix (Linux, <group>)` | `ubuntu-24.04` | Complete auth/config matrix (P25), one job per group (postgres, mysqlfamily, clickhouse, rest), 12 min. Restore-only per-group image cache keyed on the group's pinned image list; a miss pulls through `mirror.gcr.io` (P614) |
-| `test-matrix (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every group passed. The required-check name for the matrix |
-| `db-compat (Linux, min\|max)` | `ubuntu-24.04` | Conformance against each kind's oldest or newest server (P16), 12 min, images pulled through the mirror (no cache: about 12 GB would pass the 10 GB repo cache limit) |
-| `db-compat (Linux)` | `ubuntu-24.04` | Aggregate: fails unless min and max passed. The required-check name for db-compat |
+| `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew; then `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`, so a failed shot fails the PR |
+| `go (Linux)` | `ubuntu-24.04` | Go packages that start no container: `go-test-split.sh --each rest` runs shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else) in turn, 20 min, `go test -timeout 7m` |
+| `go-containers (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers, adapter packages excepted (`ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow` and the rest of `internal/adapters`), one job, 15 min, `go test -timeout 7m`. Images pull through the mirror while the tests compile. No bun or real frontend build |
+| `test-matrix (Linux)` | `ubuntu-24.04` | Every adapter's general and complete auth/config suite (P25), one job, 12 min; images pull through `mirror.gcr.io` (P614) |
+| `db-compat (Linux)` | `ubuntu-24.04` | Conformance against each kind's oldest server, then, after an image prune, its newest (P16), 12 min. A newest image equal to the normal suite's pin is left out (`--skip-pinned`). No image cache: about 12 GB would pass the 10 GB repo cache limit |
+| `checks (macOS)`, `site shots (Linux)` | `ubuntu-24.04` | Stand-ins for required names whose job merged away: pass when `app (macOS)` and `visual (Linux)` passed |
 
 The bundle assertion lives only in `release.yml`'s own "Assert packaged bundle and disk image" step.
 
@@ -230,13 +226,11 @@ The bundle assertion lives only in `release.yml`'s own "Assert packaged bundle a
 
 **Main cache warming (P330).** `pr.yml` has no push trigger, and PR runs save caches into their own
 `refs/pull/N/merge` scope, which no other PR or release restores. `cache-warm.yml` runs on `main`
-after each merge and saves what `pr.yml` restores: Go modules, the Go build caches (`macos`, `macos-app`,
+after each merge and saves what `pr.yml` restores: Go modules, the Go build caches (`macos`,
 `rust`, `checks`, `go-rest`, `go-ct`), the cargo download caches (`rust`, `ui`, `gpui-window`, `app-macos`,
-`app-stage`; `ui` also serves `visual`, `site shots` and `pages.yml`), bun, tsbuildinfo, the golangci-lint
-binary, the Playwright browsers, the four Testcontainers image bundles (`sql`, `kv`, `stream`, `flow`;
-`tc-images-<os>-<bundle>-<pins-hash>`, one tar of only the bundle's test images; the hash changes only when
-an image pin changes) and the per-group `test-matrix` image caches (`matrix-images-*`; images on a miss
-only). A cargo cache also holds `.tools/crates/`, the published archives of the patched crates
+`app-stage`; `ui` also serves `visual` and `pages.yml`), bun, tsbuildinfo, the golangci-lint
+binary and the Playwright browsers. Its one macOS job starts after the Linux cargo jobs, so that a
+`release.yml` build of the same merge asks for a Mac first. A cargo cache also holds `.tools/crates/`, the published archives of the patched crates
 (`scripts/patched-crates.sh`). The cargo target directory is not cached: it exceeds the repository's cache limit.
 It installs and compiles, no tests: `go test -run '^$' -exec true` builds test binaries and runs
 nothing.
@@ -325,7 +319,7 @@ More static checks:
   `indexURL` line, fake binaries under `bin/` and a `.app`, plus `dist-mobile` and
   `node_modules` files, all carrying a release-download URL. The S10 scan and verdict
   must pass on it, then fail once a `.ts` source file under `apps/` adds a reference. Runs in every
-  `verify:packaging`, including the `checks (macOS)` PR job, so the scan is proven before a release.
+  `verify:packaging`, including the `app (macOS)` PR job, so the scan is proven before a release.
 - **S17** (P707) — `scripts/check-install-resolve.ts` runs `resolve_release` and `download_release` against a
   local fake GitHub (`Bun.serve`; the script's `GH_WEB` and `CURL_PROTO` globals point at it):
   latest, `--tag`, size and sha256 mismatch, malformed or failing index, missing disk image.
@@ -396,21 +390,22 @@ not run with the GPUI bundle (`docs/architecture/known-open-items.md`).
 **The DB compatibility suite and the adapter matrix run on every PR (P614), outside `bun run test:go`.**
 `scripts/db-compat.sh` (`bun run test:compat`, P16) runs the same per-engine conformance packages
 against each kind's oldest and newest supported server image, sixteen (kind, min|max) pairs —
-deliberately outside `bun run test:go`. The `db-compat` jobs of `pr.yml` (min and max in parallel)
-run it on every PR; it used to run only at release, and the standalone `db-compat.yml` is long gone.
+deliberately outside `bun run test:go`. The `db-compat (Linux)` job of `pr.yml` (min, then max)
+runs it on every PR; it used to run only at release, and the standalone `db-compat.yml` is long gone.
 A one-off single-kind/extreme run during adapter work uses `bun run
 test:compat -- --only <kind> --min|--max` locally. `scripts/test-matrix.sh` (P25's complete
-auth/config tier) is the same shape and made the same move: the `test-matrix` jobs of `pr.yml` — see
+auth/config tier) is the same shape and made the same move: the `test-matrix (Linux)` job of `pr.yml` — see
 `docs/architecture/testing.md`'s own note on it.
 
 ### Repository settings (user-applied)
 
 1. Ruleset "Protected branches" (`refs/heads/main`): add **Require status checks to pass**, source
-   GitHub Actions. Add these checks: `checks (macOS)`, `checks (Linux)`, `ui (Linux)`,
-   `ui-extra (Linux)`, `visual (Linux)`, `site shots (Linux)`, `go (Linux)`, `go-containers (Linux)`,
-   `test-matrix (Linux)`, `db-compat (Linux)`, `rust (Linux)`,
-   `gpui-window (Linux)`, `app (macOS)`, `app-stage (Linux)`. Each matrix job (go shards, test-matrix groups,
-   db-compat min/max) gates through its aggregate; never list leg names or `go-split (Linux)`. Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
+   GitHub Actions. Add these checks: `checks (Linux)`, `ui (Linux)`, `ui-extra (Linux)`,
+   `visual (Linux)`, `go (Linux)`, `go-containers (Linux)`, `test-matrix (Linux)`,
+   `db-compat (Linux)`, `rust (Linux)`, `gpui-window (Linux)`, `app (macOS)`, `app-stage (Linux)`.
+   A ruleset that still lists `checks (macOS)` or `site shots (Linux)`: remove both names, then
+   delete the `retired` job of `pr.yml`, in that order (a listed name no job reports blocks every
+   merge). Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
    squash-only and PR rules. **Do this before step 2.** With no required checks, auto-merge merges
    the moment it is enabled.
 2. Settings, General, Pull Requests: enable **Allow auto-merge**. Squash stays allowed.
