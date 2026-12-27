@@ -1,6 +1,6 @@
-# v0.4.7
+# v0.4.8
 
-Chapter v0.4.7 (patch), branch `chapter/v0.4.7`, tag `v0.4.7`. Prepared 2026-12-20. Runs after the GPUI experiment
+Chapter v0.4.8 (patch), branch `chapter/v0.4.8`, tag `v0.4.8`. Moved from v0.4.7 on 2026-12-27 for the CI chapter. Prepared 2026-12-20. Runs after the GPUI experiment
 chapter v0.4.6 (owner 2026-12-22). Re-read the highest `P` (newest history file and open chapter) and renumber every
 phase and cross-reference before opening it; the numbers below assumed `P951` as the highest.
 
