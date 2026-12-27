@@ -1,6 +1,6 @@
 //! The mark tree of a drawn frame as JSON, numbered in paint order.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use gpui::{
     Bounds, FocusHandle, Hitbox, Hsla, Pixels, Quad, Role, ScaledPixels, SharedString, TextAlign,
@@ -79,6 +79,8 @@ struct Painted {
 struct Paint {
     quads: Vec<Quad>,
     scale: f32,
+    /// Quads by the whole logical pixel their origin is in, each list in paint order.
+    at: HashMap<(i32, i32), Vec<usize>>,
 }
 
 /// Which edge of `whole` a masked part `shown` of it lies on: the thinner axis decides.
@@ -106,7 +108,36 @@ fn radii(quad: &Quad) -> [f32; 4] {
     ]
 }
 
+fn cell(x: f32, y: f32) -> (i32, i32) {
+    (x.floor() as i32, y.floor() as i32)
+}
+
 impl Paint {
+    fn new(quads: Vec<Quad>, scale: f32) -> Self {
+        let mut at: HashMap<(i32, i32), Vec<usize>> = HashMap::new();
+        for (index, quad) in quads.iter().enumerate() {
+            let origin = quad.bounds.origin;
+            let key = cell(origin.x.0 / scale, origin.y.0 / scale);
+            at.entry(key).or_default().push(index);
+        }
+        Self { quads, scale, at }
+    }
+
+    /// The quads painted on `bounds`, in paint order. An origin less than a pixel away is at
+    /// most one cell away.
+    fn here(&self, bounds: Bounds<Pixels>) -> Vec<&Quad> {
+        let (x, y) = cell(bounds.origin.x.into(), bounds.origin.y.into());
+        let mut found: Vec<usize> = (-1..=1)
+            .flat_map(|dx| (-1..=1).map(move |dy| (x.saturating_add(dx), y.saturating_add(dy))))
+            .filter_map(|key| self.at.get(&key))
+            .flatten()
+            .copied()
+            .filter(|&index| self.exactly(&self.quads[index], bounds))
+            .collect();
+        found.sort_unstable();
+        found.into_iter().map(|index| &self.quads[index]).collect()
+    }
+
     /// Whether `quad` was painted exactly on `bounds`.
     fn exactly(&self, quad: &Quad, bounds: Bounds<Pixels>) -> bool {
         let near =
@@ -123,14 +154,15 @@ impl Paint {
         let mut painted = Painted::default();
         let mut fill_order = 0;
         let mut border_order = 0;
-        let here = || self.quads.iter().filter(|q| self.exactly(q, bounds));
+        let here = self.here(bounds);
         // GPUI paints a rounded fill as bands: the whole quad masked to each edge, and a square
         // one of the same colour masked to the interior.
-        let rounded: Vec<Hsla> = here()
+        let rounded: Vec<Hsla> = here
+            .iter()
             .filter(|q| radii(q).iter().any(|r| *r > 0.0))
-            .filter_map(solid)
+            .filter_map(|q| solid(q))
             .collect();
-        for quad in here() {
+        for quad in here {
             let b = quad.bounds;
             let radius = radii(quad).map(|r| r / self.scale);
             let square = radius.iter().all(|r| *r <= 0.0);
@@ -506,10 +538,7 @@ fn text_out(text: &TextNode) -> TextOut<'_> {
 /// The root covers the window.
 pub(crate) fn build(children: &[Child], window: &Window) -> serde_json::Result<Tree> {
     let mut build = Build {
-        paint: Paint {
-            quads: window.painted_quads(),
-            scale: window.scale_factor(),
-        },
+        paint: Paint::new(window.painted_quads(), window.scale_factor()),
         look: std::env::var_os("KIRA_LOOK").is_some(),
         clear: record::clear_areas(),
         targets: Vec::new(),
@@ -567,7 +596,7 @@ mod tests {
     }
 
     fn painted(quads: Vec<Quad>) -> Painted {
-        let paint = Paint { quads, scale: 2.0 };
+        let paint = Paint::new(quads, 2.0);
         paint.on(Bounds::new(
             point(px(0.0), px(0.0)),
             size(px(55.0), px(18.0)),
