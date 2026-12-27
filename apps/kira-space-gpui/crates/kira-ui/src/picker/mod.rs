@@ -10,7 +10,7 @@ mod presets;
 mod rank;
 
 pub use combobox::{Combobox, ComboboxLabels, combobox};
-pub use popover::{PickerClose, PickerPopover, picker_popover};
+pub use popover::{PickerPopover, panel_popover, picker_popover};
 pub use presets::{
     BranchItem, ProjectItem, branch_options, branch_picker, branch_popover, inline_picker,
     project_options, project_picker,

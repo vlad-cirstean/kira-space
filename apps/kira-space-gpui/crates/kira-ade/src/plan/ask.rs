@@ -701,24 +701,18 @@ impl PlanView {
         let options = Rc::new(options.into_iter().map(|(o, _)| o).collect::<Vec<_>>());
         let labels = combobox_labels(cx);
         let view = cx.entity();
-        let picker = branch_popover(
-            "ade-base-picker",
-            chosen.unwrap_or(current),
-            move |close, _, _| {
-                let (close, view, choices) = (close.clone(), view.clone(), choices.clone());
-                combobox("ade-base-picker", options.clone(), labels.clone())
-                    .groups(groups.clone())
-                    .on_select(move |value, window, cx| {
-                        close.close(window, cx);
-                        let Some((_, choice)) = choices.iter().find(|(v, _)| v == value) else {
-                            return;
-                        };
-                        let choice = choice.clone();
-                        view.update(cx, |this, cx| this.pick_base(choice, cx));
-                    })
-                    .into_any_element()
-            },
-        );
+        let picker = branch_popover("ade-base-picker", chosen.unwrap_or(current), move |_, _| {
+            let (view, choices) = (view.clone(), choices.clone());
+            combobox("ade-base-picker", options.clone(), labels.clone())
+                .groups(groups.clone())
+                .on_select(move |value, _, cx| {
+                    let Some((_, choice)) = choices.iter().find(|(v, _)| v == value) else {
+                        return;
+                    };
+                    let choice = choice.clone();
+                    view.update(cx, |this, cx| this.pick_base(choice, cx));
+                })
+        });
         field(label).child(picker).into_any_element()
     }
 

@@ -1,6 +1,5 @@
 //! The popup around a picker body: gpui-component's popover with a button trigger, opened and
-//! closed by the trigger, by Escape on an empty search and by a pick, which the body reports
-//! through [`PickerClose`].
+//! closed by the trigger, by Escape on an empty search and, over an option list, by a pick.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -14,25 +13,23 @@ use gpui_component::Disableable as _;
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::popover::Popover;
 
+use super::combobox::Combobox;
 use crate::controls::measured;
 use crate::forms::InputSize;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
-use crate::scale::{Height, POPOVER_EDGE, POPOVER_PAD, Space};
+use crate::scale::{Extent, Height, POPOVER_EDGE, POPOVER_PAD, Space};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
 type OnOpen = Rc<dyn Fn(bool, &mut Window, &mut App)>;
-type Body = Rc<dyn Fn(&PickerClose, &mut Window, &mut App) -> AnyElement>;
 
-/// Closes the popup the body sits in: call it after a pick.
 #[derive(Clone)]
-pub struct PickerClose(OnOpen);
-
-impl PickerClose {
-    pub fn close(&self, window: &mut Window, cx: &mut App) {
-        (self.0)(false, window, cx);
-    }
+enum Body {
+    /// An option list: a pick closes the popup.
+    Options(Rc<dyn Fn(&mut Window, &mut App) -> Combobox>),
+    /// Anything else: the host owns `open`.
+    Panel(Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>),
 }
 
 /// A button that opens `body` under it.
@@ -42,6 +39,7 @@ pub struct PickerPopover {
     label: SharedString,
     detail: Option<SharedString>,
     body: Body,
+    body_height: Option<Extent>,
     width: f32,
     flush: bool,
     disabled: bool,
@@ -57,27 +55,49 @@ pub struct PickerPopover {
 pub fn picker_popover(
     testid: impl Into<SharedString>,
     label: impl Into<SharedString>,
-    body: impl Fn(&PickerClose, &mut Window, &mut App) -> AnyElement + 'static,
+    body: impl Fn(&mut Window, &mut App) -> Combobox + 'static,
 ) -> PickerPopover {
-    PickerPopover {
-        testid: testid.into(),
-        label: label.into(),
-        detail: None,
-        body: Rc::new(body),
-        width: 320.0,
-        flush: false,
-        disabled: false,
-        max_height: None,
-        size: InputSize::Kira,
-        icon: None,
-        align_end: false,
-        spread: false,
-        open: None,
-        on_open_change: None,
-    }
+    PickerPopover::new(testid.into(), label.into(), Body::Options(Rc::new(body)))
+}
+
+/// The same popup over a body that is no option list, such as tabs. The popup does not know which
+/// action ends it: the host holds `open` and closes on each jump.
+pub fn panel_popover(
+    testid: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    body: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
+) -> PickerPopover {
+    PickerPopover::new(testid.into(), label.into(), Body::Panel(Rc::new(body)))
 }
 
 impl PickerPopover {
+    fn new(testid: SharedString, label: SharedString, body: Body) -> Self {
+        Self {
+            testid,
+            label,
+            detail: None,
+            body,
+            body_height: None,
+            width: 320.0,
+            flush: false,
+            disabled: false,
+            max_height: None,
+            size: InputSize::Kira,
+            icon: None,
+            align_end: false,
+            spread: false,
+            open: None,
+            on_open_change: None,
+        }
+    }
+
+    /// The list's height, where it differs from the popup's.
+    #[must_use]
+    pub fn body_height(mut self, height: Extent) -> Self {
+        self.body_height = Some(height);
+        self
+    }
+
     #[must_use]
     pub fn width(mut self, width: f32) -> Self {
         self.width = width;
@@ -180,6 +200,7 @@ impl RenderOnce for PickerPopover {
         let pad = if self.flush { 0.0 } else { POPOVER_PAD };
         let flush = self.flush;
         let max_height = self.max_height;
+        let body_height = self.body_height;
         // The trigger's box as last drawn: the room under it bounds a `max_height` popup.
         let anchored = window.use_keyed_state(
             ElementId::Name(format!("{}-anchor", self.testid).into()),
@@ -188,7 +209,7 @@ impl RenderOnce for PickerPopover {
         );
         let anchored = anchored.read(cx).clone();
         let held = anchored.clone();
-        let close = PickerClose(set.clone());
+        let close = set.clone();
         let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
             .ghost()
             .disabled(self.disabled)
@@ -253,7 +274,22 @@ impl RenderOnce for PickerPopover {
                         }
                         None => popup.h(px(lengths::ROW_HEIGHT * 10.0)),
                     })
-                    .child(body(&close, window, cx));
+                    .child(match &body {
+                        Body::Options(body) => {
+                            let mut picker = body(window, cx);
+                            let close = close.clone();
+                            picker.closes = Some(Rc::new(move |window, cx| {
+                                close(false, window, cx);
+                            }));
+                            match body_height {
+                                Some(height) => {
+                                    div().h(height.px()).child(picker).into_any_element()
+                                }
+                                None => picker.into_any_element(),
+                            }
+                        }
+                        Body::Panel(body) => body(window, cx),
+                    });
                 mark(content.clone(), popup)
             });
         let popover = match max_height {
@@ -266,5 +302,83 @@ impl RenderOnce for PickerPopover {
                 disabled: self.disabled,
                 ..Widget::default()
             })
+    }
+}
+
+#[cfg(all(test, feature = "record"))]
+mod tests {
+    use std::cell::RefCell;
+
+    use gpui::{Context, Modifiers, Render, TestAppContext, VisualTestContext};
+
+    use super::*;
+    use crate::mark::record;
+    use crate::picker::{ComboboxLabels, PickerOption, combobox};
+
+    struct Host(Rc<RefCell<Vec<String>>>);
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let picked = self.0.clone();
+            record::frame(picker_popover("p", "Pick", move |_, _| {
+                let picked = picked.clone();
+                let options = vec![
+                    PickerOption::new("main", "main"),
+                    PickerOption::new("dev", "dev").disabled(true),
+                ];
+                let labels = ComboboxLabels {
+                    current: "current".into(),
+                    more: "More".into(),
+                };
+                combobox("p", options, labels)
+                    .on_select(move |value, _, _| picked.borrow_mut().push(value.to_owned()))
+            }))
+        }
+    }
+
+    fn drawn(cx: &mut VisualTestContext, id: &str) -> Option<record::Node> {
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        record::find(&record::tree(), id).cloned()
+    }
+
+    fn click(cx: &mut VisualTestContext, id: &str) {
+        let node = drawn(cx, id).unwrap_or_else(|| panic!("{id} is drawn"));
+        cx.simulate_click(node.bounds.center(), Modifiers::none());
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_pick_closes_the_popup(cx: &mut TestAppContext) {
+        cx.update(|app| {
+            gpui_component::init(app);
+            app.set_reduce_motion(true);
+        });
+        record::reset();
+        let picked: Rc<RefCell<Vec<String>>> = Rc::default();
+        let held = picked.clone();
+        let window = cx.add_window(|_, _| Host(held));
+        let mut cx = VisualTestContext::from_window(window.into(), cx);
+
+        click(&mut cx, "p");
+        click(&mut cx, "p-option-dev");
+        assert!(
+            drawn(&mut cx, "p-content").is_some(),
+            "a disabled row keeps it open"
+        );
+        click(&mut cx, "p-option-main");
+        assert!(
+            drawn(&mut cx, "p-content").is_none(),
+            "a clicked pick closes it"
+        );
+
+        click(&mut cx, "p");
+        cx.simulate_keystrokes("down enter");
+        cx.run_until_parked();
+        assert!(
+            drawn(&mut cx, "p-content").is_none(),
+            "an Enter pick closes it"
+        );
+        assert_eq!(*picked.borrow(), ["main", "main"]);
     }
 }

@@ -2,10 +2,10 @@
 
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Div, ParentElement as _, SharedString, Styled as _, Window, div, px};
+use gpui::{App, Div, ParentElement as _, SharedString, Styled as _, Window, div, px};
 
 use super::combobox::{Combobox, ComboboxLabels, combobox};
-use super::popover::{PickerClose, PickerPopover, picker_popover};
+use super::popover::{PickerPopover, picker_popover};
 use super::rank::{PickerGroup, PickerOption};
 use crate::forms::InputSize;
 use crate::scale::{INLINE_PICKER_H, INLINE_PICKER_MAX_W};
@@ -75,7 +75,7 @@ pub fn branch_options(branches: &[BranchItem]) -> Rc<Vec<PickerOption>> {
 pub fn branch_popover(
     testid: impl Into<SharedString>,
     label: impl Into<SharedString>,
-    body: impl Fn(&PickerClose, &mut Window, &mut App) -> AnyElement + 'static,
+    body: impl Fn(&mut Window, &mut App) -> Combobox + 'static,
 ) -> PickerPopover {
     picker_popover(testid, label, body)
         .icon("git-branch")

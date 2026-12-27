@@ -135,17 +135,16 @@ impl PlanView {
             let view = cx.entity();
             let task_id = card.task_id.clone();
             let label = t(cx, space::ADE_TASK_TAB_ADD_REPO_OPTION, &[]);
-            let picker = picker_popover("ade-add-repo", label.clone(), move |close, _, _| {
-                let (view, close, task_id) = (view.clone(), close.clone(), task_id.clone());
-                let picker = project_picker("ade-add-repo", options.clone(), labels.clone())
+            let picker = picker_popover("ade-add-repo", label.clone(), move |_, _| {
+                let (view, task_id) = (view.clone(), task_id.clone());
+                project_picker("ade-add-repo", options.clone(), labels.clone())
                     .placeholder(label.clone())
-                    .on_select(move |value, window, cx| {
-                        close.close(window, cx);
+                    .on_select(move |value, _, cx| {
                         let repo = value.to_string();
                         view.update(cx, |this, cx| this.add_repo_to(task_id.clone(), repo, cx));
-                    });
-                div().h(Extent::H60.px()).child(picker).into_any_element()
-            });
+                    })
+            })
+            .body_height(Extent::H60);
             div()
                 .id("ade-add-repo-tip")
                 .delayed_tooltip(tooltip(tip, None))

@@ -425,6 +425,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bconfig_pane::(?:error_at|error_for|unclaimed)\b/ },
   },
   {
+    id: 'gpui-panel-popover',
+    // An option list opens through `picker_popover`, which closes on a pick by itself.
+    rs: {
+      body: /\bpanel_popover\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-git\/src\/toolbar\.rs$)/,
+    },
+    lib: { rs: /\bpicker_popover\(/ },
+  },
+  {
     id: 'gpui-dialog-layer',
     // A dialog's place in the overlay stack is its `DialogHost`'s.
     rs: {

@@ -283,12 +283,11 @@ impl WorktreeDialog {
             value.to_owned()
         };
         let this = cx.entity().downgrade();
-        branch_popover(testid, trigger, move |close, _, _| {
+        branch_popover(testid, trigger, move |_, _| {
             let picked = {
-                let (close, this) = (close.clone(), this.clone());
+                let this = this.clone();
                 Rc::new(
                     move |value: &str, window: &mut Window, cx: &mut gpui::App| {
-                        close.close(window, cx);
                         let value = value.to_owned();
                         this.update(cx, |this, cx| {
                             pick(this, value);
@@ -311,7 +310,7 @@ impl WorktreeDialog {
                     },
                 );
             }
-            body.into_any_element()
+            body
         })
     }
 

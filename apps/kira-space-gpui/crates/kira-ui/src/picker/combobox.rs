@@ -111,6 +111,8 @@ pub struct Combobox {
     first_active: bool,
     on_row_menu: Option<OnRowMenu>,
     max_height: Option<f32>,
+    /// Set by the popup this list sits in; a pick runs it.
+    pub(super) closes: Option<OnClose>,
 }
 
 /// A combobox over `options`. Its test id is the body's; rows are `<id>-option-<value>`, the search
@@ -150,6 +152,7 @@ pub fn combobox(
         first_active: false,
         on_row_menu: None,
         max_height: None,
+        closes: None,
     }
 }
 
@@ -451,15 +454,23 @@ impl RenderOnce for Combobox {
             let (shown, options) = (shown.clone(), options.clone());
             let (on_select, on_custom) = (self.on_select.clone(), self.on_custom.clone());
             let (typed, error) = (typed.clone(), custom_error.is_some());
+            let closes = self.closes.clone();
             Rc::new(move |at, window, cx| {
+                let close = |window: &mut Window, cx: &mut App| {
+                    if let Some(f) = &closes {
+                        f(window, cx);
+                    }
+                };
                 if let Some(r) = shown.get(at) {
                     let option = &options[r.index];
-                    if !option.disabled
-                        && let Some(f) = &on_select
-                    {
-                        f(&option.value, window, cx);
+                    if !option.disabled {
+                        close(window, cx);
+                        if let Some(f) = &on_select {
+                            f(&option.value, window, cx);
+                        }
                     }
                 } else if !error && let Some(f) = &on_custom {
+                    close(window, cx);
                     f(&typed, window, cx);
                 }
             })

@@ -48,7 +48,7 @@ use kira_ui::forms::{
 };
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
-use kira_ui::picker::{PickerGroup, PickerOption, branch_popover};
+use kira_ui::picker::{Combobox, PickerGroup, PickerOption, branch_popover};
 use kira_ui::sr_only;
 use kira_wire::Json;
 use kira_wire::gitreview::Reason;
@@ -507,7 +507,7 @@ impl ReviewView {
     fn base_picker(
         &self,
         cx: &mut Context<Self>,
-    ) -> impl Fn(&mut Window, &mut App) -> AnyElement + 'static {
+    ) -> impl Fn(&mut Window, &mut App) -> Combobox + 'static {
         let resolution = self.review.read(cx).resolution();
         let current = resolution.and_then(|r| r.base.clone());
         let mut options: Vec<PickerOption> = resolution
@@ -552,7 +552,6 @@ impl ReviewView {
                     })
                     .ok();
                 })
-                .into_any_element()
         }
     }
 
@@ -624,10 +623,7 @@ impl ReviewView {
             .filter(|r| r.base.is_some())
             .and_then(|r| reason_label(&r.reason))
             .map(|message| t(cx, message, &[]));
-        let mut trigger = branch_popover("base-selector", label, move |_, window, cx| {
-            body(window, cx)
-        })
-        .size(InputSize::Kira);
+        let mut trigger = branch_popover("base-selector", label, body).size(InputSize::Kira);
         if let Some(reason) = reason {
             trigger = trigger.detail(reason);
         }

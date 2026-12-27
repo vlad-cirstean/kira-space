@@ -47,17 +47,13 @@ pub(super) fn search_picker(
     on_pick: impl Fn(String, &mut App) + 'static,
 ) -> PickerPopover {
     let on_pick = Rc::new(on_pick);
-    picker_popover(ids[0], label, move |close, _, _| {
-        let (close, on_pick) = (close.clone(), on_pick.clone());
+    picker_popover(ids[0], label, move |_, _| {
+        let on_pick = on_pick.clone();
         let [search, empty] = words.clone();
         combobox(ids[1], options.clone(), labels.clone())
             .placeholder(search)
             .empty(empty)
-            .on_select(move |value, window, cx| {
-                close.close(window, cx);
-                on_pick(value.to_owned(), cx);
-            })
-            .into_any_element()
+            .on_select(move |value, _, cx| on_pick(value.to_owned(), cx))
     })
 }
 
@@ -148,9 +144,9 @@ pub(crate) fn ade_fields<V: 'static>(
         let search = SharedString::from(t(cx, common::PICKER_FIND_BRANCH_PLACEHOLDER, &[]));
         let empty = SharedString::from(t(cx, common::PICKER_NO_BRANCHES_EMPTY, &[]));
         let view = cx.weak_entity();
-        let picker = branch_popover("run-branch", label, move |close, _, _| {
-            let (close, view) = (close.clone(), view.clone());
-            let list = branch_picker(
+        let picker = branch_popover("run-branch", label, move |_, _| {
+            let view = view.clone();
+            branch_picker(
                 "run-branch",
                 options.clone(),
                 SharedString::default(),
@@ -159,13 +155,11 @@ pub(crate) fn ade_fields<V: 'static>(
             )
             .placeholder(search.clone())
             .empty(empty.clone())
-            .on_select(move |value, window, cx| {
-                close.close(window, cx);
+            .on_select(move |value, _, cx| {
                 let value = value.to_owned();
                 view.update(cx, |view, cx| on_pick(view, Pick::Branch(value), cx))
                     .ok();
-            });
-            mark("run-branch-content", div().child(list)).into_any_element()
+            })
         });
         block = block.child(field(t(cx, common::FIELD_BRANCH_LABEL, &[])).child(picker));
     }

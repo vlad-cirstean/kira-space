@@ -16,7 +16,7 @@ use kira_ui::Width;
 use kira_ui::controls::clipped;
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::panel::{Toolbar, toolbar};
-use kira_ui::picker::picker_popover;
+use kira_ui::picker::panel_popover;
 use kira_ui::scale::{Height, REMOTE_LINE_MAX_W, SPINNER, Space};
 use kira_ui::spacer;
 use kira_ui::{Separator, separator};
@@ -137,7 +137,7 @@ impl RepoGraphView {
 
         let popover = self.refs_popover.clone();
         let this = cx.entity().downgrade();
-        let branches = picker_popover("branch-trigger", head, move |_, _, _| {
+        let branches = panel_popover("branch-trigger", head, move |_, _| {
             popover.clone().into_any_element()
         })
         .icon("git-branch")

@@ -342,30 +342,27 @@ impl RenderOnce for Lists {
             ))
             .child(section(
                 "Picker popover",
-                picker_popover(
-                    "gallery-picker-popover",
-                    "Choose a branch",
-                    |close, _, _| {
-                        let close = close.clone();
-                        combobox(
-                            "gallery-picker-popover",
-                            vec![
-                                PickerOption::new("main", "main"),
-                                PickerOption::new("dev", "dev"),
-                            ],
-                            labels(),
-                        )
-                        .placeholder("Search")
-                        .on_select(move |_, window, cx| close.close(window, cx))
-                        .into_any_element()
-                    },
-                )
+                picker_popover("gallery-picker-popover", "Choose a branch", |_, _| {
+                    combobox(
+                        "gallery-picker-popover",
+                        vec![
+                            PickerOption::new("main", "main"),
+                            PickerOption::new("dev", "dev"),
+                        ],
+                        labels(),
+                    )
+                    .placeholder("Search")
+                })
                 .size(InputSize::KiraLg),
             ))
             .child(section(
                 "Branch popover",
-                branch_popover("gallery-branch-popover", "main", |_, _, _| {
-                    text("Branches").into_any_element()
+                branch_popover("gallery-branch-popover", "main", |_, _| {
+                    combobox(
+                        "gallery-branch-popover",
+                        vec![PickerOption::new("main", "main")],
+                        labels(),
+                    )
                 }),
             ))
             .child(measured)
