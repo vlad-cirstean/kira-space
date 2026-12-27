@@ -24,7 +24,7 @@ use kira_core::announce::announce;
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::external;
-use kira_core::text::t;
+use kira_core::text::{filled, t};
 use kira_core::view::inline_edit::inline_edit;
 use kira_core::view::query_state::{QueryVariant, query_failed, query_state};
 use kira_i18n::Arg;
@@ -534,12 +534,7 @@ impl PlanView {
 
     /// Files each line of `raw` in order; the input keeps the text until all are filed.
     fn file_line(&mut self, raw: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let lines: Vec<String> = raw
-            .lines()
-            .map(str::trim)
-            .filter(|line| !line.is_empty())
-            .map(str::to_owned)
-            .collect();
+        let lines = filled(raw.lines());
         if self.panel.links.archived || lines.is_empty() {
             return;
         }

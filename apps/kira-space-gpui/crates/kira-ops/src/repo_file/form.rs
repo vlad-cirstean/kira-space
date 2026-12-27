@@ -19,7 +19,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Styled as _,
     Window, div, px,
 };
-use kira_core::text::t;
+use kira_core::text::{filled, t};
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::Fit;
 use kira_ui::controls::{
@@ -55,15 +55,6 @@ impl BoxHost for RepoFile {
     fn boxes(&mut self) -> &mut kira_ui::forms::Boxes<Self> {
         &mut self.boxes
     }
-}
-
-fn parse_targets(value: &str) -> Vec<String> {
-    value
-        .split(',')
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
-        .collect()
 }
 
 /// A row object of the list at `key`, or an empty one.
@@ -432,7 +423,7 @@ impl RepoFile {
 
     fn branches(&mut self, window: &mut Window, cx: &mut Context<Self>) -> gpui::Div {
         let list = strings(list_at(&self.form.model, &["integration_branches"]));
-        if list != parse_targets(&self.targets) {
+        if list != filled(self.targets.split(',')) {
             self.targets = list.join(", ");
         }
         let placeholder = t(cx, space::REPO_CONFIG_TARGETS_EXAMPLE, &[]);
@@ -442,7 +433,10 @@ impl RepoFile {
             &shown,
             Some(placeholder),
             |this, value, cx| {
-                let list = parse_targets(&value).into_iter().map(Json::from).collect();
+                let list = filled(value.split(','))
+                    .into_iter()
+                    .map(Json::from)
+                    .collect();
                 this.targets = value;
                 this.set_list("integration_branches", list, cx);
             },

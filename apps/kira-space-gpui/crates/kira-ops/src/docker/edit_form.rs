@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use gpui::{AppContext as _, Context, Entity, EventEmitter, SharedString, Subscription, Window};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
+use kira_core::text::filled;
 use kira_wire::docker::{EditMount, PortBinding, RestartPolicy};
 
 use super::edit_diff::{MIB, Res};
@@ -181,12 +182,7 @@ impl FieldId {
             }
             Self::Aliases(name) => {
                 if let Some(network) = ip.networks.iter_mut().find(|n| &n.name == name) {
-                    network.aliases = text
-                        .split(',')
-                        .map(str::trim)
-                        .filter(|a| !a.is_empty())
-                        .map(str::to_owned)
-                        .collect();
+                    network.aliases = filled(text.split(','));
                 }
             }
             Self::Image => text.clone_into(&mut rc.image),

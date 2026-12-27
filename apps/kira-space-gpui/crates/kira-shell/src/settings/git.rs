@@ -5,6 +5,7 @@ use gpui::{
     Subscription, Window,
 };
 use gpui_component::input::{InputEvent, InputState, TextareaState};
+use kira_core::text::filled;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::column;
 use kira_ui::controls::hint;
@@ -26,14 +27,6 @@ fn defaults() -> GitSettings {
 
 fn write(draft: &Entity<SettingsDraft>, cx: &mut gpui::App, change: impl FnOnce(&mut GitPatch)) {
     edit(draft, cx, |p| change(p.git.get_or_insert_default()));
-}
-
-fn branches(text: &str) -> Vec<String> {
-    text.lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(str::to_owned)
-        .collect()
 }
 
 pub(crate) struct GitPane {
@@ -87,7 +80,7 @@ impl GitPane {
             cx.observe(&draft, |_, _, cx| cx.notify()),
             cx.subscribe(&protected, |this, area, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
-                    let lines = branches(&area.read(cx).value());
+                    let lines = filled(area.read(cx).value().lines());
                     write(&this.draft, cx, |p| p.protected_branches = Some(lines));
                 }
             }),

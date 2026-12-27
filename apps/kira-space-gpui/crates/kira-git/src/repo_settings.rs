@@ -16,7 +16,7 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::{SelectEvent, SelectState};
 use kira_core::behaviour::action::{AsyncAction, held};
 use kira_core::dialogs::confirm::Tone as Ahead;
-use kira_core::text::{t, toggle_items};
+use kira_core::text::{filled, t, toggle_items};
 use kira_core::view::dialog_host::{DialogView, framed, submit_footer_without_chip, submits};
 use kira_git_state::repo_settings::RepoSettings;
 use kira_i18n::Arg;
@@ -76,15 +76,6 @@ fn changed(
     (patch != RepoSettingsPatchWire::default()).then_some(patch)
 }
 
-fn lines(value: &str) -> Vec<String> {
-    value
-        .split('\n')
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(str::to_owned)
-        .collect()
-}
-
 impl RepoSettingsDialog {
     pub(crate) fn new(
         settings: Entity<RepoSettings>,
@@ -115,7 +106,8 @@ impl RepoSettingsDialog {
             }),
             cx.subscribe(&candidates, |this: &mut Self, input, event, cx| {
                 if matches!(event, InputEvent::Change) {
-                    this.draft.kira_space_review_base_candidates = lines(&input.read(cx).value());
+                    this.draft.kira_space_review_base_candidates =
+                        filled(input.read(cx).value().split('\n'));
                     cx.notify();
                 }
             }),

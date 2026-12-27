@@ -797,6 +797,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { rs: /\bworded_copy_button\(/ },
   },
   {
+    // Trimmed, non-empty parts of typed text are `filled`.
+    id: 'gpui-trimmed-parts',
+    rs: {
+      body: /\.map\(str::trim\)\s*\.filter\([^)]*is_empty\(\)\)\s*\.map\(str::to_owned\)/,
+      notIn: /(?:^|\/)crates\/kira-core\/src\/text\.rs$/,
+    },
+    lib: { rs: /\bfilled\(/ },
+  },
+  {
     // A terminal's start grid typed by hand: `START_SIZE`;
     // an agent's terminal: `open_agent_terminal`.
     id: 'gpui-start-size',

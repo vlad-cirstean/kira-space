@@ -30,6 +30,15 @@ pub fn base_name(path: &str) -> &str {
     path.rsplit_once('/').map_or(path, |(_, name)| name)
 }
 
+/// Each part trimmed, the empty ones dropped.
+pub fn filled<'a>(parts: impl Iterator<Item = &'a str>) -> Vec<String> {
+    parts
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
 /// The seven characters a commit is named by; all of a shorter one.
 pub fn short_sha(sha: &str) -> &str {
     sha.get(..7).unwrap_or(sha)
