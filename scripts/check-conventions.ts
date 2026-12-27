@@ -26,7 +26,7 @@
  * force `dialog-danger`; no `dialog*` variant takes a `text|bg|border-error|ok|warn` class.
  * Exception: `<!-- conventions-allow N17: reason -->` before the element.
  *
- * N18 selection stays neutral: selection and focus tokens are grey, Monaco and xterm read only
+ * N18 selection stays neutral: selection and focus tokens are grey, xterm reads only
  * grey tokens for selection keys, `::selection` is themed, and no selection variant or
  * `selected ?` expression picks a blue utility or CSS rule.
  *
@@ -171,15 +171,11 @@ const CSS_FILES_OK: Readonly<Record<string, string>> = {
   'packages/theme/src/shadcn-bridge.css': 'Tailwind config: shadcn token bridge',
   'packages/theme/src/tailwind-core.css': 'Tailwind config: @theme, @utility',
   'packages/theme/src/tokens.css': 'design tokens',
-  'packages/workbench/src/editor/edDecorations.css': 'Monaco tokenizer and v-html overlay markup',
-  'packages/workbench/src/workbench.css': 'Tailwind root of the workbench package',
   'site/src/styles/docs.css': 'Starlight overrides',
   'site/src/styles/global.css': 'Tailwind config: @theme, @utility, @keyframes',
   'site/src/styles/theme.css': 'site tokens',
 };
 const MAX_VUE_LINES = 600;
-// Engine hosts and shells: one file owns a whole third-party engine or app frame.
-const OVERSIZE_VUE_OK = new Set(['MonacoHost.vue']);
 const STATE_ROOTS = ['apps/kira-space/frontend/src'];
 /** One-file state dirs that cannot be renamed; each needs a reason. */
 const ONE_FILE_STATE_OK: Readonly<Record<string, string>> = {
@@ -446,8 +442,6 @@ export function oversizeVueHit(path: string, source: string): Hit | undefined {
   if (!path.endsWith('.vue')) return undefined;
   const lines = source.split('\n').length;
   if (lines <= MAX_VUE_LINES) return undefined;
-  const name = path.slice(path.lastIndexOf('/') + 1);
-  if (OVERSIZE_VUE_OK.has(name) || OVERSIZE_VUE_OK.has(path)) return undefined;
   return { rule: 'N10', path, message: `${lines} lines; split it (limit ${MAX_VUE_LINES})` };
 }
 
@@ -803,32 +797,9 @@ const NEUTRAL_ALIAS_TARGETS = new Set([
 const ALIASED_TOKENS = ['--kira-control-edge'] as const;
 const NEUTRAL_SPREAD = 12;
 const NEUTRAL_READS = new Set<string>([...NEUTRAL_TOKENS, '--kira-fg']);
-const MONACO_THEME_PATH = 'packages/workbench/src/editor/monacoTheme.ts';
 const TERMINAL_PATH = 'packages/workbench/src/terminal/terminalRenderer.ts';
 const BASE_CSS_PATH = 'packages/theme/src/base.css';
 const TOKENS_CSS_PATH = 'packages/theme/src/tokens.css';
-const MONACO_SELECTION_KEY =
-  /[Ss]election|focusBackground|focusOutline|focusBorder|dropBackground|hoverHighlight|wordHighlight|inputOption\.active|peekView\.border/;
-const MONACO_REQUIRED_KEYS = [
-  'editor.selectionBackground',
-  'editor.inactiveSelectionBackground',
-  'editor.selectionHighlightBackground',
-  'editor.wordHighlightStrongBackground',
-  'editor.hoverHighlightBackground',
-  'editorSuggestWidget.selectedBackground',
-  'list.activeSelectionBackground',
-  'list.focusBackground',
-  'list.inactiveSelectionBackground',
-  'list.inactiveFocusBackground',
-  'list.dropBackground',
-  'peekViewResult.selectionBackground',
-  'inputOption.activeBackground',
-  'list.activeSelectionForeground',
-  'inputOption.activeForeground',
-  'inputOption.activeBorder',
-  'peekView.border',
-  'minimap.selectionHighlight',
-];
 const BLUE_UTILITY =
   '(?:bg|border|ring|outline|decoration|text|fill|stroke)-(?:focus|primary|info|accent|status-(?:blue|sky)|hue-(?:blue|sky)|task-status-(?:blue|cyan))(?:/\\d+)?(?![\\w-])';
 const SELECTION_VARIANT =
@@ -898,32 +869,8 @@ export function neutralTokenHits(tokensCss: string): Hit[] {
   return hits;
 }
 
-export function engineThemeHits(monacoTs: string, terminalTs: string, baseCss: string): Hit[] {
+export function engineThemeHits(terminalTs: string, baseCss: string): Hit[] {
   const hits: Hit[] = [];
-  const keys = new Map<string, string | undefined>();
-  for (const m of monacoTs.matchAll(/^\s*(?:'([\w.]+)'|(\w+)):\s*(.*)$/gm)) {
-    const key = m[1] ?? m[2] ?? '';
-    keys.set(key, /cssVar\(\s*'(--[\w-]+)'/.exec(m[3] ?? '')?.[1]);
-  }
-  for (const [key, token] of keys) {
-    if (!MONACO_SELECTION_KEY.test(key) || key.startsWith('editor.find')) continue;
-    if (token === undefined || !NEUTRAL_READS.has(token)) {
-      hits.push({
-        rule: 'N18',
-        path: MONACO_THEME_PATH,
-        message: `${key} must read a neutral selection token, not ${token ?? 'a literal'}`,
-      });
-    }
-  }
-  for (const key of MONACO_REQUIRED_KEYS) {
-    if (!keys.has(key)) {
-      hits.push({
-        rule: 'N18',
-        path: MONACO_THEME_PATH,
-        message: `${key} is not set; vs-dark's blue would show`,
-      });
-    }
-  }
   for (const m of terminalTs.matchAll(/(selection\w*Background):\s*(.*)$/gm)) {
     const token = /cssVar\(\s*'(--[\w-]+)'/.exec(m[2] ?? '')?.[1];
     if (token === undefined || !NEUTRAL_READS.has(token)) {
@@ -1047,7 +994,7 @@ function selectionHits(): Hit[] {
   const read = (p: string) => readFileSync(join(REPO_ROOT, p), 'utf8');
   const hits = [
     ...neutralTokenHits(read(TOKENS_CSS_PATH)),
-    ...engineThemeHits(read(MONACO_THEME_PATH), read(TERMINAL_PATH), read(BASE_CSS_PATH)),
+    ...engineThemeHits(read(TERMINAL_PATH), read(BASE_CSS_PATH)),
   ];
   for (const root of N18_CLASS_DIRS) {
     for (const path of walk(root)) {

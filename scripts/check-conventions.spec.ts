@@ -183,10 +183,9 @@ describe('N9 components dir', () => {
 
 describe('N10 oversize .vue', () => {
   const big = `${'x\n'.repeat(700)}`;
-  test('over 600 lines fails unless a named host', () => {
+  test('over 600 lines fails', () => {
     expect(oversizeVueHit('p/Foo.vue', big)?.rule).toBe('N10');
     expect(oversizeVueHit('p/Foo.vue', 'x\n'.repeat(100))).toBeUndefined();
-    expect(oversizeVueHit('p/MonacoHost.vue', big)).toBeUndefined();
     expect(oversizeVueHit('p/foo.ts', big)).toBeUndefined();
   });
 });
@@ -352,44 +351,12 @@ describe('N18 selection stays neutral', () => {
     expect(neutralTokenHits('--kira-select: #36363c;')).toHaveLength(11);
   });
 
-  test('Monaco keeps every required grey key and ::selection stays themed', () => {
-    const keys = [
-      'editor.selectionBackground',
-      'editor.inactiveSelectionBackground',
-      'editor.selectionHighlightBackground',
-      'editor.wordHighlightStrongBackground',
-      'editor.hoverHighlightBackground',
-      'editorSuggestWidget.selectedBackground',
-      'list.activeSelectionBackground',
-      'list.focusBackground',
-      'list.inactiveSelectionBackground',
-      'list.inactiveFocusBackground',
-      'list.dropBackground',
-      'peekViewResult.selectionBackground',
-      'inputOption.activeBackground',
-      'list.activeSelectionForeground',
-      'inputOption.activeForeground',
-      'inputOption.activeBorder',
-      'peekView.border',
-      'minimap.selectionHighlight',
-    ];
-    const monaco = (skip = '', literal = '') =>
-      keys
-        .filter((k) => k !== skip)
-        .map(
-          (k) =>
-            `      '${k}': ${k === literal ? "'#264f78'" : "cssVar('--kira-select', '#36363c')"},`,
-        )
-        .join('\n');
+  test('the terminal selection stays grey and ::selection stays themed', () => {
     const term = "selectionBackground: cssVar('--kira-select-text'),";
     const base = '::selection { background-color: var(--kira-select-text); }';
-    expect(engineThemeHits(monaco(), term, base)).toEqual([]);
-    expect(engineThemeHits(monaco('list.dropBackground'), term, base)[0]?.message).toContain(
-      'list.dropBackground',
-    );
-    expect(engineThemeHits(monaco('', 'peekView.border'), term, base)).toHaveLength(1);
-    expect(engineThemeHits(monaco(), "selectionBackground: '#264f78',", base)).toHaveLength(1);
-    expect(engineThemeHits(monaco(), term, '')).toHaveLength(1);
+    expect(engineThemeHits(term, base)).toEqual([]);
+    expect(engineThemeHits("selectionBackground: '#264f78',", base)).toHaveLength(1);
+    expect(engineThemeHits(term, '')).toHaveLength(1);
   });
 
   test('blue utilities marking selection or on-state fail, grey on-state passes', () => {

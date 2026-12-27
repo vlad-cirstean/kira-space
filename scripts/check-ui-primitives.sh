@@ -29,31 +29,16 @@ done
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-cat >"$TMP/side_panels" <<'PANELS'
-packages/workbench/src/automations/AutomationsPanel.vue
-packages/workbench/src/components/VirtualList.vue
-packages/workbench/src/components/WorkbenchShell.vue
-packages/workbench/src/components/PanelHeader.vue
-packages/workbench/src/components/TreeTwisty.vue
-packages/workbench/src/components/SettingsShell.vue
-PANELS
-
 cat >"$TMP/perm" <<'PERMANENT'
 # foundation
 U41 packages/theme/src/wrapSelection.ts # modifier-free typing guard on beforeinput, not a shortcut chord
 U41 packages/workbench/src/terminal/terminalRenderer.ts # xterm engine host maps Shift+Enter to meta-Enter bytes, not an app shortcut
-U41 packages/workbench/src/editor/modelEditKeys.ts # Monaco engine host runs the native edit chords on the model (WebKit workaround), not an app shortcut
 U62 packages/workbench/src/terminal/terminalRenderer.ts # xterm engine host owns terminal focus: Terminal.focus(), not DOM focus
-U11 packages/workbench/src/components/LogLines.vue # ANSI bold is log data
-U62 packages/workbench/src/components/AutocompleteField.vue # accepting a suggestion restores focus and the caret on the real input
-U26 packages/workbench/src/components/OpLogPanel.vue # error log row wash at the shared /15 tint
 U36 packages/theme/src/components/VarText.vue # inline variable mark, not a content box
 U36 apps/kira-space/frontend/src/ade/v2/details/AdeStepRail.vue # substep tile: state border (dashed, error) and fill a Card cannot draw
 U36 packages/workbench/src/approvals/ApprovalBox.vue # outlined focus box: Card draws no border, and each section reads as its own frame
 # A (apps/kira-space)
-U62 packages/workbench/src/environments/EnvironmentsMatrix.vue # arrow keys move focus between grid cells in two dimensions; useListNavigation is one-dimensional
 # B (apps/kira-space)
-U101 packages/workbench/src/approvals/ApprovalsDialog.vue # count marks approvals awaiting the person
 U101 packages/theme/src/components/SecondaryTabs.vue # countBadge opt-in renders the ADE tab count badge
 U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks pending approvals, not a tab count
 U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks agent requests awaiting the person
@@ -69,31 +54,28 @@ PRE='(?(DEFINE)(?<t>(?:"[^"]*"|'"'"'[^'"'"']*'"'"'|[^>"'"'"'])*))'
 TOK='(?<![\w-])'
 
 # id@@files(v=.vue, vt=.vue+.ts, vc=.vue+.ts also in git-ipc, vm=.vue+.ts under
-# mobile only, s=.vue+.ts in SIDE_PANELS only, vS=.vue under /settings/ only)@@built-in exempt paths
+# mobile only)@@built-in exempt paths
 # (|; a name matches a file name or a repo-relative path, a /dir/ matches anywhere in the
 # path)@@message@@regex
 cat >"$TMP/guards" <<GUARDS
 U1@@v@@@@<DialogContent without size=@@<DialogContent\b(?!(?&t)\bsize=)
 U2@@v@@@@<DialogContent class sets width, height, padding or gap (size= owns them)@@<DialogContent\b(?&t)\bclass="[^"]*${TOK}(?:w|h|max-w|max-h|min-w|min-h|p|gap)-
-U3@@v@@TextPromptDialog.vue@@role="dialog" outside TextPromptDialog.vue@@role="dialog"
+U3@@v@@@@role="dialog" outside TextPromptDialog.vue@@role="dialog"
 U4@@v@@SecondaryTabs.vue@@<ToggleGroup/<ToggleGroupItem outside SecondaryTabs (use <SecondaryTabs>)@@<ToggleGroup(?:Item)?\b
 U5@@v@@@@<TabsList/<TabsTrigger (use <SecondaryTabs>)@@<Tabs(?:List|Trigger)\b
-U6@@vt@@TabStrip.vue|ModeSwitcher.vue@@tabChipVariants( outside primary tab bars@@tabChipVariants\(
+U6@@vt@@@@tabChipVariants( outside primary tab bars@@tabChipVariants\(
 U7@@v@@@@<Button without variant, or retired variant default/secondary/outline/destructive/toolbar-primary/danger@@<Button\b(?:(?!(?&t)\s:?variant=)|(?&t)\svariant="(?:default|secondary|outline|destructive|toolbar-primary|danger)")
 U8@@v@@@@<Button without size, or retired size default/xs/sm/lg/icon/icon-xs/icon-lg/icon-sm@@<Button\b(?:(?!(?&t)\s:?size=)|(?&t)\ssize="(?:default|xs|sm|lg|icon|icon-xs|icon-lg|icon-sm)")
 U9@@v@@NumberStepperInput.vue@@Input/NativeSelect/Textarea/InputGroup with size="default" or h-/rounded-/bg-/border-/px-/py- class@@<(?:Input|NativeSelect|Textarea|InputGroup)\b(?:(?&t)\ssize="default"|(?&t)\s:?class="[^"]*${TOK}(?:h|rounded|bg|border|px|py)-)
 U10@@v@@@@raw <label>/<select> (use FieldLabel/Label, NativeSelect)@@<(?:label|select)\b
 U11@@vt@@@@font-bold, font-semibold, font-extrabold or font-black (headings use SectionHeading, FieldLegend)@@${TOK}font-(?:bold|semibold|extrabold|black)(?![\w-])
 U12@@v@@@@CodiconIcon :size outside 12/13/16/24@@<CodiconIcon\b(?&t)\s:size="(?!(?:12|13|16|24)")\d+"
-U13@@v@@ViewToolbar.vue|PanelHeader.vue@@hand-rolled panel header/toolbar bar (use PanelHeader/ViewToolbar)@@\bclass="(?=[^"]*${TOK}h-bar(?![\w-]))(?=[^"]*${TOK}gap-1(?![\w.-]))(?=[^"]*${TOK}border-b(?![\w-]))(?:(?=[^"]*${TOK}px-1\.5(?![\w-]))(?=[^"]*${TOK}text-kira-sm(?![\w-]))|(?=[^"]*${TOK}px-2(?![\w-]))(?=[^"]*${TOK}shrink-0(?![\w-])))|\bclass="(?=[^"]*${TOK}h-(?:bar|tabbar)(?![\w-]))(?=[^"]*${TOK}items-center(?![\w-]))(?=[^"]*${TOK}px-)
+U13@@v@@@@hand-rolled panel header/toolbar bar (use PanelHeader/ViewToolbar)@@\bclass="(?=[^"]*${TOK}h-bar(?![\w-]))(?=[^"]*${TOK}gap-1(?![\w.-]))(?=[^"]*${TOK}border-b(?![\w-]))(?:(?=[^"]*${TOK}px-1\.5(?![\w-]))(?=[^"]*${TOK}text-kira-sm(?![\w-]))|(?=[^"]*${TOK}px-2(?![\w-]))(?=[^"]*${TOK}shrink-0(?![\w-])))|\bclass="(?=[^"]*${TOK}h-(?:bar|tabbar)(?![\w-]))(?=[^"]*${TOK}items-center(?![\w-]))(?=[^"]*${TOK}px-)
 U14@@v@@@@EmptyMedia variant="icon", or Alert faking an empty state@@<EmptyMedia\b(?&t)\svariant="icon"|<Alert\b(?&t)\sclass="[^"]*${TOK}bg-transparent
 U15@@v@@@@PopoverContent width outside w-56/w-80/w-96/w-120/w-auto@@<PopoverContent\b(?&t)\s:?class="[^"]*${TOK}w-(?!(?:56|80|96|120|auto)(?![\w.\[(-]))
 U16@@v@@@@DialogClose wrapping an icon-sm Button (use DialogHeader closable)@@<DialogClose\b(?&t)>\s*<Button\b(?&t)\ssize="icon-sm"
 U17@@v@@SearchField.vue@@search/filter text box outside SearchField (use <SearchField>)@@<(?:Input|InputGroupInput|input)\\b(?&t)\\s:?placeholder="[^"]*(?:[Ss]earch|[Ff]ilter|[Ff]ind)|<InputGroupAddon\\b(?&t)>\\s*<CodiconIcon\\b(?&t)\\sname="search"
-U18@@s@@@@hand-rolled row state (use rowVariants selected/muted)@@${TOK}(?:hover:)?bg-(?:select|hover)(?![\w-])
-U19@@s@@@@hand-rolled indent or row height (use rowIndent, useRowHeight, rowVariants)@@depth\s*\*\s*\d+|rowDensity\s*===|(?:ROW_HEIGHT|rowHeight)\s*[:=]\s*\d+|${TOK}(?:h-5\.5|min-h-9)(?![\w-])
-U20@@s@@@@hand-rolled panel chrome (use Empty class="h-full", PanelBar)@@side-empty|<Empty\b(?&t)\sclass="[^"]*${TOK}(?:p|px|py)-|shrink-0 border-b border-border px-1\.5 py-1
-U21@@v@@PanelHeader.vue|SectionHeading.vue@@hand-rolled uppercase heading (use PanelHeader/SectionHeading)@@${TOK}uppercase(?![\w-])
+U21@@v@@SectionHeading.vue@@hand-rolled uppercase heading (use PanelHeader/SectionHeading)@@${TOK}uppercase(?![\w-])
 U22@@v@@@@native title= on an HTML element (use Tooltip)@@<(?:span|div|button|i|li|dd|dt|a|label|Label|p|td|th|tr|img|code|small|section|header)\b(?&t)\s:?title=
 U23@@vt@@Spinner.vue|StatusDot.vue@@animate-spin/animate-pulse/codicon-modifier-spin (use Spinner, Skeleton, StatusDot pulse)@@${TOK}animate-(?:spin|pulse)(?![\w-])|codicon-modifier-spin|~spin
 U24@@v@@@@Alert class sets width/margin/fill/radius/border/padding, AlertDescription class, or variant="default"@@<Alert\b(?&t)\s:?class="[^"]*${TOK}(?:(?:w|m|mx|my|mt|mb|ml|mr|bg|p|px|py|pt|pb)-|(?:rounded|border)\b)|<AlertDescription\b(?&t)\s:?class="(?!whitespace-pre-wrap")|<Alert\b(?&t)\svariant="default"
@@ -101,15 +83,14 @@ U25@@v@@InlineState.vue@@p/div with text-error (use FieldError or InlineState)@@
 U26@@vt@@@@retired tone variant err/destructive/note, or a tone alpha (use Badge, Alert, StatusDot)@@<(?:Badge|Alert|DropdownMenuItem)\b(?&t)\svariant="(?:err|destructive|note)"|${TOK}(?:text|bg|border)-(?:ok|warn|info|error)/\d+
 U27@@v@@StatusDot.vue@@hand-rolled status dot or pill (use StatusDot, Badge)@@\bclass="(?=[^"]*${TOK}rounded-full(?![\w-]))(?:(?=[^"]*${TOK}size-(?:1\.5|2|2\.5)(?![\w.-]))|(?=[^"]*${TOK}w-2(?![\w.-]))(?=[^"]*${TOK}h-2(?![\w.-]))|(?=[^"]*${TOK}w-2\.5(?![\w.-]))(?=[^"]*${TOK}h-2\.5(?![\w.-])))|<span\b(?&t)\s:?class="(?=[^"]*${TOK}rounded-full(?![\w-]))(?=[^"]*${TOK}px-)
 U28@@v@@@@raw checkbox/radio input (use Checkbox, RadioGroup)@@type="(?:checkbox|radio)"
-U28@@vS@@@@Checkbox in a settings pane (a live boolean is a Switch)@@<Checkbox\b
-U28@@v@@/settings/@@Switch outside settings panes (a form option is a Checkbox)@@<Switch\b
+U28@@v@@@@Switch outside settings panes (a form option is a Checkbox)@@<Switch\b
 U29@@v@@@@TooltipProvider with props (the theme owns the delays), or TooltipContent class other than whitespace-pre-wrap@@<TooltipProvider\b(?!\s*>)|<TooltipContent\b(?&t)\s:?class="(?!whitespace-pre-wrap")
 U30@@v@@@@DropdownMenuContent width, or DropdownMenuItem height/padding/gap class@@<DropdownMenuContent\b(?&t)\s:?class="[^"]*${TOK}(?:w|min-w|max-w)-|<DropdownMenuItem\b(?&t)\s:?class="[^"]*${TOK}(?:h|py|px|gap)-
 U31@@v@@@@hand-written resize cursor or handle look, or a separator without resizeHandleVariants@@${TOK}cursor-(?:col|row|ew|ns)-resize|<ResizeHandle\b(?&t)\s:?class="[^"]*${TOK}(?:w-|h-|bg-|shadow|cursor|outline)|(?s)\A(?!.*resizeHandleVariants).*role="separator"
 U32@@v@@@@scrollbar styling in a component (use scrollbar-none, base.css)@@\[scrollbar-|${TOK}scrollbar-(?!none(?![\w-]))[\w-]+|::-webkit-scrollbar
 U33@@v@@@@keyboard hint text (use Kbd)@@Cmd/Ctrl|\(\{\{\s*formatShortcut
-U34@@vt@@monacoTheme.ts@@colour literal in app code (use tokens)@@(?:["'\`\[(]|:\s*)#(?:[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|(?=[0-9]*[a-fA-F])[0-9a-fA-F]{3,4}|(?<d>\d)\k<d>\k<d>\k<d>?)\b|${TOK}(?:bg|text|border)-(?:black|white)(?![\w-])
-U35@@v@@AutocompleteField.vue@@outline-none, border-focus, not-allowed cursor or odd disabled opacity (one focus and disabled recipe)@@${TOK}outline-(?:none|hidden|0)(?![\w-])|focus:outline|focus-visible:outline-|${TOK}focus(?:-visible|-within)?:border-focus|${TOK}cursor-not-allowed|${TOK}disabled:opacity-(?!50(?![\w-]))|data-\[off\]
+U34@@vt@@@@colour literal in app code (use tokens)@@(?:["'\`\[(]|:\s*)#(?:[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|(?=[0-9]*[a-fA-F])[0-9a-fA-F]{3,4}|(?<d>\d)\k<d>\k<d>\k<d>?)\b|${TOK}(?:bg|text|border)-(?:black|white)(?![\w-])
+U35@@v@@@@outline-none, border-focus, not-allowed cursor or odd disabled opacity (one focus and disabled recipe)@@${TOK}outline-(?:none|hidden|0)(?![\w-])|focus:outline|focus-visible:outline-|${TOK}focus(?:-visible|-within)?:border-focus|${TOK}cursor-not-allowed|${TOK}disabled:opacity-(?!50(?![\w-]))|data-\[off\]
 U36@@v@@PickerTrigger.vue@@hand-rolled box (use Card)@@\bclass="(?=[^"]*${TOK}rounded-kira(?:-sm)?(?![\w-]))(?=[^"]*${TOK}border(?![\w-]))(?=[^"]*${TOK}(?:p|px|py)-)|\bclass="(?![^"]*${TOK}inline-flex(?![\w-]))(?=[^"]*${TOK}rounded-kira(?:-sm)?(?![\w-]))(?=[^"]*${TOK}bg-(?:elevated|field)(?![\w-]))(?=[^"]*${TOK}(?:p|px|py)-)
 U37@@vt@@rowVariants.ts@@raw table markup, density formula, or hand-rolled row state (use Table, useRowHeight, rowVariants)@@<(?:table|thead|tbody|tr|th|td)\b|rowDensity\s*===|${TOK}(?:hover:)?bg-select(?![\w-])
 U38@@v@@@@scale leftovers: text-kira-xs, stock text size/radius, text-[Npx], raw h-5..h-12@@${TOK}text-kira-xs(?![\w-])|${TOK}text-(?:xs|sm|base|lg|xl|2xl)(?![\w-])|${TOK}text-\[\d|${TOK}rounded(?:-md|-lg|-xl)?(?![\w-])|${TOK}h-(?:5|6|7|8|9|10|12)(?![\w.-])
@@ -138,14 +119,12 @@ U59@@vt@@/behaviour/!|/testing/!@@placeholder dash literal (use displayValue)@@(
 U60@@vt@@/behaviour/!|/testing/!@@vue-draggable-plus (use useSortableReorder)@@from 'vue-draggable-plus'
 U61@@vt@@/behaviour/!|/testing/!@@empty catch (give a reason comment or surface the error)@@catch\s*(?:\(\w*\))?\s*\{\s*\}|\.catch\(\(\)\s*=>\s*(?:\{\s*\}|undefined)\)
 U62@@vt@@/behaviour/!|/testing/!|SearchField.vue@@manual focus() (use useFocusOnMount, useFocusReturn, useListNavigation)@@\.focus\(\)|nextTick\([^)]*\.focus
-U63@@s@@/behaviour/!|/testing/!@@side panel with SearchField and no usePanelHeaderSearch@@(?s)\A(?!.*usePanelHeaderSearch).*<SearchField
 U72@@vt@@@@@lucide/vue import outside the theme ui primitives (use CodiconIcon, ICON)@@['"]@lucide/vue
 U73@@vt@@/theme/src/icons.ts@@retired icon name gear/settings/kebab-vertical/pencil, or a 'codicon-' string literal (use ICON)@@(?<!<slot )\b(?:name|icon)(?:=|:\s*)["']{1,2}(?:gear|settings|kebab-vertical|pencil)["']|['"\x60]codicon-
 U74@@v@@EmptyState.vue@@<Empty outside EmptyState.vue (use EmptyState)@@<Empty\b
 U75@@vt@@@@duration-, ease-, animate-in, animate-out outside theme (motion tokens own them)@@${TOK}(?:duration|ease)-[\w\[]|${TOK}animate-(?:in|out)(?![\w-])
 U76@@vt@@sortableReorder.ts@@ghostClass/chosenClass outside sortableReorder.ts (use SORTABLE_GHOST_CLASS; no chosen class)@@\b(?:ghost|chosen)Class:
 U77@@vt@@@@bare void on a bridge call (use fireAndForget)@@\bvoid\s+(?:(?:ctx|props)\.)?(?:control|bridge)\.\w+\(
-U78@@s@@@@Button inside EmptyState in a side panel (the front door has no action button)@@(?s)<EmptyState\b(?&t)(?<!/)>(?:(?!</EmptyState>).)*?<Button\b
 U79@@vt@@@@direct linkOpenExternal or LinkService.OpenExternal (use createOpenExternal)@@linkOpenExternal\(|LinkService\.OpenExternal\(
 U80@@v@@@@ShowMoreButton without useCappedList@@(?s)\A(?!.*useCappedList\().*ShowMoreButton
 U80@@vt@@/behaviour/!|/testing/!@@hand-rolled render cap (use useCappedList)@@capRows\(|_ROW_CAP\b
@@ -174,12 +153,11 @@ U101@@v@@@@Badge variant="count" outside attention owners (a plain count is rowM
 U102@@v@@@@shortSha(/shortId( in a component (use Identifier :short)@@\bshort(?:Sha|Id)\(
 U103@@vt@@@@bare .sort() (end on a stable key)@@\.sort\(\)
 U104@@v@@@@toolbar divider must use ToolbarSeparator (P351)@@class="[^"]*(?:\bw-px\b[^"]*\bh-3\.5\b|\bh-3\.5\b[^"]*\bw-px\b)
-U104@@v@@ToolbarSeparator.vue@@toolbar divider must use ToolbarSeparator (P351)@@<Separator\b(?&t)\sorientation="vertical"
+U104@@v@@@@toolbar divider must use ToolbarSeparator (P351)@@<Separator\b(?&t)\sorientation="vertical"
 U105@@vt@@@@repeating gradient texture (surfaces are flat tokens)@@repeating-(?:linear|radial|conic)-gradient
 U106@@v@@@@filled button (outline or toolbar; see P525 rules)@@<(?:Button|TooltipIconButton|SplitButton)\b(?&t)\s:?class="[^"]*${TOK}bg-(?:primary|agent|tone-[a-z]+-solid|ok|warn|error|info)(?![\w/-])
 U107@@v@@@@icon in a dialog header (title, description and actions only)@@(?s)<DialogHeader\b(?&t)>(?:(?!</DialogHeader>|<Button\b|<TooltipIconButton\b).)*?<(?:CodiconIcon|EngineIcon|svg)\b
 U108@@v@@@@toolbar pressed look by class (use aria-pressed / aria-expanded; the toolbar variant draws it)@@<(?:Button|TooltipIconButton)\b(?&t)\s:class="[^"]*'bg-field
-U109@@s@@/behaviour/!|/testing/!@@panel view state in a component ref (use useKeptState, useKeptScroll)@@const \w*(?:[Ss]earch|[Qq]uery|[Ff]ilter|[Nn]eedle)\w*\s*=\s*ref\b|reactive\(\{[^}]*[Ss]earch\w*:\s*''
 U110@@v@@@@Checkbox restyled: size, colour, fill or shape class, or a check icon child (the primitive draws the 14px box and its CheckIcon; classes place it only)@@<Checkbox\b(?&t)\s:?class="[^"]*${TOK}size-|(?s)<Checkbox\b(?&t)(?<!/)>(?:(?!</Checkbox>).)*?<CodiconIcon\b|<Checkbox\b(?&t)\s:?class="[^"]*${TOK}(?:bg-|border-|rounded|text-)
 U111@@v@@@@PopoverContent padding or gap class (default form popover, or flush for a list popover)@@<PopoverContent\b(?&t)\s:?class="[^"]*${TOK}(?:p|px|py|pt|pb|gap)-
 U112@@v@@DetailHeader.vue@@heading element outside DetailHeader (titles DetailHeader, sections SectionHeading or FieldLegend, cards CardTitle)@@<h[1-6]\b
@@ -192,15 +170,15 @@ U117@@v@@@@tabs or segmented SecondaryTabs inside a form field (a form value is 
 U118@@v@@@@DialogBody class other than min-h-* (only flush and min-h-*, RD.5); flush body never re-adds p-3@@<DialogBody\b(?&t)\s:?class="(?!min-h-[\w.\[\]-]+")|<DialogBody\b(?=(?&t)\sflush\b)(?&t)>\s*(?:<template\b(?&t)>\s*)?<div\b(?=(?&t)\sclass="[^"]*${TOK}p-3\b)
 U120@@v@@@@link Button not size inline (RB.1)@@<Button\b(?=(?&t)\svariant="link")(?!(?&t)\ssize="inline")
 U121@@v@@@@DialogDescription inside DialogBody (intro text is the header description, RD.4)@@(?s)<DialogBody\b(?&t)(?<!/)>(?:(?!</DialogBody>).)*?<DialogDescription\b
-U122@@v@@MenuItems.vue@@hand DropdownMenuItem (menus render MenuItems from a MenuItem[]; radio, checkbox and label blocks are other tags, RM.1)@@<DropdownMenuItem\b
+U122@@v@@@@hand DropdownMenuItem (menus render MenuItems from a MenuItem[]; radio, checkbox and label blocks are other tags, RM.1)@@<DropdownMenuItem\b
 U124@@v@@CodeBlock.vue|PhoneTaskRow.vue@@Card class sets padding, gap, type, fill, border, opacity or row layout, or binds :class (variant inset, section or list; state shows through a Badge; code is CodeBlock; a row is never a Card, RC.1-RC.3)@@<Card\b(?&t)\s:?class="[^"]*${TOK}(?:font-data|whitespace-pre|flex-row|justify-between|p-|px-|py-|pt-|pb-|gap-|text-kira|text-muted|text-subtle|border|opacity-|bg-|rounded|shadow)|<Card\b(?&t)\s:class=
 U123@@v@@@@plain-text Tooltip triple (use TextTooltip; text and kbd: TextTooltip :kbd, RT.1)@@(?s)<Tooltip(?:\s+(?:v-if|v-else-if|v-for|:key)="[^"]*"|\s+v-else(?![-\w]))*\s*>\s*<TooltipTrigger as-child>(?:(?!</TooltipTrigger>|<Tooltip\b).)*</TooltipTrigger>\s*<TooltipContent(?:\s+(?:v-if|data-testid|side)="[^"]*")*\s*>\s*(?:\{\{(?:(?!\}\}).)*\}\}|[^<{]+)\s*(?:<Kbd>\{\{(?:(?!\}\}).)*\}\}</Kbd>\s*)?</TooltipContent>\s*</Tooltip>
 U125@@vt@@/ade/v2/plan/|/ade/v2/tones.ts|/ade/v2/pr/PrGlyph.vue@@ADE pastel map, tone token or toned AdeChip off the plan board (theme tones, Badge, statusTone.ts; P672 D1)@@\b(?:TONE_TEXT_CLASS|TONE_TAG_CLASS|SOLID_CLASS)\b|${TOK}(?:ring|outline|fill|stroke)-tone-[a-z]|--color-tone-|<AdeChip\b(?![^>]*\s:color=)
 U126@@v@@@@SecondaryTabs tabs, segmented or text with a size (only choice sizes to its host; tabs and segmented keep the default, RTa.1)@@<SecondaryTabs\b(?!(?&t)\svariant="choice")(?&t)\s:?size=
 U127@@v@@@@EmptyState media holding a CodiconIcon or Spinner (icon prop is muted; loading prop for a spinner, RE.2)@@(?s)<EmptyState\b(?&t)(?<!/)>(?:(?!</EmptyState>).)*?<template\s+#media>\s*<(?:CodiconIcon|Spinner)\b
-U128@@vt@@ModuleStart.vue|PairScreen.vue@@text-kira-xl off the landing hero (detail values are text-kira-lg, RTy.1)@@${TOK}text-kira-xl(?![\w-])
+U128@@vt@@PairScreen.vue@@text-kira-xl off the landing hero (detail values are text-kira-lg, RTy.1)@@${TOK}text-kira-xl(?![\w-])
 U129@@vt@@@@arbitrary shadow (shadows come from the elevation tiers, RBo.3)@@${TOK}!?shadow-\[
-U130@@v@@SectionHeading.vue|PanelHeader.vue|DetailSection.vue|MaskedValue.vue|PairScreen.vue@@hand case or tracking outside header primitives (RTy.3)@@${TOK}(?:uppercase|normal-case|tracking-(?:tighter|tight|normal|wide|wider|widest))(?![\w-])
+U130@@v@@SectionHeading.vue|DetailSection.vue|MaskedValue.vue|PairScreen.vue@@hand case or tracking outside header primitives (RTy.3)@@${TOK}(?:uppercase|normal-case|tracking-(?:tighter|tight|normal|wide|wider|widest))(?![\w-])
 U131@@v@@@@EmptyState without icon or loading (RE.2)@@<EmptyState\b(?!(?&t)\s(?::?icon|loading)(?=[\s=/>]))
 U132@@vt@@AdeActivityIcon.vue@@border-l-3 or border-2 off the plan board and glyph outlines (RBo.2)@@${TOK}!?(?:border-l-3|border-2)(?![\w-])
 U133@@v@@@@form control without id, aria-label or aria-labelledby (RF.1; FieldLabel for/id, or aria-label in bars, rows and cells; a v-bind of attrs forwards the caller's name)@@<(?:Input|Textarea|NativeSelect|InputGroupInput|InputGroupTextarea|NumberStepperInput|AutocompleteField)\b(?!(?&t)\s(?:(?::?id|:?aria-label|:?aria-labelledby)=|v-bind="[$]?attrs"))
@@ -222,7 +200,7 @@ U147@@v@@@@readable warn or note token outside Alert (use text-warn or text-info
 U148@@v@@@@spin attribute on CodiconIcon (use Spinner, RS.1)@@<CodiconIcon\b(?&t)\s:?spin\b
 U149@@v@@@@tone class or TONE_TEXT in a bound class on a toolbar button (use tone or data-tone)@@(?:<TooltipIconButton\b|<Button\b(?=(?&t)\svariant="toolbar"))(?&t)\s:?class="[^"]*${TOK}text-(?:ok|warn|error|info)(?![\w-])|(?:<TooltipIconButton\b|<Button\b(?=(?&t)\svariant="toolbar"))(?&t)\s:class="[^"]*(?:TONE_TEXT\[|'text-(?:ok|warn|error|info)')
 U150@@v@@@@toned action icon (action icons stay muted, RI.2)@@<CodiconIcon\b(?=(?&t)\sname="(?:play|debug-stop|debug-start|run-all|debug-restart|debug-pause)")(?&t)\s:?class="[^"]*${TOK}text-(?:ok|warn|error|info)(?![\w-])
-U153@@v@@OpLogPanel.vue@@hand depth indent (use rowIndent)@@paddingLeft:\s*\x60[^\x60]*\bdepth\b
+U153@@v@@@@hand depth indent (use rowIndent)@@paddingLeft:\s*\x60[^\x60]*\bdepth\b
 U154@@v@@@@Disclosure trigger or content class (use the meta prop; content spacing is built in)@@<Disclosure\b(?&t)\s:?(?:trigger-class|content-class)=
 U155@@v@@@@hand pane frame or window body (use paneFrame, windowBody)@@\bclass="(?=[^"]*${TOK}rounded-kira(?![\w-]))(?=[^"]*${TOK}bg-bg(?![\w-]))|\bclass="(?=[^"]*${TOK}bg-chrome(?![\w-]))(?=[^"]*${TOK}px-1\.5(?![\w.-]))(?=[^"]*${TOK}pb-0\.5(?![\w.-]))
 U156@@v@@@@text glyph as icon or status (use CodiconIcon or StatusDot)@@>\s*(?:✕|✓|▶|●|•|→|↔|↩)\s*<|\?\s*'(?:●|•)'(?!\.repeat)
@@ -232,14 +210,14 @@ U159@@v@@@@untoned chip Badge (use the default Badge)@@<Badge\b(?=(?&t)\svariant
 U160@@v@@@@hand required asterisk (use FieldLabel required)@@class="text-error"(?&t)?>\s*\*
 U161@@v@@@@default-size form control in a bar (use size="kira")@@<(ViewToolbar|PanelHeader|PopoverBar)\b(?&t)>(?:(?!</\2\s*>)[\s\S])*?<(?:NativeSelect|Input)\b(?!(?&t)\ssize=)(?&t)
 U163@@v@@@@relative time as bare template text (use RelativeTime)@@\{\{\s*formatRelative\(
-U164@@v@@VirtualList.vue@@hand virtual listbox (use VirtualList)@@(?s)\A(?=.*useVirtualRows\()(?=.*useListNavigation\b[<(])(?=.*role="listbox")
-U165@@vt@@logTail.ts@@log tail constants outside logTail.ts (use LOG_TAILS, LOG_MAX_LINES)@@\b(?:LOG_)?(?:MAX_LINES|TAILS)\s*=\s*[\[\d]
-U166@@vt@@SaveConflictAlert.vue@@hand save-conflict alert (use SaveConflictAlert)@@common\.action\.overwrite\.label
-U167@@vt@@ConfigFormProblemAlert.vue@@hand config form problem alert (use ConfigFormProblemAlert)@@common\.configForm\.problem\.status
-U168@@vt@@ResetToDefaultButton.vue|PromptDetail.vue@@hand reset-to-default button (use ResetToDefaultButton)@@common\.action\.resetToDefault\.label
+U164@@v@@@@hand virtual listbox (use VirtualList)@@(?s)\A(?=.*useVirtualRows\()(?=.*useListNavigation\b[<(])(?=.*role="listbox")
+U165@@vt@@@@log tail constants outside logTail.ts (use LOG_TAILS, LOG_MAX_LINES)@@\b(?:LOG_)?(?:MAX_LINES|TAILS)\s*=\s*[\[\d]
+U166@@vt@@@@hand save-conflict alert (use SaveConflictAlert)@@common\.action\.overwrite\.label
+U167@@vt@@@@hand config form problem alert (use ConfigFormProblemAlert)@@common\.configForm\.problem\.status
+U168@@vt@@ResetToDefaultButton.vue@@hand reset-to-default button (use ResetToDefaultButton)@@common\.action\.resetToDefault\.label
 U169@@vt@@frames.ts@@hand drop indicator (use dropIndicator)@@['"](?=[^'"]*${TOK}h-0\.5(?![\w-]))(?=[^'"]*${TOK}bg-select-edge(?![\w-]))
 U170@@vt@@frames.ts@@hand window tab strip (use windowTabStrip)@@['"](?=[^'"]*${TOK}h-tabbar(?![\w-]))(?=[^'"]*${TOK}min-h-0(?![\w-]))(?=[^'"]*${TOK}bg-chrome(?![\w-]))
-U171@@v@@CopyIconButton.vue@@hand copy icon button (use CopyIconButton)@@(?<![\w:-])icon="copy"|:icon="(?:ICON\.copy|copied\b[^"]*)"
+U171@@v@@@@hand copy icon button (use CopyIconButton)@@(?<![\w:-])icon="copy"|:icon="(?:ICON\.copy|copied\b[^"]*)"
 U172@@vt@@format.ts@@hand masked value (use MaskedValue, MASKED_TEXT)@@(?:•){4}|'•'\.repeat\(
 U173@@v@@RelativeTime.vue@@standalone instant via useRelativeTime (use RelativeTime)@@\buseRelativeTime\(
 U174@@v@@HighlightedText.vue@@hand mark element (use HighlightedText)@@<mark[\s>]
@@ -256,10 +234,10 @@ U191@@vt@@@@hand page module re-export (use pageModuleApi)@@\bexport const \w+ =
 U194@@vt@@@@hand cell match builder (use cellMatch)@@\(row, col, start, end\) => \(\{\s*row,\s*col,\s*start,\s*end,?\s*\}\)
 U204@@v@@@@log view finds outside useLogFilter (filter lines; no FindBar or hand match beside LogLines)@@(?s)\A(?=.*<LogLines\b).*(?:<FindBar\b|\bmatchesQuery\()
 U205@@vt@@codedError.ts@@hand conflict check (use isConflict)@@\??\.code\s*[!=]==\s*'E_CONFLICT'
-U206@@vt@@guardedDraft.ts@@hand base-hash draft (use useGuardedDraft)@@\bbaseHash\s*[:=]\s*(?:ref|shallowRef)\(
+U206@@vt@@@@hand base-hash draft (use useGuardedDraft)@@\bbaseHash\s*[:=]\s*(?:ref|shallowRef)\(
 U207@@v@@@@config file dialog outside ConfigFileDialog (render the shell)@@(?s)\A(?=.*\buseConfigFormDraft\().*<Dialog\b
 U210@@v@@@@task step action without its tone (variant="dialog" or icon variant="toolbar" with :outline="action.tone", no class tone or bound class, P692, P709)@@<(?:Button|TooltipIconButton)\b(?=(?&t)\s:data-testid="\x60ade-task-action-)(?:(?!(?&t)\s:outline="action\.tone")|(?!(?&t)\svariant="(?:dialog|toolbar)")|(?=(?&t)\s:class=)|(?=(?&t)\sclass="[^"]*${TOK}(?:border|text|bg|outline)-))
-U212@@v@@UpdateDialog.vue@@dismiss-only button in a dialog footer (the header X closes; keep buttons with their own outcome, P696)@@<DialogFooter\b(?&t)>(?:(?!</DialogFooter\s*>)[\s\S])*?(?:<DialogClose\b|t\('common\.action\.(?:cancel|close)\.label'\))
+U212@@v@@@@dismiss-only button in a dialog footer (the header X closes; keep buttons with their own outcome, P696)@@<DialogFooter\b(?&t)>(?:(?!</DialogFooter\s*>)[\s\S])*?(?:<DialogClose\b|t\('common\.action\.(?:cancel|close)\.label'\))
 U213@@vt@@@@progress or success toast (the op chip and the Operations panel show progress and result; toast only errors, P698)@@\btoast(?:\.(?:loading|success|promise|info|warning|message|custom))?\(
 U215@@vt@@ade/v2/pr/prGlyph.ts@@PR status icon outside prGlyph (use PR_STATE_GLYPH, CHECK_GLYPH, REVIEW_GLYPH, P706)@@['\"](?:git-pull-request-(?:draft|closed)|request-changes)['\"]
 U216@@vm@@@@hand-rolled task ground in mobile (use ColourBand, rowVariants banded or @ade/plan/taskGrid)@@${TOK}BAND(?![\w-])|${TOK}(?:hover:)?bg-\(--band(?:-hover)?\)
@@ -283,14 +261,6 @@ while IFS= read -r line; do
   scan=$DIRS; flag=-r
   if [ "$kinds" = vc ]; then scan="$DIRS $CORE_DIRS"; fi
   if [ "$kinds" = vm ]; then scan=apps/kira-space/frontend/mobile; fi
-  if [ "$kinds" = s ]; then
-    inc=""; flag=""
-    scan=$(cat "$TMP/side_panels")
-  elif [ "$kinds" = vS ]; then
-    inc=""; flag=""
-    # shellcheck disable=SC2086
-    scan=$(find $DIRS -path '*/settings/*' -name '*.vue')
-  fi
   set +e
   # shellcheck disable=SC2086
   "$GNU_GREP" $flag -Pzl $inc -e "$PRE$regex" $scan >"$TMP/out" 2>"$TMP/err"

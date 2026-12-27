@@ -11,7 +11,6 @@ export const OWNERSHIP_MODULES: readonly (readonly [prefix: string, namespace: s
   ['apps/kira-space/frontend/src/ade/', 'space'],
   ['apps/kira-space/frontend/mobile/', 'mobile'],
   ['packages/workbench/src/automations/', 'automations'],
-  ['packages/workbench/src/llmPrompts/', 'llmPrompts'],
   ['packages/workbench/src/', 'workbench'],
   ['apps/kira-space/frontend/src/state/', 'shell'],
 ];

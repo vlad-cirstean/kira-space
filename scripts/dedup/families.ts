@@ -625,14 +625,6 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /lenframe\./ },
   },
   {
-    id: 'monaco-edit-keys',
-    ts: {
-      body: /\.(?:undo|redo)\(\)|pushStackElement\(\)/,
-      notIn: /(?:^|\/)packages\/workbench\/src\/editor\/modelEditKeys\.ts$/,
-    },
-    lib: { ts: /attachModelEditKeys|replaceAsUndoableEdit/ },
-  },
-  {
     id: 'clock',
     rs: {
       body: /Timestamp::now|SystemTime::now|Zoned::now|TimeZone::system/,
