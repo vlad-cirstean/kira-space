@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "2a4b21a6a61ed93b8e5843ec4437113cc2055ca6",
+      "new": "c8bd0d9d4fb5a8bbff6f24e9e35576965d448c2d",
+      "reason": "The test host draws a window only when it is marked dirty, as the app does: no forced draw, so nothing masks a missing redraw"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/main.rs",
+      "old": "5d5fdf785feefa62f9efda1f81c7fcad2e983091",
+      "new": "3717be16a2a5c392e03720a8c29dc9bfc154456f",
+      "reason": "The test host draws a window only when it is marked dirty, as the app does: no forced draw, so nothing masks a missing redraw"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "db03c2a70a5c74cd1107f7951ae212824966446f",
+      "new": "ec1c5ba7ac7e5bd5e16dd1f421f4071a9db13c16",
+      "reason": "The test host draws a window only when it is marked dirty, as the app does: no forced draw, so nothing masks a missing redraw"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -168,8 +168,6 @@ pub(crate) struct ViewContext {
     sent: Option<Value>,
     /// The empty window that is active while the app's is not.
     away: Option<AnyWindowHandle>,
-    /// Time [`ViewContext::settle`] spent drawing clean windows again, which no real app does.
-    redrawn: Duration,
 }
 
 impl ViewContext {
@@ -252,29 +250,13 @@ impl ViewContext {
             targets: Vec::new(),
             sent: None,
             away: None,
-            redrawn: Duration::ZERO,
         })
     }
 
-    /// Runs tasks and next-frame callbacks until neither is left, and draws.
+    /// Runs tasks and next-frame callbacks until neither is left. The test platform draws a window
+    /// marked dirty, as a real one does: a change nothing announced stays undrawn here too.
     pub(crate) fn settle(&mut self) -> Result<(), Error> {
         for _ in 0..MAX_FRAMES {
-            self.cx.run_until_parked();
-            if self.cx.update(next_frame) > 0 {
-                continue;
-            }
-            let began = Instant::now();
-            self.cx.update(|app| {
-                for window in app.windows() {
-                    window
-                        .update(app, |_, window, app| {
-                            window.refresh();
-                            window.draw(app).clear(app);
-                        })
-                        .ok();
-                }
-            });
-            self.redrawn += began.elapsed();
             self.cx.run_until_parked();
             if self.cx.update(next_frame) == 0 {
                 return Ok(());
@@ -284,11 +266,6 @@ impl ViewContext {
             ErrorKind::Animating,
             format!("still animating after {MAX_FRAMES} frames"),
         ))
-    }
-
-    /// The forced draws since the last take.
-    pub(crate) fn take_redrawn(&mut self) -> Duration {
-        std::mem::take(&mut self.redrawn)
     }
 
     fn with_window<R>(&mut self, run: impl FnOnce(&mut Window, &mut App) -> R) -> Result<R, Error> {
