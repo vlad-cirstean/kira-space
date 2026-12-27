@@ -35,7 +35,12 @@ const n = (src: string): RegExp => new RegExp(src, 'i');
 export const FAMILIES: readonly Family[] = [
   {
     id: 'debounce',
-    go: { name: n('debounce|throttle|coalesce'), body: /time\.AfterFunc|\.Reset\(/ },
+    go: {
+      name: n('debounce|throttle|coalesce'),
+      body: /time\.AfterFunc|\.Reset\(/,
+      // A one-shot cut on a wait budget that only runs down: no quiet period, so no `Debouncer`.
+      notIn: /(?:^|\/)internal\/drainread\//,
+    },
     ts: {
       name: n('debounce|throttle|coalesce'),
       body: /setTimeout[\s\S]*clearTimeout|clearTimeout[\s\S]*setTimeout/,
