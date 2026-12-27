@@ -315,7 +315,7 @@ jobs:
       - run: sh scripts/ci-apt-install.sh xdotool
       - run: sh scripts/package-app.sh --stage
       - run: sh scripts/package-smoke.sh
-      - run: bun run verify:packaging
+      - run: sh scripts/verify-packaging.sh --bundle
 
   # Go packages that start no container, plus any the container group omits, shard after shard.
   # flows/adeflow is split by test name into two shards.

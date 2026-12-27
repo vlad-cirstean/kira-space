@@ -111,8 +111,8 @@ and the app on macOS need a Mac: the `app (macOS)` PR job covers build, signatur
 ## 4. Human checklist (run on macOS 26+ arm64)
 
 Every item is a pass/fail a human should record here after running it for real. Since P295 these run after the release is published (§7), against its published assets, not before it. Items 1–3, 10 and 11
-are also checked automatically on macOS by `release.yml`'s own "Assert packaged bundle and disk
-image" step (§7) — but this list is
+are also checked automatically on macOS by `release.yml`'s "Verify packaging" and "Assert packaged
+bundle and disk image" steps (§7) — but this list is
 only updated from an *observed* run, never from expectation. The items marked **pass (P10)** were
 observed on macOS 26.5.2 arm64 while wiring up the DMG; everything still marked *not yet run* needs a
 human to launch the packaged app and use it.
@@ -122,7 +122,7 @@ Earlier observations were of the previous bundle. None is recorded for this one.
 1. `bun run package` completes. — *not yet run* on the GPUI bundle
 2. `codesign -dv --verbose=2 "apps/kira-space/bin/Kira Space.app"` reports `Signature=adhoc`. —
    *not yet run* on the GPUI bundle
-3. `bun run verify:packaging` passes against the real bundle — i.e. A1/A3/N2 actually execute
+3. `bun run verify:packaging` passes against the real bundle — i.e. A1/A6/A7 actually execute
    instead of reporting "skipped". — *not yet run* on the GPUI bundle
 4. Launching the app shows the main window. A backend that does not start shows a window with the message, and the
    app exits with a code per cause (`docs/architecture/gpui-ui.md`). — *not yet run*
@@ -170,7 +170,8 @@ full step-by-step. All *not yet run*.
 
 `codesign`, `PlistBuddy`, `vtool` and `assetutil` do not exist off Darwin. With no bundle, `verify-packaging.sh`
 skips the artefact checks and passes on the static ones; on a stage tree it checks contents, versions, build tags and
-size. A green `verify:packaging` on Linux never proves a release bundle.
+size. `--bundle` runs the artefact checks only and fails with neither a stage tree nor an app. A green
+`verify:packaging` on Linux never proves a release bundle.
 
 ## 6. Known gaps
 
@@ -200,7 +201,7 @@ merges several checks, each step runs after an earlier one failed, so one run re
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
 | `gpui-window (Linux)` | `ubuntu-24.04` | Every spec in `apps/kira-space-gpui/specs` on a real window, under Xvfb on lavapipe; Docker images and `dbus-daemon` for the `real-*` specs |
 | `app (macOS)` | `macos-26` (pinned, not `macos-latest`) | The phone build, golangci-lint, `go build ./...` (catches darwin build-tag breaks) and the darwin-relevant test packages; then the GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` (S18 runs the source-only scan under macOS grep), then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
-| `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
+| `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify-packaging.sh --bundle` (artefact checks only; `checks (Linux)` runs the source checks) |
 | `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew; then `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`, so a failed shot fails the PR |
 | `go (Linux)` | `ubuntu-24.04` | Go packages that start no container: `go-test-split.sh --each rest` runs shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else) in turn, 20 min, `go test -timeout 7m` |
 | `go-containers (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers, adapter packages excepted (`ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow` and the rest of `internal/adapters`), one job, 15 min, `go test -timeout 7m`. Images pull through the mirror while the tests compile. No bun or real frontend build |
@@ -301,17 +302,8 @@ install/update, run through `scripts/install.sh`, is not that. macOS's own silen
 also requires a signed and notarized app, which §6 still defers. `verify-packaging.sh` keeps
 re-asserting the absence of the silent kind:
 
-- **S1** — no `electron-updater`/`update-electron-app` dependency in `package.json`.
-- **S2** — no updater code in `apps/` or `packages/`. Source only (P724): text files, with `bin`,
-  `dist`, `dist-mobile` and `node_modules` excluded, same as S10.
-- **S5** — `package.json`'s `package` script still runs `scripts/package-app.sh`, so the shipped `.dmg` always has
-  something to upload; it fails if the entry point is swapped for something that could publish.
-
-More static checks:
-
-- The shipped entry points (`cmd/kira-backend/main.go`, `kira-app/src/main.rs`) read no environment switch. A
-  self-test seeds reads into fixtures.
-- The bundled backend links no Wails module and carries only the allowed build tags.
+- The shipped entry points (`cmd/kira-backend/main.go`, `kira-app/src/main.rs`) read no environment switch.
+- The bundled backend carries only the allowed build tags.
 - **S10** — no reference under `apps/`, `packages/` or `internal/` to `browser_download_url` or
   `releases/download` or `releases/latest/download` — rescoped by P119 to include `internal/`
   (`appupdate` now lives there). The one allowed hit is `internal/appupdate/checker.go`'s `indexURL`

@@ -111,21 +111,18 @@ jobs:
           assert_app() {
             APP="$1/bin/$2.app"
             DMG="$1/bin/$2.dmg"
-            MNT="$4"
+            MNT="$3"
             test -d "$APP"
-            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" = "$3"
-            codesign -dv --verbose=2 "$APP" 2>&1 | grep -q 'Signature=adhoc'
             # The installer mounts this image and copies the app out of it, so this opens the real
             # thing: the image mounts and the app is inside it.
             test -f "$DMG"
-            codesign -dv --verbose=2 "$DMG" 2>&1 | grep -q 'Signature=adhoc'
             hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG"
             test -d "$MNT/$2.app"
             test -L "$MNT/Applications"
             hdiutil detach "$MNT"
             du -sh "$APP" "$DMG"
           }
-          assert_app apps/kira-space "Kira Space" com.kirathecat.kira-space /tmp/kira-space-dmg
+          assert_app apps/kira-space "Kira Space" /tmp/kira-space-dmg
 
       - name: Hash the disk image
         id: sums
