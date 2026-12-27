@@ -113,11 +113,10 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
 See `docs/architecture/testing.md` for what this tier is and why its fixture is generated
 rather than hand-written. This section is only about running it here.
 
-- **Neither half needs `xvfb`** — no Electron, no native window anywhere in the repo. The frontend
-  half (`bun run test:ipc:fe`) drives headless Chromium against a static file server, the same way
-  `tests/ui/` does.
-- **The backend half is Go, not a bundled TypeScript spec** — no esbuild step, no vendored Node
-  runtime. `apps/kira-space/internal/ipcfixture`'s per-adapter Go test (`clickhouse_test.go`,
+- **Neither `xvfb` nor a browser is needed.** `bun run test:unit` checks that each committed
+  `<adapter>.fixture.ts` matches its Go JSON copy under `internal/ipcfixture/testdata/`
+  (`tests/unit/studio/ipc-fixture-sync.spec.ts`).
+- **Generation is Go.** `apps/kira-space/internal/ipcfixture`'s per-adapter test (`clickhouse_test.go`,
   `kafka_test.go`, `mariadb_test.go`, `mysql_test.go`, `redis_test.go`, `sqs_test.go` — postgres and
   sqlite generate no fixture of their own, see `docs/architecture/testing.md`) drives the real
   `adapterhost`/`adapters` stack against a real container and writes
