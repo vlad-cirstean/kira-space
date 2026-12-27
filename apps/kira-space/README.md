@@ -3,7 +3,7 @@
 [![PR](https://github.com/vlad-cirstean/kira-space/actions/workflows/pr.yml/badge.svg)](https://github.com/vlad-cirstean/kira-space/actions/workflows/pr.yml)
 
 Native macOS workbench: git client, code workspace, coding agents, terminal, phone
-view, plus the database (Studio), Api and Docker modules. Wails (Go) and Vue 3. Modes:
+view, plus the database (Studio), Api and Docker modules. GPUI (Rust) over a Go backend. Modes:
 Agents, Automations, Studio, Api, Docker, Git. Replaces the former Kira Studio
 app.
 
@@ -13,7 +13,7 @@ Api, Docker and Studio MCP features.
 
 ## Status
 
-- Beta. P537 merged Kira Studio into this app. Studio code lives in `frontend/src/studio` and the
+- Beta. Kira Studio is merged into this app. Studio code lives in the `kira-studio` crate and the
   `studio*` Go packages.
 - macOS 26+, Apple Silicon (`arm64`) only. Dark mode only.
 - Packaged build is ad-hoc signed, not notarized. First launch after an install may show one
@@ -25,11 +25,11 @@ Api, Docker and Studio MCP features.
 - **Repository import** — import a git repository; it opens as its own independent workspace,
   with its own isolated tab set.
 - **Project tree and file viewer** — every tracked/untracked-but-not-ignored file, opened
-  read-only into Monaco; refreshes on workspace open and on an explicit Refresh, not live.
-- **Diff tabs** — worktree-vs-HEAD diffs in Monaco's own diff editor.
-- **Search** — in-file via Monaco's own find widget; repository-wide in Go, with streamed results
+  read-only in the code view; refreshes on workspace open and on an explicit Refresh, not live.
+- **Diff tabs** — worktree-vs-HEAD diffs in the diff view.
+- **Search** — in-file via the code view's find; repository-wide in Go, with streamed results
   and no `ripgrep` subprocess.
-- **Git graph, natively** — the `packages/git-ui` graph, mounted
+- **Git graph** — the commit graph, mounted
   as each workspace's pinned first tab, with the code-review layer (inline AI-review gutter icons,
   PR-review threads) alongside it.
 - **Inline git blame** — a per-line annotation over the file viewer, toggled by an Appearance
@@ -95,9 +95,8 @@ external editor or terminal.
   an indeterminate state, and a fully-reviewed file's row tint clears. A flat list of file/line
   **AI review comments** exports as plain text to paste into a chat — deliberately a copy-paste
   workflow, not a live integration.
-- **Search** — a cancellable server-side `git log` tail scan paired with a client-side scan of
-  already-loaded rows. Both use JavaScript regex syntax (the Go side runs regexp2 in ECMAScript
-  mode), lookaround and backreferences included.
+- **Search** — a cancellable server-side `git log` tail scan paired with a scan of already-loaded
+  rows.
 - **Worktrees** — `git worktree` create/list/switch/remove with an optional
   per-repository prepare script you approve once. **Create worktree** is also offered from the row context menu on a branch, a remote
   branch and a commit row, seeded from that row — the same create machinery the worktree list
@@ -130,7 +129,7 @@ Two limits worth knowing up front:
 - Optional: [GitHub CLI](https://cli.github.com) (`gh`), logged in, for PR links. Without it the
   PR indicator stays blank.
 - Optional: Docker-compatible daemon for the Docker module and database tests.
-- Toolchain (Go, Bun, Wails v3 CLI, Xcode command-line tools): see root
+- Toolchain (Go, Bun, Rust, Xcode command-line tools): see root
   [`README.md`](../../README.md) Requirements. One `bun install` or `bun run setup` covers
   everything.
 
@@ -172,22 +171,20 @@ Run from the repo root. Shared scripts (`setup`, `lint`, `typecheck`, `test:go`)
 
 | Script | What it does |
 |---|---|
-| `bun run dev` | `scripts/dev.sh`: debug build of backend and GPUI app, then run; no hot reload |
-| `bun run build` | Production Vue builds into `frontend/dist`, plus phone bundle `dist-mobile` |
-| `bun run build:mobile` | Phone bundle only |
+| `bun run dev` | `scripts/dev.sh`: debug build of phone bundle, GPUI app and backend, then run; no hot reload |
+| `bun run build` | Phone bundle (`build:mobile`) |
 | `bun run typecheck:web` | `frontend/src`, `.vue` files included (`vue-tsc`) |
+| `bun run typecheck:mobile` | `frontend/mobile` (`vue-tsc`) |
 | `bun run typecheck:tests` | `tests/` tiers and Playwright configs (`tsgo`) |
-| `bun run typecheck:unit` | `tests/unit` (`tsgo`) |
-| `bun run typecheck:git` | `packages/git-ipc`, `packages/git-core` (`tsgo`), `packages/git-ui` (`vue-tsc`) |
-| `bun run test:ui` | Build, then Playwright (WebKit): `ui`, `ui-clipboard` projects |
-| `bun run test:ui:timing` | Wall-clock specs (`ui-timing`) |
+| `bun run typecheck:unit` | `tests/unit`, `tests/twins` (`tsgo`) |
+| `bun run typecheck:gpui` | GPUI UI specs (`tsgo`) |
+| `bun run test:ui` | UI specs that drive the GPUI app |
 | `bun run test:ui:mobile` | Phone bundle on an iOS (WebKit) profile, plus one Chromium project |
-| `bun run test:e2e-real` | Playwright against a real `-tags server` build |
 | `bun run test:flows` | Go flow tests on a temp home (`test:flows:complete` adds slow permutations) |
 | `bun run test:claude` | Opt-in: real `claude` CLI, spends tokens |
 | `bun run test:claude:db` | Opt-in: Studio MCP, exec, proof and smart-script rows |
-| `bun run test:visual` | Pixel-diff baselines |
-| `bun run package` | Native Wails bundle and `.dmg`, ad-hoc signed: `apps/kira-space/bin/Kira Space.{app,dmg}` |
+| `bun run test:visual` | GPUI look against the committed baselines |
+| `bun run package` | `.app` and `.dmg`, ad-hoc signed: `apps/kira-space/bin/Kira Space.{app,dmg}` |
 
 `bun run test:unit`, `bun run test:go` and unscoped `bun run typecheck` cover the whole workspace.
 
@@ -196,40 +193,35 @@ Run from the repo root. Shared scripts (`setup`, `lint`, `typecheck`, `test:go`)
 
 ## Tests
 
-TypeScript suites under `apps/kira-space/tests/`: `unit/`, `ui/`, `ipc/`, `mobile/`, `e2e-real/`,
-`visual/`, `screenshots/`, opt-in `perf/` (own `playwright.perf.config.ts`), shared `contract/`
-fixtures. Several tiers hold a `studio/` subdirectory for the Studio module's specs, run by the same
-Playwright projects. Opt-in real-`claude` Go module: `tests/claude/`. Go suite under `apps/kira-space/`,
-flow tier included (`test:flows`). `packages/db-fixtures/` is the shared DB fixture corpus for the
-Studio module.
+Suites under `apps/kira-space/tests/`: `unit/`, `twins/`, `ui/`, `ipc/`, `mobile/`, `visual/`,
+`screenshots/`, opt-in `perf/`, shared `contract/` fixtures. GPUI specs that drive one crate or the
+whole app are under `apps/kira-space-gpui/specs/`. Opt-in real-`claude` Go module: `tests/claude/`.
+Go suite under `apps/kira-space/`, flow tier included (`test:flows`). `packages/db-fixtures/` is the
+shared DB fixture corpus for the Studio module.
 
 - `bun run test:unit`: plain TypeScript modules with fakes.
-- `bun run test:ui`: Playwright against the built bundle, real WebKit.
+- `bun run test:ui`: UI specs against the GPUI app, and `bun run test:ui:mobile` for the phone.
 - `bun run test:go`: Go suite (`go test ./...` from the repo root). Git packages build real
   repositories under `t.TempDir()` and skip without `git`. Perf probes sit behind
   `KIRA_GIT_PERF=1` and assert nothing.
 
 ## Architecture
 
-Native Wails (Go) app: one Go process handles windowing, IPC, the git backend and every database
-driver. No sidecar, no second runtime. Vue 3 frontend in the OS WebView (WKWebView).
+A GPUI (Rust) app starts one Go sidecar, `kira-backend`, and talks to it in binary frames over
+stdin and stdout. The sidecar does the git backend and every database driver. Vue 3 is used only by
+the phone app.
 
 ```
-apps/kira-space/internal        the Go app: git backend (gitclient, gitops, gitstore, gitrpc, gitsession, ...), the native code workspace (codeworkspace), agents (ade), the phone server (mobileweb), wiring (appwire), flow tests (flowharness), the IPC bridge
-apps/kira-space/frontend/src    the Vue 3 app (bindings + the built bundle live alongside it, both gitignored); Studio modules in src/studio
-apps/kira-space/tests/unit      unit suite, no external resource (studio/ holds the Studio specs; same for ui, e2e-real, contract, visual)
-apps/kira-space/tests/ui        Playwright against the built bundle, WebKit
-apps/kira-space/tests/mobile    Playwright for the phone bundle
-apps/kira-space/tests/e2e-real  Playwright against a real server build (only what cannot split at the IPC boundary)
-apps/kira-space/tests/contract  JSON fixtures shared by the Go flow tests and the UI specs
-apps/kira-space/tests/claude    opt-in tests against the real `claude` CLI (own Go module)
-apps/kira-space/tests/visual    pixel-diff baselines
-internal             repo-root Go shared by the app's packages: `shell`, `appevent`, `ipcerr`, `startupfail`, `appstorage`, `harness`, and more
-packages/workbench   the shared workbench shell (TitleBar/StatusBar/MainView/TabStrip), Pinia store factories, the Monaco editor bootstrap, test harnesses
-packages/git-ipc     the git contract, RPC/codec/validation, the stream channel, the FlatBuffers schema
-packages/git-core    client-side git logic: commit store, lane layout, the client half of search, settings schema
-packages/git-ui      the git graph/review UI, hosted by the native Git module
-packages/theme       shared design tokens/CSS, plus the shadcn-vue `components/ui/*` sets
+apps/kira-space/internal         the Go side: git backend (gitclient, gitops, gitstore, gitrpc, gitsession, ...), the code workspace (codeworkspace), agents (ade), the phone server (mobileweb), wiring (appwire), flow tests (flowharness), the IPC bridge
+apps/kira-space/cmd/kira-backend the sidecar
+apps/kira-space/frontend/mobile  the phone app; frontend/src/ade/v2 holds the Vue code it shares
+apps/kira-space-gpui             the desktop app: crates and UI specs
+apps/kira-space/tests/contract   JSON fixtures shared by the Go flow tests and the UI specs
+apps/kira-space/tests/claude     opt-in tests against the real `claude` CLI (own Go module)
+internal                         repo-root Go shared by the app's packages: `shell`, `appevent`, `ipcerr`, `startupfail`, `appstorage`, `harness`, and more
+packages/workbench               shared Vue code and UI test harnesses
+packages/git-ipc                 the git contract, RPC/codec/validation, the stream channel, the FlatBuffers schema
+packages/theme                   shared design tokens/CSS, i18n catalog, shadcn-vue `components/ui/*` sets
 ```
 
 See [`docs/architecture/git.md`](../../docs/architecture/git.md) for the full

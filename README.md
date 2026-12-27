@@ -12,7 +12,7 @@
 
 The agents board: tasks across stages, with runs live.
 
-Kira Space is a native macOS workbench for developers, built on Wails (Go) and Vue 3. One app holds
+Kira Space is a native macOS workbench for developers, built with GPUI (Rust) over a Go backend. One app holds
 a git client and code workspace, coding agents (Claude Code or OpenCode), a terminal
 and a phone view on your home network. The same window also holds a visual database client for ten
 engines (DataGrip/DBeaver class), an HTTP/gRPC API client (Postman/Insomnia class), and a Docker manager. You switch between modules with the mode switcher: **Agents**,
@@ -71,8 +71,8 @@ cd kira-space
 bun run package
 ```
 
-This installs its own dependencies first (the Bun workspace, the Go module and the pinned `wails3`
-CLI), so a fresh clone needs nothing else run beforehand. The app lands at
+This installs the Bun workspace and the Go module first. The Rust toolchain named in
+[Requirements](#requirements-building-from-source) must already be there. The app lands at
 `apps/kira-space/bin/Kira Space.app` and its disk image at `apps/kira-space/bin/Kira Space.dmg`.
 
 A locally built app has not gone through the installer, so its first launch needs a Gatekeeper
@@ -91,8 +91,8 @@ checklist.
 
 - **Repository import** — a git repository opens as its own workspace with an isolated tab set.
 - **Project tree and file viewer** — every tracked or untracked-but-not-ignored file opens read-only
-  in Monaco. Diff tabs show worktree-vs-HEAD in Monaco's diff editor.
-- **Search** — in-file through Monaco's find widget; repository-wide in Go with streamed results
+  in the code view. Diff tabs show worktree-vs-HEAD in the diff view.
+- **Search** — in-file through the code view's find; repository-wide in Go with streamed results
   and no `ripgrep` subprocess.
 - **Inline git blame** — a per-line annotation toggled in Appearance settings. The status bar shows
   the cursor line's author, date and summary regardless.
@@ -169,7 +169,7 @@ Per-engine adapter facts).
 - **Staged SQL edits** — add, delete and edit rows as a pending change set with an exact command
   preview; nothing reaches the database until you commit. Document, key/value and stream writes
   apply immediately.
-- **Cell editor** — a Monaco panel that detects JSON, XML, SQL, base64, hex, epoch times, ISO-8601
+- **Cell editor** — a panel that detects JSON, XML, SQL, base64, hex, epoch times, ISO-8601
   and CSV, with beautify and compact.
 - **Foreign-key navigation** — preview a referenced row in a popover, then open it in a pre-filtered
   tab or edit it directly (PostgreSQL, MySQL, MariaDB, SQLite).
@@ -197,7 +197,7 @@ networks, live container logs and stats, and exec terminals into a running conta
 - **gRPC** — unary and streaming calls, sharing collections, environments and variables with HTTP.
 - **Collections** — a tree of requests and folders with Postman-format import and export.
 - **Environments and variables** — collection- and environment-scoped variables, color-coded
-  environments, Faker-backed dynamic values, and secret masking in history and logs.
+  environments, dynamic values, and secret masking in history and logs.
 - **curl** — paste a curl command to build a request, or copy any request out as curl.
 - **Response history** — the last 30 responses per request, each with its total time.
 - **Incognito tabs** — a per-tab toggle; nothing from that tab is saved.
@@ -227,8 +227,8 @@ databases under rules you set. It is off by default and enabled from Settings �
 ## Requirements (building from source)
 
 - macOS 26 or later, Apple Silicon (`arm64`), with Xcode command-line tools.
-- [Go](https://go.dev) 1.27+ and the [Wails v3](https://v3.wails.io) CLI (`wails3`; `bun run setup`
-  installs the version pinned in `go.mod`).
+- [Go](https://go.dev) 1.27+.
+- [Rust](https://rustup.rs) through rustup; `apps/kira-space-gpui/rust-toolchain.toml` pins the version.
 - [Bun](https://bun.sh) — package manager, script runner and test runner. Build tooling only;
   nothing ships a Node runtime.
 - [Git](https://git-scm.com) 2.38 or newer on `PATH`.
@@ -249,21 +249,19 @@ bun run package   # build and ad-hoc sign the .app and .dmg
 Other scripts you'll use most:
 
 - `bun run setup` — install dependencies without building or running anything.
-- `bun run screenshots` — generate the product images in `screenshots/` from the built frontend
-  against the mocked runtime, never beside a UI test run (it rebuilds `frontend/dist`). The images
-  are gitignored: the Pages workflow builds the published set, and you only need them to run
-  `bun run site:build` with real images. Two runs give byte-identical files.
+- `bun run screenshots` — generate the product images in `screenshots/` from the phone app and the
+  GPUI app against the test host. The images are gitignored: the Pages workflow builds the published
+  set, and you only need them to run `bun run site:build` with real images.
 - `bun run site:dev` and `bun run site:check` — serve the presentation page from `site/`, and build
   it and check its layout at phone and desktop widths.
 - `bun run lint` and `bun run typecheck` — Biome plus the repo's style guards; TypeScript for every
   package.
 - `bun run test:unit`, `bun run test:go` — the unit and Go suites (Go's real-engine cases need
   Docker and skip without it).
-- `bun run test:ui` — Playwright UI tests against the built frontend, Studio module included.
-  `bun run test:ui:mobile` covers the phone bundle.
-- `bun run test:flows` and `bun run test:e2e-real` — the Go flow tests, which run the real app
-  wiring on a temp home, and the full-stack Playwright tier against a real `-tags server` build.
-- `bun run test:visual` — pixel-diff baselines.
+- `bun run test:ui` — UI specs that drive the GPUI app. `bun run test:ui:mobile` covers the phone
+  bundle.
+- `bun run test:flows` — the Go flow tests, which run the real app wiring on a temp home.
+- `bun run test:visual` — compare the GPUI app's look with the committed baselines.
 - `bun run test:claude` and `bun run test:claude:db` — opt-in tests against the real `claude` CLI.
   They need an authenticated `claude` and spend a few cents of tokens.
 
@@ -280,16 +278,18 @@ sandbox-specific setup in [`docs/DEV_ENVIRONMENT.md`](docs/DEV_ENVIRONMENT.md).
 
 ## Architecture
 
-Kira Space is a single native Go process (Wails v3) that handles windowing, IPC, SQLite storage,
-the git backend and every database driver in-process — no sidecar, no second runtime. The Vue 3
-frontend runs in the system WebView. Control calls go through Wails bindings; result pages and git
-graph chunks travel over a binary FlatBuffers data plane. Adapters are capability-driven, so adding
-an engine means adding one package under `apps/kira-space/internal/adapters/`, not changing the UI.
+The desktop app is a GPUI (Rust) application in `apps/kira-space-gpui`. It starts one Go sidecar,
+`kira-backend`, and talks to it in binary frames over stdin and stdout; the sidecar does SQLite
+storage, the git backend and every database driver. A Vue 3 phone app is the only web UI. Adapters
+are capability-driven, so adding an engine means adding one package under
+`apps/kira-space/internal/adapters/`, not changing the UI. See
+[`docs/architecture/gpui-backend.md`](docs/architecture/gpui-backend.md).
 
 ```
-apps/kira-space      the app: Go backend (internal/), Vue frontend (frontend/src, Studio modules in frontend/src/studio), tests
+apps/kira-space      Go backend (internal/), the phone app (frontend/mobile), tests
+apps/kira-space-gpui the desktop app: Rust crates and UI specs
 internal             Go shared by the app's packages
-packages/            TypeScript/Vue shared code (workbench shell, theme, wire protocol, Api logic, git UI)
+packages/            TypeScript/Vue shared code: theme, workbench, wire protocol, test fixtures
 docs                 architecture, packaging, performance and the per-chapter records
 ```
 
