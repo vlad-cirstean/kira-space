@@ -75,15 +75,15 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P965 Part 2: Shared components and design tokens | Owner, 2026-12-25: "I want everything to be consistent and have as much reusable stuff as possible. If 80% of all pages can be reusable components would be ideal. And design tokens or primitives or whatever can be done in gpui." Guard first, then token scales and shared components in `kira-ui`, then each screen crate moves onto them. Component share of screens 48.7 % at start, at least 80 % at the end (`plans/P965-part2.md`). Runs before Part 1 closes: owner paused Part 1 look work on 2026-12-25 until guard and components land; functional work goes on. Owner, 2026-12-25 (replaces the 80 % figure and the per-crate floor): (1) at least 90 % of looks (colour, font, border, fill) come from shared parts; (2) no hand-typed sizes or colours in any screen; (3) every list, dialog and form screen is built from shared blocks, with shared behaviour and a check that rejects the hand-built form. Study of repeated screen patterns first; plan `plans/P965-share.md`. Goals checked on the tree 2026-12-26 (`be2bdf2fb6`), all three met: (1) shared looks 96.2 % of screen looks (2919 shared, 114 own), each screen crate 94.5 % or more; (2) typed px, const, step, number, colour, alpha, token, weight, shape and preset sites in screens: 0 (1 `override-let` restyle and 22 literals, none a size or colour); (3) hand-press, raw-list, library, form and overlay sites outside named exceptions: 0; 7 `failure_words` calls, the sanctioned form, held by the baseline. `check:phase acd69c8141` green on 2026-12-26, Rust stage included; its `terminal.spec.ts` "50 MB of output" read gaps of 86 and 79 ms against 100 ms. Open: that spec fails intermittently. Run alone at load about 1, the first of its two output runs read 101 to 181 ms in failing runs. It failed 11 of 14 such runs, and 4 of 11 with `06e9f7670d` (cell width, cursor blink) reverted (up to 172 ms), so that commit is not the sole cause, though it may add to it; small samples. Blink off (6 of 12 failed) and whole-pixel cell width (8 of 12, at higher load) did not clear it. In one traced run a 102 ms stall ended before the app processed the first Enter, before any output; terminal paint, snapshot and parse stayed near 11 ms or less, test host draws 5 to 15 ms. A later profile found no product defect: software GPU (lavapipe), dev build, a cold Mesa shader cache per test home, and the harness timing its own redraw. The specs now keep one Mesa cache under the cargo target directory (`specs/desktop.ts`). Test alone, interleaved, load 1.5 to 2.8: 1 of 10 passed without it, 6 of 10 with it (failing gaps 119 to 131 ms). Unpaired, warm cache: 8 of 13 at load 1.9 to 3.7, against 1 of 13 at load 3 to 5.5 before. Fixed 2026-12-26, decided under the owner's delegation (`plans/open-items.md` section A). Cause 1: the test host's own reply draw fell inside the gap (one failing 106 ms gap held a 38 ms reply draw); the gap now leaves replies out. 6 of 7 then passed alone at load 1.1 to 4.6. Cause 2: a software GPU holds the main thread in the frame's submit (`libvulkan_lvp`, 45 ms of a 72 ms gap, by `perf`), and waits for a CPU under load. So only when gpui reports a software GPU the limit is 150 ms; a real GPU keeps 100 ms. Main thread CPU in one gap (`maxBusyMs`) keeps 100 ms everywhere. Temporary stalls were caught: 120 ms spin (busy 142 ms), 180 ms sleep (gap 225 ms). A blocking, idle stall of 100 to 150 ms is not caught on a software GPU. After the change, 12 of 12 passed alone at load 2.4 to 5.0 (largest gap 138 ms, busy 58 ms). Result, 2026-12-26: `check:phase 5ffc0e54ad` green on `f76a0ab3a8`, Go and Rust tests and the 18 real-window specs included. | Done |
 | P966: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. Owner, 2026-12-25: proof screenshots are drawn from the step data into PNG in the background (no window capture, no test-only GPUI feature); Copy all and Save keep working. Plan in `plans/P966-proof-images.md`. Owner, 2026-12-26: "The next occurence and select occurence drop." and "Move copy delete lines drop to i don t meed those". The GPUI editor has no Add Next Occurrence, Select All Occurrences, Move Line, Copy Line or Delete Line command, a deliberate difference from the web editor, not a pending item. H4 GPUI half, 2026-12-26: full UI suite on `7084ae73dd`, 2790 of 2790 passed (22.4 min; pending cases left out). The earlier run on `f7b62f7982` was 2787 of 2789: a pane's submit chord took Mod+Enter from a dialog (fixed), and `console-large-result` missed its frame budget under load, passing alone. Delete Line spec step now types the line away on GPUI. H4 on one tree, `24daf92f58`, 2026-12-26 to 27 (UTC): web `ui`, `ui-clipboard`, `ui-heap` 2807 passed, 1 skipped, 0 failed (`--trace off`, 49.9 min); phone set (`mobile-ios`, `mobile-insecure`) 122 passed; `ipc-frontend` 7 passed; `ui-timing` 13 passed; GPUI full UI suite 2790 of 2790 passed (23.8 min). The first GPUI run on that commit was 2789 of 2790: `studio/slick-grid.spec.ts:728` (select-all) read a 161 ms frame gap against 150 ms under load; alone at low load it passed 10 of 10 (largest gap 112 ms), limit unchanged. The full GPUI run before it, on `4a75fb8eb3`, was 2789 of 2790: `ade-v2-review.spec.ts:437` failed, also 10 of 10 alone, because `f4f24abbea` recorded the muted colour for a diff line number that the add mark or a comment tint paints over (fixed in `24daf92f58`, with its look dump). The counts do not cover commits merged after `24daf92f58`. Pending list empty (`gpui-pending.json`); parity review findings closed (`plans/P968-gate-audit.md`). | Done |
 | P967: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. Packets A to D landed, packaging by `cargo-packager` 0.11.8 (`plans/P967.md`, `plans/P967-packager.md`). `check:phase 50daa63939` green on 2026-12-26; before the green run, the `terminal.spec.ts` "50 MB of output" 100 ms gap limit failed intermittently (P965 Part 2), limit unchanged. Result: closed as not checked on a Mac (the owner's Mac list is not waited for; `docs/architecture/known-open-items.md`); `release.yml` not run, the owner's GitHub checks come before the PR. | Done |
-| P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Also drop `verify-packaging.sh` S6 to S8, which read the Wails and Vue sources. Heavy batch H5. | Open |
+| P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Also drop `verify-packaging.sh` S6 to S8, which read the Wails and Vue sources. Heavy batch H5. | Done |
 | P969 Part 1: CI that can land with the old UI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. Part 1 per `plans/P969-plan.md`. | Done |
 | P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Done |
 | P970: Docs, primitives, guards | Plan M12 (5.8). | Done |
 | P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Done |
 | P972: Agent restrictions without SQL parsers | Owner, 2026-12-26: "Perfect then add this as a phase but at the end of the chapter". Table restrictions and data masking stay for Postgres, MySQL, MariaDB, SQLite, ClickHouse and MongoDB; restrictions and masks apply to browse mode only, and query modes follow their allow, ask or deny setting; MongoDB gets browse mode and document field masking; all four SQL parser libraries go, with the macOS unsigned-executable-memory entitlement if nothing else needs it; Redis, S3, Kafka and SQS lose masking, and an affected connection has MCP turned off with a notice. Decision and facts: `plans/P972-findings.md`. Own Opus plan first; own code review and fixes after, since P971 runs before it. | Done |
-| P973: Fixes from the owner's Mac trial | Owner, 2026-12-27. "Agent last said" trimmed to 3 lines; Operations panel newest first; no word highlight in an editor before the user clicks in it; scrolling keeps to one axis per gesture, scroll velocity investigated; macOS text less heavy; keychain access (master key, DataGrip import) moves from the backend to the app, so prompts name Kira Space, with the existing key kept. The move is on hold, pending the owner's decision; only the master key read after the backend's hello is built, so a slow answer to the prompt no longer fails the launch. Plan: `plans/P973.md`. | Open |
-| P974: Popups close after their one action | Owner, 2026-12-27: in the task details, clicking a session should close the popup and does not; look for every place where a dialog or popup can only do one action, and move on once it is done. A pick, opened link or jump closes its popup; forms, multi-selects and popups with several actions stay open. Audit of every popup, shared fix in `picker_popover`, specs. Starts after P973. Plan: `plans/P974.md`. | Open |
-| P975: Library patches as patch files | Owner, 2026-12-27: keep every patch to `gpui-base` and `gpui-component`, cosmetic ones included, but as patch files only. The full copies in `apps/kira-space-gpui/vendor/` leave the repo; a pinned script downloads the published 1.1.0 crates, checks their SHA-256 and applies the patches before cargo resolves. No behaviour or look change, no baseline update: the expanded sources equal the tracked ones byte for byte. Starts after P973 and P974, whose vendor edits become patches too. Plan: `plans/P975.md`. | Open |
+| P973: Fixes from the owner's Mac trial | Owner, 2026-12-27. "Agent last said" trimmed to 3 lines; Operations panel newest first; no word highlight in an editor before the user clicks in it; scrolling keeps to one axis per gesture, scroll velocity investigated; macOS text less heavy; keychain access (master key, DataGrip import) moves from the backend to the app, so prompts name Kira Space, with the existing key kept. The move is on hold, pending the owner's decision; only the master key read after the backend's hello is built, so a slow answer to the prompt no longer fails the launch. Plan: `plans/P973.md`. | Done |
+| P974: Popups close after their one action | Owner, 2026-12-27: in the task details, clicking a session should close the popup and does not; look for every place where a dialog or popup can only do one action, and move on once it is done. A pick, opened link or jump closes its popup; forms, multi-selects and popups with several actions stay open. Audit of every popup, shared fix in `picker_popover`, specs. Starts after P973. Plan: `plans/P974.md`. | Done |
+| P975: Library patches as patch files | Owner, 2026-12-27: keep every patch to `gpui-base` and `gpui-component`, cosmetic ones included, but as patch files only. The full copies in `apps/kira-space-gpui/vendor/` leave the repo; a pinned script downloads the published 1.1.0 crates, checks their SHA-256 and applies the patches before cargo resolves. No behaviour or look change, no baseline update: the expanded sources equal the tracked ones byte for byte. Starts after P973 and P974, whose vendor edits become patches too. Plan: `plans/P975.md`. | Done |
 | P976: Popovers close on a press anywhere outside | Found in P974 (its plan, section 10): a `point_popover` backdrop covers only its host's box, so the host indicator and Sessions popovers stay open on a press elsewhere; running operations is built the same way, unprobed. Fixed at the shared owner: the backdrop covers the window and lets the press through, and a second click on the trigger still closes. Popovers that hold a draft (forms, multi-selects) keep today's reach; pickers behave as P974 left them. Specs. Independent of P975. Plan: `plans/P976.md`. | Done |
 
 ## Results
@@ -319,6 +319,14 @@ includes the 17 shell and terminal specs on a real window. `specs/windows.spec.t
 Not proven here: `macos.rs` has no macOS compile or run yet, and the 14-item Mac list is P967's. The two web-only WebKit
 rows are P966's.
 
+### P968: Remove the old desktop UI (Done)
+
+Result: the Vue desktop UI, Wails and the web driver are gone, built to `plans/P968.md`; rollback point
+`24daf92f58`. The phone keep set is unchanged and green. H5: phone specs 122 of 122, GPUI UI specs 2790 of 2790,
+real-window specs 40 of 40, look baseline 195 states with 0 differ, unit specs 709, `rust-check` 533 tests, Go suite
+164 packages ok and one (`conventiontest`) fixed and rerun. The open point was an unproven Mac bundle: the owner tried
+the app on their Mac and the Mac check looks fine, and CI's `app (macOS)` job passed on `0dcf31c858`.
+
 ### P969 Part 1: CI that can land with the old UI (Done)
 
 Result: N1 to N7 landed; only a real CI run is left, and none has proven any of it. N1: the separate-commit rule is
@@ -384,6 +392,61 @@ rules as paths; the web config dialog submits with a checkbox focused. The held 
 spec and `secret-reveal-late`'s password case carry `@desktop`. The whole web `ui` project did not run here.
 
 Not checked: the signed macOS app without the entitlement (P967's Mac check); `test:claude:db`.
+
+### P973: Fixes from the owner's Mac trial (Done)
+
+Result: built to `plans/P973.md`. "Agent last said" holds 3 lines, hard newlines counted (`clamp_lines`, guard
+`gpui-line-clamp`). Operations lists newest first with automation runs too. An editor marks no word or bracket until
+the user acts in it. A trackpad gesture is held to its dominant axis; a clear move across it or a pause lets it pick
+again. macOS stem thickening is off unless the user set `AppleFontSmoothing`. Scroll velocity: nothing in gpui or the
+grid scales or drops a delta, so no code changed; on the Mac, measure with
+`sh scripts/cargo.sh build --release --locked -p kira-bench`, then
+`"$(sh scripts/cargo.sh target-dir)/release/kira-bench" grid --rows 1000000`.
+The keychain move to the app is on hold, by the owner's plan to port the backend; only the master key read after the
+backend's hello is built, so a slow answer to the prompt no longer fails the launch. The review's findings are fixed
+(`plans/P973-review.md`). Text weight, the prompt and trackpad feel cannot be proven on Linux (plan section 10).
+Open question for the owner: the phone's "last said" box still cuts at 2 lines.
+
+### P974: Popups close after their one action (Done)
+
+Result: built to `plans/P974.md`. A `picker_popover` closes on a pick by itself, and no host keeps its own close. The
+task's session list, link card, sandbox popover and the branch popover's jumps close after their one action; forms,
+multi-selects and popups with several actions stay open. The owner's case was the list reopening after a take over of a
+resumed session. Reviewed with P973 (`plans/P973-review.md`): no finding against the row.
+
+### P975: Library patches as patch files (Done)
+
+Result: built to `plans/P975.md`. `apps/kira-space-gpui/vendor/` (520 files) left the repo; `patches/` holds 5 patches
+for `gpui-base` and 19 for `gpui-component`, expanded by `scripts/patched-crates.sh` through `scripts/cargo.sh`.
+`Cargo.lock` and every look baseline are unchanged by the move. Proof at the move commit `b74d60cb43`, `diff -r` of the
+last tracked `vendor/` (old) against the expanded trees (new), digests cut from the paths:
+
+```
+== gpui-base
+Only in new: .cargo_vcs_info.json
+Only in new: Cargo.lock
+Only in new: Cargo.toml.orig
+Only in old: KIRA-PATCH.md
+Only in new: README.md
+Only in new: benches
+Only in new/src/dock: fixtures
+Only in new: tests
+== gpui-component
+Only in new: .cargo_vcs_info.json
+Only in new: Cargo.lock
+Only in new: Cargo.toml.orig
+Only in old: KIRA-PATCH.md
+Only in new: README.md
+Only in new: tests
+```
+
+No file differs. A later commit (`793cb7beae`) rewords one comment in `gpui-base` `input/base/state.rs`.
+Seeded failures, each with a message naming the fix: a flipped byte in a cached archive, a hand edit then `verify`, a
+patch edited without `save`, a patch that does not apply, an empty cache with no network. Two checkouts with different
+patch sets on one target dir each built their own. A fresh clone with empty `.tools/` fetched and expanded both crates
+with no extra step; it still needs `bun install`, as before, for the icon sources `kira-ui` reads. The phase check
+found `check-catalog.ts` walking `vendor/` and crashing on a tree being expanded; it now skips it. The macOS side of
+the script is proven by CI's `app (macOS)` job on `0dcf31c858`.
 
 ### P976: Popovers close on a press anywhere outside (Done)
 
