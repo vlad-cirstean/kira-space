@@ -106,9 +106,8 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   registered provider id, validated by the parser from `providers.New().IDs()`. The editor shows it in the
   step's Advanced section.
 - `agentsvc.Service.List()` returns `Entry{AgentInfo, available}` for every registered provider, in
-  registration order; `available` comes from `Locator.Available()` with no login shell. The frontend reads
-  it through `useAgentList()` (key `['agent','list']`, under the `['agent']` prefix a settings save
-  invalidates). Space shows a provider `Select` in Settings, Agent (a missing provider is disabled), one
+  registration order; `available` comes from `Locator.Available()` with no login shell. The desktop reads
+  it as `AGENT_SERVICE_LIST` (`kira-ade` `plan.rs`, `kira-shell` `settings/agent.rs`). Space shows a provider `Select` in Settings, Agent (a missing provider is disabled), one
   plus-menu entry per installed provider when there are two or more, and an Agent select in the step
   editor. Studio has no picker.
 - A provider that assigns its own session id headless too reports it through `Handler.OnSessionID`: the id
