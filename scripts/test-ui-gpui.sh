@@ -28,7 +28,14 @@ sh scripts/build-gate.sh batch sh -euc '
   mv -f "$KIRA_TESTHOST.$$" "$KIRA_TESTHOST"
 '
 if [ "${KIRA_UI_BLANK:-}" != 1 ]; then
-  exec node_modules/.bin/playwright test --config=apps/kira-space/playwright.gpui.config.ts "$@"
+  run='node_modules/.bin/playwright test --config=apps/kira-space/playwright.gpui.config.ts'
+  # Named arguments, and the look and shot runs, stay one run.
+  [ $# -eq 0 ] && [ -z "${KIRA_LOOK:-}${KIRA_SHOTS:-}" ] || exec $run "$@"
+  # The timed specs run alone, after the rest and whatever its result.
+  status=0
+  KIRA_UI_TIMED=skip $run || status=$?
+  KIRA_UI_TIMED=only sh scripts/build-gate.sh batch $run || status=$?
+  exit "$status"
 fi
 
 # A blank run is read from its report: what passed, and what failed outside `expect`.
