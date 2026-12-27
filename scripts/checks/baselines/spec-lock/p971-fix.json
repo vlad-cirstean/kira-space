@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/compositePk.ts",
+      "old": "81a6a0376b184d49fdc3a81a3096daaee3e4ff17",
+      "new": "ef0d7200df3dcc866ded8a8b3d61e6f953b7cce8",
+      "reason": "grid selection follows its records across a save and a refresh"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-edit-keys.spec.ts",
+      "old": "75e42aed4524ad9618b7ab05683509c4237c8b93",
+      "new": "ce087556646affa27310b5cc26b5600c6f974f19",
+      "reason": "grid selection follows its records across a save and a refresh"
+    }
+  ]
+}
