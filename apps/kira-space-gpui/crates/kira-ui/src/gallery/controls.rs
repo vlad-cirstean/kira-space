@@ -15,10 +15,10 @@ use crate::controls::{
     detail_section, disclosure, empty_state, error_alert, error_alert_around, error_chip,
     flush_detail_section, focus_for, full_error, glyph_line_sm, icon_button, inked_of,
     inline_state, kbd, key_value_list, key_value_row, medium_of, meter, module_start, muted_label,
-    muted_label_noted, muted_of, muted_sm_of, muted_xs_of, note_of, path_chip, path_line,
-    picker_trigger, progress, progress_toned, query_view, quoted, remark, row_error, save_error,
-    script_progress, sized_of, skeleton, spinner, split_button, status_dot, status_letter, subtle,
-    swatch, toned_of, ui_of, unbroken, value_button, value_chip,
+    muted_label_noted, muted_of, muted_sm_of, muted_xs_of, named_value_chip, note_of, path_chip,
+    path_line, picker_trigger, progress, progress_toned, query_view, quoted, remark, row_error,
+    save_error, script_progress, sized_of, skeleton, spinner, split_button, status_dot,
+    status_letter, subtle, swatch, toned_of, ui_of, unbroken, value_button, value_chip,
 };
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
@@ -38,6 +38,7 @@ pub const WIDGETS: &[&str] = &[
     "branch_chip",
     "path_chip",
     "value_chip",
+    "named_value_chip",
     "colour_chip",
     "colour_dot",
     "status_dot",
@@ -332,12 +333,20 @@ fn marks() -> impl IntoElement {
                 .collect(),
         ))
         .child(section(
-            "branch_chip, path_chip, value_chip",
+            "branch_chip, path_chip, value_chip, named_value_chip",
             vec![
                 branch_chip("chapter/v0.4.6", ChipVariant::Default).into_any_element(),
                 branch_chip("main", ChipVariant::Info).into_any_element(),
                 path_chip("/Users/dev/kira-space", ChipVariant::Warn).into_any_element(),
                 value_chip("path", "folder", "", ChipVariant::Default).into_any_element(),
+                named_value_chip(
+                    "gallery-base-chip",
+                    "base",
+                    "git-branch",
+                    "main",
+                    BadgeVariant::Info,
+                )
+                .into_any_element(),
             ],
         ))
         .child(section(
