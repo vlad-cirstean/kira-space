@@ -1,8 +1,8 @@
 # P969: where each check that left the git hooks runs in CI
 
 `pr.yml` runs on a PR to `main` and on manual dispatch. Locally these run in `bun run check:phase`.
-Coverage read in the workflow files and the scripts they call at `ca858d9ee5`, 2026-12-27: web UI gone, one `ui` job. No CI run
-has proven it.
+Coverage read in the workflow files and the scripts they call on the tree after P968 packet E, 2026-12-27: web UI gone, one
+`ui` job. No CI run has proven it.
 
 | Removed from hooks | Job (`pr.yml`) and step |
 |---|---|
@@ -22,10 +22,10 @@ has proven it.
 | Look compare self-check | checks (Linux): `compare.ts --self-check` |
 | Phone specs | ui-extra (Linux) |
 | UI specs on the GPUI test host | ui (Linux), one job: `scripts/test-ui-gpui.sh` |
-| Committed GPUI look | visual (Linux): `bun run test:visual`. States the run draws only, until Part 2 M1 |
+| Committed GPUI look | visual (Linux): `bun run test:visual`, then `compare.ts --baseline` over its dumps: a listed or committed state nobody drew fails |
 | Site shots: phone in WebKit, app on the test host | site shots (Linux): `bun run screenshots` |
 | Real-window GPUI specs, every file in `specs/` (docker, `dbus-daemon`) | gpui-window (Linux) |
 | macOS bundle and disk image | app (macOS) |
 | Packaged app starts (Linux stage) | app-stage (Linux) |
 
-Left for Part 2 and required checks: `P969-plan.md` sections 3 and 5.
+Required checks are the owner's: `P969-plan.md` section 5.
