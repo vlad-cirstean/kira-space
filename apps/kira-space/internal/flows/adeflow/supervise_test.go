@@ -254,3 +254,42 @@ func TestOrchestratorTakeOverRefusedBesideRestart(t *testing.T) {
 		t.Fatal("Take over of the crashed orchestrator was accepted beside its restart")
 	}
 }
+
+// A quit while a restart waits for its window ends the wait and tells the user nothing: the
+// orchestrator was not given up on.
+func TestQuitEndsPendingRestart(t *testing.T) {
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
+	f.start(t)
+	waiting := make(chan struct{})
+	ended := make(chan error, 1)
+	f.app.W.AdeBoard.SetLaunchOpener(func(ctx context.Context, _ adewire.Launch, _, _ string) error {
+		close(waiting)
+		select {
+		case <-ctx.Done():
+			ended <- ctx.Err()
+		case <-time.After(waitFor):
+			ended <- nil
+		}
+		return ctx.Err()
+	})
+	if err := os.WriteFile(hold, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-waiting:
+	case <-time.After(waitFor):
+		t.Fatal("no restart reached the window")
+	}
+	f.app.Quit(t)
+	if err := <-ended; err == nil {
+		t.Fatal("quit did not end the wait for the window")
+	}
+	f.app.Restart()
+	for _, e := range f.timeline(t).Events {
+		if e.Kind == adewire.EventMessage && e.To == "user" {
+			t.Fatalf("message after quit = %q, want none", e.Text)
+		}
+	}
+}
