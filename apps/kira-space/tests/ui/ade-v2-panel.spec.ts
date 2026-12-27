@@ -490,6 +490,9 @@ test('a change request link opens in the browser', async ({ relaunch }) => {
     { channel: IPC.linkOpenExternal, response: null },
   ]);
   await openTask(page, 'T_bill');
+  // The branches push the link strip below the fold: wheel the tab to it.
+  await page.locator('[data-testid="ade-main-tab"]').hover();
+  await page.mouse.wheel(0, 600);
   const card = await openCard(page, 'acme/web-app#7');
   await card.locator('[data-testid="ade-links-card-title"]').click();
   await expect
