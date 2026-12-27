@@ -1164,6 +1164,12 @@ impl Editor {
         text.offset_to_point(offset.min(text.len())).row
     }
 
+    /// The texts from here on are another document's: nothing is marked until the user acts in it.
+    pub fn new_document(&mut self, cx: &mut Context<Self>) {
+        self.engaged = false;
+        self.mark_around(cx);
+    }
+
     /// Writes a text from outside as one undo step; the same text changes nothing.
     pub fn set_text(
         &mut self,

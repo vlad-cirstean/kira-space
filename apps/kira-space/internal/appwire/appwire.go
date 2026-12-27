@@ -440,6 +440,8 @@ func Build(opts Options) (*Wired, error) {
 	w.detachOpLog = events.AttachOpLog(git.opLog)
 	dbm, err := w.wireAdapters(&deps, opts, git.opLog)
 	if err != nil {
+		// No Wired goes out to tear down, and the probe's shell would outlive the process.
+		w.stopUserEnv()
 		return nil, err
 	}
 	w.Deps = deps

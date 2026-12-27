@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"reflect"
 	"strings"
 	"sync/atomic"
@@ -548,6 +549,52 @@ func TestShellLeavingTearsDownOnce(t *testing.T) {
 	}
 	if want := "shutdown second first"; strings.Join(log, " ") != want {
 		t.Fatalf("teardown %v, want %s", log, want)
+	}
+}
+
+// A boot step that waits on the user is given up on by a quit, a lost shell or a signal.
+func TestAwaitGivesUp(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		end    func(*shellEnd, chan os.Signal)
+		exited bool
+	}{
+		{"quit", func(sh *shellEnd, _ chan os.Signal) { sh.send(sidecar.LaneControl, 0, `{"t":"quit"}`) }, true},
+		{"shell gone", func(sh *shellEnd, _ chan os.Signal) { _ = sh.w.Close() }, false},
+		{"signal", func(_ *shellEnd, signals chan os.Signal) { signals <- os.Interrupt }, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			inR, inW := io.Pipe()
+			outR, outW := io.Pipe()
+			srv := sidecar.NewServer(sidecar.Options{In: inR, Out: outW, Schema: "s", Version: "v"})
+			srv.Start()
+			sh := &shellEnd{t: t, w: inW, r: bufio.NewReader(outR), partial: map[[2]uint64][]byte{}}
+			held := make(chan struct{})
+			t.Cleanup(func() {
+				close(held)
+				_ = inW.Close()
+				_ = outR.Close()
+			})
+			sh.send(sidecar.LaneControl, 0, `{"t":"hello","protocol":1,"schema":"s","app":"v"}`)
+			sh.next()
+
+			signals := make(chan os.Signal, 1)
+			var exited atomic.Bool
+			result := make(chan bool, 1)
+			go func() {
+				ok, _ := srv.Await(func() { <-held }, signals, func() error { exited.Store(true); return nil })
+				result <- ok
+			}()
+			tc.end(sh, signals)
+			select {
+			case ok := <-result:
+				if ok || exited.Load() != tc.exited {
+					t.Fatalf("ok %v exited %v, want false %v", ok, exited.Load(), tc.exited)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("still waiting on the step")
+			}
+		})
 	}
 }
 

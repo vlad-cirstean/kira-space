@@ -76,6 +76,9 @@ type Server struct {
 
 	ready    chan struct{}
 	handlers Handlers
+	// quitAsked closes on the first quit request, served or not.
+	quitAsked chan struct{}
+	quitOnce  sync.Once
 
 	root       context.Context
 	cancelRoot context.CancelFunc
@@ -99,7 +102,7 @@ func NewServer(o Options) *Server {
 	root, cancel := context.WithCancel(context.Background())
 	s := &Server{
 		opts:  o,
-		ready: make(chan struct{}), root: root, cancelRoot: cancel,
+		ready: make(chan struct{}), quitAsked: make(chan struct{}), root: root, cancelRoot: cancel,
 		waiting: newWaiting(), wake: make(chan struct{}, 1), done: make(chan struct{}),
 	}
 	s.out = newWriter(o.Out, s.end)
@@ -298,6 +301,7 @@ func (s *Server) route(lane Lane, id uint64, body []byte) error {
 	case tOs:
 		s.queueReport(windowReport{id: id, os: &event.OsEvent})
 	case tQuit:
+		s.quitOnce.Do(func() { close(s.quitAsked) })
 		go func() {
 			if s.awaitReady() && s.handlers.Quit != nil {
 				s.handlers.Quit()

@@ -824,7 +824,8 @@ impl Render for GridView {
             }))
             .on_scroll(cx.listener(move |grid, event: &ScrollEvent, _, cx| {
                 let mut delta = event.delta.pixel_delta(px(height as f32));
-                // A trackpad gesture keeps to the axis it set out on. A wheel is not filtered.
+                // A trackpad gesture is held to its dominant axis, until a clear move across it or
+                // a pause lets it pick again. A wheel is not filtered.
                 if event.delta.precise() {
                     grid.gesture.filter(&mut delta, event.touch_phase);
                 }

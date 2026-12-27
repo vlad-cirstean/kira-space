@@ -330,6 +330,18 @@ fn marks_wait_for_the_user(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(marks(&editor, cx).is_empty(), "blurred");
 
+    cx.update(|window, cx| editor.update(cx, |editor, cx| editor.focus(window, cx)));
+    cx.run_until_parked();
+    assert!(!marks(&editor, cx).is_empty(), "back in the same text");
+    cx.update(|window, cx| {
+        editor.update(cx, |editor, cx| {
+            editor.new_document(cx);
+            editor.set_text("cd (cd)", window, cx);
+        });
+    });
+    cx.run_until_parked();
+    assert!(marks(&editor, cx).is_empty(), "another document");
+
     let (editor, cx) = open(EditorLanguage::Text, "", cx);
     cx.update(|window, cx| editor.update(cx, |editor, cx| editor.set_text("ab ab", window, cx)));
     cx.run_until_parked();
