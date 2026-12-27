@@ -107,9 +107,9 @@ async function openTenThousandMatches(
   return page;
 }
 
-test('select-all works with 10 000 search matches, counted with digit grouping', async ({
-  relaunch,
-}) => {
+test('select-all works with 10 000 search matches, counted with digit grouping', {
+  tag: '@timed',
+}, async ({ relaunch }) => {
   test.setTimeout(60_000);
   const page = await openTenThousandMatches(relaunch);
   await selectAllWithin(page, 150);
@@ -125,7 +125,9 @@ async function selectAllWithin(
   await expect(page.locator(`${part('grid-select-all-active')}`)).toHaveCount(1);
 }
 
-test('select-all completes within 150 ms, wide and tall', async ({ relaunch }) => {
+test('select-all completes within 150 ms, wide and tall', { tag: '@timed' }, async ({
+  relaunch,
+}) => {
   test.setTimeout(60_000);
   const { window: wide } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(wide);
