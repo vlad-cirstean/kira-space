@@ -46,7 +46,8 @@ type Config struct {
 	TailBytes int
 	// FlushGap is the pause between group commits. Default 10 ms.
 	FlushGap time.Duration
-	// DrainGrace is how long output may keep arriving after the child exited. Default 2 s.
+	// DrainGrace is how long a stream of an exited child may stay silent but open before it is cut.
+	// Output already written is always read. Default 2 s.
 	DrainGrace time.Duration
 	// UserEnv is the environment of a child spawned without SpawnSpec.Env; nil keeps the process
 	// environment.

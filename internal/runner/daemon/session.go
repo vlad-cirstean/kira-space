@@ -33,7 +33,9 @@ type child struct {
 	in      io.WriteCloser // PTY master or pipe stdin
 	resize  func(cols, rows uint16) error
 	wait    func() (code, sig int)
+	closeIn func() // closes the write side, ending a blocked stdin write
 	closeRd func() // closes the read sides, ending the pumps
+	reads   []*drainReader
 	pumps   *sync.WaitGroup
 }
 
@@ -393,14 +395,18 @@ func (s *Session) Kill() error { return s.Signal(syscall.SIGKILL) }
 // finish runs after the child ended: it drains the pumps, journals the exit and publishes it.
 func (s *Session) finish(c *child) {
 	code, sig := c.wait()
+	for _, r := range c.reads {
+		r.expire(s.cfg.DrainGrace)
+	}
 	drained := make(chan struct{})
 	go func() { c.pumps.Wait(); close(drained) }()
 	select {
 	case <-drained:
 	case <-time.After(s.cfg.DrainGrace):
-		// A group member still holds the pipe or terminal: end the group and cut the reads.
+		// A group member may still hold the pipe or terminal: end the group. The pumps then read
+		// what is left; each cuts its own side if a holder outside the group keeps it open.
 		_ = procgroup.Kill(c.pid, syscall.SIGKILL)
-		c.closeRd()
+		c.closeIn()
 		<-drained
 	}
 	c.closeRd()

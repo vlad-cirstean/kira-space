@@ -9,8 +9,10 @@ import (
 	"io/fs"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -705,4 +707,95 @@ func TestHookQueuedOnFullDiskLandsBeforeExit(t *testing.T) {
 		t.Fatal("hook never answered")
 	}
 	<-writer
+}
+
+// stallFS makes every fsync of a segment take stall, as a busy disk does. Appends wait behind it.
+type stallFS struct {
+	journal.FS
+	stall time.Duration
+}
+
+func (f stallFS) OpenFile(name string, flag int, perm fs.FileMode) (journal.File, error) {
+	file, err := f.FS.OpenFile(name, flag, perm)
+	if err != nil {
+		return nil, err
+	}
+	return stallFile{file, f.stall}, nil
+}
+
+type stallFile struct {
+	journal.File
+	stall time.Duration
+}
+
+func (f stallFile) Sync() error {
+	time.Sleep(f.stall)
+	return f.File.Sync()
+}
+
+// DrainGrace bounds the wait for a holder of the child's output, never the journaling of output
+// the child already wrote: a disk slower than the grace must not cut the tail.
+func TestSlowJournalKeepsOutputOfExitedChild(t *testing.T) {
+	const script = `echo one; sleep 0.05; echo two; sleep 0.05; echo three`
+	for _, mode := range []string{proto.ModePipe, proto.ModePTY} {
+		t.Run(mode, func(t *testing.T) {
+			m := newManager(t, t.TempDir(), func(c *Config) {
+				c.DrainGrace = 100 * time.Millisecond
+				c.Journal.FS = stallFS{journal.OS, 500 * time.Millisecond}
+			})
+			recs, reason, err := startAttach(t, spawn(t, m, sh("slow", mode, script)), 1).finish(t)
+			if err != nil || reason != proto.DetachExited {
+				t.Fatalf("attach: reason=%q err=%v", reason, err)
+			}
+			assertDense(t, recs, 1)
+			got := outputText(recs)
+			for _, r := range recs {
+				if journal.Kind(r.Kind) == journal.KindLine {
+					var p proto.LinePayload
+					if err := proto.Decode(r.Payload, &p); err != nil {
+						t.Fatal(err)
+					}
+					got += string(p.Text) + "\n"
+				}
+			}
+			if got != "one\ntwo\nthree\n" {
+				t.Fatalf("output %q", got)
+			}
+		})
+	}
+}
+
+// A process that keeps the output open after the child exited never pins the session: one in the
+// child's group, one that left it and stays silent, and one that left it and keeps writing.
+func TestOutputHolderDoesNotPinExitedChild(t *testing.T) {
+	cases := []struct{ name, script, needs string }{
+		{"group", `sleep 30 & echo done`, "sleep"},
+		{"escaped-silent", `setsid sleep 30 & echo $! >"$0"; echo done`, "setsid"},
+		{"escaped-writing", `echo done; setsid sh -c 'exec yes' & echo $! >"$0"; sleep 0.05`, "setsid"},
+	}
+	for _, mode := range []string{proto.ModePipe, proto.ModePTY} {
+		for _, c := range cases {
+			t.Run(mode+"/"+c.name, func(t *testing.T) {
+				if _, err := exec.LookPath(c.needs); err != nil {
+					t.Skip(c.needs + " not available")
+				}
+				pidFile := filepath.Join(t.TempDir(), "pid")
+				t.Cleanup(func() {
+					if b, err := os.ReadFile(pidFile); err == nil {
+						if pid, err := strconv.Atoi(strings.TrimSpace(string(b))); err == nil {
+							_ = syscall.Kill(pid, syscall.SIGKILL)
+						}
+					}
+				})
+				m := newManager(t, t.TempDir(), func(cfg *Config) { cfg.DrainGrace = 100 * time.Millisecond })
+				spec := sh("hold", mode, c.script)
+				spec.Argv = append(spec.Argv, pidFile)
+				select {
+				case <-spawn(t, m, spec).Done():
+				case <-time.After(30 * time.Second):
+					t.Fatal("session never ended")
+				}
+			})
+		}
+	}
 }
