@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "types": ["bun-types"]
   },
-  "include": ["**/*.ts", "../examples/*/scripts/*.ts"]
+  "include": ["**/*.ts"]
 }

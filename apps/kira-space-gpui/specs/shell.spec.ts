@@ -312,6 +312,79 @@ test('popup, proof and files windows open with their size and close', async () =
   await close(proof.n);
 }, 120_000);
 
+test('the capture chord fires over another app, follows its setting, and a second holder is told', async () => {
+  app = await stage().launch();
+  await app.waitFor('workbench-shell', 0);
+  const other = await stage().launch();
+  try {
+    const status = async (of: App) =>
+      (await of.call('CaptureService.Status')) as { state: string; reason?: string };
+    const popups = async () => {
+      await app.look(0);
+      return app.windows.filter((open) => open.key?.startsWith('capture-'));
+    };
+    /** Both chords go through the X server, so its grab decides which app gets them. */
+    const pressOver = async (chord: string) => {
+      await other.key(chord, 0);
+    };
+    const fires = async (chord: string) => {
+      await pressOver(chord);
+      const [popup] = await until('the popup opens', popups, (open) => open.length === 1);
+      await sleep(500);
+      expect(await popups()).toHaveLength(1);
+      await app.send('closewindow', { window: popup?.n });
+      await until('the popup closes', popups, (open) => open.length === 0);
+    };
+    const silent = async (chord: string) => {
+      await pressOver(chord);
+      await sleep(500);
+      expect(await popups()).toHaveLength(0);
+    };
+    const capture = (of: App, patch: Record<string, unknown>) =>
+      of.call('SettingsService.Set', { patch: { capture: patch } });
+
+    expect((await status(app)).state).toBe('active');
+    const refused = await status(other);
+    expect(refused.state).toBe('failed');
+    expect(refused.reason).toBeTruthy();
+    expect(await other.look(0)).toBeDefined();
+
+    await app.send('clipboard', { text: 'captured' });
+    await fires('secondary-shift-k');
+
+    await capture(app, { hotkey: 'CmdOrCtrl+Shift+J' });
+    await until(
+      'the new chord holds',
+      () => status(app),
+      (now) => now.state === 'active',
+    );
+    await silent('secondary-shift-k');
+    await fires('secondary-shift-j');
+    // A press of a chord still grabbed but no longer wanted is ignored, so only another holder
+    // shows that a chord was released.
+    const takes = async (hotkey: string) => {
+      await capture(other, { hotkey });
+      await until(
+        `the other app takes ${hotkey}`,
+        () => status(other),
+        (now) => now.state === 'active',
+      );
+    };
+    await takes('CmdOrCtrl+Shift+K');
+
+    await capture(app, { enabled: false });
+    await until(
+      'capture is off',
+      () => status(app),
+      (now) => now.state === 'off',
+    );
+    await silent('secondary-shift-j');
+    await takes('CmdOrCtrl+Shift+J');
+  } finally {
+    await other.close();
+  }
+}, 120_000);
+
 const killBackend = async (): Promise<number> => {
   const [backend] = app.children();
   if (backend === undefined) throw new Error('no backend');

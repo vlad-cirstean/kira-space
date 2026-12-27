@@ -62,8 +62,7 @@
  *
  * N26 app code cannot tell it is under test, and no spec names its driver: outside the GPUI hook
  * module and test hosts, tracked Rust has no hook or `test-support` feature gate, no hook switch and
- * no `data-testid` literal; a spec under `tests/ui` never mentions GPUI or a driver switch. The
- * proof-of-concept files in `N26_POC_ALLOW` start the hook until their crates replace them.
+ * no `data-testid` literal; a spec under `tests/ui` never mentions GPUI or a driver switch.
  *
  * N27 the `loopbacklan` build tag opens the phone server to loopback, so no build or packaging
  * file names it: only its two `network*.go` files, the Rust integration tests, docs and this
@@ -1574,18 +1573,13 @@ export function ownerSettingHits(path: string, source: string): Hit[] {
 const N26_RUST = /^apps\/kira-space-gpui\/.+\.rs$/;
 /** The hook module and the test hosts, which may know a test drives them. */
 const N26_HOOK_OWNERS =
-  /^apps\/kira-space-gpui\/(?:harness\/src\/hook\.rs|crates\/kira-ui\/src\/mark(?:\.rs|\/.+)|crates\/kira-testhost\/.+)$/;
+  /^apps\/kira-space-gpui\/(?:crates\/kira-ui\/src\/mark(?:\.rs|\/.+)|crates\/kira-testhost\/.+)$/;
 const N26_UNDER_TEST =
   /\bfeature\s*=\s*"(?:[\w-]*hook|test-support)"|\bhook::enabled\b|\bhook_enabled\b|\bKIRA_[A-Z0-9_]*HOOK\b|\bdata-testid\b/;
 const N26_SPEC = /^apps\/kira-space\/tests\/ui\/.+\.spec\.ts$/;
 const N26_DRIVER = /\bgpui\b|\bKIRA_(?:UI_)?DRIVER\b|\bdriver\w*\s*[!=]==?\s*['"]web['"]/i;
-export const N26_POC_ALLOW: readonly string[] = ['apps/kira-space-gpui/harness/src/lib.rs'];
 
-export function underTestHits(
-  path: string,
-  source: string,
-  allow: readonly string[] = N26_POC_ALLOW,
-): Hit[] {
+export function underTestHits(path: string, source: string): Hit[] {
   const rust = N26_RUST.test(path) && !N26_HOOK_OWNERS.test(path);
   if (!rust && !N26_SPEC.test(path)) return [];
   const re = rust ? N26_UNDER_TEST : N26_DRIVER;
@@ -1600,10 +1594,7 @@ export function underTestHits(
         : 'a spec names its driver; put the difference in the driver adapter',
     });
   });
-  if (!allow.includes(path)) return hits;
-  return hits.length > 0
-    ? []
-    : [{ rule: 'N26', path, message: 'no longer needs its N26_POC_ALLOW entry; remove it' }];
+  return hits;
 }
 
 const N27_OWNERS =
@@ -1621,10 +1612,7 @@ export function testTagHits(paths: readonly string[]): Hit[] {
 
 /** Per-file entries whose file is gone. */
 export function staleAllowHits(tracked: ReadonlySet<string>): Hit[] {
-  const lists = [
-    ['N23', 'N23_RUST_PENDING', N23_RUST_PENDING],
-    ['N26', 'N26_POC_ALLOW', N26_POC_ALLOW],
-  ] as const;
+  const lists = [['N23', 'N23_RUST_PENDING', N23_RUST_PENDING]] as const;
   return lists.flatMap(([rule, name, entries]) =>
     entries
       .filter((p) => !tracked.has(p))

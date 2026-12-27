@@ -219,8 +219,7 @@ jobs:
       # A cold build outlasts the specs' own timeouts.
       - name: Build the binaries the specs launch
         run: |
-          # One command: each alone would build its dependencies with other features.
-          sh scripts/cargo.sh build --locked -p windows@0.0.0 -p kira-testhost@0.0.0
+          sh scripts/cargo.sh build --locked -p kira-testhost@0.0.0
           # The backend embeds the built phone page.
           bun run build:mobile
           go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend

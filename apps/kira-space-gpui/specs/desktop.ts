@@ -385,9 +385,12 @@ export class App {
     );
   }
 
-  /** A backend call, as the app's own client makes it. */
-  async call(method: string, args: unknown): Promise<unknown> {
-    const answer = (await this.send('call', { method, args: [args] })) as {
+  /** A backend call, as the app's own client makes it; no `args` for a method that takes none. */
+  async call(method: string, args?: unknown): Promise<unknown> {
+    const answer = (await this.send('call', {
+      method,
+      args: args === undefined ? [] : [args],
+    })) as {
       ok?: unknown;
       failed?: string;
     };

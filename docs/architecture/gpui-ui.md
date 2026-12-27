@@ -45,7 +45,7 @@ Each member declares `[package.metadata.kira] layer`. [`scripts/checks/crates.ts
 | `kira-testhost` | test | In-process host of the UI specs (`gpui-testing.md`) |
 | `kira-gallery` | test | Widget gallery |
 | `kira-bench` | test | Bench subjects in a real window |
-| `harness` | poc | Shared code of the `examples/` spikes |
+| `harness` | poc | Test host helpers: theme, keystrokes, X input, mark values |
 
 ## Start
 

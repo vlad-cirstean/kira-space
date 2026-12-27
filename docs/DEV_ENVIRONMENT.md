@@ -914,10 +914,6 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_UI_BLANK` | `1` runs the host with `--blank` (`test-ui-gpui.sh --blank`) | `test-ui-gpui.sh` |
 | `KIRA_UI_TRACE` | Directory for each UI spec launch's backend calls | you |
 | `KIRA_LOOK` | Look run: dump directory, or `baseline`, `update` | you |
-| `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve` |
-| `KIRA_POC_HOST` | `window` (default) or `direct`: what runs an example for `specs/driver.ts` | you |
-| `KIRA_POC_CARGO_FEATURES` | Cargo features `specs/driver.ts` builds an example with | you |
-| `KIRA_POC_WINDOW` | Example window size (`WxH`) | you |
 | `KIRA_SMOKE_X` | Marks the re-exec of `scripts/package-smoke.sh` under `xvfb-run` | the script |
 | `KIRA_ASKPASS_HELPER_PROCESS`, `KIRA_TEST_MARKER`, `KIRA_PROBE_HOST`, `KIRA_PROBE_UNSET` | Re-exec markers inside the owning package's tests; never set by hand | the tests themselves |
 
