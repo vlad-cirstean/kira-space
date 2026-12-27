@@ -74,8 +74,9 @@ export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.jso
 export GPUI_X11_SCALE_FACTOR="${SCALE:-2}"
 cd "$root"
 # `@0.0.0`: a bare `-p windows` also matches the `windows` crate in the lock.
+# The test host is named too, so that both build their dependencies with one feature set.
 cargo="$root/../../scripts/cargo.sh"
-sh "$cargo" build --locked -p "$example@0.0.0" >&2
+sh "$cargo" build --locked -p "$example@0.0.0" -p kira-testhost@0.0.0 >&2
 bin="$(sh "$cargo" target-dir)/debug/$example"
 if [ -n "$serve" ]; then
   # xvfb-run backgrounds its command, which takes away stdin; Xvfb is started by hand instead.
