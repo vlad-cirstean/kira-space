@@ -103,6 +103,18 @@ test('a press outside the dropdown closes it and reaches what is under', async (
   await expect(tab).toHaveAttribute('data-selected', 'true');
 });
 
+test('a right press on a branch row closes the dropdown and opens the row menu', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
+  await page.locator(`${t('ade-branch-row')}[data-branch-id="b_auth"]`).click({ button: 'right' });
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+  await expect(page.locator(t('context-menu'))).toBeVisible();
+});
+
 test('Escape closes the dropdown and returns focus to the trigger', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
