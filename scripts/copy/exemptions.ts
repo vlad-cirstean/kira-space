@@ -9,16 +9,6 @@ export const EXEMPTIONS: readonly Exemption[] = [
     reason: 'protocol decode diagnostic, same class as backend error text (P266)',
   },
   {
-    rule: 'U67',
-    path: 'apps/kira-space/frontend/src/studio/views/console/completion.ts',
-    reason: 'Redis command syntax hints (command grammar, not wording)',
-  },
-  {
-    rule: 'U67',
-    path: 'apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts',
-    reason: 'EJSON shell-literal syntax (ObjectId(...), ISODate(...)), not wording',
-  },
-  {
     rule: 'U64',
     path: 'apps/kira-space/frontend/src/ade/v2/AdeActivityIcon.vue',
     reason: '`z` is the waiting-on-monitor glyph, not text',
@@ -33,11 +23,6 @@ export const EXEMPTIONS: readonly Exemption[] = [
     path: 'packages/theme/src/components/ui/sonner/Sonner.vue',
     reason:
       '`title` and `description` are vue-sonner class slots holding Tailwind classes, not text',
-  },
-  {
-    rule: 'U208',
-    path: 'apps/kira-space/frontend/src/ade/v2/dialog/compose.ts',
-    reason: 'agent prompt text sent to the agent, English by design',
   },
 ];
 
@@ -62,35 +47,5 @@ export const OWNERSHIP_PAIRS: readonly OwnershipPair[] = [
     module: 'space',
     prefix: 'git.',
     reason: 'ADE hosts git-ui review comments and git operations',
-  },
-  {
-    module: 'space',
-    prefix: 'studio.proof.',
-    reason: 'ADE renders Studio proofs',
-  },
-  {
-    module: 'shell',
-    prefix: 'studio.settings.',
-    reason: 'the settings dialog nav and app panes host Studio fields',
-  },
-  {
-    module: 'shell',
-    prefix: 'studio.mode.',
-    reason: 'the mode switcher names Studio modes',
-  },
-  {
-    module: 'shell',
-    prefix: 'studio.operations.',
-    reason: 'the op log hosts Studio operation rows',
-  },
-  {
-    module: 'shell',
-    prefix: 'studio.tab.',
-    reason: 'the tab host wires the Studio tab kinds incognito marker',
-  },
-  {
-    module: 'shell',
-    prefix: 'llmPrompts.nav.',
-    reason: 'the settings nav names the prompts pane',
   },
 ];

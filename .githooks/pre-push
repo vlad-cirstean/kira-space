@@ -70,11 +70,11 @@ else
   TARGETS="$(typecheck_targets "$FILES")"
 fi
 if printf '%s\n' "$TARGETS" | grep -qx full; then
-  stamped typecheck --skips "$NO_NATIVE" --installed --ignored "$BINDINGS" -- 'bun run typecheck'
+  stamped typecheck --skips "$NO_NATIVE" --installed -- 'bun run typecheck'
 else
   PIDS=""
   for t in $TARGETS; do
-    stamped "typecheck-$t" --skips "$NO_NATIVE" --installed --ignored "$BINDINGS" -- "bun run typecheck:$t" &
+    stamped "typecheck-$t" --skips "$NO_NATIVE" --installed -- "bun run typecheck:$t" &
     PIDS="$PIDS $!"
   done
   fail=0

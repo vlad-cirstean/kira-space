@@ -2,7 +2,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { captureCrop } from '@workbench/testing/screenshots/app';
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import { liveItem } from '@workbench/testing/ui/approvals';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
+import { defaultSettings } from '../../../frontend/src/settingsDomain';
 import { expect, studioTest, test } from '../../ui/fixtures';
 import { openSettings } from '../../ui/studio/support/settings';
 import { seedApprovals } from '../../ui/support/approvals';

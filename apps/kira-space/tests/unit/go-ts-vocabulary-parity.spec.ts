@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { SPACE_RENDERABLE_TAB_KINDS } from '../../frontend/src/state/tabDomain';
 import * as copied from '../support/appConstants';
 
 /**
@@ -20,14 +19,14 @@ function extractGoStringSet(source: string, varName: string): Set<string> {
   return new Set([...body.matchAll(/"([^"]+)":\s*true/g)].map((m) => m[1]));
 }
 
-describe('Go/TS tab-kind vocabulary parity (P103 Part 2 §5.1)', () => {
-  test('model.spaceTabKinds (Go) matches SPACE_RENDERABLE_TAB_KINDS (TS)', () => {
+describe('Go and spec tab-kind vocabulary parity', () => {
+  test('model.spaceTabKinds (Go) matches SPACE_RENDERABLE_TAB_KINDS (specs)', () => {
     const source = readFileSync(
       resolve(import.meta.dir, '../../internal/storage/model/tabs.go'),
       'utf8',
     );
     const goKinds = extractGoStringSet(source, 'spaceTabKinds');
-    expect(goKinds).toEqual(new Set(SPACE_RENDERABLE_TAB_KINDS));
+    expect(goKinds).toEqual(new Set(copied.SPACE_RENDERABLE_TAB_KINDS));
   });
 });
 

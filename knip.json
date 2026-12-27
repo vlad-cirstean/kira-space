@@ -64,11 +64,8 @@
       ]
     },
     "apps/kira-space/frontend": {
-      // src/main.ts is reached through package.json's own field; the moved src/lib/utils.ts and
-      // src/components/ui/** are ignored in packages/theme's block.
-      "entry": ["index.html", "mobile/index.html"],
+      "entry": ["mobile/index.html"],
       "paths": {
-        "@/*": ["src/*"],
         "@ade/*": ["src/ade/v2/*"],
         "@shared/*": ["../../../packages/shared/*"],
         "@theme/*": ["../../../packages/theme/src/*"],

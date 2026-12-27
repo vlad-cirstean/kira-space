@@ -11,9 +11,8 @@
  *
  * N8 no spec helper (3+ lines) copied into 2+ specs or from a `support` or
  * `workbench/testing/ui` export. N9 no non-spec `.ts` under a package `components/` dir outside
- * `components/ui`. N10 a `.vue` over 600 lines needs a named engine-host exemption. N11 a
- * non-global `shortcut: '<id>'` in a `menu.ts` is bound in its feature dir. N12 a `state/` dir
- * holds 2+ files and menu builders live in `menu.ts`.
+ * `components/ui`. N10 a `.vue` over 600 lines needs a named engine-host exemption. N12 a
+ * `state/` dir holds 2+ files and menu builders live in `menu.ts`.
  *
  * N15 no tracked PNG under `screenshots/` or `site/` (product shots are WebP), no tracked WebP
  * under `screenshots/` (CI generates them); `-snapshots` baselines under `site/tests` stay PNG.
@@ -100,7 +99,6 @@ export type Rule =
   | 'N8'
   | 'N9'
   | 'N10'
-  | 'N11'
   | 'N12'
   | 'N13'
   | 'N14'
@@ -164,11 +162,8 @@ const SUPPORT_ROOTS = ['apps/kira-space/tests/ui/support', 'packages/workbench/s
 const STYLE_ROOTS = [...SOURCE_ROOTS, 'site/src'];
 // Every hand-written CSS file kept. A new one needs a reason here.
 const CSS_FILES_OK: Readonly<Record<string, string>> = {
-  'apps/kira-space/frontend/src/styles.css': 'Tailwind root: imports and @source',
   'apps/kira-space/frontend/mobile/styles.css': 'Tailwind root of the phone app',
   'apps/kira-space/frontend/src/ade/v2/tones.css': 'Tailwind tone utilities and tokens',
-  'apps/kira-space/frontend/src/studio/views/shared/slick/slickTheme.css':
-    'SlickGrid builds its own DOM; no template exists',
   'packages/git-ui/src/theme/git.css': 'graph tokens and SlickGrid commit grid DOM',
   'packages/theme/src/base.css': 'Tailwind root and document-wide baselines',
   'packages/theme/src/blame-annotation.css': 'Monaco decoration class names',
@@ -186,16 +181,15 @@ const CSS_FILES_OK: Readonly<Record<string, string>> = {
 const MAX_VUE_LINES = 600;
 // Engine hosts and shells: one file owns a whole third-party engine or app frame.
 const OVERSIZE_VUE_OK = new Set([
-  'SlickGridHost.vue',
-  'ConsoleSlickGrid.vue',
   'CommitGrid.vue',
   'MonacoHost.vue',
   'packages/git-ui/src/App.vue',
 ]);
-// Printed in a menu, bound by the grid engine itself rather than a shortcut call.
-const ENGINE_BOUND_SHORTCUTS = new Set(['grid.edit']);
-const SHORTCUTS_PATH = 'packages/shared/domain/shortcuts.ts';
-const MENU_ROOTS = ['apps/kira-space/frontend/src'];
+const STATE_ROOTS = ['apps/kira-space/frontend/src'];
+/** One-file state dirs that cannot be renamed; each needs a reason. */
+const ONE_FILE_STATE_OK: Readonly<Record<string, string>> = {
+  'apps/kira-space/frontend/src/ade/v2/state': 'the phone app imports `@ade/state/adeDetailsList`',
+};
 
 export function fileNameHit(path: string): Hit | undefined {
   const name = path.slice(path.lastIndexOf('/') + 1);
@@ -462,31 +456,6 @@ export function oversizeVueHit(path: string, source: string): Hit | undefined {
   return { rule: 'N10', path, message: `${lines} lines; split it (limit ${MAX_VUE_LINES})` };
 }
 
-export function menuShortcutHits(
-  menuPath: string,
-  menuSource: string,
-  featureSources: readonly string[],
-  scopes: ReadonlyMap<string, string>,
-): Hit[] {
-  const ids = new Set([...menuSource.matchAll(/\bshortcut:\s*'([^']+)'/g)].map((m) => m[1] ?? ''));
-  const binders = featureSources.filter((src) => /\b(?:useShortcut|shortcutFor)\(/.test(src));
-  const treeBinders = featureSources.filter((src) => /\buseTreeShortcuts\(/.test(src));
-  const treeBound = treeBinders.length > 0;
-  const hits: Hit[] = [];
-  for (const id of ids) {
-    if (scopes.get(id) === 'global' || ENGINE_BOUND_SHORTCUTS.has(id)) continue;
-    if (id.startsWith('tree.') && treeBound) continue;
-    if (treeBinders.some((src) => src.includes(`'${id}'`))) continue;
-    if (binders.some((src) => src.includes(`'${id}'`))) continue;
-    hits.push({
-      rule: 'N11',
-      path: menuPath,
-      message: `shortcut '${id}' is printed but no useShortcut/shortcutFor/useTreeShortcuts binds it in this feature dir`,
-    });
-  }
-  return hits;
-}
-
 /** N19: ids with no control to carry a hint; each needs a reason. */
 export const SHORTCUT_NO_CONTROL: Readonly<Record<string, string>> = {
   'menu.open': 'context-menu key: OS convention like right-click, no button runs it',
@@ -549,7 +518,7 @@ export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
     }
   }
   for (const [dir, count] of stateFiles) {
-    if (count < 2)
+    if (count < 2 && !(dir in ONE_FILE_STATE_OK))
       hits.push({ rule: 'N12', path: dir, message: 'a one-file state dir is state.ts' });
   }
   return hits;
@@ -581,33 +550,6 @@ function specHits(): Hit[] {
     ),
   );
   return specHelperHits(readAll(specPaths), readAll(supportPaths));
-}
-
-function menuHits(allPaths: readonly string[]): Hit[] {
-  const scopes = new Map(
-    [
-      ...readFileSync(join(REPO_ROOT, SHORTCUTS_PATH), 'utf8').matchAll(
-        /'([\w.]+)':\s*\{\s*scope:\s*'(\w+)'/g,
-      ),
-    ].map((m) => [m[1] ?? '', m[2] ?? ''] as const),
-  );
-  const hits: Hit[] = [];
-  for (const menuPath of allPaths.filter((p) => p.endsWith('/menu.ts'))) {
-    if (!MENU_ROOTS.some((r) => menuPath.startsWith(`${r}/`))) continue;
-    const dir = menuPath.slice(0, menuPath.lastIndexOf('/') + 1);
-    const sources = allPaths
-      .filter((p) => p.startsWith(dir) && !/\.(?:spec|test)\.ts$/.test(p))
-      .map((p) => readFileSync(join(REPO_ROOT, p), 'utf8'));
-    hits.push(
-      ...menuShortcutHits(
-        menuPath,
-        readFileSync(join(REPO_ROOT, menuPath), 'utf8'),
-        sources,
-        scopes,
-      ),
-    );
-  }
-  return hits;
 }
 
 function shortcutHits(): Hit[] {
@@ -1808,7 +1750,7 @@ function collectHits(): Hit[] {
   }
   for (const d of dirs) hits.push(JSON.parse(d) as Hit);
   hits.push(
-    ...stateAndMenuNameHits(allPaths.filter((p) => MENU_ROOTS.some((r) => p.startsWith(`${r}/`)))),
+    ...stateAndMenuNameHits(allPaths.filter((p) => STATE_ROOTS.some((r) => p.startsWith(`${r}/`)))),
   );
   hits.push(...specHits());
   hits.push(...rawSqlFileHits());
@@ -1817,7 +1759,6 @@ function collectHits(): Hit[] {
   hits.push(...historyHits());
   const tagged = Bun.spawnSync(['git', 'grep', '-l', '-z', 'loopbacklan'], { cwd: REPO_ROOT });
   hits.push(...testTagHits(new TextDecoder().decode(tagged.stdout).split('\0').filter(Boolean)));
-  hits.push(...menuHits(allPaths));
   hits.push(...shortcutHits());
   for (const { path, literal } of EVENT_FILES) {
     hits.push(...eventHits(path, readFileSync(join(REPO_ROOT, path), 'utf8'), literal));

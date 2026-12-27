@@ -14,7 +14,6 @@ import {
   folderHits,
   historyCommentHits,
   idRegistryHits,
-  menuShortcutHits,
   messageHits,
   migrationHits,
   modelLiteralHits,
@@ -187,26 +186,8 @@ describe('N10 oversize .vue', () => {
   test('over 600 lines fails unless a named host', () => {
     expect(oversizeVueHit('p/Foo.vue', big)?.rule).toBe('N10');
     expect(oversizeVueHit('p/Foo.vue', 'x\n'.repeat(100))).toBeUndefined();
-    expect(oversizeVueHit('p/SlickGridHost.vue', big)).toBeUndefined();
+    expect(oversizeVueHit('p/MonacoHost.vue', big)).toBeUndefined();
     expect(oversizeVueHit('p/foo.ts', big)).toBeUndefined();
-  });
-});
-
-describe('N11 menu shortcuts', () => {
-  const menu = "{ shortcut: 'a.run' }, { shortcut: 'b.go' }, { shortcut: 'tree.open' }";
-  const scopes = new Map([['b.go', 'global']]);
-  test('unbound non-global shortcuts fail', () => {
-    const hits = menuShortcutHits('d/menu.ts', menu, ["useShortcut('a.run', f)"], scopes);
-    expect(hits.map((h) => h.message)).toEqual([expect.stringContaining("'tree.open'")]);
-  });
-  test('useTreeShortcuts binds tree.* ids', () => {
-    const hits = menuShortcutHits(
-      'd/menu.ts',
-      menu,
-      ["shortcutFor(e, ['a.run'])", 'useTreeShortcuts(x)'],
-      scopes,
-    );
-    expect(hits).toEqual([]);
   });
 });
 

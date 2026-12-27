@@ -34,7 +34,7 @@
     "site:build": "cd site && bun run check && bun run build && bun scripts/check-icons.ts && bun scripts/check-share-image.ts",
     "site:check": "bun run site:build && playwright test --config=site/playwright.config.ts",
     "screenshots": "sh scripts/screenshots.sh",
-    "build": "cd apps/kira-space/frontend && bun run build && bun run build:mobile",
+    "build": "bun run build:mobile",
     "build:mobile": "cd apps/kira-space/frontend && bun run build:mobile",
     "lint": "biome check . && bun run lint:rules",
     "lint:rules": "bun scripts/lint-rules.ts",

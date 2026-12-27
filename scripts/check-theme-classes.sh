@@ -31,13 +31,10 @@ grep() {
   return "$grep_rc"
 }
 
-FRONTEND_SRC=apps/kira-space/frontend/src/studio
 SPACE_SRC=apps/kira-space/frontend/src
 THEME_SRC=packages/theme/src
 WORKBENCH_SRC=packages/workbench/src
 GIT_UI_SRC=packages/git-ui/src
-SPACE_REPO_SRC=apps/kira-space/frontend/src/repo
-SPACE_REPO_VIEWS_SRC=apps/kira-space/frontend/src/views/repo
 DOCKER_UI_SRC=packages/docker-ui/src
 
 SCAN_DIRS="$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC"
@@ -269,15 +266,10 @@ check_font_scale() {
   host_class='(?<![-\w])text-(?:xs|sm|base|lg|[2-9]?xl|kira-xs|\[(?!#|rgb|hsl|color:|var\()[^\]\s]+\]|\(length:[^)\s]+\))(?![-\w])'
   host_css='(?<![-\w])font-size\s*:(?!\s*var\(--kira-t-(?:sm|md|lg|xl)\)\s*[;}])'
   hint='text-kira-sm/md/lg/xl (data surfaces: text-graph-sm/md/lg) per git show bd0c224688d9:docs/v1.9/plans/P123-font-size-normalization.md §1.2'
-  slick_theme="${FRONTEND_SRC}/views/shared/slick/slickTheme.css"
 
   host_hits=$(grep -rnP --include='*.vue' --include='*.ts' --include='*.css' \
     -- "$host_class" $SCAN_DIRS 2>/dev/null |
-    grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*|<!--)' |
-    grep -v "^${slick_theme}:" || true)
-  host_hits=$(_font_scale_anchor "$host_hits" "${FRONTEND_SRC}/workbench/settings/AppearancePane.vue" 2)
-  host_hits=$(_font_scale_anchor "$host_hits" "${FRONTEND_SRC}/views/shared/keyvalue/KeyValuePane.vue" 1)
-  host_hits=$(_font_scale_anchor "$host_hits" "${FRONTEND_SRC}/views/stream/StreamView.vue" 2)
+    grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*|<!--)' || true)
   host_hits=$(_font_scale_anchor "$host_hits" "${THEME_SRC}/base.css" 5)
   if [ -n "$host_hits" ]; then
     echo "check-theme-classes: chrome font size off the four-value scale -- replace with $hint:" >&2
@@ -299,8 +291,7 @@ check_font_scale() {
 
   host_css_hits=$(grep -rnP --include='*.vue' --include='*.css' \
     -- "$host_css" $SCAN_DIRS "$GIT_UI_SRC" 2>/dev/null |
-    grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*|<!--)' |
-    grep -v "^${slick_theme}:" || true)
+    grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*|<!--)' || true)
   if [ -n "$host_css_hits" ]; then
     echo "check-theme-classes: chrome font-size: not on the four-value scale -- replace with $hint:" >&2
     echo "$host_css_hits" >&2
@@ -431,7 +422,7 @@ check_class_in_attrs_all 'definition-table' 'border-r border-border last:border-
 check_class_all 'step-btn' 'data-testid="number-step-up"/"number-step-down" (packages/theme/src/NumberStepperInput.vue)'
 
 check_class_in_attrs_all 'text-prompt-title' 'dropped -- was already orphaned (I2-8)' "$WORKBENCH_SRC/prompt/TextPromptDialog.vue"
-check_class_in_attrs_all 'row' 'the sibling utility string already carries all real styling' "$FRONTEND_SRC/api/MethodSelect.vue $WORKBENCH_SRC/environments/EnvironmentPicker.vue"
+check_class_in_attrs_all 'row' 'the sibling utility string already carries all real styling' "$WORKBENCH_SRC/environments/EnvironmentPicker.vue"
 
 # GitPane.vue's two <h3> headers carried a dead `section-subhead` with no CSS.
 check_class_all 'section-subhead' 'dropped -- had zero CSS backing (see settings-git-visual-linux.png, a plain <h3> baseline)'
@@ -578,9 +569,9 @@ check_git_ui_type_scale() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
   fi
-  hits=$(grep -rnP --include='*.vue' --include='*.ts' -- 'font-semibold|font-bold|text-graph-lg' "$GIT_UI_SRC" "$SPACE_REPO_SRC" "$SPACE_REPO_VIEWS_SRC" 2>/dev/null || true)
+  hits=$(grep -rnP --include='*.vue' --include='*.ts' -- 'font-semibold|font-bold|text-graph-lg' "$GIT_UI_SRC" 2>/dev/null || true)
   if [ -n "$hits" ]; then
-    echo "check-theme-classes: git-ui and Space repo views must not use font-semibold/font-bold/text-graph-lg (P258):" >&2
+    echo "check-theme-classes: git-ui must not use font-semibold/font-bold/text-graph-lg (P258):" >&2
     echo "$hits" >&2
     STATUS=1
   fi

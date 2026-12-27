@@ -1,7 +1,5 @@
 .task
 bin
-frontend/dist
-frontend/bindings
 frontend/node_modules
 frontend/dist-mobile
 build/darwin/Assets.car

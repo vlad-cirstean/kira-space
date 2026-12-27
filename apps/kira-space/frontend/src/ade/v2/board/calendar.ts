@@ -1,6 +1,6 @@
 import { t } from '@theme/i18n';
 import { monthNames, weekdayNames } from '@workbench/behaviour/format';
-import type { Settings } from '../../../state/settingsDomain';
+import type { Settings } from '../../../settingsDomain';
 
 // Integer day offsets from `today` via `Date.UTC`/`civilFromDays`: no DST drift, no clock read.
 

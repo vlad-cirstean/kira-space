@@ -8,25 +8,14 @@
  * table are not checked.
  */
 export const OWNERSHIP_MODULES: readonly (readonly [prefix: string, namespace: string])[] = [
-  ['apps/kira-space/frontend/src/studio/', 'studio'],
   ['apps/kira-space/frontend/src/ade/', 'space'],
-  ['apps/kira-space/frontend/src/repo/', 'space'],
-  ['apps/kira-space/frontend/src/views/', 'space'],
-  ['apps/kira-space/frontend/src/capture/', 'space'],
-  ['apps/kira-space/frontend/src/configsync/', 'space'],
-  ['apps/kira-space/frontend/src/openedfiles/', 'space'],
   ['apps/kira-space/frontend/mobile/', 'mobile'],
   ['packages/docker-ui/src/', 'docker'],
   ['packages/git-ui/src/', 'git'],
   ['packages/workbench/src/automations/', 'automations'],
   ['packages/workbench/src/llmPrompts/', 'llmPrompts'],
   ['packages/workbench/src/', 'workbench'],
-  ['apps/kira-space/frontend/src/workbench/', 'shell'],
   ['apps/kira-space/frontend/src/state/', 'shell'],
-  ['apps/kira-space/frontend/src/shortcuts/', 'shell'],
-  ['apps/kira-space/frontend/src/bridge/', 'shell'],
-  ['apps/kira-space/frontend/src/App.vue', 'shell'],
-  ['apps/kira-space/frontend/src/main.ts', 'shell'],
 ];
 
 /** The shell is the Space app's frame: it reads `space` and has no namespace of its own. */

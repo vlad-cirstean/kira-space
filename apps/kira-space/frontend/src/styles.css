@@ -1,6 +1,0 @@
-/* Tailwind root atop @workbench/workbench.css; also scans packages/git-ui/src (the git module
-   mounts into this document) and imports its graph tokens. */
-@import "@workbench/workbench.css";
-@import "./ade/v2/tones.css";
-@import "../../../../packages/git-ui/src/theme/git.css";
-@source "../../../../packages/git-ui/src";

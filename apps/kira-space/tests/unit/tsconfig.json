@@ -15,13 +15,7 @@
       "@ade/*": ["../../frontend/src/ade/v2/*"],
       "@shared/*": ["../../../../packages/shared/*"],
       "@theme/*": ["../../../../packages/theme/src/*"],
-      "@workbench/*": ["../../../../packages/workbench/src/*"],
-      "@bindings/*": [
-        "../../frontend/bindings/github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/*"
-      ],
-      "@bindings-internal/*": [
-        "../../frontend/bindings/github.com/kirathecat/kira-studio/apps/kira-space/internal/*"
-      ]
+      "@workbench/*": ["../../../../packages/workbench/src/*"]
     }
   },
   "include": [

@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 
-// vite.config.ts's `define` — true for `wails3 dev`'s dev server and the build:dev/build:test
-// bundles, false everywhere else (P29 F1). Gates main.ts's window.__kira* debug-hook install.
+// A vite `define`, false in every build; gates the window.__kira* debug hooks.
 declare const __KIRA_DEBUG_HOOKS__: boolean;
 
 declare module '*.vue' {

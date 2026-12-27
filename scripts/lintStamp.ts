@@ -37,7 +37,7 @@ export interface Member {
   go?: boolean;
   /** Rust toolchain version joins the stamp. */
   rust?: boolean;
-  /** Git-ignored directories the member reads, hashed by content (generated bindings, bundles). */
+  /** Git-ignored directories the member reads, hashed by content (bundles). */
   ignored?: string[];
   /** Compares with git history (spec lock and pending list): those files at the check base and
    * the base ids join the stamp. */
@@ -47,9 +47,8 @@ export interface Member {
 /** Files every member depends on through its own runner. */
 export const RUNNER_FILES = ['package.json', 'scripts/lintStamp.ts'];
 
-/** Git-ignored directories that feed typecheck and the Go sidecar tests. */
-export const GENERATED = ['apps/kira-space/frontend/bindings'];
-export const BUNDLES = ['apps/kira-space/frontend/dist', 'apps/kira-space/frontend/dist-mobile'];
+/** Git-ignored directories that feed the Go sidecar tests. */
+export const BUNDLES = ['apps/kira-space/frontend/dist-mobile'];
 
 const KEEP_DAYS = 14;
 

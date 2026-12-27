@@ -24,7 +24,7 @@ note() {
 source_grep() {
   _re="$1"
   shift
-  grep -rnIE --exclude-dir=node_modules --exclude-dir=bindings --exclude-dir=bin \
+  grep -rnIE --exclude-dir=node_modules --exclude-dir=bin \
     --exclude-dir=dist --exclude-dir=dist-mobile -- "$_re" "$@" 2>/dev/null || true
 }
 
@@ -59,43 +59,6 @@ fi
 if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
   fail "updater code present" "apps/ or packages/ references autoUpdater or electron-updater"
 fi
-
-# The next three checks read the Wails app's sources and build output; they go when it does.
-
-# build:frontend fingerprints `sources`, not `dist`, or a `package` after `test:ui` (hooks on) with
-# no edit would embed the hooks-enabled bundle.
-if [ -d apps/kira-space/frontend/dist/assets ]; then
-  if grep -lE '__kiraCount|__kiraCacheStats|__kiraRetention|__kiraRetainedBytes|__kiraTreeConnectionIds' \
-      apps/kira-space/frontend/dist/assets/*.js >/dev/null 2>&1; then
-    fail "debug hooks in packaged bundle" "frontend/dist/assets/*.js carries the Playwright debug hooks — rebuild with 'bun run build', not 'build:test'"
-  fi
-else
-  note "skipped S6 — apps/kira-space/frontend/dist/assets not present (run 'bun run build' first)"
-fi
-
-MAIN_TS="apps/kira-space/frontend/src/main.ts"
-if [ ! -f "$MAIN_TS" ]; then
-  fail "main.ts missing" "$MAIN_TS not found — this check needs updating along with it"
-fi
-# A file with no window.__kira* assignment needs no gate; any assignment needs the block.
-for MAIN_FILE in "$MAIN_TS" apps/kira-space/frontend/src/studio/main.ts; do
-  [ -f "$MAIN_FILE" ] || continue
-  GATE_LINE="$(grep -n '^if (__KIRA_DEBUG_HOOKS__) {' "$MAIN_FILE" | head -1 | cut -d: -f1)"
-  if [ -z "$GATE_LINE" ]; then
-    if grep -qE '^[[:space:]]*window\.__kira' "$MAIN_FILE"; then
-      fail "no debug-hook gate" "$MAIN_FILE assigns window.__kira* but has no top-level 'if (__KIRA_DEBUG_HOOKS__) {' block"
-    fi
-    continue
-  fi
-  UNGATED="$(awk -v gate="$GATE_LINE" '
-    NR == gate { in_block = 1; next }
-    in_block && $0 == "}" { in_block = 0; next }
-    !in_block && /^[[:space:]]*window\.__kira/ { print NR": "$0 }
-  ' "$MAIN_FILE")"
-  if [ -n "$UNGATED" ]; then
-    fail "un-gated debug global" "$MAIN_FILE assigns window.__kira* outside its __KIRA_DEBUG_HOOKS__ gate (block starts at line $GATE_LINE): $UNGATED"
-  fi
-done
 
 # The shipped entry points read no environment switch: a dev or debug branch there ships to users.
 ENTRY_GO="apps/kira-space/cmd/kira-backend/main.go"
@@ -151,14 +114,12 @@ S18_DIR="$(mktemp -d)"
 S18_RESULT="$(
   cd "$S18_DIR" || exit 1
   mkdir -p internal/appupdate "apps/kira-space/bin/Kira Space.app/Contents/MacOS" \
-    apps/kira-space/frontend/dist/assets apps/kira-space/dist-mobile \
-    packages/p/node_modules/x apps/kira-space/frontend/bindings/b
+    apps/kira-space/dist-mobile packages/p/node_modules/x
   echo '	indexURL = RepoURL + "/releases/latest/download/" + releaseIndexAsset' >internal/appupdate/checker.go
   for f in "apps/kira-space/bin/Kira Space" "apps/kira-space/bin/Kira Space.app/Contents/MacOS/Kira Space"; do
     printf '\317\372\355\376\0\0\0https://github.com/o/r/releases/latest/download/x\0' >"$f"
   done
-  for f in apps/kira-space/frontend/dist/assets/index.js apps/kira-space/dist-mobile/m.js \
-      packages/p/node_modules/x/i.js apps/kira-space/frontend/bindings/b/b.ts; do
+  for f in apps/kira-space/dist-mobile/m.js packages/p/node_modules/x/i.js; do
     echo 'u = "https://github.com/o/r/releases/download/v1/x"' >"$f"
   done
   WHY="$(s10_verdict "$(s10_hits)")"

@@ -15,14 +15,7 @@
       "@/*": ["./src/*"],
       "@shared/*": ["../../../packages/shared/*"],
       "@theme/*": ["../../../packages/theme/src/*"],
-      "@workbench/*": ["../../../packages/workbench/src/*"],
-      "@bindings/*": [
-        "./bindings/github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/*"
-      ],
-      "@bindings-internal/*": [
-        "./bindings/github.com/kirathecat/kira-studio/apps/kira-space/internal/*"
-      ],
-      "/wails/runtime.js": ["../../../node_modules/@wailsio/runtime/types/index.d.ts"]
+      "@workbench/*": ["../../../packages/workbench/src/*"]
     }
   },
   "vueCompilerOptions": { "checkUnknownComponents": true },

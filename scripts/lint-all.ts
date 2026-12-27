@@ -9,7 +9,7 @@
  * `--full`, `KIRA_LINT_FULL=1` and `CI` ignore them. Phase freezes and batches use
  * `bun run lint:all:full`. `KIRA_LINT_JOBS` sets how many members run at once.
  */
-import { GENERATED, isFull, type Member, runSet } from './lintStamp';
+import { isFull, type Member, runSet } from './lintStamp';
 
 const NO_GO_INPUT = /^(docs|site|apps\/kira-space-gpui)\//;
 const NO_NATIVE = /\.(go|rs)$|(^|\/)(go\.(mod|sum)|Cargo\.(toml|lock))$/;
@@ -22,7 +22,6 @@ const MEMBERS: Member[] = [
     installed: true,
     go: true,
     history: true,
-    ignored: GENERATED,
   },
   {
     name: 'dead-go',
@@ -43,7 +42,6 @@ const MEMBERS: Member[] = [
     cmd: 'bun run lint:cycles',
     skips: NO_NATIVE,
     installed: true,
-    ignored: GENERATED,
   },
   {
     name: 'go',
@@ -56,7 +54,6 @@ const MEMBERS: Member[] = [
     cmd: 'bun run lint:dead',
     skips: NO_NATIVE,
     installed: true,
-    ignored: GENERATED,
   },
   { name: 'biome', cmd: 'node_modules/.bin/biome check .', skips: NO_NATIVE, installed: true },
 ];

@@ -3,7 +3,7 @@
  * constants below are copies, held to their Rust twins by `go-ts-vocabulary-parity.spec.ts`. */
 import type { TabScope } from '@shared/domain/tabs';
 
-export { defaultSettings } from '../../frontend/src/state/settingsDomain';
+export { defaultSettings } from '../../frontend/src/settingsDomain';
 
 /** Twin of `DRAWN_CHARS` (`kira-grid`): the characters a cell draws. */
 export const CELL_DISPLAY_CHARS = 2_000;

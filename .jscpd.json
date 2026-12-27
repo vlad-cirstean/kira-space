@@ -7,7 +7,6 @@
     "**/target/**",
     "**/generated/**",
     "**/protocol/wire/**",
-    "**/bindings/**",
     "**/*.d.ts"
   ],
   "reporters": ["console"],
