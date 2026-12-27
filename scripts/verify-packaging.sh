@@ -98,13 +98,12 @@ for MAIN_FILE in "$MAIN_TS" apps/kira-space/frontend/src/studio/main.ts; do
 done
 
 # The shipped entry points read no environment switch: a dev or debug branch there ships to users.
-ENTRY_APP="apps/kira-space/main.go"
 ENTRY_GO="apps/kira-space/cmd/kira-backend/main.go"
 ENTRY_RS="apps/kira-space-gpui/crates/kira-app/src/main.rs"
 
 # entry_env_hits: prints each environment read in the entry points, or the file that is gone.
 entry_env_hits() {
-  for _f in "$ENTRY_APP" "$ENTRY_GO" "$ENTRY_RS"; do
+  for _f in "$ENTRY_GO" "$ENTRY_RS"; do
     [ -f "$_f" ] || { echo "$_f not found"; continue; }
     grep -HnE 'os\.(Getenv|LookupEnv|Environ)|env::var' "$_f" || true
   done
@@ -118,17 +117,16 @@ fi
 ENTRY_DIR="$(mktemp -d)"
 ENTRY_RESULT="$(
   cd "$ENTRY_DIR" || exit 1
-  mkdir -p "$(dirname "$ENTRY_APP")" "$(dirname "$ENTRY_GO")" "$(dirname "$ENTRY_RS")"
-  echo 'func main() {}' >"$ENTRY_APP"
+  mkdir -p "$(dirname "$ENTRY_GO")" "$(dirname "$ENTRY_RS")"
   echo 'func main() {}' >"$ENTRY_GO"
   echo 'fn main() {}' >"$ENTRY_RS"
   [ -z "$(entry_env_hits)" ] || { echo "a clean entry point was reported"; exit 0; }
   echo 'x := os.Getenv("A")' >"$ENTRY_GO"
   [ -n "$(entry_env_hits)" ] || { echo "os.Getenv in main.go went unreported"; exit 0; }
   echo 'func main() {}' >"$ENTRY_GO"
-  echo 'x, ok := os.LookupEnv("A")' >"$ENTRY_APP"
-  [ -n "$(entry_env_hits)" ] || { echo "os.LookupEnv in the app's main.go went unreported"; exit 0; }
-  echo 'func main() {}' >"$ENTRY_APP"
+  echo 'x, ok := os.LookupEnv("A")' >"$ENTRY_GO"
+  [ -n "$(entry_env_hits)" ] || { echo "os.LookupEnv in main.go went unreported"; exit 0; }
+  echo 'func main() {}' >"$ENTRY_GO"
   echo 'let x = std::env::var_os("A");' >"$ENTRY_RS"
   [ -n "$(entry_env_hits)" ] || { echo "env::var_os in main.rs went unreported"; exit 0; }
   rm "$ENTRY_RS"
@@ -270,10 +268,15 @@ case "$PACKAGE_SCRIPT" in
   *"scripts/package-app.sh"*) ;;
   *) fail "package script changed" "package.json's 'package' script no longer runs scripts/package-app.sh — this check needs updating along with it" ;;
 esac
-# The GPUI bundle outlives the Wails toolchain, so its script must not call it.
-if grep -v '^[[:space:]]*#' scripts/package-app.sh | grep -q 'wails3'; then
-  fail "package script uses wails3" "scripts/package-app.sh calls wails3"
-fi
+# wails_modules: the Wails module lines of `go version -m` output on stdin.
+wails_modules() {
+  grep -E '^[[:space:]]*(dep|=>)[[:space:]]+github\.com/wailsapp/' || true
+}
+
+[ -n "$(printf '\tdep\tgithub.com/wailsapp/wails/v3\tv3.0.0\n' | wails_modules)" ] ||
+  fail "Wails module scan self-test" "a Wails dependency line went unreported"
+[ -z "$(printf '\tdep\tgithub.com/creack/pty\tv1.1.0\n' | wails_modules)" ] ||
+  fail "Wails module scan self-test" "a clean dependency line was reported"
 
 # plist_value <plist> <key>: the <string> after the key; works without PlistBuddy.
 plist_value() {
@@ -329,6 +332,8 @@ check_bundle() {
     _got="$("$_backend" --version </dev/null 2>/dev/null || echo '')"
     [ "$_got" = "$_version" ] || fail "wrong backend version" "$_backend reports '$_got', expected '$_version'"
     if command -v go >/dev/null 2>&1; then
+      _wails="$(go version -m "$_backend" 2>/dev/null | wails_modules)"
+      [ -z "$_wails" ] || fail "Wails module in the backend" "$_backend links $_wails"
       _tags="$(go version -m "$_backend" 2>/dev/null | sed -n 's/^[[:space:]]*build[[:space:]]*-tags=//p')"
       # An allow list: a test-only tag, or `server` (no file handlers) in a release, must not ship.
       case "$_kind:$_tags" in
@@ -336,7 +341,7 @@ check_bundle() {
         *) fail "wrong backend build tags" "$_backend: build tags are '$_tags'" ;;
       esac
     else
-      note "skipped the backend build tags — go not on PATH"
+      note "skipped the backend build tags and modules — go not on PATH"
     fi
   fi
 
@@ -413,7 +418,7 @@ else
   fi
 
   # A6: minos 26.0 and SDK >= 26 on every binary; a smaller SDK fails on CI (macos-26), a note
-  # locally. The Wails bundle holds no kira-backend.
+  # locally.
   if command -v vtool >/dev/null 2>&1; then
     for _bin in "$APP/Contents/MacOS/Kira Space" "$APP/Contents/MacOS/kira-backend"; do
       [ -f "$_bin" ] || continue

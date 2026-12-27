@@ -88,9 +88,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
-          bindings: "false"
           go-cache: rust
-          gtk: "true"
       - run: bun run build:mobile
       # The server tag of scripts/rust-check.sh. The sidecar tests add a tag of their own, which
       # recompiles only the main package.
@@ -106,7 +104,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
-          bindings: "false"
           go-cache: macos-app
       - run: bun run build:mobile
       # The flags of scripts/package-app.sh: they are part of the cgo cache keys.
@@ -131,7 +128,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           go-cache: checks
-          gtk: "true"
       - name: Cache tsbuildinfo (same key as pr.yml)
         uses: actions/cache@v6
         with:
@@ -152,7 +148,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           go-cache: go-rest
-          gtk: "true"
       - run: bun run build
       - run: sh scripts/go-test-split.sh rest -run '^$' -exec true
 
@@ -169,9 +164,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun: "false"
-          bindings: "false"
           go-cache: go-ct
-          gtk: "true"
       - run: sh scripts/go-test-split.sh containers -run '^$' -exec true
 
   # Per-bundle Testcontainers image caches that pr.yml `go-containers (Linux)` restores but never
@@ -189,8 +182,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun: "false"
-          bindings: "false"
-          gtk: "true"
       - name: Compute the pin hash (same key as pr.yml)
         id: images
         run: echo "pins=$(sh scripts/go-test-split.sh --pins-hash)" >> "$GITHUB_OUTPUT"
@@ -238,8 +229,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           bun: "false"
-          bindings: "false"
-          gtk: "true"
       - name: Resolve this group's images (same key as pr.yml)
         id: images
         run: |
@@ -277,8 +266,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-        with:
-          bindings: "false"
       - id: webkit
         uses: actions/cache/restore@v6
         with:

@@ -9,17 +9,6 @@ require_cmd() {
   fi
 }
 
-# Puts the Go toolchain's install bin dir on PATH, so a `go install`ed CLI (wails3) is callable
-# regardless of the invoking shell's profile.
-ensure_gopath_on_path() {
-  _gopath_bin="$(go env GOPATH)/bin"
-  case ":$PATH:" in
-    *":$_gopath_bin:"*) ;;
-    *) PATH="$PATH:$_gopath_bin" ;;
-  esac
-  export PATH
-}
-
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$1" | awk '{print $1}'
@@ -29,17 +18,6 @@ sha256_file() {
     echo "$(basename -- "$0"): neither sha256sum nor shasum found — install one, then re-run" >&2
     exit 1
   fi
-}
-
-# The github.com/wailsapp/wails/v3 version go.mod pins.
-pinned_wails_version() {
-  grep -m1 'github.com/wailsapp/wails/v3 ' "$ROOT_DIR/go.mod" | awk '{print $2}'
-}
-
-# go.mod's `go` directive pins the `wails3` toolchain: `GOTOOLCHAIN=auto go install` follows the
-# target module's directive, so unpinned installs degrade the type-checker.
-go_directive() {
-  awk '/^go /{print $2; exit}' "$ROOT_DIR/go.mod"
 }
 
 # Mirror mode pulls mirror.gcr.io/<path>, as Docker Hub's blob CDN is blocked in the sandbox, and

@@ -1353,7 +1353,7 @@ export function brokenCommentHits(path: string, source: string): Hit[] {
 }
 
 const N23_ALLOW = /conventions-allow N23:/;
-const N23_DIRECTIVE = /^\s*(?:conventions-allow|wails:|kira-install-contract)/;
+const N23_DIRECTIVE = /^\s*(?:conventions-allow|kira-install-contract)/;
 
 function tabbedWidth(line: string): number {
   let col = 0;

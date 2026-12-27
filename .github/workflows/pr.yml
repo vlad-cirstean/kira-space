@@ -67,7 +67,6 @@ jobs:
         timeout-minutes: 10
         with:
           go-cache: checks
-          gtk: "true"
       # A manual run names no target branch, and the history rules would compare HEAD with itself.
       - name: Compare the history rules of a manual run with the merge base
         if: github.event_name == 'workflow_dispatch'
@@ -217,9 +216,7 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          bindings: "false"
           go-cache: rust
-          gtk: "true"
       - uses: ./.github/actions/rust
       - name: Give git a global author identity (see go-shard)
         run: |
@@ -263,10 +260,6 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          bindings: "false"
-          # The backend links Wails, whose cgo packages need the GTK headers even with
-          # `-tags server`.
-          gtk: "true"
           # cache-warm.yml `warm rust Go cache` builds this backend into the same entry.
           go-cache: rust
           cache-save: "false"
@@ -304,7 +297,6 @@ jobs:
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
-          bindings: "false"
           go-cache: macos-app
       - uses: ./.github/actions/rust
       - name: Fetch the Metal compiler when Xcode lacks it
@@ -325,9 +317,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         timeout-minutes: 10
-        with:
-          bindings: "false"
-          gtk: "true"
       - uses: ./.github/actions/rust
       - run: sh scripts/ci-apt-install.sh xdotool
       - run: sh scripts/package-app.sh --stage
@@ -364,7 +353,6 @@ jobs:
         timeout-minutes: 10
         with:
           go-cache: go-rest
-          gtk: "true"
           # One saver keeps the PR-scope Go cache warm without an entry per shard per push.
           cache-save: ${{ matrix.shard == 'other' && 'true' || 'false' }}
       - name: Give git a global author identity (gitsession exercises production code that shells out to real git commit-creating commands through gitclient's own exec runner, which never sets GIT_AUTHOR_*/GIT_COMMITTER_* itself; a fresh runner has none)
@@ -442,9 +430,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          bindings: "false"
           go-cache: go-ct
-          gtk: "true"
       - name: Pull missing images in the background (present images are skipped; mirror.gcr.io avoids Docker Hub rate limits on shared runner IPs)
         run: |
           nohup sh -c 'while kill -0 "$(cat "$RUNNER_TEMP/load.pid")" 2>/dev/null; do sleep 1; done; sh scripts/pull-test-images.sh $(sh scripts/go-test-split.sh --kinds ${{ steps.images.outputs.bundles }})' > "$RUNNER_TEMP/images.log" 2>&1 &
@@ -493,9 +479,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          bindings: "false"
           go-cache: go-ct
-          gtk: "true"
           cache-save: "false"
       - name: Resolve this group's images (the cache key is their exact pinned tags)
         id: images
@@ -549,9 +533,7 @@ jobs:
         timeout-minutes: 10
         with:
           bun: "false"
-          bindings: "false"
           go-cache: go-ct
-          gtk: "true"
           cache-save: "false"
       - env:
           TESTCONTAINERS_RYUK_DISABLED: "true"

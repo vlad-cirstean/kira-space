@@ -69,8 +69,8 @@ mkdir -p "$IN/bin" "$RESOURCES" "$WORK/out"
 
 cp "$SHELL_BIN" "$IN/bin/$APP_NAME"
 
-# Never `server` on macOS: it compiles the file handlers out. A Linux stage takes it, like the
-# sidecar build; the GTK headers are still needed while Wails is linked.
+# Never `server` on macOS: it compiles the file handlers out. A Linux stage takes it to resolve
+# the host's git.
 TAGS=production
 [ "$OS" = Darwin ] || TAGS=production,server
 CGO_ENABLED=1 sh scripts/build-gate.sh build go build -tags "$TAGS" -trimpath -buildvcs=false \

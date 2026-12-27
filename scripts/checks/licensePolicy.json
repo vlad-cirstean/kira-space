@@ -400,9 +400,6 @@
       "github.com/vektah/gqlparser/v2": {
         "reviewed": "baseline"
       },
-      "github.com/wailsapp/wails/v3": {
-        "reviewed": "baseline"
-      },
       "github.com/xtaci/smux": {
         "reviewed": "2026-12-08"
       },

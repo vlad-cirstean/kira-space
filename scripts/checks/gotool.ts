@@ -47,7 +47,7 @@ export function osPasses(
   dir: string,
 ): { label: string; env: Record<string, string>; tags: string[] }[] {
   const passes = [{ label: 'linux', env: {}, tags: [] as string[] }];
-  // wails' buildguard needs `purego` when cgo is off; cgo-only darwin files stay unanalysed.
-  if (dir === '.') passes.push({ label: 'darwin', env: { GOOS: 'darwin' }, tags: ['purego'] });
+  // Without cgo: cgo-only darwin files stay unanalysed.
+  if (dir === '.') passes.push({ label: 'darwin', env: { GOOS: 'darwin' }, tags: [] });
   return passes;
 }
