@@ -360,6 +360,14 @@ test('the capture chord fires over another app, follows its setting, and a secon
     );
     await silent('secondary-shift-k');
     await fires('secondary-shift-j');
+    // It takes back a chord it released a moment ago: off and on, then away and back.
+    const retakes = async (...patches: Record<string, unknown>[]) => {
+      for (const patch of patches) await capture(app, patch);
+      expect(await status(app)).toMatchObject({ state: 'active' });
+    };
+    await retakes({ enabled: false }, { enabled: true });
+    await retakes({ hotkey: 'CmdOrCtrl+Shift+K' }, { hotkey: 'CmdOrCtrl+Shift+J' });
+    await fires('secondary-shift-j');
     // A press of a chord still grabbed but no longer wanted is ignored, so only another holder
     // shows that a chord was released.
     const takes = async (hotkey: string) => {
