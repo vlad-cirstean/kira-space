@@ -1,5 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test, type UiPage } from '../fixtures';
+import { expect, part, settle, studioTest as test, type UiPage } from '../fixtures';
 import { contract, sendAnswer } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -279,6 +279,15 @@ test('an unresolved variable in URL, header and body blocks the send and lists t
   await page.keyboard.insertText(sent.body.raw);
 
   await expect(page.locator('[data-testid="http-unresolved-chip"]')).toContainText('3 unresolved');
+  // Each of the two buttons that open the variables closes them on its second click.
+  for (const button of ['http-unresolved-chip', 'http-variables-overview-toggle']) {
+    const toggle = page.locator(`[data-testid="${button}"]`);
+    await toggle.click();
+    await expect(page.locator('[data-testid="request-variables"]')).toBeVisible();
+    await toggle.click();
+    await settle(page, 'a reopen would draw in the next frame');
+    await expect(page.locator('[data-testid="request-variables"]')).toHaveCount(0);
+  }
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-send-error"]')).toHaveText(message);
   expect(control.log().filter((e) => e.channel === IPC.httpSend)).toHaveLength(0);

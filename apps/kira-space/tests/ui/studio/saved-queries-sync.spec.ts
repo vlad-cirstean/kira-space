@@ -1,7 +1,7 @@
 // Backend half: dbflow's SQLite journey asserts Go emits the event for every write.
 
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, settle, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitEvent } from '../support/mockRuntime';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
@@ -48,6 +48,12 @@ test('a saved-queries change refetches the console menu once; reopening reads no
   const reads = () => control.log().filter((e) => e.channel === IPC.queriesListConsole).length;
   const toggle = page.locator('[data-testid="console-saved-toggle"]');
   const entries = page.locator('[data-testid="console-saved-entry"]');
+
+  await toggle.click();
+  await expect(page.locator('[data-testid="console-saved-menu"]')).toBeVisible();
+  await toggle.click();
+  await settle(page, 'a reopen would draw in the next frame');
+  await expect(page.locator('[data-testid="console-saved-menu"]')).toHaveCount(0);
 
   await toggle.click();
   await expect(page.locator('[data-testid="console-saved-menu"]')).toBeVisible();

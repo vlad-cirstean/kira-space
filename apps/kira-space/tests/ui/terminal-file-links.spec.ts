@@ -142,6 +142,24 @@ test('contract: right-click on a file path offers Open and Copy path, opening no
   expect(calls(control, IPC.openedFilesTerminalOpen)).toHaveLength(0);
 });
 
+test('a press outside the terminal closes its menu', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({ control: BASE });
+  await printLine(page, LINE);
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
+  await expect(row).toBeVisible();
+  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
+
+  await row.hover({ position: at, force: true });
+  await expect(hint(page)).toBeVisible();
+  await row.click({ position: at, button: 'right', force: true });
+  await expect(menu(page)).toBeVisible();
+  // By position: the menu's backdrop takes the press.
+  const bar = await page.locator('[data-testid="status-bar"]').boundingBox();
+  if (!bar) throw new Error('the status bar has no box');
+  await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await expect(menu(page)).toBeHidden();
+});
+
 test('contract: Copy path copies the absolute resolved path', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);

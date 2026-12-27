@@ -41,6 +41,21 @@ test('contract: a running exec row shows its command and a Stop that sends its i
     .toEqual([{ channel: IPC.opsCancel, args: { opId: 'op-exec' } }]);
 });
 
+test('a press outside the operations panel closes its row menu', async ({ relaunch }) => {
+  const { window } = await relaunch({ control: CONTROL });
+  await window.click('[data-testid="toggle-operations-panel"]');
+  await window.locator('[data-testid="op-row"]').first().click({ button: 'right' });
+  const menu = window.locator('[data-testid="context-menu"]');
+  await expect(menu).toBeVisible();
+  // By position: the menu's backdrop takes the press.
+  const tab = await window
+    .locator('[data-testid="mode-tab"][data-mode="automations"]')
+    .boundingBox();
+  if (!tab) throw new Error('the mode tab has no box');
+  await window.mouse.click(tab.x + tab.width / 2, tab.y + tab.height / 2);
+  await expect(menu).toHaveCount(0);
+});
+
 test('contract: the status bar lists the running exec run with Stop', async ({ relaunch }) => {
   const { window, control } = await relaunch({ control: CONTROL });
   await window.locator('[data-testid="status-ops"]').click();
