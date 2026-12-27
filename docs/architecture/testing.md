@@ -11,7 +11,7 @@ Test tiers, fixtures, real-container suites, CI entry points.
 - Studio flow Docker tests skip with a message when no Docker daemon is available; KIRA_FLOW_DOCKER=require makes them fail instead.
 - Studio flow tests live in internal/flows/{apiflow,httpflow,grpcflow,dockerflow,termflow}.
 - The flow gRPC server runs unary methods through its interceptor, so Calls() and required metadata cover unary and streams.
-- createTerminalsStore keeps one terminalWrite in flight per tab and coalesces chunks typed meanwhile (state/orderedWrites.ts), because concurrent bound calls reach the backend in any order.
+- The terminals store (`kira-core` `terminals/store.rs`) keeps one terminal write in flight per terminal and joins bytes typed meanwhile into the next (`behaviour/ordered.rs`), because concurrent backend calls arrive in any order.
 - Space flow tier: apps/kira-space/internal/appwire is the composition root; Build(Options) wires repos, git, terminal, ADE, mobile and bound services; main.go supplies native pieces and tests supply fakes.
 - Space flow harness uses real SQLite, git (fixed dates, git fast-import history), the bound git calls and graph plane, PTY, watchers and mobile HTTP; it fakes the claude and gh CLIs (internal/flowtest/fakeagent, scenario JSON), a second code host (flowharness/fakehost, registered with WithGitHost), dialogs, browser, keep-awake, LAN detection and window manager.
 - appwire.Options exposes test seams GhLocator and TrackerGrace, set via flowharness.WithoutGh and WithTrackerGrace.
