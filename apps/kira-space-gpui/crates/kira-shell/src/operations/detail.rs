@@ -672,18 +672,22 @@ impl Render for OpsPanel {
                     .iter()
                     .map(|b| f32::from(b.size.width))
                     .fold(0.0, f32::max);
-                measured.update(cx, |this: &mut Self, cx| {
-                    if (this.width - width).abs() > 0.5 {
-                        this.width = width;
-                        cx.notify();
-                    }
-                    let gutter = this.list.max_offset_for_scrollbar().y > px(0.0);
-                    if this.gutter != gutter {
-                        this.gutter = gutter;
-                        // Narrower rows may wrap to other heights.
-                        this.list.remeasure();
-                        cx.notify();
-                    }
+                let measured = measured.clone();
+                // gpui drops a notify while a frame is drawn.
+                cx.defer(move |cx| {
+                    measured.update(cx, |this: &mut Self, cx| {
+                        if (this.width - width).abs() > 0.5 {
+                            this.width = width;
+                            cx.notify();
+                        }
+                        let gutter = this.list.max_offset_for_scrollbar().y > px(0.0);
+                        if this.gutter != gutter {
+                            this.gutter = gutter;
+                            // Narrower rows may wrap to other heights.
+                            this.list.remeasure();
+                            cx.notify();
+                        }
+                    });
                 });
             })
             .child(toolbar)

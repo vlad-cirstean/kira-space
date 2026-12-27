@@ -341,13 +341,14 @@ impl RenderOnce for Dialog {
             .as_ref()
             .map(|state| state.read(cx).size)
             .unwrap_or_default();
-        if was_open && self.top && !self.inline && !root.contains_focused(window, cx) {
+        if was_open && self.top && !self.inline {
             // Tab past the last stop leaves the dialog: the page behind stays out of reach.
             let target = root.clone();
-            // Asked again once this frame is drawn: a popup focused while opening is not in
-            // the last frame yet.
+            // Asked once this frame is drawn: the last frame holds neither a popup focused while
+            // opening nor a control this one disables. Focus moved since is left alone.
+            let held = window.focused(cx);
             window.defer(cx, move |window, cx| {
-                if !target.contains_focused(window, cx) {
+                if window.focused(cx) == held && !target.contains_focused(window, cx) {
                     window.focus(&target, cx);
                 }
             });
@@ -515,12 +516,7 @@ impl RenderOnce for Dialog {
                                 let el = el
                                     .overflow_y_scroll()
                                     .track_scroll(&scroll)
-                                    .px(px(lengths::S_5))
-                                    // The web's scrollbar takes its own room; the thumb here lies
-                                    // over the content.
-                                    .when(scroll.max_offset().y > px(0.0), |el| {
-                                        el.pr(px(lengths::S_5 * 2.0))
-                                    });
+                                    .px(px(lengths::S_5));
                                 if self.flush_ends {
                                     el
                                 } else {
@@ -529,7 +525,8 @@ impl RenderOnce for Dialog {
                             }
                         })
                         .children(self.body)
-                        .thumbs_of(&scroll),
+                        .thumbs_of(&scroll)
+                        .gutter(),
                 )
                 .data("slot", "dialog-body")
                 .scroll(&scroll),

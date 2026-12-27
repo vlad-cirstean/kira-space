@@ -719,11 +719,15 @@ impl Render for EnvironmentsView {
             move |bounds, _, cx| {
                 let next = bounds.size.width < px(MATRIX_ONE_COLUMN_W);
                 if next != narrow {
-                    weak.update(cx, |this, cx| {
-                        this.narrow = next;
-                        cx.notify();
-                    })
-                    .ok();
+                    let weak = weak.clone();
+                    // gpui drops a notify while a frame is drawn.
+                    cx.defer(move |cx| {
+                        weak.update(cx, |this, cx| {
+                            this.narrow = next;
+                            cx.notify();
+                        })
+                        .ok();
+                    });
                 }
             },
             |_, (), _, _| {},

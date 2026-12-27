@@ -63,6 +63,8 @@ pub struct Kept {
     grab: Rc<Cell<Option<Grab>>>,
     /// This frame's layout has the gutter.
     padded: bool,
+    /// The offset the view was built with.
+    asked: Point<Pixels>,
 }
 
 type Handle = Rc<dyn ScrollbarHandle>;
@@ -185,6 +187,10 @@ impl<E: Element> Around<E> for Bars<E> {
         if let Some(track) = self.track.take() {
             track(inner, &kept.handle);
         }
+        kept.asked = match &self.handle {
+            Some(handle) => handle.offset(),
+            None => kept.handle.offset(),
+        };
         if let Some(pad) = self.pad {
             kept.padded = match &self.handle {
                 Some(handle) => overflows(handle.as_ref()),
@@ -211,8 +217,10 @@ impl<E: Element> Around<E> for Bars<E> {
             .handle
             .clone()
             .unwrap_or_else(|| Rc::new(kept.handle.clone()));
-        // Overflow is known only now, so a change of it takes one more frame.
-        if self.pad.is_some() && overflows(handle.as_ref()) != kept.padded {
+        // Layout alone knows the overflow and clamps an offset past an end, so a view built with
+        // either takes one more frame.
+        let repad = self.pad.is_some() && overflows(handle.as_ref()) != kept.padded;
+        if repad || handle.offset() != kept.asked {
             let view = window.current_view();
             cx.defer(move |cx| cx.notify(view));
         }
