@@ -828,12 +828,24 @@ fn connection_where(item: &Item, host: String, path: String) -> Vec<WherePart> {
     out
 }
 
-/// The client and server a call came through, for those it named.
-pub(super) fn client_where(tool: String, server: String) -> impl Iterator<Item = WherePart> {
-    [(tool, "tool"), (server, "server")]
-        .into_iter()
-        .filter(|(value, _)| !value.is_empty())
-        .map(|(value, label)| where_data(value, label))
+/// Curl's host, else the client and server a call came through, for those it named; a part equal
+/// to the target name is dropped.
+pub(super) fn where_parts(
+    host: Option<String>,
+    tool: String,
+    server: String,
+    target: &str,
+) -> Vec<WherePart> {
+    let mut out: Vec<WherePart> = match host {
+        Some(host) => vec![where_data(host, "host")],
+        None => [(tool, "tool"), (server, "server")]
+            .into_iter()
+            .filter(|(value, _)| !value.is_empty())
+            .map(|(value, label)| where_data(value, label))
+            .collect(),
+    };
+    out.retain(|part| part.text.as_ref() != target);
+    out
 }
 
 /// The answers of an approval that holds back a result.
@@ -1346,20 +1358,13 @@ impl ApprovalKind for ExecRun {
         Some(verdict(t(cx, message, &[]), tone, Some(hue), icon, facts))
     }
 
-    /// The CLI and its endpoint, or curl's host; a part equal to the target name is dropped.
     fn where_parts(&self, item: &Item, _cx: &App) -> Vec<WherePart> {
         let Some(p) = parse::<Exec>(item) else {
             return Vec::new();
         };
-        let mut out = Vec::new();
-        if let Some(request) = p.request {
-            out.push(where_data(request.host, "host"));
-        } else {
-            let binary = p.stage.map(|s| s.binary).unwrap_or_default();
-            out.extend(client_where(binary, p.server));
-        }
-        out.retain(|part| part.text.as_ref() != item.target.name);
-        out
+        let host = p.request.map(|request| request.host);
+        let binary = p.stage.map(|s| s.binary).unwrap_or_default();
+        where_parts(host, binary, p.server, &item.target.name)
     }
 
     fn risks(&self, item: &Item, cx: &App) -> Vec<Risk> {

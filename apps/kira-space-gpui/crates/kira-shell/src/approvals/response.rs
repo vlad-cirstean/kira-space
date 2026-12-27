@@ -27,8 +27,8 @@ use serde::Deserialize;
 use super::exec::{self, View};
 use super::exec_card::ExecCard;
 use super::kinds::{
-    KeptRow, Removed, Request, RequestView, client_where, held_result, request_box, result_verdict,
-    send_labels, staged_list, staged_rows, toggling, unreadable, where_data,
+    KeptRow, Removed, Request, RequestView, held_result, request_box, result_verdict, send_labels,
+    staged_list, staged_rows, toggling, unreadable, where_parts,
 };
 
 #[derive(Default, Deserialize)]
@@ -94,14 +94,8 @@ impl ApprovalKind for ExecResponse {
         let Some(p) = parse(item) else {
             return Vec::new();
         };
-        let mut out = Vec::new();
-        if let Some(response) = p.response {
-            out.push(where_data(response.host, "host"));
-        } else {
-            out.extend(client_where(p.tool, p.server));
-        }
-        out.retain(|part| part.text.as_ref() != item.target.name);
-        out
+        let host = p.response.map(|response| response.host);
+        where_parts(host, p.tool, p.server, &item.target.name)
     }
 
     fn content(
