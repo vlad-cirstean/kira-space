@@ -3,11 +3,12 @@ From: kira <kira@localhost>
 Date: Sun, 27 Dec 2026 08:31:06 +0000
 Subject: scroll-axis-lock
 
-A precise wheel delta is held to the axis its gesture started on. Upstream applies both axes, so a
-vertical trackpad gesture also moves the text sideways. Drop when a gpui-base release fixes it.
+A precise wheel delta is held to its gesture's dominant axis (`gpui::OngoingScroll`, which lets go on
+a clear move across it and picks again after a pause). Upstream applies both axes, so a vertical
+trackpad gesture also moves the text sideways. Drop when a gpui-base release fixes it.
 
 diff --git a/src/input/base/state.rs b/src/input/base/state.rs
-index 6d307f253e7c7d75d15dc0c0932c78f23dbd92c0..e4257de3f83692c574bab32e80c06e9d3e39f5a0 100644
+index 6d307f253e7c7d75d15dc0c0932c78f23dbd92c0..0614e551eabfae9829406358bd724cc36222ec55 100644
 --- a/src/input/base/state.rs
 +++ b/src/input/base/state.rs
 @@ -38,6 +38,7 @@ use super::{
@@ -35,15 +36,16 @@ index 6d307f253e7c7d75d15dc0c0932c78f23dbd92c0..e4257de3f83692c574bab32e80c06e9d
              scroll_size: gpui::size(px(0.), px(0.)),
              scroll_y_f64: 0.0,
              deferred_scroll_y_f64: None,
-@@ -3233,7 +3237,16 @@ impl<M: InputModeKind> InputBaseState<M> {
+@@ -3233,7 +3237,17 @@ impl<M: InputModeKind> InputBaseState<M> {
              .last_layout
              .as_ref()
              .map_or(window_line_height, |layout| layout.line_height);
 -        crate::event::wheel_pixels(event.delta, line_height, self.input_bounds.size)
 +        let mut delta =
 +            crate::event::wheel_pixels(event.delta, line_height, self.input_bounds.size);
-+        // A trackpad gesture keeps to the axis it set out on. A wheel is not filtered. The same
-+        // packet asked for twice filters to the same delta.
++        // A trackpad gesture is held to its dominant axis, until a clear move across it or a pause
++        // lets it pick again. A wheel is not filtered. The same packet asked for twice filters to
++        // the same delta.
 +        if event.delta.precise() {
 +            let mut gesture = self.wheel_axis.get();
 +            gesture.lock_axis(&mut delta, event.touch_phase);
