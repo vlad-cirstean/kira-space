@@ -2,8 +2,8 @@
 // shared core they embed.
 package appevent
 
-// Emitter is the Go-to-renderer push seam: internal/shell implements it over Event.Emit and
-// DispatchWailsEvent, so no bridge file imports Wails.
+// Emitter is the Go-to-renderer push seam: the host implements it, so
+// no bridge file imports one.
 type Emitter interface {
 	Emit(name string, data any)
 	EmitTo(windowKey string, name string, data any)

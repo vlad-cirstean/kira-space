@@ -1,4 +1,4 @@
-// Package windowsvc is the Wails-bound windows surface both apps embed: boot registration for a
+// Package windowsvc is the bound windows surface: boot registration for a
 // page's window plus its persisted module mode.
 package windowsvc
 

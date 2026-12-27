@@ -1,4 +1,4 @@
-// Package appboot is the boot sequence both composition roots share: the Wails app and the sidecar.
+// Package appboot is kira-backend's boot sequence.
 package appboot
 
 import (

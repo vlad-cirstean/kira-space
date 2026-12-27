@@ -2,7 +2,7 @@ package shell
 
 import "github.com/kirathecat/kira-studio/internal/ipcerr"
 
-// Every method returns "" for a cancelled dialog (Wails' only cancel signal): ("", false, err)
+// Every method returns "" for a cancelled dialog (the host's only cancel signal): ("", false, err)
 // failure, ("", true, nil) cancelled.
 func ChooseFolder(open func(title string) (string, error), title string) (path string, canceled bool, err error) {
 	path, err = open(title)

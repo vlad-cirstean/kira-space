@@ -12,7 +12,7 @@ import (
 var ErrStreamFull = errors.New("adapterhost: stream sink full")
 
 // StreamSession is the router's view of a renderer connection, matching bridge.StreamSession
-// without importing bridge or Wails.
+// without importing bridge.
 type StreamSession interface {
 	Send(frame []byte) error
 	Receive() ([]byte, error)
@@ -23,7 +23,7 @@ const (
 	sessionQueueFrames = 64
 	sessionQueueBytes  = 32 << 20
 
-	// maxDataFrameBytes mirrors Wails' streamMaxFrameBytes.
+	// maxDataFrameBytes matches internal/sidecar's maxEngineMessage.
 	maxDataFrameBytes = 64 << 20
 
 	// sessionMaxInFlightOps caps HandleDataFrameAsync goroutines; a frame burst would spawn

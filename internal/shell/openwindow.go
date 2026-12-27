@@ -21,7 +21,7 @@ func ToWindowRecord(key string, order int, bounds *WindowBounds) WindowRecord {
 }
 
 // Lifecycle is what a window's close runs through, whatever owns the window: Terminal is the
-// terminal.Registry, not the Wails-bound TerminalService.
+// terminal.Registry, not the bound TerminalService.
 type Lifecycle struct {
 	Windows    *WindowRegistry
 	CloseFlush *CloseFlushCoordinator

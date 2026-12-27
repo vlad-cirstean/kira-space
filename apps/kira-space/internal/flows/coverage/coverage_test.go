@@ -1,4 +1,4 @@
-// Package coverage fails when a Wails-bound method or git request has no flow-test call; name match
+// Package coverage fails when a bound method or git request has no flow-test call; name match
 // only; exemptions in exempt.txt as `name: reason`.
 package coverage_test
 

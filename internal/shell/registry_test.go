@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// A nil *application.WebviewWindow is fine: Add, Count and RemoveAndCount never call a window
-// method, and RemoveAndCount only invokes its detach closure.
+// Add, Count and RemoveAndCount never call a window method, and RemoveAndCount only invokes its
+// detach closure.
 func TestWindowRegistry_Count(t *testing.T) {
 	r := shell.NewWindowRegistry()
 

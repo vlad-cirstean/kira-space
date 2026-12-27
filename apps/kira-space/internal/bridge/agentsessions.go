@@ -36,8 +36,8 @@ func (s *TerminalService) AgentSessions() AgentSessionsEvent {
 // agentSessionsMu orders snapshot and emit together so an older snapshot never lands last.
 var agentSessionsMu sync.Mutex
 
-// AgentSessionsChanged is Registry.OnChange's target, a function not a method: Wails binds exported
-// methods, and emit must not be renderer-triggerable.
+// AgentSessionsChanged is Registry.OnChange's target, a function not a method: every exported method is
+// bound, and emit must not be renderer-triggerable.
 
 func AgentSessionsChanged(e appevent.Emitter, reg *terminal.Registry) {
 	agentSessionsMu.Lock()

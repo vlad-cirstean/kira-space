@@ -2,7 +2,7 @@
 // error-code set and shared SQL helpers.
 //
 // Rules for every adapter:
-//  1. Import nothing from wails, internal/bridge or internal/shell.
+//  1. Import nothing from internal/bridge or internal/shell.
 //  2. Server-talking methods take a context.Context and honour cancellation.
 //  3. op.SetCommand() runs before the statement is issued, so a cancelled op shows what it ran.
 //  4. Errors are *adapters.Error with a closed-set code and the server message verbatim.

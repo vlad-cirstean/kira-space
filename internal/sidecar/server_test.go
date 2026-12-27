@@ -434,7 +434,7 @@ func TestStreams(t *testing.T) {
 	<-ended
 }
 
-// An engine data frame the web stream accepts (Wails takes 64 MiB) crosses in both directions.
+// An engine data frame at the stream's 64 MiB cap crosses in both directions.
 func TestLargeEngineFrame(t *testing.T) {
 	sh, _ := start(t, func(srv *sidecar.Server) sidecar.Handlers {
 		h := probeHandlers(t, &Probe{})(srv)

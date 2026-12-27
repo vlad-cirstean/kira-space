@@ -1,5 +1,4 @@
-// Package ipcerr gives bound service methods a structured {code, message} error; Wails needs no
-// `[CODE] message` folding like Electron's IPC.
+// Package ipcerr gives bound service methods a structured {code, message} error.
 package ipcerr
 
 import (

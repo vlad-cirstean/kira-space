@@ -13,7 +13,7 @@ import (
 
 // TestUnsavedClose is the backend half of the unsaved-files close hold; Contract unsaved-close:
 // tests/ui/opened-file-edit.spec.ts asserts the page publishes the same counts and answers a held
-// close the same way. The hold's decision inside AttachCloseFlush needs a real Wails window, so
+// close the same way. The hold's decision inside AttachCloseFlush needs a real window, so
 // this flow covers the coordinator seam, the quit gate and CloseDiscarding.
 func TestUnsavedClose(t *testing.T) {
 	app := flowharness.New(t)

@@ -15,7 +15,7 @@ import (
 type BoundService struct {
 	Emit     appevent.Emitter
 	Registry *Registry
-	// ComposeAgent is a func field, not a method: Wails binds exported methods only.
+	// ComposeAgent is a func field, not a method: only methods are bound.
 	ComposeAgent func(terminalID, cwd, command string) (string, []string, error)
 	// InHost reports an agent launch whose folder lives in a host: its cwd is not checked here.
 	InHost func(terminalID string) bool
@@ -73,7 +73,7 @@ func (b *BoundService) svc() *Service {
 	return &Service{Emit: b.Emit, Registry: b.Registry}
 }
 
-// A package function, not a method: Wails binds every exported method, promoted ones included, so a
+// A package function, not a method: every exported method is bound, promoted ones included, so a
 // bound Shutdown lets any window close all terminals.
 func ShutdownBound(b *BoundService) {
 	b.Registry.CloseAll()

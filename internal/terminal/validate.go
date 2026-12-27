@@ -9,7 +9,7 @@ import (
 )
 
 // OpenArgs is Open's wire type: both apps' bridge.TerminalService embed *BoundService, so this is
-// the one arg shape Wails binds for Open.
+// the one arg shape bound for Open.
 type OpenArgs struct {
 	TerminalID string `json:"terminalId"`
 	Cwd        string `json:"cwd"`
