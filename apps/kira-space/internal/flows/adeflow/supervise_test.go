@@ -192,7 +192,17 @@ func TestOrchestratorTakeOverResetsRestartBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	openLaunch(t, f.app, back)
-	testx.WaitUntil(t, 60*time.Second, func() bool { return len(f.restarts(t)) == 4 })
+	// Every agent crashes, so the fresh budget runs out too; returning earlier would tear the app
+	// down under a restart still opening.
+	testx.WaitUntil(t, 60*time.Second, func() bool {
+		gaveUp := 0
+		for _, e := range f.timeline(t).Events {
+			if e.Kind == adewire.EventMessage && e.To == "user" {
+				gaveUp++
+			}
+		}
+		return gaveUp == 2 && f.openedCount() == 6
+	})
 	if evs := f.restarts(t); evs[3].Attempt != 1 {
 		t.Fatalf("restart after Take over = %+v, want attempt 1", evs[3])
 	}
@@ -218,7 +228,8 @@ func TestOrchestratorCleanTurnKeepsRestarts(t *testing.T) {
 	if err := os.WriteFile(hold2, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, 30*time.Second, func() bool { return len(f.restarts(t)) == 2 })
+	// The restart is logged before its window opens: wait for both.
+	testx.WaitUntil(t, 30*time.Second, func() bool { return len(f.restarts(t)) == 2 && f.openedCount() == 2 })
 	if evs := f.restarts(t); evs[1].Attempt != 2 {
 		t.Fatalf("restart after a turn end = %+v, want attempt 2", evs[1])
 	}
