@@ -194,6 +194,9 @@ Each check runs once per content, as late as safe. Where each runs, stamp rule a
 - Writers share one build cache and run only `check` and their own specs. One runner builds once
   after streams join and runs one grouped batch for all of them. Failures go back to the file's
   owner. Timing-sensitive tests run with nothing else building.
+- Disk low: clean up rebuildable output yourself (build caches, cargo target, temp folders), unasked,
+  once no build runs. Never tracked files, unlanded work or another session's files. A permission
+  refusal is not worked around: the user decides.
 
 ## Testing
 
