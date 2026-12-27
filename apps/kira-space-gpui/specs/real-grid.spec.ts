@@ -127,6 +127,10 @@ test('selection and keyboard copy, per selection kind', async () => {
   await click(centre(await cell(app, 1, 'id')));
   expect(await copied()).toBe('2');
 
+  // The drag starts on the cell just clicked: without a press elsewhere between, a fast run makes
+  // a double click of it, which opens the editor.
+  await click(centre(await cell(app, 0, 'a')));
+  await only('0:a');
   const [fromX, fromY] = centre(await cell(app, 1, 'id'));
   const [toX, toY] = centre(await cell(app, 4, 'hash'));
   await app.mouse('down', fromX, fromY, 0);
