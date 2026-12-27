@@ -1,6 +1,5 @@
 #!/bin/sh
-# No kinds: all kinds plus `flow`, the pseudo-kind for the two mirror-only flow images. --print
-# lists the refs `docker save` needs and pulls nothing.
+# No kinds: all kinds plus `flow`, the pseudo-kind for the two mirror-only flow images.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -34,14 +33,8 @@ pull_one() {
   fi
 }
 
-# Flow-test pins (mirror-only). go-test-split.sh --pins-hash greps them from this line.
+# Flow-test pins (mirror-only).
 FLOW_IMAGES="library/alpine:3.20 library/bash:5.2"
-
-PRINT=0
-if [ "${1:-}" = "--print" ]; then
-  PRINT=1
-  shift
-fi
 
 WANT_FLOW=0
 KINDS=""
@@ -62,18 +55,6 @@ if [ "$#" -eq 0 ] || [ -n "$KINDS" ]; then
   # $KINDS is deliberately word-split into kind names.
   # shellcheck disable=SC2086
   IMAGES="$(cd "$ROOT_DIR" && go run ./apps/kira-space/internal/adapters/testsupport/cmd/testimages $KINDS)"
-fi
-
-if [ "$PRINT" = 1 ]; then
-  for _i in $IMAGES; do
-    echo "$_i"
-  done
-  if [ "$WANT_FLOW" = 1 ]; then
-    for _i in $FLOW_IMAGES; do
-      echo "$MIRROR/$_i"
-    done
-  fi
-  exit 0
 fi
 
 for _i in $IMAGES; do

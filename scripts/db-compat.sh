@@ -12,9 +12,10 @@ ONLY=""
 EXTREME=""
 MIRROR=0
 NO_PULL=0
+SKIP_PINNED=0
 
 usage() {
-  echo "usage: $0 [--only <kind>] [--min|--max] [--mirror] [--no-pull]" >&2
+  echo "usage: $0 [--only <kind>] [--min|--max] [--mirror] [--no-pull] [--skip-pinned]" >&2
   exit 2
 }
 
@@ -25,6 +26,8 @@ while [ $# -gt 0 ]; do
     --max) EXTREME="max"; shift ;;
     --mirror) MIRROR=1; shift ;;
     --no-pull) NO_PULL=1; shift ;;
+    # CI: the normal suite and test-matrix already run these images.
+    --skip-pinned) SKIP_PINNED=1; shift ;;
     -h|--help) usage ;;
     *) echo "db-compat: unrecognized argument '$1'" >&2; usage ;;
   esac
@@ -86,6 +89,39 @@ IFS="$OLDIFS"
 if [ -z "$FILTERED" ]; then
   echo "db-compat: no rows matched --only='$ONLY' --min/--max='$EXTREME'" >&2
   exit 2
+fi
+
+# True when each image of the assignments equals its kind's pin.
+all_pinned() {
+  for _a in $1; do
+    _var="${_a%%=*}"
+    _kind="$(printf '%s' "${_var#KIRA_COMPAT_IMAGE_}" | tr '[:upper:]' '[:lower:]')"
+    # testimages honours the override variable, so it is unset to read the pin.
+    _pin="$(unset "$_var" && go run ./apps/kira-space/internal/adapters/testsupport/cmd/testimages "$_kind")" || exit 1
+    [ "$_pin" = "${_a#*=}" ] || return 1
+  done
+}
+
+if [ "$SKIP_PINNED" = "1" ]; then
+  KEPT=""
+  IFS='
+'
+  for row in $FILTERED; do
+    IFS="$OLDIFS"
+    envassign="$(echo "$row" | cut -d'|' -f4)"
+    if all_pinned "$envassign"; then
+      echo "db-compat: leaving out $(echo "$row" | cut -d'|' -f1) ($(echo "$row" | cut -d'|' -f2)): $envassign is the pinned image"
+    else
+      KEPT="$KEPT$row
+"
+    fi
+  done
+  IFS="$OLDIFS"
+  FILTERED="$KEPT"
+  if [ -z "$FILTERED" ]; then
+    echo "db-compat: every selected row is the pinned image, nothing to run"
+    exit 0
+  fi
 fi
 
 if [ "$NO_PULL" != "1" ]; then
