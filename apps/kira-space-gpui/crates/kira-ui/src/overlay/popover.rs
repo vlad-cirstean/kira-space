@@ -1,7 +1,8 @@
 //! A popover opened at a point of the window, as the context menu is. Placement flips and clamps
 //! to the window (`anchored`); a backdrop closes it on an outside press and Escape closes it when
-//! it is the top layer. The backdrop covers the window and lets the press through to what is under
-//! it. A popover that holds a draft has a backdrop only as large as the box its host drew it in.
+//! it is the top layer. The backdrop covers the window, closes on a left, right or middle press
+//! and lets it through to what is under it. A popover that holds a draft has a backdrop only as
+//! large as the box its host drew it in, and only a left press closes it.
 //!
 //! `gpui-component`'s `Popover` anchors to a trigger element, not to a point, so a popover opened
 //! by a right click or a cell has no trigger to give it.
@@ -19,7 +20,7 @@ use crate::mark::mark;
 use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
 use crate::overlay::parts::plain_key;
-use crate::overlay::surface::{Surface as _, over_window};
+use crate::overlay::surface::{Surface as _, dismisses, over_window};
 use crate::scale::SURFACE_PAD;
 use crate::setters::setters;
 use crate::style::KiraStyle as _;
@@ -78,7 +79,7 @@ setters!(PointPopover {
     /// Draws the surface where it stands: the gallery.
     inline: val(bool),
     /// It holds typed text or an unapplied selection, which a stray press must not drop: only a
-    /// press inside the host's box closes it.
+    /// left press inside the host's box closes it.
     holds_draft: val(bool),
     on_close: cb,
 });
@@ -128,16 +129,22 @@ impl RenderOnce for PointPopover {
         if self.inline {
             return marked.into_any_element();
         }
-        let toggles = self.toggles;
+        let (toggles, holds_draft) = (self.toggles, self.holds_draft);
         let backdrop = div()
             .id("popover-backdrop")
-            .on_mouse_down(MouseButton::Left, move |event, window, cx| {
+            .on_any_mouse_down(move |event, window, cx| {
+                let left = event.button == MouseButton::Left;
+                if !left && (holds_draft || !dismisses(event.button)) {
+                    return;
+                }
                 if let Some(close) = &on_back {
                     close(window, cx);
                 }
-                if toggles
-                    .iter()
-                    .any(|held| held.get().contains(&event.position))
+                // Only a left press becomes the click that would reopen it.
+                if left
+                    && toggles
+                        .iter()
+                        .any(|held| held.get().contains(&event.position))
                 {
                     cx.stop_propagation();
                 }
@@ -187,7 +194,8 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Context, Render, StatefulInteractiveElement as _, TestAppContext, VisualTestContext, point,
+        Context, Modifiers, Render, StatefulInteractiveElement as _, TestAppContext,
+        VisualTestContext, point,
     };
 
     use super::*;
@@ -200,6 +208,8 @@ mod tests {
     struct Seen {
         closed: Cell<u32>,
         far: Cell<u32>,
+        /// Right and middle presses that reached the far button or the toggle.
+        aux: Cell<u32>,
     }
 
     struct Host {
@@ -215,13 +225,32 @@ mod tests {
         div().id(id).w(px(80.0)).h(px(24.0))
     }
 
+    fn counts_aux(target: gpui::Stateful<gpui::Div>, seen: &Rc<Seen>) -> gpui::Stateful<gpui::Div> {
+        let (right, middle) = (seen.clone(), seen.clone());
+        target
+            .on_mouse_down(MouseButton::Right, move |_, _, _| {
+                right.aux.set(right.aux.get() + 1);
+            })
+            .on_mouse_down(MouseButton::Middle, move |_, _, _| {
+                middle.aux.set(middle.aux.get() + 1);
+            })
+    }
+
+    fn press(cx: &mut VisualTestContext, id: &str, button: MouseButton) {
+        let node = drawn(cx, id).unwrap_or_else(|| panic!("{id} is drawn"));
+        cx.simulate_mouse_down(node.bounds.center(), button, Modifiers::none());
+        cx.simulate_mouse_up(node.bounds.center(), button, Modifiers::none());
+        cx.run_until_parked();
+    }
+
     impl Render for Host {
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
             let (held, host, far) = (self.toggle.clone(), cx.entity(), self.seen.clone());
-            let toggle = area("toggle").on_click(cx.listener(|this, _, _, cx| {
-                this.open = !this.open;
-                cx.notify();
-            }));
+            let toggle =
+                counts_aux(area("toggle"), &self.seen).on_click(cx.listener(|this, _, _, cx| {
+                    this.open = !this.open;
+                    cx.notify();
+                }));
             let popover = self.open.then(|| {
                 point_popover("p", point(px(200.0), px(100.0)))
                     .width(120.0)
@@ -260,7 +289,8 @@ mod tests {
                 .child(mark("inside", area("inside")))
                 .children(popover)
                 .children(menu);
-            let outside = area("far").on_click(move |_, _, _| far.far.set(far.far.get() + 1));
+            let outside = counts_aux(area("far"), &self.seen)
+                .on_click(move |_, _, _| far.far.set(far.far.get() + 1));
             record::frame(
                 div()
                     .size_full()
@@ -345,11 +375,51 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_right_or_middle_press_outside_closes_it_too(cx: &mut TestAppContext) {
+        let (seen, mut cx, host) = open(cx, false);
+        let show = |cx: &mut VisualTestContext, menu: bool| {
+            host.update(cx, |this, cx| {
+                this.open = true;
+                this.menu = menu;
+                cx.notify();
+            });
+            assert!(drawn(cx, "p").is_some());
+        };
+
+        for button in [MouseButton::Right, MouseButton::Middle] {
+            let (closed, aux) = (seen.closed.get(), seen.aux.get());
+            show(&mut cx, false);
+            press(&mut cx, "body", button);
+            assert!(drawn(&mut cx, "p").is_some(), "{button:?} inside keeps it");
+
+            press(&mut cx, "far", button);
+            assert!(drawn(&mut cx, "p").is_none(), "{button:?} outside");
+
+            show(&mut cx, false);
+            press(&mut cx, "toggle", button);
+            assert!(drawn(&mut cx, "p").is_none(), "{button:?} on the toggle");
+            assert_eq!(seen.closed.get(), closed + 2);
+            assert_eq!(seen.aux.get(), aux + 2, "both targets get the press");
+
+            show(&mut cx, true);
+            press(&mut cx, "far", button);
+            assert!(drawn(&mut cx, "context-menu").is_none(), "{button:?} menu");
+            assert!(drawn(&mut cx, "p").is_some(), "the menu took the press");
+            assert_eq!(seen.aux.get(), aux + 2);
+        }
+    }
+
+    #[gpui::test]
     fn a_draft_is_dropped_only_by_a_press_inside_the_host(cx: &mut TestAppContext) {
         let (seen, mut cx, _) = open(cx, true);
 
         click(&mut cx, "far");
         assert!(drawn(&mut cx, "p").is_some());
+        for button in [MouseButton::Right, MouseButton::Middle] {
+            press(&mut cx, "far", button);
+            press(&mut cx, "inside", button);
+            assert!(drawn(&mut cx, "p").is_some(), "{button:?} keeps a draft");
+        }
         click(&mut cx, "inside");
         assert!(drawn(&mut cx, "p").is_none());
         assert_eq!(seen.closed.get(), 1);
