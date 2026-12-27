@@ -203,7 +203,7 @@ size. A green `verify:packaging` on Linux never proves a release bundle.
 jobs, see `docs/architecture/testing.md`).
 
 **`pr.yml`** (trigger: `pull_request` to `main` plus `workflow_dispatch`; no push, so `main` is reached
-only through a PR). Only the five aggregates (`ui (Linux)`, `ui-gpui (Linux)`, `go (Linux)`, `test-matrix (Linux)`, `db-compat (Linux)`) and the `go-split` consumer `go-shard` `needs` anything; every other job starts at once:
+only through a PR). Only the four aggregates (`ui (Linux)`, `go (Linux)`, `test-matrix (Linux)`, `db-compat (Linux)`) and the `go-split` consumer `go-shard` `needs` anything; every other job starts at once:
 
 | Job | Runner | What it does |
 |---|---|---|
@@ -213,8 +213,7 @@ only through a PR). Only the five aggregates (`ui (Linux)`, `ui-gpui (Linux)`, `
 | `ui (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every shard passed. The required-check name for ui |
 | `ui-extra (Linux)` | `ubuntu-latest` | ipc-frontend, ui-clipboard, ui-heap, the phone app (`mobile-ios`, `mobile-insecure`), the look compare's self-check, then ui-timing alone on an idle machine |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
-| `ui-gpui (Linux, shard N/4)` | `ubuntu-24.04` | The UI specs on the GPUI test host, fail-fast off |
-| `ui-gpui (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every shard passed. The required-check name for ui-gpui |
+| `ui-gpui (Linux)` | `ubuntu-24.04` | The UI specs on the GPUI test host, one job. A required-check name |
 | `gpui-window (Linux)` | `ubuntu-24.04` | The specs that need a real window, under Xvfb on lavapipe |
 | `app (macOS)` | `macos-26` | The GPUI bundle and disk image (`scripts/package-app.sh`), `verify:packaging`, then clippy of the shipped crates, macOS-only code included |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
@@ -438,7 +437,7 @@ gone.
    GitHub Actions. Add these checks: `checks (macOS)`, `checks (Linux)`, `ui (Linux)`,
    `ui-extra (Linux)`, `visual (Linux)`, `go (Linux)`, `go-containers (Linux)`,
    `test-matrix (Linux)`, `db-compat (Linux)`, `rust (Linux)`, `ui-gpui (Linux)`,
-   `gpui-window (Linux)`, `app (macOS)`, `app-stage (Linux)`. Each matrix job (ui shards, ui-gpui shards, go shards, test-matrix groups,
+   `gpui-window (Linux)`, `app (macOS)`, `app-stage (Linux)`. Each matrix job (ui shards, go shards, test-matrix groups,
    db-compat min/max) gates through its aggregate; never list leg names or `go-split (Linux)`. Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
    squash-only and PR rules. **Do this before step 2.** With no required checks, auto-merge merges
    the moment it is enabled.

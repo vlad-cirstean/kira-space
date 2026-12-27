@@ -64,7 +64,7 @@ jobs:
       matrix:
         include:
           - { job: rust, os: ubuntu-24.04 }
-          - { job: ui-gpui-shard, os: ubuntu-24.04 }
+          - { job: ui-gpui, os: ubuntu-24.04 }
           - { job: gpui-window, os: ubuntu-24.04 }
           - { job: app-macos, os: macos-26 }
           - { job: app-stage, os: ubuntu-24.04 }

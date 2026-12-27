@@ -281,42 +281,26 @@ jobs:
       - run: sh scripts/rust-check.sh
 
   # The UI specs on the GPUI test host, no browser. Tests on the pending list are left out by the
-  # config, never skipped.
-  ui-gpui-shard:
-    name: ui-gpui (Linux, shard ${{ matrix.shard }}/4)
+  # config, never skipped. One job: the suite takes less than the build each shard would repeat.
+  ui-gpui:
+    name: ui-gpui (Linux)
     runs-on: ubuntu-24.04
+    # Headroom for a cold build of the test host before the specs.
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         timeout-minutes: 10
       - uses: ./.github/actions/rust
-      - run: sh scripts/test-ui-gpui.sh --shard=${{ matrix.shard }}/4
+      - run: sh scripts/test-ui-gpui.sh
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-ui-gpui-${{ matrix.shard }}
+          name: playwright-report-ui-gpui
           path: |
             test-results/
             apps/kira-space/test-results/
           retention-days: 7
-
-  ui-gpui:
-    name: ui-gpui (Linux)
-    needs: ui-gpui-shard
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - env:
-          RESULT: ${{ needs.ui-gpui-shard.result }}
-        run: |
-          echo "ui-gpui shards: $RESULT"
-          test "$RESULT" = success
 
   # The specs that need a real window: Xvfb on lavapipe (software Vulkan). `real-*.spec.ts` also
   # need docker (on the runner image) and `dbus-daemon`.
