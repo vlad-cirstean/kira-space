@@ -2447,6 +2447,12 @@
       "old": "7f5bc3768678705006d2689409efa3de33455c01",
       "new": "f1e1772c4cf22fa35536de710e764edd44e35901",
       "reason": "the half-hour clock test needs more than the default limit under load"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-status-glance.spec.ts",
+      "old": "f1e1772c4cf22fa35536de710e764edd44e35901",
+      "new": "7f5bc3768678705006d2689409efa3de33455c01",
+      "reason": "the half-hour clock test passes inside the default limit when run alone"
     }
   ],
   "webOnlyDropped": 84
