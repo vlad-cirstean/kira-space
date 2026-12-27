@@ -50,3 +50,49 @@ No critical finding. One medium, four minor.
 - `scripts/checks`, guard families, exemptions, CI cache keys, UI spec changes.
 
 Nothing was built or tested.
+
+# P977 review
+
+Base `14b41568ee`, tip `bf20e841ac`. Whole diff read, `e9d19ded32` included. No critical finding.
+No merge changes behaviour or look. One medium, two minor.
+
+## Medium
+
+6. **Isolated run misses the tightest frame-gap budgets.**
+   `apps/kira-space/playwright.gpui.config.ts:37` (`TIMED`). Dimension: correctness of the test gate.
+   Only `studio/console-large-result.spec.ts` (500 ms) is isolated. `studio/slick-grid.spec.ts` uses
+   the same probe with a 150 ms budget at lines 115, 132 and 133 (`selectAllWithin`,
+   `expectResponsive`) and still runs in the parallel pass on all workers. The stated cause (a
+   neighbour's CPU use read as an app stall) applies there more, so these two tests can still fail in
+   CI. Fix direction: move both tests to a timed spec that `TIMED` matches, or tag timed tests and
+   select by tag. Keep the budgets. Found by reading; no failure seen.
+
+## Minor
+
+7. **`kira-query/src/mutate.rs` is a dead file: delete it.** cargo-shear is right. `3b4d1a866a`
+   dropped `mod mutate` and its tests, and the plan of P971 said to delete the file; the deletion was
+   missed. No `mod` or `#[path]` names it, so it is never compiled. `Mutation` and `Optimistic` have
+   no other user. `swr-core` stays: `client.rs` and `key.rs` use it.
+8. **`kira-studio/src/proof.rs` is an empty module: delete it and `pub mod proof;`**
+   (`kira-studio/src/lib.rs:28`). cargo-shear is right. The file holds one doc line, unchanged since
+   `a908e7cae1` declared it. Proof content lives in `kira-data/src/proof/`. No `kira_studio::proof`
+   user exists.
+
+## Merges checked, all equivalent
+
+- `irreversible`: `join_sentences` joins non-empty parts with one space, as the old `format!` did.
+- `Entry` builder: ids, icons, hints, swatches, disabled state and order kept.
+- `EngineError::local`, `filled`, `where_parts`, `shown_row`, `cell_value`: same results.
+- `step_key_value`: the NULL difference between console and key view is kept by its flag.
+- `worded_copy_button`: keys, sizes, variants kept. An empty workflow source copies nothing, since the
+  button is disabled.
+- Row menu default: console and step view as before; document view keeps its own.
+- `ReposPage` on `DraftPage::leave`: same question, window, order of drop, `then` and notify.
+- History rows, `FileCell`, `number_field`, `data_of`: same styles and children; only setter order of
+  independent properties moved.
+- `named_value_chip`: same data font, ellipsis and skipped empty label.
+- Editor `face`: `DATA_FONT` converts through `style::data_font()`, the same family.
+- Guards have rows. `test-ui-gpui.sh`: both passes run, either failure fails the job, the second pass
+  keeps the first pass's output. CI calls it without arguments, so the split applies.
+
+Nothing was built, linted or tested.
