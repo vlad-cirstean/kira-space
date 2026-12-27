@@ -318,6 +318,21 @@ impl Driver {
         ))
     }
 
+    /// The screen point of `(x, y)` in window `n`.
+    fn screen_at(
+        &mut self,
+        n: Option<usize>,
+        x: f32,
+        y: f32,
+        cx: &mut AsyncApp,
+    ) -> Result<(i16, i16), Error> {
+        let open = cx
+            .update(|cx| self.target(n, cx))
+            .ok_or_else(|| Error::new(ErrorKind::Closed, "no such window"))?;
+        cx.update(|cx| self.screen_point(&open, x, y, cx))
+            .map_err(failed)
+    }
+
     /// Keys go to the active window: makes `open` it.
     async fn activate(&self, open: &Open, cx: &mut AsyncApp) -> Result<()> {
         let active = open
@@ -418,9 +433,7 @@ impl Driver {
                 modifiers,
                 ..
             } => {
-                let open = target(self, cx)?;
-                let at = cx.update(|cx| self.screen_point(&open, x, y, cx));
-                let (x, y) = at.map_err(failed)?;
+                let (x, y) = self.screen_at(n, x, y, cx)?;
                 let button = match button {
                     Button::Left => 1,
                     Button::Middle => 2,
@@ -453,9 +466,7 @@ impl Driver {
                 modifiers,
                 ..
             } => {
-                let open = target(self, cx)?;
-                let at = cx.update(|cx| self.screen_point(&open, x, y, cx));
-                let (x, y) = at.map_err(failed)?;
+                let (x, y) = self.screen_at(n, x, y, cx)?;
                 (|| {
                     self.x.motion(x, y)?;
                     let held = self.modifiers(&modifiers)?;

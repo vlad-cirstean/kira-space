@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "761e10447b03e9bdbdd59486430f6ebc9a4edc6b",
+      "new": "2f3605c4b973c01394cc15ba2d5cf2b2d1cb19d3",
+      "reason": "one helper for two cloned setups, no behaviour change"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "67acd339bbcad2c096aed807ea51a47effa40c2d",
+      "new": "499c32f5d929eb9e77c35ca1997ff818321ba795",
+      "reason": "one helper for two cloned setups, no behaviour change"
+    }
+  ]
+}
