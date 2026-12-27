@@ -14,6 +14,7 @@ import (
 	"github.com/creack/pty"
 	"github.com/kirathecat/kira-studio/internal/drainread"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
+	"github.com/kirathecat/kira-studio/internal/ptyfile"
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
@@ -53,6 +54,11 @@ func (s *Session) launchPTY(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error)
 	if err != nil {
 		return nil, err
 	}
+	if ptmx, err = ptyfile.Pollable(ptmx); err != nil {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return nil, err
+	}
 	// Resize reads the descriptor that closeRd releases: the lock keeps them apart.
 	var mu sync.Mutex
 	closed := false
@@ -65,7 +71,7 @@ func (s *Session) launchPTY(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error)
 			if closed {
 				return ErrExited
 			}
-			return pty.Setsize(ptmx, &pty.Winsize{Cols: cols, Rows: rows})
+			return ptyfile.SetSize(ptmx, &pty.Winsize{Cols: cols, Rows: rows})
 		},
 		wait: func() (int, int) { return waitCmd(cmd) },
 		closeRd: func() {

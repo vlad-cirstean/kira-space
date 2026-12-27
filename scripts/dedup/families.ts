@@ -596,6 +596,11 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /procgroup\.RunSession\(/ },
   },
   {
+    id: 'pty-master',
+    go: { body: /pty\.Setsize\(/, notIn: /(?:^|\/)internal\/ptyfile\// },
+    lib: { go: /ptyfile\./ },
+  },
+  {
     id: 'sandbox-denies',
     go: {
       body: /"(?:Edit|Bash)\([^"]*"\s*\+|filepath\.Base\(\w+\) == "bin"/,

@@ -765,35 +765,80 @@ func TestSlowJournalKeepsOutputOfExitedChild(t *testing.T) {
 	}
 }
 
+// holderEnv makes the test binary start a holder instead of running tests; it names the file that
+// gets the holder's pid.
+const holderEnv = "KIRA_TEST_HOLDER"
+
+func TestMain(m *testing.M) {
+	if pidFile := os.Getenv(holderEnv); pidFile != "" {
+		if err := startHolder(pidFile, os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+// startHolder leaves argv running in a session of its own with this process's stdout. It has left
+// the group by the time Start returns, so neither a group kill nor a terminal hangup reaches it.
+func startHolder(pidFile string, argv []string) error {
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Stdout = os.Stdout
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return os.WriteFile(pidFile, []byte(strconv.Itoa(cmd.Process.Pid)), 0o600)
+}
+
 // A process that keeps the output open after the child exited never pins the session: one in the
 // child's group, one that left it and stays silent, and one that left it and keeps writing.
 func TestOutputHolderDoesNotPinExitedChild(t *testing.T) {
-	cases := []struct{ name, script, needs string }{
-		{"group", `sleep 30 & echo done`, "sleep"},
-		{"escaped-silent", `setsid sleep 30 & echo $! >"$0"; echo done`, "setsid"},
-		{"escaped-writing", `echo done; setsid sh -c 'exec yes' & echo $! >"$0"; sleep 0.05`, "setsid"},
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// $0 is the pid file, $1 the test binary.
+	cases := []struct {
+		name, script string
+		survives     bool // the holder outlives the session
+	}{
+		{"group", `sleep 30 & echo done`, false},
+		{"escaped-silent", holderEnv + `="$0" "$1" sleep 30 && echo done`, true},
+		{"escaped-writing", `echo done; ` + holderEnv + `="$0" "$1" yes && sleep 0.05`, false},
 	}
 	for _, mode := range []string{proto.ModePipe, proto.ModePTY} {
 		for _, c := range cases {
 			t.Run(mode+"/"+c.name, func(t *testing.T) {
-				if _, err := exec.LookPath(c.needs); err != nil {
-					t.Skip(c.needs + " not available")
-				}
 				pidFile := filepath.Join(t.TempDir(), "pid")
+				holder := func() int {
+					b, err := os.ReadFile(pidFile)
+					if err != nil {
+						return 0
+					}
+					pid, _ := strconv.Atoi(string(b))
+					return pid
+				}
 				t.Cleanup(func() {
-					if b, err := os.ReadFile(pidFile); err == nil {
-						if pid, err := strconv.Atoi(strings.TrimSpace(string(b))); err == nil {
-							_ = syscall.Kill(pid, syscall.SIGKILL)
-						}
+					if pid := holder(); pid > 0 {
+						_ = syscall.Kill(pid, syscall.SIGKILL)
 					}
 				})
 				m := newManager(t, t.TempDir(), func(cfg *Config) { cfg.DrainGrace = 100 * time.Millisecond })
 				spec := sh("hold", mode, c.script)
-				spec.Argv = append(spec.Argv, pidFile)
+				spec.Argv = append(spec.Argv, pidFile, self)
+				s := spawn(t, m, spec)
 				select {
-				case <-spawn(t, m, spec).Done():
+				case <-s.Done():
 				case <-time.After(30 * time.Second):
 					t.Fatal("session never ended")
+				}
+				if code := s.Info().Exit.Code; code != 0 {
+					t.Fatalf("exit code %d: the holder did not start", code)
+				}
+				if c.survives && (holder() <= 0 || syscall.Kill(holder(), 0) != nil) {
+					t.Fatal("the holder did not outlive the session, so nothing held the output")
 				}
 			})
 		}

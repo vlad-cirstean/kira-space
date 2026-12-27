@@ -1,6 +1,7 @@
 //go:build linux || darwin
 
-package terminal
+// Package ptyfile keeps a PTY master non-blocking, so closing it ends a blocked read.
+package ptyfile
 
 import (
 	"os"
@@ -10,9 +11,9 @@ import (
 	"github.com/creack/pty"
 )
 
-// pollablePtmx re-wraps the master as a non-blocking, poller-registered file: creack/pty's f.Fd()
-// forces blocking mode, so a blocked read(2) would outlive Close.
-func pollablePtmx(ptmx *os.File) (*os.File, error) {
+// Pollable re-wraps the master as a non-blocking, poller-registered file: creack/pty's f.Fd()
+// forces blocking mode, so a blocked read(2) would outlive Close. It closes ptmx, also on error.
+func Pollable(ptmx *os.File) (*os.File, error) {
 	fd, err := syscall.Dup(int(ptmx.Fd()))
 	_ = ptmx.Close()
 	if err != nil {
@@ -26,9 +27,9 @@ func pollablePtmx(ptmx *os.File) (*os.File, error) {
 	return os.NewFile(uintptr(fd), "/dev/ptmx"), nil
 }
 
-// setWinsize issues TIOCSWINSZ through SyscallConn so the file stays non-blocking (pty.Setsize
+// SetSize issues TIOCSWINSZ through SyscallConn so the file stays non-blocking (pty.Setsize
 // would call Fd()).
-func setWinsize(ptmx *os.File, ws *pty.Winsize) error {
+func SetSize(ptmx *os.File, ws *pty.Winsize) error {
 	rc, err := ptmx.SyscallConn()
 	if err != nil {
 		return err

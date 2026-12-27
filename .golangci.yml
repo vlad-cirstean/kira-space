@@ -67,6 +67,7 @@ linters:
             - github.com/kirathecat/kira-studio/internal/runner
             - github.com/kirathecat/kira-studio/internal/procgroup
             - github.com/kirathecat/kira-studio/internal/drainread
+            - github.com/kirathecat/kira-studio/internal/ptyfile
             - github.com/kirathecat/kira-studio/internal/loginshell
             - github.com/kirathecat/kira-studio/internal/fswatch
             - github.com/kirathecat/kira-studio/internal/ids

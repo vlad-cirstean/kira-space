@@ -10,6 +10,7 @@ import (
 
 	"github.com/creack/pty"
 	"github.com/kirathecat/kira-studio/internal/drainread"
+	"github.com/kirathecat/kira-studio/internal/ptyfile"
 )
 
 // Backend is the process side of a Session: what spawns, feeds and ends the child. The local PTY
@@ -60,7 +61,7 @@ func startPTY(p OpenParams, shellPath string) (*ptyBackend, error) {
 	if err != nil {
 		return nil, err
 	}
-	ptmx, err = pollablePtmx(ptmx)
+	ptmx, err = ptyfile.Pollable(ptmx)
 	if err != nil {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
@@ -103,7 +104,7 @@ func (b *ptyBackend) Write(p []byte) error {
 }
 
 func (b *ptyBackend) Resize(cols, rows uint16) error {
-	return setWinsize(b.ptmx, &pty.Winsize{Rows: rows, Cols: cols})
+	return ptyfile.SetSize(b.ptmx, &pty.Winsize{Rows: rows, Cols: cols})
 }
 
 // Pump is the one reader goroutine: it feeds onData per chunk and ends on a read error or when a

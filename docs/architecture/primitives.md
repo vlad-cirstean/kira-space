@@ -19,6 +19,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Debounce and throttle (Go) | `internal/fswatch` | `debounce` | Quiet-plus-max-wait timer in Go: `Debouncer`; never `time.AfterFunc` by hand |
 | Error to IPC code | `internal/ipcerr` | `error-map` | Map a Go error to an IPC code; never a local `errors.As` ladder |
 | Read out an exited child's output | `internal/drainread` | - | A pump over a child's pipe or terminal: `New(r, cut)`, `Expire(grace)` on exit; never a wall-clock close after the exit |
+| PTY master descriptor | `internal/ptyfile` | `pty-master` | A PTY this process owns: `Pollable` right after `pty.Start*`, so `Close` ends a blocked read; `SetSize`, never `pty.Setsize` |
 | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
 | Git diff and patch | `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
 | Hook endpoint (session events, usage) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
