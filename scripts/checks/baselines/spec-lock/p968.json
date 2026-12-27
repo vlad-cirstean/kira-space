@@ -2441,6 +2441,12 @@
       "old": "78b72d4c21ea639766002969831054f1613987f9",
       "new": "b41a77cad23d97cc5b51e24da403e267b4180c4b",
       "reason": "drop an unused helper and import"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-status-glance.spec.ts",
+      "old": "7f5bc3768678705006d2689409efa3de33455c01",
+      "new": "f1e1772c4cf22fa35536de710e764edd44e35901",
+      "reason": "the half-hour clock test needs more than the default limit under load"
     }
   ],
   "webOnlyDropped": 84

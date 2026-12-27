@@ -133,6 +133,8 @@ test('several waits show up to three chips in rank order, then +N, and the toolt
 test('a busy session with no hook event for 30 minutes shows No recent activity until the next event', async ({
   relaunch,
 }) => {
+  // Half an hour of virtual time runs every timer in it, over half the default limit when idle.
+  test.slow();
   const running = adeFixture<{ sessions: WireSession[] }>('sessions').sessions.find(
     (s) => s.state === 'running' && s.mode === 'tui' && s.terminalId,
   );
