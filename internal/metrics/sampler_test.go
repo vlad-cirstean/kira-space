@@ -96,24 +96,6 @@ func TestCpuDeltaPercent_ClampingRules(t *testing.T) {
 	})
 }
 
-func TestIncludeHelper_TrackedFailsClosedOnUnknownResponsible(t *testing.T) {
-	if includeHelper(true, false) {
-		t.Error("tracked platform: a helper whose responsible pid is not one of our own anchors must be excluded, not included")
-	}
-}
-
-func TestIncludeHelper_TrackedIncludesOwnAnchor(t *testing.T) {
-	if !includeHelper(true, true) {
-		t.Error("tracked platform: a helper whose responsible pid is one of our own anchors must be included")
-	}
-}
-
-func TestIncludeHelper_UntrackedAlwaysIncludes(t *testing.T) {
-	if !includeHelper(false, false) {
-		t.Error("untracked platform: every helper-needle match must be included unfiltered, responsibility tracking not being available there")
-	}
-}
-
 func TestCachedPIDs_ResolveOnlyRunsEveryRescanEvery(t *testing.T) {
 	self := int32(os.Getpid())
 	resolveCalls := 0
@@ -252,7 +234,6 @@ func TestSampler_Sample_FallsBackToProbeWhenNoFreshSample(t *testing.T) {
 // Tree walk plus classification precedence: a slip double counts or drops a group silently.
 func TestGroupProcesses(t *testing.T) {
 	const app = "/x/Kira Space"
-	noResp := func(int32) int32 { return -1 }
 	tests := []struct {
 		name        string
 		entries     []procEntry
@@ -292,7 +273,7 @@ func TestGroupProcesses(t *testing.T) {
 			wantAgents: []int32{50, 51},
 		},
 		{
-			// The bundle's two executables are App by their path, with no helper needle.
+			// The bundle's two executables are App by their path.
 			name: "bundle shell and backend are app",
 			entries: []procEntry{
 				{pid: 45, ppid: 1, exe: "/Applications/Kira Space.app/Contents/MacOS/Kira Space"},
@@ -340,7 +321,7 @@ func TestGroupProcesses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := groupProcesses(tt.entries, []string{"Kira Space"}, HelperNeedles, tt.roots, tt.scriptRoots, false, noResp)
+			got := groupProcesses(tt.entries, []string{"Kira Space"}, tt.roots, tt.scriptRoots)
 			if !sameSet(got.App, tt.wantApp) || !sameSet(got.Agents, tt.wantAgents) || !sameSet(got.Scripts, tt.wantScripts) {
 				t.Errorf("got App=%v Agents=%v Scripts=%v, want App=%v Agents=%v Scripts=%v", got.App, got.Agents, got.Scripts, tt.wantApp, tt.wantAgents, tt.wantScripts)
 			}
