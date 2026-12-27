@@ -14,9 +14,8 @@ Known open items: real, currently-true limitations, one list.
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
-- **The GPUI app package is not checked on a Mac (P967).** Linux ran the stage bundle only. Release build, signing under
-  the hardened runtime, DMG, `install-smoke`, update and reopen, keychain prompt and file handlers
-  have not run, nor has `release.yml`, `scripts/verify-packaging.sh` on macOS or `test:claude:db`. The signed app is
+- **The GPUI app package is not checked on a Mac (P967).** `release.yml` built and published v0.4.6, but its `install smoke (macOS)`
+  job failed. Update and reopen, keychain prompt, file handlers and `test:claude:db` are not checked by hand. The signed app is
   unchecked without the unsigned-executable-memory entitlement (P972), and the P973 text weight, keychain prompt
   wait and trackpad axis hold cannot be proven on Linux. Delete once checked on a signed Mac build.
 - **macOS keychain access stays in the backend (P973).** Its prompts are not in the name of Kira Space. The move to
@@ -317,3 +316,15 @@ Performance:
 - **The upgrade hold covers only connections Kira had already loaded (v0.4.6).** A restricted file first seen
   after the upgrade (a new device, or one synced from an older version) keeps the query modes it says
   (`connfiles/upgrade.go`). Delete at v0.5.0.
+- **The faster PR CI is unmeasured (v0.4.7).** Nothing of it had run in CI when the chapter closed. Unmeasured: job
+  times, cache hits, the size of the macOS `ci` Rust cache, the macOS steps, and `db-compat` disk use and time. The
+  draft PR measures them; `cache-warm.yml` on `main` runs only after the merge. A second push to the PR should compile
+  no dependency. Trim the caches if one warm generation sends over 6.5 GB (GitHub's limit is 10 GB). If
+  `checks (Linux)` passes 8 min, move its Go compile to `go-linux`. Delete once measured.
+- **The `install smoke (macOS)` fix is unmeasured (v0.4.7).** It runs only in `release.yml`, so the first run is the
+  release after the merge. Delete once it passes.
+- **Two retired check names are still reported (v0.4.7).** Owner step, after the merge: remove `checks (macOS)` and
+  `site shots (Linux)` from the ruleset "Protected branches". Then delete the `retired` job of `pr.yml`, in that order:
+  a listed name that no job reports blocks every merge.
+- **A PR does not compile optimised macOS code (v0.4.7).** `app (macOS)` builds with the unoptimised `ci` profile. An
+  error that shows only when macOS-only code is optimised appears first in `release.yml`, after the merge.
