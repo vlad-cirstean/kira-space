@@ -290,14 +290,22 @@ func receive[T any](t *testing.T, c <-chan T, failure string) T {
 	}
 }
 
-// noUserMessage boots the app again and asserts the quit saved nothing for the user.
-func (f *supFixture) noUserMessage(t *testing.T) {
+// offeredAfterQuit boots the app again and asserts the quit saved no message and the crashed
+// orchestrator is offered for restore, alone.
+func (f *supFixture) offeredAfterQuit(t *testing.T, sessionID string) {
 	t.Helper()
 	f.app.Restart()
 	for _, e := range f.timeline(t).Events {
 		if e.Kind == adewire.EventMessage && e.To == "user" {
 			t.Fatalf("message after quit = %q, want none", e.Text)
 		}
+	}
+	st, err := f.app.W.SessionRestore.State(ctx)
+	if err != nil {
+		t.Fatalf("State: %v", err)
+	}
+	if !st.Open || len(st.Agents) != 1 || st.Agents[0].SessionID != sessionID || !st.Agents[0].ContinueDefault {
+		t.Fatalf("restore offer after quit = %+v, want the crashed orchestrator %s alone, continuing", st, sessionID)
 	}
 }
 
@@ -320,13 +328,13 @@ func (f *supFixture) waitingOpener() (waiting chan struct{}, fail chan error, en
 	return waiting, fail, ended
 }
 
-// A quit while a restart waits for its window ends the wait and tells the user nothing: the
-// orchestrator was not given up on.
+// A quit while a restart waits for its window ends the wait and posts no message: the orchestrator
+// was not given up on, and the next start offers it.
 func TestQuitEndsPendingRestart(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
-	f.start(t)
+	first := f.start(t)
 	waiting, _, ended := f.waitingOpener()
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -336,7 +344,7 @@ func TestQuitEndsPendingRestart(t *testing.T) {
 	if err := receive(t, ended, "the restart did not return"); err == nil {
 		t.Fatal("quit did not end the wait for the window")
 	}
-	f.noUserMessage(t)
+	f.offeredAfterQuit(t, first.SessionID)
 }
 
 // A crash during a quit cannot prepare its restart: the services it needs are already down.
@@ -344,7 +352,7 @@ func TestQuitDuringRestartPrepareKeepsQuiet(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
-	f.start(t)
+	first := f.start(t)
 	resume := f.pauseQuit(t)
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -352,7 +360,7 @@ func TestQuitDuringRestartPrepareKeepsQuiet(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { return len(f.restarts(t)) == 1 })
 	time.Sleep(500 * time.Millisecond) // the prepare fails after the restart is logged
 	resume()
-	f.noUserMessage(t)
+	f.offeredAfterQuit(t, first.SessionID)
 }
 
 // A window that fails the open once the quit began is not a failed restart.
@@ -360,7 +368,7 @@ func TestQuitFailedRestartOpenKeepsQuiet(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
-	f.start(t)
+	first := f.start(t)
 	waiting, fail, _ := f.waitingOpener()
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -373,7 +381,7 @@ func TestQuitFailedRestartOpenKeepsQuiet(t *testing.T) {
 	}
 	time.Sleep(500 * time.Millisecond) // the give-up is posted off the opener's goroutine
 	resume()
-	f.noUserMessage(t)
+	f.offeredAfterQuit(t, first.SessionID)
 }
 
 // agent.spawn waits for the window too; a quit ends that wait.

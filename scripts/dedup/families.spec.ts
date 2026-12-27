@@ -112,3 +112,10 @@ describe('Rust families', () => {
     });
   }
 });
+
+test('a wall-clock drain cut is hand-rolled; a plain read deadline is not', () => {
+  const cut = 'func drain() {\n\t_ = r.SetReadDeadline(time.Now().Add(stderrDrain))\n}';
+  expect(found('a.go', cut)).toEqual(['exit-drain:drain']);
+  const hello = 'func hello() {\n\t_ = c.SetReadDeadline(time.Now().Add(helloTimeout))\n}';
+  expect(found('a.go', hello)).toEqual([]);
+});
