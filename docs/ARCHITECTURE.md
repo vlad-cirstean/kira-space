@@ -52,7 +52,7 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`environments.md`](architecture/environments.md): Environments (files, secrets, binding and precedence, services, migration).
 - [`config-files.md`](architecture/config-files.md): Config files, Config sync.
 - [`cli-credentials.md`](architecture/cli-credentials.md): CLI credentials: never touched.
-- [`security.md`](architecture/security.md): Renderer security surface.
+- [`security.md`](architecture/security.md): Security surface.
 - [`testing.md`](architecture/testing.md): Testing.
 - [`check-pipeline.md`](architecture/check-pipeline.md): Check pipeline (where each check runs, stamps).
 - [`site.md`](architecture/site.md): Presentation site.
