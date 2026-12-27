@@ -7,9 +7,12 @@ use kira_ui::forms::section_heading;
 use kira_ui::grow;
 use kira_ui::timer::each_second;
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::{
-    App, Context, Entity, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
-    Styled as _, Subscription, Window, div,
+    App, Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels, Point, Render,
+    SharedString, Styled as _, Subscription, Window, div,
 };
 use kira_core::clock::Clock;
 use kira_core::layout::LayoutStore;
@@ -56,6 +59,7 @@ pub(crate) struct RunningOps {
     layout: Entity<LayoutStore>,
     runs: Entity<RunList>,
     open: Option<Point<Pixels>>,
+    button: Rc<Cell<Bounds<Pixels>>>,
     /// Advances the elapsed times while the popover is open.
     tick: Option<Interval>,
     _subscriptions: Vec<Subscription>,
@@ -83,6 +87,7 @@ impl RunningOps {
             layout: win.stores.layout.clone(),
             runs,
             open: None,
+            button: Rc::default(),
             tick: None,
             _subscriptions: subscriptions,
         }
@@ -203,7 +208,8 @@ impl RunningOps {
                 layout.update(cx, |layout, cx| layout.show_operations_panel(cx));
             });
         let popover = point_popover("status-ops-popover", at)
-            .under_toggle(true)
+            .above(true)
+            .toggle(self.button.clone())
             .on_close(move |_, cx| close.update(cx, |this, cx| this.show(None, cx)))
             .child(section_heading(t(cx, workbench::STATUS_BAR_OPS_TITLE, &[])));
         popover_list(popover, "status-ops-list", list, open)
@@ -238,8 +244,9 @@ impl Render for RunningOps {
             .content(div().child(text(SharedString::from(shown))))
             .name(aria)
             .tooltip(card)
+            .bounds_into(self.button.clone())
             .on_press_at(move |drawn, _, cx| {
-                let at = drawn.bottom_left();
+                let at = drawn.origin;
                 view.update(cx, |this, cx| {
                     let at = this.open.is_none().then_some(at);
                     this.show(at, cx);

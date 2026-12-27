@@ -152,10 +152,19 @@ test('a second click on the indicator closes its popover', async ({ relaunch }) 
   const indicator = page.locator(t('host-indicator'));
   await indicator.click();
   await expect(page.locator(t('host-indicator-menu'))).toBeVisible();
-  // By position: the open popover's backdrop covers the button.
-  const box = await indicator.boundingBox();
-  if (!box) throw new Error('the indicator has no box');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await indicator.click();
   await settle(page, 'a reopen would draw in the next frame');
   await expect(page.locator(t('host-indicator-menu'))).toHaveCount(0);
+});
+
+test('a press outside the indicator popover closes it and reaches what is under', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: withHosts(connected) });
+  await page.locator(t('host-indicator')).click();
+  await expect(page.locator(t('host-indicator-menu'))).toBeVisible();
+  const tab = page.locator(`${t('mode-tab')}[data-mode="automations"]`);
+  await tab.click();
+  await expect(page.locator(t('host-indicator-menu'))).toHaveCount(0);
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
 });

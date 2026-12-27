@@ -6,8 +6,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Context, Entity, Pixels, Point, Render, Subscription,
-    WeakEntity, Window,
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Pixels, Point, Render,
+    Subscription, WeakEntity, Window,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
@@ -74,6 +74,8 @@ pub(crate) struct TabCore<D: Draft> {
     pub popover: Option<VarPanel>,
     /// Bottom right of the variables button as last drawn: the popover hangs from it.
     pub popover_anchor: Rc<Cell<Point<Pixels>>>,
+    /// The live boxes of the two buttons that toggle it: the unresolved chip and the pane bar's.
+    pub popover_toggles: [Rc<Cell<Bounds<Pixels>>>; 2],
     pub filter: Entity<InputState>,
     pub filter_open: bool,
     pub keys: Vec<kira_core::commands::Registration>,
@@ -118,6 +120,7 @@ impl<D: Draft> TabCore<D> {
             keys: Vec::new(),
             error: None,
             popover_anchor: Rc::default(),
+            popover_toggles: Default::default(),
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,
         }

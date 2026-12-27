@@ -262,9 +262,11 @@ impl DataView {
         let draft = self.columns.as_ref()?;
         let view = cx.entity();
         let (close, all, none) = (view.clone(), view.clone(), view);
-        let mut popover = point_popover("columns-menu", draft.at).on_close(move |window, cx| {
-            close.update(cx, |view, cx| view.close_columns(window, cx));
-        });
+        let mut popover = point_popover("columns-menu", draft.at)
+            .holds_draft(true)
+            .on_close(move |window, cx| {
+                close.update(cx, |view, cx| view.close_columns(window, cx));
+            });
         popover = popover.child(search_field(
             "columns-menu-search",
             &self.filters.search,

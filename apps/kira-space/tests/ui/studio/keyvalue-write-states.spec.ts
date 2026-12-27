@@ -1,6 +1,6 @@
 import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture';
 import type { PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { expect, settle, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
@@ -78,6 +78,17 @@ test('Save is held while the write is out and sends once', async ({ relaunch }) 
     timeout: 15_000,
   });
   expect(await sentMutates(stream)).toHaveLength(1);
+});
+
+test('a press outside the key view keeps the edit popover and its text', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: redisControl, stream: [read] });
+  await openBrowseNamespace(page);
+  await openKey(page);
+  await page.click('[data-testid="keyvalue-edit"]');
+  await page.fill('[data-testid="keyvalue-edit-input"]', 'new');
+  await page.click('[data-testid="status-bar"]');
+  await settle(page, 'a close would draw in the next frame');
+  await expect(page.locator('[data-testid="keyvalue-edit-input"]')).toHaveValue('new');
 });
 
 test('a delete answered after its tab closed still re-reads the listing', async ({

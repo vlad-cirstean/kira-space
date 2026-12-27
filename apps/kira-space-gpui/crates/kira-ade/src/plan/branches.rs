@@ -652,6 +652,7 @@ impl PlanView {
         Some(
             point_popover(testid, form.at)
                 .flush(true)
+                .holds_draft(true)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_branch_form(cx)))
                 .child(div().h(Extent::H70.px()).child(body))
                 .child(div().children(held))

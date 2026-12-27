@@ -62,10 +62,19 @@ test('a second click on the running count closes its popover', async ({ relaunch
   const item = window.locator('[data-testid="status-ops"]');
   await item.click();
   await expect(window.locator('[data-testid="status-ops-popover"]')).toBeVisible();
-  // By position: the open popover's backdrop covers the button.
-  const box = await item.boundingBox();
-  if (!box) throw new Error('the running count has no box');
-  await window.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await item.click();
   await settle(window, 'a reopen would draw in the next frame');
   await expect(window.locator('[data-testid="status-ops-popover"]')).toHaveCount(0);
+});
+
+test('a press outside the running popover closes it and reaches what is under', async ({
+  relaunch,
+}) => {
+  const { window } = await relaunch({ control: CONTROL });
+  await window.locator('[data-testid="status-ops"]').click();
+  await expect(window.locator('[data-testid="status-ops-popover"]')).toBeVisible();
+  const tab = window.locator('[data-testid="mode-tab"][data-mode="automations"]');
+  await tab.click();
+  await expect(window.locator('[data-testid="status-ops-popover"]')).toHaveCount(0);
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
 });

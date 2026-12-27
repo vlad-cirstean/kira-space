@@ -91,6 +91,18 @@ test('a second click on the trigger closes the dropdown', async ({ relaunch }) =
   await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
 });
 
+test('a press outside the dropdown closes it and reaches what is under', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  const tab = page.locator(t('ade-session-tab-m111'));
+  await expect(tab).not.toHaveAttribute('data-selected', 'true');
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
+  await tab.click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+  await expect(tab).toHaveAttribute('data-selected', 'true');
+});
+
 test('Escape closes the dropdown and returns focus to the trigger', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');

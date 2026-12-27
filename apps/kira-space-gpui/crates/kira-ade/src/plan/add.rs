@@ -715,6 +715,7 @@ impl PlanView {
                 .align_end(true)
                 .width(ADD_POPOVER_W)
                 .flush(true)
+                .holds_draft(true)
                 .on_close(move |_, cx| view.update(cx, |this, cx| this.close_add(cx)))
                 .child(tabs)
                 .child(body)

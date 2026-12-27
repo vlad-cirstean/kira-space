@@ -627,6 +627,7 @@ impl ConsoleView {
             .child(
                 button("console-saved-toggle", "bookmark")
                     .label(say(studio::CONSOLE_SAVED_MENU_TITLE, cx))
+                    .bounds_into(self.saved.button.clone())
                     .on_press(press(|view, window, cx| view.toggle_saved(window, cx))),
             )
             .children((!self.plan_shown()).then(|| {

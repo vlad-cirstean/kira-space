@@ -1091,6 +1091,7 @@ impl PlanView {
         let at = *links.add_at.borrow();
         Some(
             point_popover("ade-links-add-popover", at)
+                .holds_draft(true)
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {
                         this.panel.links.add = None;
@@ -1109,6 +1110,7 @@ impl PlanView {
         Some(
             point_popover("ade-links-card", *at)
                 .width(f32::from(Width::W80.px()))
+                .holds_draft(self.panel.links.editing.is_some())
                 .on_close(move |window, cx| {
                     view.update(cx, |this, cx| this.close_card(true, window, cx));
                 })

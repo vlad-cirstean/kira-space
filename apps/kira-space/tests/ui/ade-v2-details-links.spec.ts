@@ -1,4 +1,4 @@
-import { clipboard, codicon, expect, test } from './fixtures';
+import { clipboard, codicon, expect, settle, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -226,6 +226,18 @@ test('Escape closes the add popover without a call; reopening starts empty', asy
   expect(calls(control, IPC.adeTaskAddLink)).toHaveLength(0);
   await openAdd(page);
   await expect(paste(page)).toHaveValue('');
+});
+
+test('a press on the panel outside the links keeps the add popover and its text', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, base());
+  await openTask(page, 'T_alerts');
+  await openAdd(page);
+  await paste(page).fill('half a thought');
+  await page.locator(t('ade-main-tab')).click({ position: { x: 24, y: 8 } });
+  await settle(page, 'a close would draw in the next frame');
+  await expect(paste(page)).toHaveValue('half a thought');
 });
 
 test('a refused line shows the error and keeps the text', async ({ relaunch }) => {
