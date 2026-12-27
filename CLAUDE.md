@@ -85,17 +85,25 @@ PR CI:
 
 ## Frontend
 
-- Lean on shadcn-vue, Tailwind CSS, VueUse, Pinia, TanStack Query; never hand-roll an equivalent.
-  Every planning pass adapts its design to them, whether or not spec row says so:
-  - new UI surface styles with Tailwind utility classes, not a scoped `<style>` block;
-  - component primitive (button, dialog, dropdown, menu, popover) comes from shadcn-vue;
-  - browser/DOM composable (debounce, resize and intersection observers, event-listener wiring,
-    local-storage sync, clipboard) comes from VueUse;
-  - shared client state lives in a Pinia store;
-  - server state (anything fetched over the bridge with loading, error and cache handling) goes
-    through TanStack Query.
+Desktop (`apps/kira-space-gpui`):
 
-  Decline one only against a real requirement it cannot meet, and name that requirement.
+- Views build from `kira-ui`. A missing control is added there with a gallery section, never in a
+  slice.
+- A slice registers through `Slice`. It never depends on another slice; slices talk through
+  `Actions`.
+- Reads go through `kira-query`, shared state lives in one store per concern. A view never calls the
+  backend.
+- User text goes through `kira-i18n`. Each control and text carries its mark.
+- A new widget need goes to `gpui-component` or `gpui-base` first. Declining names the requirement.
+
+Phone (`apps/kira-space/frontend/mobile` and the packages it loads):
+
+- Lean on shadcn-vue, Tailwind CSS, VueUse, Pinia, TanStack Query; never hand-roll an equivalent.
+  Every planning pass adapts its design to them, whether or not spec row says so. Decline one only
+  against a real requirement it cannot meet, and name that requirement.
+- New UI styles with Tailwind utility classes, not a scoped `<style>` block. Component primitives
+  come from shadcn-vue, browser composables from VueUse, shared client state from Pinia, server
+  state from TanStack Query.
 - Every Vue component is `<script setup lang="ts">`. Composition API only: no Options API, no
   `defineComponent`, no second plain `<script>` block.
 - One Pinia store, one concern. Store owns a single subsystem's state, never a grab-bag app-wide
@@ -106,12 +114,12 @@ PR CI:
 - New feature tests behave like a full e2e, split at IPC boundary: same scenario runs once on
   backend (flow test, assert result) and once on frontend (UI spec, assert same result). Together
   they prove the feature end to end; each half stays easy to validate. Applies to every new feature.
-  Keep `e2e-real` for what cannot be split.
+  Desktop UI specs run on the GPUI test host, phone specs on Playwright. What cannot be split is a
+  real-window spec in `apps/kira-space-gpui/specs/`.
 - Adapter conformance suites (`apps/kira-space/internal/adapters/*/*_test.go`) are exempt from
   unit-test bar. They are sole successor to deleted `packages/db-fixtures/*.spec.ts`; nothing else
-  exercises a Go adapter capability by capability (`tests/e2e-real/` only spot-checks a scenario or
-  two per kind). Keep per-capability coverage even where it reads like a CRUD round-trip; prune only
-  genuine duplication.
+  exercises a Go adapter capability by capability. Keep per-capability coverage even where it reads
+  like a CRUD round-trip; prune only genuine duplication.
 - Real-container adapter tests split into two suites by design. *General* suite runs in normal
   dev/CI loop: basic per-adapter connectivity sanity, not full permutation matrix. *Complete* suite
   runs only on demand and in CI: full auth/config permutation matrix per adapter (root vs.
