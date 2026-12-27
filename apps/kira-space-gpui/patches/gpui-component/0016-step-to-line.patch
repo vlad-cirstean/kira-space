@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:26 +0000
+Subject: step-to-line
+
+`DiffState::step_to_line` brings a shown line into view for keyboard caret moves and refuses a folded
+one; upstream's `scroll_to_line` unfolds and jumps the line to the top. Drop when a gpui-component release
+covers it.
+
+diff --git a/src/diff/state.rs b/src/diff/state.rs
+index 2e00f9f98aaa430e416ebfbf33649573adf7ebb0..d4dd410e25e4517c94811f0854e234521f42f89f 100644
+--- a/src/diff/state.rs
++++ b/src/diff/state.rs
+@@ -1018,6 +1018,22 @@ impl DiffState {
+         }
+     }
+ 
++    /// Keeps a source line on screen, scrolling only as far as that takes.
++    /// `false`, and no scroll, for a line that no row shows (folded or absent).
++    pub fn step_to_line(&mut self, position: &DiffLinePosition, cx: &mut Context<Self>) -> bool {
++        let Some(ix) = self
++            .source_row(position)
++            .filter(|ix| matches!(self.rows.get(*ix), Some(DisplayRow::Code { .. })))
++        else {
++            return false;
++        };
++        let above = ix <= self.list.logical_scroll_top().item_ix;
++        self.list.scroll_to_reveal_item(ix);
++        if above {
++            self.clear_pinned_header();
++        }
++        cx.notify();
++        true
+     }
+ 
+     /// Whether the patch carries the source line at `position`, shown or

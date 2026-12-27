@@ -63,7 +63,9 @@ describe('rust_targets', () => {
 
   test('a build input outside the crates runs the Rust checks', () => {
     expect(targets('packages/theme/src/tokens.css')).toBe('kira-ui');
-    expect(targets('apps/kira-space-gpui/vendor/gpui-component/src/lib.rs')).toBe('all');
+    expect(targets('apps/kira-space-gpui/patches/gpui-component/0001-table-weak-menu.patch')).toBe(
+      'all',
+    );
     expect(targets('packages/theme/src/base.css')).toBe('');
   });
 });

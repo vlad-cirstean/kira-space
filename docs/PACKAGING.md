@@ -236,7 +236,8 @@ after each merge and saves what `pr.yml` restores: Go modules, the Go build cach
 binary, the Playwright browsers, the four Testcontainers image bundles (`sql`, `kv`, `stream`, `flow`;
 `tc-images-<os>-<bundle>-<pins-hash>`, one tar of only the bundle's test images; the hash changes only when
 an image pin changes) and the per-group `test-matrix` image caches (`matrix-images-*`; images on a miss
-only). The cargo target directory is not cached: it exceeds the repository's cache limit.
+only). A cargo cache also holds `.tools/crates/`, the published archives of the patched crates
+(`scripts/patched-crates.sh`). The cargo target directory is not cached: it exceeds the repository's cache limit.
 It installs and compiles, no tests: `go test -run '^$' -exec true` builds test binaries and runs
 nothing.
 

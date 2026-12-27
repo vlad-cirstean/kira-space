@@ -284,7 +284,7 @@ export const FAMILIES: readonly Family[] = [
     rs: {
       // Clamped text takes `KiraStyle::clamp_lines`: alone, `line_clamp` lets newlines past it.
       body: /\.line_clamp\(/,
-      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$|(?:^|\/)vendor\//,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/style\.rs$/,
     },
   },
   {

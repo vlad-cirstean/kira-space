@@ -1,0 +1,112 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:31:06 +0000
+Subject: divider-grab-offset
+
+Bug: a handle drag keeps the boundary's distance from the press. Upstream moves the boundary to the
+pointer, so a press off the boundary changes the size by that offset. Drop when a gpui-base release
+fixes it.
+
+diff --git a/src/resizable/mod.rs b/src/resizable/mod.rs
+index f63442a75416e96f874720dcf64b93cd937a3f98..53e167afb06f8486c1cae86f3d9a90aeb72744ad 100644
+--- a/src/resizable/mod.rs
++++ b/src/resizable/mod.rs
+@@ -1,6 +1,6 @@
+ use std::ops::Range;
+ 
+-use gpui::{Along, Axis, Bounds, Context, ElementId, EventEmitter, IsZero, Pixels, Window, px};
++use gpui::{Along, Axis, Bounds, Context, ElementId, EventEmitter, IsZero, Pixels, Point, Window, px};
+ 
+ mod panel;
+ mod resize_handle;
+@@ -37,6 +37,10 @@ pub struct ResizableState {
+     sizes: Vec<Pixels>,
+     resizing_panel_ix: Option<usize>,
+     bounds: Bounds<Pixels>,
++    /// Where the last mouse press landed.
++    pressed_at: Point<Pixels>,
++    /// How far past the boundary a drag took hold of it.
++    grab: Pixels,
+ }
+ 
+ impl Default for ResizableState {
+@@ -47,6 +51,8 @@ impl Default for ResizableState {
+             sizes: vec![],
+             resizing_panel_ix: None,
+             bounds: Bounds::default(),
++            pressed_at: Point::default(),
++            grab: Pixels::ZERO,
+         }
+     }
+ }
+diff --git a/src/resizable/panel.rs b/src/resizable/panel.rs
+index 8f68e823d3823f568ee411ff054a92602ac8869c..03aef59bdc8887ded4196e5c274a62cd39d3ce5a 100644
+--- a/src/resizable/panel.rs
++++ b/src/resizable/panel.rs
+@@ -2,9 +2,9 @@ use std::{ops::Range, rc::Rc};
+ 
+ use gpui::{
+     Along, AnyElement, App, AppContext, Axis, Bounds, Context, Element, ElementId, Empty, Entity,
+-    EventEmitter, InteractiveElement as _, IntoElement, IsZero as _, MouseMoveEvent, MouseUpEvent,
+-    ParentElement, Pixels, Render, RenderOnce, Style, StyleRefinement, Styled, Window, div,
+-    prelude::FluentBuilder,
++    EventEmitter, InteractiveElement as _, IntoElement, IsZero as _, MouseDownEvent,
++    MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Render, RenderOnce, Style,
++    StyleRefinement, Styled, Window, div, prelude::FluentBuilder,
+ };
+ 
+ use crate::{AxisExt, ElementExt, StyledExt as _, h_flex, resizable::PANEL_MIN_SIZE, v_flex};
+@@ -410,10 +410,16 @@ impl RenderOnce for ResizablePanel {
+                                     return;
+                                 };
+                                 let pointer = window.mouse_position();
++                                // The boundary keeps its distance from the pointer.
++                                let grab = match axis {
++                                    Axis::Horizontal => state.pressed_at.x - panel.bounds.right(),
++                                    Axis::Vertical => state.pressed_at.y - panel.bounds.bottom(),
++                                };
+                                 let requested_size = match axis {
+                                     Axis::Horizontal => pointer.x - panel.bounds.left(),
+                                     Axis::Vertical => pointer.y - panel.bounds.top(),
+-                                };
++                                } - grab;
++                                state.grab = grab;
+                                 state.resize_panel_at_handle(ix, requested_size, window, cx);
+                             });
+                             cx.new(|_| drag_panel.clone())
+@@ -490,6 +496,15 @@ impl Element for ResizePanelGroupElement {
+             });
+         }
+ 
++        window.on_mouse_event({
++            let state = self.state.clone();
++            move |e: &MouseDownEvent, phase, _, cx| {
++                if phase.capture() {
++                    state.update(cx, |state, _| state.pressed_at = e.position);
++                }
++            }
++        });
++
+         window.on_mouse_event({
+             let state = self.state.clone();
+             let axis = self.axis;
+@@ -504,16 +519,17 @@ impl Element for ResizePanelGroupElement {
+                 state.update(cx, |state, cx| {
+                     let panel = state.panels.get(ix).expect("BUG: invalid panel index");
+ 
++                    let grab = state.grab;
+                     match axis {
+                         Axis::Horizontal => state.resize_panel_at_handle(
+                             ix,
+-                            e.position.x - panel.bounds.left(),
++                            e.position.x - panel.bounds.left() - grab,
+                             window,
+                             cx,
+                         ),
+                         Axis::Vertical => state.resize_panel_at_handle(
+                             ix,
+-                            e.position.y - panel.bounds.top(),
++                            e.position.y - panel.bounds.top() - grab,
+                             window,
+                             cx,
+                         ),

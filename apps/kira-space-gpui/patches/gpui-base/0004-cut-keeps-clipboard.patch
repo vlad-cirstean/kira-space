@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:31:06 +0000
+Subject: cut-keeps-clipboard
+
+Bug: `cut` with nothing selected returns early. Upstream writes an empty string, which drops what
+the clipboard held. Drop when a gpui-base release fixes it.
+
+diff --git a/src/input/base/state.rs b/src/input/base/state.rs
+index 72a1bc69fffebcdabfd98224cbaeb46e80c8a7cd..6d307f253e7c7d75d15dc0c0932c78f23dbd92c0 100644
+--- a/src/input/base/state.rs
++++ b/src/input/base/state.rs
+@@ -3724,6 +3724,9 @@ impl<M: InputModeKind> InputBaseState<M> {
+         if !self.is_copyable() {
+             return;
+         }
++        if self.selections.iter().all(|sel| sel.is_empty()) {
++            return;
++        }
+ 
+         let texts = self.selected_texts();
+ 

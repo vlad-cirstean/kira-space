@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:25 +0000
+Subject: highlighter-hooks
+
+`input_highlighter_factory` is public, so `kira-editor` lays SQL and bracket colours over the
+library's own highlighter. Drop when a gpui-component release offers such a hook.
+
+diff --git a/src/highlighter/input_adapter.rs b/src/highlighter/input_adapter.rs
+index f95d9df6b59832b32f163d9c3302de8e066511f6..e61e965f934ac69d6dea3877394d3a5518a3d9cf 100644
+--- a/src/highlighter/input_adapter.rs
++++ b/src/highlighter/input_adapter.rs
+@@ -22,7 +22,8 @@ use super::{
+     highlighter::{INJECTION_PARSE_TIMEOUT, collect_changed_ranges, parse_input_bytes},
+ };
+ 
+-pub(crate) fn input_highlighter_factory() -> InputHighlighterFactory {
++/// The highlighter an editor takes by default, for an app to build its own on.
++pub fn input_highlighter_factory() -> InputHighlighterFactory {
+     Rc::new(|language| {
+         LanguageRegistry::singleton().has_parser(language).then(|| {
+             Box::new(TreeSitterInputHighlighter::new(language)) as Box<dyn InputHighlighter>
+diff --git a/src/highlighter/mod.rs b/src/highlighter/mod.rs
+index f8ec7f77536a2fd4539159aaecc1526f321d5944..625b14fb232cd3efc27e6ef9ea6177df07c64d54 100644
+--- a/src/highlighter/mod.rs
++++ b/src/highlighter/mod.rs
+@@ -11,7 +11,7 @@ pub(crate) use diagnostic_styles::*;
+ #[cfg(feature = "tree-sitter")]
+ mod input_adapter;
+ #[cfg(feature = "tree-sitter")]
+-pub(crate) use input_adapter::input_highlighter_factory;
++pub use input_adapter::input_highlighter_factory;
+ 
+ // The lighter highlighter, used when tree-sitter is not enabled.
+ #[cfg(all(feature = "syntect", not(feature = "tree-sitter")))]

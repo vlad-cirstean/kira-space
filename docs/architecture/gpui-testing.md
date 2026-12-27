@@ -312,9 +312,9 @@ Choices the wire leaves open:
 
 In `gpui-component` 1.1.0 (latest release) a drawn `TableState` stored its context menu trigger in `row_menu`, and
 that trigger holds the menu builder, which captured the table's own `Entity`: the table never dropped and `close`
-reported `TableState` and `SelectionEvents`. `apps/kira-space-gpui/vendor/gpui-component` is a copy of 1.1.0 wired in
-by `[patch.crates-io]`, with one hunk (`table/state.rs`: the builder holds a `WeakEntity`; see its `KIRA-PATCH.md`).
-Drop the copy and the patch entry when a release fixes it.
+reported `TableState` and `SelectionEvents`. Patch
+`apps/kira-space-gpui/patches/gpui-component/0001-table-weak-menu.patch` makes the builder hold a `WeakEntity`.
+Drop it when a release fixes it.
 
 `apps/kira-space-gpui/specs/real-grid.spec.ts` holds hit testing, selection, copy, scroll and edit of the data grid in
 the real window.
