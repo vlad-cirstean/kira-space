@@ -124,7 +124,7 @@ impl Panel {
         self.tabs.insert(task_id.to_string(), PanelTab::Sessions);
         self.sessions.pick(task_id, session_id);
         self.sessions.request_focus(task_id);
-        self.links.drop_card();
+        self.links.drop_card(task_id);
     }
 
     /// `show_session` for a jump that may meet a stopped session: the list opens on that one.

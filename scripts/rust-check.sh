@@ -86,5 +86,5 @@ sh scripts/cargo.sh lint --locked --all-targets --all-features $select
 # The sidecar tests serve the built phone page.
 [ -d apps/kira-space/frontend/dist-mobile/assets ] || sh scripts/build-gate.sh build bun run build:mobile
 # shellcheck disable=SC2086
-sh scripts/cargo.sh test --locked --all-features $select
+sh scripts/cargo.sh test --locked --all-features --no-fail-fast $select
 check_generated

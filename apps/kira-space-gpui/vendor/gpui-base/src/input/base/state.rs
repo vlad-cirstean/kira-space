@@ -3239,8 +3239,9 @@ impl<M: InputModeKind> InputBaseState<M> {
             .map_or(window_line_height, |layout| layout.line_height);
         let mut delta =
             crate::event::wheel_pixels(event.delta, line_height, self.input_bounds.size);
-        // A trackpad gesture keeps to the axis it set out on. A wheel is not filtered. The same
-        // packet asked for twice filters to the same delta.
+        // A trackpad gesture is held to its dominant axis, until a clear move across it or a pause
+        // lets it pick again. A wheel is not filtered. The same packet asked for twice filters to
+        // the same delta.
         if event.delta.precise() {
             let mut gesture = self.wheel_axis.get();
             gesture.lock_axis(&mut delta, event.touch_phase);

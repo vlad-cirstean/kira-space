@@ -138,8 +138,11 @@ pub(crate) struct LinkWrites {
 }
 
 impl Links {
-    /// Drops the open card without moving focus.
-    pub(crate) fn drop_card(&mut self) {
+    /// Drops the card open on `task_id` without moving focus; another task's card stays.
+    pub(crate) fn drop_card(&mut self, task_id: &str) {
+        if self.task != task_id {
+            return;
+        }
         self.card = None;
         self.editing = None;
     }

@@ -1,0 +1,10 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-status-glance.spec.ts",
+      "old": "7f5bc3768678705006d2689409efa3de33455c01",
+      "new": "12844d91b3d420398aa4a110f5b77428bb6e592e",
+      "reason": "open the idle-session test on a board with no setup running, whose 1 Hz counter drew the window 1860 times in the 31 minutes; no assertion changes"
+    }
+  ]
+}
