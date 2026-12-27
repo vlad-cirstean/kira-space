@@ -43,8 +43,7 @@ Test tiers, fixtures, real-container suites, CI entry points.
 - Go tests wait on a real signal, never a sleep standing in for one: testx.WaitUntil polls a condition, testx.WaitBlocked polls goroutine stacks for a goroutine parked in a state and frame (use it where the code exposes no "waiter joined" signal), and a clock field replaces time.Now where a backoff matters. A sleep survives only as an absence window (asserting nothing happens), with a comment saying so.
 - packages/db-fixtures/ is a shared fixture corpus, not a spec suite; all per-engine *.spec.ts files are gone, the last four (clickhouse, mariadb, mysql, sqlite) retired in P58f M10 alongside src/engine/.
 - The per-engine specs were kept only while a passing TypeScript spec served as a live oracle to diff the Go port against; that argument expired once src/engine/adapters/ was removed.
-- packages/db-fixtures/fixtures/*.{sql,ts} survive because they are read by apps/kira-space/internal/adapters/testsupport/{postgres,mariadb,mysql,sqlite,clickhouse}.go by absolute path.
-- Seven support/*.ts modules in packages/db-fixtures (common, connectionConfig, docker, postgres, mariadb, sqlite, kafka) survive.
+- packages/db-fixtures/fixtures/*.sql survive because they are read by apps/kira-space/internal/adapters/testsupport/{postgres,mysqlfamily,sqlite,clickhouse}.go by absolute path.
 - The kafka spec could never run under Bun because the old TypeScript driver's compiled binding loaded under no Bun ABI; it moved to apps/kira-space/internal/adapters/kafka/kafka_test.go in P58e M9, ahead of the other specs.
 
 - Per-engine adapter scenario coverage (connect, tree, describe, paging, count, filter, cancel-mid-query asserted server-side, cache, add/delete row, command preview) lives in apps/kira-space/internal/adapters/*/*_test.go, one Go test file per engine, run by bun run test:go.

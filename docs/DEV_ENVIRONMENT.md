@@ -80,7 +80,7 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   (docs style lint); run it alone with `bun site/scripts/check-docs.ts`. Its spec runs in `test:unit`.
   A `sources:` path that does not exist fails lint.
 
-## Docker (for `packages/db-fixtures/`'s container fixtures and Docker flow tests)
+## Docker (for the Go container suites and Docker flow tests)
 
 - **Claude Code on the web's Linux containers**: `docker` is preinstalled but the daemon isn't
   running and there's no systemd. Start it directly, as root: `nohup dockerd > /tmp/dockerd.log 2>&1 &
