@@ -553,6 +553,7 @@ impl Driver {
             | Command::PseudoLocale {}
             | Command::HoldWork {}
             | Command::Answer { .. }
+            | Command::Answers { .. }
             | Command::Emit { .. }
             | Command::Stream { .. }
             | Command::Clock { .. }

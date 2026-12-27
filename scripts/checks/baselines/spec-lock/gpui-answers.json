@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "c8bd0d9d4fb5a8bbff6f24e9e35576965d448c2d",
+      "new": "252de71bf1a023cf2c95a67ea6be6ecfc9af11a3",
+      "reason": "Answers already queued together go to the test host as one request; it settles after each and reports once"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs",
+      "old": "ec1c5ba7ac7e5bd5e16dd1f421f4071a9db13c16",
+      "new": "6f2d1d26cf94b615fdc9cf408901a1ea98e7cd1a",
+      "reason": "Answers already queued together go to the test host as one request; it settles after each and reports once"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "821330e0ffe1f3d4f5c1e4edf4b0722daa1599f9",
+      "new": "2d2a8bebc53b8788837e041d473b5e48f8cf3e00",
+      "reason": "Answers already queued together go to the test host as one request; it settles after each and reports once"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/real.rs",
+      "old": "24547c145d4df981de925b1c345a81a023c01033",
+      "new": "87f8c691a0071f8edb69fdbb99642920e1d15763",
+      "reason": "Answers already queued together go to the test host as one request; it settles after each and reports once"
+    }
+  ]
+}

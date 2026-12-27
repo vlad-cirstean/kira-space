@@ -16,6 +16,14 @@ pub(crate) enum Phase {
 }
 
 #[derive(Debug, Deserialize)]
+pub(crate) struct Answered {
+    pub(crate) call: u64,
+    #[serde(default)]
+    pub(crate) result: Value,
+    pub(crate) error: Option<WireError>,
+}
+
+#[derive(Debug, Deserialize)]
 #[serde(tag = "cmd", rename_all = "lowercase")]
 pub(crate) enum Command {
     Open(Open),
@@ -95,6 +103,11 @@ pub(crate) enum Command {
         error: Option<WireError>,
         #[serde(rename = "delayMs")]
         delay_ms: Option<u64>,
+    },
+    /// Answers that were ready together: each settles as one sent alone, and one reply reports
+    /// them all.
+    Answers {
+        answers: Vec<Answered>,
     },
     Emit {
         channel: String,

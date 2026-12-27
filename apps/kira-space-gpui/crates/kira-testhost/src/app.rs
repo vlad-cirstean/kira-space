@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -30,7 +30,7 @@ use serde_json::{Value, json};
 use crate::cx::Cx;
 use crate::faults;
 use crate::protocol::{
-    Button, Call, Command, Error, ErrorKind, MouseKind, Open, Phase, Reply, StreamEvent,
+    Answered, Button, Call, Command, Error, ErrorKind, MouseKind, Open, Phase, Reply, StreamEvent,
 };
 use crate::shaped::{self, Recording, Shaped};
 use crate::tree::{self, Target};
@@ -433,6 +433,7 @@ impl ViewContext {
                 error,
                 delay_ms,
             } => Ok(self.answer(call, error.map_or(Ok(result), Err), delay_ms)),
+            Command::Answers { answers } => self.answers(answers),
             Command::Emit {
                 channel,
                 payload,
@@ -626,6 +627,32 @@ impl ViewContext {
             }),
         }
         None
+    }
+
+    /// An answer can cancel a later one's call, so each is taken after the app settled.
+    fn answers(&mut self, answers: Vec<Answered>) -> Result<Option<Value>, Error> {
+        let mut cancelled = Vec::new();
+        let mut slowest = Duration::ZERO;
+        for Answered {
+            call,
+            result,
+            error,
+        } in answers
+        {
+            let began = Instant::now();
+            if self
+                .answer(call, error.map_or(Ok(result), Err), None)
+                .is_some()
+            {
+                cancelled.push(call);
+            }
+            self.settle()?;
+            slowest = slowest.max(began.elapsed());
+        }
+        let slowest_ms = slowest.as_secs_f64() * 1e3;
+        Ok(Some(
+            json!({ "cancelled": cancelled, "slowestMs": slowest_ms }),
+        ))
     }
 
     fn stream(&mut self, id: u64, data: Option<&str>, close: bool) -> Result<Option<Value>, Error> {

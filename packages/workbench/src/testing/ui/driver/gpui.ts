@@ -73,8 +73,10 @@ interface Delivery {
   answer: CallAnswer;
 }
 
+type Answer = { kind: 'answer'; call: number; response: Response };
+
 type Outbound =
-  | { kind: 'answer'; call: number; response: Response }
+  | Answer
   | { kind: 'emit'; name: string; data: unknown }
   | { kind: 'stream'; fields: Record<string, unknown> };
 
@@ -299,8 +301,13 @@ export class GpuiSession {
     if (this.dead) throw new HostFailure('closed', `${cmd}: the app context ended`);
     const sent = performance.now();
     const reply = await this.host.request(cmd, fields);
-    // Opening a context builds the app: that is a start, not a stall.
-    if (cmd !== 'open') this.longest = Math.max(this.longest, performance.now() - sent);
+    // Opening a context builds the app: that is a start, not a stall. A batch's stall is its
+    // slowest answer's, which the host times.
+    const batch = reply.result as { slowestMs?: number } | null | undefined;
+    if (cmd !== 'open') {
+      const took = cmd === 'answers' ? (batch?.slowestMs ?? 0) : performance.now() - sent;
+      this.longest = Math.max(this.longest, took);
+    }
     this.absorb(reply);
     if (!reply.error) return reply;
     // A panic ends the context and is one of the errors; as in a browser, the action that ran
@@ -430,17 +437,29 @@ export class GpuiSession {
     else entry.waiting.push(text);
   }
 
-  private async answer({ call, response }: { call: number; response: Response }): Promise<void> {
-    if (!this.aborts.delete(call)) return;
-    const text = await response.text();
-    const body = JSON.parse(text || 'null') as unknown;
-    await this.send(
-      'answer',
-      response.ok ? { call, result: body } : { call, error: (body as { cause: unknown }).cause },
-    );
-    const delivery = this.deliveries.get(response);
-    if (delivery) {
-      await delivery.matcher.delivered(delivery.channel, delivery.args, delivery.answer);
+  /** The answers ready at the head of the queue go as one request. The app still takes them one
+   * by one, and nothing is sent that would not have been sent back to back. */
+  private async answer(first: Answer): Promise<void> {
+    const ready = [first];
+    while (this.queue[0]?.kind === 'answer') ready.push(this.queue.shift() as Answer);
+    const sent: { response: Response; answer: Record<string, unknown> }[] = [];
+    for (const { call, response } of ready) {
+      if (!this.aborts.delete(call)) continue;
+      const body = JSON.parse((await response.text()) || 'null') as unknown;
+      const answer = response.ok
+        ? { call, result: body }
+        : { call, error: (body as { cause: unknown }).cause };
+      sent.push({ response, answer });
+    }
+    if (sent.length === 0) return;
+    const reply = await this.send('answers', { answers: sent.map((s) => s.answer) });
+    const result = reply.result as { cancelled?: number[] } | null | undefined;
+    for (const { response, answer } of sent) {
+      if (result?.cancelled?.includes(answer.call as number)) continue;
+      const delivery = this.deliveries.get(response);
+      if (delivery) {
+        await delivery.matcher.delivered(delivery.channel, delivery.args, delivery.answer);
+      }
     }
   }
 
