@@ -802,6 +802,8 @@ func (w *Wired) Teardown() { w.teardownOnce() }
 const stopRunnersBudget = 10 * time.Second
 
 func (w *Wired) teardown(db io.Closer) {
+	// Before anything closes: what fails from here on is the quit, not a fault to report.
+	w.AdeBoard.MarkQuit()
 	// A Cmd+Q mid-download aborts the install, so no orphan later swaps a bundle the user quit
 	// from.
 	w.UpdateInstall.Cancel()

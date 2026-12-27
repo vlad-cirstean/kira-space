@@ -365,6 +365,8 @@ type KeepAwakeDriver struct {
 	held     bool
 	Acquires int
 	Releases int
+	// OnRelease runs inside Release. A test blocks it to hold a quit part-way through teardown.
+	OnRelease func()
 }
 
 func (k *KeepAwakeDriver) Acquire() error {
@@ -377,9 +379,13 @@ func (k *KeepAwakeDriver) Acquire() error {
 
 func (k *KeepAwakeDriver) Release() {
 	k.mu.Lock()
-	defer k.mu.Unlock()
 	k.held = false
 	k.Releases++
+	hook := k.OnRelease
+	k.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
 }
 
 func (k *KeepAwakeDriver) Supported() bool { return true }

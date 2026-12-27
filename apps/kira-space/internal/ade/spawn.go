@@ -98,7 +98,9 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 		return agentmcp.LaunchAgentResult{}, err
 	}
 	tc, sb, cwd, launch := prep.tc, prep.sb, prep.cwd, prep.launch
-	if err := open(ctx, launch, tc.task.ID, sb.ID); err != nil {
+	openCtx, done := b.untilQuit(ctx)
+	defer done()
+	if err := open(openCtx, launch, tc.task.ID, sb.ID); err != nil {
 		tr.Abort(launch.TerminalID)
 		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError("The window did not open the agent: " + err.Error())
 	}

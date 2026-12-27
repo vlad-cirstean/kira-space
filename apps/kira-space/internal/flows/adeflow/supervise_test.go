@@ -2,6 +2,7 @@ package adeflow_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
@@ -255,6 +257,69 @@ func TestOrchestratorTakeOverRefusedBesideRestart(t *testing.T) {
 	}
 }
 
+// pauseQuit starts a quit and holds it after the DB MCP server stopped and before any terminal
+// closed or the board was cancelled: teardown releases keep-awake there. resume finishes the quit.
+func (f *supFixture) pauseQuit(t *testing.T) (resume func()) {
+	t.Helper()
+	paused, release, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	f.app.W.KeepAwake.SetManual(bridge.KeepAwakeSetManualArgs{Enabled: true})
+	f.app.KeepAwake.OnRelease = func() {
+		close(paused)
+		<-release
+	}
+	go func() {
+		defer close(done)
+		f.app.Quit(t)
+	}()
+	receive(t, paused, "quit did not reach keep-awake")
+	return func() {
+		f.app.KeepAwake.OnRelease = nil
+		close(release)
+		receive(t, done, "quit did not finish")
+	}
+}
+
+func receive[T any](t *testing.T, c <-chan T, failure string) T {
+	t.Helper()
+	select {
+	case v := <-c:
+		return v
+	case <-time.After(waitFor):
+		t.Fatal(failure)
+		panic("unreachable")
+	}
+}
+
+// noUserMessage boots the app again and asserts the quit saved nothing for the user.
+func (f *supFixture) noUserMessage(t *testing.T) {
+	t.Helper()
+	f.app.Restart()
+	for _, e := range f.timeline(t).Events {
+		if e.Kind == adewire.EventMessage && e.To == "user" {
+			t.Fatalf("message after quit = %q, want none", e.Text)
+		}
+	}
+}
+
+// waitingOpener is a window that never acks: it ends with the caller's context, or with the error
+// the test sends.
+func (f *supFixture) waitingOpener() (waiting chan struct{}, fail chan error, ended chan error) {
+	waiting, fail, ended = make(chan struct{}), make(chan error), make(chan error, 1)
+	f.app.W.AdeBoard.SetLaunchOpener(func(ctx context.Context, _ adewire.Launch, _, _ string) error {
+		close(waiting)
+		var err error
+		select {
+		case <-ctx.Done():
+			err = ctx.Err()
+		case err = <-fail:
+		case <-time.After(waitFor):
+		}
+		ended <- ctx.Err()
+		return err
+	})
+	return waiting, fail, ended
+}
+
 // A quit while a restart waits for its window ends the wait and tells the user nothing: the
 // orchestrator was not given up on.
 func TestQuitEndsPendingRestart(t *testing.T) {
@@ -262,34 +327,79 @@ func TestQuitEndsPendingRestart(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
 	f.start(t)
-	waiting := make(chan struct{})
-	ended := make(chan error, 1)
-	f.app.W.AdeBoard.SetLaunchOpener(func(ctx context.Context, _ adewire.Launch, _, _ string) error {
-		close(waiting)
-		select {
-		case <-ctx.Done():
-			ended <- ctx.Err()
-		case <-time.After(waitFor):
-			ended <- nil
-		}
-		return ctx.Err()
-	})
+	waiting, _, ended := f.waitingOpener()
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-waiting:
-	case <-time.After(waitFor):
-		t.Fatal("no restart reached the window")
-	}
+	receive(t, waiting, "no restart reached the window")
 	f.app.Quit(t)
-	if err := <-ended; err == nil {
+	if err := receive(t, ended, "the restart did not return"); err == nil {
 		t.Fatal("quit did not end the wait for the window")
 	}
-	f.app.Restart()
-	for _, e := range f.timeline(t).Events {
-		if e.Kind == adewire.EventMessage && e.To == "user" {
-			t.Fatalf("message after quit = %q, want none", e.Text)
-		}
+	f.noUserMessage(t)
+}
+
+// A crash during a quit cannot prepare its restart: the services it needs are already down.
+func TestQuitDuringRestartPrepareKeepsQuiet(t *testing.T) {
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
+	f.start(t)
+	resume := f.pauseQuit(t)
+	if err := os.WriteFile(hold, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return len(f.restarts(t)) == 1 })
+	time.Sleep(500 * time.Millisecond) // the prepare fails after the restart is logged
+	resume()
+	f.noUserMessage(t)
+}
+
+// A window that fails the open once the quit began is not a failed restart.
+func TestQuitFailedRestartOpenKeepsQuiet(t *testing.T) {
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold)})
+	f.start(t)
+	waiting, fail, _ := f.waitingOpener()
+	if err := os.WriteFile(hold, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	receive(t, waiting, "no restart reached the window")
+	resume := f.pauseQuit(t)
+	select {
+	case fail <- errors.New("the terminal window is closing"):
+	case <-time.After(time.Second): // the quit already ended the wait
+	}
+	time.Sleep(500 * time.Millisecond) // the give-up is posted off the opener's goroutine
+	resume()
+	f.noUserMessage(t)
+}
+
+// agent.spawn waits for the window too; a quit ends that wait.
+func TestQuitEndsPendingAgentSpawn(t *testing.T) {
+	never := filepath.Join(t.TempDir(), "never")
+	t.Cleanup(func() { _ = os.WriteFile(never, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: never}})
+	f.start(t)
+	waiting, _, ended := f.waitingOpener()
+	spawned := make(chan error, 1)
+	go func() {
+		_, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "walker", Repo: "api", Prompt: "go"})
+		spawned <- err
+	}()
+	select {
+	case <-waiting:
+	case err := <-spawned:
+		t.Fatalf("agent.spawn returned before the window: %v", err)
+	case <-time.After(waitFor):
+		t.Fatal("agent.spawn did not reach the window")
+	}
+	f.app.Quit(t)
+	if err := receive(t, ended, "the open did not return"); err == nil {
+		t.Fatal("quit did not end the wait for the window")
+	}
+	if err := receive(t, spawned, "agent.spawn did not return"); err == nil {
+		t.Fatal("agent.spawn succeeded without a window")
 	}
 }

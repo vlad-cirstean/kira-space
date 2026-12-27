@@ -119,15 +119,12 @@ func (b *TaskBoard) superviseCrash(recordID string, code int) {
 	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opRestart)
 	unlock()
 	if err == nil {
-		// The board's context: a quit must not sit out the window's ack.
-		if err = open(b.ctx, launch, taskID, rec.BranchID); err != nil {
+		if err = open(b.quit, launch, taskID, rec.BranchID); err != nil {
 			tr.Abort(launch.TerminalID)
-			if b.ctx.Err() != nil {
-				return
-			}
 		}
 	}
-	if err != nil {
+	// A quit takes services and windows away under the restart: nothing was given up on.
+	if err != nil && b.quit.Err() == nil {
 		slog.Warn("ade: restart orchestrator", "scope", "ade", "task", taskID, "err", err)
 		b.giveUpOrchestrator(taskID, err.Error())
 	}
