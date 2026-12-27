@@ -13,7 +13,6 @@ use kira_ui::controls::{EmptyState, empty_state};
 use kira_ui::controls::{clipped, data_of};
 use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
-use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_wire::bridge::{
     GRPC_HISTORY_SERVICE_CLEAR, GRPC_HISTORY_SERVICE_DELETE, GRPC_HISTORY_SERVICE_GET,
     GRPC_HISTORY_SERVICE_LIST, GrpcHistoryIdArgs, GrpcHistoryScopeArgs,
@@ -156,10 +155,6 @@ impl GrpcView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let line = row(Space::S2)
-            .w_full()
-            .pr(Space::S3.px())
-            .pad_y(Space::S2)
-            .text_scale(TextSize::Sm)
             .child(status_chip(
                 "grpc-history-status-chip",
                 entry.code,

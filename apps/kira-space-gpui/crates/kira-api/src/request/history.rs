@@ -30,7 +30,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, em
 use kira_ui::forms::search_field;
 use kira_ui::list::{ListHandle, ListRow, Roving, list_row, roving};
 use kira_ui::mark::mark;
-use kira_ui::style::KiraStyle as _;
+use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use serde::de::DeserializeOwned;
 
@@ -414,7 +414,12 @@ pub(crate) trait HistoryHost: RequestView {
             .focus_key(id.to_owned())
             .focus_handle(&focus)
             .inset(Space::S0)
-            .body(body)
+            .body(
+                body.w_full()
+                    .pr(Space::S3.px())
+                    .pad_y(Space::S2)
+                    .text_scale(TextSize::Sm),
+            )
             .selected(selected)
             .data("tabindex", stop)
             .on_press(move |window, cx| {

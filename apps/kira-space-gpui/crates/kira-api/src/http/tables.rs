@@ -5,31 +5,25 @@ use crate::request::RequestView as _;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
-use kira_ui::controls::close_button;
-use kira_ui::controls::muted;
 use kira_ui::controls::ui_of;
 use kira_ui::forms::sync_value;
 use kira_ui::forms::{ToggleSize, ToggleVariant};
-use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, Subscription, WeakEntity, Window, div,
+    AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
+    Styled as _, Subscription, WeakEntity, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::api::request::{FieldKind, FormRow, HttpState, Row};
 use kira_studio::api::url;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{FieldRow, FieldTable, FieldsChanged, ToggleItem, form_input, single_pick};
-use kira_ui::mark::mark;
-use kira_ui::overlay::{tooltip_card, tooltip_of};
 
-use super::body::file_caption;
+use super::body::FileCell;
 use super::view::HttpView;
 use crate::request::{Extra, FieldSource, SharedScope, field_spec};
 
@@ -349,55 +343,43 @@ fn file_cell(
     if blank || held.kind != FieldKind::File {
         return None;
     }
-    let choose = view.clone();
-    let mut cell = div()
-        .flex()
+    let (choose, clear) = (view.clone(), view.clone());
+    let cell = FileCell {
+        choose: "http-formdata-choose-file",
+        caption: "http-formdata-file-caption",
+        caption_id: format!("formdata-caption-{row}").into(),
+        clear: "http-formdata-clear-file",
+        gap: Space::S2,
+        fixed_caption: true,
+    };
+    let file = (!held.file_name.is_empty()).then_some((
+        held.file_name.as_str(),
+        held.file_size,
+        held.path.as_str(),
+    ));
+    let cell = cell
+        .row(
+            file,
+            move |window, cx| {
+                choose
+                    .update(cx, |view, cx| view.choose_form_file(row, window, cx))
+                    .ok();
+            },
+            move |window, cx| {
+                clear
+                    .update(cx, |view, cx| {
+                        view.set_form_row(row, window, cx, |held| {
+                            held.path.clear();
+                            held.file_name.clear();
+                            held.file_size = 0;
+                        });
+                    })
+                    .ok();
+            },
+            cx,
+        )
         .flex_1()
-        .items_center()
-        .gap_by(Space::S2)
-        .min_w_0()
-        .child(
-            action_button("http-formdata-choose-file")
-                .icon("folder-opened")
-                .label(t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
-                .on_press(move |window, cx| {
-                    choose
-                        .update(cx, |view, cx| view.choose_form_file(row, window, cx))
-                        .ok();
-                }),
-        );
-    if !held.file_name.is_empty() {
-        let caption = file_caption(&held.file_name, held.file_size);
-        let path = SharedString::from(held.path.clone());
-        let clear = view.clone();
-        cell = cell
-            .child(mark(
-                "http-formdata-file-caption",
-                muted(caption)
-                    .id(SharedString::from(format!("formdata-caption-{row}")))
-                    .flex_none()
-                    .delayed_tooltip(tooltip_of(tooltip_card(path))),
-            ))
-            .child(
-                close_button(
-                    "http-formdata-clear-file",
-                    t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]),
-                )
-                .on_press(move |window, cx| {
-                    clear
-                        .update(cx, |view, cx| {
-                            view.set_form_row(row, window, cx, |held| {
-                                held.path.clear();
-                                held.file_name.clear();
-                                held.file_size = 0;
-                            });
-                        })
-                        .ok();
-                }),
-            );
-    }
+        .min_w_0();
     Some(cell.into_any_element())
 }
 

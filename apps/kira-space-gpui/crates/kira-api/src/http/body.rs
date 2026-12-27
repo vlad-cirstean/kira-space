@@ -11,8 +11,8 @@ use kira_ui::style::TextSize;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Styled as _, Subscription, Window, div,
+    AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _,
+    IntoElement as _, ParentElement as _, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::IndexPath;
 use gpui_component::select::{SelectEvent, SelectState};
@@ -339,53 +339,86 @@ impl HttpView {
     }
 
     fn binary_body(&self, cx: &mut Context<Self>) -> AnyElement {
-        let view = cx.weak_entity();
-        let mut row = div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S3)
-            .pad(Space::S3)
-            .child(
-                action_button("http-binary-choose-file")
-                    .icon("folder-opened")
-                    .label(t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]))
-                    .variant(ButtonVariant::Toolbar)
-                    .size(ButtonSize::Kira)
-                    .on_press(move |window, cx| {
-                        view.update(cx, |view, cx| view.choose_binary_file(window, cx))
-                            .ok();
-                    }),
-            );
-        if let Some(file) = &self.core.state.binary_file {
-            let caption = file_caption(&file.name, file.size);
-            let path = SharedString::from(file.path.clone());
-            let view = cx.weak_entity();
-            row = row
-                .child(mark(
-                    "http-binary-file-caption",
-                    muted(caption)
-                        .id("http-binary-caption")
-                        .delayed_tooltip(tooltip_of(tooltip_card(path))),
-                ))
-                .child(
-                    close_button(
-                        "http-binary-clear-file",
-                        t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]),
-                    )
-                    .on_press(move |window, cx| {
-                        view.update(cx, |view, cx| {
+        let (choose, clear) = (cx.weak_entity(), cx.weak_entity());
+        let file = self.core.state.binary_file.as_ref();
+        let cell = FileCell {
+            choose: "http-binary-choose-file",
+            caption: "http-binary-file-caption",
+            caption_id: "http-binary-caption".into(),
+            clear: "http-binary-clear-file",
+            gap: Space::S3,
+            fixed_caption: false,
+        };
+        let row = cell
+            .row(
+                file.map(|f| (f.name.as_str(), f.size, f.path.as_str())),
+                move |window, cx| {
+                    choose
+                        .update(cx, |view, cx| view.choose_binary_file(window, cx))
+                        .ok();
+                },
+                move |window, cx| {
+                    clear
+                        .update(cx, |view, cx| {
                             view.change(window, cx, |state| state.binary_file = None);
                         })
                         .ok();
-                    }),
-                );
-        }
+                },
+                cx,
+            )
+            .pad(Space::S3);
         div().flex_1().child(row).into_any_element()
     }
 }
 
+/// A file slot: its choose button, then the chosen file's name with the path as tooltip and a
+/// button that clears it.
+pub(super) struct FileCell {
+    pub choose: &'static str,
+    pub caption: &'static str,
+    pub caption_id: SharedString,
+    pub clear: &'static str,
+    pub gap: Space,
+    /// The caption keeps its width in a narrow cell.
+    pub fixed_caption: bool,
+}
+
+impl FileCell {
+    /// `file` is the chosen one's name, size and path.
+    pub(super) fn row(
+        self,
+        file: Option<(&str, i64, &str)>,
+        on_choose: impl Fn(&mut Window, &mut App) + 'static,
+        on_clear: impl Fn(&mut Window, &mut App) + 'static,
+        cx: &App,
+    ) -> Div {
+        let mut row = div().flex().items_center().gap_by(self.gap).child(
+            action_button(self.choose)
+                .icon("folder-opened")
+                .label(t(cx, studio::HTTP_BODY_CHOOSE_FILE_LABEL, &[]))
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Kira)
+                .on_press(on_choose),
+        );
+        if let Some((name, size, path)) = file {
+            let path = SharedString::from(path.to_owned());
+            let mut caption = muted(file_caption(name, size))
+                .id(self.caption_id)
+                .delayed_tooltip(tooltip_of(tooltip_card(path)));
+            if self.fixed_caption {
+                caption = caption.flex_none();
+            }
+            row = row.child(mark(self.caption, caption)).child(
+                close_button(self.clear, t(cx, studio::HTTP_BODY_CLEAR_FILE_LABEL, &[]))
+                    .on_press(on_clear),
+            );
+        }
+        row
+    }
+}
+
 /// A size of zero is unknown: an imported file body carries none.
-pub(super) fn file_caption(name: &str, size: i64) -> String {
+fn file_caption(name: &str, size: i64) -> String {
     if size > 0 {
         format!("{name} ({})", format::bytes(size as f64))
     } else {

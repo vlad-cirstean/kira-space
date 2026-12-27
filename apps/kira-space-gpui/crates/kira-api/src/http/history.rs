@@ -23,7 +23,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, EmptyState, action_button, em
 use kira_ui::controls::{clipped_tip, hint_of};
 use kira_ui::layout::row;
 use kira_ui::list::{Roving, row_action};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_wire::bridge::{
     RESPONSE_HISTORY_SERVICE_CLEAR, RESPONSE_HISTORY_SERVICE_DELETE, RESPONSE_HISTORY_SERVICE_GET,
     RESPONSE_HISTORY_SERVICE_LIST, ResponseHistoryIdArgs, ResponseHistoryScopeArgs,
@@ -271,13 +271,7 @@ impl HttpView {
         meta = meta
             .child(div().flex_1())
             .child(row_action(self.entry_delete(&entry.id, cx)));
-        let mut line = row(Space::S2)
-            .items_start()
-            .gap_by(Space::S2)
-            .w_full()
-            .pr(Space::S3.px())
-            .pad_y(Space::S2)
-            .text_scale(TextSize::Sm);
+        let mut line = row(Space::S2).items_start().gap_by(Space::S2);
         let mut lines = div()
             .flex()
             .flex_col()
