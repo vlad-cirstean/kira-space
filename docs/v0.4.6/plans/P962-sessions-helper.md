@@ -43,3 +43,6 @@ Dropped on purpose, chapter version kept:
 - `ade-v2-status-glance.spec.ts:133`: load flake (37-47 s alone, limit 60 s; one 31 min virtual clock
   advance takes 36.5 s).
 - Until P968 D, a clean checkout fails `typecheck:web` and `bun run build`.
+- P968 D landed, `3488e7037d` (-195,546 lines). Build, typecheck, lints, unit 717, mobile specs 122 pass; GPUI list
+  2790 in 455 files; GPUI specs not run. To review: `ONE_FILE_STATE_OK` entry added for `ade/v2/state`; desktop-only
+  guards removed; `kira-i18n` count assertion now exact. P968 E not started.
