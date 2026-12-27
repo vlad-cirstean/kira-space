@@ -169,8 +169,8 @@ full step-by-step. All *not yet run*.
 ## 5. Off-macOS: what `verify:packaging` proves
 
 `codesign`, `PlistBuddy`, `vtool` and `assetutil` do not exist off Darwin. With no bundle, `verify-packaging.sh`
-skips the artefact checks and passes on the static ones; on a stage tree it checks contents, versions, build tags and
-size. `--bundle` runs the artefact checks only and fails with neither a stage tree nor an app. A green
+skips the artefact checks and passes on the static ones; on a stage tree it checks contents, versions and build tags.
+`--bundle` runs the artefact checks only and fails with neither a stage tree nor an app. A green
 `verify:packaging` on Linux never proves a release bundle.
 
 ## 6. Known gaps
