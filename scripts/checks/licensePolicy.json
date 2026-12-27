@@ -474,9 +474,6 @@
       "@biomejs/biome": {
         "reviewed": "baseline"
       },
-      "@faker-js/faker": {
-        "reviewed": "baseline"
-      },
       "@fontsource-variable/inter": {
         "reviewed": "baseline"
       },
@@ -489,9 +486,6 @@
       "@leeoniya/ufuzzy": {
         "reviewed": "2026-12-11"
       },
-      "@lucide/vue": {
-        "reviewed": "baseline"
-      },
       "@playwright/test": {
         "reviewed": "baseline"
       },
@@ -501,9 +495,6 @@
       "@tanstack/vue-query": {
         "reviewed": "baseline"
       },
-      "@tanstack/vue-virtual": {
-        "reviewed": "baseline"
-      },
       "@testcontainers/kafka": {
         "reviewed": "baseline"
       },
@@ -511,24 +502,6 @@
         "reviewed": "baseline"
       },
       "@testcontainers/postgresql": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/core": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/extension-list": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/extensions": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/markdown": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/starter-kit": {
-        "reviewed": "baseline"
-      },
-      "@tiptap/vue-3": {
         "reviewed": "baseline"
       },
       "@types/node": {
@@ -555,9 +528,6 @@
       "@vueuse/core": {
         "reviewed": "baseline"
       },
-      "@wailsio/runtime": {
-        "reviewed": "baseline"
-      },
       "@xterm/addon-fit": {
         "reviewed": "baseline"
       },
@@ -568,9 +538,6 @@
         "reviewed": "baseline"
       },
       "@xterm/xterm": {
-        "reviewed": "baseline"
-      },
-      "anser": {
         "reviewed": "baseline"
       },
       "astro": {
@@ -597,37 +564,13 @@
       "domhandler": {
         "reviewed": "2026-12-22"
       },
-      "dompurify": {
-        "reviewed": "baseline"
-      },
       "flatbuffers": {
-        "reviewed": "baseline"
-      },
-      "flatqueue": {
-        "reviewed": "baseline"
-      },
-      "htmlparser2": {
         "reviewed": "baseline"
       },
       "jscpd": {
         "reviewed": "baseline"
       },
-      "jsonc-parser": {
-        "reviewed": "baseline"
-      },
       "knip": {
-        "reviewed": "baseline"
-      },
-      "markdown-it": {
-        "reviewed": "baseline"
-      },
-      "mermaid": {
-        "reviewed": "baseline"
-      },
-      "modern-screenshot": {
-        "reviewed": "baseline"
-      },
-      "monaco-editor": {
         "reviewed": "baseline"
       },
       "mysql2": {
@@ -666,20 +609,11 @@
       "sharp": {
         "reviewed": "baseline"
       },
-      "shlex": {
-        "reviewed": "baseline"
-      },
       "simple-icons": {
-        "reviewed": "baseline"
-      },
-      "slickgrid": {
         "reviewed": "baseline"
       },
       "spdx-expression-parse": {
         "reviewed": "2026-12-08"
-      },
-      "sql-formatter": {
-        "reviewed": "baseline"
       },
       "tailwind-merge": {
         "reviewed": "baseline"
@@ -699,9 +633,6 @@
       "unified": {
         "reviewed": "baseline"
       },
-      "uqr": {
-        "reviewed": "baseline"
-      },
       "uuid": {
         "reviewed": "baseline"
       },
@@ -718,9 +649,6 @@
         "reviewed": "baseline"
       },
       "vue-router": {
-        "reviewed": "baseline"
-      },
-      "vue-sonner": {
         "reviewed": "baseline"
       },
       "vue-tsc": {
