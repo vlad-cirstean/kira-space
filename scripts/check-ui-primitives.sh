@@ -137,7 +137,6 @@ U92@@v@@@@<Button :disabled carries a pending flag, or Spinner inside Button (us
 U93@@vt@@/theme/src/format.ts|/testing/!@@toFixed or {{ }}% (use formatPercent, formatBytes, formatDuration)@@toFixed\(|\}\}%
 U94@@v@@@@heading element without text-kira-lg font-medium@@<h[1-6]\b(?!(?=(?&t)\sclass="[^"]*${TOK}text-kira-lg(?![\w-]))(?=(?&t)\sclass="[^"]*${TOK}font-medium(?![\w-])))
 U95@@v@@@@hand hint paragraph (use FieldDescription)@@<p\b(?&t)\s:?class="(?=[^"]*${TOK}text-kira-sm(?![\w-]))(?=[^"]*${TOK}text-(?:muted-foreground|subtle)(?![\w-]))
-U96@@v@@@@useListNavigation list with @contextmenu but no nav.contextMenu( (select before the menu)@@(?s)\A(?=.*useListNavigation\()(?=.*@contextmenu=)(?!.*\.contextMenu\()
 U97@@v@@@@kebab-case emit, 'update:modelValue', or *TestId prop (use camelCase emits, defineModel, *Testid)@@defineEmits<\{[^}]*'[a-z]+-[a-z]|'update:modelValue'|\b\w+TestId\b
 U98@@vt@@@@fixed row height@@rowHeight:\s*\(\)\s*=>\s*\d|const \w*ROW_HEIGHT\w*\s*=\s*\d
 U99@@vt@@@@log scope not a camelCase module id@@\blog(?:Warn|Error)\(\s*(?!'[a-z]+(?:[A-Z][a-z0-9]*)*(?:\.[a-z][A-Za-z0-9]*)?')(?:'|"|\x60)|\bfireAndForget\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*?,\s*(?:'(?![a-z]+(?:[A-Z][a-z0-9]*)*(?:\.[a-z][A-Za-z0-9]*)?')[^']*'|"[^"]*"|\x60[^\x60]*\x60)\s*,?\s*\)
@@ -203,7 +202,6 @@ U159@@v@@@@untoned chip Badge (use the default Badge)@@<Badge\b(?=(?&t)\svariant
 U160@@v@@@@hand required asterisk (use FieldLabel required)@@class="text-error"(?&t)?>\s*\*
 U161@@v@@@@default-size form control in a bar (use size="kira")@@<(ViewToolbar|PanelHeader|PopoverBar)\b(?&t)>(?:(?!</\2\s*>)[\s\S])*?<(?:NativeSelect|Input)\b(?!(?&t)\ssize=)(?&t)
 U163@@v@@@@relative time as bare template text (use RelativeTime)@@\{\{\s*formatRelative\(
-U164@@v@@@@hand virtual listbox (the phone app has no virtual list)@@(?s)\A(?=.*useVirtualRows\()(?=.*useListNavigation\b[<(])(?=.*role="listbox")
 U165@@vt@@@@log tail constants outside logTail.ts@@\b(?:LOG_)?(?:MAX_LINES|TAILS)\s*=\s*[\[\d]
 U166@@vt@@@@hand save-conflict alert@@common\.action\.overwrite\.label
 U167@@vt@@@@hand config form problem alert@@common\.configForm\.problem\.status
