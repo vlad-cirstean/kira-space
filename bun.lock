@@ -77,7 +77,6 @@
       "name": "@kira/kira-space-frontend",
       "version": "0.0.0",
       "dependencies": {
-        "@kira/api-core": "workspace:*",
         "@kira/git-core": "workspace:*",
         "@kira/git-ipc": "workspace:*",
         "dompurify": "3.5.1",
@@ -88,18 +87,6 @@
         "shlex": "3.0.1",
         "vue": "3.5.46",
         "zod": "4.6.7",
-      },
-    },
-    "packages/api-core": {
-      "name": "@kira/api-core",
-      "version": "0.0.0",
-      "dependencies": {
-        "@faker-js/faker": "10.6.0",
-        "@kira/shared": "workspace:*",
-        "shlex": "3.0.1",
-      },
-      "devDependencies": {
-        "bun-types": "1.4.4",
       },
     },
     "packages/git-core": {
@@ -341,8 +328,6 @@
 
     "@expressive-code/plugin-text-markers": ["@expressive-code/plugin-text-markers@0.44.2", "", { "dependencies": { "@expressive-code/core": "^0.44.2" } }, "sha512-SNI7EgUSiADqbqUzzMbj1ZeC/r2pa5eg3KyFOGAd3a7EsIA4qzjXQLp+ODWQtHVDKFCdGs4J3ovSJUqvKIK96g=="],
 
-    "@faker-js/faker": ["@faker-js/faker@10.6.0", "", {}, "sha512-3RQHgEtvL1Frl/d1cSreo7qhJ3Gk1OdNUai/CtZ8G+wYeRQnJih3s9xJ9/kgYekPQRdwgh0HXRPqMlzWGwivIQ=="],
-
     "@floating-ui/core": ["@floating-ui/core@1.8.0", "", { "dependencies": { "@floating-ui/utils": "^0.2.12" } }, "sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ=="],
 
     "@floating-ui/dom": ["@floating-ui/dom@1.8.0", "", { "dependencies": { "@floating-ui/core": "^1.8.0", "@floating-ui/utils": "^0.2.12" } }, "sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg=="],
@@ -442,8 +427,6 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@js-sdsl/ordered-map": ["@js-sdsl/ordered-map@4.4.2", "", {}, "sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw=="],
-
-    "@kira/api-core": ["@kira/api-core@workspace:packages/api-core"],
 
     "@kira/git-core": ["@kira/git-core@workspace:packages/git-core"],
 

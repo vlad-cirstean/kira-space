@@ -20,7 +20,6 @@ const SCAN_DIRS = [
   'packages/shared',
   'packages/git-core/src',
   'packages/git-ipc/src',
-  'packages/api-core/src',
 ];
 const SKIP_PATH =
   /(?:^|\/)(?:node_modules|dist|testing|tests?|__tests__)\/|^packages\/theme\/src\/i18n\/|^packages\/shared\/protocol\/wire(?:\/|\.ts$)|\.(?:spec|test)\.ts$|\.d\.ts$/;

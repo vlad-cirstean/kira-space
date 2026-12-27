@@ -104,14 +104,6 @@
       },
       "project": ["src/**/*.{ts,vue}"]
     },
-    "packages/api-core": {
-      // src/index.ts is not listed: knip reaches it through package.json's `main`/`exports`. The
-      // test glob is `test/**.spec.ts`; this directory holds specs, and `*.test.ts` matched
-      // nothing.
-      "entry": ["test/**/*.spec.ts"],
-      "paths": { "@shared/*": ["../shared/*"] },
-      "project": ["src/**/*.ts", "test/**/*.ts"]
-    },
     "packages/git-ipc": {
       "entry": ["src/**/*.spec.ts"],
       "paths": { "@workbench/*": ["../workbench/src/*"] },

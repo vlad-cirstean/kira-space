@@ -7,7 +7,6 @@
     "build:mobile": "vite build --config vite.mobile.config.ts"
   },
   "dependencies": {
-    "@kira/api-core": "workspace:*",
     "@kira/git-core": "workspace:*",
     "@kira/git-ipc": "workspace:*",
     "dompurify": "3.5.1",

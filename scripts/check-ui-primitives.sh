@@ -20,7 +20,7 @@ if [ -z "$GNU_GREP" ]; then
 fi
 
 DIRS="apps/kira-space/frontend/src apps/kira-space/frontend/mobile packages/workbench/src packages/theme/src"
-CORE_DIRS="packages/git-core/src packages/git-ipc/src packages/api-core/src"
+CORE_DIRS="packages/git-core/src packages/git-ipc/src"
 # A missing scan root scans nothing, which passes every rule.
 for root in $DIRS $CORE_DIRS; do
   [ -d "$root" ] || { echo "check-ui-primitives: scan root $root is missing" >&2; exit 1; }
@@ -68,7 +68,7 @@ PERMANENT
 PRE='(?(DEFINE)(?<t>(?:"[^"]*"|'"'"'[^'"'"']*'"'"'|[^>"'"'"'])*))'
 TOK='(?<![\w-])'
 
-# id@@files(v=.vue, vt=.vue+.ts, vc=.vue+.ts also in git-core/git-ipc/api-core, vm=.vue+.ts under
+# id@@files(v=.vue, vt=.vue+.ts, vc=.vue+.ts also in git-core/git-ipc, vm=.vue+.ts under
 # mobile only, s=.vue+.ts in SIDE_PANELS only, vS=.vue under /settings/ only)@@built-in exempt paths
 # (|; a name matches a file name or a repo-relative path, a /dir/ matches anywhere in the
 # path)@@message@@regex

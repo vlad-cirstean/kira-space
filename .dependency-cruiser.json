@@ -1,25 +1,14 @@
 {
   "forbidden": [
     {
-      "name": "api-core-pure",
-      "severity": "error",
-      "comment": "P12 D16(e): packages/api-core is pure, DOM-free logic: no Vue, no CodeMirror, no app, no bindings.",
-      "from": {
-        "path": "^packages/api-core/"
-      },
-      "to": {
-        "path": "^apps/|node_modules/(vue|@codemirror/[^/]+)/"
-      }
-    },
-    {
       "name": "shared-base",
       "severity": "error",
-      "comment": "P12 D16(f): packages/shared is the base layer (shared -> api-core -> app); it must not import the app or the package built on top of it.",
+      "comment": "P12 D16(f): packages/shared is the base layer (shared -> app); it must not import the app.",
       "from": {
         "path": "^packages/shared/"
       },
       "to": {
-        "path": "^apps/|^packages/api-core/"
+        "path": "^apps/"
       }
     },
     {
@@ -30,7 +19,7 @@
         "path": "^packages/(git-ipc|git-core)/"
       },
       "to": {
-        "path": "^packages/(shared|api-core)/"
+        "path": "^packages/shared/"
       }
     },
     {

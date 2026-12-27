@@ -1,4 +1,4 @@
-//! The vectors of `packages/api-core/test/http-raw-*.spec.ts`.
+//! HTTP raw-text vectors.
 
 use kira_studio::api::request::{BodyMode, HttpState, Row};
 use kira_wire::model::SavedHeader;
