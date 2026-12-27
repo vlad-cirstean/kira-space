@@ -285,8 +285,6 @@ relaunch: the window comes back at the first rectangle.
 **Log retention.** `internal/logging`'s `Sweep` deletes `kira-*.log` files older than 30 days by mtime at startup.
 Backdate a file in `~/.kira-space/logs/`, relaunch, and confirm it is gone while newer ones remain.
 
-**App size** — `du -sh "apps/kira-space/bin/Kira Space.app"`, against a 300 MB budget.
-
 ## 4. Cache budgets
 
 Coverage is `internal/bytelru/bytelru_test.go`.

@@ -294,8 +294,6 @@ jobs:
         run: sh scripts/package-app.sh --profile ci
       - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run verify:packaging
-        env:
-          KIRA_BUNDLE_PROFILE: ci
       # Linux clippy never reads the macOS-only code. kira-app's graph holds every shipped crate.
       - name: clippy, shipped crates, macOS code included
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

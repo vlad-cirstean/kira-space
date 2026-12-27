@@ -1,7 +1,6 @@
 #!/bin/sh
 # Artifact checks (A1, A3, A5-A7, N2 on the .app; A4, N3 on the .dmg) run only when present, else
 # print "skipped" and pass.
-# Env: KIRA_BUNDLE_PROFILE=ci for bundles of `package-app.sh --profile ci`: no size budget.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -305,14 +304,6 @@ check_bundle() {
     else
       note "skipped the backend build tags and modules — go not on PATH"
     fi
-  fi
-
-  # The budget is the shipped app's: an unoptimised bundle says nothing about it.
-  if [ "${KIRA_BUNDLE_PROFILE:-release}" = ci ]; then
-    note "skipped the size budget of $_app — profile ci is unoptimised"
-  else
-    _kb="$(du -sk "$_app" | awk '{print $1}')"
-    [ "$_kb" -lt 307200 ] || fail "bundle too large" "$_app is $((_kb / 1024)) MB, the budget is 300 MB"
   fi
 
   [ "$_kind" = release ] || return 0

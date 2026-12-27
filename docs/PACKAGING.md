@@ -138,8 +138,7 @@ Earlier observations were of the previous bundle. None is recorded for this one.
    `~/.kira-space/logs/`; record against the ≤ 1500 ms target. RSS cross-check: rebuild the
    5-connection/10-tab scenario by hand and sum the app's processes via `ps -o rss=`, against 350 MB. —
    *not yet run* (procedure: `docs/PERF.md` §3)
-10. Record the `.app` on-disk size (`du -sh`, budget ≤ 300 MB). — *not yet run* on the GPUI bundle (the
-    Linux stage tree is near 290 MB, close to the budget)
+10. **Removed**: the app has no size budget.
 11. The disk image mounts, holds `Kira Space.app` beside an `/Applications` symlink, carries the app icon as
     volume icon and reports `Signature=adhoc`; dragging the app onto Applications installs it. — *not yet run*
 12. **Removed in P243 Part 2** — the extension install button and `.vsix` bundling no longer exist.
@@ -200,7 +199,7 @@ merges several checks, each step runs after an earlier one failed, so one run re
 | `ui-extra (Linux)` | `ubuntu-24.04` | The phone app build and its specs (`mobile-ios`, `mobile-insecure`) |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
 | `gpui-window (Linux)` | `ubuntu-24.04` | Every spec in `apps/kira-space-gpui/specs` on a real window, under Xvfb on lavapipe; Docker images and `dbus-daemon` for the `real-*` specs |
-| `app (macOS)` | `macos-26` (pinned, not `macos-latest`) | The phone build, golangci-lint, `go build ./...` (catches darwin build-tag breaks) and the darwin-relevant test packages; then the GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` without the 300 MB size budget (S18 runs the source-only scan under macOS grep), then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
+| `app (macOS)` | `macos-26` (pinned, not `macos-latest`) | The phone build, golangci-lint, `go build ./...` (catches darwin build-tag breaks) and the darwin-relevant test packages; then the GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` (S18 runs the source-only scan under macOS grep), then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify:packaging` |
 | `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew; then `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`, so a failed shot fails the PR |
 | `go (Linux)` | `ubuntu-24.04` | Go packages that start no container: `go-test-split.sh --each rest` runs shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else) in turn, 20 min, `go test -timeout 7m` |
