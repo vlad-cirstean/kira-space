@@ -133,6 +133,12 @@ fi
 RESULTS=""
 FAILED=0
 
+# A row takes under a minute; ROW_LIMIT is its `go test -timeout`. DB_COMPAT_DEADLINE (epoch
+# seconds, CI) also cuts it to the time left less MARGIN, so the summary prints before the runner
+# kills the job. go test kills a binary stuck before its own alarm one minute after -timeout.
+ROW_LIMIT=300
+MARGIN=90
+
 IFS='
 '
 for row in $FILTERED; do
@@ -145,10 +151,20 @@ for row in $FILTERED; do
 
   echo ""
   echo "=== db-compat: $kind ($extreme) — $envassign ==="
-  set +e
-  env $envassign go test -count=1 -timeout 10m $pkg
-  status=$?
-  set -e
+  budget=$ROW_LIMIT
+  if [ -n "${DB_COMPAT_DEADLINE:-}" ]; then
+    left=$(( DB_COMPAT_DEADLINE - $(date +%s) - MARGIN ))
+    [ "$left" -ge "$budget" ] || budget=$left
+  fi
+  if [ "$budget" -lt 30 ]; then
+    echo "db-compat: no time left for $kind ($extreme) before the job deadline" >&2
+    status=1
+  else
+    set +e
+    env $envassign go test -count=1 -timeout "${budget}s" $pkg
+    status=$?
+    set -e
+  fi
 
   if [ "$status" = "0" ]; then
     RESULTS="$RESULTS$kind|$extreme|$envassign|PASS

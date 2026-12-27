@@ -397,10 +397,14 @@ jobs:
   db-compat:
     name: db-compat (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # Both halves take about 9 min.
+    timeout-minutes: 20
     env:
       TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
+      # db-compat.sh cuts a row short so its summary prints before this.
+      - name: Job deadline for the compat script
+        run: echo "DB_COMPAT_DEADLINE=$(( $(date +%s) + 20 * 60 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         id: setup
@@ -415,6 +419,8 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: |
           df -h /
+          # A timed-out row leaves its containers, which would keep their images.
+          docker ps -aq | xargs -r docker rm -fv
           docker image prune -af
           df -h /
       # An image equal to the pin already ran in `test-matrix (Linux)`.
