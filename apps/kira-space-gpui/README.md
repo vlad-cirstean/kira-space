@@ -148,8 +148,9 @@ colour, size or radius into Rust.
 
 ## Pins and licences
 
-Pins live in `Cargo.toml`; why a crate is pinned or vendored: [`gpui-ui.md`](../../docs/architecture/gpui-ui.md).
-`lint:licenses` covers the Rust graph. Fonts (Inter, JetBrains Mono) for the examples come from the Debian packages,
+Pins live in `Cargo.toml`; why a crate is pinned or patched: [`gpui-ui.md`](../../docs/architecture/gpui-ui.md).
+Patched crates are the published archives plus `patches/`
+([editing them](../../docs/DEV_ENVIRONMENT.md)). `lint:licenses` covers the Rust graph. Fonts (Inter, JetBrains Mono) for the examples come from the Debian packages,
 OFL-1.1; without them the harness prints a line and uses the system font.
 
 ## Build cost

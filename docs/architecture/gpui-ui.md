@@ -102,11 +102,10 @@ Seams and their owners: `primitives.md`.
 Versions and features: [`Cargo.toml`](../../apps/kira-space-gpui/Cargo.toml). Every dependency is fully open source;
 `bun run lint:licenses` reads `cargo metadata`.
 
-Two crates are vendored under `apps/kira-space-gpui/vendor/` and wired by `[patch.crates-io]`: `gpui-component`
-([`KIRA-PATCH.md`](../../apps/kira-space-gpui/vendor/gpui-component/KIRA-PATCH.md)) and `gpui-base`
-([`KIRA-PATCH.md`](../../apps/kira-space-gpui/vendor/gpui-base/KIRA-PATCH.md)). Drop a copy and its patch entry when
-a release covers every change its file lists. `gpui`, `gpui-component`, `gpui-base` and `gpui-kit-assets` move
-together.
+Two crates are patched: `gpui-component` and `gpui-base`. `apps/kira-space-gpui/patches/` holds one patch file per
+concern, its commit message giving the reason and when to drop it; `scripts/patched-crates.sh` expands the published
+crates with them and `[patch.crates-io]` points there. Drop the `[patch.crates-io]` entry once a release covers every
+patch of a crate. `gpui`, `gpui-component`, `gpui-base` and `gpui-kit-assets` move together.
 
 Declined:
 

@@ -976,6 +976,25 @@ Unused dependencies need `cargo-shear` as well as the `unused_dependencies` lint
 unused dependency that another dependency also pulls in. `scripts/install-cargo-shear.sh` builds the pinned version
 into `.tools/` on first use (about a minute).
 
+### Patched library crates
+
+`gpui-base` and `gpui-component` are the published crates plus the patch files under
+`apps/kira-space-gpui/patches/`. `scripts/cargo.sh` expands them into `apps/kira-space-gpui/vendor/<crate>-<digest>/`
+(git-ignored) before every cargo call; the archives are kept in `.tools/crates/`. Never edit an expanded file:
+`scripts/rust-check.sh` fails on it. `rm -rf apps/kira-space-gpui/vendor` is always safe. To change a patch:
+
+1. `sh scripts/patched-crates.sh edit gpui-component`. Makes a git repo at `.tools/patched-crates/gpui-component`:
+   tag `upstream`, then one commit per patch. Refuses when a repo there holds unsaved changes.
+2. Change the source there. New concern: a new commit. Existing one: `git commit --fixup <commit>`, then
+   `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash upstream`. The commit message is the reason and says when to
+   drop the patch.
+3. `sh scripts/patched-crates.sh save gpui-component`. Refuses a dirty tree. Rewrites `patches/gpui-component/` and
+   runs `pin`, which writes the new digest into `Cargo.toml`. Commit the patches and `Cargo.toml` together.
+4. After a rebase conflict in a `Cargo.toml` path line: take either side, then run `sh scripts/patched-crates.sh pin`.
+
+New upstream release: change `patches/crates.txt` (version and SHA-256) and the pinned version in `Cargo.toml`, run
+`edit`, resolve, drop the patches the release covers, then `save`.
+
 ### GPUI real-window specs
 
 `bun run test:gpui:desktop` runs `specs/shell.spec.ts` and `specs/terminal.spec.ts`: the real app and a real
