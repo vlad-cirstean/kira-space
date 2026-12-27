@@ -75,7 +75,7 @@ Findings, each with its cut id (details in Proposed cuts):
 
 | Table | Column | Class | Readers | Owner | Requirement |
 |---|---|---|---|---|---|
-| `ade_task_events` | `*` | stay | R6 / W3: `adetaskevent.go:selectEvents`, `latestEventQuery`, `UndeliveredRequests`, `SandboxDenials` +2 | `repos/adetaskevent.go`, `ade/timeline.go` | The event timeline. `delivered_at` read by the mailbox (`ade/mailbox.go:UndeliveredMessages`). Kind `auto.accept` with cause `task.create` stays: read by `timelineLine.ts` and `AdeTimelineEntry.vue`; only the name is old. |
+| `ade_task_events` | `*` | stay | R6 / W3: `adetaskevent.go:selectEvents`, `latestEventQuery`, `UndeliveredRequests`, `SandboxDenials` +2 | `repos/adetaskevent.go`, `ade/timeline.go` | The event timeline. `delivered_at` read by the mailbox (`ade/mailbox.go:UndeliveredMessages`). Kind `auto.accept` with cause `task.create` stays: read by `kira-ade/src/activity/line.rs`; only the name is old. |
 
 ### Task files and proofs
 
@@ -105,8 +105,8 @@ Findings, each with its cut id (details in Proposed cuts):
 |---|---|---|---|---|---|
 | `ade_task_artifacts` | `*` | stay | R3 / W6: `adeartifact.go:Artifacts`, `selectArtifacts`, `UpsertArtifact` | `repos/adeartifact.go`, `ade/foundlinks.go` | Links an agent or the user attached to a task; the DB is the source, `links.yaml` renders it. |
 | `ade_task_found_link_dismissals` | `*` | stay | R2 / W1: `adeartifact.go:FoundLinkDismissals`, `ade/foundlinks.go` | `repos/adeartifact.go` | URLs the user dismissed from found links. |
-| `ade_task_handovers` | `*` | stay | R9 / W10: `adehandover.go:HandoverPage`, `LatestHandovers`, `boardHandovers`, `detailscache.go:DraftOf` +5 | `repos/adehandover.go`, `repos/detailscache.go`, `ade/handover.go` | The notes and handovers between steps; the task folder files mirror them, the DB holds the text. Columns `finished` (read by `AdeNoteEntry.vue`) and `edited` (read by `AdeAgentDialog.vue`) have wire readers. |
-| `ade_task_handovers` | `dismissed`, `target_branch_id`, source value `pass` | dead | `dismissed`: R0 (scan, copied to wire `dismissed`, 0 TS readers) / W0. `target_branch_id`: 0 Go refs by name, always the default `''`, only a part of the unique index `ade_task_handovers_draft`. `pass`: `AdeHandoverSourcePass` has 0 Go uses; the frontend still handles it (`notes/noteChain.ts`, `Handover.source` in `wire.ts`, i18n `space.ade.orchestrator.chain.pass.title`, `space.ade.orchestrator.chain.pass.label`, `space.ade.notes.author.pass.aria`). | `repos/adehandover.go` | None. C7. |
+| `ade_task_handovers` | `*` | stay | R9 / W10: `adehandover.go:HandoverPage`, `LatestHandovers`, `boardHandovers`, `detailscache.go:DraftOf` +5 | `repos/adehandover.go`, `repos/detailscache.go`, `ade/handover.go` | The notes and handovers between steps; the task folder files mirror them, the DB holds the text. Columns `finished` and `edited` have wire readers. |
+| `ade_task_handovers` | `dismissed`, `target_branch_id`, source value `pass` | dead | `dismissed`: R0 (scan, copied to wire `dismissed`, 0 TS readers) / W0. `target_branch_id`: 0 Go refs by name, always the default `''`, only a part of the unique index `ade_task_handovers_draft`. `pass`: `AdeHandoverSourcePass` has 0 Go uses; the app and frontend still handle it (`kira-ade/src/activity.rs`, `Handover.source` in `wire.ts`, i18n `space.ade.orchestrator.chain.pass.title`, `space.ade.orchestrator.chain.pass.label`, `space.ade.notes.author.pass.aria`). | `repos/adehandover.go` | None. C7. |
 
 ### Git host and change requests
 
@@ -180,7 +180,7 @@ Findings, each with its cut id (details in Proposed cuts):
 | `tabs` | `*` | stay | R3 / W3: `tabs.go:List`, `Move`, `history.go:SweepOrphans` | `repos/tabs.go` | Open tabs and their state. |
 | `ui_layout` | `*` | stay | R1 / W1: `layout.go:GetAll`, `Set` | `repos/layout.go` | Panel sizes. |
 | `settings` | `*` | stay | R1 / W1: `settings.go:GetAll`, `Set` | `repos/settings.go`, `internal/appsettings` | User settings leaves. |
-| `op_log` | `*` | stay | R2 / W4: `oplog.go:recentQuery`, `pruneCountQuery` | `repos/oplog.go`, `oplog` | Operations panel history; `repeat_count` reaches `OperationsPanel.vue`. |
+| `op_log` | `*` | stay | R2 / W4: `oplog.go:recentQuery`, `pruneCountQuery` | `repos/oplog.go`, `oplog` | Operations panel history; `repeat_count` reaches the Operations panel. |
 | `file_handler_previous` | `*` | stay | R1 / W2: `filehandlerprevious.go:Get` | `repos/filehandlerprevious.go`, `filehandlers` | The OS handler Kira replaced, to restore it. |
 | `file_handler_previous` | `bundle_id`, `saved_at` | dead | R0 / W1 each: `Put` only; `Get` selects `app_path` | `repos/filehandlerprevious.go` | None. C11. |
 
@@ -241,7 +241,7 @@ No cut ships here. Migration numbers are placeholders (`0149+`). Order is sugges
 - **What**: `proof_revisions.state`, `draft_id`, `reason`, `closed_at`, `name`, `summary`; `proof_sessions.pending_rev`, `state`; `proof_steps.diff`, `origin_ordinal`; `ProofCache.Propose`, `DropPending`, `Accept` become one `Replace` that swaps the current revision and carries view state by `step_key`; wire `diff`, `originOrdinal`, revision `reason`; `proofDiffSchema`, `proofStepMetaSchema.diff/originOrdinal`, `proofRevisionSchema.reason` in `packages/shared/domain/proof.ts`; bindings regenerate.
 - **Class and readers**: leftover (see rows). `Propose` and `Accept` run in one transaction (`proofunit.go:edit`), so pending never outlives a write.
 - **Migration**: `proof_steps`: `ALTER TABLE ... DROP COLUMN diff`, `origin_ordinal` (own CHECKs, not indexed). `proof_sessions`: `DROP COLUMN pending_rev`, `state` (index `proof_sessions_closed` is on `closed_at`, unaffected). `proof_revisions`: `draft_id` is UNIQUE, so rebuild: `CREATE TABLE proof_revisions_new (session_id, rev, created_at, PK)`, copy rows with `state = 'current'`, drop, rename; `-- kira:foreign-keys off` because `proof_steps (session_id, rev)` points in.
-- **Code blast radius**: `repos/proof.go` (`Accept`, `Revision`, `revs`, `Session`, `Delete`, `stepOfFinishedRevision`, `TaskSessions`), `repos/proofcache.go`, `taskfiles/proofunit.go` (`edit`, `propose`, `diffRows`, `originsOf`), `proof/service.go` (`meta`, `revision`), `ade/proof.go`; frontend `packages/shared/domain/proof.ts`, `apps/kira-space/frontend/src/studio/proof/tabHost.ts`. No phone surface found.
+- **Code blast radius**: `repos/proof.go` (`Accept`, `Revision`, `revs`, `Session`, `Delete`, `stepOfFinishedRevision`, `TaskSessions`), `repos/proofcache.go`, `taskfiles/proofunit.go` (`edit`, `propose`, `diffRows`, `originsOf`), `proof/service.go` (`meta`, `revision`), `ade/proof.go`; app `kira-data/src/proof/`. No phone surface found.
 - **Depends on**: none.
 - **Owner decision**: keep view-state carry across an edit (carry by `step_key`), yes or no.
 - **Risk**: a step moved without a key change keeps its view state only if `step_key` is stable; none lost on downgrade (rows rebuild from the folder).
@@ -281,7 +281,7 @@ No cut ships here. Migration numbers are placeholders (`0149+`). Order is sugges
 - **What**: `ade_task_handovers.dismissed`, `target_branch_id`, CHECK value `pass`; `AdeHandoverSourcePass`; wire `dismissed` and `wire.ts` field; index `ade_task_handovers_draft` re-created on `(task_id, from_step_id)`.
 - **Class and readers**: dead.
 - **Migration**: `DROP INDEX ade_task_handovers_draft`, `ALTER TABLE ... DROP COLUMN dismissed`, `DROP COLUMN target_branch_id`, `CREATE UNIQUE INDEX ... (task_id, from_step_id) WHERE state = 'draft'`. The `source` CHECK needs a table rebuild: `CREATE ade_task_handovers_new`, copy, drop, rename, recreate three indexes; `-- kira:foreign-keys off` is not needed (no FK points in).
-- **Code blast radius**: `repos/adehandover.go`, `repos/detailscache.go`, `storage/model/adehandover.go`, `ade/handover.go`, `bridge/adewire/wire.go`, `apps/kira-space/frontend/src/ade/v2/wire.ts`, `apps/kira-space/frontend/src/ade/v2/notes/noteChain.ts` (`NoteAuthor`, icon, aria, title branches), the three `pass` i18n keys in `packages/theme/src/i18n/en.json`.
+- **Code blast radius**: `repos/adehandover.go`, `repos/detailscache.go`, `storage/model/adehandover.go`, `ade/handover.go`, `bridge/adewire/wire.go`, `apps/kira-space/frontend/src/ade/v2/wire.ts`, `kira-ade/src/activity.rs` (`author`, `author_face`), the three `pass` i18n keys in `packages/theme/src/i18n/en.json`.
 - **Depends on**: none.
 - **Owner decision**: none.
 - **Risk**: none; a `pass` row cannot exist.

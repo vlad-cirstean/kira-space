@@ -80,7 +80,7 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   (docs style lint); run it alone with `bun site/scripts/check-docs.ts`. Its spec runs in `test:unit`.
   A `sources:` path that does not exist fails lint.
 
-## Docker (for `packages/db-fixtures/`'s container fixtures, used directly by `apps/kira-space/tests/e2e-real/studio/`, and Docker flow tests)
+## Docker (for `packages/db-fixtures/`'s container fixtures and Docker flow tests)
 
 - **Claude Code on the web's Linux containers**: `docker` is preinstalled but the daemon isn't
   running and there's no systemd. Start it directly, as root: `nohup dockerd > /tmp/dockerd.log 2>&1 &
@@ -105,18 +105,8 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   already-namespaced image (`clickhouse/clickhouse-server`, `confluentinc/cp-kafka`,
   `localstack/localstack`) mirrors at the same path with no prefix. Confirmed for every image this
   repo uses. ClickHouse needs one further workaround on top — see the ClickHouse section below.
-- **Docker Hub `429 toomanyrequests`** fails Go and `e2e-real` tests that pull `confluentinc/cp-kafka` or postgres.
+- **Docker Hub `429 toomanyrequests`** fails Go tests that pull `confluentinc/cp-kafka` or postgres.
   Not a code fault. Run `bun run test:images` (mirror pull) first, then rerun later if it persists.
-- **Bun's `testcontainers` integration hangs indefinitely in this sandbox** on images that pull and
-  run fine under plain Node with the identical image (confirmed fine on real hardware — a Bun-here
-  quirk, not a real bug). Postgres is a confirmed instance. Workaround, already applied in
-  `apps/kira-space/tests/e2e-real/studio/` (`support/postgres.ts`, `support/mariadb.ts`): invoke
-  Playwright via its plain Node CLI entrypoint (`node node_modules/.bin/playwright test
-  --project=e2e-real`), never `bunx playwright test`. **No vendored Node runtime exists**
-  to bundle a standalone capture script against. Capturing a
-  genuinely new `tests/ui/` fixture shape needs a one-off capture mode in
-  `apps/kira-space/internal/ipcfixture`'s Go generator, not yet built (only the six committed
-  per-adapter fixture generators exist, see below).
 
 ## `apps/kira-space/tests/ipc/` — building and testing in this environment (P50, updated P57, backend moved to Go P58f)
 
@@ -164,13 +154,6 @@ See `docs/architecture/adapters.md`'s ClickHouse section for the adapter's own d
 
 - Coverage lives in `apps/kira-space/internal/adapters/sqlite/*_test.go` (`bun run test:go`), no
   Docker: `modernc.org/sqlite` (pure Go, no cgo) against a real `t.TempDir()` file.
-  `packages/db-fixtures/support/sqlite.ts` survives regardless, since `apps/kira-space/tests/e2e-real/studio/`
-  still reads it directly.
-- `apps/kira-space/tests/e2e-real/studio/sqlite-real.spec.ts` runs unconditionally, Docker-free by design
-  — a real `-tags server` Go binary, every adapter served in-process, and a real temp-file database
-  driven by a plain Playwright tab. Prerequisites (`scripts/setup.sh`, `bun run build`, and
-  `go build -tags server`) are memoized per worker process by
-  `apps/kira-space/tests/e2e-real/studio/fixtures.ts`'s `buildPrerequisites()`.
 
 ## kira.db schema identifiers (P553)
 
@@ -185,7 +168,7 @@ See `docs/architecture/storage.md`'s Databases and secrets section for the ciphe
 - **There is no Linux keychain backend at all** (no `gnome-keyring`/`kwallet` probing) — set
   `KIRA_INSECURE_SECRETS=1` before launching the app (`bun run dev`, the Go binary directly, or
   `t.Setenv("KIRA_INSECURE_SECRETS", "1")` in a Go test) on any Linux box to opt into the dev-only
-  fallback. `apps/kira-space/tests/e2e-real/studio/`'s fixture sets it for every real-backend test. Kira Space needs it on Linux too (P447: saved script secrets); its flow harness sets it.
+  fallback. Kira Space needs it on Linux too (P447: saved script secrets); its flow harness sets it.
 - Without it, Linux secret storage is **unavailable** — a password-bearing save fails visibly
   rather than silently falling back to plaintext. Deliberate, not a bug to work around.
 - **On macOS the app ignores the variable outright** — it uses the real Keychain, so leaving it set
@@ -217,34 +200,8 @@ historical prose.
   numbers and a real Mac's aren't comparable, so a hard bound would be flaky in exactly the way
   it's meant to guard against. Record numbers in the commit message and, when they
   answer a stated budget, in `docs/PERF.md`.
-- **Git UI mock (P479).** `tests/ui/support/gitStreamMock.ts` mocks bound `GitService` calls
-  (`BOUND_GIT_WIRE`, 65 entries; `ResetWindow` shows in the requests log) plus the `gitgraph` socket.
-  Inspect the plane with `gitGraphFrames` (inbound `open`/`credit`/`cancel`), `gitGraphDials`,
-  `gitGraphClose`. Spec: `git-graph-plane.spec.ts`.
 - **Git contract fixtures have no version.** Regenerating needs no bump. `KIRA_CONTRACT=write` rewrites
   `graphChunkFrame.{bin,json}` with a random tmp path: `git checkout` them unless regenerating on purpose.
-- **`bun run perf:http` probes the HTTP response viewer** (P160, `tests/perf/`, Playwright
-  project `perf`, in no suite script). Builds the production bundle (`build` overwrites
-  `frontend/dist`; `test:ui` rebuilds its own test bundle). `KIRA_PERF_RUNS` (default 3) runs
-  per case, `KIRA_PERF_CASES=json,text-1line` narrows. 12 cases: 4 body shapes x 2.4/5/12 MB. Gate:
-  run only at `load1 <= 1.0` (`/proc/loadavg`); each run line prints `load1` (includes the probe's own browser, ~1.0 extra, so a reading up to ~2 during a run is normal; check the gate before starting).
-  Output is `key=value` per run plus a median `summary` per case. RSS is Linux-only and sums every
-  browser process under the test worker.
-- **`bun run perf:parse` probes every large-input parse caller** (P163,
-  `tests/perf/parse-callers.spec.ts`, same `perf` project and gate). Cases: `req-body-json`,
-  `req-body-xml`, `grpc-json` (0.5/5 MB, `KIRA_PERF_SIZES_MB`), `console-format` (64/236/1024 KB),
-  `doc-fieldnames`, `console-copy-all-json|shell`, `pure-fns` (pure callers timed in-page via a
-  `bun build` bundle served at `/__pure.js`; WebKit timers are 1 ms), `worker-costs`.
-  `KIRA_PERF_CASES`, `KIRA_PERF_RUNS` as above. Editors are seeded in-page by a synthetic paste:
-  the Playwright WebKit transport breaks on any message over 512 KB. A before run needs a second
-  worktree at the older commit with the probe files copied over. This sandbox's `load1` swings 1-8
-  with nothing of ours running (host steal): read the per-run `load1`, rerun a case that matters.
-- **`bun run perf:documents` probes the Documents list scroll** (P161, `tests/perf/documents-scroll.spec.ts`,
-  same `perf` project). 5 000 Mongo documents, ~160 px expanded rows, real wheel input. Cases `ladder`
-  (momentum), `flick` (80 x 9 600 px), `flick-up`; `KIRA_PERF_CASES`, `KIRA_PERF_RUNS` as above. Prints
-  frame p50/p95/max, frames over 50 ms and rendered-band coverage per run. Same gate. Run through the
-  repo's own Playwright (`node node_modules/.bin/playwright`): the global `/opt/node22/bin/playwright`
-  reports "No tests found".
 - **The FSEvents backend is `darwin && cgo`** (`internal/fswatch/backend_fsevents_darwin.go`), so a Linux run
   exercises the fsnotify backend only. The `internal/fswatch` contract suite runs fsnotify on Linux and both
   backends on the macOS CI job; only the darwin backend's own behaviour needs real hardware.
@@ -252,17 +209,10 @@ historical prose.
   `internal` itself for the layering test, not the whole tree — `git show bd0c224688d9:docs/v1.3/SPEC.md`'s own "Full
   verification scope" note fixes the list and the reason. The unscoped tree stays worth running
   occasionally as a backstop, not per phase.
-- **A fresh worktree fails `bun run typecheck`/the pre-push hook on any change**, even after
-  `bun install` — `typecheck:web`/`typecheck:tests`/
-  `typecheck:unit` all resolve the frontend's Wails-generated `@bindings/*` modules, and `go build ./...` (pre-push) fails
-  separately on `//go:embed all:frontend/dist` finding no built frontend. **Run
-  `sh scripts/prepare-worktree.sh` once per fresh worktree** (below) — it closes both gaps plus the
-  Linux-only `wails3` CLI build deps, idempotently. `scripts/prepare-dev-environment.sh` runs it
-  together with `scripts/codegraph-setup.sh` (CodeGraph section, below) — the one command for a
-  worktree that also needs the code index. For a change confined to
-  `packages/git-core`/`git-ipc`/`git-ui` where running the full script is disproportionate, verify
-  instead with `bun run typecheck:git` (or the five `tsgo`/`vue-tsc` invocations it chains, run
-  separately) plus each touched package's own `bun test`; pre-push runs the typecheck of each touched project.
+- **A fresh worktree fails `go build ./...` (pre-push)** even after `bun install`: the Go build embeds
+  `frontend/dist-mobile`. Run `sh scripts/prepare-worktree.sh` once per fresh worktree; it runs setup
+  and builds the phone app. `scripts/prepare-dev-environment.sh` runs it together with the UI test,
+  CodeGraph and rtk setup.
 
 - **A fresh `git worktree` in this container can check out an orphaned "Initial commit" scaffold
   instead of the real branch tip.** Hit by 5 of P79's 6 fix batches. It is a provisioning race, not
@@ -277,16 +227,10 @@ historical prose.
   integrated. With `--rebase-merges` the same rebase replayed exactly one real conflict, once.
   State the shape that makes this apply (a feature branch that carries merge commits of its own),
   not just the flag.
-- **`CodeWorkspaceService.ImportRepo` works in the `-tags server` build** (P231): `appboot/locator_server.go`
-  uses `gitclient.NewHostLocator`, which finds `git` on `PATH`. The darwin locator stays native-only.
-  Set `git.path` via `SettingsService.Set` (`{"git":{"gitPath":"/usr/bin/git"}}`) or the `settings`
-  row `git.path`; the default `""` fails `exec: no command` in ADE git calls. The `/wails/runtime` POST body for a bound call, driven with a plain `curl` (no
-  browser, no `wails3` client): `{"object":0,"method":0,"args":{"call-id":"<uuid>","methodName":
-  "github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge.<Service>.<Method>",
-  "methodID":0,"args":[<positional JSON args>]}}` — `object:0`/`method:0` select Wails v3's own
-  `Call`/`CallBinding` request kind (`pkg/application/messageprocessor.go`'s `callRequest`/
-  `messageprocessor_call.go`'s `CallBinding`, both `0`); the response body is the bound method's
-  own return value marshaled directly, no envelope.
+- **Git discovery in a `-tags server` build** (`appboot/locator_server.go`) uses
+  `gitclient.NewHostLocator`, which finds `git` on `PATH`. The darwin locator stays native-only. Set
+  `git.path` via `SettingsService.Set` (`{"git":{"gitPath":"/usr/bin/git"}}`) or the `settings` row
+  `git.path`; the default `""` fails `exec: no command` in ADE git calls.
 - **The session's own auto-mode permission classifier blocks `git remote set-url`/`git remote add`
   outright, even against a disposable scratch repo built for a live check** (P129 Part 6's own
   `§6.1`) — flagged as a "Remote Repoint" regardless of intent. A live check that needs a
@@ -296,64 +240,17 @@ historical prose.
   git remote at all) or fall back to reading the gate's own source plus its existing unit coverage,
   rather than spending a retry loop on the same denied action.
 
-## Wails v3 / Go — building and testing in this environment (P51, P52, P55)
+## Go — building and testing in this environment
 
-- **None of this toolchain persists across sessions.** Re-run at the start of any fresh container:
-  `apt-get update -qq && apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config` (needed even though the product
-  targets macOS — `wails3`'s own Linux build fails at `internal/operatingsystem` with a
-  `pkg-config` error without it), then `go install github.com/wailsapp/wails/v3/cmd/wails3@<the
-  version go.mod pins>` and `export PATH=$PATH:$(go env GOPATH)/bin`. **Pin that version, never
-  `@latest`** (which once resolved a beta ahead of `go.mod` and silently skewed the bindings
-  generator against the runtime library). **Pin `GOTOOLCHAIN` to go.mod's own `go` directive for
-  that install too** (`GOTOOLCHAIN=go<directive> go install …`) — `auto` resolves from *Wails'* own
-  floor rather than this repo's, which once degraded the bindings generator into 52 spurious
-  "requires newer Go version" warnings on this exact repo. `scripts/setup.sh` does all of this
-  automatically.
-- **`wails.io`/`v3.wails.io` are 403-blocked**, on real macOS hardware too — organizational proxy
-  policy, not a sandbox artifact. `proxy.golang.org` is reachable, which is all the Go toolchain
-  needs. **Read the installed module source under
-  `$(go env GOPATH)/pkg/mod/github.com/wailsapp/wails/v3@<version>/` instead of the docs site** —
-  it's the real source for the exact pinned version.
-- **No package under either app's `internal/` needs a C compiler on Linux any more** (v1.9 P97
-  removed `internal/codeparse`, this repo's one unconditionally-cgo package). Every remaining cgo
-  call either app makes (a handful of darwin-only files in repo-root `internal/secrets`, Kira Studio's own
-  `internal/localauth`, repo-root `internal/metrics` (P116 H4: shared between both apps' own
-  metrics tickers), and `internal/fswatch`'s FSEvents backend) is behind a
-  `darwin && cgo` build tag with a real, working `!darwin || !cgo` companion, invisible to a Linux
-  build; `modernc.org/sqlite` (the sqlite adapter and each app's own storage) stays cgo-free on
-  every platform. `go test ./apps/kira-space/internal/...` /
-  `go build ./apps/kira-space/internal/...` (and the `apps/kira-space` equivalents) need no C
-  compiler in this container as a result. Only each app's own `main` package imports Wails and
-  needs the GTK/WebKit headers, so prefer `./apps/kira-space/internal/...` or
-  `./apps/kira-space/internal/...` for a fast loop.
-- **`GOOS=darwin` cross-compiles here only with `CGO_ENABLED=0`.** A pure-Go package builds and
-  vets for `darwin/arm64` from this container (`GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build
-  ./…`, exit 0); a cgo one cannot be built for darwin here at all (`CGO_ENABLED=1 GOOS=darwin`
-  fails inside `runtime/cgo` with `clang: error: unsupported option '-arch'`), while a real macOS
-  build is `CGO_ENABLED=1`. So a `darwin && cgo` file is compiled, vetted and tested by nobody
-  until a human builds on a Mac. Treat that as a **design** constraint, not just a testing gap: for
-  code whose whole purpose is to work on a path nobody exercises interactively, prefer a pure-Go
-  implementation this container can build and test — `internal/startupfail` chose an argv-only
-  `osascript` spawn over a cgo `NSAlert` shim for exactly this reason, and it's checkable in CI as
-  a result. Wails 3.1's build guard rejects `CGO_ENABLED=0` on darwin without `-tags purego` (or
-  `server`): add `-tags purego` to the vet/build line above.
-- **Regenerate bindings via `wails3 task common:generate:bindings`** (or `scripts/setup.sh`, which
-  calls it) — never a hand-typed `wails3 generate bindings` flag list, which has already drifted
-  from the task's real flags once. `scripts/setup.sh` now calls the task **unconditionally on every
-  run**; a CLI/toolchain-identity stamp only decides whether Task's own checksum cache gets wiped
-  first, so a plain `bun run setup` always spends the task's own up-to-date check (~0.2s when
-  nothing changed, ~7s on a real source change) rather than skipping it. Each app's `frontend/bindings/**` are real Vite import
-  targets, so a missing one fails the build with an unresolvable import rather than a stale-bindings
-  surprise; regenerate whenever a bridge service's method set changes, and before any frontend
-  build. **`-names` is load-bearing, not cosmetic**: without it, every generated call site emits
-  `$Call.ByID(<numeric-id>, ...)` instead of `$Call.ByName("<pkg>.<Service>.<Method>", ...)`, and
-  `tests/ui/support/mockRuntime.ts`'s request-interception layer is keyed on the `ByName` string FQN
-  (`CHANNEL_TO_FQN`) — a `-names`-less regeneration silently breaks every `tests/ui/` spec at the
-  very first bound call of the boot sequence (`layoutGetAll`), surfacing as
-  `page.waitForSelector('[data-testid="status-bar"]')` timing out with a page-level `Error: no
-  CHANNEL_TO_FQN entry for undefined` — nothing about the failure points at bindings at all.
-- **A first `wails3 task dev` build takes ~60s** (native compile, icon/binding generation, Vite cold
-  start). Giving up after 15-25s looks exactly like a sandbox limitation and isn't.
+- **No package under `internal/` or `apps/kira-space/internal/` needs a C compiler on Linux.** The
+  cgo calls are darwin-only files behind a `darwin && cgo` build tag with a working
+  `!darwin || !cgo` companion. `modernc.org/sqlite` stays cgo-free on every platform.
+- **`GOOS=darwin` cross-compiles here only with `CGO_ENABLED=0`.** A pure-Go package builds and vets
+  for `darwin/arm64` from this container (`GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build ./…`); a
+  cgo one cannot be built for darwin here at all, while a real macOS build is `CGO_ENABLED=1`. So a
+  `darwin && cgo` file is compiled, vetted and tested only on a Mac (CI's macOS jobs or a human).
+  Treat that as a design constraint: prefer a pure-Go implementation this container can build and
+  test (`internal/startupfail` spawns `osascript` instead of a cgo shim for this reason).
 - **A background process started in one shell invocation cannot be signalled from a later, separate
   one** — it still shows up in the later call's `ps aux` (the process table is shared) but the
   signal doesn't land, leaving an unreapable zombie squatting on its port for the rest of the
@@ -366,44 +263,12 @@ historical prose.
   moment it exits, and `kill(pid, 0)` succeeds against a zombie until something `wait()`s it.
   `internal/preconnect`'s and `internal/connections`' process-group-kill tests poll for `ESRCH` with
   a multi-second timeout for exactly this reason — don't tighten them based on a fast macOS run.
-- **On Linux, `/wails/runtime` and `/wails/stream/*` are unreachable over plain HTTP from a desktop
-  build**, dev or packaged: `pkg/application/linux_cgo.go` registers `wails://` as a custom URI
-  scheme intercepted *inside* the native process, so `curl` or a plain browser tab can never
-  exercise real bindings there. **The `//go:build server` platform is the way around it**
-  (`go build -tags server`, zero source changes): it serves the whole bound-call surface and the
-  data-plane stream over a real TCP listener with no webview and no scheme registration at all —
-  this repo's established substitute for GUI-driven boot proofs in a sandbox with no display,
-  preferred over `xvfb`/`xdotool`/screenshot techniques. `tests/e2e-real/` is built on it.
-- **Debugging a rendered bug (real CSS/layout) with an actual display**: both apps'
-  `build/config.yml` build their `wails3 dev` run with `EXTRA_TAGS=mcp`, which compiles in Wails
-  v3's own MCP server (`js_eval`, `dom_query`, `mouse_click`, `screenshot_dom`, etc. — see
-  `pkg/application/mcp_*.go`). Scoped to `dev_mode`, so production packaging
-  (`wails3 task darwin:package:dmg`) never sees it. Reach it at `http://127.0.0.1:9099/mcp`,
-  either via `claude mcp add --transport http <name> http://127.0.0.1:9099/mcp` (new session
-  needed before the tools show up) or plain `curl` (JSON-RPC, no handshake needed: `tools/list`,
-  `tools/call`).
 
-## Kira Space real backend in a sandbox — server-tag recipe (P126)
+## Live agent runs in a sandbox
 
-Build: `go build -tags server ./apps/kira-space/...` (Wails v3/Go's own `server` platform, above),
-temp `KIRA_SPACE_HOME`, `WAILS_SERVER_HOST=127.0.0.1`. Run `bun run build:mobile` first: `main.go` embeds `frontend/dist-mobile`.
-
-- **Page boots with `/?window=<uuid>`**: the renderer calls `WindowsService.Ensure`, which creates
-  the `windows` row. No seeding. Import repos via `CodeWorkspaceService.ImportRepo`.
-- **Git discovery works here** (P231): the server build uses `gitclient.NewHostLocator`. No
-  throwaway `Locate` patch.
-- **A fresh or reused worktree needs `bun run setup` before typecheck, unit tests, knip or a push.**
-  Bindings are gitignored; a stale set (e.g. a removed `SetAgentAware`, a new `DockerService`) breaks
-  `typecheck`, `test:unit` and `check:phase`'s `lint:dead` (knip reports unlisted `@bindings/*`). Run
-  `bash scripts/setup.sh` in the worktree you push from, in a fresh worktree and after adding a bound
-  service, then push again if the hook failed on missing bindings.
-- **The ADE v2 flows need no `Locate` patch** (P148 live run): seed `code_repos`, `windows('main')` and
-  `git.path` rows, and the board, runs, Take over, archive and dialogs all work.
 - **`claude -p` blocks a standalone `sleep N` and backgrounds it**, so the run ends `ended without
   finish_step`. A live-run step that must stay running prompts `until [ -f <flag> ]; do sleep 2; done`.
   Kill leftover `claude` TUI processes after a run.
-- **A reused server-tag harness home keeps persisted tabs.** A stale repo-graph tab in `tabs` makes a
-  fresh run open the old graph; delete the row before reuse (P203).
 - **An interactive `claude` runs here** (P237, 2.1.295). Under a temp `HOME` it needs `.claude.json`
   `{"hasCompletedOnboarding":true,"theme":"dark","projects":{"<cwd>":{"hasTrustDialogAccepted":true}}}`.
   Without `projects[cwd]` it stops at the folder-trust dialog. Auth comes from env, so a temp `HOME`
@@ -413,9 +278,6 @@ temp `KIRA_SPACE_HOME`, `WAILS_SERVER_HOST=127.0.0.1`. Run `bun run build:mobile
   only cwd trust, on purpose: seeding add-dir trust would hide a regression.
   The suite unsets `CLAUDE_CODE_CHILD_SESSION` (inherited from a host Claude session it stops the TUI
   writing its transcript, so `--resume` finds nothing).
-- The server build's `EmitTo` broadcasts to every page (`internal/shell/emitto_server.go`, P231). Payloads without
-  a window key reach all pages: close-flush request, `AdeTaskOpenSession`, `ChannelMobileOpenLaunch`. With two pages
-  in `e2e-real`, closing one window flushes all; focusing an ADE session opens it in all. Use one page per such test.
 - **A fake `gh` or `claude` needs a `HOME` override** (P150). PTY login shells reorder `PATH`, so a prefix
   set in the server's env is lost. Point `HOME` at a dir whose `.bash_profile` prepends the fake bin dir,
   then confirm with `/proc/<pid>/cmdline`. Discovery uses `exec.LookPath` for `gh`.
@@ -429,7 +291,6 @@ temp `KIRA_SPACE_HOME`, `WAILS_SERVER_HOST=127.0.0.1`. Run `bun run build:mobile
 
 Build: `bun run setup` once, `bun run build:mobile`, then
 `go build -tags server -o <dir>/kira-backend ./apps/kira-space/cmd/kira-backend/` (Linux needs the tag).
-The build still needs the GTK4 and WebKitGTK headers there while Wails is linked.
 It serves only its parent over stdin and stdout (`docs/architecture/gpui-backend.md`): run by hand it prints a
 `hello` frame and waits for one. Give it a temp `KIRA_SPACE_HOME`; a second instance on one home exits with an
 error. Logs go to stderr and the home's log dir. Closing stdin ends it.
@@ -443,9 +304,7 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 ## Studio flow suites (P232)
 
 - Go flows: `bun run test:flows`. Complete suite: `bun run test:flows:complete`
-  (`KIRA_FLOW_COMPLETE=1 KIRA_FLOW_DOCKER=require`, 20 min timeout). Real-backend Playwright:
-  `bun run test:e2e-real`. No CI job runs the complete suite or `e2e-real`. `e2e-real` builds `apps/kira-space/bin/flowservers` (gitignored), the
-  HTTP, HTTPS and gRPC servers the Go flows also use.
+  (`KIRA_FLOW_COMPLETE=1 KIRA_FLOW_DOCKER=require`, 20 min timeout). No CI job runs the complete suite.
 - Run `go test` with `CGO_ENABLED=1`.
 - `dbmcpflow` `TestDbMcpEngine*` (P602) run one scenario per engine on the memoized `testsupport` containers, in the complete suite; SQLite runs without Docker, the rest skip without it. One engine: `KIRA_FLOW_COMPLETE=1 go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TestDbMcpEngineTimeout/mysql'`. Scratch objects are `p602_<area>_<kind>`.
 - Fake `claude` also plays `claude mcp list` (reads `$HOME/.claude.json`, records `mcp-list-<n>.args`) and, for `--setting-sources user`, finds tools on those servers within `--settings` `allowedMcpServers`. A test that changes the config sets `claude.SetMCPListTTL(0)`.
@@ -454,10 +313,6 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   `KIRA_FLOW_DOCKER=require`. They pull `mirror.gcr.io/library/alpine:3.20`; labelled leftovers older
   than an hour are swept at the next run. The `not-installed` status class needs a host without `/var/run/docker.sock`
   (run it on a Mac with Docker stopped and no `~/.docker`).
-- `docker-real.spec.ts` execs into `mirror.gcr.io/library/bash:5.2`: with alpine, busybox ash can swallow an
-  Enter that follows a cursor-position reply. Test-side workaround, not a product bug.
-- `terminal-real.spec.ts` uses a temp `HOME` removed at process exit, not in `afterAll`: with `fullyParallel`
-  `afterAll` runs between tests of one worker.
 
 ## Contract fixtures (P249)
 
@@ -465,7 +320,7 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - Regenerate: `KIRA_CONTRACT=write go test -p 2 ./internal/flows/<pkg> -run <Test>` from the app
   dir, then rerun without the variable with `-count=2` to confirm stability. Write merges; delete
   stale keys by hand. Inspect the diff for secrets and machine paths.
-- Run one UI half: `npx playwright test --config=apps/<app>/playwright.config.ts --project=ui <spec> -g "contract:"`.
+- Run one UI half: `sh scripts/test-ui-gpui.sh <spec> -g "contract:"`.
 - Biome ignores the directories; never hand-format them.
 - Phone specs set `server.state.replies.{me,pair,expired,backlog,backlogItem}` from a contract. Studio
   specs push an engine `cache:stats` event with `pushCacheStats` (`tests/ui/support/mockStream.ts`).
@@ -495,8 +350,7 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 ## Kira Space flow suites (P231)
 
 - Go flows: `bun run test:flows`. Complete suite: `bun run test:flows:complete`
-  (`KIRA_FLOW_COMPLETE=1`, 20 min timeout). Real-backend Playwright: `bun run test:e2e-real`
-  (builds `apps/kira-space/bin/kira-space-server-test` and `bin/fakeclaude`, gitignored).
+  (`KIRA_FLOW_COMPLETE=1`, 20 min timeout).
 - Fake `claude`/`gh`: the test binary or `fakeclaude` symlinked as `claude`/`gh`. Scenario JSON
   path in `KIRA_FAKE_SCEN`, call records (`.args`, `.cwd`, `.prompt`) in `KIRA_FAKE_DIR`.
 - Second code host: `flowharness.WithGitHost(fakehost.New())` registers an in-process `forge.test` host
@@ -510,16 +364,9 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - Coverage gate (P236): `apps/<app>/internal/flows/coverage/` fails on a bound method with no flow call.
   Exempt one with a reason in `exempt.txt`.
 
-## e2e-real: a plain page is not the main window (P246)
-
-Prompts route to the main window key. A Chromium page opened by the fixture has a random key, so a
-popup never shows there. Call `openMainWindow(kira)` (`@workbench/testing/e2eReal`) first: it reads
-`PromptsService.MainWindow` and reloads the page under that key. Open a second window with
-`browser.newPage()` and `?window=<key>`, not `page.context().newPage()`.
-
 ## Kira runner (P842)
 
-- Build here: `CGO_ENABLED=0 go build -o "$TMPDIR/kira-runner" ./apps/kira-space/cmd/kira-runner`. Bundle targets: `task darwin:build:runner` (macOS only).
+- Build here: `CGO_ENABLED=0 go build -o "$TMPDIR/kira-runner" ./apps/kira-space/cmd/kira-runner`.
 - Run by hand: `kira-runner daemon --state <dir>` or `kira-runner --stdio --state <dir>` (starts the daemon). Log: `<dir>/runner.log`.
 - Fault suite (`internal/runner/runnertest`): `go test -race ./internal/runner/...` runs it with the 32 fixed seeds (`-short`: 6). Replay one failure with the command it prints: `KIRA_CHAOS_SEED=<n> go test ./internal/runner/... -run '^<Test>$'`. Soak: `KIRA_RUNNER_SOAK=10m go test -race -run '^TestRunnerSoak$' -timeout 30m ./internal/runner/runnertest` (default 4 s). Fuzz: `go test -fuzz FuzzSessionModel -fuzztime 10m ./internal/runner/runnertest`; `FuzzFrameDecode` and `FuzzHandshake` in `proto`, `FuzzJournalRecover` in `journal`.
 - Inspect and stop by hand: `kira-runner list` and `kira-runner stop [--home <dir>]` (default home `<KiraSpaceHome>/runner`).
@@ -533,7 +380,7 @@ Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, hooks
 - Own Go module: `apps/kira-space/tests/claude/` (Studio's tests merged in at P537). Opt-in by absence:
   `go test ./...`, `lint:go`, CI and hooks stop at the nested `go.mod`; `check:phase` lints a changed nested module
   by `cd`-ing into it (`nested_go_mods` in `scripts/hook-scope.sh`), never tests it. No build tag, no env flag. Never add
-  a root `go.work`: workspace mode pulls the modules into `./...`. After a Wails or Go bump run
+  a root `go.work`: workspace mode pulls the modules into `./...`. After a Go bump run
   `go mod tidy` in the module.
 - Run: `bun run test:claude` (whole module) or `test:claude:db` (DB MCP, exec, proof, smart-script rows). Narrow with `go test` flags
   appended: `bun run test:claude -run 'TestAdeSession|TestAdeOrchestrator'`.
@@ -577,7 +424,7 @@ Sandbox notes:
 
 - Inside an agent session the child `claude` reuses the parent's session id. The suite unsets
   `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_REMOTE_SESSION_ID` and `CLAUDECODE`; the preflight asserts the ids differ.
-- The TUI tests seed `$HOME/.claude.json` with onboarding done and `projects[cwd]` trust (see the server-tag section).
+- The TUI tests seed `$HOME/.claude.json` with onboarding done and `projects[cwd]` trust (see "Live agent runs in a sandbox").
 - The Space suite replaces the harness's fake `claude` with a wrapper script in `BinDir`: it copies stdout of
   `claude -p` runs to a file (the app's run log drops the cost) and execs the real binary otherwise.
 - Studio's harness fakes the `claude` MCP installer. `TestDbMcpInstallRegisters` forwards the arguments the
@@ -777,54 +624,37 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
 
 ## Load, disk and test scope (P236-P251)
 
-- **Test speed on this box (P294).** 4 cores. Go: `bun run test:go:containers` (81s) and `bun run test:go:rest`
-  (134s) split `go test ./...` for CI; leave `-count=1` off to reuse the test cache. `flows/dbmcpflow` starts
-  containers, so it sits in the containers group. CI shards `rest` further: `sh scripts/go-test-split.sh
-  rest/<adeflow1|adeflow2|other>` (`--matrix rest` lists shards, `--list <group>[/<shard>]` the packages,
-  `--check` validates the table). A slice shard refuses `-run`, `-list` and `-exec`. `ade` (44s) never caches.
-  Playwright `ui` costs about 17 min per app on an idle host (P443): Studio 701 tests, 1044 s; Space 953 tests,
-  1038 s; 4 workers (`'100%'`), parallelism 3.9. 2 or 3 workers cost more wall (sweep: 3 workers up to +4%, 2 workers
-  +13-21%); more than 4 cannot be set from the CLI because each project's `workers` caps the pool. Per-test median
-  is 4.2 s against 1.5 s for the cheapest test, so boot is not the whole cost; fixed sleeps are under a minute
-  of it. `--shard=N/4` splits the same cores, so it saves nothing on one host (CI runs 4 shards on 4 machines).
-  `bun run test:ui:changed` runs only the app suites a change can affect (`ui_target_of` in `scripts/hook-scope.sh`:
-  `packages/**`, config, `scripts/` and unknown paths run both; Go, docs and `*.md` run none;
-  `--dry-run` prints the choice; one-app change saves about 17 min). UI suites run in PR CI, not as a full local run.
-  Re-run failures with
-  `playwright test --last-failed`; `--only-changed=<ref>` selects spec and support files only, since app code is a
-  built bundle. Hooks run no UI test.
+- **Go suite split.** `bun run test:go:containers` and `bun run test:go:rest` split `go test ./...`
+  for CI; leave `-count=1` off to reuse the test cache. `flows/dbmcpflow` starts containers, so it sits
+  in the containers group. CI shards `rest` further: `sh scripts/go-test-split.sh
+  rest/<adeflow1|adeflow2|other>` (`--matrix rest` lists shards, `--list <group>[/<shard>]` the
+  packages, `--check` validates the table). A slice shard refuses `-run`, `-list` and `-exec`.
+- **UI suites run in PR CI**, not as a full local run. Run single specs with
+  `sh scripts/test-ui-gpui.sh <spec>`; `bun run test:ui:changed` runs only the suites a change can
+  affect. Hooks run no UI test.
 - **`nohup` makes SIGHUP ignored, and children inherit it.** The terminal package resets that for its shells (P294). Other code relying on a hang-up misbehaves in a `nohup` run.
-- **Run one heavy suite at a time.** The sandbox has 4 CPUs. Two Go suites, or a Go suite beside Playwright,
-  push load above 20. The specs that still fail under load are listed in `docs/architecture/known-open-items.md`;
-  rerun one of those alone before calling it broken.
-- **Load repro recipe (P277).** Start 8 busy loops (`for i in $(seq 8); do (while :; do :; done) & done`), wait 15 s,
-  then run the one spec with `--repeat-each=40 --workers=8` (project `ui`, WebKit), or the Go test with `-count=40`.
-  Kill the loops after. Count failures out of runs and compare with the same run at the base commit.
-  Never answer a load failure with a longer wait or a retry; find what the step waits on.
+- **Run one heavy suite at a time.** The sandbox has 4 CPUs. Two Go suites, or a Go suite beside UI
+  specs, push load above 20. The specs that still fail under load are listed in
+  `docs/architecture/known-open-items.md`; rerun one of those alone before calling it broken.
+- **Load repro recipe.** Start 8 busy loops (`for i in $(seq 8); do (while :; do :; done) & done`),
+  wait 15 s, then run the one spec with `--repeat-each=40`, or the Go test with `-count=40`. Kill the
+  loops after. Count failures out of runs and compare with the same run at the base commit. Never
+  answer a load failure with a longer wait or a retry; find what the step waits on.
 - **`golangci-lint` refuses parallel instances** (two runs fail on the lock). Run it alone. On a lock error
   wait 60 s and retry. This covers `bun run lint:go`, `lint:claude` and `check:phase`.
-- **`bun run lint:go` needs `bun run build:mobile` once per checkout** (`main.go` embeds
+- **`bun run lint:go` needs `bun run build:mobile` once per checkout** (the Go module embeds
   `frontend/dist-mobile`; absent, typecheck of the Go module fails).
-- **`ui-timing` needs an idle machine** (load below ~1, nothing else running). It is out of `bun run test:ui`
-  (P443); run `bun run test:ui:timing` alone (4 specs' wall-clock tests plus `console-large-result.spec.ts`, about 150 s; CI runs the same `--no-deps` command). Check
-  no `playwright`, `chrome` or `webkit` process is left before it starts. The WebKit sandbox is slow (measured 1.8x
-  on JS and 2.9x on DOM work against Chromium on the same host); the open budget failures, if any, are in
-  `docs/architecture/known-open-items.md`.
 - **Docker flow tests need `dockerd` started by hand** (section above) and `KIRA_FLOW_DOCKER=require`, or
   they skip and report green.
 - **Check `df -h /` before a build.** Aim for 6 GB free. The Go build cache once reached 8 GB and filled the
   disk (P236). Reclaim regenerable files first: `/tmp/go-build*`, `/tmp/go-link-*`,
-  `/tmp/playwright-transform-cache-*`, `apps/*/test-results`. `go clean -cache` only
+  `/tmp/playwright-transform-cache-*`, `apps/*/test-results`, `~/.cache/kira-cargo-target`. `go clean -cache` only
   when the disk is full: the next build is cold. Keep the Docker images (`docker image prune` would force a
   pull before the complete suites).
-- **`e2e-real` keeps only what cannot split at the IPC boundary** (P249): Space `boot-real`, `multiwindow-real`,
-  `prompts-two-windows-real`, `terminal-real`; Studio `docker-real`, `mariadb-real`, `multiwindow-real`,
-  `postgres-real`, `prompts-two-windows-real`, `sqlite-real`, `terminal-real`. Every other scenario is a Go
-  flow test plus a UI spec on the same contract fixtures (section above).
-- **A worktree whose `node_modules` is a symlink to another checkout** writes `bun install` results through
-  it: P251's `@wailsio/runtime` bump changed the shared copy. Run `bun install` in the worktree itself.
+- **A worktree whose `node_modules` is a symlink to another checkout** writes `bun install` results
+  through it, changing the shared copy. Run `bun install` in the worktree itself.
 
-## Playwright UI tier — `webkit` needs fetching explicitly
+## Phone specs — `webkit` needs fetching explicitly
 
 This container ships only Chromium preinstalled. `bunx playwright install webkit` downloads the
 browser itself; its own post-install warning names the missing system libraries (`apt-get install
@@ -837,32 +667,14 @@ automatically: idempotent, skips when the browser and all five packages are pres
 `KIRA_SKIP_WEBKIT=1` to skip. Failure (offline, apt error) warns with the manual commands and
 exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install only.
 
-## Playwright UI tier on a macOS dev machine
-
-- macOS WebKit does not Tab to buttons or links: from an input, `Tab` lands on `body`, then the
-  input again (Chromium lands on the button). Specs that assert Tab order or `toBeFocused()` after
-  a Tab or a focus ring fail here and pass on Linux CI. A `test:ui` run on `9e536dbda` shows 22 such
-  red specs: ade-v2-review-open:52, ade-v2-review:1346, automations-smart (`automationsSmart.ts:388`),
-  focus-ring:32, prompts-typing:57, selection-colour:185, shortcut-hints:345, stop-work
-  (`stopWork.ts:39`), api-ui-consistency:613, control-sizing:302 and :312, dbmcp-preview:147, :220,
-  :235, grid-copy-menu:66 (ui and ui-clipboard), interaction:507, slick-grid:277, sql-schema:388,
-  ui-leftovers:321, grid-commit-in-flight:109. Only the Tab behaviour is verified; the
-  `ui-clipboard` (Chromium) row is not. Fix those on Linux or in CI, not by a spec change.
-- A full `bun run test:ui` here uses `--workers=4`. 8 workers on 8 cores gave 5 load flakes
-  (`locator.fill: Target page, context or browser has been closed`, 60 s timeouts) in
-  grid-commit-in-flight:89, grid-commit-roundtrip:101, grid-connection-drop:27, grid-stale-row:125
-  and mutations:157. All pass alone. At 4 workers the same 5 files passed in 2 of 3 runs; the third
-  flaked once in grid-commit-in-flight:89. Rerun a lone red spec before reading it as a regression.
-
 ## Mobile agents web — build, test, try on a phone (P212)
 
-- Build: `bun run build:mobile` writes `apps/kira-space/frontend/dist-mobile`, which `main.go`
-  embeds; gitignored like `frontend/dist`, so `go build ./...` fails on a clean checkout until built.
-  `scripts/prepare-worktree.sh` builds it, root `bun run build` chains it (CI), and the
-  Taskfile `build:frontend` task builds it before production `go build`.
+- Build: `bun run build:mobile` writes `apps/kira-space/frontend/dist-mobile`, which the Go backend
+  embeds; it is gitignored, so `go build ./...` fails on a clean checkout until built.
+  `scripts/prepare-worktree.sh` builds it, and `scripts/package-app.sh` builds it before the backend.
 - Tests: `bun run test:ui:mobile` (projects `mobile-ios` WebKit, `mobile-insecure` Chromium;
-  builds first; PR CI runs it in `ui-extra (Linux)`). `insecure-origin.spec.ts` runs on `mobile-insecure` only (Chromium host mapping in
-  `playwright.config.ts`). Visual baselines are not part of it.
+  builds first; PR CI runs it in the `ui-extra` job). `insecure-origin.spec.ts` runs on `mobile-insecure` only (Chromium host mapping in
+  `playwright.config.ts`).
 - Phone: enable Settings > Mobile access, click "Trust this network" while on your home Wi-Fi, scan
   the QR, approve the code in Kira Space. The server runs only on that network (identity: subnet,
   router IP, router MAC). Phones that installed the old "Kira Space local CA" profile: remove it (iOS:
@@ -882,17 +694,11 @@ exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install 
   ./apps/kira-space/internal/mobileterm/` drives a real `coder/websocket` client against the broker
   with a fake clock.
 
-## `tests/visual/*` pixel diffs: font mismatch, not a code regression
+## GPUI look baselines
 
-`visual` baselines render Inter. `pin-fonts.css` collapses the UI stack to `sans-serif`; Inter wins
-only via two pieces: apt `fonts-inter` (4.0+ds-1, noble/universe) and fontconfig rule
-`tests/visual/support/fontconfig/56-prefer-inter.conf` in `/etc/fonts/conf.d/`. `fonts-inter`
-alone leaves `sans-serif` on DejaVu Sans. CI installs both in `ui-extra` (setup action input
-`visual-fonts`), so sandbox and CI render identically. Monospace stays DejaVu Sans Mono in both.
-
-Whole-page uniform glyph diff across every spec means fonts differ. Check `fc-match sans-serif`
-prints `Inter`; if not, install both pieces. Never `--update-snapshots` from a mismatched
-environment: it corrupts the baseline. Baselines re-recorded in this container (P227, P229).
+`bun run test:visual` compares the GPUI app's rendered look with the baselines in
+`apps/kira-space/tests/visual/__gpui__/`. Rules: [`gpui-testing.md`](architecture/gpui-testing.md).
+Never update baselines from a machine whose fonts differ from CI's.
 
 ## `golangci-lint` / `knip` — code-quality tooling in this environment (P94)
 
@@ -916,8 +722,7 @@ the pass split. Here: the container quirk that blocked two prior attempts, and w
   GOTOOLCHAIN=go1.27.5 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
   ```
   `scripts/install-golangci-lint.sh` does exactly this, validating a cached `GOPATH/bin` binary
-  against the pinned version+toolchain string before trusting it (the same pattern
-  `scripts/setup.sh` already uses for `wails3`). No `go.mod` change, no Go version bump, no source
+  against the pinned version+toolchain string before trusting it. No `go.mod` change, no Go version bump, no source
   checkout needed — install only, same as any other `go install` target.
 - **No prebuilt release binary works, and neither does `golangci-lint-action`.** Every official
   v2.15.0 release binary is itself built with go1.26.8 and fails identically. Build from source
@@ -945,10 +750,9 @@ shipping app would be permanent code for a one-off developer chore.
 This server exists only inside the app process: `apps/kira-space/cmd/` holds the sidecar `kira-backend` (the same backend) and the one-off main `kira-runner`, and
 `package.json` has no `mcp:*` script for it.
 
-- **No headless binary and no `bun run mcp:*` script exists for it.** The only ways to reach it here
-  are `bun run dev` (needs a GUI this container does not have) or a `go build -tags server` boot
-  proof — the same `//go:build server` route documented above for the bound-call surface. M5's own
-  verification did exactly that and drove a real `dbmcp` endpoint with `curl`.
+- **No headless binary and no `bun run mcp:*` script exists for it.** Reach it through a running
+  sidecar (see "Running the sidecar"), which needs a parent that speaks its frames, or through the Go
+  flow tests (`apps/kira-space/internal/flows/dbmcpflow`).
 - Its token is `${KIRA_SPACE_HOME}/mcp-db-token.json` — no repo slug, one per `KIRA_SPACE_HOME`
   (`internal/bridge/dbmcp.go`'s `dbMcpTokenName`, via `mcpauth.PathNamed`) — and it carries a 7-day
   expiry since M1 (`mcpauth.TTL`).
@@ -1062,59 +866,13 @@ boilerplate (`blind`), per-adapter shape that is deliberate (`name`/`calls`), cr
 `files.generated`). Anonymous callbacks and struct fields are not graph nodes, so unseen. Read every
 hit with `codegraph_explore` before calling it duplication.
 
-## Perf probes — `tests/perf/` (scroll lag, RSS)
+## Perf probes
 
-Report-only probes: print `PERF ...` lines, assert nothing. Run `bun run perf:probe`; narrow with a file filter, e.g.
-`bunx playwright test --config=apps/kira-space/playwright.perf.config.ts documents`.
-Helper: `packages/workbench/src/testing/ui/perfProbe.ts` (RSS sampler, rAF frame stats, momentum
-flick). Add a view by copying a probe and calling `measureFlick` over `FLICK_LADDER`.
-
-- Tab heap probe (P433): `bunx playwright test --config=apps/kira-space/playwright.perf.config.ts
-  --project=heap`. Chromium only (CDP), report-only, prints `HEAP ...`
-  lines: heap per open tab, reads per switch round, reads after six fake minutes away, heap after
-  close-all. Helper: `packages/workbench/src/testing/ui/heapProbe.ts`. Build first
-  (`bun run build:test`). `KIRA_HEAP_FILE_LINES` sizes the Space file.
-- RAM probe (P480): `bun run perf:ram` (Chromium, `--project=heap heap-ram`);
-  `--project=heap-webkit` reports WebKit process RSS only. Per world it prints `RAM <app> <world>
-  <checkpoint> <json>` (JS heap after two GCs, DOM counters, settled renderer RSS, Monaco/xterm/grid/img
-  counts, Pinia and TanStack Query stats) and appends the same to `test-results-perf/ram/`. Knobs:
-  `KIRA_RAM_WORLD=a,b` narrows worlds (Studio worlds share the `space` app key; the idle world hops every mode, the Studio terminal world is `terminal-automations`), `KIRA_RAM_N` sets tab units (default 10). Pass B, attribution:
-  build unminified (`cd apps/kira-space/frontend && KIRA_DEBUG_HOOKS=1 bunx vite build --minify false`,
-  Space likewise without the flag), then `KIRA_RAM_SNAPSHOTS=1` takes heap snapshots (parsed with
-  `heap-snapshot-toolkit`, `HEAPSNAP` lines; `KIRA_RAM_KEEP_SNAPSHOTS=1` keeps the files). Rebuild
-  minified afterwards (`build:test:*`). Helpers: `memProbe.ts`, `heapSnapshot.ts` in `testing/ui/`.
-- Agents module RAM audit (P693): probe extensions E1 to E5. E1 `ade-idle` world, E2 `PSS` lines at every
-  `ade20`/`ade200` checkpoint, E3 `ade-agents` checkpoints `log3m`, `stopped4`, `left`, `back`
-  (`KIRA_RAM_WORLD=ade-agents,ade-idle,ade`, either `heap` or `heap-webkit` project), E4 `queryBytes`,
-  `storeBytes` and the `__kiraTerminalStats` hook in each `RAM` record, E5 Go probe
-  `KIRA_RAM_PROBE=1 KIRA_RAM_OUT=<dir> go test ./apps/kira-space/internal/flows/adeflow -run '^TestRAMProbeAgents$' -count=1 -v -timeout 15m`
+- GPUI budgets: see "GPUI app" below (`scripts/bench-gpui.sh`).
+- Agents RAM probe (Go): `KIRA_RAM_PROBE=1 KIRA_RAM_OUT=<dir> go test ./apps/kira-space/internal/flows/adeflow -run '^TestRAMProbeAgents$' -count=1 -v -timeout 15m`
   (prints `GORAM` lines, heap and goroutine profiles, process-table PSS per class).
-- P693 Part 2 probe changes: `ade-agents` `stopped4` emits `IPC.terminal` exit events before the sessions push (a stop without them leaves the ptys looking alive and over-reads ArrayBuffer by 8 MB); `ade-agents` prints an `ADEDOM` JSON line (DOM nodes per region, `.xterm` hosts and rows, canvases, `<style>` count and size, font faces, Chromium DOM counters) at `board`, `launch4`, `panes2`, `switch10`, `final`, and takes Pass B snapshots at `board`, `launch4`, `switch10`, `final`. Pass B costs about 0.9 GB of snapshots per pass; free disk first. The probe waits for `load1 <= 1.0`: a wrapper that gates with `pgrep -f 'playwright test'` matches its own command line, put the run in a script file.
-- ADE retention spec: `bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-heap` (`tests/ui/ade-v2-retention.spec.ts`, Chromium, forces GC over CDP; part of `test:ui` and PR CI; also runs `tests/ui/studio/slick-grid-layers.spec.ts`, a Chromium `LayerTree` guard that grid rows carry no compositor layers). The retention spec asserts the ADE shell is collected after leaving ADE and DOM nodes on return stay within 810 of the `task` checkpoint.
-- Review window probes (P739), report-only: Go `KIRA_GIT_PERF=1 go test ./apps/kira-space/internal/flows/gitflow -run '^TestReviewPerf$' -count=1 -v` prints `REVIEWPERF` lines (real git, 3011-file branch; `KIRA_REVIEW_PERF_FILES` sizes it). UI `bunx playwright test -c apps/kira-space/playwright.perf.config.ts --project=perf review-window` prints `REVIEWUI` lines (boot, five opens, marks, folder mark, filter; `KIRA_REVIEW_FILES`, `KIRA_REVIEW_LINES`). Build first (`bun run build:test`). Results: `docs/PERF.md` §2.18.
-- Engine is Playwright WebKit. Linux runs the WPE port: software rendering, no GPU process.
-- fps = 1000 / frame ms. Compare views to each other, not to 16 ms.
-- RSS comes from `ps`. On macOS it omits CoreAnimation/IOSurface graphics memory, the dominant
-  scroll cost there. Read real footprint with the WKWebView host retired in P681: `git show f59b9b4fc4b7:apps/kira-space/frontend/proto/grid/mac/wkhost.swift`.
-- Env knobs: `NDOCS` (documents), `NROWS`/`NCOLS` (console grid), `BODYKIND`/`NITEMS` (HTTP
-  response), `NTABLES` (tree), `GRAPH_N` (git graph), `NCONTAINERS` (docker list).
-
-### Agents module footprint run (user-run)
-
-Per-process memory with ADE open and agents running. Mac only; the sandbox has no `footprint`.
-
-1. Open the app on ADE only. Start 4 agent sessions on a seeded repo. Wait 1 min.
-2. `ps -o pid,ppid,rss,command -g <pgid>` lists the tree. `footprint -p <pid>` for the app,
-   `com.apple.WebKit.WebContent`, `com.apple.WebKit.GPU`, `com.apple.WebKit.Networking`, each
-   `claude`.
-3. Read the tooltip App/Agents/Scripts totals next to the footprint sum.
-4. Sandbox figures, same fixture (P693, Linux, median of 3): Kira-owned = WebKit WebContent + Go anon
-   minus harness base64. At `final` 619.4 MB, at `back` 801.8, at `stopped4` 749.2. Compare Mac
-   footprint against these by component, not in total.
-5. Sandbox proxy for the same fixture: `KIRA_RAM_WORLD=ade-agents bunx playwright test
-   --config=apps/kira-space/playwright.perf.config.ts --project=heap heap-ram` prints `PSS` lines
-   per step. Footprint, not RSS, is the figure of record on Mac. Never `vmmap`.
-
+- Review window probe (Go), report-only: `KIRA_GIT_PERF=1 go test ./apps/kira-space/internal/flows/gitflow -run '^TestReviewPerf$' -count=1 -v`
+  prints `REVIEWPERF` lines (real git, 3011-file branch; `KIRA_REVIEW_PERF_FILES` sizes it).
 
 ## `KIRA_*` environment variables
 

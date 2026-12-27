@@ -8,13 +8,10 @@ Known open items: real, currently-true limitations, one list.
 - **GPUI seam: four big results in flight delay small calls past 2 ms (P958).** With four 1 MiB file reads in flight on an idle 4-core Linux box, an empty call's p95 is 4.6 to 5.6 ms (p50 0.7 to 0.9 ms); with one it is 0.5 to 0.6 ms, idle 0.2 to 0.4 ms (2026-12-26, five runs). The cost is per result, spread over Go (producing and encoding it) and Rust (decoding it): CPU contention, not profiled; `GOGC` and `GOMAXPROCS` did not help. The latency test holds four in flight to 10 ms and one to 2 ms (`crates/kira-backend/tests/sidecar/latency.rs`, `--nocapture`). Beside a heavy build (load about 20) it fails: four in flight 11 to 22 ms, one in flight up to 8 ms in single rounds.
 - **GPUI: the review window file list scrolls over its limit (P965).** `gpui/review.spec.ts` `review-files-scroll` p50 21 to 26 ms against 16 on Linux (software GPU, release test host), max about 35 ms against 80. An earlier run recorded 9.2 ms. Analysis found nothing avoidable; limit unchanged, macOS unmeasured.
 - **GPUI: a 5 MB diff holds about 330 MiB (P971).** `bench-gpui.sh` `diff-split` and `diff-unified` RSS 328 to 331 MiB on Linux (limit 430), about 125 MiB over `editor-small` (203 MiB). About 117 MiB of that is live heap, mostly in the vendored `gpui-component` `DiffState` and the overlay colours of `DiffView`; neither is narrowed further. Opening peaks at about 590 MiB. macOS releases no freed heap and is unmeasured. `editor-large` on 5 MB held 444 MiB when last measured (P965 Part 1).
-- **GPUI: a textarea with hidden text shows no caret or selection, and its dots do not scroll.** The dots are a sheet over the editor, whose own layout follows the real characters, so its caret would not sit on a dot. The web keeps both (`-webkit-text-security`). Affects the paste panel with text hidden.
+- **GPUI: a textarea with hidden text shows no caret or selection, and its dots do not scroll.** The dots are a sheet over the editor, whose own layout follows the real characters, so its caret would not sit on a dot. Affects the paste panel with text hidden.
 - **A transformed environment secret is not masked in a bound script (P862).** The masker matches the secret value verbatim; a script that base64-encodes or splits it prints it unmasked in the run log.
-- **A grid selection is kept by row number across a re-read (P971).** After a committed delete, or someone else's write, the same numbers can hold other records, so a following Delete Row stages one of those (shown, not committed). `kira-data/src/grid.rs` does this and no reset was found in the web grid either; not decided whether it is wanted.
-- **A grid submenu overlaps its parent on WebKit (web app).** `studio/grid-copy-menu.spec.ts` ("right-click copy
-  matches the keyboard per selection kind") measures 5 px against a bound of 4 on the `ui` project. Goes with the web
-  app (P966).
-- **Two suites have no CI job.** `test:e2e-real` and the complete flow suite (`test:flows:complete`, `KIRA_FLOW_COMPLETE`) run only by hand. PR CI runs `go-containers` and the `test-matrix` complete adapter matrix (`KIRA_TEST_MATRIX`).
+- **A grid selection is kept by row number across a re-read (P971).** After a committed delete, or someone else's write, the same numbers can hold other records, so a following Delete Row stages one of those (shown, not committed). `kira-data/src/grid.rs` does this; not decided whether it is wanted.
+- **The complete flow suite has no CI job.** `test:flows:complete` (`KIRA_FLOW_COMPLETE`) runs only by hand. PR CI runs `go-containers` and the `test-matrix` complete adapter matrix (`KIRA_TEST_MATRIX`).
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
@@ -70,7 +67,6 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **A branch rename (followed from git, or UI) does not migrate `review_session` rows or stored artifact URLs (P517).** They keep the old branch name; orphaned review sessions clear at the next review start. Delete once rename rewrites both.
 
 - **Removed review lines miss oversized deltas (P499).** A reviewed file whose snapshot-to-current patch exceeds `MaxPatchBytes` has no parsed hunks, so no removed lines are captured for it. Delete once capture diffs without the patch cap.
-- **WebKit WebContent PSS grows after leaving and returning to ADE (P480, P481, P693).** The retained ADE tree is fixed on Chromium: after P693 the shell is collected on leave (`ade-v2-retention`), Vue instances at `left` are 409 (ade20), 374 (ade-idle), heap `back` - `board` is +0.9 MB (ade-idle) and PSS -5.5 MB. WebKit `back` - `board` stays +33.4 MB (ade-idle, was +51.3) and +70.8 MB (ade20, was +78.0, +45.9 over the `task` checkpoint); the probe cannot force a GC on WebKit, so retained tree and unreturned JSC/bmalloc pages are not separable. Delete once a WebKit GC hook or a Mac `footprint` run shows `back` - `board` at or under 10 MB, or shows the growth is allocator slack.
 - **A run file deleted outside Kira leaves its folder (P472).** Deleting `<id>.yaml` in an editor drops the row and its secrets, but `<home>/automations/<id>` stays. Delete through the Runs panel removes it.
 - **Agent context rests on a hidden Claude flag (P452).** `--append-system-prompt-file` is absent from `claude --help`. A CLI that drops it fails the launch loudly. `TestAgentContextHeadless` catches it. Studio has no context editor; edit the file in an editor.
 - **Agent settings secrets show in a live terminal (P453).** Only headless smart script output is masked. A TUI that echoes its env or a hook that prints a secret shows it in the tab and the Space phone terminal ring, as for script secrets below.
@@ -146,12 +142,11 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 
 - **Desktop notifications are unverified on macOS (P238, P246).** Covers agent notes in Space and
   prompt notifications in both apps. Needs a signed bundle and the user's
-  one-time OS permission; a dev build run outside a bundle cannot post (Wails checks the bundle id).
+  one-time OS permission; a dev build run outside a bundle cannot post.
   The darwin sink compiles only with cgo on a Mac. Linux and `-tags server` builds post nothing.
   Delete once checked on a signed Mac build.
 - **Approval focus is unverified on macOS (P338).** Compiled and flow-tested with a fake window
-  seam only; `internal/shell/unhide_darwin.go` needs cgo on a Mac to compile. Wails calls
-  `activateIgnoringOtherApps:`, deprecated since macOS 14. Checks on a signed build, with a write
+  seam only. Checks on a signed build, with a write
   connection set to prompt: window on another Space; full-screen; another app full-screen; minimised;
   hidden with Cmd+H; last window closed; preview on raises both stages; five requests at once switch
   once; deny and timeout leave focus alone; setting off raises nothing. Record the macOS version and
@@ -176,19 +171,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **Console reads on PostgreSQL and MySQL/MariaDB drain past the cap (P174).** At the cap `rows.Close()` discards the remaining rows off the wire: memory is bounded, server and network time are not. The Stop button ends a long drain. Delete once a driver offers a cheap server-side stop that keeps later statements in the batch intact.
 - **Some Redis console commands are read whole before the cap (P174).** `SUNION`, `SINTER`, `SDIFF`, `EVAL`/`FCALL`, module commands and `GET` of a huge string have no bounded form; go-redis reads the reply whole, then the page is capped. Delete once those commands get bounded rewrites or a streaming reader.
 - **Parts of an interactive `claude` turn are unobserved (P147, P149).** The real suite (`bun run test:claude`) launches the TUI, sees hooks including `Stop`, and drives `Send` into a session. Never seen against a real `claude`: the folder-trust prompt (the suite pre-trusts the folder), `claude --resume` of a stopped session, the initial ` -- ` message, send-then-archive completing after the turn, and a paste into a `working` turn (a forwarded panel edit or mail). Delete once checked on an authenticated desktop build.
-- **Native close/hide wiring of review windows is unobserved (P150).** A server build has no native window; `closeDecision` has a test, the Wails hooks do not. The P354 main-thread unhide fix on a second Review code press is covered by an ordering test only; the AppKit abort itself is unobserved. Delete once checked on a desktop build.
-- **Tab switch remounts above the 50 ms product budget in the WebKit sandbox (P139 Part 2)**. Every
-  switch remounts `DataView` and SlickGrid, no tab caching. The sandbox measures p95 159-363 ms and
-  gates at 300 ms (`budgets.spec.ts`); ~47 ms of it is Vue component work, and Tailwind v4's
-  `@property` fallback, live only on WebKit builds without `margin-trim`, doubles every restyle.
-  Real WKWebView is unmeasured. Delete once the Mac check in `docs/PERF.md` §3 settles it.
 
-- **Documents list: the fastest wheel flick still misses 50 ms frames (P161)**. A flick jumps the
-  window past every rendered row each frame, so each frame mounts a whole new window of 160 px
-  expanded rows (head, badges, tree lines). After P161's shared row tooltip and px overscan, the WebKit
-  sandbox measures flick frame p95 62-72 ms, 26-56 of 80 frames over 50 ms (before: p95 157-177, 78-82
-  over). Further cut needs lighter rows while scrolling (`isScrolling` placeholders), which changes
-  what is drawn: user call. Delete once decided and measured.
 
 - **A backgrounded `Bash` tool call cannot arm the `waiting` activity phase (agent-hooks rule, §4.8)**.
   `wakeArmed` is set only when a `PreToolUse`'s `toolName` is `Monitor` or `ScheduleWakeup`; `Bash`
@@ -209,6 +192,15 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
   own conflicted paths outside the `shared` filter as a different signal (a follow-up phase's own
   call, since it changes the wire shape `pairs` promises).
 
+- **A pending "Send to Claude, then archive" is held only by the open view (P148).**
+  `follow_archive` (`kira-ade/src/plan/flow.rs`) is a task of the plan view that waits for the
+  turns to end. Closing the window or quitting between the send and the turn's end drops the
+  archive with no record, and the task stays unarchived with no further prompt. Closing this needs
+  the pending archive persisted on the Go side.
+- **The kept review resume point has no expiry.** `GitHost::save_review_session`
+  (`kira-git-state/src/host.rs`) keeps it in the repo graph tab's state, unlike `gitreview`'s
+  `IdleTTL` (14 days). An arbitrarily old branch and base choice is reapplied on the next mount.
+  It is a small pointer, not review data, and goes away when the tab closes.
 - **A linked worktree's own dirty state is read only on board load, an explicit `Refresh` and
   `ArchiveRisk` — never watched (P148).** A worktree a *person* or
   an agent dirties between two board loads (or between `ArchiveRisk`
@@ -216,11 +208,6 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
   watcher covers a linked worktree's own working tree the way `gitsession`'s existing repo watcher
   covers `.git` itself.
 
-- **A pending "Send to Claude, then archive" lives in the renderer, not persisted (P148)**. The v2 `adeDialogs` store's in-flight bookkeeping (`archive:<task>`) is a plain reactive `Map`, gone on
-  reload or window close; a reload or close between the Send and the agent's own `Stop` drops the
-  pending archive with no record it was ever requested, and the branch stays unarchived with no
-  further prompt. Closing this needs the pending archive itself surviving a reload (a persisted
-  Go-side flag on the task), a later phase's call.
 
 - **`apps/kira-space/internal/ipcfixture`'s fixture connection rows carry no MCP mode columns** (v1.7 M3). The committed `testdata/*.fixture.json` hold no `mcp_read_mode`/`mcp_write_mode`/`mcp_ddl_mode`, so each fixture connection logs "coercing connection row: unrecognised MCP ... mode". The `keyTypes` gap this item once named is fixed. Not rerun here for lack of Docker: whether the on-demand suite still diffs against the committed JSON is unconfirmed. Closing it needs the suite's own regeneration path (`KIRA_IPC_FIXTURES=write`) against the current schema.
 
@@ -249,17 +236,6 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 
 - **Op-log Re-run mis-splits a MySQL/MariaDB body with inner `;` and no `BEGIN`** (P636). The op log records a batch joined with `;\n` and no `DELIMITER`; Re-run re-splits it with `compoundBlocks`, which only follows `BEGIN`/`CASE` depth. `CREATE TRIGGER … FOR EACH ROW IF x THEN SET a = 1; END IF` splits at the inner `;`. Fix needs the Go op command to carry its own `DELIMITER` wrap.
 
-- **First-launch window-size clamp (P22 D6(a)) still can't apply to the very first window a fresh
-  install opens** (round-2 review finding 4). Repo-root `internal/shell/openwindow.go`'s
-  `OpenWindow` now resolves `app.Screen.GetPrimary()` fresh per call rather than once before
-  `app.Run()`, which lets `DefaultBounds` (`internal/shell/window.go`) see a real work area for a
-  window opened well after `Run()` (Dock-reopen minting a fresh window, "New Window" with nothing to
-  cascade from). But every window opened at startup is still built before `app.Run()` even runs
-  (`main.go`'s own top comment), and on macOS the
-  screen cache isn't populated until `ApplicationDidFinishLaunching` fires, strictly after `Run()`
-  is called. So a genuinely first-ever launch still gets the unclamped 1280×800 default until the
-  window is resized once. Fixing this needs deferring startup window creation until after that
-  event fires — a materially larger structural change than this fix.
 
 **As of P100, every item from here through the comment-reload fan-out item below (including the
 Performance: subsection) describes Kira Space, not Kira Studio** — the native code
@@ -272,10 +248,6 @@ repo-wide).
   is not reflected until one of those happens. There is no worktree watcher of any kind (P97 removed
   the only one this app ever had), so a live-refreshing tree needs one built for this purpose alone —
   a watcher's worth of complexity on a button.
-- **`.vue`/`.svelte` files color as plain HTML in C5's Monaco viewer** (§9.4). No Monaco grammar
-  exists for either, so a `<script>` block's contents color as HTML text, not as TypeScript/
-  JavaScript — the alternative is a hand-written SFC Monarch grammar, which
-  `docs/WORKING_AGREEMENT.md`'s library-reuse-first rule declines.
 - **The task Files window's search reads everything on disk.** There is no skip list, gitignore or
   include/exclude filter: `node_modules`, build output and `.git` text files are all searched, so a large
   tree is slower. The Stop button (`TaskFilesCancelSearch`) and the match caps bound a run; only binary
@@ -285,11 +257,6 @@ repo-wide).
   same posture the window's tree takes for its own listing.
 - **The task Files window's search cannot match a pattern spanning multiple lines.** The scanner hands the matcher one
   line at a time (`^`/`$` anchor per line, D5); a `--multiline`-equivalent search is out of scope.
-- **Native `review.session.save`/`.load` (`repo/git/reviewSession.ts`, backed by the pinned
-  repo-graph tab's own persisted state) has no expiry**, unlike `gitreview`'s own `IdleTTL` reaper window. A native resume point can
-  be arbitrarily old and still gets silently reapplied on the next cold mount — no fix
-  attempted here, since the pinned tab's state is small (a branch/mode pointer, not the review data
-  itself) and already goes away when the tab or workspace closes.
 - **No standalone merge or rebase operation exists anywhere in this stack** (P67e §7). `op.run`'s
   `OpRequest` kinds have no such kind, `packages/git-ipc`'s contract has none, and `packages/git-ui`
   has no `MergeDialog`/`RebaseDialog`. Merge and rebase are reachable only as `remote.run`'s own pull
@@ -315,18 +282,14 @@ Performance:
 
 - **Go and TS masks count Indic conjuncts differently (P168 Part 6).** `uniseg` v0.4.7 (latest) counts `क्ष` as 2 graphemes, ICU (Unicode 15.1, rule GB9c) as 1, so a Hindi name masks to a different bullet count in the grid preview than over MCP. The MCP render path (Go) is the boundary; the preview is advisory. No library fix exists.
 
-- **A pending insert row's cell is a single-line `<input>` (P176).** A staged value with a line break (pasted TSV/CSV) shows flattened, and typing in that input restages it without the break. Delete once insert cells move to the inline cell editor's textarea.
 
 - **Change request facts correct on the next request, not by push (P189).** No server-to-client change notification exists; a client revalidation after `refsChanged` can hit a stale server entry, bounded by the TTL and the next refs change.
 - **The graph keeps its pre-refresh scroll offset after an auto refresh (P203).** A new tip is off screen until scrolled or remounted.
-- **`ui-timing` budgets fail in the WebKit sandbox even on an idle host (P250, P264, P266, P267, P277, P443).** Two Studio tests fail (`budgets.spec.ts` interactions, `perf.spec.ts` scroll); the rest of `ui-timing` passes. Measured idle (load below 2, no leftover process): scroll work p50 17-18 ms vs 16, `perf.spec.ts` scroll frame p95 89-96 ms vs 80, tab switch p95 up to 363 ms vs 300, cached tree expand p95 58 ms vs 50, console keystroke p50 55 ms vs 50. Cause: this host's WebKit runs JS work 1.8x and DOM work 2.9x slower than Chromium on the same host. The same code passes in Chromium with margin. Profiling found no hot-path work left to cut (SlickGrid render, keystroke and tree paths are already batched), so no `perf` change landed. Budgets are never loosened. P443 (2026-11-01): the same failure showed on base `6ba267359` (Playwright 1.63) at keystroke p50 53-56 ms; on Playwright 1.64.1 with an idle start (load 0.68 and 0.97) all four tests passed twice: keystroke p50 39.0 ms in the Before run, 36.0 ms in `bun run test:ui:timing` (budget 50 ms, unchanged). Two passes do not clear the item; the drift from the P139 32-36 ms and the pass/fail swing between runs stay unexplained. `ui-timing` left `bun run test:ui`; CI still runs it. Delete once the project passes on the CI runner, a Mac or a faster host.
 - **Docker: remote `tcp://` without TLS is allowed (P200),** flagged `secure: false` in the UI. Exec sessions stay in the Terminal tab's chip list after the container stops; close the chip by hand.
 - **Docker restore: the bridge-ID boot marker is unverified on Docker Desktop, Colima and OrbStack (P334).** Measured on Linux dockerd only. Check on a Mac: restart the VM with containers running, open Docker, expect the banner. Delete once confirmed.
 - **Docker restore: engines without a default bridge network (P334)** detect a restart only when this session saw the outage. No launch-time detection.
 - **Docker restore: a restart while Kira Studio was closed, then a deliberate CLI stop, is offered for restore (P334).** Indistinguishable from a casualty. Click-only, so harmless.
-- **Visual baselines are recorded in the dev sandbox (P227, P229, P242, P245, P247, P264, P266).** Accepted by the user. 13 Studio, 4 Space Settings and 3 git-module PNGs; the suites pass there. CI render may drift (0.6-1% on 13 specs before the P264 re-record); if the CI job disagrees, regenerate there and check each diff is the expected change only.
 - **The phone sees desktop worktree paths (P231 B-4).** Board `branches[].worktree` is a local path served to paired phones. Open user decision; delete once decided.
-- **Space repo-graph specs time out on first paint under heavy load (P230, P231, P243, P277).** Under 8 busy loops with `--repeat-each=40 --workers=8` (recipe in `docs/DEV_ENVIRONMENT.md`) app boot to graph row 0 takes 5-11 s against a 5 s default wait, 1.3 s idle. Failures: `repo-graph-refresh` scroll test 8+ of 40, `repo-graph-paging` 9 of 48 (`graph-svg` wait in `openRepo`), `repo-graph-columns` 3 of 400, `repo-workspace` 4 of 252. All pass idle (`test:ui`: 576 passed). Cause: CPU starvation of the whole app boot, not a test step. Delete once the boot is cheaper or the machine faster.
 - **Quitting Kira Space with an unsaved file edit discards it without asking (P419).** The quit confirm is computed in Go from agents, runs and scripts and has no renderer state. Closing the last window only hides it, so the draft survives that path.
 - **A user-exported `CLAUDE_CODE_AUTO_COMPACT_WINDOW` overrides a step's auto compact limit (P431).** Claude Code reads the env var before `--autocompact`, and Kira passes its environment through, so the step setting has no effect while the variable is set.
 - **Capture popup focus and the hotkey are unverified on a real macOS, Windows or Wayland desktop (P430, P870).** Tests drive a fake shortcut manager and a fake window manager. Chord registration, the popup taking keyboard focus (`CaptureService.Ready` runs `FocusWindow`; macOS panel stays non-activating, a webview that is not first responder would need a `makeFirstResponder:` shim in `internal/shell`) and the Wayland portal prompt need a manual run: press the hotkey with another app frontmost and type at once; keys must land in the title, Esc must return focus to the previous app.
@@ -335,7 +298,6 @@ Performance:
 - **No retention for task-linked data (P543, P544).** Tasks are archived, never deleted, so the `ade_tasks` cascades never fire. Proofs linked to a task (`pruneClosed` skips them) keep their payloads, and `ade_db_audit` keeps up to 2000 rows per task, forever. A retention rule for archived tasks is not decided.
 - **Review-class licences are baselined, not accepted (P838).** `lint:licenses` ratchets 10 packages under MPL-2.0, EPL-2.0, LGPL, OFL-1.1 or CC-BY (Go `go-sql-driver/mysql`; JS `lightningcss` (3), `elkjs`, sharp-libvips, fonts (2), `@vscode/codicons`, `spdx-exceptions`). `NOTICES.md` covers mysql, elkjs and the fonts, and codicons are credited already; build-time ones need none. The 160 `direct` entries were seeded `baseline`, never reviewed for community-edition or gated features.
 - **Darwin cgo files are not analysed by `audit:go` and `lint:dead:go` on Linux (P838).** The darwin pass runs `GOOS=darwin -tags purego` without cgo, so `darwin && cgo` files (keychain, metrics, localauth, imageclip, datagrip, fswatch backends) stay out. A function dead only because its sole caller is such a file is not found; a vulnerability reached only from one is not reported. Delete once a macOS CI run covers them.
-- **Monaco ships its own DOMPurify 3.4.17 (P839).** `esm/vs/base/browser/dompurify/` is vendored; the root `dompurify` override only replaces the unused npm copy. Both dompurify advisories need `SAFE_FOR_TEMPLATES`, which neither Monaco nor the app sets. Delete once a Monaco release vendors DOMPurify 3.5.0 or later.
 - **glob and minimatch moderate advisories stay baselined (P839).** Four keys in `baselines/jsaudit.json`, devDependency path `testcontainers` to `archiver` to `archiver-utils`/`readdir-glob`. Fixes are majors outside `archiver-utils`' `^10` range. Delete when testcontainers moves off that archiver.
 - **Flake and perf follow-ups from v0.3.34 (P867, P868, P871).** Open for v0.3.35: (1) `dbmcpflow TestExecTool/selectTail` fails once under load on the 2 s `selectTimeout` const in `internal/execcmd/selectq.go`; needs a test seam. (2) 46 raised `test.setTimeout` calls; time each spec idle, split any test over 60 s. (3) Sortable `toPass` nudges (`script-order.spec.ts`, `automationsLifecycle.ts`) need a grid render-settled hook and a drag-registered signal. (4) Mobile `waitForQuestion` `toPass` blocks. (5) Review snapshot `markMany` for 1,506 files takes 697 ms against 600 ms; try `prepareMark` on an errgroup. (6) Add popover: Enter needs one ArrowDown to highlight the intake row. (7) `repos8/warm` candidate listing takes 8.9 ms against the 2 ms estimate.
 - **Unattached worktrees and the push baseline live in memory (P907).** A restart drops the candidates of an unattached worktree and records no push event for a push made while Kira was down; pushed state still shows from git.
@@ -347,7 +309,6 @@ Performance:
 - **`exec` and Kira's own tools run outside the task sandbox (v0.3.40).** A task whose network is `off` or an allowlist still reaches any host through `exec git` (fetch, pull, push, clone), `exec curl`, `gh` and unknown commands, since the owner's `execUnknown` default is allow and exec git is on for every task session. The sandbox popover and the phone facts say so; nothing enforces it. Closing it means resolving exec network verbs against the task's host list, a decision for the owner.
 - **Preview of a literal prompt with template text errors.** `dbmcp.instructions` is a literal entry whose text holds `{{plain.name}}`; `renderPartsWith` in `internal/llmprompts/parts.go` parses it before checking `e.literal`, so the preview fails with `function "plain" not defined`. Check `e.literal` first, as `render.go` does.
 - **A worktree the agent creates in the sandbox can point git at another config, and the pointer rules are unverified on a Mac.** The profile denies rewrite and create (not unlink, so `git worktree remove` works) on the pointer files that exist when a run starts (`Policy.GitProtect`), and unlink (Seatbelt's rename source) on the common dir and its `worktrees` folder. A worktree created during the run has no deny, and its own admin dir `<common>/worktrees/<name>` can be renamed aside, since removing it is the same operation. Kira's git is covered: every `RepoEntry` spawn pins `GIT_COMMON_DIR`, and reconcile adopts a worktree only when its `.git` is a plain file naming a real dir under `<common>/worktrees` (`worktreePointerSound`). A swapped admin dir still feeds git its private files (`HEAD`, `index`, and `config.worktree` where `extensions.worktreeConfig` is on). Only the user's own git stays uncovered. Unverified on a Mac: the split of `file-write-data`/`file-write-create` from `file-write-unlink`, that `git worktree remove` of a launch-time worktree passes, and that moving `<common>` or `<common>/worktrees` aside fails; check `TestEnforceGitPointers` and Mac checklist step 14, then drop the unverified part.
-- **A second close during the Wails flush closes at once.** `CloseGate.Request` in `internal/shell/closeflush.go` lets a repeat close through while the first one still waits for the page's flush, so pending tab state can be lost. The GPUI seam answers a repeat close with the flush's outcome.
 - **GPUI test host: an unmarked one-character label can go unseen (P970).** `width_probe` in `kira-testhost/src/shaped.rs`
   accepts a lone character that any recorded line holds: GPUI's line wrapper measures characters through the same
   `layout_line` call, once per font and size, and the text system gets no flag telling a measurement from a label.

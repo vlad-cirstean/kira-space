@@ -258,7 +258,7 @@ never a deny.
 - dbmcp and agentmcp rebuild their MCP server when Revision() changes.
 - LlmPromptsService (List, Save, Preview) exists in both apps and emits event kira:llmPrompts:changed with {revision}; Save is all-or-nothing with per-id errors returned as an E_BAD_REQUEST payload.
 - Preview with real vars renders prompts in the editor, so no TypeScript copy of a prompt exists.
-- Settings has a Prompts section before Advanced in both apps (packages/workbench/src/llmPrompts/) with list, Monaco editor, diff against default, Preview and per-entry reset; drafts live in Pinia store llmPromptDrafts, and dialog Save saves prompts first, then the settings patch.
+- Settings has a Prompts section (`kira-shell/src/settings/llm.rs`) for the app prompts.
 - The guard go run ./internal/llmprompts/cmd/checkprompts (part of bun run lint) fails on a jsonschema tag, on an mcp.Tool/Prompt/PromptArgument Description, mcp.ServerOptions Instructions not from llmprompts.
 - The guard also fails a copy of a registry default (first 48 characters; whole text when 24 to 47) in a non-test .go, .ts or .vue file outside internal/llmprompts and internal/flowtest.
 - The guard fails a default containing a filler word (e.g. please, just, simply, basically, actually, really, very, of course, certainly, kindly, in order to, make sure, note that, it is important, you should, feel free, →) outside template actions, backticks and double-quoted spans.
