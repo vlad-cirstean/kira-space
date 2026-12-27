@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `orders`, `empty-topic` and the consumer group mirror 0005_kafka_seed.ts; `large-topic` is
+# `orders`, `empty-topic` and the consumer group mirror testsupport/kafka.go; `large-topic` is
 # demo-only, at the ~20k scale of the relational seeds.
 set -euo pipefail
 

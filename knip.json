@@ -29,7 +29,6 @@
         "scripts/checks/*.ts",
         // Manual, documented run (`scripts/demo-dbs/README.md`) — no package.json script wraps it.
         "scripts/demo-dbs/sqlite/seed.ts",
-        "packages/db-fixtures/fixtures/*.ts",
         "apps/kira-space/playwright{,.gpui,.gpui-perf}.config.ts",
         "apps/kira-space/tests/{mobile,perf,twins,ui,unit,visual}/**/*.spec.ts",
         "apps/kira-space/tests/screenshots/**/*.shot.ts",
@@ -50,7 +49,6 @@
       // Knip follows a re-export only through a project file.
       "project": [
         "scripts/**/*.ts",
-        "packages/db-fixtures/**/*.ts",
         "apps/kira-space-gpui/**/*.ts",
         "apps/kira-space/*.ts",
         "apps/kira-space/tests/**/*.ts"
