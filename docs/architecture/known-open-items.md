@@ -192,6 +192,15 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
   own conflicted paths outside the `shared` filter as a different signal (a follow-up phase's own
   call, since it changes the wire shape `pairs` promises).
 
+- **A pending "Send to Claude, then archive" is held only by the open view (P148).**
+  `follow_archive` (`kira-ade/src/plan/flow.rs`) is a task of the plan view that waits for the
+  turns to end. Closing the window or quitting between the send and the turn's end drops the
+  archive with no record, and the task stays unarchived with no further prompt. Closing this needs
+  the pending archive persisted on the Go side.
+- **The kept review resume point has no expiry.** `GitHost::save_review_session`
+  (`kira-git-state/src/host.rs`) keeps it in the repo graph tab's state, unlike `gitreview`'s
+  `IdleTTL` (14 days). An arbitrarily old branch and base choice is reapplied on the next mount.
+  It is a small pointer, not review data, and goes away when the tab closes.
 - **A linked worktree's own dirty state is read only on board load, an explicit `Refresh` and
   `ArchiveRisk` — never watched (P148).** A worktree a *person* or
   an agent dirties between two board loads (or between `ArchiveRisk`
