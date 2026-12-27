@@ -25,7 +25,7 @@ jobs:
         timeout-minutes: 10
         with:
           go-cache: macos
-      - name: Build frontend bundle (main.go's `//go:embed all:frontend/dist` needs this directory to exist before Go can compile the root package)
+      - name: Build frontend bundle (main.go's `//go:embed all:frontend/dist-mobile` needs this directory to exist before Go can compile the root package)
         run: bun run build
       - run: bun run verify:packaging
       - name: Cache golangci-lint binary (keyed on the install script, which pins the version, and go.mod, which pins the toolchain it's built against)
@@ -344,7 +344,7 @@ jobs:
           git config --global user.email "ci@kira-studio.test"
       - name: Raise the inotify instance limit (internal/gitsession runs t.Parallel(); each open repo holds one inotify instance, and Ubuntu's stock 128 can hang the parallel suite)
         run: sudo sysctl -w fs.inotify.max_user_instances=8192
-      - name: Build frontend bundles (the root main package embeds frontend/dist)
+      - name: Build frontend bundles (the root main package embeds frontend/dist-mobile)
         run: bun run build
       - run: sh scripts/go-test-split.sh rest/${{ matrix.shard }} -timeout 7m
 
@@ -371,10 +371,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Placeholder frontend/dist (go list ./... in scripts/go-test-split.sh enumerates every package in the module, including the root main — their `//go:embed` directives fail the whole listing if the directories don't exist at all, even though nothing here imports or tests those packages)
+      - name: Placeholder frontend/dist-mobile (go list ./... in scripts/go-test-split.sh enumerates every package in the module, including the root main — their `//go:embed` directives fail the whole listing if the directory doesn't exist at all, even though nothing here imports or tests those packages)
         run: |
-          mkdir -p apps/kira-space/frontend/dist apps/kira-space/frontend/dist-mobile
-          touch apps/kira-space/frontend/dist/.keep apps/kira-space/frontend/dist-mobile/.keep
+          mkdir -p apps/kira-space/frontend/dist-mobile
+          touch apps/kira-space/frontend/dist-mobile/.keep
       - name: Resolve image bundles and the pin hash (the cache key changes only when an image pin changes)
         id: images
         run: |
