@@ -5,7 +5,7 @@
   text "action_button: states" {"x":16,"right":123.97,"cy":253.75,"runs":[[0,21,"#8e8e97",11,400,"ui"]]}
   text "action_button: outline tones" {"x":16,"right":159.46,"cy":340.25,"runs":[[0,28,"#8e8e97",11,400,"ui"]]}
   text "badge" {"x":16,"right":48.91,"cy":400.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
-  text "branch_chip, path_chip, value_chip" {"x":16,"right":197.49,"cy":453.25,"runs":[[0,34,"#8e8e97",11,400,"ui"]]}
+  text "branch_chip, path_chip, value_chip, named_value_chip" {"x":16,"right":298.45,"cy":453.25,"runs":[[0,52,"#8e8e97",11,400,"ui"]]}
   text "colour_chip" {"x":16,"right":75.99,"cy":505.75,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
   text "colour_dot" {"x":16,"right":70.73,"cy":558.25,"runs":[[0,10,"#8e8e97",11,400,"ui"]]}
   text "swatch" {"x":16,"right":53.26,"cy":604.75,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
@@ -150,6 +150,9 @@
     "icon" {"attrs":{"data-icon":"folder"},"box":[204,470.5,12,12],"bg":"#373224~","ink":"#d5b449"}
   "path-chip" {"box":[371,467.5,20,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
     "icon" {"attrs":{"data-icon":"folder"},"box":[375,470.5,12,12],"bg":"#27272c","ink":"#a1a1aa"}
+  "gallery-base-chip" {"box":[399,467.5,51,18],"bg":"#272f3c~","painted":true,"radius":[4,4,4,4]}
+    text "main" {"x":419,"right":445.4,"cy":476.25,"runs":[[0,4,"#69a1e8",11,400,"data"]]}
+    "icon" {"attrs":{"data-icon":"git-branch"},"box":[403,470.5,12,12],"bg":"#272f3c~","ink":"#69a1e8"}
   "colour-chip" {"box":[16,520,35,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
     text "none" {"x":20,"right":46.4,"cy":528.75,"runs":[[0,4,"#a1a1aa",11,400,"data"]]}
   "colour-chip" {"box":[59,520,28,18],"bg":"#3e1818","painted":true,"radius":[4,4,4,4]}
