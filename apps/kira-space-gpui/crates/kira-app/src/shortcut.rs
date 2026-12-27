@@ -11,6 +11,10 @@ use kira_core::log;
 
 type Fired = Rc<dyn Fn(&str, &mut App)>;
 
+/// `global-hotkey` 0.11 never flushes its X11 ungrab: only closing the manager's connection
+/// releases a chord there.
+const RELEASE_BY_DROP: bool = cfg!(target_os = "linux");
+
 struct Chord {
     accelerator: String,
     hotkey: HotKey,
@@ -18,7 +22,7 @@ struct Chord {
 
 struct Shortcuts {
     fired: Fired,
-    /// Made at the first registration: it takes a connection to the display.
+    /// Made at a registration: it takes a connection to the display.
     manager: Option<GlobalHotKeyManager>,
     chord: Option<Chord>,
 }
@@ -27,6 +31,7 @@ impl Global for Shortcuts {}
 
 /// Once, before the first [`register`]. `fired` gets the accelerator of each press.
 pub fn install(fired: impl Fn(&str, &mut App) + 'static, cx: &mut App) {
+    listen(cx);
     cx.set_global(Shortcuts {
         fired: Rc::new(fired),
         manager: None,
@@ -40,22 +45,24 @@ pub fn register(accelerator: &str, cx: &mut App) -> Result<()> {
     let hotkey: HotKey = accelerator
         .parse()
         .map_err(|error| anyhow!("{accelerator}: {error}"))?;
-    if cx.global::<Shortcuts>().manager.is_none() {
-        let manager = start(cx)?;
-        cx.global_mut::<Shortcuts>().manager = Some(manager);
-    }
     let shortcuts = cx.global_mut::<Shortcuts>();
-    let Some(manager) = &shortcuts.manager else {
-        return Err(anyhow!("no shortcut manager"));
-    };
     // Another spelling of the held chord: registering it again would be refused.
     let held = shortcuts.chord.as_ref().map(|chord| chord.hotkey);
     if held != Some(hotkey) {
-        manager.register(hotkey)?;
-        if let Some(old) = held
-            && let Err(error) = manager.unregister(old)
-        {
-            log::error("shortcut", "cannot release the old chord", Some(&error));
+        match &shortcuts.manager {
+            Some(manager) if !(RELEASE_BY_DROP && held.is_some()) => {
+                manager.register(hotkey)?;
+                if let Some(old) = held
+                    && let Err(error) = manager.unregister(old)
+                {
+                    log::error("shortcut", "cannot release the old chord", Some(&error));
+                }
+            }
+            _ => {
+                let manager = GlobalHotKeyManager::new()?;
+                manager.register(hotkey)?;
+                shortcuts.manager = Some(manager);
+            }
         }
     }
     shortcuts.chord = Some(Chord {
@@ -74,13 +81,15 @@ pub fn unregister(accelerator: &str, cx: &mut App) -> Result<()> {
     {
         manager.unregister(chord.hotkey)?;
         shortcuts.chord = None;
+        if RELEASE_BY_DROP {
+            shortcuts.manager = None;
+        }
     }
     Ok(())
 }
 
-/// The manager, with its presses brought to the foreground.
-fn start(cx: &mut App) -> Result<GlobalHotKeyManager> {
-    let manager = GlobalHotKeyManager::new()?;
+/// Brings every manager's presses to the foreground.
+fn listen(cx: &mut App) {
     let (tx, rx) = async_channel::unbounded();
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
         tx.try_send(event).ok();
@@ -93,7 +102,6 @@ fn start(cx: &mut App) -> Result<GlobalHotKeyManager> {
         }
     })
     .detach();
-    Ok(manager)
 }
 
 fn pressed(id: u32, cx: &mut App) {
