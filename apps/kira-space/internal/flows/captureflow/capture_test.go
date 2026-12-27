@@ -377,14 +377,8 @@ func TestSettingsReRegister(t *testing.T) {
 		t.Fatalf("Status = %+v", st)
 	}
 
-	// A later registration failure (deferred or portal bind) flips active to failed.
-	bridge.CaptureReportShortcutError(r.app.W.Capture, errors.New("failed to register global shortcut \"x\": taken"))
-	if st := r.status(t); st.State != shell.HotkeyFailed || !strings.Contains(st.Reason, "taken") {
-		t.Fatalf("Status after report = %+v", st)
-	}
-
 	changes := r.app.Events.Since(mark, bridge.ChannelCaptureStatus)
-	if len(changes) < 5 {
+	if len(changes) != 4 {
 		t.Fatalf("status events = %d, want one per change", len(changes))
 	}
 }
