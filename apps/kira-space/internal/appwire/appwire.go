@@ -347,6 +347,7 @@ type Wired struct {
 	detachGitCred    func()
 	stopAgentContext func()
 	stopAgentConfig  func()
+	stopUserEnv      func()
 	detachMobile     func()
 	beforeFlushOnce  func()
 	teardownOnce     func()
@@ -371,6 +372,7 @@ func Build(opts Options) (*Wired, error) {
 		opts.UserEnv = loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: true})
 	}
 	opts.UserEnv.Start()
+	w.stopUserEnv = opts.UserEnv.Stop
 	repositories.CustomScripts.Secrets = secrets.NewStore(repositories.CustomScripts.DB, opts.Cipher)
 
 	credentialRelay := gitcred.New()
@@ -801,6 +803,8 @@ func (w *Wired) teardown(db io.Closer) {
 	// A Cmd+Q mid-download aborts the install, so no orphan later swaps a bundle the user quit
 	// from.
 	w.UpdateInstall.Cancel()
+	// Before anything that waits for a child's environment.
+	w.stopUserEnv()
 	if w.dbTeardown != nil {
 		w.dbTeardown()
 	}

@@ -136,7 +136,6 @@ func Start(cfg ServerConfig) (*Server, error) {
 	if cfg.UserEnv == nil {
 		cfg.UserEnv = loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: true})
 	}
-	cfg.UserEnv.Start() // background: the socket comes up without waiting
 	if err := os.MkdirAll(cfg.State, 0o700); err != nil {
 		return nil, err
 	}
@@ -150,10 +149,12 @@ func Start(cfg ServerConfig) (*Server, error) {
 	if !ok {
 		return nil, ErrAlreadyRunning
 	}
+	cfg.UserEnv.Start() // background: the socket comes up without waiting
 	s := &Server{cfg: cfg, lock: lock, conns: connSet{}, done: make(chan struct{})}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	if err := s.open(); err != nil {
 		s.cancel()
+		cfg.UserEnv.Stop()
 		for _, c := range []io.Closer{s.ln, s.hookLn} {
 			if c != nil {
 				_ = c.Close()
@@ -260,6 +261,8 @@ func (s *Server) IdleExited() bool { return s.idleExit.Load() }
 func (s *Server) Close() error {
 	s.closeOnce.Do(func() {
 		s.cancel()
+		// Before the waits below: an op may be blocked on the environment.
+		s.cfg.UserEnv.Stop()
 		var err error
 		if s.ln != nil {
 			err = errors.Join(err, s.ln.Close())

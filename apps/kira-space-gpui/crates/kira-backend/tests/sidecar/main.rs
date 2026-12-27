@@ -63,6 +63,8 @@ fn report(backend: &dyn Backend, event: WindowEvent, key: &str) {
 fn boots_refuses_a_second_instance_and_leaves_no_process() -> TestResult {
     let _machine = common::shared();
     let home = Home::new()?;
+    // The login shell is still reading its profile whenever the backend ends here.
+    fs::write(home.root.join("home/.profile"), "/bin/sleep 60\n")?;
     let host = Arc::new(FakeHost::default());
     let backend = home.start(host.clone())??;
     opened_windows(&host, 1)?;

@@ -8,6 +8,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/procgroup"
@@ -49,6 +50,13 @@ func probeShell(ctx context.Context, shell string, env []string, dir string, nam
 	var out cappedBuffer
 	exit, err := procgroup.RunSession(ctx, []string{shell, "-l", "-i", "-c", script.String()}, procgroup.Opts{
 		Dir: dir, Env: env, Stdout: &out, Timeout: probeTimeout, Grace: probeGrace,
+		// A cancelled probe's output is dropped, and an interactive shell ignores SIGTERM.
+		Kill: func(pid int, sig syscall.Signal) error {
+			if ctx.Err() != nil {
+				sig = syscall.SIGKILL
+			}
+			return procgroup.Kill(pid, sig)
+		},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("loginshell: probe: %w", err)
