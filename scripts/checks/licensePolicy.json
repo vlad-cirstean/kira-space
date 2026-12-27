@@ -495,19 +495,7 @@
       "@tanstack/vue-query": {
         "reviewed": "baseline"
       },
-      "@testcontainers/kafka": {
-        "reviewed": "baseline"
-      },
-      "@testcontainers/mariadb": {
-        "reviewed": "baseline"
-      },
-      "@testcontainers/postgresql": {
-        "reviewed": "baseline"
-      },
       "@types/node": {
-        "reviewed": "baseline"
-      },
-      "@types/pg": {
         "reviewed": "baseline"
       },
       "@typescript/native-preview": {
@@ -573,13 +561,7 @@
       "knip": {
         "reviewed": "baseline"
       },
-      "mysql2": {
-        "reviewed": "2026-12-08"
-      },
       "nanoid": {
-        "reviewed": "baseline"
-      },
-      "pg": {
         "reviewed": "baseline"
       },
       "pinia": {

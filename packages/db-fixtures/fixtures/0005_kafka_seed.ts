@@ -1,7 +1,7 @@
 import type { StartedTestContainer } from 'testcontainers';
 
 // Kafka has no .sql-file seeding path either (mirrors 0004_redis_seed.ts's own JS/TS seed
-// function) — run once against a fresh broker by support/kafka.ts.
+// function).
 export const ORDERS_TOPIC = 'orders';
 export const EMPTY_TOPIC = 'empty-topic'; // exercises a topic with zero messages
 export const ORDERS_PARTITION_COUNT = 2;
