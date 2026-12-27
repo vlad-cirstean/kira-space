@@ -444,6 +444,9 @@ pub(crate) trait VarPopover: RequestView {
             .width(f32::from(Width::W120.px()))
             .align_end(true)
             .flush(true)
+            .holds_draft(true)
+            .toggle(self.core().popover_toggles[0].clone())
+            .toggle(self.core().popover_toggles[1].clone())
             .body_focus(first_fix.is_some())
             .child(head);
         let error = self.core().error.as_deref().map(str::to_owned);

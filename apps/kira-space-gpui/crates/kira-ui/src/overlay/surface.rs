@@ -2,14 +2,23 @@
 //! toast) and `dialogSurface` (dialog, palette, prompt) of the web theme.
 
 use gpui::{
-    App, Div, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Styled,
-    Window, deferred, div, px,
+    Anchored, App, Div, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
+    Point, Styled, Window, anchored, deferred, div, px,
 };
 
 use crate::layout::row;
 use crate::scale::{SHEET_SHARE, Space, Width};
 use crate::style::KiraStyle as _;
 use crate::tokens::{colours, lengths, numbers};
+
+/// `layer` sized to the window and drawn from its origin, however small the box of the view that
+/// hosts it. Goes under `deferred`.
+pub(crate) fn over_window<E: Styled + IntoElement>(layer: E, window: &Window) -> Anchored {
+    let viewport = window.viewport_size();
+    anchored()
+        .position(Point::default())
+        .child(layer.w(viewport.width).h(viewport.height))
+}
 
 pub trait Surface: Styled + Sized {
     /// Popover, menu and toast.

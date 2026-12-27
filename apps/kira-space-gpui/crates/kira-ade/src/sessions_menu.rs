@@ -236,6 +236,7 @@ impl PlanView {
                 .width(SESSIONS_MENU_W)
                 .flush(true)
                 .body_focus(true)
+                .toggle(self.panel.sessions.menu.at.clone())
                 .on_close(move |window, cx| close(window, cx))
                 .child(mark("ade-sessions-list", div().child(list)))
                 .into_any_element(),

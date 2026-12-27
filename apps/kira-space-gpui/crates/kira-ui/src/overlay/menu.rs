@@ -34,7 +34,7 @@ use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
-use crate::overlay::surface::Surface as _;
+use crate::overlay::surface::{Surface as _, over_window};
 use crate::overlay::tooltip::{TooltipCard, tooltip, tooltip_of};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
@@ -1108,7 +1108,8 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
     }
 }
 
-/// A menu opened at a point of the window, with an invisible backdrop that closes it.
+/// A menu opened at a point of the window, with an invisible backdrop over the window that
+/// closes it.
 #[derive(IntoElement)]
 pub struct ContextMenu {
     menu: Menu,
@@ -1153,14 +1154,12 @@ impl ContextMenu {
 }
 
 impl RenderOnce for ContextMenu {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let close = self.menu.on_close.clone();
         let close_right = close.clone();
-        deferred(
+        deferred(over_window(
             div()
                 .id("context-menu-backdrop")
-                .absolute()
-                .inset_0()
                 .occlude()
                 .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                     if let Some(close) = &close {
@@ -1185,7 +1184,8 @@ impl RenderOnce for ContextMenu {
                                 .child(self.menu),
                         ),
                 ),
-        )
+            window,
+        ))
         .priority(numbers::Z_MENU as usize)
     }
 }

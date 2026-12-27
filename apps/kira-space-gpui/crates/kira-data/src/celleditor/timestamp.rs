@@ -244,6 +244,8 @@ impl CellPanel {
             let zone = self.time.zone;
             picker.update(cx, |picker, cx| picker.show(value, zone, cx));
             point_popover("cell-editor-timestamp-calendar-popover", *at)
+                // The field in reach is the pane's; a pick here applies at once.
+                .holds_draft(false)
                 .child(div().wide(Width::W56).child(picker.clone()))
                 .on_close(move |window, cx| {
                     panel

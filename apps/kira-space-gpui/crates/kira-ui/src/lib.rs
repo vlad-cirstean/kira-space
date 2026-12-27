@@ -22,6 +22,8 @@ pub mod scroll;
 mod setters;
 pub mod style;
 pub mod table;
+#[cfg(all(test, feature = "record"))]
+mod testing;
 pub mod theme;
 pub mod timer;
 pub mod tokens;

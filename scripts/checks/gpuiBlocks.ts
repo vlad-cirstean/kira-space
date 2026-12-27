@@ -5,6 +5,8 @@
  * and `kira-review`.
  *
  * - `library`: a `gpui_component` path outside the few types a screen holds.
+ * - `draft-popover`: a `point_popover` with a form control in reach that never calls
+ *   `holds_draft`.
  * - `form-submit`: a dialog with a form control in reach and neither `submits` nor `chorded`.
  * - `hand-submit`: a dialog primary button built by hand in a form, `primary_button` in a dialog
  *   that submits, or a popover form's Cancel outside `popover_footer`.
@@ -25,6 +27,7 @@ import type { Site } from './gpuiStyle';
 
 export type BlockKind =
   | 'library'
+  | 'draft-popover'
   | 'form-submit'
   | 'hand-submit'
   | 'hand-label'
@@ -181,6 +184,8 @@ function judged(index: CrateIndex, at: Fn, returns: RegExp, seen = new Set<Fn>()
 const DIALOG_RETURN = /->[^{]*\bDialog\b/;
 const CONTROL =
   /(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input|number_stepper|tags_input)\(/;
+const HOLDS_DRAFT = /\.holds_draft\(/;
+const HINT_DRAFT = 'holds_draft(true), or holds_draft(false) when a close drops no typed text';
 const SUBMITS = /(?<![\w.]|fn )(?:submits|chorded)\(/;
 
 /** Calls of the shared `name` in the crate, a same-named local function not counted. */
@@ -251,7 +256,16 @@ function formHits(index: CrateIndex): Hit[] {
     if (!has(d.in, CONTROL) || has(d.in, SUBMITS)) continue;
     out.push({ kind: 'form-submit', file: d.root.file, at: d.root.start, hint: HINT_SUBMIT });
   }
-  const popovers = overlayRoots(index, 'point_popover').map((root) => reach(index, root));
+  const popoverRoots = overlayRoots(index, 'point_popover').map((root) => ({
+    root,
+    in: reach(index, root),
+  }));
+  for (const p of popoverRoots) {
+    // Read in the root alone: a call on what it reaches is another popover's.
+    if (!has(p.in, CONTROL) || HOLDS_DRAFT.test(body(p.root))) continue;
+    out.push({ kind: 'draft-popover', file: p.root.file, at: p.root.start, hint: HINT_DRAFT });
+  }
+  const popovers = popoverRoots.map((p) => p.in);
   byHand(
     [...dialogs.map((d) => d.in), ...popovers].filter(
       (r) => index.crate.name === 'kira-core' || has(r, CONTROL),

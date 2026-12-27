@@ -77,8 +77,9 @@ impl DocumentView {
         let draft = self.fields.as_ref()?;
         let view = cx.entity();
         let (close, all, none) = (view.clone(), view.clone(), view.clone());
-        let mut popover =
-            point_popover("document-projection-menu", draft.at).on_close(move |window, cx| {
+        let mut popover = point_popover("document-projection-menu", draft.at)
+            .holds_draft(true)
+            .on_close(move |window, cx| {
                 close.update(cx, |view, cx| view.close_fields(window, cx));
             });
         let choose = |id: &'static str,

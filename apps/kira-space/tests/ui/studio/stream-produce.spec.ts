@@ -4,7 +4,7 @@ import {
   portSnapshots as kafkaPorts,
 } from '../../ipc/kafka/kafka.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, settle, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectFirst } from './support/connect';
@@ -33,7 +33,7 @@ const READ = kafkaPorts.find(
   (s) => s.op === DATA_OP.read && (s.payload as { path: string }).path === TOPIC_PATH,
 ) as PortSnapshot;
 
-async function openTopic(page: import('@workbench/testing/ui/driver/api').UiPage) {
+async function openStream(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, TOPIC_PATH)).dblclick();
@@ -41,6 +41,11 @@ async function openTopic(page: import('@workbench/testing/ui/driver/api').UiPage
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({
     timeout: 15_000,
   });
+  return view;
+}
+
+async function openTopic(page: import('@workbench/testing/ui/driver/api').UiPage) {
+  await openStream(page);
   await page.click('[data-testid="stream-add-message"]');
 }
 
@@ -134,4 +139,25 @@ test('Enter in the key field sends nothing', async ({ relaunch }) => {
   await page.locator('[data-testid="stream-add-message-key"]').press('Enter');
   await expect(page.locator('[data-testid="stream-add-message-submit"]')).toBeEnabled();
   expect(await sentMutates(stream)).toHaveLength(0);
+});
+
+test('a second click on the partition and calendar buttons closes their popover', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: kafkaControl as ControlSnapshot[],
+    stream: kafkaPorts,
+  });
+  const view = await openStream(page);
+  for (const [button, popover] of [
+    ['stream-filter-partition', 'stream-partition-menu'],
+    ['stream-filter-timestamp-calendar', 'stream-filter-timestamp-calendar-popover'],
+  ]) {
+    const toggle = view.locator(`[data-testid="${button}"]`);
+    await toggle.click();
+    await expect(page.locator(`[data-testid="${popover}"]`)).toBeVisible();
+    await toggle.click();
+    await settle(page, 'a reopen would draw in the next frame');
+    await expect(page.locator(`[data-testid="${popover}"]`)).toHaveCount(0);
+  }
 });

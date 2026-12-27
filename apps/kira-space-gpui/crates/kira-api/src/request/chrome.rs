@@ -275,6 +275,11 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                 div().child(status_dot(UiTone::Warn, false, Some(label.into()))),
             ));
         }
+        let [chip, _] = &self.core().popover_toggles;
+        if unresolved.is_none() {
+            // Another button stands there now.
+            chip.set(Bounds::default());
+        }
         if let Some((count, hint)) = unresolved {
             let count = [("count", Arg::from(count as i64))];
             let label = t(cx, common::UNRESOLVED_LABEL, &count);
@@ -286,6 +291,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
                     .size(ButtonSize::Kira)
                     .tone(UiTone::Warn)
                     .tooltip(tooltip_card(hint))
+                    .bounds_into(chip.clone())
                     .on_press(pressed(cx.weak_entity(), Self::toggle_variables_at_anchor)),
             );
         }
@@ -414,6 +420,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
         let label = t(cx, common::MODULE_VARIABLES_LABEL, &[]);
         let button = tool_button(variables, "variable-group", label)
             .pressed(self.core().popover.is_some())
+            .bounds_into(self.core().popover_toggles[1].clone())
             .on_press(pressed(cx.weak_entity(), Self::toggle_variables_at_anchor));
         let anchor = self.core().popover_anchor.clone();
         let button = div().relative().child(button).child(

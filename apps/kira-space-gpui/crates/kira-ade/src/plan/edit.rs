@@ -397,6 +397,7 @@ impl PlanView {
         let body = column(Space::S1).pad(Space::S4).child(line).children(error);
         Some(
             point_popover("ade-row-est-popover", open.at)
+                .holds_draft(true)
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {
                         // A click outside keeps what was typed.

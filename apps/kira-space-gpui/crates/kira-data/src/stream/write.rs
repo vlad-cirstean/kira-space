@@ -244,6 +244,7 @@ impl StreamView {
             (studio::STREAM_SEND_LABEL, common::ACTION_SEND_LABEL)
         };
         let mut popover = point_popover("stream-add-message-panel", compose.at)
+            .holds_draft(true)
             .on_close(move |_, cx| close.update(cx, Self::close_compose))
             .child(text(say(title, cx)));
         if let Some(key) = &compose.key {
