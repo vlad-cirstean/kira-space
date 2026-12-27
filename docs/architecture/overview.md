@@ -43,7 +43,7 @@ Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
 - The DMG holds the app and an `/Applications` shortcut.
 - No DMG carries a .vsix, because Kira Space's VS Code extension was removed in P243 Part 2.
 - Real-container DB adapter tests are written in Go with testcontainers-go (apps/kira-space/internal/adapters/testsupport/, run by bun run test:go), not in Bun; Colima is the container runtime.
-- packages/db-fixtures/ no longer holds per-engine specs; it is the shared fixture corpus (fixtures/*.sql, support/*.ts) seeded by Go's testsupport package and apps/kira-space/tests/e2e-real/studio/, with Bun driving only the e2e-real seeding.
+- packages/db-fixtures/ no longer holds per-engine specs; it is the shared fixture corpus (fixtures/*.sql) seeded by Go's testsupport package (apps/kira-space/internal/adapters/testsupport/).
 - Desktop UI specs run on the in-process GPUI test host (`gpui-testing.md`); phone specs run on Playwright (`mobile-ios`, `mobile-insecure`).
 - Logging uses Go log/slog to a single daily-rolling file under ~/.kira-space/logs/.
 - The outbound HTTP client is plain net/http in apps/kira-space/internal/httpclient/ with no client, retry, URL-parsing or multipart-builder dependency.
