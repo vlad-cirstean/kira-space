@@ -1,5 +1,5 @@
 import { codeEditorText, replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, part, test } from './fixtures';
+import { clipboard, expect, part, test } from './fixtures';
 import { openWorkflows } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -138,4 +138,14 @@ test('markdown editor: Select All, Undo, Redo and Cmd+S run inside Monaco', asyn
   await expect.poll(() => codeEditorText(area)).toBe(typed);
   await page.keyboard.press('Meta+s');
   await expect.poll(() => calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(1);
+});
+
+test('Copy puts the playbook text on the clipboard and says so', async ({ relaunch }) => {
+  const { window: page } = await openWorkflows(relaunch, [withPlaybooks]);
+  await page.locator(row('alpha.md')).click();
+  const copy = page.locator(t('ade-wf-copy'));
+  await expect(copy).toBeEnabled();
+  await copy.click();
+  await expect(copy).toContainText('Copied');
+  expect(await clipboard.read(page)).toBe(text('AdeTaskService.PlaybookText#new'));
 });

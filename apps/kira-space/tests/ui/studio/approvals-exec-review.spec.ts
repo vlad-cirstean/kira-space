@@ -32,6 +32,9 @@ test('contract: a held curl result shows what the agent gets and Send answers by
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Read result');
   await expect(page.locator(t('exec-review-result'))).toContainText('a@x.test');
+  // The host is the target name, so the target line does not repeat it.
+  await expect(page.locator(t('approval-target-name'))).toContainText('127.0.0.1');
+  await expect(page.locator(`${t('approval-target-part')}[data-part="host"]`)).toHaveCount(0);
   await page.click(`[data-testid="approval-approve-${it.id}"]`);
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
@@ -45,6 +48,10 @@ test('contract: a held kubectl result shows its output and Withhold answers with
   const { window: page, control } = await relaunch({ control: mocks('kubectl') });
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('exec-review-result'))).toContainText('web-1');
+  await expect(page.locator(`${t('approval-target-part')}[data-part="tool"]`)).toContainText(
+    'kubectl',
+  );
+  await expect(page.locator(`${t('approval-target-part')}[data-part="server"]`)).toHaveCount(0);
   await page.click(`[data-testid="approval-deny-${it.id}"]`);
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
