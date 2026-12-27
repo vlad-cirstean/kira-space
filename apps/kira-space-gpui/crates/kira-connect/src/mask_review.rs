@@ -5,6 +5,7 @@ use kira_ui::Fit;
 use kira_ui::Height;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
+use kira_ui::controls::data_of;
 use kira_ui::controls::hint;
 use kira_ui::controls::tool_button;
 use kira_ui::list::list_box;
@@ -603,13 +604,7 @@ impl FileDialog {
             .gap_by(Space::S4)
             .pad_x(Space::S4)
             .size_full()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .font_data()
-                    .child(text(key.clone())),
-            )
+            .child(data_of(text(key.clone())).flex_1())
             .child(hint(column.data_type.clone()))
             .child(
                 badge("connection-privacy-review-state")

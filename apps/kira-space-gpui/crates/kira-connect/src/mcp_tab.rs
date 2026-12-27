@@ -20,13 +20,11 @@ use kira_ui::Space;
 use kira_ui::TextSize;
 use kira_ui::Width;
 use kira_ui::controls::{InlineKind, hint, hint_of, inline_state, muted_label_noted};
-use kira_ui::forms::{
-    ToggleItem, field, field_legend, form_textarea, number_stepper, pair_wrapping,
-};
+use kira_ui::forms::{ToggleItem, field, field_legend, form_textarea, pair_wrapping};
 use kira_wire::Json;
 
 use crate::file_dialog::FileDialog;
-use crate::file_form::{failure, note};
+use crate::file_form::{note, number_field};
 use crate::paint::{colours, mark, text};
 
 const MODE: [&str; 3] = ["deny", "allow", "prompt"];
@@ -536,34 +534,32 @@ impl FileDialog {
 
     fn mcp_timeout(&self, kind: &str, enabled: bool, cx: &mut Context<Self>) -> AnyElement {
         let value = self.timeout_value();
-        let error = if value.fract() != 0.0 || !(0.0..=TIMEOUT_MAX).contains(&value) {
-            Some(t(
+        let out = value.fract() != 0.0 || !(0.0..=TIMEOUT_MAX).contains(&value);
+        let error = self.range_or_pointer(out, "/mcp/statement_timeout_sec", || {
+            t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_MCP_TIMEOUT_RANGE_STATUS,
                 &[("max", count(&system_locale(), TIMEOUT_MAX as i64).into())],
-            ))
-        } else {
-            self.pointer_error("/mcp/statement_timeout_sec")
-                .map(str::to_owned)
-        };
+            )
+        });
         let label: SharedString = t(
             cx,
             studio::PROJECT_CONNECTION_DIALOG_MCP_TIMEOUT_LABEL_LABEL,
             &[],
         )
         .into();
-        let mut view = field(label.clone()).child(
-            div().wide(Width::W24).child(
-                number_stepper("connection-mcp-timeout", &self.inputs.timeout)
-                    .label(label)
-                    .disabled(!enabled)
-                    .invalid(error.is_some()),
-            ),
+        let failed = error.is_some();
+        let mut view = number_field(
+            "connection-mcp-timeout",
+            label,
+            &self.inputs.timeout,
+            !enabled,
+            error,
+            Width::W24,
+            None,
         );
-        if let Some(error) = error {
-            return view
-                .child(failure("connection-mcp-timeout-error", error))
-                .into_any_element();
+        if failed {
+            return view.into_any_element();
         }
         let mut enforced = self.mcp_timeout_enforcement(kind, cx);
         if value > 0.0 {

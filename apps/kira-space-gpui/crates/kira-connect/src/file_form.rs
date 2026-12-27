@@ -14,8 +14,10 @@ use kira_ui::scale::config_yaml_height;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, SharedString, Styled as _,
+    Window, div, px,
 };
+use gpui_component::input::InputState;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{SaveFooter, framed, submits};
@@ -35,7 +37,7 @@ use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, error_alert,
 };
 use kira_ui::forms::{
-    ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, field, form_input, form_textarea,
+    Field, ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, field, form_input, form_textarea,
     number_stepper, pair_wrapping, secret_input, toggle_button,
 };
 use kira_ui::mark::mark;
@@ -71,6 +73,40 @@ pub(crate) fn note(testid: &str, body: String) -> impl IntoElement {
 
 pub(crate) fn failure(testid: &str, body: String) -> impl IntoElement {
     field_error(testid.to_owned(), body)
+}
+
+/// A number field: its box, what stands beside it, and the error under them. Notes and the
+/// description are the caller's, for when there is no error.
+pub(crate) fn number_field(
+    testid: &'static str,
+    label: SharedString,
+    state: &Entity<InputState>,
+    disabled: bool,
+    error: Option<String>,
+    width: Width,
+    beside: Option<AnyElement>,
+) -> Field {
+    let stepper = div().wide(width).child(
+        number_stepper(testid, state)
+            .label(label.clone())
+            .disabled(disabled)
+            .invalid(error.is_some()),
+    );
+    let view = match beside {
+        Some(beside) => field(label).child(
+            div()
+                .flex()
+                .items_center()
+                .gap_by(Space::S1)
+                .child(stepper)
+                .child(beside),
+        ),
+        None => field(label).child(stepper),
+    };
+    match error {
+        Some(error) => view.child(failure(&format!("{testid}-error"), error)),
+        None => view,
+    }
 }
 
 /// A link button inside a line of a problem.
@@ -716,38 +752,52 @@ impl FileDialog {
         }
         let label = t(cx, studio::PROJECT_CONNECTION_DIALOG_THROTTLE_LABEL, &[]);
         let value = self.number_of(&["throttle_per_sec"]).unwrap_or(0.0);
-        let error = if value != 0.0 && !(THROTTLE_RANGE.0..=THROTTLE_RANGE.1).contains(&value) {
-            Some(t(
+        let out = value != 0.0 && !(THROTTLE_RANGE.0..=THROTTLE_RANGE.1).contains(&value);
+        let error = self.range_or_pointer(out, "/throttle_per_sec", || {
+            t(
                 cx,
                 studio::PROJECT_CONNECTION_DIALOG_THROTTLE_RANGE_STATUS,
                 &[
                     ("min", THROTTLE_RANGE.0.to_string().into()),
                     ("max", THROTTLE_RANGE.1.to_string().into()),
                 ],
-            ))
-        } else {
-            self.pointer_error("/throttle_per_sec").map(str::to_owned)
-        };
-        let throttle = field(label.clone()).child(
-            div().wide(Width::W24).child(
-                number_stepper("connection-throttle", &self.inputs.throttle)
-                    .label(label)
-                    .disabled(self.form.undecodable)
-                    .invalid(error.is_some()),
-            ),
+            )
+        });
+        let noted = error.is_none();
+        let mut throttle = number_field(
+            "connection-throttle",
+            label.into(),
+            &self.inputs.throttle,
+            self.form.undecodable,
+            error,
+            Width::W24,
+            None,
         );
-        let throttle = match error {
-            Some(error) => throttle.child(failure("connection-throttle-error", error)),
-            None => throttle.child(note(
+        if noted {
+            throttle = throttle.child(note(
                 "connection-throttle-description",
                 t(
                     cx,
                     studio::PROJECT_CONNECTION_DIALOG_THROTTLE_DESCRIPTION,
                     &[],
                 ),
-            )),
-        };
+            ));
+        }
         mark("connection-section-advanced", view.child(throttle)).into_any_element()
+    }
+
+    /// The range message when `out`, else what the backend says at `pointer`.
+    pub(crate) fn range_or_pointer(
+        &self,
+        out: bool,
+        pointer: &str,
+        range: impl FnOnce() -> String,
+    ) -> Option<String> {
+        if out {
+            Some(range())
+        } else {
+            self.pointer_error(pointer).map(str::to_owned)
+        }
     }
 
     /// A checkbox of one boolean leaf, with what it does.
@@ -789,8 +839,8 @@ impl FileDialog {
             v.fract() != 0.0
                 || !(EXPLAIN_THRESHOLD_RANGE.0..=EXPLAIN_THRESHOLD_RANGE.1).contains(&v)
         });
-        let error = if out_of_range {
-            Some(t(
+        let error = self.range_or_pointer(out_of_range, "/explain_threshold_rows", || {
+            t(
                 cx,
                 studio::SETTINGS_RANGE_PLAIN_STATUS,
                 &[
@@ -803,48 +853,38 @@ impl FileDialog {
                         count(&locale, EXPLAIN_THRESHOLD_RANGE.1 as i64).into(),
                     ),
                 ],
-            ))
-        } else {
-            self.pointer_error("/explain_threshold_rows")
-                .map(str::to_owned)
-        };
+            )
+        });
         let label = t(cx, studio::SETTINGS_ADVANCED_EXPENSIVE_ROWS_LABEL, &[]);
         let reset = cx.listener(|this, _: &(), _, cx| {
             this.set_leaf(&["explain_threshold_rows"], None, cx);
             this.form.stale = true;
         });
-        let mut view = field(label.clone()).child(
-            div()
-                .flex()
-                .items_center()
-                .gap_by(Space::S1)
-                .child(
-                    div().wide(Width::W40).child(
-                        number_stepper("connection-explain-threshold", &self.inputs.threshold)
-                            .label(label)
-                            .disabled(self.form.undecodable)
-                            .invalid(error.is_some()),
-                    ),
-                )
-                .child(
-                    reset_button(
-                        "connection-explain-threshold-reset",
-                        t(cx, common::ACTION_RESET_TO_DEFAULT_LABEL, &[]),
-                        set.is_none() || self.form.undecodable,
-                    )
-                    .variant(ButtonVariant::Ghost)
-                    .on_press(move |window, cx| reset(&(), window, cx)),
-                ),
+        let noted = error.is_none();
+        let reset = reset_button(
+            "connection-explain-threshold-reset",
+            t(cx, common::ACTION_RESET_TO_DEFAULT_LABEL, &[]),
+            set.is_none() || self.form.undecodable,
+        )
+        .variant(ButtonVariant::Ghost)
+        .on_press(move |window, cx| reset(&(), window, cx));
+        let mut view = number_field(
+            "connection-explain-threshold",
+            label.into(),
+            &self.inputs.threshold,
+            self.form.undecodable,
+            error,
+            Width::W40,
+            Some(reset.into_any_element()),
         );
-        view = match error {
-            Some(error) => view.child(failure("connection-explain-threshold-error", error)),
-            None => {
-                let engine = if kind == "clickhouse" {
-                    studio::PROJECT_CONNECTION_DIALOG_EXPLAIN_THRESHOLD_CLICKHOUSE_BODY
-                } else {
-                    studio::PROJECT_CONNECTION_DIALOG_EXPLAIN_THRESHOLD_SCAN_BODY
-                };
-                view.child(note(
+        if noted {
+            let engine = if kind == "clickhouse" {
+                studio::PROJECT_CONNECTION_DIALOG_EXPLAIN_THRESHOLD_CLICKHOUSE_BODY
+            } else {
+                studio::PROJECT_CONNECTION_DIALOG_EXPLAIN_THRESHOLD_SCAN_BODY
+            };
+            view = view
+                .child(note(
                     "connection-explain-threshold-description",
                     t(
                         cx,
@@ -855,9 +895,8 @@ impl FileDialog {
                 .child(note(
                     "connection-explain-threshold-engine",
                     t(cx, engine, &[]),
-                ))
-            }
-        };
+                ));
+        }
         view.into_any_element()
     }
 
@@ -916,30 +955,29 @@ impl FileDialog {
                 studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_DELAY_LABEL,
                 &[],
             );
-            let mut delay = field(label.clone()).child(
-                div().wide(Width::W24).child(
-                    number_stepper("connection-preconnect-delay", &self.inputs.delay)
-                        .label(label)
-                        .disabled(self.form.undecodable)
-                        .invalid(out),
-                ),
+            let error = out.then(|| {
+                t(
+                    cx,
+                    studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_DELAY_RANGE_STATUS,
+                    &[("min", "0".into()), ("max", "300".into())],
+                )
+            });
+            let mut delay = number_field(
+                "connection-preconnect-delay",
+                label.into(),
+                &self.inputs.delay,
+                self.form.undecodable,
+                error,
+                Width::W24,
+                None,
             );
-            delay = if out {
-                delay.child(failure(
-                    "connection-preconnect-delay-error",
-                    t(
-                        cx,
-                        studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_DELAY_RANGE_STATUS,
-                        &[("min", "0".into()), ("max", "300".into())],
-                    ),
-                ))
-            } else {
-                delay.description(t(
+            if !out {
+                delay = delay.description(t(
                     cx,
                     studio::PROJECT_CONNECTION_DIALOG_PRECONNECT_DELAY_DESCRIPTION,
                     &[],
-                ))
-            };
+                ));
+            }
             view = view.child(delay);
         }
         mark("connection-section-preconnect", view).into_any_element()
