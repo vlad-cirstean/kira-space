@@ -98,6 +98,9 @@
       "block2": {
         "reviewed": "2026-12-26"
       },
+      "core-foundation-sys": {
+        "reviewed": "2026-12-27"
+      },
       "fancy-regex": {
         "reviewed": "2026-12-24"
       },
