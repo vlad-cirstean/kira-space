@@ -123,7 +123,7 @@ type Config struct {
 	Conns ConnectionsReader
 	Tree  MetadataReader
 	Query QueryRunner
-	// Approvals is the prompt-mode broker, required; built once in main.go so the boot-time event
+	// Approvals is the prompt-mode broker, required; built once by app wiring so the boot-time event
 	// subscription survives restarts.
 	Approvals *ApprovalBroker
 	// MaskRules resolves a connection's own masking rules and correlation key — required.
