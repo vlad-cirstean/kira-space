@@ -19,6 +19,16 @@ function refuses(line: string): boolean {
     writeFileSync(join(dir, path), text);
   };
   mkdirSync(join(dir, 'scripts'));
+  // The script stops before its checks when a scan root is missing.
+  for (const root of [
+    'apps/kira-space/frontend/src',
+    'packages/theme/src',
+    'packages/workbench/src',
+    'packages/git-ui/src',
+    'packages/docker-ui/src',
+  ]) {
+    mkdirSync(join(dir, root), { recursive: true });
+  }
   copyFileSync(join(scripts, 'check-tokens.sh'), join(dir, 'scripts/check-tokens.sh'));
   put('apps/kira-space-gpui/crates/kira-core/src/view.rs', `${line}\n`);
   Bun.spawnSync(['git', 'init', '-q'], { cwd: dir, env });
