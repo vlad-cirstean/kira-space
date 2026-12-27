@@ -70,5 +70,5 @@ Test tiers, fixtures, real-container suites, CI entry points.
 - internal/mask/parity_test.go and tests/unit/studio/mask-parity.spec.ts both read 66 shared masking fixture pairs under tests/fixtures/studio/mask/.
 - Terminal Close hangs up only the shell's process group; jobs the shell does not hang up (dash background jobs, bash/zsh disown, nohup, trap '' HUP) outlive the tab, as in VS Code, tmux and kitty.
 - No sweep of the session's process groups exists on Terminal Close, because such a sweep cannot tell a disowned job from a dash job.
-- On Linux the terminal session ends exitDrain (200 ms) after the shell exits, not when the last slave holder closes, so a surviving job neither stalls Close nor keeps a shell-exited tab open.
+- On Linux the terminal session ends once reads waited exitDrain (200 ms) for bytes after the shell exits (or 1 MiB past the exit; time in `onData` does not count, `internal/drainread`), not when the last slave holder closes, so a surviving job neither stalls Close nor keeps a shell-exited tab open.
 - Test-skip policy (P838, `lint:skips`): `.only`, `.fixme`, `.todo`, `xit`/`fit` and declaring `test.skip('title', fn)` fail at once; runtime skips (`test.skip(cond)`, Go `t.Skip*`) and TODO/FIXME/XXX/HACK markers are baselined per file and can only go down.

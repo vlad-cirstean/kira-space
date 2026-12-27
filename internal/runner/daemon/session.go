@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/drainread"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -35,7 +36,7 @@ type child struct {
 	wait    func() (code, sig int)
 	closeIn func() // closes the write side, ending a blocked stdin write
 	closeRd func() // closes the read sides, ending the pumps
-	reads   []*drainReader
+	reads   []*drainread.Reader
 	pumps   *sync.WaitGroup
 }
 
@@ -396,7 +397,7 @@ func (s *Session) Kill() error { return s.Signal(syscall.SIGKILL) }
 func (s *Session) finish(c *child) {
 	code, sig := c.wait()
 	for _, r := range c.reads {
-		r.expire(s.cfg.DrainGrace)
+		r.Expire(s.cfg.DrainGrace)
 	}
 	drained := make(chan struct{})
 	go func() { c.pumps.Wait(); close(drained) }()

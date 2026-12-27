@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/creack/pty"
+	"github.com/kirathecat/kira-studio/internal/drainread"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -81,11 +82,11 @@ func (s *Session) launchPTY(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error)
 
 // drain wraps one of the child's read sides; cut closes it. A holder that made the read wait out
 // the grace is killed with the group.
-func (c *child) drain(r io.Reader, cut func()) *drainReader {
-	d := &drainReader{r: r, cut: func() {
+func (c *child) drain(r io.Reader, cut func()) *drainread.Reader {
+	d := drainread.New(r, func() {
 		_ = procgroup.Kill(c.pid, syscall.SIGKILL)
 		cut()
-	}}
+	})
 	c.reads = append(c.reads, d)
 	return d
 }
