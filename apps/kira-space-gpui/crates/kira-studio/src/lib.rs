@@ -25,7 +25,6 @@ pub mod page;
 pub mod page_store;
 pub mod path;
 pub mod pending;
-pub mod proof;
 pub mod search;
 pub mod shell_words;
 pub mod sql;

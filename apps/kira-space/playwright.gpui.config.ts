@@ -33,14 +33,14 @@ function pending(): RegExp[] {
 }
 
 /** Frame-gap budgets, which read another test's CPU use as the app's own stall: `test-ui-gpui.sh`
- * runs these after the rest, one at a time (`KIRA_UI_TIMED`). Unset runs everything together. */
-const TIMED = '**/studio/console-large-result.spec.ts';
+ * runs these after the rest, one at a time (`KIRA_UI_TIMED`). Unset runs everything together. A
+ * `@timed` tag adds a test; `grep` reads the file path too. */
+const TIMED = /studio\/console-large-result\.spec\.ts|@timed\b/;
 const timed = process.env.KIRA_UI_TIMED;
 
 export default defineConfig({
   testDir: './tests/ui',
-  ...(timed === 'only' && { testMatch: TIMED }),
-  ...(timed === 'skip' && { testIgnore: TIMED }),
+  ...(timed === 'only' && { grep: TIMED }),
   globalSetup: '../../packages/workbench/src/testing/ui/lookSetup.ts',
   globalTeardown: '../kira-space-gpui/specs/look/teardown.ts',
   // A look run draws the states of the `visual` specs; see `specs/look/compare.ts`. A shot run
@@ -57,7 +57,7 @@ export default defineConfig({
           },
         ]
       : undefined,
-  grepInvert: pending(),
+  grepInvert: timed === 'skip' ? [...pending(), TIMED] : pending(),
   workers: timed === 'only' ? 1 : '100%',
   fullyParallel: true,
   retries: 0,

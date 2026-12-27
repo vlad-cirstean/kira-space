@@ -17,7 +17,7 @@ The UI specs speak one driver-neutral interface, `packages/workbench/src/testing
 
 `bun run test:ui:gpui [--blank] [playwright args]` builds the host and runs that config.
 
-With no argument it runs twice: every spec but the config's `TIMED` one on all workers, then that one
+With no argument it runs twice: every test but the config's `TIMED` ones (a file, or the `@timed` tag) on all workers, then those
 on a single worker under the build gate. A frame-gap budget reads another test's CPU use as an app stall.
 
 | Variable | Meaning |
