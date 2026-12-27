@@ -8,9 +8,9 @@ use std::time::Duration;
 use gpui::{
     AnyElement, App, AppContext as _, AvailableSpace, Bounds, ClipboardItem, Context, Div, Entity,
     EventEmitter, Focusable as _, FontWeight, Global, HighlightStyle, InteractiveElement as _,
-    IntoElement, KeyBinding, KeyDownEvent, ParentElement as _, Pixels, Render, Role, SharedString,
-    Styled as _, Subscription, TextAlign, TextRun, WeakEntity, Window, actions, canvas, div, point,
-    px, size as size_of,
+    IntoElement, KeyBinding, KeyDownEvent, MouseDownEvent, ParentElement as _, Pixels, Render,
+    Role, SharedString, Styled as _, Subscription, TextAlign, TextRun, WeakEntity, Window, actions,
+    canvas, div, point, px, size as size_of,
 };
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighlighter};
 use gpui_component::input::{
@@ -359,8 +359,14 @@ pub struct Editor {
     found: RangeDecorationCollection,
     /// The bracket pair and the occurrences marked around the caret.
     around: RangeDecorationCollection,
-    /// The selection `around` was drawn for.
-    marked: Option<Range<usize>>,
+    /// The selection `around` was drawn for, and whether it showed any mark.
+    marked: Option<(Range<usize>, bool)>,
+    focused: bool,
+    /// Whether the user has clicked, typed or moved the caret in this text. Until then the caret
+    /// is only where the editor put it, and marks around it would mean nothing.
+    engaged: bool,
+    /// The last selection seen, the app's own writes included: a change from it is the user's.
+    seen: Range<usize>,
     /// A replace waits for the change it made, to show the next match.
     follow: bool,
     /// The lines whose matches are decorated.
@@ -441,6 +447,11 @@ impl Editor {
                     this.cursor = cursor;
                     cx.emit(EditorEvent::Cursor(cursor));
                 }
+                let selection = this.selection(cx);
+                if selection != this.seen {
+                    this.seen = selection;
+                    this.engaged |= this.focused;
+                }
                 this.mark_around(cx);
             });
             Self {
@@ -459,6 +470,9 @@ impl Editor {
                 found,
                 around,
                 marked: None,
+                focused: false,
+                engaged: false,
+                seen: 0..0,
                 follow: false,
                 decorated: Default::default(),
                 blame: None,
@@ -486,6 +500,7 @@ impl Editor {
             InputEvent::Change => {
                 self.text = state.read(cx).value();
                 if self.synced.take().as_ref() != Some(&self.text) {
+                    self.engaged = true;
                     cx.emit(EditorEvent::Changed);
                 }
                 // The library drops the set on every change.
@@ -503,8 +518,16 @@ impl Editor {
                 self.mark_around(cx);
                 cx.notify();
             }
-            InputEvent::Focus => cx.emit(EditorEvent::Focus),
-            InputEvent::Blur => cx.emit(EditorEvent::Blur),
+            InputEvent::Focus => {
+                self.focused = true;
+                self.mark_around(cx);
+                cx.emit(EditorEvent::Focus);
+            }
+            InputEvent::Blur => {
+                self.focused = false;
+                self.mark_around(cx);
+                cx.emit(EditorEvent::Blur);
+            }
             InputEvent::PressEnter { .. } => {}
         }
     }
@@ -538,14 +561,16 @@ impl Editor {
     fn mark_around(&mut self, cx: &mut Context<Self>) {
         const MOST: usize = 1 << 20;
         let selection = self.selection(cx);
-        if self.marked.as_ref() == Some(&selection) {
+        let key = (selection.clone(), self.focused && self.engaged);
+        if self.marked.as_ref() == Some(&key) {
             return;
         }
-        self.marked = Some(selection.clone());
+        let shown = key.1;
+        self.marked = Some(key);
         let mut marks = Vec::new();
         // The state's own text: `self.text` is one change behind while the change event is queued.
         let state = self.state.read(cx);
-        if state.text().len() <= MOST {
+        if shown && state.text().len() <= MOST {
             let text = state.value();
             if selection.is_empty() {
                 for at in edit::bracket_pair(&text, selection.start)
@@ -566,6 +591,17 @@ impl Editor {
             }
         }
         self.around.set(marks, cx);
+    }
+
+    /// The press is the user's even when it leaves the caret where it was.
+    fn engage(&mut self, _: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        self.engaged = true;
+        self.mark_around(cx);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn around_ranges(&self, cx: &App) -> Vec<Range<usize>> {
+        self.around.get_ranges(cx)
     }
 
     /// Writes `with` over the current match, or over every one as one undo step.
@@ -1140,6 +1176,9 @@ impl Editor {
             return;
         }
         self.synced = Some(text.clone());
+        if self.text.is_empty() {
+            self.engaged = false;
+        }
         // A text that arrives in an empty editor sets its indentation, as a new model does.
         let indent = self
             .text
@@ -1151,6 +1190,7 @@ impl Editor {
             }
             state.replace_all(text, window, cx);
         });
+        self.seen = self.selection(cx);
     }
 
     /// Inserts at the caret, with a space before it unless one or "(" already is.
@@ -1185,6 +1225,7 @@ impl Editor {
     pub fn set_selection(&mut self, range: Range<usize>, cx: &mut Context<Self>) {
         self.state
             .update(cx, |state, cx| state.set_selected_range(range, cx));
+        self.seen = self.selection(cx);
     }
 
     pub fn scroll_top(&self, cx: &App) -> Pixels {
@@ -1436,6 +1477,7 @@ impl Render for Editor {
             .flex_1()
             .min_h_0()
             .key_context(CONTEXT)
+            .capture_any_mouse_down(cx.listener(Self::engage))
             .on_action(cx.listener(Self::toggle_comment))
             .capture_action(cx.listener(Self::accept_completion))
             .capture_action(cx.listener(Self::close_completion))

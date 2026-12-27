@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{AppContext as _, Entity, Focusable as _, TestAppContext, VisualTestContext};
+use gpui::{AppContext as _, Entity, Focusable as _, Modifiers, TestAppContext, VisualTestContext};
 use gpui_component::Root;
 use kira_core::clock::Clock;
 
@@ -37,6 +37,8 @@ fn open<'a>(
         Root::new(editor, window, cx)
     });
     let editor = held.borrow_mut().take().expect("built");
+    // Focus events reach an active window alone.
+    cx.update(|window, _| window.activate_window());
     cx.update(|window, cx| editor.update(cx, |editor, cx| editor.focus(window, cx)));
     cx.run_until_parked();
     (editor, cx)
@@ -302,4 +304,36 @@ fn a_long_diff_keeps_what_was_asked_while_comparing(cx: &mut TestAppContext) {
         assert_eq!(view.find_counter(), "1/1");
         assert!(!view.can_step_change(true), "the one change is shown");
     });
+}
+
+/// A fresh editor's caret sits on the first word: nothing is marked until the user acts in it.
+#[gpui::test]
+fn marks_wait_for_the_user(cx: &mut TestAppContext) {
+    let marks = |editor: &Entity<Editor>, cx: &mut VisualTestContext| {
+        cx.read(|cx| editor.read(cx).around_ranges(cx))
+    };
+    let (editor, cx) = open(EditorLanguage::Text, "ab (ab)", cx);
+    assert!(marks(&editor, cx).is_empty(), "opened and focused");
+    select(&editor, 3..3, cx);
+    assert!(marks(&editor, cx).is_empty(), "a selection the app set");
+
+    select(&editor, 0..0, cx);
+    let caret = cx
+        .read(|cx| editor.read(cx).caret_bounds(cx))
+        .expect("drawn");
+    cx.simulate_click(caret.center(), Modifiers::default());
+    assert!(
+        !marks(&editor, cx).is_empty(),
+        "a click that moves no caret"
+    );
+    cx.update(|window, cx| window.blur(cx));
+    cx.run_until_parked();
+    assert!(marks(&editor, cx).is_empty(), "blurred");
+
+    let (editor, cx) = open(EditorLanguage::Text, "", cx);
+    cx.update(|window, cx| editor.update(cx, |editor, cx| editor.set_text("ab ab", window, cx)));
+    cx.run_until_parked();
+    assert!(marks(&editor, cx).is_empty(), "text that arrived");
+    cx.simulate_keystrokes("right");
+    assert!(!marks(&editor, cx).is_empty(), "a caret the user moved");
 }
