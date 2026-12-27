@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-open.spec.ts",
+      "old": "2ce27e763aa641c68311c0dc90fc75ce5a2dfacd",
+      "new": "6761f5ba251726619ba960ba386808512aa43612",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel.spec.ts",
+      "old": "19f2c75917859ca4dd6bdf2712cf8d000892fa31",
+      "new": "f7fe85e3cad0f2b4df81236f18901e8566d056a0",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sandbox.spec.ts",
+      "old": "ba1b582be96d15931f5334418cb1ab874eec42e9",
+      "new": "72cc02c3090af925db55c561063a857bad7e8cc5",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sessions-menu.spec.ts",
+      "old": "e01cb95f08fa97312bb673a04eee9b2b96323911",
+      "new": "e30ed8586ce31cd295f5e4afc0d81d5ecca3fbfb",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-panel.spec.ts",
+      "old": "2aaf9184e0a4b259cf79a177054fcd2c159cbd77",
+      "new": "e8fa231c4837b57f1712edbe37633d79e39064cf",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/hosts.spec.ts",
+      "old": "7f7bfcd6ce749865e9e22dde8e61f8c8dc798a15",
+      "new": "1cd0ed00fc613ec4b1b93e340dcc480ae2493f18",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-refs-popover.spec.ts",
+      "old": "51e8b8fc992048687ff679f6c9d93bd757a9898b",
+      "new": "ec553cec8e5bc5ab313fd63bb7b898db14ff1d27",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-review-interaction.spec.ts",
+      "old": "aac76ca54e0ad80c7f0e6b33c240ba91e80fcbea",
+      "new": "32a5e9de3bc47d83aa04ca796f51c231a835d5a0",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/running-ops-status.spec.ts",
+      "old": "755b9112741f5aca191836c18cc01aee97ed96da",
+      "new": "fe0073e6ed278785dea41fa2b60a7d4fbf063d68",
+      "reason": "P974: popups close after their one action (link card, session list, sandbox popover, branch popover, pickers, title bar triggers); the panel spec wheels to the link strip, which sits below the fold"
+    }
+  ]
+}
