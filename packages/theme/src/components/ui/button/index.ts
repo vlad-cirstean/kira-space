@@ -34,7 +34,7 @@ export const buttonVariants = cva(
         // P110 B13: TitleBar.vue's own action row -- `aria-pressed` replaces `.is-on`'s own class
         // toggle, fixing the state's previously unexposed accessibility gap.
         title:
-          'bg-transparent text-muted-foreground hover:bg-field wails-no-drag aria-pressed:bg-elevated aria-pressed:text-fg aria-pressed:hover:bg-field',
+          'bg-transparent text-muted-foreground hover:bg-field aria-pressed:bg-elevated aria-pressed:text-fg aria-pressed:hover:bg-field',
       },
       size: {
         'icon-sm': 'size-7',

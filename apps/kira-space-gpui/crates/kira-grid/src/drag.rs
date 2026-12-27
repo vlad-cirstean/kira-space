@@ -89,7 +89,8 @@ impl GridView {
                 rows: marked,
                 anchor,
             } => {
-                // The gutter drag has no head: its far end follows the pointer.
+                // The head of a row selection is its anchor. A drag moves the other end, which
+                // stays put while only a side edge is passed.
                 let far = match marked.first() {
                     Some(&first) if first < *anchor => first,
                     _ => marked.last().copied().unwrap_or(*anchor),

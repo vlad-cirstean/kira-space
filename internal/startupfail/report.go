@@ -151,8 +151,3 @@ func (r *Reporter) Fatal(step Step, err error) {
 	r.Report(step, err)
 	os.Exit(1)
 }
-
-// ReportPlatform is StepPlatform's entry.
-func (r *Reporter) ReportPlatform(err error) {
-	r.Report(StepPlatform, err)
-}

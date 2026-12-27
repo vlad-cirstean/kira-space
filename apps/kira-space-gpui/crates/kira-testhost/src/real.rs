@@ -36,11 +36,16 @@ const TICK: Duration = Duration::from_millis(5);
 /// Logical px one wheel detent stands for.
 const DETENT: f32 = 40.0;
 
-/// CPU time of the calling thread so far.
+/// CPU time of the calling thread so far. A time that cannot be read ends the host: a zero would
+/// pass every CPU limit.
 fn thread_cpu() -> Duration {
-    let stat = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
-    let ns = stat.split_whitespace().next().and_then(|v| v.parse().ok());
-    Duration::from_nanos(ns.unwrap_or(0))
+    let ns = std::fs::read_to_string("/proc/thread-self/schedstat")
+        .ok()
+        .and_then(|stat| stat.split_whitespace().next()?.parse().ok());
+    let Some(ns) = ns else {
+        panic!("the thread's CPU time cannot be read from /proc/thread-self/schedstat");
+    };
+    Duration::from_nanos(ns)
 }
 
 /// The longest the main thread was unavailable to a ticking task (`worst`), and the most CPU it

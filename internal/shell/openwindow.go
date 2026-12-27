@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// WindowRepo is what OpenWindow/OpenNewWindow/ReopenWindows need from an app's own
-// *repos.WindowsRepo — WindowStore's own SetBounds (Attach's write) plus List/Create/Delete.
+// WindowRepo is what opening and closing windows need from an app's own *repos.WindowsRepo:
+// WindowStore's SetBounds plus List/Create/Delete.
 type WindowRepo interface {
 	WindowStore
 	List() ([]WindowRecord, error)
@@ -87,7 +87,7 @@ func CreateRecord(repo WindowRepo, key string) (WindowRecord, bool) {
 	return rec, true
 }
 
-// ReopenRecord picks the row ReopenWindows brings back, creating one when none is left.
+// ReopenRecord picks the row a reopen brings back, creating one when none is left.
 func ReopenRecord(repo WindowRepo) (WindowRecord, bool) {
 	records, err := repo.List()
 	if err != nil {

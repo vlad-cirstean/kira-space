@@ -1,3 +1,4 @@
+import type { PortSnapshot } from '../../../ipc/support/types';
 import type { Relaunch, UiLocator, UiPage } from '../../fixtures';
 import { expect } from '../../fixtures';
 import { connectAndExpand, connectionCreateArgs } from './connect';
@@ -15,6 +16,7 @@ export async function openCompositePk(
   relaunch: Relaunch,
   connectionId: string,
   name: string,
+  stream?: PortSnapshot[],
 ): Promise<UiPage> {
   const fixture = compositePkConnectAndOpen(connectionId);
   const { window: page } = await relaunch({
@@ -25,7 +27,7 @@ export async function openCompositePk(
       ),
       ...fixture.control,
     ],
-    stream: fixture.port,
+    stream: stream ?? fixture.port,
   });
   await connectAndExpand(page, name, 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
