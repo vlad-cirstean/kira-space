@@ -2435,6 +2435,12 @@
       "old": "791d2c76015700b989272f64a123394c240fbecb",
       "new": null,
       "reason": "parts name marks only; look keeps the committed and earlier-run compares"
+    },
+    {
+      "path": "scripts/checks/specLock.ts",
+      "old": "78b72d4c21ea639766002969831054f1613987f9",
+      "new": "b41a77cad23d97cc5b51e24da403e267b4180c4b",
+      "reason": "drop an unused helper and import"
     }
   ],
   "webOnlyDropped": 84

@@ -155,9 +155,6 @@ function historyViolations(lock: SpecLock, head: SpecLock): string[] {
   return out;
 }
 
-const isLockFile = (path: string): boolean =>
-  path.startsWith(`${LOCK_PATH}/`) || path === LEGACY_LOCK_PATH;
-
 export interface LockState {
   lock: SpecLock | null;
   head: SpecLock | null;

@@ -79,9 +79,8 @@
  *
  * N28 a spec under `tests/ui` names no browser: no `@playwright/test` import, page script, route or
  * raw timeout, XPath, or class or tag selector (`parts.ts` owns those). Phone specs are exempt.
- * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list. A page script or CDP call
- * sits in a helper or a test tagged `@web`, and `@web` is a tag, not title text. The same
- * run checks the spec lock and that the GPUI pending list only shrinks.
+ * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list. The same run checks the spec
+ * lock and that the GPUI pending list only shrinks.
  *
  * N29 UI text of the GPUI app is a constant of the generated catalog (`kira_i18n::messages::catalog`):
  * outside `crates/kira-i18n/` no Rust builds a `Message` by hand, so a missing key stays a compile error.

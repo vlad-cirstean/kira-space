@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { pendingAfter, reportMetrics, resolved, unlistedAdditions } from './gpuiPending';
-import { countTagged, LOCK_PATH, type LockState, lockViolations, type SpecLock } from './specLock';
+import { countTagged, type LockState, lockViolations, type SpecLock } from './specLock';
 
 const FILE = 'apps/kira-space/tests/ui/a.spec.ts';
 const row = (old: string, next: string, reason = 'driver gap') => ({

@@ -66,7 +66,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 
 | `cmd` | Fields | `result` |
 |---|---|---|
-| `open` | `view`, `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?`, `mac?` (the app reports macOS, as a web spec's WebKit does; not with `pixels`) | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
+| `open` | `view`, `width`, `height`, `storage` (key to string), `now` (ms since epoch), `windowKey`, `pixels?`, `mac?` (the app reports macOS; not with `pixels`) | none. Replaces an open context. Unknown view: error `not-built`, message `not built: <view>` |
 | `close` | | `{ "leaks": [string], "open": [call id], "storage": { key: string } }` |
 | `storage` | | `{ key: string }`: what local storage holds now |
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
