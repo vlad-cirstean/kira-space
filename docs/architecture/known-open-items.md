@@ -16,7 +16,11 @@ Known open items: real, currently-true limitations, one list.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
 - **The GPUI app package is not checked on a Mac (P967).** Linux ran the stage bundle only. Release build, signing under
   the hardened runtime, DMG, `install-smoke`, update and reopen, keychain prompt and file handlers
-  have not run. Delete once checked on a signed Mac build.
+  have not run, nor has `release.yml`, `scripts/verify-packaging.sh` on macOS or `test:claude:db`. The signed app is
+  unchecked without the unsigned-executable-memory entitlement (P972), and the P973 text weight, keychain prompt
+  wait and trackpad axis hold cannot be proven on Linux. Delete once checked on a signed Mac build.
+- **macOS keychain access stays in the backend (P973).** Its prompts are not in the name of Kira Space. The move to
+  the app is on hold for the owner's backend port.
 - **Cross-window tab drop is unverified on real macOS, Windows and Linux X11 (P722).** Manual checklist in the P722 plan.
 - **A truncated hold loses output (P722).** Over 1 MiB produced while a terminal moves drops the middle; the target shows a notice.
 - **Overlapping windows resolve to the most recently focused (P722).** No z-order API exists.
@@ -132,7 +136,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 
 - **Work outside the runner ends with the app (P279, P701).** Plain shell terminals, scripts with a prompt over 512 KiB, providers that cannot stream output, prepare scripts of host tasks stay local: a quit or crash stops them. The restore dialog resumes the session with `claude --resume`; the turn in flight is lost. Agent terminals survive on the runner (`docs/architecture/runner.md`).
 
-- **Quit discards staged grid edits and dirty edit buffers (P267).** Tab close and dialogs guard unsaved edits; app quit does not. Accepted by the user (P266 decision).
+- **Quit discards staged grid edits (P267).** Tab close and dialogs guard unsaved edits; app quit asks only for unsaved file edits. Accepted by the user (P266 decision).
 - **Backend and git-core text is English-only (P265).** Accepted by the user. Go errors outside the catalog and `packages/git-core` strings stay English.
 - **Claude Code usage limits show only what Kira-started sessions report (P239).** Claude Code sends
   `rate_limits` only for claude.ai Pro and Max plans and only after the first API response of a
@@ -289,7 +293,7 @@ Performance:
 - **Docker restore: engines without a default bridge network (P334)** detect a restart only when this session saw the outage. No launch-time detection.
 - **Docker restore: a restart while Kira Studio was closed, then a deliberate CLI stop, is offered for restore (P334).** Indistinguishable from a casualty. Click-only, so harmless.
 - **The phone sees desktop worktree paths (P231 B-4).** Board `branches[].worktree` is a local path served to paired phones. Open user decision; delete once decided.
-- **Quitting Kira Space with an unsaved file edit discards it without asking (P419).** The quit confirm is computed in Go from agents, runs and scripts and has no renderer state. Closing the last window only hides it, so the draft survives that path.
+- **Dock Quit, logout and shutdown drop unsaved file edits without asking (P419).** Cmd+Q, menu Quit, window and tab close and an updater restart ask. A tab (1000 ms) or mode (150 ms) save still in its quiet moment is lost there too. Intended by the owner.
 - **A user-exported `CLAUDE_CODE_AUTO_COMPACT_WINDOW` overrides a step's auto compact limit (P431).** Claude Code reads the env var before `--autocompact`, and Kira passes its environment through, so the step setting has no effect while the variable is set.
 - **Capture popup focus and the hotkey are unverified on a real macOS, Windows or Wayland desktop (P430, P870).** Tests drive a fake shortcut manager and a fake window manager. Chord registration, the popup taking keyboard focus (`CaptureService.Ready` runs `FocusWindow`; macOS panel stays non-activating) and the Wayland portal prompt need a manual run: press the hotkey with another app frontmost and type at once; keys must land in the title, Esc must return focus to the previous app.
 - **The Wayland state stays `requested` (P430).** The portal does not report the trigger the user bound, so Kira cannot confirm it works.
