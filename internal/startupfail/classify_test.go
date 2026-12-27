@@ -39,7 +39,6 @@ func allSteps() []startupfail.Step {
 		startupfail.StepWindowCreate,
 		startupfail.StepInstanceLock,
 		startupfail.StepRun,
-		startupfail.StepPlatform,
 	}
 }
 
@@ -73,7 +72,6 @@ func TestClassifyExpectedColumn(t *testing.T) {
 		startupfail.StepWindowCreate: true,
 		startupfail.StepInstanceLock: true,
 		startupfail.StepRun:          false,
-		startupfail.StepPlatform:     false,
 	}
 	for step, wantExpected := range want {
 		if got := startupfail.Classify(step, errors.New("boom"), testInfo()).Expected; got != wantExpected {
