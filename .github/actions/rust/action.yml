@@ -53,7 +53,7 @@ runs:
       shell: bash
       env:
         SET: ${{ inputs.target }}
-        HASH: ${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/**/Cargo.toml', '!apps/kira-space-gpui/vendor/**', 'apps/kira-space-gpui/rust-toolchain.toml', 'apps/kira-space-gpui/patches/**', 'scripts/rust-deps.sh') }}
+        HASH: ${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/**/Cargo.toml', '!apps/kira-space-gpui/vendor/**', 'apps/kira-space-gpui/rust-toolchain.toml', 'apps/kira-space-gpui/patches/**', 'scripts/rust-deps.sh', 'scripts/cargo.sh', 'scripts/patched-crates.sh') }}
       run: |
         case "$SET" in
           dev) profile=debug ;;
