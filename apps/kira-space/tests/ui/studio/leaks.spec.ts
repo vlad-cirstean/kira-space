@@ -1,5 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { retention as heldEntities } from '@workbench/testing/ui/driver/web';
+import { retention as heldEntities } from '@workbench/testing/ui/driver/ops';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
@@ -12,7 +12,7 @@ import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/suppo
 import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import {
   connectFirst,
@@ -229,7 +229,7 @@ test('deleting a connection drops its tabs and their stored state', async ({ rel
   await page.click('[data-testid="menu-item-delete"]');
   await acceptConfirm(page);
   // The backend's push is what tells every window its list.
-  await emitWailsEvent(page, IPC.connectionsChanged, [SUMMARY_B]);
+  await emitEvent(page, IPC.connectionsChanged, [SUMMARY_B]);
   await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="data-grid"]')).toHaveCount(1);

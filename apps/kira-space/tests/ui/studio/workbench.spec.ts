@@ -1,6 +1,6 @@
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 
 test('the title bar has a New window button, rightmost of the action row, that calls WindowsService.OpenNew once per click', async ({
   relaunch,
@@ -67,7 +67,7 @@ test('the keep-awake button turns on from a ChannelKeepAwake broadcast with no c
   await expect(button).toBeVisible();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
 
-  await emitWailsEvent(window, IPC.keepAwake, { manual: true, supported: true, error: '' });
+  await emitEvent(window, IPC.keepAwake, { manual: true, supported: true, error: '' });
 
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });

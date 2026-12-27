@@ -7,7 +7,7 @@ import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { contract } from './contract';
 import { calls } from './ipcCalls';
 import { IPC } from './ipcChannels';
-import { emitWailsEvent } from './mockRuntime';
+import { emitEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
 
 // Fixtures are captures anchored to `FIXED_NOW` (Tue 2026-09-22).
@@ -507,14 +507,14 @@ export function bandOf(page: UiPage, day: number) {
 }
 
 export async function emitSessions(page: UiPage): Promise<void> {
-  await emitWailsEvent(page, IPC.adeTaskSessionsChanged, null);
+  await emitEvent(page, IPC.adeTaskSessionsChanged, null);
 }
 
 export async function emitOpenSession(
   page: UiPage,
   event: { taskId: string; sessionId: string },
 ): Promise<void> {
-  await emitWailsEvent(page, IPC.adeTaskOpenSession, event);
+  await emitEvent(page, IPC.adeTaskOpenSession, event);
 }
 
 export async function emitAgentEvent(
@@ -524,7 +524,7 @@ export async function emitAgentEvent(
   cwd = '',
   extra: { agentId?: string; background?: number } = {},
 ): Promise<void> {
-  await emitWailsEvent(page, IPC.agentEvent, {
+  await emitEvent(page, IPC.agentEvent, {
     terminalId,
     event,
     sessionId: '',
@@ -545,7 +545,7 @@ export async function emitAgentSessions(
   page: UiPage,
   terminalIds: readonly string[],
 ): Promise<void> {
-  await emitWailsEvent(page, IPC.agentSessions, {
+  await emitEvent(page, IPC.agentSessions, {
     sessions: terminalIds.map((terminalId) => ({ terminalId, cwd: '' })),
   });
 }

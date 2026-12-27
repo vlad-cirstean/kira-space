@@ -11,7 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Archived work stays viewable and read-only; Restore brings it back. Contract ade-archived;
 // backend half adeflow TestArchivedTaskKeepsData.
@@ -235,14 +235,14 @@ test('a refused Resume shows the error and launches nothing', async ({ relaunch 
 test('archived history refetches only on a push that flags it', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await expect.poll(() => calls(control, IPC.adeTaskHistory)).toHaveLength(1);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+  await emitEvent(page, IPC.adeTaskBoardChanged, {
     refs: false,
     taskIds: ['T_cart'],
     history: false,
   });
   await expect.poll(() => calls(control, IPC.adeTaskBoard)).toHaveLength(2);
   expect(calls(control, IPC.adeTaskHistory)).toHaveLength(1);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+  await emitEvent(page, IPC.adeTaskBoardChanged, {
     refs: false,
     taskIds: ['H_1'],
     history: true,

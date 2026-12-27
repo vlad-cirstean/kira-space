@@ -2,7 +2,7 @@ import type { PromptKind, RoutedPrompt } from '@shared/domain/prompts';
 import { CHANNEL } from '@shared/protocol/events';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { emitWailsEvent } from './mockRuntime';
+import { emitEvent } from './mockRuntime';
 
 /** One routed prompt as the Go router pushes it; the suite's window key is `main`. */
 export function routed(
@@ -24,7 +24,7 @@ export function routed(
 
 /** Pushes the router's whole prompt list (kira:prompts:changed). */
 export function emitPrompts(page: UiPage, list: RoutedPrompt[]): Promise<void> {
-  return emitWailsEvent(page, CHANNEL.promptsChanged, list);
+  return emitEvent(page, CHANNEL.promptsChanged, list);
 }
 
 /** Pushes one prompt and returns its confirm dialog once visible. */

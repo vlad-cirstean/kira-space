@@ -3,7 +3,7 @@ import { contract } from './support/contract';
 import { repoOpenOk } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { filesWindowControl } from './support/repoFiles';
 import { repoTab } from './support/repoRows';
 
@@ -54,7 +54,7 @@ filesTest('a restarted backend keeps unsaved edits and is read again', async ({ 
   await expect(page.locator('[data-testid="repo-file-modified"]')).toBeVisible();
   const listed = calls(control, IPC.codeWorkspaceListRepos).length;
 
-  await emitWailsEvent(page, 'shell:backendRestarted', null);
+  await emitEvent(page, 'shell:backendRestarted', null);
 
   await expect
     .poll(() => calls(control, IPC.codeWorkspaceListRepos).length)

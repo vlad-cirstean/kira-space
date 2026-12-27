@@ -8,9 +8,8 @@ import {
   type UiPage,
   style as uiStyle,
 } from '../fixtures';
+import { expectFocusRing, holdsFocus, typeScale } from '../support/drawn';
 import { IPC } from '../support/ipcChannels';
-import { expectFocusRing, holdsFocus, typeScale } from '../support/twoDrivers';
-import { expectWebClass } from '../support/upperPort';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -358,7 +357,6 @@ test('the row-density ToggleGroup keeps a connected outline with 4px outer corne
   expect(await uiStyle(comfortable, 'border-left-width')).toBe('0px');
   await expect.poll(() => uiStyle(comfortable, 'background-color')).toBe(picked);
   await expect.poll(() => uiStyle(compact, 'background-color')).not.toBe(picked);
-  await expectWebClass(comfortable, /data-\[state=on\]:bg-select/);
   const box = await comfortable.boundingBox();
   expect(box?.height).toBeCloseTo(26, 0);
 });
@@ -442,7 +440,7 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  const { sm, md, lg } = await typeScale(page);
+  const { sm, md, lg } = typeScale();
   expect(sm).toBeGreaterThan(0);
   expect(md).toBeGreaterThan(sm);
   expect(lg).toBeGreaterThan(md);

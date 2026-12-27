@@ -1,6 +1,6 @@
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
+import { blurFocused } from '@workbench/testing/ui/driver/ops';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { blurFocused } from '@workbench/testing/ui/driver/web';
 import { buildPackedChunk } from '@workbench/testing/ui/packedChunk';
 import { expect, test } from '../ui/fixtures';
 import { adeV2Control, FIXED_NOW } from '../ui/support/adeV2';

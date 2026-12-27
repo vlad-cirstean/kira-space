@@ -1,5 +1,5 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { selectedText } from '@workbench/testing/ui/driver/web';
+import { selectedText } from '@workbench/testing/ui/driver/ops';
 
 export { selectedText };
 

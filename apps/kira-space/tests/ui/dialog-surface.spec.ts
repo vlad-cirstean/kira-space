@@ -3,7 +3,7 @@ import { PG_CONN } from './studio/support/copyScenarios';
 import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Dialogs sit on --kira-bg-dialog (#141416) over a 0.6 scrim; menus keep --kira-bg-elevated.
 // Renderer only.
@@ -32,7 +32,7 @@ studioTest('the command palette is dark and a menu stays elevated', async ({ rel
   const { window: page } = await relaunch({
     control: [{ channel: IPC.connectionsList, response: [PG_CONN] }],
   });
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   const dialog = page.locator('[data-slot="dialog-content"]');
   await expect(dialog).toHaveCSS('background-color', DIALOG);
   await expect(dialog.locator('[data-slot="command"]')).toHaveCSS('background-color', DIALOG);

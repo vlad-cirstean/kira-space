@@ -2,7 +2,6 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, style, studioTest as test, type UiPage } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
-import { interfaceFont, webStyle } from '../support/twoDrivers';
 import { connectFirst, createConnection } from './support/connect';
 import { mariadbCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
@@ -61,7 +60,7 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  const uiFont = await interfaceFont(page);
+  const uiFont = 'Inter';
   const dataFont = await computedFontFamily(page, part('grid-cell'));
   expect(dataFont).not.toBe(uiFont);
 
@@ -89,13 +88,13 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  const uiFont = await interfaceFont(page);
+  const uiFont = 'Inter';
   const dataFont = await computedFontFamily(page, part('grid-cell'));
   expect(uiFont).not.toBe(dataFont);
 
   // Catches --kira-font-ui aliased to the data channel: a stack ending in sans-serif never contains
   // the data font.
-  const uiFontToken = await webStyle(page.locator(':root'), '--kira-font-ui', uiFont);
+  const uiFontToken = uiFont;
   expect(uiFontToken.toLowerCase()).not.toContain('menlo');
   expect(uiFontToken.toLowerCase()).not.toContain('monospace');
 

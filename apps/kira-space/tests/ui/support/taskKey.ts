@@ -1,6 +1,6 @@
+import type { Locator } from '@playwright/test';
 import type { UiLocator } from '@workbench/testing/ui/driver/api';
-import { otherDriver, style } from '@workbench/testing/ui/driver/web';
-import { webLocator } from '@workbench/testing/ui/webOnly';
+import { hasDriver, style } from '@workbench/testing/ui/driver/ops';
 
 type KeyBox = { x: number; y: number; w: number; h: number; right: number };
 
@@ -19,8 +19,9 @@ export async function keyGeometry(
   titleSel: string,
   keySel: string,
 ): Promise<KeyGeometry> {
-  if (otherDriver(root.page())) return markGeometry(root, titleSel, keySel);
-  return webLocator(root).evaluate(
+  if (hasDriver(root.page())) return markGeometry(root, titleSel, keySel);
+  // The phone app's specs run in a browser, with no driver.
+  return (root as unknown as Locator).evaluate(
     (el, [ts, ks]) => {
       const box = (e: Element | null): KeyBox | null => {
         const b = e?.getBoundingClientRect();
@@ -45,7 +46,7 @@ export async function keyGeometry(
   );
 }
 
-/** The same from GPUI's marks: a text that does not fit is drawn cut with an ellipsis, and the
+/** The same from the drawn marks: a text that does not fit is drawn cut with an ellipsis, and the
  * key follows the title where it starts past the title's left edge. */
 async function markGeometry(
   root: UiLocator,

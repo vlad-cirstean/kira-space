@@ -12,7 +12,7 @@ import {
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { withGrpcHistory } from './grpcHistory';
 import { grpcTab as buildGrpcTab, modeTab, UNARY_SCHEMA } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
@@ -28,7 +28,7 @@ const test = apiTest.extend({
 // support/tree.ts's `tree-row`.
 
 // Both wire planes are mocked: `Call` via installControlMocks' snapshots, the pushed channel via
-// `emitWailsEvent`.
+// `emitEvent`.
 
 async function openHttpModeAndNewGrpcRequest(page: UiPage): Promise<void> {
   await modeTab(page, 'api').click();
@@ -364,7 +364,7 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
 }) => {
   const { page, callId } = await startHeldStream(relaunch);
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 0,
     messages: [
@@ -376,7 +376,7 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(2);
   await expect(page.locator('[data-testid="grpc-message-offset"]').first()).toHaveText('At 4ms');
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 2,
     messages: [{ seq: 2, json: '{"item":"c"}', wireBytes: 14, offsetMs: 19 }],
@@ -385,7 +385,7 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(3);
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeEnabled();
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 3,
     messages: [],
@@ -419,7 +419,7 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
     wireBytes: 10,
     offsetMs: i,
   }));
-  await emitWailsEvent(page, IPC.grpcCall, { callId, seq: 0, messages: batch, done: false });
+  await emitEvent(page, IPC.grpcCall, { callId, seq: 0, messages: batch, done: false });
 
   await expect(page.locator('[data-testid="grpc-live-messages-elided"]')).toHaveText(
     `Showing the most recent 10,000 of ${total.toLocaleString('en-US')} messages.`,
@@ -427,7 +427,7 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
   // The oldest 37 messages are dropped, not the newest a live user is watching.
   await expect(page.locator('[data-testid="grpc-message-offset"]').first()).toHaveText('At 37ms');
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: total,
     messages: [],
@@ -460,7 +460,7 @@ test('gRPC request — Stop cancels an in-flight stream and keeps what arrived',
 }) => {
   const { page, control, callId } = await startHeldStream(relaunch);
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 0,
     messages: [
@@ -474,7 +474,7 @@ test('gRPC request — Stop cancels an in-flight stream and keeps what arrived',
   await page.click('[data-testid="grpc-request-stop"]');
   await expect.poll(() => control.log().some((e) => e.channel === IPC.opsCancel)).toBe(true);
 
-  await emitWailsEvent(page, IPC.grpcCall, {
+  await emitEvent(page, IPC.grpcCall, {
     callId,
     seq: 2,
     messages: [],
@@ -1237,13 +1237,13 @@ test('gRPC contract — a server stream delivers messages and Stop ends it', asy
   await expect.poll(getOpId).toBeTruthy();
   const callId = getOpId() as string;
 
-  await emitWailsEvent(page, IPC.grpcCall, { ...message, callId });
+  await emitEvent(page, IPC.grpcCall, { ...message, callId });
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeEnabled();
 
   await page.click('[data-testid="grpc-request-stop"]');
   await expect.poll(() => control.log().some((e) => e.channel === IPC.opsCancel)).toBe(true);
-  await emitWailsEvent(page, IPC.grpcCall, { ...cancelled, callId });
+  await emitEvent(page, IPC.grpcCall, { ...cancelled, callId });
 
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeDisabled();
   await expect(page.locator('[data-testid="grpc-stopped-strip"]')).toContainText('Stopped after');

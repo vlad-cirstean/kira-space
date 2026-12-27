@@ -1,18 +1,8 @@
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import {
-  codicon,
-  expect,
-  part,
-  apiTest as test,
-  type UiLocator,
-  type UiPage,
-  style as uiStyle,
-  webEval,
-} from '../fixtures';
+import { codicon, expect, part, apiTest as test, style as uiStyle } from '../fixtures';
 import { hueBand } from '../support/adeV2';
+import { drawnPixels, tokenRgb } from '../support/drawn';
 import { IPC } from '../support/ipcChannels';
-import { drawnPixels, tokenRgb } from '../support/twoDrivers';
 import { withGrpcHistory } from './grpcHistory';
 import {
   grpcTab,
@@ -427,46 +417,12 @@ test('the request body: a resolved {{variable}} hovers and completes', async ({ 
   await expect(tooltip).toContainText('base_url');
 });
 
-/** The colour of a JSON key or string Monaco paints outside its variable spans. */
-const readKeyColor = (body: UiLocator): Promise<string> =>
-  webEval(body, (el) => {
-    for (const node of el.querySelectorAll('.view-lines span')) {
-      if (
-        node.classList.contains('kira-ed-var') ||
-        node.classList.contains('kira-ed-var-unknown')
-      ) {
-        continue;
-      }
-      if (node.textContent?.includes('base') || node.textContent?.includes('missing')) {
-        return getComputedStyle(node).color;
-      }
-    }
-    return '';
-  });
-
 test('the request body: a resolved {{variable}} has a colour of its own', async ({ relaunch }) => {
-  const { page, body, resolvedSpan, unknownSpan } = await openVariableBody(relaunch);
+  const { resolvedSpan, unknownSpan } = await openVariableBody(relaunch);
 
-  // GPUI lays a tint behind the reference instead of recolouring its letters.
-  if (otherDriver(page)) {
-    expect(await uiStyle(resolvedSpan, 'background-color')).toBe('rgba(100, 190, 173, 0.22)');
-    expect(await uiStyle(unknownSpan, 'background-color')).toBe('rgba(213, 180, 73, 0.18)');
-    return;
-  }
-
-  // Auto-retrying `toHaveCSS`, not one-shot `evaluate()`: Monaco's debounced marker pass can
-  // re-render spans after mount.
-  await expect(resolvedSpan).toHaveCSS('color', 'rgb(100, 190, 173)');
-  await expect(unknownSpan).toHaveCSS('color', 'rgb(213, 180, 73)');
-  let keyColor = '';
-  await expect
-    .poll(async () => {
-      keyColor = await readKeyColor(body);
-      return keyColor;
-    })
-    .not.toBe('');
-  const resolvedColor = await uiStyle(resolvedSpan, 'color');
-  expect(resolvedColor).not.toBe(keyColor);
+  // A tint lies behind the reference; its letters keep their colour.
+  expect(await uiStyle(resolvedSpan, 'background-color')).toBe('rgba(100, 190, 173, 0.22)');
+  expect(await uiStyle(unknownSpan, 'background-color')).toBe('rgba(213, 180, 73, 0.18)');
 });
 
 // The `{{variable}}` hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`,
@@ -530,15 +486,6 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   expect(isInBody, 'the tooltip must still be attached under <body>').toBe(true);
 
   // GPUI has no z-index: a hover is drawn deferred, above every pane.
-  if (otherDriver(page)) return;
-
-  // MonacoHost's global `.monaco-hover` override sets the z-index: read the token's current value,
-  // not a library literal.
-  const [tooltipZIndex, expectedZIndex] = await Promise.all([
-    uiStyle(hover, 'z-index'),
-    uiStyle(page.locator(':root'), '--kira-z-tooltip').then((v) => v.trim()),
-  ]);
-  expect(tooltipZIndex).toBe(expectedZIndex);
 });
 
 test('a header-name cell suggests Content-Type, and typing Content-T then accepting does not duplicate it', async ({
@@ -620,45 +567,6 @@ test('http-method-select and http-url report the same height (D6)', async ({ rel
   expect(urlBoxHeight).toBe(methodHeight);
 });
 
-/** Browser only: the `::placeholder` and elapsed caption colours are the muted token's. */
-async function expectMutedOnWeb(page: UiPage): Promise<void> {
-  const [placeholderColor, mutedToken] = await webEval(page, () => {
-    const input = document.querySelector('[data-testid="http-url"]') as HTMLElement;
-    const cs = getComputedStyle(input, '::placeholder');
-    const root = getComputedStyle(document.documentElement);
-    return [cs.color, root.getPropertyValue('--kira-fg-muted').trim()];
-  });
-  expect(placeholderColor).not.toBe('');
-  const mutedRgb = await webEval(
-    page,
-    (hex) => {
-      const probe = document.createElement('span');
-      probe.style.color = hex;
-      document.body.appendChild(probe);
-      const rgb = getComputedStyle(probe).color;
-      probe.remove();
-      return rgb;
-    },
-    mutedToken,
-  );
-  expect(placeholderColor).toBe(mutedRgb);
-
-  await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-elapsed"]')).toBeVisible();
-  const [dimColor, mutedElapsedRgb] = await webEval(page, () => {
-    const el = document.querySelector('[data-testid="http-elapsed"]') as HTMLElement;
-    const probe = document.createElement('span');
-    probe.style.color = getComputedStyle(document.documentElement)
-      .getPropertyValue('--kira-fg-muted')
-      .trim();
-    document.body.appendChild(probe);
-    const rgb = getComputedStyle(probe).color;
-    probe.remove();
-    return [getComputedStyle(el).color, rgb];
-  });
-  expect(dimColor).toBe(mutedElapsedRgb);
-}
-
 test('a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9)', async ({
   relaunch,
 }) => {
@@ -669,20 +577,15 @@ test('a placeholder is muted text, and the elapsed caption is secondary (muted) 
   ];
   const { window: page } = await relaunch({ control: CONTROL, pixels: true });
 
-  if (otherDriver(page)) {
-    const url = page.locator('[data-testid="http-url"]');
-    await url.fill('');
-    // A field's painted placeholder is no mark's colour: the picture holds it.
-    await expect.poll(() => drawnPixels(page, url, '--kira-fg-muted')).toBeGreaterThan(20);
-    await page.click('[data-testid="http-send"]');
-    await expect(page.locator('[data-testid="http-elapsed"]')).toHaveCSS(
-      'color',
-      tokenRgb('--kira-fg-muted'),
-    );
-    return;
-  }
-
-  await expectMutedOnWeb(page);
+  const url = page.locator('[data-testid="http-url"]');
+  await url.fill('');
+  // A field's painted placeholder is no mark's colour: the picture holds it.
+  await expect.poll(() => drawnPixels(page, url, '--kira-fg-muted')).toBeGreaterThan(20);
+  await page.click('[data-testid="http-send"]');
+  await expect(page.locator('[data-testid="http-elapsed"]')).toHaveCSS(
+    'color',
+    tokenRgb('--kira-fg-muted'),
+  );
 });
 
 test('the response find bar counts and steps through matches, and Escape clears them (D11)', async ({

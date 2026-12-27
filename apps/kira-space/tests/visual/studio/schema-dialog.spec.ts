@@ -8,7 +8,6 @@ import {
   postgresConnectionSummary,
 } from '../../ui/studio/support/postgresFixture';
 import { openRowMenu } from '../../ui/studio/support/tree';
-import { settleFonts } from './support/settle';
 
 // The Schema (DDL) editor at rest: a pixel baseline guards its layout.
 
@@ -41,7 +40,6 @@ test('Schema (DDL) editor at rest (P6)', async ({ relaunch }) => {
   });
 
   await dialog.locator('[data-slot="field-description"]').first().click();
-  await settleFonts(page);
   await look(page, 'schema-dialog.png', {
     mask: [dialog.locator('.monaco-scrollable-element > .scrollbar.vertical')],
   });

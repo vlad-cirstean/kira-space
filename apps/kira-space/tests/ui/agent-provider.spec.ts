@@ -3,7 +3,7 @@ import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // A second agent provider: names, models and roles come from AgentService.Info. Backend half:
 // harnessflow TestSecondProviderRegistered.
@@ -15,7 +15,7 @@ const fake = contract<{ headlessLabel: string; models: { id: string }[]; default
 const info = [{ channel: IPC.agentInfo, response: fake }];
 
 async function openSettings(page: UiPage, section: string): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(`[data-testid="settings-section-${section}"]`).click();
 }
 

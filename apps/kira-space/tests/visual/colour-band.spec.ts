@@ -38,7 +38,6 @@ import { openedRepo } from '../ui/support/gitStreamMock';
 import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
 import { openWindow } from '../ui/support/reviewWindow';
-import { settleFonts } from './studio/support/settle';
 import { COL, variablesControl } from './studio/variablesFixtures';
 
 // Colour band visuals: one element-scoped shot per surface that paints an owner's band, at
@@ -50,7 +49,6 @@ const t = (id: string) => `[data-testid="${id}"]`;
 const NOW = '2026-01-01T00:00:00Z';
 
 async function shot(page: UiPage, target: UiLocator, name: string): Promise<void> {
-  await settleFonts(page);
   await page.mouse.move(2, 2);
   await look(target, `${name}.png`);
 }
@@ -91,12 +89,10 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   await expect(tabs).toHaveCount(2);
   await shot(page, strip, 'studio-tabs');
   await tabs.first().hover();
-  await settleFonts(page);
   await look(strip, 'studio-tabs-hover.png');
   await tabs.first().click({ modifiers: ['Control'] });
   await shot(page, strip, 'studio-tabs-multi-selected');
   await (await findRow(page, `${APP_PATH}/table:orders`)).hover();
-  await settleFonts(page);
   await look(tree, 'studio-tree-hover.png');
 });
 
@@ -117,7 +113,6 @@ studioTest('api: http head, environment select, request variables', async ({ rel
   await shot(page, page.locator(t('api-environment-select')), 'api-environment-select');
   await page.click(t('http-unresolved-chip'));
   await expect(page.locator(t('request-var-missing_key'))).toBeVisible();
-  await settleFonts(page);
   await look(page.locator(t('request-variables')), 'api-request-variables.png');
 });
 
@@ -148,7 +143,6 @@ studioTest('approvals: header band and target chip', async ({ relaunch }) => {
   const dialog = page.locator(t('approvals-dialog'));
   await expect(dialog).toBeVisible();
   await expect(page.locator(t('db-mcp-approval-statement')).first()).toBeVisible();
-  await settleFonts(page);
   await page.mouse.move(2, 2);
   await look(dialog.locator('[data-slot="dialog-header"]'), 'approvals-header.png', {
     mask: [page.locator(t('approval-countdown'))],
@@ -168,7 +162,6 @@ test('ade: plan board, branch chips and tip', async ({ relaunch }) => {
   await page.locator(t('ade-load-all')).click();
   await page.locator(cardHead('T_search')).click();
   await page.locator(cardHead('T_auth')).hover();
-  await settleFonts(page);
   await look(page.locator(t('ade-plan')), 'ade-plan-board.png');
   await page.mouse.move(2, 2);
   await look(page.locator(card('T_search')), 'ade-plan-card-repo-chips.png');
@@ -176,7 +169,6 @@ test('ade: plan board, branch chips and tip', async ({ relaunch }) => {
     .locator(`${t('ade-branch-row')}[data-branch-id="b_auth"] ${t('ade-branch-name')}`)
     .hover();
   await expect(page.locator(t('ade-branch-tip'))).toBeVisible();
-  await settleFonts(page);
   await look(page.locator(t('ade-branch-tip')), 'ade-branch-tip.png');
 });
 
@@ -185,7 +177,6 @@ test('ade: later shelf rows', async ({ relaunch }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.locator(t('ade-tab-later')).click();
   await page.locator(t('ade-later')).waitFor();
-  await settleFonts(page);
   await page.mouse.move(2, 2);
   await look(page.locator(t('ade-later')), 'ade-later-shelf.png');
 });

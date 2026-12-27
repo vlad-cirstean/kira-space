@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
+import { driverOf } from '../ui/driver/ops.ts';
 import type { UiPage } from '../ui/driver/surface';
-import { otherDriver } from '../ui/driver/web.ts';
 import { composing, frame, SCALE, saveShot } from './capture.ts';
 import { floating, type Rect } from './crop.ts';
 
@@ -13,8 +13,7 @@ import { floating, type Rect } from './crop.ts';
 
 /** The whole window as a PNG at `SCALE` pixels per CSS px. */
 async function picture(page: Page, consoleErrors: readonly string[]): Promise<Buffer> {
-  const driver = otherDriver(page as unknown as UiPage);
-  if (!driver) throw new Error('app shots run on the GPUI driver (`bun run screenshots`)');
+  const driver = driverOf(page as unknown as UiPage);
   // Takes the pointer off whatever it last hovered.
   await page.mouse.move(0, 0);
   const dir = await mkdtemp(join(tmpdir(), 'kira-shot-'));

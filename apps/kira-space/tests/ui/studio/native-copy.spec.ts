@@ -1,7 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { primaryChord } from './support/chord';
-import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
+import { clipboardRead, clipboardReset } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { gridCell, gutterCell } from './support/grid';
@@ -11,8 +11,6 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
-
-// Real clipboard, so Chromium only (project `ui-clipboard`).
 
 const CONNECTION_ID = 'conn-native-copy';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
@@ -26,14 +24,11 @@ const CONTROL: ControlSnapshot[] = [
 
 test('copy inside the filter editor and the cell editor copies the control text', async ({
   relaunch,
-  browserName,
 }) => {
-  test.skip(browserName !== 'chromium', 'native copy needs the real Chromium clipboard');
   test.setTimeout(120_000);
   const { window: page } = await relaunch({
     control: CONTROL,
     stream: FIXTURE.port,
-    prepare: (p) => prepareRealClipboard(p, browserName),
   });
   await connectAndExpand(page, 'Native Copy DB', 'green');
   await (await findRow(page, BIG_ROWS_PATH)).dblclick();
@@ -49,9 +44,9 @@ test('copy inside the filter editor and the cell editor copies the control text'
   // Ctrl/Cmd+A selects the editor text and keeps the edit open.
   await page.keyboard.press(selectAll);
   await expect(editor).toBeVisible();
-  await clipboardReset(page, browserName);
+  await clipboardReset(page);
   await page.keyboard.press(copy);
-  expect(await clipboardRead(page, browserName)).toBe('cell editor text');
+  expect(await clipboardRead(page)).toBe('cell editor text');
   await page.keyboard.press('Escape');
 
   // Last: leaving the filter editor applies it and refetches a page the mock has no snapshot for.
@@ -60,7 +55,7 @@ test('copy inside the filter editor and the cell editor copies the control text'
   await where.click();
   await page.keyboard.type('id > 5 AND hash <> 1');
   await page.keyboard.press(selectAll);
-  await clipboardReset(page, browserName);
+  await clipboardReset(page);
   await page.keyboard.press(copy);
-  expect(await clipboardRead(page, browserName)).toBe('id > 5 AND hash <> 1');
+  expect(await clipboardRead(page)).toBe('id > 5 AND hash <> 1');
 });

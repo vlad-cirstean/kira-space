@@ -2,7 +2,7 @@ import { expect, part, test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // An agent terminal nobody opened keeps its output but renders no DOM; opening its pane shows it.
 // Backend half: none.
@@ -16,7 +16,7 @@ test('a never-opened agent terminal has no xterm DOM; its pane shows the earlier
     { channel: IPC.mobileLaunchOpened, response: null },
   ]);
   await openTask(page, 'T_cart');
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
+  await emitEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
     branchId: 'b_billdash',
@@ -24,7 +24,7 @@ test('a never-opened agent terminal has no xterm DOM; its pane shows the earlier
     background: true,
   });
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: 'term-tk01',
     data: Buffer.from('hello from the agent\r\n').toString('base64'),
     // The whole event: the wire's decoder refuses one with fields left out.
@@ -35,7 +35,7 @@ test('a never-opened agent terminal has no xterm DOM; its pane shows the earlier
   });
   await expect(page.locator(part('terminal'))).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.adeTaskOpenSession, {
+  await emitEvent(page, IPC.adeTaskOpenSession, {
     taskId: 'T_bill',
     sessionId: adeFixture<{ sessionId: string }>('launch').sessionId,
   });

@@ -7,7 +7,7 @@ import {
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectFirst, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -179,9 +179,9 @@ test('the find chord opens the grid search bar, then closes it', async ({ relaun
   await (await findRow(page, NULLS_PATH)).dblclick();
   await gridCell(page, 0, 'id').click();
 
-  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await emitEvent(page, IPC.viewFind, undefined);
   await expect(page.locator('[data-testid="search-bar"]')).toBeVisible();
-  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await emitEvent(page, IPC.viewFind, undefined);
   await expect(page.locator('[data-testid="search-bar"]')).toHaveCount(0);
 });
 
@@ -320,9 +320,9 @@ test('grid WHERE draft survives a shortcut tab switch without being applied', as
   await where.fill('id < 4');
 
   // A shortcut switch fires no blur, so the draft is never applied.
-  await emitWailsEvent(page, IPC.tabNext, null);
+  await emitEvent(page, IPC.tabNext, null);
   await expect(tabs.nth(1)).toHaveAttribute('data-active', 'true');
-  await emitWailsEvent(page, IPC.tabPrev, null);
+  await emitEvent(page, IPC.tabPrev, null);
   await expect(tabs.nth(0)).toHaveAttribute('data-active', 'true');
 
   await expect(where).toHaveValue('id < 4');

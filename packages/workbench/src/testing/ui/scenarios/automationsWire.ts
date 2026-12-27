@@ -2,7 +2,7 @@
 // field Go always sends, so the rest is filled with Go's zero values.
 
 import type { UiPage } from '../driver/api';
-import { emitWailsEvent } from '../mockRuntime';
+import { emitEvent } from '../mockRuntime';
 import type { ScenarioTest } from './env';
 
 type Ref = string | ['list', Ref];
@@ -377,10 +377,10 @@ const EVENTS: Record<string, Ref> = {
   'kira:customScripts:changed': 'scripts.Snapshot',
 };
 
-/** [`emitWailsEvent`] with the payload completed like a mocked answer. */
+/** [`emitEvent`] with the payload completed like a mocked answer. */
 export function emitComplete(page: UiPage, name: string, data: unknown): Promise<void> {
   const ref = EVENTS[name];
-  return emitWailsEvent(page, name, ref ? fill(data, ref) : data);
+  return emitEvent(page, name, ref ? fill(data, ref) : data);
 }
 
 export function completeControl<T extends { channel: string; response?: unknown }>(

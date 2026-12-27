@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
-import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { defaultSettings } from '../../support/appConstants';
 import { codicon, expect, studioTest as test } from '../fixtures';

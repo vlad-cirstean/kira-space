@@ -1,8 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, scroll, stampNode, studioTest as test, type UiLocator } from '../fixtures';
+import { expect, part, scroll, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlLogEntry } from '../support/mockRuntime';
@@ -34,8 +33,8 @@ import {
   DB_PATH,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { expectReadOnlyInput } from './support/states';
 import { connectionRow, expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
-import { expectReadOnlyInput, expectShadowOnWeb } from './support/webOnly';
 
 // Zero-ops invariant (scenario 10): editor-only interactions never grow `control.log()` or
 // `stream.ops()`.
@@ -258,8 +257,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(page.locator('[data-testid="cell-editor-target"]')).toContainText('formats.sample');
   await expect(page.locator('[data-testid="cell-editor-target"]')).toContainText('row 1');
   expect(await editorText(page)).toBe(await cellText(page, 0, 'sample'));
-
-  await expectShadowOnWeb(page, page.locator('[aria-label="Resize cell editor"]'));
 
   await page.click('[data-testid="cell-editor-search-toggle"]');
   const findBar = panel.locator('[data-testid="http-find-bar"]');
@@ -632,9 +629,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   expect(consoleErrors).toEqual([]);
 });
 
-const pinEditor = (editor: UiLocator): Promise<void> =>
-  stampNode(editor, 'data-kira-p81-instance', 'pinned');
-
 test('cell editor — selecting another cell keeps the same editor', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL_1, stream: PORT_1 });
   await connectAndExpand(page, { name: 'Cell Editor DB', color: 'green' });
@@ -643,25 +637,15 @@ test('cell editor — selecting another cell keeps the same editor', async ({ re
   const panel = page.locator('[data-testid="cell-editor-panel"]');
   await panel.waitFor();
 
-  if (otherDriver(page)) {
-    // The open find bar is the editor's own state: a new editor would start without it.
-    const encoded = panel.locator('[data-testid="cell-editor-encoded"]');
-    await encoded.locator(part('editor-lines')).click();
-    await page.keyboard.press('ControlOrMeta+f');
-    const find = encoded.locator(part('find-widget'));
-    await expect(find).toBeVisible();
-    await selectCell(page, 3, 'sample');
-    await expect(panel).toHaveAttribute('data-cell-key', /:3:sample$/);
-    await expect(find).toBeVisible();
-    return;
-  }
-
-  // MonacoHost creates its editor once in onMounted; a re-create would drop the marker below.
-  const editor = `[data-testid="cell-editor-encoded"] ${part('editor')}`;
-  await pinEditor(panel.locator(editor));
+  // The open find bar is the editor's own state: a new editor would start without it.
+  const encoded = panel.locator('[data-testid="cell-editor-encoded"]');
+  await encoded.locator(part('editor-lines')).click();
+  await page.keyboard.press('ControlOrMeta+f');
+  const find = encoded.locator(part('find-widget'));
+  await expect(find).toBeVisible();
   await selectCell(page, 3, 'sample');
   await expect(panel).toHaveAttribute('data-cell-key', /:3:sample$/);
-  await expect(panel.locator(`${editor}[data-kira-p81-instance="pinned"]`)).toHaveCount(1);
+  await expect(find).toBeVisible();
 });
 
 const CONNECTION_ID_2 = 'conn-cell-editor-actions';
@@ -933,7 +917,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect(panel).toHaveAttribute('data-read-only-reason', 'value-truncated');
   // Monaco has no contenteditable: read-only is `readonly` on its hidden `textarea.inputarea`.
   await expectReadOnlyInput(
-    page,
     page.locator(`[data-testid="cell-editor-encoded"] ${part('editor-native-input')}`),
   );
   expect(await sharedEditorText(page.locator('[data-testid="cell-editor-encoded"]'))).not.toBe('');

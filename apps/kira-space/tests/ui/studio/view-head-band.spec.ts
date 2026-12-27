@@ -9,7 +9,6 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { connectionRow, findRow } from './support/tree';
-import { expectShadowOnWeb } from './support/webOnly';
 
 const CONNECTION_ID = 'conn-band';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -40,7 +39,6 @@ test('a connection colour bands its data view head and tree rows, and leaves the
   await page.mouse.move(2, 2);
   await expect(deep).toHaveAttribute('aria-selected', 'true');
   await expect(deep).toHaveCSS('background-color', sky.hover);
-  await expectShadowOnWeb(page, deep);
 
   await deep.dblclick();
   const head = page.locator('[data-testid="view-head"]');

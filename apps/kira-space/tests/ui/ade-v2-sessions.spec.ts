@@ -12,7 +12,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 test('the task strip lists sessions by recency', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -201,7 +201,7 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.mobileLaunchOpened, response: null },
   ]);
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
+  await emitEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
     branchId: 'b_billdash',

@@ -1,5 +1,5 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { addMockScript, inMockPage } from '@workbench/testing/ui/driver/web';
+import { addMockScript, inMockPage } from '@workbench/testing/ui/driver/ops';
 import type { GraphStreamChunkFixture } from './graphStreamFixture';
 
 // Bound GitService methods the transport routes off the stream, by the Wails call name POSTed to

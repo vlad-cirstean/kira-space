@@ -1,6 +1,6 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { settle } from '@workbench/testing/ui/driver/web';
+import { settle } from '@workbench/testing/ui/driver/ops';
 import type { ControlSnapshot } from '../mockRuntime';
 import { emitComplete, wired } from './automationsWire';
 import type { ScenarioEnv } from './env';

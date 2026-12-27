@@ -5,7 +5,7 @@ import { selectExpect } from './driver/expect.ts';
 import { GpuiSession } from './driver/gpui.ts';
 import { gpuiExpect, useGpuiSession } from './driver/gpuiExpect.ts';
 import { startHost, type TestHost } from './driver/host.ts';
-import { matchersOf } from './driver/web.ts';
+import { matchersOf } from './driver/ops.ts';
 import { LOOK_DIR } from './look.ts';
 
 selectExpect(gpuiExpect);

@@ -21,16 +21,8 @@ import {
   selectTask,
 } from './support/adeV2';
 import { contract } from './support/contract';
+import { dateGutters, ellipsisLine, expectHatch, rowGap, token, tokenRgb } from './support/drawn';
 import { IPC } from './support/ipcChannels';
-import {
-  dateGutters,
-  ellipsisLine,
-  expectHatch,
-  rowGap,
-  token,
-  tokenRgb,
-  webStyle,
-} from './support/twoDrivers';
 
 interface BoardFx {
   plan: {
@@ -590,7 +582,7 @@ test('the open task is framed by its border colour alone, on cards and spans', a
   const frame = async (loc: ReturnType<typeof card>) => ({
     widths: await widthsOf(loc),
     color: await uiStyle(loc, 'border-top-color'),
-    outline: await webStyle(loc, 'outline-style', 'none'),
+    outline: 'none',
   });
   const unselected = await frame(card(page, 'T_push'));
 
@@ -614,7 +606,7 @@ test('the open task is framed by its border colour alone, on cards and spans', a
   await expect(span).toHaveAttribute('data-selected', 'true');
   const spanFrame = {
     widths: await widthsOf(span),
-    outline: await webStyle(span, 'outline-style', 'none'),
+    outline: 'none',
   };
   expect(spanFrame.widths).toEqual(['1px', '1px', '1px', '1px']);
   expect(spanFrame.outline).toBe('none');

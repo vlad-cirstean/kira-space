@@ -3,7 +3,7 @@ import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixt
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import type { ControlSnapshot } from '../support/types';
 import { modeTab } from './support/apiMode';
 import { attributeOfEach } from './support/attributes';
@@ -112,7 +112,7 @@ test('the close-tab chord closes the set holding the active tab, else only the a
   const { window: page } = await relaunch({ control: setup(FOUR) });
   await addTo(page, 'b');
   await addTo(page, 'c');
-  await emitWailsEvent(page, IPC.tabClose, null);
+  await emitEvent(page, IPC.tabClose, null);
   await expect.poll(() => ids(page)).toEqual(['d']);
 
   const second = await relaunch({ control: setup(FOUR) });
@@ -121,7 +121,7 @@ test('the close-tab chord closes the set holding the active tab, else only the a
   await addTo(other, 'a');
   await addTo(other, 'c');
   await expect.poll(() => selectedIds(other)).toEqual(['b', 'c']);
-  await emitWailsEvent(other, IPC.tabClose, null);
+  await emitEvent(other, IPC.tabClose, null);
   await expect.poll(() => ids(other)).toEqual(['b', 'c', 'd']);
 });
 
@@ -228,7 +228,7 @@ test('a set handed over by another window arrives last, in order, the focused on
       tab: httpTab(`i${i + 1}`, 0),
     })),
   );
-  await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
+  await emitEvent(page, IPC.tabsInboundEvent, undefined);
   await expect.poll(() => ids(page)).toEqual(['a', 'i1', 'i2', 'i3']);
   await expect(tabLocator(page, 'i2')).toHaveAttribute('data-active', 'true');
   await expect(page.locator('[data-testid="tab"][data-active="true"]')).toHaveCount(1);
@@ -249,7 +249,7 @@ async function openTerminal(page: UiPage): Promise<string> {
   const now = await ids(page);
   const id = now.find((x) => !before.includes(x));
   if (!id) throw new Error('terminal tab has no id');
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId: id,
     data: b64(`out-${id.slice(0, 4)}\r\n`),
     end: 9,

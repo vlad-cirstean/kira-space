@@ -2,7 +2,7 @@ import { expect, settle, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import {
   openProofWindow,
   proofBoot,
@@ -50,7 +50,7 @@ test('contract: an accepted edit marks the open window stale and Reload shows th
   await expect(strip(page)).toHaveCount(0);
   expect((await tabTitles(page)).map((t) => t.trim())).toEqual(['#1 rows']);
 
-  await emitWailsEvent(page, IPC.proofChanged, changedEvent());
+  await emitEvent(page, IPC.proofChanged, changedEvent());
   const marker = page.locator('[data-testid="proof-centre"] [data-testid="proof-stale"]');
   await expect(marker).toHaveAttribute('data-stale', 'changed');
   expect(calls(control, IPC.proofSession)).toHaveLength(2);
@@ -71,7 +71,7 @@ test('an event for another proof leaves the window alone', async ({ relaunch, ui
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
 
-  await emitWailsEvent(page, IPC.proofChanged, { sessionId: 'other' });
+  await emitEvent(page, IPC.proofChanged, { sessionId: 'other' });
   await settle(page, 'a reread for the other proof would reach the backend by now', 500);
   expect(calls(control, IPC.proofSession)).toHaveLength(1);
   await expect(strip(page)).toHaveCount(0);
@@ -97,7 +97,7 @@ test('a deleted proof shows the deleted marker without Reload', async ({ relaunc
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
 
-  await emitWailsEvent(page, IPC.proofChanged, deletedEvent());
+  await emitEvent(page, IPC.proofChanged, deletedEvent());
   await expect(strip(page)).toHaveAttribute('data-stale', 'removed');
   await expect(page.locator('[data-testid="proof-stale-reload"]')).toHaveCount(0);
 });
@@ -112,7 +112,7 @@ test('Reload is off while a screenshot runs', async ({ relaunch, uiServer }) => 
   });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
-  await emitWailsEvent(page, IPC.proofChanged, changedEvent());
+  await emitEvent(page, IPC.proofChanged, changedEvent());
   const reload = page.locator('[data-testid="proof-stale-reload"]');
   await expect(reload).toBeEnabled();
 

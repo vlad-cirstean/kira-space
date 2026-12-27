@@ -5,7 +5,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { withGrpcHistory } from './grpcHistory';
 import { openHttpMode, openHttpModeAndNewRequest, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
@@ -156,7 +156,7 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
   await openHttpModeAndNewRequest(page);
   await page.fill('[data-testid="http-url"]', createArgs.request.url);
 
-  await emitWailsEvent(page, IPC.tabClose, undefined);
+  await emitEvent(page, IPC.tabClose, undefined);
   await expect(dialog(page).locator('[data-testid="confirm-dialog-message"]')).toContainText(
     'never saved',
   );
@@ -168,7 +168,7 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
   await expect(tabs(page)).toHaveCount(1);
   expect(logOf(control, IPC.collectionsCreateItem)).toHaveLength(0);
 
-  await emitWailsEvent(page, IPC.tabClose, undefined);
+  await emitEvent(page, IPC.tabClose, undefined);
   await acceptConfirm(page);
   await page.fill('[data-testid="save-request-name"]', createArgs.name);
   await page.click('[data-testid="save-request-submit"]');

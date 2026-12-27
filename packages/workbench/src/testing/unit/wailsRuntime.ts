@@ -47,7 +47,7 @@ Call.ByID = (...args: unknown[]): Promise<unknown> => callFactory(...args);
 
 const eventHandlers = new Map<string, Set<(event: { data: unknown }) => void>>();
 
-export function emitWailsEvent(name: string, data: unknown): void {
+export function emitEvent(name: string, data: unknown): void {
   for (const handler of [...(eventHandlers.get(name) ?? [])]) handler({ data });
 }
 

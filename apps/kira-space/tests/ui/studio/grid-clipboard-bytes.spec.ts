@@ -2,7 +2,7 @@ import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/suppo
 import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { primaryChord } from './support/chord';
-import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
+import { clipboardRead, clipboardReset } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { gridCell, gutterCell } from './support/grid';
@@ -52,29 +52,25 @@ const CONTROL: ControlSnapshot[] = [
 
 async function menuCopy(
   page: UiPage,
-  browserName: string,
+
   target: ReturnType<typeof gridCell>,
   id: string,
   submenu: string,
 ): Promise<string> {
-  await clipboardReset(page, browserName);
+  await clipboardReset(page);
   await target.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator(`[data-testid="menu-item-${submenu}"]`).hover();
   await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
   await page.click(`[data-testid="menu-item-${id}"]`);
-  return clipboardRead(page, browserName);
+  return clipboardRead(page);
 }
 
-test('hostile cells copy as the contract bytes in every format', async ({
-  relaunch,
-  browserName,
-}) => {
+test('hostile cells copy as the contract bytes in every format', async ({ relaunch }) => {
   test.setTimeout(180_000);
   const { window: page } = await relaunch({
     control: CONTROL,
     stream: PORT,
-    prepare: (p) => prepareRealClipboard(p, browserName),
   });
   await connectAndExpand(page, 'Clip DB', 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
@@ -84,16 +80,16 @@ test('hostile cells copy as the contract bytes in every format', async ({
   await gutterCell(page, 0).click();
   await gutterCell(page, last).click({ modifiers: ['Shift'] });
 
-  await clipboardReset(page, browserName);
+  await clipboardReset(page);
   await page
     .locator(`[data-testid="data-grid"] ${part('grid-focus')}`)
     .first()
     .focus();
   await page.keyboard.press(await primaryChord(page, 'c'));
-  expect(await clipboardRead(page, browserName)).toBe(TSV);
+  expect(await clipboardRead(page)).toBe(TSV);
 
   const body = gridCell(page, 3, 'name');
-  expect(await menuCopy(page, browserName, body, 'copy-rows-tsv', 'copy-rows')).toBe(TSV);
-  expect(await menuCopy(page, browserName, body, 'copy-rows-csv', 'copy-rows')).toBe(CSV);
-  expect(await menuCopy(page, browserName, body, 'copy-rows-json', 'copy-rows')).toBe(JSON_TEXT);
+  expect(await menuCopy(page, body, 'copy-rows-tsv', 'copy-rows')).toBe(TSV);
+  expect(await menuCopy(page, body, 'copy-rows-csv', 'copy-rows')).toBe(CSV);
+  expect(await menuCopy(page, body, 'copy-rows-json', 'copy-rows')).toBe(JSON_TEXT);
 });

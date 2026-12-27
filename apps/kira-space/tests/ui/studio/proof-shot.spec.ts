@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
+import { driverOf } from '@workbench/testing/ui/driver/ops';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { decodePng, type Pixels } from '../support/png';
@@ -120,7 +120,7 @@ for (const shown of CASES) {
     }
     await page.mouse.move(0, 0);
     const whole = testInfo.outputPath('window.png');
-    await otherDriver(page)?.screenshot(whole);
+    await driverOf(page).screenshot(whole);
     const box = await page.locator('[data-testid="proof-centre"]').boundingBox();
     if (!box) throw new Error('the pane has no box');
 

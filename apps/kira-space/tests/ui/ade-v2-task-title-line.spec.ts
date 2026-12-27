@@ -3,8 +3,7 @@ import { expect, style, test, type UiPage } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
-import { expectCutInput } from './support/twoDrivers';
+import { emitEvent } from './support/mockRuntime';
 
 // Panel header title stays inside the task colour band at any title length, width or font size.
 // Pure layout.
@@ -32,7 +31,7 @@ async function expectClear(page: UiPage): Promise<void> {
 
 // The appearance push both renderers apply the font size from.
 const setFont = (page: UiPage, px: number) =>
-  emitWailsEvent(page, IPC.settingsChanged, {
+  emitEvent(page, IPC.settingsChanged, {
     ...defaultSettings,
     appearance: { ...defaultSettings.appearance, fontSize: px },
   });
@@ -54,7 +53,6 @@ test('a long task title stays inside the colour band at every width and font siz
       const title = page.locator(t('ade-panel-title'));
       await expect(title).toHaveValue(LONG);
       await expectClear(page);
-      await expectCutInput(title);
       await title.focus();
       await expectClear(page);
       await title.blur();

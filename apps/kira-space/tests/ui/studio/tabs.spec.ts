@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { attributeOfEach } from './support/attributes';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -139,7 +139,7 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   );
 
   // The colour lives in the connection's file: an edit there reaches the open tab.
-  await emitWailsEvent(page, IPC.connectionsChanged, [{ ...CONNECTION_SUMMARY, color: 'magenta' }]);
+  await emitEvent(page, IPC.connectionsChanged, [{ ...CONNECTION_SUMMARY, color: 'magenta' }]);
   await expect(tab).toHaveAttribute('data-color', 'magenta');
   await expect(tab).toHaveAttribute('data-hue', 'magenta');
   await expect(tab).toHaveCSS('background-color', hueBand('magenta').hover);

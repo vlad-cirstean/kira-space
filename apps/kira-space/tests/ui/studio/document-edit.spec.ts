@@ -1,5 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { wordPoint } from '@workbench/testing/ui/driver/web';
+import { wordPoint } from '@workbench/testing/ui/driver/ops';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';

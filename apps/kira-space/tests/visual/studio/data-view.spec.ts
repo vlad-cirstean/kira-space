@@ -11,7 +11,6 @@ import {
   orderItemsFixture,
 } from '../../ui/studio/support/mariadbFixture';
 import { expandRow, findRow } from '../../ui/studio/support/tree';
-import { settleFonts } from './support/settle';
 
 const CONNECTION_ID = 'conn-visual-data-view';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'VisualDataView', 'amber');
@@ -38,8 +37,6 @@ async function connectAndOpenGrid(page: Page): Promise<void> {
 test('data grid at rest (P6)', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
-
-  await settleFonts(page);
   await look(page, 'data-grid.png');
 });
 
@@ -48,7 +45,6 @@ test('data grid with a filter typed', async ({ relaunch }) => {
   await connectAndOpenGrid(page);
 
   await page.locator('[data-testid="filter-where-input"]').fill('id <= 5');
-  await settleFonts(page);
   await look(page, 'data-grid-filtered.png', { picture: false });
 });
 
@@ -58,6 +54,5 @@ test('data grid with a cell open in the editor', async ({ relaunch }) => {
 
   await gridCell(page, 0, 'quantity').click();
   await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
-  await settleFonts(page);
   await look(page, 'data-grid-cell-editor.png', { picture: false });
 });

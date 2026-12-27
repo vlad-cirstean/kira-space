@@ -1,8 +1,8 @@
 /**
  * N28, the driver-neutral spec rule: a spec under `tests/ui` names no browser and cannot see its
  * driver. No `@playwright/test` import, no page script, route or raw timeout, no XPath, no class,
- * id or tag selector (`parts.ts` owns those). A `webOnly.ts` helper that is web by nature sits in a
- * helper or a test tagged `@web`, so that a test that runs on every driver reads as one.
+ * id or tag selector (`parts.ts` owns those). A `driver/helpers.ts` helper not named neutral here
+ * sits in a helper or a test tagged `@web`.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,32 +33,28 @@ const BROWSER_MEMBERS = new Set([
   'waitForTimeout',
 ]);
 
-/** The `webOnly.ts` helpers an untagged test may call: they answer on every driver, or another
- * driver is to serve them and they throw there until it does. Each other one is web by nature. */
+/** The `driver/helpers.ts` helpers a test may call. */
 const PORTABLE_HELPERS = new Set([
   'appNow',
   'classList',
-  'debugShot',
+  'clipboardWrites',
   'dividerDrawn',
+  'domClick',
   'fileIcon',
+  'insideAt',
   'isMacUserAgent',
   'lastClipboardWrite',
-  'recordClipboard',
-  // Another driver is still to serve these.
-  'domClick',
-  'insideAt',
   'pasteText',
-  'selectedText',
-  'storedItem',
+  'recordClipboard',
   'windowEvent',
 ]);
 
-const WEB_ONLY_MODULE = 'packages/workbench/src/testing/ui/webOnly.ts';
+const HELPERS_MODULE = 'packages/workbench/src/testing/ui/driver/helpers.ts';
 
 /** Read from the module, so a helper added there is refused until it is named neutral here. */
 const RAW_WEB: ReadonlySet<string> = new Set(
   [
-    ...readFileSync(join(ROOT, WEB_ONLY_MODULE), 'utf8').matchAll(
+    ...readFileSync(join(ROOT, HELPERS_MODULE), 'utf8').matchAll(
       /^export (?:async )?(?:function|const) (\w+)/gm,
     ),
   ]

@@ -319,15 +319,9 @@ const matchers = {
       };
     });
   },
-  toHaveClass: unsupported(
-    'toHaveClass',
-    'a mark has no classes; assert a data-* value, or tag the test @web',
-  ),
-  toContainClass: unsupported(
-    'toContainClass',
-    'a mark has no classes; assert a data-* value, or tag the test @web',
-  ),
-  toHaveJSProperty: unsupported('toHaveJSProperty', 'there is no DOM object; tag the test @web'),
+  toHaveClass: unsupported('toHaveClass', 'a mark has no classes; assert a data-* value'),
+  toContainClass: unsupported('toContainClass', 'a mark has no classes; assert a data-* value'),
+  toHaveJSProperty: unsupported('toHaveJSProperty', 'there is no DOM object'),
   toHaveScreenshot: unsupported('toHaveScreenshot', 'pictures are compared by the visual specs'),
   async toPass(this: MatcherState, run: () => unknown, options?: MatchOptions) {
     const result = await retry(

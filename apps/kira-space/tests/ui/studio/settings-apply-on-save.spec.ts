@@ -1,7 +1,7 @@
 import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { postgresConnectionSummary } from './support/postgresFixture';
 import { openSettings } from './support/settings';
 
@@ -56,7 +56,7 @@ test('Save commits once, carrying only the leaves that changed', async ({ relaun
 
   await expect(dialog(page)).toHaveCount(0);
   // The backend pushes the merged settings after every write (bridge/settings.go).
-  await emitWailsEvent(page, IPC.settingsChanged, flipped);
+  await emitEvent(page, IPC.settingsChanged, flipped);
   const calls = settingsSetCalls(control);
   expect(calls).toHaveLength(1);
   expect(calls[0].args).toEqual({

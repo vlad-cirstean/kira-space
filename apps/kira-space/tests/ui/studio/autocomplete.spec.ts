@@ -1,8 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, part, settle, style, studioTest as test, type UiPage } from '../fixtures';
-import { expectLit } from '../support/twoDrivers';
+import { expectLit } from '../support/drawn';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
   connectFirst,
@@ -31,8 +30,8 @@ import {
   connectControl as redisConnectControl,
   redisConnectionSummary,
 } from './support/redisFixture';
+import { expectSuggestionFocused } from './support/states';
 import { expandRow, findRow, openRowMenu } from './support/tree';
-import { expectSuggestionFocused } from './support/webOnly';
 
 // MariaDB, MongoDB and Redis fixtures come from real containers;
 // 'orange' is not in `CONNECTION_COLOR_CHOICES`, so connections use 'amber'.
@@ -408,9 +407,7 @@ test('autocomplete — both popups use the same data font (D8)', async ({ relaun
   // unlike the widget chrome.
   // GPUI draws a row's text straight in the row.
   const row = suggestWidget.locator(part('editor-list-row'));
-  const main = otherDriver(page)
-    ? row
-    : suggestWidget.locator(`${part('editor-list-row')} ${part('suggest-row-main')}`);
+  const main = row;
   const suggestRowFont = await style(main.first(), 'font-family');
   expect(suggestRowFont.startsWith(plainRowFont)).toBe(true);
 });
@@ -441,12 +438,12 @@ test('autocomplete — arrow keys navigate the completion popup, Tab still accep
   // Monaco's suggest widget marks the highlighted `div.monaco-list-row[role="option"]` with
   // `focused` plus the listbox's `aria-activedescendant`, not `aria-selected`.
   const options = tooltip.locator(`${part('editor-list-row')}[role="option"]`);
-  await expectSuggestionFocused(page, options.first());
+  await expectSuggestionFocused(options.first());
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   const thirdText = await options.nth(2).innerText();
-  await expectSuggestionFocused(page, options.nth(2));
-  await expectSuggestionFocused(page, options.first(), false);
+  await expectSuggestionFocused(options.nth(2));
+  await expectSuggestionFocused(options.first(), false);
 
   await page.keyboard.press('Tab');
   await expect(tooltip).toHaveCount(0);

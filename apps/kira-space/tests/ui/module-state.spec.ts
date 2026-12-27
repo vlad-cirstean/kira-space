@@ -2,7 +2,7 @@ import { expect, part, test } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { roundTrip, switchModule } from './support/moduleRoundTrip';
 import { scrollTo, scrollTop } from './support/scroll';
 import { expectOn } from './support/toggleGroup';
@@ -131,7 +131,7 @@ test('Terminal tab: output scrolled up survives a module round trip', async ({ r
     .locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="terminal"]')
     .getAttribute('data-tab-id');
   const lines = Array.from({ length: 200 }, (_, i) => `output line ${i}\r\n`).join('');
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from(lines).toString('base64'),
     end: lines.length,

@@ -1,5 +1,5 @@
 import { expect, studioTest as test, type UiPage } from '../fixtures';
-import { tokenRgb } from '../support/twoDrivers';
+import { tokenRgb } from '../support/drawn';
 import { openProofWindow, proofControl, threeSteps } from './support/proof';
 
 // The proof window grids draw cell and row lines in --kira-grid-line; rendering only.

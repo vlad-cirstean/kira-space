@@ -33,7 +33,7 @@ export function checkStyleProperty(property: string): void {
     throw new Error(
       `CSS property "${property}" cannot be read from a GPUI mark ` +
         `(only ${SUPPORTED.join(', ')} and border side widths and colours); ` +
-        'assert a data-* value, or tag the test @web',
+        'assert a data-* value',
     );
   }
 }

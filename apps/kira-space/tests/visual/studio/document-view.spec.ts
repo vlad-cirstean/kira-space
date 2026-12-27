@@ -8,7 +8,6 @@ import {
   widgetsFixture,
 } from '../../ui/studio/support/mongoFixture';
 import { expandRow, findRow } from '../../ui/studio/support/tree';
-import { settleFonts } from './support/settle';
 
 const CONNECTION_ID = 'conn-visual-documents';
 const SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'VisualDocuments', 'red');
@@ -30,7 +29,5 @@ test('document view at rest', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="document-row"]').first()).toBeVisible({
     timeout: 15_000,
   });
-
-  await settleFonts(page);
   await look(page, 'document-view.png', { picture: false });
 });

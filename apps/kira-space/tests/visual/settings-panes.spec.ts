@@ -3,12 +3,12 @@ import type { ContractJson } from '@workbench/testing/ui/contract';
 import { expect, look, test, type UiPage } from '../ui/fixtures';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
-import { emitWailsEvent } from '../ui/support/mockRuntime';
+import { emitEvent } from '../ui/support/mockRuntime';
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
 async function openPane(page: UiPage, section: string): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t(`settings-section-${section}`)).click();
 }
 

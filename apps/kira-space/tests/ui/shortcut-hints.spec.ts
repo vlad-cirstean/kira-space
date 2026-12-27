@@ -15,11 +15,11 @@ import {
 import { findRow, openRowMenu } from './studio/support/tree';
 import { adeV2Control, FIXED_NOW } from './support/adeV2';
 import { contract } from './support/contract';
+import { token } from './support/drawn';
 import { openedRepo } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { repoRowById } from './support/repoRows';
-import { token, webStyle } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 const CHIPS: Record<string, readonly [string, string]> = {
@@ -314,7 +314,7 @@ test.describe('contract: shortcut hints', () => {
         'event:kira:mobile:pairing#request',
       ).pending;
       pairing.expiresAtMs = Date.now() + 120_000;
-      await emitWailsEvent(page, IPC.mobilePairing, { pending: pairing, queued: 1 });
+      await emitEvent(page, IPC.mobilePairing, { pending: pairing, queued: 1 });
       await emitPrompts(page, [routed('mobile-pairing', pairing.requestId)]);
       const prompt = page.locator('[data-testid="mobile-pairing-dialog"]');
       await expect(prompt).toBeVisible();
@@ -366,9 +366,7 @@ test.describe('contract: shortcut hints', () => {
       items.map(async (item) => {
         const chip = (await item.locator(chips).boundingBox())!;
         const itemBox = (await item.boundingBox())!;
-        const padRight = Number.parseFloat(
-          await webStyle(item, 'padding-right', token('--kira-s-3')),
-        );
+        const padRight = Number.parseFloat(token('--kira-s-3'));
         return {
           right: chip.x + chip.width,
           innerRight: itemBox.x + itemBox.width - padRight,

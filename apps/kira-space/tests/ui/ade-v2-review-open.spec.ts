@@ -10,7 +10,7 @@ import {
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { OPEN } from './support/reviewWindow';
 
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
@@ -22,7 +22,7 @@ function calls(control: { log(): { channel: string; args?: unknown }[] }) {
 
 // The Go menu accelerator pushes this event; no window keydown remains.
 async function pressReview(page: UiPage): Promise<void> {
-  await emitWailsEvent(page, IPC.reviewCode, null);
+  await emitEvent(page, IPC.reviewCode, null);
 }
 
 async function pickerIds(page: UiPage): Promise<string[]> {

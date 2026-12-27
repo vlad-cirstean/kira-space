@@ -14,7 +14,6 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
-import { expectOneRovingRow, keptNodes } from './support/upperPort';
 
 // Grid-shape facts the shared git-ui grid must keep inside Space: column set, row geometry, detail
 // layout, tab order.
@@ -206,7 +205,6 @@ test('every cell shows a pointer cursor', async ({ relaunch }) => {
   await row(page, 2).click();
   await scroll(viewport).to({ top: (await scroll(viewport).read()).height });
   await expect(row(page, 2)).toHaveCount(0);
-  await expectOneRovingRow(page.locator(`${grid} ${part('grid-row')}`));
   await page.keyboard.press('ArrowDown');
   await expect(row(page, 3)).toHaveAttribute('aria-selected', 'true');
 });
@@ -300,12 +298,10 @@ test('a second chunk at the same lane count keeps the header columns', async ({ 
       }),
     );
   const before = await columns();
-  const sameNodes = await keptNodes(headers);
 
   await gitStreamRelease(page);
   await expect(row(page, 1)).toBeVisible();
   expect(await columns()).toEqual(before);
-  await sameNodes();
 });
 
 test('a row that grows after first paint pushes every row below it down, with no overlap', async ({

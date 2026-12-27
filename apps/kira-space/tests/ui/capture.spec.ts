@@ -17,7 +17,7 @@ import {
   unmasked,
 } from './support/capture';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // UI half of captureflow/capture_test.go and adeflow/capturereview_test.go: renders
 // tests/contract/capture.json and checks the keyboard model.
@@ -135,7 +135,7 @@ test('a pushed item refocuses its title, and a key replaces it', async ({ relaun
   await title.press('Tab');
   await expect(title).not.toBeFocused();
   // Contract ids are masked, so a pushed item needs its own.
-  await emitWailsEvent(page, IPC.captureItem, { ...githubIssueItem, id: 'pushed-item' });
+  await emitEvent(page, IPC.captureItem, { ...githubIssueItem, id: 'pushed-item' });
   await expect(title).toBeFocused();
   await page.keyboard.type('x');
   await expect(title).toHaveValue('x');
@@ -179,7 +179,7 @@ test('an empty clipboard shows the empty state and Enter dismisses', async ({ re
 
 test('a pushed item replaces the content', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: captureControl(textItem) });
-  await emitWailsEvent(page, IPC.captureItem, changeRequestItem);
+  await emitEvent(page, IPC.captureItem, changeRequestItem);
   await expect(page.locator(t('capture-label'))).toHaveText('PR #7 acme/api');
 });
 

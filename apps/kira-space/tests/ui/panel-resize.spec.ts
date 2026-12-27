@@ -1,8 +1,4 @@
-import {
-  center,
-  expectIdle,
-  openDock,
-} from '../../../../packages/workbench/src/testing/ui/panelResize';
+import { center, openDock } from '../../../../packages/workbench/src/testing/ui/panelResize';
 import { expect, part, test, type UiPage } from './fixtures';
 import { openPlan, selectTask } from './support/adeV2';
 
@@ -53,7 +49,6 @@ for (const { name, release } of releases) {
     const handle = page.locator(PROJECT_HANDLE).first();
     const panel = page.locator('[data-testid="project-panel"]');
     await release(page, await center(handle), 'x');
-    await expectIdle(page, handle);
     const width = (await panel.boundingBox())?.width;
     const at = await center(handle);
     await page.mouse.move(at.x + 120, at.y);
@@ -68,7 +63,6 @@ for (const { name, release } of releases) {
     const handle = page.locator(DOCK_HANDLE);
     const dock = page.locator('[data-testid="operations-panel"]');
     await release(page, await center(handle), 'y');
-    await expectIdle(page, handle);
     const height = (await dock.boundingBox())?.height;
     const at = await center(handle);
     await page.mouse.move(at.x, at.y - 80, { steps: 4 });
@@ -85,7 +79,6 @@ test.describe('ade panel handle', () => {
       const handle = page.locator('[data-testid="ade-panel-resize-handle"]');
       await expect(handle).toBeVisible();
       await release(page, await center(handle), 'x');
-      await expectIdle(page, handle);
       const before = await handle.getAttribute('aria-valuenow');
       const at = await center(handle);
       await page.mouse.move(at.x - 100, at.y, { steps: 4 });

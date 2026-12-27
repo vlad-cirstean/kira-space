@@ -9,12 +9,7 @@ import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture'
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { CELL_DISPLAY_CHARS } from '../../support/appConstants';
 import { expect, part, settle, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
-import {
-  expectResponsive,
-  installFreezeProbe,
-  measureClickLatency,
-  resetFreezeProbe,
-} from '../support/freezeProbe';
+import { expectResponsive, measureClickLatency, resetFreezeProbe } from '../support/freezeProbe';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import {
@@ -60,7 +55,6 @@ async function connectMongoAndExpand(page: UiPage, name: string): Promise<void> 
 }
 
 async function startProbe(page: UiPage): Promise<void> {
-  await installFreezeProbe(page);
   await page.reload();
   await modeTab(page, 'studio').click();
 }

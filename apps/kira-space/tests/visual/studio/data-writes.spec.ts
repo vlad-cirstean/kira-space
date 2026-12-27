@@ -31,7 +31,6 @@ import * as pg from '../../ui/studio/support/postgresFixture';
 import { openS3Browse, s3Control } from '../../ui/studio/support/s3Fixture';
 import { expandRow, findRow } from '../../ui/studio/support/tree';
 import { openRedisKey } from './support/redisKey';
-import { settleFonts } from './support/settle';
 
 test('data grid with a staged edit', async ({ relaunch }) => {
   const id = 'conn-visual-staged';
@@ -55,7 +54,6 @@ test('data grid with a staged edit', async ({ relaunch }) => {
   await page.keyboard.press('Control+a');
   await page.keyboard.type('7');
   await page.keyboard.press('Enter');
-  await settleFonts(page);
   await look(page, 'data-grid-staged.png', { picture: false });
 });
 
@@ -65,7 +63,6 @@ test('redis string key with its editor open', async ({ relaunch }) => {
   await look(page, 'redis-string-key.png', { picture: false });
   await page.click('[data-testid="keyvalue-edit"]');
   await expect(page.locator('[data-testid="keyvalue-edit-input"]')).toBeVisible();
-  await settleFonts(page);
   await look(page, 'redis-string-edit.png', { picture: false });
 });
 
@@ -85,7 +82,6 @@ test('mongo document editor', async ({ relaunch }) => {
   await openWidgets(page, 'Mongo Edit');
   await page.locator('[data-testid="document-edit"]').first().click();
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
-  await settleFonts(page);
   await look(page, 'document-editor.png', { picture: false });
 });
 
@@ -108,7 +104,6 @@ test('console explain plan', async ({ relaunch }) => {
   await typeInto(view, page, 'SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3');
   await page.click('[data-testid="console-explain"]');
   await expect(view.locator('[data-testid="explain-issues"]')).toBeVisible();
-  await settleFonts(page);
   await look(page, 'console-explain.png', { picture: false });
 });
 
@@ -118,7 +113,6 @@ test('s3 upload dialog', async ({ relaunch }) => {
   await page.click('[data-testid="browse-upload"]');
   await page.click('[data-testid="upload-choose-file"]');
   await expect(page.locator('[data-testid="upload-chosen-file"]')).toContainText('report.csv');
-  await settleFonts(page);
   await look(page.locator('[data-testid="upload-dialog"]'), 's3-upload-dialog.png', {
     picture: false,
   });

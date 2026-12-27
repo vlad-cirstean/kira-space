@@ -1,5 +1,4 @@
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import {
   expect,
   filesTest,
@@ -313,21 +312,20 @@ filesTest('a local file has no Edit button', async ({ relaunch }) => {
 
 const editorText = (page: UiPage) =>
   codeEditorText(page.locator('[data-testid="repo-file-editor"]'));
-// The web pages report macOS, so Monaco takes Cmd there; GPUI takes the host's modifier.
-const mod = (page: UiPage) => (otherDriver(page) ? 'ControlOrMeta' : 'Meta');
-const replaceChord = (page: UiPage) =>
-  otherDriver(page) && process.platform !== 'darwin' ? 'Control+h' : 'Meta+Alt+f';
+// The app takes the host's modifier.
+const MOD = 'ControlOrMeta';
+const REPLACE_CHORD = process.platform !== 'darwin' ? 'Control+h' : 'Meta+Alt+f';
 
 filesTest('replace writes one match, then all of them as one undo step', async ({ relaunch }) => {
   const { window: page } = await openFile(relaunch, editSnap(base));
   await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
-  await page.keyboard.press(replaceChord(page));
+  await page.keyboard.press(REPLACE_CHORD);
   await expect(page.locator(part('find-replace-input'))).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await startEditing(page);
   await page.keyboard.type('zz zz zz');
-  await page.keyboard.press(replaceChord(page));
+  await page.keyboard.press(REPLACE_CHORD);
   await page.locator(part('find-input')).fill('zz');
   await page.locator(part('find-replace-input')).fill('b');
   await page.locator(part('find-replace-one')).click();
@@ -336,7 +334,7 @@ filesTest('replace writes one match, then all of them as one undo step', async (
   await expect.poll(() => editorText(page)).toBe(`${base.text}b b b`);
 
   await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
-  await page.keyboard.press(`${mod(page)}+z`);
+  await page.keyboard.press(`${MOD}+z`);
   await expect.poll(() => editorText(page)).toBe(`${base.text}b zz zz`);
 });
 
@@ -353,9 +351,9 @@ filesTest('delete line, cut line, F3 and a bracket over a selection', async ({ r
   await startEditing(page);
   await page.keyboard.type('one\ntwo');
   // The GPUI editor has no Delete Line command, so the second line is typed away there.
-  if (otherDriver(page)) {
-    for (let i = 0; i < '\ntwo'.length; i++) await page.keyboard.press('Backspace');
-  } else await page.keyboard.press(`${mod(page)}+Shift+K`);
+
+  for (let i = 0; i < '\ntwo'.length; i++) await page.keyboard.press('Backspace');
+
   await expect.poll(() => editorText(page)).toBe(`${base.text}one`);
 
   // Cut with nothing selected takes the caret's line.
@@ -378,7 +376,7 @@ filesTest('delete line, cut line, F3 and a bracket over a selection', async ({ r
 filesTest('Cut with nothing selected in a field keeps the clipboard', async ({ relaunch }) => {
   const { window: page } = await openFile(relaunch, editSnap(base));
   await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
-  await page.keyboard.press(`${mod(page)}+f`);
+  await page.keyboard.press(`${MOD}+f`);
   const find = page.locator(part('find-input'));
   await find.fill('kept');
   await find.press('ControlOrMeta+a');

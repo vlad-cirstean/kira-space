@@ -1,7 +1,7 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/ops';
 import { codicon, part } from '@workbench/testing/ui/driver/parts';
-import { style } from '@workbench/testing/ui/driver/web';
 import { BAND_RGB } from './adeV2';
 
 // Shared assertions for the Files, Review and Proof window title bars (TaskWindowTitleBar).

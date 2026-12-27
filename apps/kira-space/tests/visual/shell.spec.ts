@@ -4,14 +4,14 @@ import { emitPrompts, routed, showConfirmDialog } from '@workbench/testing/ui/pr
 import { expect, look, part, test } from '../ui/fixtures';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
-import { emitWailsEvent } from '../ui/support/mockRuntime';
+import { emitEvent } from '../ui/support/mockRuntime';
 import { openRepoTerminal, repoTerminalControl } from '../ui/support/repoTerminal';
 
 // The window's own surfaces at rest: what no module draws.
 
 test('command palette', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   await expect(page.locator('[data-testid="command-palette-item"]').first()).toBeVisible();
   await look(page.locator('[data-slot="dialog-content"]'), 'palette.png', { picture: false });
 });

@@ -1,5 +1,5 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { settle } from '@workbench/testing/ui/driver/web';
+import { settle } from '@workbench/testing/ui/driver/ops';
 
 export interface Point {
   x: number;

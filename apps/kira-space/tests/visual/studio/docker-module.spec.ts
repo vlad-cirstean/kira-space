@@ -1,6 +1,5 @@
 import { expect, look, studioTest as test } from '../../ui/fixtures';
 import { openContainer, openDocker, setupDocker } from '../../ui/studio/support/dockerFixture';
-import { settleFonts } from './support/settle';
 
 // The Docker screen, compared with GPUI only: panel rows, container overview and images.
 
@@ -10,7 +9,6 @@ test('docker lists and detail', async ({ relaunch }) => {
   await openDocker(page);
   await expect(page.locator('[data-testid="docker-row"]')).toHaveCount(4);
   await openContainer(page, 'solo', 'overview');
-  await settleFonts(page);
   await look(page, 'docker-container.png', {
     picture: false,
   });

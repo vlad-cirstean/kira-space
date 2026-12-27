@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
-import { WEB_TAG } from '../../scripts/checks/webTag';
 
 // `KIRA_LOOK=update` or `baseline` asks for the committed GPUI look: the run dumps to the default
 // directory, and `lookTeardown` rewrites or compares. Workers inherit both variables.
@@ -51,8 +50,7 @@ export default defineConfig({
           },
         ]
       : undefined,
-  // `@web` tags a test that only a browser can run.
-  grepInvert: [WEB_TAG, ...pending()],
+  grepInvert: pending(),
   workers: '100%',
   fullyParallel: true,
   retries: 0,

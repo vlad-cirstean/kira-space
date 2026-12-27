@@ -1,5 +1,4 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   controlSnapshots as redisControl,
@@ -56,7 +55,7 @@ import { gitStreamParams } from './support/gitStreamMock';
 import { BASE_RESULTS, PORT_CONTROL, PORT_REPO, SHA_A, SHA_B } from './support/gitUiPortFixtures';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
 
@@ -70,16 +69,14 @@ const SEARCH_MATCH =
 test('the review code event opens the review; a window keydown does not', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await selectTask(page, 'T_deps');
-  // Where the menu accelerator is the keydown itself, only the platform's modifier opens. That
-  // driver reads Meta as that modifier, so Cmd names the raw platform key.
-  const native = otherDriver(page) !== undefined;
-  const pressed = native ? 1 : 0;
+  // The menu accelerator is the keydown itself, so only the platform's modifier opens. The driver
+  // reads Meta as that modifier, so Cmd names the raw platform key.
   await page.keyboard.press('Control+Shift+R');
-  await page.keyboard.press(native ? 'Cmd+Shift+R' : 'Meta+Shift+R');
-  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(pressed);
+  await page.keyboard.press('Cmd+Shift+R');
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(1);
 
-  await emitWailsEvent(page, IPC.reviewCode, null);
-  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(pressed + 1);
+  await emitEvent(page, IPC.reviewCode, null);
+  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(2);
 });
 
 test('the Claude usage status item is one control-sm row high', async ({ relaunch }) => {
@@ -109,7 +106,7 @@ test('an outside click keeps a dirty git credential dialog open', async ({ relau
     prompt: "Password for 'https://example.com':",
     masked: true,
   };
-  await emitWailsEvent(window, IPC.gitCredential, [prompt]);
+  await emitEvent(window, IPC.gitCredential, [prompt]);
   await emitPrompts(window, [routed('git-credential', 'req-1')]);
   const dialog = window.locator(t('git-credential-dialog'));
   await expect(dialog).toBeVisible();

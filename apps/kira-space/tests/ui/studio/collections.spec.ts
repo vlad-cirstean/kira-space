@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { ordersTree } from './support/ordersTree';
@@ -207,7 +207,7 @@ test('collections — import reports what it did, and no file contents cross the
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  await emitWailsEvent(page, CHANNEL.importPostman, undefined);
+  await emitEvent(page, CHANNEL.importPostman, undefined);
 
   const strip = page.locator('[data-testid="import-report"]');
   await expect(strip).toBeVisible();
@@ -354,7 +354,7 @@ test('collections — Postman import builds the contract tree and export asks fo
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  await emitWailsEvent(page, CHANNEL.importPostman, undefined);
+  await emitEvent(page, CHANNEL.importPostman, undefined);
   await expect(page.locator('[data-testid="import-report-summary"]')).toHaveText(
     `Imported “${report.name}”: ${report.requests} requests, ${report.folders} folder.`,
   );
@@ -389,7 +389,7 @@ test('collections — Postman import of a collection, an environment and a bad f
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  await emitWailsEvent(page, CHANNEL.importPostman, undefined);
+  await emitEvent(page, CHANNEL.importPostman, undefined);
 
   const files = page.locator('[data-testid="import-report-file"]');
   await expect(files).toHaveCount(4);

@@ -3,13 +3,12 @@ import {
   expectHighlighted,
   replaceCodeEditorText,
 } from '@workbench/testing/ui/codeEditor';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, part, test } from './fixtures';
 import { openAdeRepos, type openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // A repo's settings file in the Repositories dialog. Backend half: repoflow TestRepoConfigFile.
@@ -156,7 +155,7 @@ test('a save refused for a changed file offers Reload and Overwrite', async ({ r
 test('a repoConfig push re-reads the open file', async ({ relaunch }) => {
   const { window: page, control } = await open(relaunch);
   const before = calls(control, IPC.repoConfigFile).length;
-  await emitWailsEvent(page, IPC.repoConfigChanged, null);
+  await emitEvent(page, IPC.repoConfigChanged, null);
   await expect.poll(() => calls(control, IPC.repoConfigFile).length).toBeGreaterThan(before);
 });
 
@@ -195,11 +194,11 @@ test('the file editor closes a bracket, and the submit chord saves', async ({ re
   await expectHighlighted(editor, 'yaml');
   await editor.locator(part('editor-lines')).click();
   // The first line: Monaco closes a pair only on a line it has already tokenized.
-  await page.keyboard.press(otherDriver(page) ? 'ControlOrMeta+Home' : 'Meta+ArrowUp');
+  await page.keyboard.press('ControlOrMeta+Home');
   await page.keyboard.press('End');
   await page.keyboard.type(' [');
   await expect.poll(() => codeEditorText(editor)).toBe(fx.text.replace('\n', ' []\n'));
   // The web pages report macOS, so Monaco takes Cmd there.
-  await page.keyboard.press(`${otherDriver(page) ? 'ControlOrMeta' : 'Meta'}+Enter`);
+  await page.keyboard.press(`${'ControlOrMeta'}+Enter`);
   await expect.poll(() => calls(control, IPC.repoConfigSaveFile)).toHaveLength(1);
 });

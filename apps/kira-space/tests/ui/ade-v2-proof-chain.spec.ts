@@ -1,4 +1,4 @@
-import { otherDriver, selectedText } from '@workbench/testing/ui/driver/web';
+import { selectedText } from '@workbench/testing/ui/driver/ops';
 import { expect, part, scroll, style, test, type UiPage } from './fixtures';
 import {
   archivedTaskFx,
@@ -11,7 +11,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // A proof is a task folder proofs/<slug>/; the contract masks ids and times, so specs fill them.
@@ -161,7 +161,7 @@ test('the markdown step draws at full height', async ({ relaunch }) => {
   await expandProof(page);
   const body = page.locator(`${t('ade-proof-markdown')} ${t('proof-markdown')}`);
   // The drawn picture: the web's SVG states its role, GPUI marks its own.
-  const picture = otherDriver(page) ? t('diagram-svg') : '[aria-roledescription]';
+  const picture = t('diagram-svg');
   const svg = body.locator(picture).first();
   await expect(svg).toBeVisible();
   const { height: scrollHeight, clientHeight } = await scroll(body).read();
@@ -320,7 +320,7 @@ test('a proof changed push refetches the task proofs', async ({ relaunch }) => {
   await openChain(page);
   await expect.poll(() => calls(control, IPC.adeTaskProofs).length).toBeGreaterThan(0);
   const before = calls(control, IPC.adeTaskProofs).length;
-  await emitWailsEvent(page, IPC.proofChanged, { sessionId: 'P_login' });
+  await emitEvent(page, IPC.proofChanged, { sessionId: 'P_login' });
   await expect
     .poll(() => calls(control, IPC.adeTaskProofs).length, { timeout: 15_000 })
     .toBeGreaterThan(before);
@@ -332,7 +332,7 @@ test('a new proof shows in the chain and no dialog opens', async ({ relaunch }) 
   await openChain(page);
   await expect(page.locator(t('ade-proof-entry'))).toHaveCount(0);
   control.respond(IPC.adeTaskProofs, { proofs: proofs() });
-  await emitWailsEvent(page, IPC.proofChanged, { sessionId: 'P_login' });
+  await emitEvent(page, IPC.proofChanged, { sessionId: 'P_login' });
   await expect(page.locator(`${t('ade-proof-entry')}[data-slug="login-checks"]`)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });

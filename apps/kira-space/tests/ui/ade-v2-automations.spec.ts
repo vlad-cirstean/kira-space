@@ -6,7 +6,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Scripts in ADE on the mocked bridge: menus, run dialog, chip, panel, step card.
@@ -207,7 +207,7 @@ test('a task chip shows a running automation and a failed one until its run is o
   await expect(page.locator(t('status-ops-row'))).toContainText('Review diff');
   await page.keyboard.press('Escape');
 
-  await emitWailsEvent(
+  await emitEvent(
     page,
     IPC.scriptRunsChanged,
     run('failed', {
@@ -330,7 +330,7 @@ test('contract: a smart script runs in the task worktree, Running chip then Succ
   await chip.click();
   await expect(page.locator(t('script-run-header')).locator(t('run-status'))).toHaveText('Running');
 
-  await emitWailsEvent(page, IPC.scriptRunsChanged, done);
+  await emitEvent(page, IPC.scriptRunsChanged, done);
   await expect(page.locator(t('script-run-header')).locator(t('run-status'))).toHaveText(
     'Succeeded',
   );

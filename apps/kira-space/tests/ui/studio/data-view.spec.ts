@@ -5,7 +5,7 @@ import { MD5_ROWS } from '../../support/seeds/md5Rows';
 import { expect, part, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -29,9 +29,9 @@ import {
   NULLS_PATH,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { expectCurrentMatchContrast } from './support/states';
 import { assertTooltipShows } from './support/tooltip';
 import { findRow, settleFrames } from './support/tree';
-import { expectCurrentMatchContrast } from './support/webOnly';
 
 // Real captures of app.big_rows and app.nulls_and_unicode, with cursor backreferences ("after:<i>")
 // and a `cancelAfterMs` step racing `adapter:cancel`.
@@ -1044,7 +1044,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
     .first()
     .getAttribute('data-tab-id');
   if (!activeTabId) throw new Error('expected an active tab id');
-  await emitWailsEvent(
+  await emitEvent(
     page,
     IPC.opUpdate,
     dbOp({
@@ -1066,7 +1066,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   );
   // Close out the synthetic record so it does not linger as "running": opsStore updates only on the
   // next matching-id push.
-  await emitWailsEvent(
+  await emitEvent(
     page,
     IPC.opUpdate,
     dbOp({

@@ -1,6 +1,6 @@
 import type { UiLocator } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll } from '@workbench/testing/ui/driver/web';
+import { scroll } from '@workbench/testing/ui/driver/ops';
 
 export const scrollTop = (el: UiLocator) =>
   scroll(el)

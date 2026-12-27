@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { adeBoard, adeCard as card, openPlan, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // The task panel never closes beside the Plan. Frontend only.
 
@@ -39,7 +39,7 @@ test('a selected task that leaves the board falls back to the top task', async (
     plan.order = plan.order.filter((x) => x !== 'T_bill');
   });
   control.respond(IPC.adeTaskBoard, gone);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, null);
+  await emitEvent(page, IPC.adeTaskBoardChanged, null);
   await expect(page.locator(t('ade-card')).first()).toHaveAttribute('aria-current', 'true');
   await expect(page.locator(card('T_bill'))).toHaveCount(0);
   await expect(page.locator(t('ade-panel'))).toBeVisible();

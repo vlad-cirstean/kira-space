@@ -2,7 +2,7 @@ import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // UI half of appflow's TestAboutGitHubLink: the About pane in Settings. Contract settings-about.
 
@@ -21,7 +21,7 @@ const snapshot = () => [
 ];
 
 async function openPane(page: UiPage): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(id('settings-section-About')).click();
 }
 

@@ -1,7 +1,7 @@
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { apiTest, expect, part, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { roundTrip } from '../support/moduleRoundTrip';
 import { scrollTo, scrollTop } from '../support/scroll';
 import { httpResponse, modeTab } from './support/apiMode';
@@ -211,5 +211,5 @@ test('Docker: panel search, list scroll and logs query survive a module round tr
   await expect(page.locator(t('tree-search'))).toHaveValue('o');
   await expect.poll(() => scrollTop(page.locator(t('docker-container-list')))).toBe(scrolled);
   await expect(page.locator(t('docker-logs-filter'))).toHaveValue('boom');
-  await emitWailsEvent(page, 'kira:docker:logs', { streamId: 'none', lines: [], ended: false });
+  await emitEvent(page, 'kira:docker:logs', { streamId: 'none', lines: [], ended: false });
 });

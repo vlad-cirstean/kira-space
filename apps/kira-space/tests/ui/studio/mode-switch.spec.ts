@@ -8,7 +8,7 @@ import {
 } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -171,7 +171,7 @@ test('a window-close flush saves pending tab state at once, then acks (P168 Part
   );
 
   // The page-size save lands before the ack; the debounce may fire first, so no exact count.
-  await emitWailsEvent(page, IPC.windowFlushBeforeClose, {});
+  await emitEvent(page, IPC.windowFlushBeforeClose, {});
   await expect.poll(() => control.log().some((e) => e.channel === IPC.windowFlushed)).toBe(true);
   const log = control.log();
   const ackAt = log.findIndex((e) => e.channel === IPC.windowFlushed);

@@ -11,7 +11,7 @@ import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // The contract holds one entry per answer, so the full list is built around it.
 
@@ -107,7 +107,7 @@ async function saveExpecting(
 }
 
 async function openPrompts(page: UiPage): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Prompts"]').click();
 }
 

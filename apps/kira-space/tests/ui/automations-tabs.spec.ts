@@ -4,7 +4,7 @@ import { openPlan, SCRIPTS, SMART } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // One tab per script, play-only start. Backend half: termflow TestScriptRunTwice.
 
@@ -109,11 +109,11 @@ test('ADE: one tab per script and task; a live repeat focuses instead of startin
   await startFor('T_alerts');
   await expect(dialog.locator(t('run-start'))).toBeEnabled();
   await dialog.locator(t('run-start')).click();
-  await emitWailsEvent(page, IPC.scriptRunsChanged, adeRun('run-1', 'T_alerts'));
+  await emitEvent(page, IPC.scriptRunsChanged, adeRun('run-1', 'T_alerts'));
   await startFor('T_bill');
   await expect(dialog.locator(t('run-start'))).toBeEnabled();
   await dialog.locator(t('run-start')).click();
-  await emitWailsEvent(page, IPC.scriptRunsChanged, adeRun('run-2', 'T_bill'));
+  await emitEvent(page, IPC.scriptRunsChanged, adeRun('run-2', 'T_bill'));
   await expect.poll(() => calls(control, IPC.scriptRunsStart)).toHaveLength(2);
 
   await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();

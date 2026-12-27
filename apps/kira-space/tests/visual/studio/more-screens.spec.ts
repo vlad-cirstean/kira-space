@@ -12,9 +12,8 @@ import { connectionSummary } from '../../ui/studio/support/engineFixture';
 import { openQueue } from '../../ui/studio/support/sqsFixture';
 import { connectionRow } from '../../ui/studio/support/tree';
 import { IPC } from '../../ui/support/ipcChannels';
-import { emitWailsEvent } from '../../ui/support/mockRuntime';
+import { emitEvent } from '../../ui/support/mockRuntime';
 import { openRedisKey } from './support/redisKey';
-import { settleFonts } from './support/settle';
 
 const PG: ConnectionSummary = {
   ...connectionSummary('postgres', 5432, 'testdb', 'testuser', 'c-pg', 'Fields PG', 'blue'),
@@ -33,7 +32,6 @@ test('update credentials dialog with a pasted block', async ({ relaunch }) => {
     'PGHOST=elsewhere\nPGUSER=rotated\nPGPASSWORD=example',
   );
   await expect(page.locator('[data-testid="paste-credentials-also-found"]')).toContainText('host');
-  await settleFonts(page);
   await look(
     page.locator('[data-testid="credentials-update-dialog"]'),
     'credentials-update-dialog.png',
@@ -48,9 +46,8 @@ test('datagrip import preview', async ({ relaunch }) => {
       { channel: IPC.datagripScan, response: PREVIEW },
     ],
   });
-  await emitWailsEvent(page, CHANNEL.importDataGrip, undefined);
+  await emitEvent(page, CHANNEL.importDataGrip, undefined);
   await expect(page.locator('[data-testid="datagrip-row-uuid-pg"]')).toBeVisible();
-  await settleFonts(page);
   await look(page.locator('[data-testid="datagrip-import-dialog"]'), 'datagrip-import-dialog.png', {
     picture: false,
   });
@@ -61,7 +58,6 @@ test('sqs stream view after a poll', async ({ relaunch }) => {
   const view = await openQueue(page);
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible();
-  await settleFonts(page);
   await look(page, 'sqs-stream-view.png', { picture: false });
 });
 

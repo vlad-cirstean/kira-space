@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { presetStorage } from '@workbench/testing/ui/driver/web';
+import { presetStorage } from '@workbench/testing/ui/driver/ops';
 import {
   createUiFixtures,
   type Relaunch as RelaunchOf,
@@ -109,7 +109,15 @@ export const probeTest = createUiFixtures<{ control: ControlMockHandle }, Relaun
 // The driver surface a spec imports, so that it needs this one module only.
 export type * from '@workbench/testing/ui/driver/api';
 export { expect } from '@workbench/testing/ui/driver/expect';
-export { codicon, part } from '@workbench/testing/ui/driver/parts';
+export {
+  classList,
+  dividerDrawn,
+  domClick,
+  fileIcon,
+  insideAt,
+  storedItem,
+  windowEvent,
+} from '@workbench/testing/ui/driver/helpers';
 export {
   blurFocused,
   clipboard,
@@ -117,25 +125,6 @@ export {
   scroll,
   settle,
   style,
-} from '@workbench/testing/ui/driver/web';
+} from '@workbench/testing/ui/driver/ops';
+export { codicon, part } from '@workbench/testing/ui/driver/parts';
 export { look } from '@workbench/testing/ui/look';
-export {
-  ancestorByClass,
-  type CDPSession,
-  cdpSession,
-  classList,
-  debugShot,
-  dispatchDomEvent,
-  dividerDrawn,
-  domClick,
-  fileIcon,
-  insideAt,
-  screenshot,
-  stampNode,
-  storedItem,
-  webEval,
-  webEvalAll,
-  webInitScript,
-  webRoute,
-  windowEvent,
-} from '@workbench/testing/ui/webOnly';

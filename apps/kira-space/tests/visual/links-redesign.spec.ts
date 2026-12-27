@@ -1,7 +1,6 @@
 import { expect, look, test, type UiLocator, type UiPage } from '../ui/fixtures';
 import { adeBoard, openPlan, openTask } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
-import { settleFonts } from './studio/support/settle';
 
 // Links redesign visuals: a task with 14 links, plus a 24-link case with 10 PRs, at
 // deviceScaleFactor 2.
@@ -215,7 +214,6 @@ const control = (taskId: string, rows: Row[] = ROWS) => [
 ];
 
 async function shot(page: UiPage, target: UiLocator, name: string): Promise<void> {
-  await settleFonts(page);
   await page.mouse.move(2, 2);
   await look(target, `${name}.png`, { scale: 'device' });
 }

@@ -3,7 +3,7 @@ import { expect, part, studioTest as test } from '../fixtures';
 import { adeFixture, bandOfTask, FILES_TASK, hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { expectTaskWindowTitleBar } from '../support/taskWindowTitleBar';
 import { openProofWindow, SESSION_ID, session } from './support/proof';
 
@@ -45,7 +45,7 @@ test('a recolour repaints the band', async ({ relaunch, uiServer }) => {
   const next = (task.color + 1) % 10;
   task.color = next;
   control.respond(IPC.adeTaskBoard, board);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, { taskIds: [FILES_TASK] });
+  await emitEvent(page, IPC.adeTaskBoardChanged, { taskIds: [FILES_TASK] });
   await expect(band).toHaveCSS('background-color', hueBand(TASK_HUES[next] as string).rest);
 });
 

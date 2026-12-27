@@ -5,7 +5,7 @@ import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Prompt dialogs never take the screen while the user types and answer only to two-key chords after
 // PROMPT_QUIET_MS (4 s).
@@ -117,7 +117,7 @@ test('a routed prompt waits for the pause while the user types', async ({ relaun
   const { window: page } = await relaunch({});
   await page.clock.install();
   await startTyping(page);
-  await emitWailsEvent(page, IPC.gitCredential, [
+  await emitEvent(page, IPC.gitCredential, [
     {
       requestId: 'req-1',
       source: 'ADE board',

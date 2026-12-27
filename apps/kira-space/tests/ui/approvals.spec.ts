@@ -7,7 +7,7 @@ import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // Contract approvals-space. Backend half: flows/adeflow TestGitExecApprovalItem. A git call needing
 // the owner arrives as one exec.run item.
@@ -176,7 +176,7 @@ studioTest.describe('databases module', () => {
     });
 
     await pushApprovals(page, items);
-    await emitWailsEvent(page, CHANNEL.promptsReveal, { id: `approval:${answer.ids[0]}` });
+    await emitEvent(page, CHANNEL.promptsReveal, { id: `approval:${answer.ids[0]}` });
     await page.click(`[data-testid="approval-deny-${answer.ids[0]}"]`);
     await expect
       .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)

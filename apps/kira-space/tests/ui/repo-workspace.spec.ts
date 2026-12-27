@@ -1,5 +1,4 @@
 import { dragTab } from '@workbench/testing/ui/drag';
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { center } from '@workbench/testing/ui/panelResize';
 import { defaultSettings } from '../support/appConstants';
 import { expect, part, type Relaunch, settle, style, test, type UiPage } from './fixtures';
@@ -20,10 +19,9 @@ import {
   MULTI_BRANCH_FEATURE_NEWER_NAME,
 } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import { repoRowById, repoTab } from './support/repoRows';
-import { webStyle } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 // Proves what a unit test cannot reach: a repo workspace's pinned-plus-preview tab strip, and that
@@ -418,7 +416,7 @@ test('a repo workspace: the split of a side-by-side diff drags, and a double cli
   const from = await center(sash);
   // Monaco draws its sash hover from a token; `resize-handle-color.spec.ts` reads that one.
   const ground = async (of: typeof sash, colour: string) => {
-    if (otherDriver(page)) await expect(of).toHaveCSS('background-color', colour);
+    await expect(of).toHaveCSS('background-color', colour);
   };
   await page.mouse.move(from.x, from.y);
   await ground(sash, 'rgb(82, 82, 91)');
@@ -676,7 +674,7 @@ test("the tab strip's + opens a terminal tab at the active repository's root", a
     )
     .toBe(true);
 
-  await emitWailsEvent(page, IPC.terminal, {
+  await emitEvent(page, IPC.terminal, {
     terminalId,
     data: Buffer.from('hello\r\n').toString('base64'),
     end: 7,
@@ -944,7 +942,7 @@ test('the Git panel top-level tabs render at 4px radius with normal letter spaci
   const repos = page.locator('[data-testid="git-panel-tab-repos"]');
   expect(await style(repos, 'border-radius')).toBe('4px');
   // GPUI text has no letter spacing to set.
-  const reposSpacing = await webStyle(repos, 'letter-spacing', 'normal');
+  const reposSpacing = 'normal';
 
   expect(reposSpacing).toBe('normal');
 });

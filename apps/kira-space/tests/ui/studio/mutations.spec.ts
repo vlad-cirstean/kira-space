@@ -12,8 +12,8 @@ import {
   compositePkConnectAndOpen,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import { expectToggledOn } from './support/states';
 import { connectionRow, expandRow, findRow } from './support/tree';
-import { expectModifiedLineOnWeb, expectToggledOn } from './support/webOnly';
 
 const RO_CONNECTION_ID = 'conn-mutations-ro';
 const RO_CONNECTION_SUMMARY = {
@@ -181,7 +181,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="toolbar-preview-command"]');
   const diffPanel = page.locator('[data-testid="preview-command-panel"]');
   await expect(diffPanel).toBeVisible();
-  await expectToggledOn(page, diffPanel.locator('[data-testid="preview-command-view-changes"]'));
+  await expectToggledOn(diffPanel.locator('[data-testid="preview-command-view-changes"]'));
   const diffItems = diffPanel.locator('[data-testid="pending-diff-item"]');
   await expect(diffItems).toHaveCount(1);
   await expect(diffItems).toHaveAttribute('data-column', 'name');
@@ -193,7 +193,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
     modified: 'edited via UI',
   });
   const diffHost = diffPanel.locator('[data-testid="pending-diff"]');
-  await expectModifiedLineOnWeb(page, diffHost, 'edited via UI');
   const diffBox = await diffHost.locator(part('diff-editor')).boundingBox();
   expect(diffBox?.height ?? 0).toBeGreaterThan(200);
   await diffPanel.locator('[data-testid="preview-command-view-sql"]').click();

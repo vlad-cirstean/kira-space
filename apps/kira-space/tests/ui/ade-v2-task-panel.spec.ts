@@ -12,9 +12,9 @@ import {
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
+import { expectAtRowHeight } from './support/drawn';
 import { IPC } from './support/ipcChannels';
 import { openCard, section } from './support/links';
-import { expectAtRowHeight } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 // Contract ade-task-panel; backend half: flows/adeflow TestTaskPanelOrigins.

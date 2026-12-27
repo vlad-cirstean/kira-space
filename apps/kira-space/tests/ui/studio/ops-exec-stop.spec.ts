@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import type { ControlSnapshot } from '../support/types';
 
 // Contract dbmcp-exec-stop; backend half dbmcpflow TestExecStop. A running exec shows Stop;
@@ -57,7 +57,7 @@ test('contract: the stopped row shows Stopped by user and drops Stop', async ({ 
   await window.click('[data-testid="toggle-operations-panel"]');
   const rows = window.locator('[data-testid="op-row"]');
   await expect(rows).toHaveCount(1);
-  await emitWailsEvent(window, IPC.opUpdate, { ...row('stopped'), durationMs: 1200 });
+  await emitEvent(window, IPC.opUpdate, { ...row('stopped'), durationMs: 1200 });
   await expect(rows.first()).toHaveAttribute('data-status', 'cancelled');
   await expect(rows.first().locator('[data-testid="op-status-note"]')).toHaveText('Stopped');
   await rows.first().click();

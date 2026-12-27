@@ -2,7 +2,7 @@ import { expect, type Relaunch, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // UI half of adeflow TestHostsService and TestHostStopAll: Settings Hosts pane, title-bar
 // indicator, per-host actions. Contract hosts.
@@ -32,7 +32,7 @@ const withHosts = (list: Host[], refused: string[] = []) => [
 
 async function openPane(relaunch: Relaunch, list: Host[], refused: string[] = []) {
   const { window: page, control: handle } = await relaunch({ control: withHosts(list, refused) });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-Hosts')).click();
   return { page, handle };
@@ -62,7 +62,7 @@ test('contract: the pane lists each host with its state', async ({ relaunch }) =
 test('contract: a pushed list updates the row', async ({ relaunch }) => {
   const { page } = await openPane(relaunch, absent);
   await expect(page.locator(t('host-state'))).toHaveAttribute('data-host-state', 'absent');
-  await emitWailsEvent(page, IPC.hostsChanged, stopped);
+  await emitEvent(page, IPC.hostsChanged, stopped);
   await expect(page.locator(t('host-name'))).toHaveText('ci box');
   await expect(page.locator(t('host-state'))).toHaveAttribute('data-host-state', 'stopped');
 });

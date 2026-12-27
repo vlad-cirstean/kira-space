@@ -2,14 +2,14 @@ import { expect, test, type UiPage } from './fixtures';
 import { adeV2Control } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 
 // The Notifications group in Settings > Claude Code, and the window's answer to a click.
 
 const LEAVES = ['finished', 'needs-input', 'run-ended', 'include-message'] as const;
 
 async function openClaudeCodePane(page: UiPage): Promise<void> {
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Agent"]').click();
 }
 
@@ -69,7 +69,7 @@ test('contract: reveal-task switches to the Agents module', async ({ relaunch })
   const { window: page } = await relaunch({
     control: adeV2Control([{ channel: IPC.windowsEnsure, response: { mode: 'git' } }]),
   });
-  await emitWailsEvent(page, IPC.agentRevealTask, reveal);
+  await emitEvent(page, IPC.agentRevealTask, reveal);
   await expect(page.locator('[data-testid="mode-tab"][data-mode="ade"]')).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -82,7 +82,7 @@ test('a revealed task is opened on the board and reported as the one in view', a
   const { window: page, control } = await relaunch({
     control: adeV2Control([{ channel: IPC.windowsEnsure, response: { mode: 'git' } }]),
   });
-  await emitWailsEvent(page, IPC.agentRevealTask, { taskId: 'T_auth' });
+  await emitEvent(page, IPC.agentRevealTask, { taskId: 'T_auth' });
   await expect
     .poll(() => control.log().findLast((e) => e.channel === IPC.agentNotifyReportFocus)?.args)
     .toMatchObject({ module: 'ade', adeTaskId: 'T_auth' });
@@ -113,7 +113,7 @@ test('contract: reveal-terminal switches to the Terminal module and shows that t
 
   await mode('git').click();
   await expect(mode('git')).toHaveAttribute('aria-pressed', 'true');
-  await emitWailsEvent(page, IPC.agentRevealTerminal, { ...reveal, terminalId: openedId() });
+  await emitEvent(page, IPC.agentRevealTerminal, { ...reveal, terminalId: openedId() });
   await expect(mode('automations')).toHaveAttribute('aria-pressed', 'true');
   await expect(tabs).toHaveCount(1);
 });

@@ -995,6 +995,1428 @@
       "old": "461a04a96a4c62f0c89e1c70a17a7bb25f8c012e",
       "new": "12d3779e6be4e81808d178630c17bc8cb4509e53",
       "reason": "the @web tests are deleted: each is ported, covered or dropped per P968-web-tests.md; no @desktop tag is needed with one runner"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-agent-port.spec.ts",
+      "old": "3164ad93c4c1f531cf5d6cc3f983524e6b22fa25",
+      "new": "c0ef60ec9960300171f138b7efbe270620c4cf97",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-repos.spec.ts",
+      "old": "bd8bfcdf889a2d28735551b450f88e2884935b7a",
+      "new": "2c97d983b60669fafac849db057347820990d2c4",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-terminal-lazy.spec.ts",
+      "old": "205d2a470bc75a1767c3863ba930535f8bbf8dcd",
+      "new": "237ece15ad02a9d4beed42ff4b0e0a5a6f65db24",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-tui-takeover.spec.ts",
+      "old": "915505a3e0202d40bcec767bbe5c69d863c6cf85",
+      "new": "9be37f7c62e01b4a5e831e32b7496c2da4b4bd2a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-agent-ops.spec.ts",
+      "old": "874689679d736cc0ae5cad7287942da79f414fa6",
+      "new": "daa8f3c8ec77ab29c0133f185cd0fe73d549f730",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-archived.spec.ts",
+      "old": "a678fc843f1686f94b824311e69feb28d91c30c6",
+      "new": "c7029c3aee9f1c589a4f89359e378db520a2d9ee",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-artifacts-open.spec.ts",
+      "old": "fd4ed05e9a591952ff44477a9308661600970815",
+      "new": "22433d0047f449011cd04f36423521254a360617",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-automations.spec.ts",
+      "old": "b16f4f9d291bbb5e46d64974939b3c1e2d17d677",
+      "new": "3d6dea7195e432cee0e3080342165ff3c73567be",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-board-coalesce.spec.ts",
+      "old": "c47a980bac61a105b3eb086905b27d6dcb416ca0",
+      "new": "6d56a745c3d0ff2118d5b6164df3ec727ead19d0",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-db-audit.spec.ts",
+      "old": "4e0f4121d8c686a8b76abc72849380bb8615d531",
+      "new": "6ddf3673dd82a1659107a9c442c784ce4b796a00",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-details-autoupdate.spec.ts",
+      "old": "b3098be132cf252ac3af6797ee2588f726c10b7e",
+      "new": "3e6a7a7b3e479678375241597758eb029f980d1e",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-dialogs.spec.ts",
+      "old": "f591449722cf9db0c620b39fe0efdac33c317c85",
+      "new": "96ada9441db68a6d35392274fe6d921a5a6b6154",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-last-said.spec.ts",
+      "old": "cbc921bcf3fadda2b1ddc17e2838273f0c6a4c25",
+      "new": "182d8094fabcfcdc6c9cfe68570a42c7520ddebd",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-notes.spec.ts",
+      "old": "d3df31d199e78c858ce7617536c45c8976aa3d3e",
+      "new": "0a61425cfbf0b6ac42789c2c2261e4c1da9f4e0f",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel-open.spec.ts",
+      "old": "df86a2f14219271e3ec10d1d172899fd12e5b92b",
+      "new": "2dbdf96d1f5c3aab02d05ab9c0796997a77e9cd4",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-panel.spec.ts",
+      "old": "c19945e1cba9ff1f7f6a905549a1f5d8353fdfdf",
+      "new": "19f2c75917859ca4dd6bdf2712cf8d000892fa31",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-plan.spec.ts",
+      "old": "a276710751423cad134745bfac6efe94477ff112",
+      "new": "c7bcb1b442054358a404ac9daf17e7a7e45170a4",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-proof-chain.spec.ts",
+      "old": "5c1d53af545a3f48dc587fecc03e713fa4e01472",
+      "new": "1d232c5dce1642867aba74a74ca23ecb60a6ac4a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-agent.spec.ts",
+      "old": "0288d2be08303f9ece522d985d173622038d00d2",
+      "new": "f751cb04f723922a35e89ab2a5bb00c8e85d8524",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-open.spec.ts",
+      "old": "c43ad8ec48a6414f08aa801461491f5384e74dec",
+      "new": "6e2514da93e3e2d715560e0bed2e33d14057c8bd",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-since.spec.ts",
+      "old": "3d13294e7934bfc90c793953715bd300b2e73ae0",
+      "new": "6861e6fb15cf3421d33df4d4120df0f3c77d540d",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-uncommitted.spec.ts",
+      "old": "a2d700d4c5bcfc7f96b7b63f50d98f4c5674320d",
+      "new": "d60de02647b5b94fa91bc7682dc3058cf0a4bf75",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts",
+      "old": "90d6da5d99a716b91d37f1df39de3af55e5695bd",
+      "new": "6130294196529a3cbaf22b85a5ca44600e58e5e1",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-review.spec.ts",
+      "old": "68368fb39aa64fe685cf635b6fc3f63f8137daee",
+      "new": "908364645f84ce0f6fae705266e829d7b40651a5",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts",
+      "old": "f2b94943ae20b16651d88944cc902c0ed982c439",
+      "new": "7bb5568ee280af6efc5bb016397eea4f374e1b9b",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-session-status.spec.ts",
+      "old": "0537190c3ed05db662858fb2a1a6edd7ee792cc2",
+      "new": "c81d463d38e21e6a73dae04a51bc68a922002e29",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-sessions.spec.ts",
+      "old": "234da9e353ebb75f3df2390203315f9b9ba156a5",
+      "new": "d4d0ff0d7ffed0ec173d84c14bf85679d47d7077",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-shell-bar.spec.ts",
+      "old": "483d57c0b97a0afca823bbcf07b7286232b82dd0",
+      "new": "4df874c83bb7831b5ef396583088b286bdfae8b9",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-file-edit.spec.ts",
+      "old": "c804e546fe0a27995d65ceee7674fba54801fe53",
+      "new": "8619a524b1e6372daa0bd29f67a8922f491abab8",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-files.spec.ts",
+      "old": "87cebe7569686fd1002584f4e821f38413faac09",
+      "new": "9771455e7d3ff60dec1cb9508125b31fdefec3dc",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-launch.spec.ts",
+      "old": "596b79aaafdd1345778b3928405eff09c28c02b5",
+      "new": "95838b8e0589220b90199ea8e52d255c8825486c",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-menu.spec.ts",
+      "old": "006ce2a31bb9afdfc21b1ce294f684aaa4260688",
+      "new": "d09f745d381e527ec4cb50a5248e419d829cbe7b",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-panel.spec.ts",
+      "old": "7b5fe9b41c798212196ef061ecfb6e2a9d82004e",
+      "new": "2aaf9184e0a4b259cf79a177054fcd2c159cbd77",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-row.spec.ts",
+      "old": "4a76cb79d82f27d76c797d5621d236a6e0c113f4",
+      "new": "0cc05a68440fc79e4571451055cb4dda0092e704",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-step.spec.ts",
+      "old": "c353758e1074b80cbd5b7e08e314de1df903abeb",
+      "new": "7eb345a6ee6b8b87c550000226d7d962e4630c52",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-task-title-line.spec.ts",
+      "old": "22a0d74f763fb62f2d20637dca4aef07bbbd87e1",
+      "new": "859047b50b5686916db840061ba6f4f63a0d45f9",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/agent-provider.spec.ts",
+      "old": "71e9749deab1dcae26e46fb09b2b81bf466249d5",
+      "new": "860089a78841413337bf0a4778cbe6fb10d9823c",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/agent-rules.spec.ts",
+      "old": "bca21695259733b1d7551b550691c9fd5f8ea746",
+      "new": "b2147e53d5ddcc36cb3391fb0de41300adc5ea11",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/agent-usage.spec.ts",
+      "old": "f268cabc5500a0c1606271ab9a0f2ff39ae0fc11",
+      "new": "c205365c9289a10398eaac6a8b4b85d7a8a0329b",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/approvals-alignment.spec.ts",
+      "old": "1ed768b8c96306f7c63cb993abfd0461da28fa5b",
+      "new": "5b8f23d3c8ff732c010368334d584fda17a5a705",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/approvals-one-at-a-time.spec.ts",
+      "old": "3c542c9418275552437d834e9ef185bddf0a4156",
+      "new": "ee7a8c51bf9fa99ec3491cdc8dd8b257cf169ec5",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/approvals.spec.ts",
+      "old": "10a8d10121b60cf46023fcf73e957b191cb5224e",
+      "new": "ee1f7d3f9b0ca19e1fb0876da9e8a72e5d0b28d3",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-mcp.spec.ts",
+      "old": "ba9fb28ca40814d7bef7d94947072d50cd16f30e",
+      "new": "5e660e09a8f99c37053cebf4554c76fd1fc13c60",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/automations-tabs.spec.ts",
+      "old": "3f9b3ff489d4210d339ab74995aef8a731c6e23c",
+      "new": "74db52cbf2c5a24c172fbf2ad3e6783bd307ea7c",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/capture.spec.ts",
+      "old": "b6d45d5c505af069d9194fbcd537f0f90f5659cb",
+      "new": "2fca7b477b9f68daf9a6fe56504f5a2416110d37",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/config-sync-repos.spec.ts",
+      "old": "ba27e7b59854cbc889e5b9b08a7f703ee88b48f4",
+      "new": "0c9e606c639660af7339cdc1bd672623e8fa49b1",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/config-sync.spec.ts",
+      "old": "f5dd532812e4f0567152ccab65c31975d5ad8181",
+      "new": "8760b3faf9a6798a811555ca19dee775f64b145a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/consistency.spec.ts",
+      "old": "13054ede64f4a9eecf51910f48e6f19863891e65",
+      "new": "c7a32a62898e05bdf120625d1de7fbb30658c416",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-coverage.spec.ts",
+      "old": "866487fbfdacf41dc472d2e584c7013db35bf027",
+      "new": "6280a1d8335ccd9c6ba9db6947e544fa02e07b28",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-icon-button.spec.ts",
+      "old": "a31372a70447e6b95d1dbd7319155e3263ff5b10",
+      "new": "674171e9d6fe83ad004a704b6bbacb3d54fe2c60",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/copy-wording.spec.ts",
+      "old": "50223015aa5229caf7adc5fc31b45470e4a8dc1f",
+      "new": "12e2f85bfbe99770e65326be131972d27dc38461",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/dialog-surface.spec.ts",
+      "old": "071b5aad60b43df6e337af4c2104073127119bbf",
+      "new": "aae951ece3ac1202fb1d81afe6a5addcbbad9df0",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/docker-logs-copy.spec.ts",
+      "old": "80c2db87a7753b487598640ca0f490226e804232",
+      "new": "d18c5173be1f3b02652dbaf057f24c5901df2f54",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "d68e24ea9e587f1c6b00876e73d07d63112f7cf9",
+      "new": "af71dae5f2d27bbcfda69170d616a99f58545080",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/git-credential-relay.spec.ts",
+      "old": "8160c7ceadf1e6fc4cce7ad924189fb638b40fc8",
+      "new": "261b054e345f0111f556bbcd7a75f5059495be24",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/host-offline.spec.ts",
+      "old": "5b16c3333581e89a8ddd7ac8ec21593923fad01e",
+      "new": "3ca4cc3506c3e9c153362c90eb0c9f8ed5a2f7cf",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/hosts.spec.ts",
+      "old": "995aa82f1a11c71bb8bcd92d4a45e99689866753",
+      "new": "7f7bfcd6ce749865e9e22dde8e61f8c8dc798a15",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/list-keyboard.spec.ts",
+      "old": "f050753770885f3314ed02dc5c2fcf3f8dde05a0",
+      "new": "99b574aa890f93b6fe00d70bd8a61e9b093260be",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/mobile-access.spec.ts",
+      "old": "289581478f38c25dfa1519677ab9661a78036f2b",
+      "new": "16e469dc52e5e36af274b917ea0736e1806b46d9",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-actions.spec.ts",
+      "old": "3c242a0c333d55354e13b7cdd4f57c3b93eb7962",
+      "new": "86def647dd8ce09992bd4a47330314c07470a9be",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/module-state.spec.ts",
+      "old": "7336df027cffacf851f71fd17bec1c523648e77d",
+      "new": "5a58190c8e09957950acacf8286c5f0c0815cc8b",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/opened-file-edit.spec.ts",
+      "old": "64b5ee1e926cd65f84c89f358f24392a3b3c8e6b",
+      "new": "515074c2efe10ff4ed243c6d8a3ae46da4fd8110",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/opened-files.spec.ts",
+      "old": "f14448679121483d1acf783102a4553a0984d7ed",
+      "new": "f73cf40b39c9cf1d3e93f18a184106720736ff26",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations-db.spec.ts",
+      "old": "b37998e123ae3ebdac49c3558d16f3c170002629",
+      "new": "6bbe3f6232f557140a4f39b6712540f9a77ce8e0",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/operations.spec.ts",
+      "old": "73e44af6a2b4503be3379b123a89af75836133f9",
+      "new": "18f7fcb3209787ee3ed64893bfe97a8e43f3427f",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/panel-find.spec.ts",
+      "old": "2275544650abc6c2f593638519ec93847a61c0a5",
+      "new": "acf00046c136fad8e05847b3f517e38bc714a744",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/panel-resize.spec.ts",
+      "old": "efe99e4bb8ad89ba3a2d204e63950818c625c762",
+      "new": "7e8665ceed30256d68ca58fae390c7cbaa4f10ce",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/prompts-typing.spec.ts",
+      "old": "7a553c588095c2600487539b8edc21f05d7cf234",
+      "new": "ce1089caf110922f26bcd42be5b97de68146b885",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/prompts.spec.ts",
+      "old": "1eb6ddbee6cb184c34a07894f2b7088eecc89e2f",
+      "new": "b885ac42a1d468c74e0c88e5701cd116811f66a1",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-config-file.spec.ts",
+      "old": "ada950069030e89b6a876aa7cbab9ad44f1d6af2",
+      "new": "5ab716046f1ed5f52aa4ba0bd4c94702d2d8964a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-file-edit.spec.ts",
+      "old": "1a25867be817b87e273aaa0b6f35db82390400d5",
+      "new": "75dad5bb0f179e52f7098998c52ec0765ab47caf",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-columns.spec.ts",
+      "old": "de8d0ebfa8a978c396b09245db6b0cf2110ca37b",
+      "new": "e0e65f4d56f559d7e861d4a0f127624d2a341299",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts",
+      "old": "81c5ba08aa92aa7c4f80a3ebca50969439046257",
+      "new": "36429b09ddebfc5217e5229a0771e5083a8ab721",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-lines.spec.ts",
+      "old": "362d8821b81e64958de505f2b0eca46a57c327e7",
+      "new": "60c55635ecc4a157590d3e69e84b0eff35e4c29c",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-paging.spec.ts",
+      "old": "3c1015719d52a92c0a791ad16eaae7b64487f51f",
+      "new": "ca9706abb84d06f0218dbd3bf8f959804dce6273",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-stream-lanes.spec.ts",
+      "old": "2673e7c04911f4114daf6cda4ae7556e1289f391",
+      "new": "cde448f0fdbc04fa5b6126a359c78ed3122adbfc",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-workspace.spec.ts",
+      "old": "76412797408f172f9ef10607a82ff8e45bfc81ba",
+      "new": "075dfe81d4a3a016a9fcf4805db0d9c23716fd0d",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/resize-handle-color.spec.ts",
+      "old": "36c3c8e42b604a7d38fcdb0572e87442625326c3",
+      "new": "367deb7afd765cb900b94dbe0150d974b6bc7460",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/running-ops-db.spec.ts",
+      "old": "1a6b47bf2abeadf6415468fadeb0814c8792ed40",
+      "new": "20bbb4a4116948cae970718ac23e1b6cbdf93916",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/selection-colour.spec.ts",
+      "old": "725cf856dd730a45a36f07e708fb75d3f3bc7d51",
+      "new": "2f841558f96fa3ff82cd258202a3173432b86b26",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-about.spec.ts",
+      "old": "02ab5a2054b24a2cb79d995f72e092c87b1d4c87",
+      "new": "ceef12c2d2d2b2bb32aba107d895ff8678c5520e",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-agent-notify.spec.ts",
+      "old": "3c7e7c238040a2d450358dcc05411cdb82cbb3d3",
+      "new": "fd03d068add5ffb8e0fc7a1f60ed9bb18adf7e83",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-agent.spec.ts",
+      "old": "c6dd6035b2b3d216db6a66eff900a804eb086d49",
+      "new": "80147f8848ac74ce333bae23a3a5dc08840f0e20",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-capture.spec.ts",
+      "old": "06a666395dc8d3a4ce1b7acf7868e6722c19eb88",
+      "new": "357555b7abfa2515f6f7d01a55b35345d3c6a581",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-cli-tools.spec.ts",
+      "old": "e5683cecb8828508bf843624b8f8b9f8abf0566f",
+      "new": "0e4bae52d37827e896d9e1abbe7b74cc9e8f0aee",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-file-types.spec.ts",
+      "old": "a2fdd7edcb416f2f0836175ac1bcdaaa3cd1df8b",
+      "new": "f2cf0d4cf597dbe1873082ab334e3b2de1f816cc",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-legacy-keys.spec.ts",
+      "old": "01743ad195336e3dc4f865c9519f4d300d20cb26",
+      "new": "a4747a5c210c352e2b029fbd9d5d3eb0aa1d1f91",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/settings-llm-prompts.spec.ts",
+      "old": "6d03560906ccad183ba75c763c6f8120d60bb53b",
+      "new": "5b39021b985088a56e82622900c6ec43711e1b52",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/shortcut-hints.spec.ts",
+      "old": "ff3e77fc73a15db83091b1c09982ef2ba7f0510b",
+      "new": "05468af53f62bd535f3927aa9a545fdf3b165722",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-config-files.spec.ts",
+      "old": "b156a453d34bf2eb28e6a6b76599a014885d6e71",
+      "new": "4302b8cb73b6bb25ab581b0196c9fc5b64d78188",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-cross-window-sync.spec.ts",
+      "old": "80761bb6f87d2230acca8024493dca2e9ae74c91",
+      "new": "05e0e3ba588c5399585a80afa8732dfb5d69b12a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-lifecycle.spec.ts",
+      "old": "2400babca3491eb6bf648f02e90df1419cc2305b",
+      "new": "f7f992ba2059a17348d9ba83df24bfa378907984",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-order.spec.ts",
+      "old": "78bad3adf87a88afd18ed99bdc9232913c86adc7",
+      "new": "34696eed653d9126bb01de22e5bd8e153656f766",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-tab-close.spec.ts",
+      "old": "a140f696c64f82690fbef8247afbdfebfc511367",
+      "new": "8535190716e924a780df825bb8b5b425335c767f",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts",
+      "old": "316fc43f9fb61b0df7317b8c0bea2fdb1f5b9d04",
+      "new": "f97651c60943706b00bfc0b88ee4f051b0626fac",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-form.spec.ts",
+      "old": "a797d02e27305294c2672b45146570b0beae1c96",
+      "new": "734f3ab23e68040f30073bf78aee36c99113759f",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts",
+      "old": "5b55e5d86e2e0e0877e545984e08187c3aed3094",
+      "new": "6a6c93a6162d7428b89dda46030879f84faa3ff1",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/autocomplete.spec.ts",
+      "old": "1eb99a6dfd996ffef81133c87483aa3bfed96d1a",
+      "new": "c843f20dd4f60ac3bfbb1cbf553be64188b7b357",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/browse-s3-connection-drop.spec.ts",
+      "old": "db6abfcfcf641b186bfb2019b6367a39f911390e",
+      "new": "d5c1730876176ccd556dff1e98e3db710458e171",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/cell-editor.spec.ts",
+      "old": "bb6c204964d8c77561d73db98873a10ffe978e52",
+      "new": "08c36fc81ae7abb6ba874744fe31ecee5850ed88",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/collections.spec.ts",
+      "old": "7aa62fb2849f89dbbcd3bd5891a6d8ccb3783024",
+      "new": "13a1bdf5c70c38f12a57e32bba59390b2b0e33f0",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connection-files.spec.ts",
+      "old": "40d243ef54159e54c15ec5194e2742d5ebde5f8a",
+      "new": "d22fc998b6ed47bcdcb9e8396dc04a02ab48a8c4",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/consistency-docker-automations.spec.ts",
+      "old": "20dc90c0d75fce997c23c78a63e62624f74db3cd",
+      "new": "afc16bb3cf0af4b36d96612d7f030198e4073aac",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-copy-all.spec.ts",
+      "old": "ce263328fa833b12ac874cb9459df22fcb2db1e4",
+      "new": "d2169a87e8bf086fd542894a6cdc95586f9bded8",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-explain.spec.ts",
+      "old": "cd2445781c316d74dd8de8c0540d0a29c559f78a",
+      "new": "5b7a4fb714b62af6a1f099e51978b940cacf9084",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-format.spec.ts",
+      "old": "59421879c17005828911fc0d2311aae3b7e530a6",
+      "new": "ff03cf825b3ec41ba9f89593bfa0cddb822d4d1c",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-large-result.spec.ts",
+      "old": "8d867917fe6e4fb42c8afcedc693d3940d575843",
+      "new": "e062966d83858a3c22077d39b97df1523fd38b36",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-script.spec.ts",
+      "old": "5d12b41998b7602f05a81083cdae041929cb3f9e",
+      "new": "f808e1f41acbddbd37743a74ec99787c9ef5fc57",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console.spec.ts",
+      "old": "9e81bdfcdabd1dd02323f63de974c012b02f600b",
+      "new": "c88be980743c34ff91ecbb6ffedb820dbffcacb9",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/control-sizing.spec.ts",
+      "old": "9de87e6f70ae18261c118d933ec0ae64608e026c",
+      "new": "e096628a778729fb7606c24fea24085749555914",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view-column-search.spec.ts",
+      "old": "2fd1b44b607388ecd674b2e5b387e4ea28def48d",
+      "new": "4e87e42a90ccb0943d715cfe0bfce08f87a5eb0a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view.spec.ts",
+      "old": "1e950a48acd0d8e9d9788dd6837db9c926df717e",
+      "new": "bb35138f0cd5db4f47584908686aa2216600f8d7",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/datagrip-import.spec.ts",
+      "old": "01fc5e6be67ddca611e6bd003af553bfa6ecc4f2",
+      "new": "bb5a6a14c008647f4f445ac13a297d16ca09b457",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-review-connection.spec.ts",
+      "old": "dbf5ccc99c4da97cf8aed7c199b4734146129055",
+      "new": "2a7afc3d204e3921c32a34c0185cc82fc4553a5f",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-review-mode.spec.ts",
+      "old": "d908017f813c255fc34b47eac9178edf59b563ed",
+      "new": "a0b03dc5fb80d68ff954999caf0668ed1b6bfc21",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-unreachable.spec.ts",
+      "old": "865e8cf78301e3355cae12e407277b814d36fc15",
+      "new": "83e59dc35f76d5cc4c6d41869e49162bda51ed02",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-edit.spec.ts",
+      "old": "a145aba8a13659167fb5d5a00761fd0353a35313",
+      "new": "d297b95a088954c5909ce16b63bca0db5102284e",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-module.spec.ts",
+      "old": "eb8203d544708e4b07c8d489148c1d80b78f6c4d",
+      "new": "f3735579f0305486007182725980b2cd29abda03",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/docker-restore.spec.ts",
+      "old": "17874d6e9a11c81f3c5a6073bc005a0f84dc6768",
+      "new": "8cff86ffc23c2f9f41750efeb9861f14553238cb",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/document-edit.spec.ts",
+      "old": "c1327f822af8c3ebf6469f44649ea85d1d2645e1",
+      "new": "3f06b84333e5651d87e0aa1ac8ccdb7fedfb2ab4",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/font-roles.spec.ts",
+      "old": "eca1b6c1fa21604cc3423535e61df4fd7ae05680",
+      "new": "de33ebcaa40f74e119064ece3a6bd8dd21409e07",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-clipboard-bytes.spec.ts",
+      "old": "65c9cb50e4ee7218c5481bb751af6ba2515df332",
+      "new": "84cb1eb678691ad1660c175ca98dddcf8aa43acd",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-copy-insert.spec.ts",
+      "old": "8aa81d9770e5386ff9cfc06e2a2cbc3fdda3835c",
+      "new": "61d1b0ce49a9e12c5f90f9f6de58afa26dff1379",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts",
+      "old": "d0ebb94dc5e45d2bc012c546d0f700a2776974a5",
+      "new": "61a60c0f1c9441dc3aa6f5c9443c0e546ce9b138",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-copy-truncated.spec.ts",
+      "old": "5dd910daef002a4c3abc7fa08a0980aea7a72e62",
+      "new": "5ab6079af52a3b1db0b3a45657d7c9da51601549",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grpc-request.spec.ts",
+      "old": "846a4c2abf6282f9883303aa4e44e5b48b5199d6",
+      "new": "ba427c8bd7d7492a00f0c4db1a27db0d4fb6a176",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request-body.spec.ts",
+      "old": "1d1b63ff53f17d3dac4888eb6b4287dd1ce73795",
+      "new": "3feb41f5eae98f069632897ef3e0354e0cffb519",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/http-request.spec.ts",
+      "old": "a4831d592c28d866194eea94de906703035e8879",
+      "new": "797066ae0414d6b268af7583331792ea3c532698",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/interaction.spec.ts",
+      "old": "06afcc7f4db5eabd7e178e809ed63d604ef8c52d",
+      "new": "fc34c7ff79d796e0a0a921723397d9b7b03c4414",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/leaks.spec.ts",
+      "old": "1aa50ca9819387f7010be4ee43b061f95ce73df7",
+      "new": "5d7f3f8f93f655fcd6a3a1afae95368585d32db5",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mask-copy.spec.ts",
+      "old": "37c8f93d83b14fd5e25e60dfd4dde3264ebb60ef",
+      "new": "785761d5e90578e76929d1a55cd5ee2b94f72cea",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mask-preview.spec.ts",
+      "old": "aa86e9f8b4ddb06135d299b9ee8b4ffc92317aef",
+      "new": "0dd79331d6a4de31141cbd63eff75f3187e1d8c3",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mode-switch.spec.ts",
+      "old": "7d0bf43e7cb590a8213fcc7540b112411689a281",
+      "new": "3c29a646b6b380b07c4257bd6650d39bcfda4d1d",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/module-state.spec.ts",
+      "old": "98f7f6f1b2d3c0a3ec7e0732322ca1d58162d266",
+      "new": "772fcb1f2244280e7326ace69641d3a57eb18e1a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mutations.spec.ts",
+      "old": "7142a8f25c086dd535f837eb9eba7e0def78b373",
+      "new": "6da365362f49197dff33ff560d1b6809bb01639b",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/native-copy.spec.ts",
+      "old": "a455eee63762a1e703fc75d6e249f617419fc0d3",
+      "new": "f52c527c4145fbb36b98459b473a94495f5bff5f",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ops-exec-stop.spec.ts",
+      "old": "9bf3c288d63978e6e85a66a97a25f7bf437c4e10",
+      "new": "5531dae934d2587fae6283a978bf12cb6dd83cce",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/panel-find.spec.ts",
+      "old": "3f6d26dc465c03d9e2223b3f5faa8c1ceb623ef1",
+      "new": "a926724a494236e4fc474e0d17ce61dbdb6e43d6",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/panel-size-per-module.spec.ts",
+      "old": "0925d67e3b505b2de6773baa873f67bc9abd21aa",
+      "new": "3743d583473de2120b88346baf772dac2d46be8c",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-grid-lines.spec.ts",
+      "old": "53cc5eaba0ce71454a7c773eddba7084bb208aa4",
+      "new": "f18dd9fbbcaa1b3dde1eca36679dfb546d54db3e",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-stale.spec.ts",
+      "old": "52ce39bc797f91d426ca451592d22db374c66e29",
+      "new": "f8fc30233051d90197bb9f8ae0f00a2605447585",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-task-band.spec.ts",
+      "old": "6efb447053eedf7c7a7c2e3610e0a1eb134bb394",
+      "new": "c0e4b8276ffbd8a80240bb38c27912744de31184",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-window.spec.ts",
+      "old": "d8dc82b3e5057f43bdf019a7f01ccce550342c8c",
+      "new": "d81bfcd15038b7a739705cce8a60662fc48c43f1",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/row-coloring.spec.ts",
+      "old": "e8a1f41938718866ce31999544481898850613ee",
+      "new": "5d00cf4b028fdfbf5a52063c74702db8e1a9e2c5",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/saved-queries-sync.spec.ts",
+      "old": "f6bd72b0ac939ddefb9eed955d8e6ba83959efba",
+      "new": "3e4d84dd35746bd5bcc847f7a7a94700f0be24d4",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/script-order.spec.ts",
+      "old": "efd632a046357dce5b120925064ab2682375ebbe",
+      "new": "f70f840b1c2d04a813c3c53e42a4eb4798ede666",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts",
+      "old": "c0058535dd7ec7c1214a512c5c538dd15818793b",
+      "new": "b18fc758ce4aba836ee941d90ce2fcb0bf5957d3",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/smoke.spec.ts",
+      "old": "ef603d0dc95261245a789a46014481e34174a9e7",
+      "new": "ef5190b88a42aaa400105758e960892387815154",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/approvalItems.ts",
+      "old": "305ef8ae5441fa635f8e14151ea2ab76f3941f96",
+      "new": "105101d114dcf435d7bc46c0197c6ae59a91748a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/chord.ts",
+      "old": "8f09f032813ea28a58eacf1d85e6ee18e5440248",
+      "new": "3fbe85f74844ad8de6946a442706f5144f5fe1fa",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/clipboard.ts",
+      "old": "79b5cc410e5c829c5c811720509e1a483ead0cab",
+      "new": "6a1550b413486e1ff37e279ccdd9f5b0c4247fb2",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/e2eLeak.ts",
+      "old": "4297fc07413c22dee09cc4d50856abf6084dca44",
+      "new": "cccd70b5d518fd027c7c5fbd4398cc309bd68c85",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/editor.ts",
+      "old": "ef36c311672b6276ba06696bb5dae9e56ef2c3f6",
+      "new": "f37e41345fc7ad66e2c70680fbcb3bee04e812cc",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/gutterScenarios.ts",
+      "old": "215dfb895836222aafe0d8f395f413581dee671b",
+      "new": "7aed1d8c8fc23306505855048687a1f9b7a912bb",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/measure.ts",
+      "old": "ab5520594f3e3b6daecd4e2049e27e3b942ccc35",
+      "new": "f5c727d921f4f77f3af002708062972b9946bfc9",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/mockStream.ts",
+      "old": "e1eda23c23322b96f6d47113e8966a5e124847e1",
+      "new": "de1a12ab007aeec89c1272b63d3d9036e8716457",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/privacyTab.ts",
+      "old": "845690a444ef154e7ed3bf0dc379128e129ab621",
+      "new": "228f9b0bd75b799535117edf7563ff973c875408",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tabMove.ts",
+      "old": "605a5dc45a11396a7fe77dfeff7a88c93a561b9a",
+      "new": "0a17fa7305412b75a3cd346f2437d36f70c08ca3",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tooltip.ts",
+      "old": "5f52c05cecf12fac4bf50132504113e37d144c64",
+      "new": "23625f2b1191385341730cbcc75ef8bfdad13d04",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/tree.ts",
+      "old": "221a08bfdd3cd799b4d5f4c9904cefa48392c7d1",
+      "new": "c1d3de2e58de47186f7ebbe043f0efee9e1a3eac",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts",
+      "old": "02d618018a453ddd0f950fd45f80d41d85ae6844",
+      "new": "32a91606b91ba4b6b907386111ce69660b8e0196",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-multi-select.spec.ts",
+      "old": "b619a73524376e7cfa3d94553e12333f17d65d08",
+      "new": "f3214830d6e80f38504d520b0fcbfba70104a367",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tab-window-move.spec.ts",
+      "old": "df7fb9782b51774032e48525f30c179231871a50",
+      "new": "7a7f68e21b52eb31b10774e4d082386e38673ad3",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tabs.spec.ts",
+      "old": "bda0bcb5d566529ac0ab59be6eb1725317c4a589",
+      "new": "20016c3dcc66aaedcfedabe4162d074f343ec703",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/terminal-claude-missing.spec.ts",
+      "old": "957f5a22dace4901442d870109aedaffd6ae848d",
+      "new": "a31ffdc5eb94d7c621b916c408d29f732a082845",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tooltips.spec.ts",
+      "old": "3ccca003594c12d8d9265bf15ed2578c1ed9321e",
+      "new": "47303e99375ad61ac5dfa825f31eadc420a7e3d7",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/tree.spec.ts",
+      "old": "0d891416735e28aec4c6fed0055b33351e56fdd2",
+      "new": "fd2f0eb5d2b5d075badc45e2b0c92fd2d6084019",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ui-leftovers-docker-automations.spec.ts",
+      "old": "0910b3cc004a6795d23cfe30e1ed9f7c2e1a9e84",
+      "new": "8ee6edb313ae06aed0328d87a6854ac51f6b3ae6",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/view-head-band.spec.ts",
+      "old": "e5b7884e8d257c10911017dbd2359affec89f789",
+      "new": "3f021faca97291103fdd56807beb096b0d6d865d",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/workbench.spec.ts",
+      "old": "e95f0b159a24a3858e0e75ecfc0fa862053939f9",
+      "new": "f88f594ed657577155264452151885b39118630a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/adeV2.ts",
+      "old": "e0f8f29b1c045e194e13451d370b60b20252e328",
+      "new": "579fdfa29277b5b949e482e56c4342ebfbd853d3",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/approvalGeometry.ts",
+      "old": "e5f33f4fde2a61780e8213c1a4f8a60489abc370",
+      "new": "556d850b7814fac554aad711327c3e3f5a96088e",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/firstFrame.ts",
+      "old": "e164cf747271c2dc749f9b0db18aeadf1afd3a23",
+      "new": "55a2f10fb2ec000e7f55bee7e8608bb1c957c9e5",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/freezeProbe.ts",
+      "old": "d2818cd11bd96b7a4e76cb0e98f7aa7f9f8cd686",
+      "new": "2942b2e4191409d52c01d7029b86fac9ad4196ce",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/gitStreamMock.ts",
+      "old": "2c97a2340148f95fb104ee98b8b67920cdc8e8e8",
+      "new": "cbaad001304222b4c02cf9dfbf110ac1d3848b99",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/ipcChannels.ts",
+      "old": "5923932dcbd2fc683bef4ce67bde35483d421719",
+      "new": "f172604ac6d3a8c83e57edd1a9a1ab0da7ee0606",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/logSpecs.ts",
+      "old": "552f98477580e1bf79682e191e5d04efccfa5b67",
+      "new": "60c15a58afa6841039497cc416b762b2b02d5112",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "8abb0ced0ee09bdafd33441d42b0bab111384162",
+      "new": "112ae33ccb38ac601c5b2570f4db972e038a10f9",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/panelFind.ts",
+      "old": "88926ecfefa228ffb752fd5dab651d0dec04e500",
+      "new": "224bb4cc1db52eadf16d0c4f30e1eb2d41cf3465",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/repoFiles.ts",
+      "old": "c8173a1f03d5761187b101ce7eeed0a034172caa",
+      "new": "e8a922590dbb13c073a0102944a0a36d70466fd2",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/scroll.ts",
+      "old": "893fc27f6ead671d43ccc398157084a71d166e27",
+      "new": "61bb20819e6d0a27222a89f9cd70e1765029eb42",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/selection.ts",
+      "old": "278c41f5169843d57a91a36dcde27d66c38fed37",
+      "new": "43b2d05e95af51e5bca9d1e6c03935b17127eda0",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/taskKey.ts",
+      "old": "6697336824be1112e69c2c1b94a7122ef2876aaf",
+      "new": "d6e19e785ee1f2b0c45f7bdc8c43ee44a4b1c808",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/taskWindowTitleBar.ts",
+      "old": "6b00fee92b5b345ac41335d1f593fc6aed6f7a65",
+      "new": "496f56cc65b7a6da00325a8e67af87f3326f80a6",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-file-links.spec.ts",
+      "old": "9e519fb158f52729c9ed5fe540078db96af1b62f",
+      "new": "d58ab07ee646b67f8344b59ceb825cfa8db0ad14",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ui-leftovers.spec.ts",
+      "old": "d28a9909c3279f450d1e1ac729f3df14e17fd92f",
+      "new": "9daebabc04c5cc2fbff840405b3498a5cabef57b",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/update-dialog.spec.ts",
+      "old": "08c0d103a5fad45326d4e9f322b4381a0abe157d",
+      "new": "9001b0f97d67a5425a8348eba834564239149fcc",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/window-chrome.spec.ts",
+      "old": "5f6d994faca7e845f31c75b145f13d1778ecb3e9",
+      "new": "76f75254038f0e5407c0fc042decaa86d69448b4",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/approvals.ts",
+      "old": "3bc8ed898eba0192f1e2478871631580884e07b4",
+      "new": "19b407036e254f46f0cf8bd7c205a53ae6b09539",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/codeEditor.ts",
+      "old": "ba6fcbd6766a66a515b1103ab8674bde469f95ae",
+      "new": "cbfe9d6f0dd0605d737c2917bc66d67c8641743c",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/copyCoverage.ts",
+      "old": "a5d4d170e22001fcfa5737d62c6f18a632388a7f",
+      "new": "337dbd5cd94d68277811f87db3e5c9c8e45e39df",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/drag.ts",
+      "old": "123cd4ae240e1cf66f5d394251cb0e3fd08a69e2",
+      "new": "6be66bfd9b975d73e2074613cda82748b0ba3b8e",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/contract/cases.ts",
+      "old": "047cf7b068aed7a5316bec5de16e01e9675a4236",
+      "new": "fb03ba8db30fb5553df0de6b39aa97f5ca44c39d",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/expect.ts",
+      "old": "cdfa34de4397492d02716b4707813ffa73d03ef2",
+      "new": "08dbf2cf13dae150fb7f24e79a073c0ab65179ce",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "821330e0ffe1f3d4f5c1e4edf4b0722daa1599f9",
+      "new": "4a836ff008cbd6483acb09f02c953a6ea9757aa5",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpuiExpect.ts",
+      "old": "92081183235b57818a75c0a0cd4c65d69c266d78",
+      "new": "6cec27c44debe03889a1133c0ce5bef6e8c2856d",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/style.ts",
+      "old": "022c4c934b217bf8d98f40c771c0266710a4eef4",
+      "new": "16716e0d261587426c206e35643b3d351364937a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "4734828db50a38a8a8c3ef100eece21786ac4181",
+      "new": null,
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "10b56b34122cf8d823585f984ddde19bbd16ce9e",
+      "new": "f4b2a992b64202a8b7dfdfe49f7591729b9c3275",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/mockRuntime.ts",
+      "old": "28c431d580c8d007a297f00e3598c4dfde919bcf",
+      "new": "92e59ca1233445d231f4f8040b296133954bc8b4",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/panelResize.ts",
+      "old": "3fd65cbe7d5a01077a405fa0d78cac85e165ffea",
+      "new": "a7dbf5258e0e88712d7c7309fa0c8a08cf832579",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/prompts.ts",
+      "old": "6a9d0a4348d796998e6725cada622fc2a56249bb",
+      "new": "70fd703a810d55f65e29dd4967452294d38237ff",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsLifecycle.ts",
+      "old": "d0daa5f9376445a493fc50a59bd2387d8db9f5bb",
+      "new": "1f72e95d43180e3f2afabf6275c3250f44495c00",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsOps.ts",
+      "old": "cc6530b26faab4bae30c27fcf0750d6ea44b38fb",
+      "new": "b35f0f369ac319dfe1769562dec9fc8458996e93",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsRuns.ts",
+      "old": "2645bc85eeab7d4937b2f8e64010a76e45b4d2a7",
+      "new": "d17a7dff214268189104f16a63535844f207d416",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsSmart.ts",
+      "old": "8622f7cd627fc78a288496f93202c9b8722b39fe",
+      "new": "05e30124837cfa64e25ca275abcb2e4b5e887f45",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/scrollbars.ts",
+      "old": "8c13067c6d6567ce9d15d4efa212e159afdc6d71",
+      "new": "8d1e6cb503e1252137c6a7096f11633a0d031b7a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/stopWork.ts",
+      "old": "3dfb0627872766181f67e9aea5d511619c50420a",
+      "new": "a388f53bdc6ef432b6692720871f08b9601f6233",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/terminalLinks.ts",
+      "old": "326c0101d8e0698598e5c218de16b4eda746d022",
+      "new": "5ed637dc08ada4c5c2fd1698eca281c791ed7d7e",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/webOnly.ts",
+      "old": "89e66b8693597a27ca4c888332117f444d60db23",
+      "new": null,
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "scripts/checks/specNeutral.ts",
+      "old": "3bf057b52b2d52c43eb06c334372f490bae11ef8",
+      "new": "ac69aa850799c658fd159313f9c32e2bc52880f0",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/appearance-apply.spec.ts",
+      "old": "8488e19ab9def91f7b5195870bd4413ba2ddd1b2",
+      "new": "ec8ae82acf6dbc27638ca60c2ee8ff81e41f269c",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/scenarios/automationsWire.ts",
+      "old": "42f7597dfb0b368014549c21d57bc42dfc5dfd79",
+      "new": "ff6d0c1e36675ea23843739e225f37fdef074155",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/fixtures.ts",
+      "old": "b560e8a1e15250a58a4b2da498bdc4284380fb89",
+      "new": "0640cb7e4436604ed7892dbd3b47aece23cb5c17",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": "bd84a84f627ea99424d180f4f137c69c7018fae5",
+      "new": null,
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/dockGap.ts",
+      "old": "84032146b1e67a3ccdf1dbca40d37e5eca85cf80",
+      "new": null,
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/flushMenu.ts",
+      "old": "90a66e74b45ea8abdd40f96d5554dbb2262e849d",
+      "new": null,
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/copyLine.ts",
+      "old": "2f570bc30884d2c4c94a7f96264e55432e4bc81d",
+      "new": "9a77ad7621c6b4914b67d5a98e80b7073e26bccf",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/wrap-selection.spec.ts",
+      "old": "2d2f88c071319d264b244e080cb3a56649eca98f",
+      "new": "6bb2e2ed7545572a10c4e665a2e8b6fdf82e558b",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/reviewOverlays.ts",
+      "old": "3bcdfda058d5c45742fa783f67d73bdee047f2a0",
+      "new": null,
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/restart-unsaved.spec.ts",
+      "old": "70ccd103e3b7a5d48dda41c894153df3f2a986c6",
+      "new": "396d90fae04267185390e1f1c45f70a2f74ac46b",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/look.ts",
+      "old": "259d74ec9356b081508520ee30f5a42333520cf0",
+      "new": "bd9b4f245ea388378a123d4e9452d2549ca83f99",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/table-keyboard.spec.ts",
+      "old": "b8f59ed4603f3b4357237b88c57861f9bb302057",
+      "new": "4c86e24a95a91b04fe26fca7b6344052825801d3",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/proof-shot.spec.ts",
+      "old": "3bdc65354bbdaf6ed6bb3151ae77d041f6fa878e",
+      "new": "04783deaff21a5ecc7877e3879430c3559acabe9",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/clipboardWrite.ts",
+      "old": "e24a4f10e79296e8ddd66b7e715a941b72f3dbed",
+      "new": null,
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/twoDrivers.ts",
+      "old": "c3914ad7b6a1181d3cf7fe0a8afdf4e0eb4e2a1c",
+      "new": null,
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/upperPort.ts",
+      "old": "53e93e18b8b9bed637665d1ac1a208102950dc55",
+      "new": "3a88d4647d64e758086f923a0c22ab550b58eb33",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/connectionState.ts",
+      "old": "5630a2ca46aa3b0693db12517ceaea9eef0b074e",
+      "new": "a8b8c0d1a9f19fe55f3b3331271a24710e9406cc",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/compositePk.ts",
+      "old": "b2d7779fb129a943342f25abf53af4237b8f3619",
+      "new": "81a6a0376b184d49fdc3a81a3096daaee3e4ff17",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/states.ts",
+      "old": null,
+      "new": "7c4a091b6c96626db81d2e2e6f009f3354d3f080",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/drawn.ts",
+      "old": null,
+      "new": "f03601ba8f7b0983de61cacfaab1b1fd728bf329",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/helpers.ts",
+      "old": null,
+      "new": "d4fb2214169e71a9eecdb6f7a5c416c923e81383",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/ops.ts",
+      "old": null,
+      "new": "42cd241db684f4c7423868773cd29c6f6794595a",
+      "reason": "web branches removed: the spec helpers and support keep the test host side only; driver/web and webOnly become driver/ops and driver/helpers"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/calls.ts",
+      "old": "f3b96b24b8493c22a285991e33036aae40974f74",
+      "new": "23c59e1a9fc976c8d02b2f0cacc1325656455ebd",
+      "reason": "comment and message wording after the web branches went"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/expect.ts",
+      "old": "08dbf2cf13dae150fb7f24e79a073c0ab65179ce",
+      "new": "91c967bb86fc9295bd8075ed6ab77846314119ce",
+      "reason": "comment and message wording after the web branches went"
+    },
+    {
+      "path": "scripts/checks/specNeutral.ts",
+      "old": "ac69aa850799c658fd159313f9c32e2bc52880f0",
+      "new": "56b0e0d8acc71cb3709a3a706cfaae599e0e5e86",
+      "reason": "comment and message wording after the web branches went"
+    },
+    {
+      "path": "apps/kira-space/playwright.gpui.config.ts",
+      "old": "a0b02c926d60b39c8e712dfb07655c6741a7d332",
+      "new": "2d3db78363af611050f102cfad3ec4a2e4a38b26",
+      "reason": "no @web test is left, so the config excludes only the pending list"
     }
   ],
   "webOnlyDropped": 84

@@ -2,7 +2,7 @@ import { defaultLayout } from '@shared/domain/layout';
 import { center, openDock } from '../../../../../packages/workbench/src/testing/ui/panelResize';
 import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 
 const PROJECT_HANDLE = `${part('workbench-shell')} [data-slot="resizable-handle"]`;
@@ -61,7 +61,7 @@ test('a pushed layout for one module does not move the active module', async ({ 
   await modeTab(page, 'api').click();
   const apiWidth = await panelWidth(page);
 
-  await emitWailsEvent(page, IPC.layoutChanged, {
+  await emitEvent(page, IPC.layoutChanged, {
     ...defaultLayout,
     modes: {
       studio: { project: { width: 420, widthUserSet: true }, operations: { height: 200 } },

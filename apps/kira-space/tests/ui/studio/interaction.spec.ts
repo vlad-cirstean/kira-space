@@ -2,7 +2,7 @@ import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ObjectMeta } from '@shared/domain/tree';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
-import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
+import { isMacUserAgent } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import {
   clipboard,

@@ -1,8 +1,8 @@
-import { settle } from '@workbench/testing/ui/driver/web';
+import { settle } from '@workbench/testing/ui/driver/ops';
 import { expect, test } from '../../ui/fixtures';
 import { adeV2Control, openPlan, openTask } from '../../ui/support/adeV2';
 import { IPC } from '../../ui/support/ipcChannels';
-import { emitWailsEvent } from '../../ui/support/mockRuntime';
+import { emitEvent } from '../../ui/support/mockRuntime';
 import { pushBoard } from '../support/adePush';
 import { stats, timed } from './timing';
 
@@ -49,7 +49,7 @@ for (const tasks of [20, 200]) {
       const shown = page.locator('[data-testid="ade-card"]', { hasText: `push${i}` });
       times.push(
         await timed(async () => {
-          await emitWailsEvent(page, IPC.adeTaskBoardChanged, null);
+          await emitEvent(page, IPC.adeTaskBoardChanged, null);
           await expect(shown.first()).toBeVisible();
         }),
       );

@@ -1,5 +1,5 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { pasteText } from '@workbench/testing/ui/webOnly';
+import { pasteText } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import {

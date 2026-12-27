@@ -1,12 +1,11 @@
-/** The driver contract: one list of cases, run by both drivers against the same probe screen
- * (`probe/` on web, the `probe` view on GPUI). Where the two differ on purpose, the case says so.
- * An app's spec calls `defineDriverContract` with its probe fixtures. */
+/** The driver contract: one list of cases against the `probe` view of the test host. An app's spec
+ * calls `defineDriverContract` with its probe fixtures. */
 import type { TestType } from '@playwright/test';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { emitWailsEvent } from '../../mockRuntime.ts';
+import { emitEvent } from '../../mockRuntime.ts';
 import type { ControlLogEntry, ControlSnapshot } from '../calls.ts';
 import { expect } from '../expect.ts';
-import { clipboard, report, scroll, settle, style } from '../web.ts';
+import { clipboard, report, scroll, settle, style } from '../ops.ts';
 
 interface ProbeApp {
   readonly window: UiPage;
@@ -169,18 +168,13 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
     relaunch: ProbeRelaunch;
   }) => {
     const page = await open(relaunch);
-    const { driver } = await report(page);
     const row = page.locator('[data-testid="row"][data-row="40"]');
     const clipped = page.getByTestId('clipped');
     await expect(row).toBeAttached();
     await expect(clipped).toBeAttached();
-    // Playwright counts what an ancestor scrolled or clipped away. GPUI sees the content mask and
-    // calls it neither, so no claim on it holds in either direction.
+    // The content mask hides what an ancestor scrolled or clipped away, and the driver calls it
+    // neither visible nor hidden, so no claim on it holds in either direction.
     for (const target of [row, clipped]) {
-      if (driver === 'web') {
-        await expect(target).toBeVisible();
-        continue;
-      }
       await expect(async () => {
         await expect(target).toBeVisible(FAST);
       }).rejects.toThrow(/clipped/);
@@ -288,13 +282,9 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
     const lying = page.getByTestId('lying');
     await expect(lying).toHaveCSS('background-color', 'rgb(221, 221, 221)');
     expect(await style(lying, 'color')).toBe('rgb(204, 0, 0)');
-    const { driver } = await report(page);
-    if (driver === 'web') await expect(page.getByTestId('tab')).toHaveClass(/tab-off/);
-    else {
-      await expect(async () => {
-        await expect(page.getByTestId('tab')).not.toHaveClass(/tab-off/);
-      }).rejects.toThrow(/no meaning on GPUI/);
-    }
+    await expect(async () => {
+      await expect(page.getByTestId('tab')).not.toHaveClass(/tab-off/);
+    }).rejects.toThrow(/no meaning on GPUI/);
   });
 
   test('lying mark: the text is what the element draws, not what a value claims', async ({
@@ -437,7 +427,7 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
     relaunch: ProbeRelaunch;
   }) => {
     const page = await open(relaunch);
-    await emitWailsEvent(page, 'probe:event', { text: 'pushed' });
+    await emitEvent(page, 'probe:event', { text: 'pushed' });
     await expect(page.getByTestId('event')).toHaveText('pushed');
   });
 
@@ -487,8 +477,8 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
   }) => {
     const page = await open(relaunch);
     await page.getByTestId('raw').click();
-    const { driver, rawText } = await report(page);
-    expect(rawText).toEqual(driver === 'gpui' ? ['unmarked words'] : []);
+    const { rawText } = await report(page);
+    expect(rawText).toEqual(['unmarked words']);
   });
 
   test('must fail: an assertion on an absent element, negated too', async ({
@@ -523,9 +513,9 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
     }).rejects.toThrow(/strict mode violation/);
   });
 
-  // Each drains nothing, so what went wrong is left for the fixture teardown. On GPUI that fails
-  // the test, which `test.fail` then expects: a teardown that let it pass turns the case red.
-  // Marked after the act, so a failing act stays a failure. Web has no such teardown.
+  // Each drains nothing, so what went wrong is left for the fixture teardown. That fails the test,
+  // which `test.fail` then expects: a teardown that let it pass turns the case red. Marked after
+  // the act, so a failing act stays a failure.
   const UNDRAINED: ReadonlyArray<readonly [string, string, string | RegExp]> = [
     ['a call nothing mocks', 'call', 'call-result'],
     ['a logged error', 'log-error', 'plain-count'],
@@ -536,13 +526,12 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
   for (const [what, button, seen] of UNDRAINED) {
     test(`teardown: ${what} fails the test`, async ({ relaunch }: { relaunch: ProbeRelaunch }) => {
       const page = await open(relaunch);
-      const { driver } = await report(page);
       await page.getByTestId(button).click();
       // Lets the app act before the view closes.
       await expect(page.getByTestId(seen)).toHaveText(
         button === 'call' ? /no fixture snapshot/ : '0',
       );
-      test.fail(driver === 'gpui', 'the fixture teardown is the claim');
+      test.fail(true, 'the fixture teardown is the claim');
     });
   }
 

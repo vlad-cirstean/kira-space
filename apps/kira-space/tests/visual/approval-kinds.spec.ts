@@ -6,7 +6,6 @@ import { expect, look, studioTest, test } from '../ui/fixtures';
 import { FIXED_NOW, openPlan } from '../ui/support/adeV2';
 import { seedApprovals } from '../ui/support/approvals';
 import { contract } from '../ui/support/contract';
-import { settleFonts } from './studio/support/settle';
 
 const first = (name: string, key = 'ApprovalsService.List'): ApprovalItem => {
   const [item] = contract<ApprovalItem[]>(name, key);
@@ -17,13 +16,11 @@ const first = (name: string, key = 'ApprovalsService.List'): ApprovalItem => {
 async function card(page: Page, item: ApprovalItem, name: string): Promise<void> {
   const dialog = page.locator('[data-testid="approvals-dialog"]');
   await expect(dialog.locator(`[data-testid="approval-item-${item.id}"]`)).toBeVisible();
-  await settleFonts(page);
   const mask = [page.locator('[data-testid="approval-countdown"]')];
   await look(dialog, `${name}.png`, { picture: false, mask });
   await dialog.locator('[data-testid="approval-details-toggle"]').click();
   await expect(dialog.locator('[data-testid="approval-origin"]')).toBeVisible();
   await page.mouse.move(0, 0);
-  await settleFonts(page);
   await look(dialog, `${name}-details.png`, { picture: false, mask });
 }
 

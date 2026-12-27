@@ -1,15 +1,13 @@
-import { resolve } from 'node:path';
 import { defaultLayout } from '@shared/domain/layout';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { inMockPage } from '@workbench/testing/ui/driver/web';
+import { inMockPage } from '@workbench/testing/ui/driver/ops';
 import {
   buildChannelMaps,
   type ControlMockHandle,
   type ControlSnapshot as MockSnapshot,
-  resolveWailsRuntimeJsPath,
-  emitWailsEvent as sharedEmitWailsEvent,
+  emitEvent as sharedEmitWailsEvent,
   installControlMocks as sharedInstallControlMocks,
-  waitForWailsListener as sharedWaitForWailsListener,
+  waitForListener as sharedWaitForWailsListener,
 } from '@workbench/testing/ui/mockRuntime';
 import {
   defaultSettings,
@@ -22,8 +20,6 @@ import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
 export type { ControlLogEntry, ControlMockHandle } from '@workbench/testing/ui/mockRuntime';
-
-const WAILS_RUNTIME_JS = resolveWailsRuntimeJsPath(resolve(__dirname, '../../../'));
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
@@ -824,7 +820,6 @@ export async function installControlMocks(
     {
       fqnToChannel: FQN_TO_CHANNEL,
       wildcardDefaults: WILDCARD_DEFAULTS,
-      runtimeJsPath: WAILS_RUNTIME_JS,
       canonicalOptions: CANONICAL_OPTIONS,
       onAnswered: (channel, _args, answer) => emulateAdeTaskPush(page, channel, answer.kind),
       resolveSnapshotFallback: (_channel, args, findSnap) => {
@@ -913,5 +908,5 @@ async function emulateAdeTaskPush(
   for (const push of ADE_TASK_PUSHES[channel] ?? []) await sharedEmitWailsEvent(page, push, null);
 }
 
-export const emitWailsEvent = sharedEmitWailsEvent;
-export const waitForWailsListener = sharedWaitForWailsListener;
+export const emitEvent = sharedEmitWailsEvent;
+export const waitForListener = sharedWaitForWailsListener;

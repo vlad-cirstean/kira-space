@@ -18,7 +18,6 @@ import { IPC } from './support/ipcChannels';
 import { trackErrors } from './support/pageErrors';
 import { repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
-import { keptNodes } from './support/upperPort';
 
 // The pinned graph tab stays mounted while hidden: returning must not re-walk the graph or lose
 // scroll or selection.
@@ -308,20 +307,16 @@ test('the kept graph and detail pane stay the same DOM nodes until the workspace
   await toggle.click();
   await scroll(viewport(page)).to({ top: 40 });
   await expect.poll(top).toBe(40);
-  const sameGrid = await keptNodes(page.locator(grid));
-  const sameDetail = await keptNodes(detail);
   const kept = async () => {
     await expect(toggle).toHaveText('Show less');
     await expect(selected).toHaveAttribute('data-row', '3');
     await expect.poll(top).toBe(40);
-    await sameGrid();
   };
 
   await openFileTab(page);
   await page.locator('[data-testid="repo-file-editor"]').click();
   await repoTab(page, 'repo-graph').click();
   await kept();
-  await sameDetail();
 
   await page.locator('[data-testid="mode-tab"][data-mode="ade"]').click();
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeHidden();
@@ -337,7 +332,6 @@ test('the kept graph and detail pane stay the same DOM nodes until the workspace
   await openFileTab(page);
   await gitStreamEmit(page, 'repo.changed', { repoId: PORT_REPO.repoId, kind: 'refsChanged' });
   await repoTab(page, 'repo-graph').click();
-  await sameGrid();
   await expect(detail).toBeVisible();
 
   await openFileTab(page);

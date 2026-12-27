@@ -7,7 +7,6 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import { attributeOfEach } from './support/attributes';
-import { expectPlaceholderFirst } from './support/webOnly';
 
 const test = baseTest.extend({
   relaunch: async ({ relaunch }, use) => {
@@ -112,7 +111,7 @@ test('drag reorders ungrouped scripts, a collection own scripts and the collecti
       ids: ['t2', 't1'],
     });
 
-  await drag(page, header(page, 'Y'), header(page, 'X'), () => expectPlaceholderFirst(page));
+  await drag(page, header(page, 'Y'), header(page, 'X'));
   await expect.poll(() => groupIds(page)).toEqual(['Y', 'X']);
   expect(calls(control, IPC.customScriptsReorderCollections)).toEqual([
     {

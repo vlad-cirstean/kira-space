@@ -3,7 +3,7 @@ import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipbo
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // The CLI tools settings pane. Contract space-cli-tools; backend half: appflow TestCliTools.
@@ -19,7 +19,7 @@ async function openPane(
   control: ControlSnapshot[],
 ) {
   const { window: page, control: handle } = await relaunch({ control });
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-CLI tools')).click();
   return { page, handle };

@@ -16,8 +16,6 @@ import {
   box,
   detailColumns,
   expectFlushEditor,
-  expectTabularDigits,
-  firstParagraph,
   headerCells,
   left,
   near,
@@ -605,7 +603,6 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     await show(page, byId('db.query:1'));
     // A7: countdown width stays put across ticks
     const cd = item('db.query:1').locator(t('approval-countdown'));
-    await expectTabularDigits(cd);
     const w1 = (await box(cd)).width;
     await settle(page, 'the countdown ticks at least once', 1200);
     near((await box(cd)).width, w1, 'countdown width across ticks');
@@ -630,7 +627,7 @@ test.describe('approval dialog alignment (Space)', () => {
 
     const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
     const indent = titleX + 13;
-    const brief = firstParagraph(dialog.locator(t('ade-task-create-brief')));
+    const brief = dialog.locator(t('ade-task-create-brief'));
     near(await left(brief), indent, 'brief x');
   });
 });

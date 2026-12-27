@@ -62,7 +62,6 @@
     "skip.go:internal/terminal/session_test.go": 1,
     "skip.go:internal/testx/testx.go": 1,
     "skip.go:internal/toolexec/exec_test.go": 2,
-    "skip.ts:apps/kira-space/tests/ui/studio/native-copy.spec.ts": 1,
     "skip.ts:site/tests/docs.spec.ts": 1,
     "skip.ts:site/tests/visual.spec.ts": 1
   }

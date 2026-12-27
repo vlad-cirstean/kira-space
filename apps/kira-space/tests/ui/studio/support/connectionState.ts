@@ -1,6 +1,6 @@
 import { CHANNEL } from '@shared/protocol/events';
 import type { UiPage } from '../../fixtures';
-import { emitWailsEvent } from '../../support/mockRuntime';
+import { emitEvent } from '../../support/mockRuntime';
 
 /** The connection returns under a new session, as when another window reconnects it. */
 export async function swapSession(
@@ -8,7 +8,7 @@ export async function swapSession(
   connectionId: string,
   caps: unknown,
 ): Promise<void> {
-  await emitWailsEvent(page, CHANNEL.connectionState, {
+  await emitEvent(page, CHANNEL.connectionState, {
     connectionId,
     status: 'connected',
     serverVersion: null,

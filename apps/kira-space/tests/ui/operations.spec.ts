@@ -2,13 +2,12 @@ import { defaultLayout, defaultPanelSizes } from '@shared/domain/layout';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
+import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/driver/helpers';
 import { expect, type Relaunch, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitOp } from './support/dbOps';
-import { expectNoMarginUnderProjectPanel } from './support/dockGap';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // The Operations dock, Kira Space's op log, over the shared OpLogPanel.
@@ -51,7 +50,6 @@ test('the dock spans the full shell width, flush under project and main', async 
     Math.abs(projectBox.y + projectBox.height - (mainBox.y + mainBox.height)),
   ).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.y - (projectBox.y + projectBox.height) - 6)).toBeLessThanOrEqual(0.5);
-  await expectNoMarginUnderProjectPanel(window);
 });
 
 test('seeded records render repo, source, kind and command', async ({ relaunch }) => {
@@ -109,7 +107,7 @@ test('a live update patches the row from running to ok', async ({ relaunch }) =>
   const rows = window.locator('[data-testid="op-row"]');
   await expect(rows).toHaveCount(0);
 
-  await emitWailsEvent(
+  await emitEvent(
     window,
     IPC.opUpdate,
     opRecord({ id: 'op-live', status: 'running', durationMs: null }),
@@ -117,7 +115,7 @@ test('a live update patches the row from running to ok', async ({ relaunch }) =>
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute('data-status', 'running');
 
-  await emitWailsEvent(window, IPC.opUpdate, opRecord({ id: 'op-live', durationMs: 40 }));
+  await emitEvent(window, IPC.opUpdate, opRecord({ id: 'op-live', durationMs: 40 }));
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute('data-status', 'ok');
 });
@@ -223,7 +221,7 @@ test('background reads stay hidden until the toggle, and do not count as running
   await expect(rows).toHaveCount(1);
 
   const runningTab = window.locator('[data-testid="ops-tab-running"]');
-  await emitWailsEvent(window, IPC.opBatch, [bare]);
+  await emitEvent(window, IPC.opBatch, [bare]);
   await expect(rows).toHaveCount(1);
   await expect(runningTab).toHaveText('Running');
   await expect(window.locator('[data-testid="ops-background"]')).toContainText('Background 1');

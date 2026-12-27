@@ -9,9 +9,9 @@ import {
   type UiPage,
 } from '../fixtures';
 import { contract } from '../support/contract';
+import { PIXEL_RATIO } from '../support/drawn';
 import { IPC } from '../support/ipcChannels';
 import { selectedText } from '../support/selection';
-import { pixelRatio } from '../support/twoDrivers';
 import { editorText } from './support/editorText';
 import { stepListByKeys } from './support/menu';
 import {
@@ -446,7 +446,7 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
     '02-Doc-hit.png',
     '03-Stats.png',
   ]);
-  const dpr = await pixelRatio(page);
+  const dpr = PIXEL_RATIO;
   for (const f of files) {
     expect(f.folderId).toBe('shot_test');
     expect(f.pngBase64.startsWith('iVBORw0KGgo')).toBe(true);

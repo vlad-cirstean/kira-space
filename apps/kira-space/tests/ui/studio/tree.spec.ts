@@ -8,7 +8,6 @@ import {
   style,
   studioTest as test,
   type UiLocator,
-  type UiPage,
 } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
@@ -37,7 +36,6 @@ import {
   settleFrames,
   treeContainer,
 } from './support/tree';
-import { expectNoRowStripe } from './support/webOnly';
 
 // Canned ControlSnapshot responses from real captures. `opsCount()` counts `opKinds` channels in
 // `control.log()`; mockRuntime has no Events.On, so a reconnect never refetches metadata.
@@ -121,11 +119,10 @@ async function scrollToEnd(container: UiLocator): Promise<void> {
   await scroll(container).to({ top: height });
 }
 
-async function expectConnectionTint(page: UiPage, row: UiLocator): Promise<void> {
+async function expectConnectionTint(row: UiLocator): Promise<void> {
   await expect(row).toHaveAttribute('data-hue', 'blue');
   const paint = await style(row, 'background-color');
   expect([hueBand('blue').rest, hueBand('blue').hover]).toContain(paint);
-  await expectNoRowStripe(page, row);
 }
 
 test('project tree — expansion, caching, disconnect/reconnect, search, filters, menus', async ({
@@ -343,11 +340,11 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(stickyRows.last()).toHaveAttribute('data-path', APP_PATH);
   await expect(stickyRows.last()).toHaveAttribute('data-hue', /.+/);
   await expect(stickyRows.last().locator('[data-testid="tree-rail"]')).toHaveCount(0);
-  await expectConnectionTint(page, stickyRows.last());
+  await expectConnectionTint(stickyRows.last());
   await stickyRows.last().locator('[data-testid="tree-twisty"]').click();
   await expect(stickyRows).toHaveCount(0);
   await expandRow(page, APP_PATH);
-  await expectConnectionTint(page, await findRow(page, WIDE_TABLE_PATH));
+  await expectConnectionTint(await findRow(page, WIDE_TABLE_PATH));
 
   // The band must not duplicate what the suite counts: one connection-kind row, and no sticky row
   // carries the roving tab stop.

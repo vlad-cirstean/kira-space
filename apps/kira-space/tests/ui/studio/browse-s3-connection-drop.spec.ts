@@ -1,7 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { CHANNEL } from '@shared/protocol/events';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { swapSession } from './support/connectionState';
 import {
   BUCKET_PATH,
@@ -21,7 +21,7 @@ function rowMenu(page: UiPage, path: string) {
 }
 
 async function dropFromEvent(page: UiPage): Promise<void> {
-  await emitWailsEvent(page, CHANNEL.connectionState, {
+  await emitEvent(page, CHANNEL.connectionState, {
     connectionId: S3_ID,
     status: 'disconnected',
     serverVersion: null,

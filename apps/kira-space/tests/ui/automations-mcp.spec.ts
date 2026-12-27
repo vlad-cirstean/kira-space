@@ -7,7 +7,7 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { selectedText } from '@workbench/testing/ui/driver/web';
+import { selectedText } from '@workbench/testing/ui/driver/ops';
 import { completing } from '@workbench/testing/ui/scenarios/automationsWire';
 import {
   test as baseTest,

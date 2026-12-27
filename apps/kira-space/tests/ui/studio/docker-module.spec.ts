@@ -1,7 +1,7 @@
 import en from '../../../../../packages/theme/src/i18n/en.json';
 import { expect, part, style, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { emitWailsEvent } from '../support/mockRuntime';
+import { emitEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import {
   container,
@@ -88,7 +88,7 @@ test('Stop calls the bound method and the row updates after a changed event', as
   await expect.poll(() => docker.calls('Stop').length).toBe(1);
   expect(docker.calls('Stop')[0].args).toEqual({ id: 'c-solo' });
 
-  await emitWailsEvent(page, 'kira:docker:changed', { kinds: ['container'] });
+  await emitEvent(page, 'kira:docker:changed', { kinds: ['container'] });
   await expect(row).toHaveAttribute('data-container-state', 'exited');
 });
 
@@ -99,7 +99,7 @@ test('stats events reach the overview, not the side list; leaving the mode unsub
   await openDocker(page);
 
   await expect.poll(() => docker.calls('StatsSubscribe').length).toBeGreaterThan(0);
-  await emitWailsEvent(page, 'kira:docker:stats', {
+  await emitEvent(page, 'kira:docker:stats', {
     samples: [
       {
         id: 'c-solo',
@@ -150,7 +150,7 @@ test('logs: stream args, appended lines, filter, stderr styling, timestamps reop
     follow: true,
   });
 
-  await emitWailsEvent(page, 'kira:docker:logs', {
+  await emitEvent(page, 'kira:docker:logs', {
     streamId: first.streamId,
     lines: [
       { stream: 'stdout', text: 'hello world' },
@@ -297,7 +297,7 @@ test('engine overview tabulates containers with humanized stats; section tabs sh
   await expect(page.locator('[data-testid="docker-engine-mem"]')).toHaveText('0 B');
   await expect(page.locator('[data-testid="docker-table-row"]')).toHaveCount(4);
 
-  await emitWailsEvent(page, 'kira:docker:stats', {
+  await emitEvent(page, 'kira:docker:stats', {
     samples: [
       {
         id: 'c-db',

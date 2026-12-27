@@ -1,6 +1,5 @@
 import {
   codicon,
-  debugShot,
   expect,
   part,
   reviewTest,
@@ -19,7 +18,7 @@ import { gitStreamEmit, gitStreamParams, gitStreamRequests } from './support/git
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitEvent } from './support/mockRuntime';
 import {
   boxOf,
   change,
@@ -36,7 +35,6 @@ import {
   target,
   webAppRepoControl,
 } from './support/reviewHunkDiff';
-import { expectMarkState } from './support/reviewOverlays';
 import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
@@ -362,7 +360,7 @@ reviewTest(
 );
 
 reviewTest('a review diff shows only the hunk and the commented line', async ({ relaunch }) => {
-  const { page, modified } = await openHunkDiff(relaunch);
+  const { modified } = await openHunkDiff(relaunch);
   const lines = modified.locator(`${part('editor-lines')} ${part('editor-line')}`);
   const rendered = (text: string) =>
     lines.filter({ hasText: new RegExp(`^\\s*${text.replace(' ', '\\s')}$`) });
@@ -376,8 +374,6 @@ reviewTest('a review diff shows only the hunk and the commented line', async ({ 
   expect(await lines.count()).toBeLessThan(40);
   const placeholders = modified.locator(part('diff-hidden-lines'));
   await expect(placeholders).toHaveCount(2);
-
-  await debugShot(page, 'test-results/review-hunks-only.png');
 
   const before = await lines.count();
   await placeholders
@@ -400,7 +396,6 @@ reviewTest(
     }
     const mark = modified.getByTestId('review-hunk-mark');
     await expect(mark).toHaveAttribute('data-review', 'actionable');
-    await expectMarkState(mark, 'actionable');
     const markBox = await boxOf(mark);
     const line99 = await boxOf(renderedLine(modified, 'line 99'));
     const changed = await boxOf(renderedLine(modified, 'CHANGED 100'));
@@ -508,7 +503,6 @@ reviewTest('a folder checkbox marks every file under it', async ({ relaunch }) =
   await expect(folder).toHaveAttribute('aria-checked', 'true');
   await expect(files).toHaveCount(4);
   for (const i of [0, 1, 2, 3]) await expect(files.nth(i)).toHaveAttribute('aria-checked', 'true');
-  await debugShot(mixed, 'test-results/review-folder-marked.png');
 
   await folder.click();
   await expect(folder).toHaveAttribute('aria-checked', 'false');
@@ -555,7 +549,6 @@ reviewTest('next and previous change walk hunks and cross files', async ({ relau
   await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 60');
   await expect(active).toHaveText('60');
   await expect(next).toBeDisabled();
-  await debugShot(page, 'test-results/review-change-nav.png');
 
   await previous.click();
   await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 150');
@@ -584,7 +577,6 @@ reviewTest('the diff layout toggle switches to inline and persists', async ({ re
   await expect.poll(() => diffLayout(diff)).toBe('inline');
   await expectOn(page.locator(t('repo-diff-layout-inline')));
   expect(await storedItem(page, 'kira.repo.diffLayout')).toBe('inline');
-  await debugShot(page, 'test-results/review-diff-inline.png');
 
   await page.reload();
   await page.locator(t('ade-review-window')).waitFor();
@@ -719,7 +711,7 @@ reviewTest(
     const reads = () => calls(control, IPC.adeTaskReviewWorking).length;
     await expect.poll(reads).toBeGreaterThan(0);
     const before = reads();
-    await emitWailsEvent(page, IPC.adeTaskBoardChanged, null);
+    await emitEvent(page, IPC.adeTaskBoardChanged, null);
     await settle(page, 'a board push must not refetch the working list', 600);
     expect(reads()).toBe(before);
   },

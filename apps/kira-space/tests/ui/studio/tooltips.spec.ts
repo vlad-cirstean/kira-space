@@ -1,4 +1,4 @@
-import { appNow } from '@workbench/testing/ui/webOnly';
+import { appNow } from '@workbench/testing/ui/driver/helpers';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import {
   expect,

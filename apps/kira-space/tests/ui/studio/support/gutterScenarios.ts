@@ -2,8 +2,8 @@
 
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll } from '@workbench/testing/ui/driver/ops';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll } from '@workbench/testing/ui/driver/web';
 import { gridCell, gutterCell, rightViewport } from './grid';
 
 export async function expectActiveCellClearsGutter(page: UiPage): Promise<void> {

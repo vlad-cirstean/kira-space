@@ -24,7 +24,7 @@ import {
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent, waitForWailsListener } from './support/mockRuntime';
+import { emitEvent, waitForListener } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import type { ControlSnapshot } from './support/types';
 
@@ -73,7 +73,7 @@ test('the menu command palette event lists Stop all and the two API-only command
     control: [{ channel: IPC.collectionsList, response: { collections: [], items: [] } }],
   });
   await page.locator('[data-testid="mode-tab"][data-mode="api"]').click();
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   await expect(page.locator(t('command-palette-input'))).toBeVisible();
   const items = page.locator(t('command-palette-item'));
   await expect(items).toHaveCount(3);
@@ -87,7 +87,7 @@ test('the menu command palette event lists Stop all and the two API-only command
 test('the command palette lists only Stop all outside API mode', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
-  await emitWailsEvent(page, IPC.commandPalette, undefined);
+  await emitEvent(page, IPC.commandPalette, undefined);
   const items = page.locator(t('command-palette-item'));
   await expect(items).toHaveCount(1);
   await expect(items).toHaveAttribute('data-command-id', 'work.stopAll');
@@ -109,8 +109,8 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
     .locator(`${part('diff-editor')} ${part('editor')}`)
     .first()
     .click();
-  await waitForWailsListener(page, IPC.viewFind);
-  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await waitForListener(page, IPC.viewFind);
+  await emitEvent(page, IPC.viewFind, undefined);
   await expect(page.locator(`${part('editor')} ${part('find-widget-open')}`).first()).toBeVisible();
 });
 
@@ -125,7 +125,7 @@ test('the ADE panel width comes back from the stored layout', async ({ relaunch 
 
 test('Appearance shows the font family field', async ({ relaunch }) => {
   const { window: page } = await relaunch();
-  await emitWailsEvent(page, IPC.openSettings, undefined);
+  await emitEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-section-Appearance')).click();
   await expect(page.locator(t('settings-font-family'))).toBeVisible();
   await expect(page.locator(t('font-preview'))).toBeVisible();
@@ -421,12 +421,12 @@ studioTest.describe('databases module', () => {
     const { window: page } = await relaunch({
       control: [{ channel: IPC.connectionsList, response: [] }],
     });
-    await emitWailsEvent(page, IPC.newConnection, null);
+    await emitEvent(page, IPC.newConnection, null);
     await expect(page.locator('[data-testid="new-connection-dialog"]')).toBeVisible();
     await page.click('[data-testid="new-connection-close"]');
     await expect(page.locator('[data-testid="new-connection-dialog"]')).toHaveCount(0);
 
-    await emitWailsEvent(page, IPC.openSettings, null);
+    await emitEvent(page, IPC.openSettings, null);
     await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
   });
 });

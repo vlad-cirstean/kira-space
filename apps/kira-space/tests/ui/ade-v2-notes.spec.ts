@@ -1,4 +1,3 @@
-import { otherDriver } from '@workbench/testing/ui/driver/web';
 import { expect, part, scroll, test, type UiLocator, type UiPage } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import {
@@ -11,9 +10,9 @@ import {
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { copyFirstLine } from './support/copyLine';
+import { paddingTop } from './support/drawn';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { paddingTop } from './support/twoDrivers';
 import type { ControlSnapshot } from './support/types';
 
 // Unified notes: user notes and agent handovers in one chain. Contract ade-notes; backend half
@@ -36,10 +35,9 @@ function chainSnapshot(taskId: string): ControlSnapshot {
   return { channel: IPC.adeTaskHandovers, response: { handovers: chain(taskId) } };
 }
 
-/** Notes are plain Markdown on GPUI: the toolbar is the web editor's alone. */
-async function expectToolbar(page: UiPage, buttons: UiLocator): Promise<void> {
-  if (otherDriver(page)) await expect(buttons).toHaveCount(0);
-  else await expect(buttons.first()).toBeVisible();
+/** Notes are plain Markdown: there is no toolbar. */
+async function expectToolbar(buttons: UiLocator): Promise<void> {
+  await expect(buttons).toHaveCount(0);
 }
 
 async function openActivity(page: UiPage, taskId = 'T_alerts'): Promise<void> {
@@ -103,7 +101,7 @@ test('Add note reveals the composer; Mod+Enter sends AddNote with Markdown and h
   await openActivity(page);
   await page.locator(t('ade-note-add')).click();
   await expect(page.locator(t('ade-note-composer'))).toBeVisible();
-  await expectToolbar(page, page.locator(t('ade-notes-toolbar-btn')));
+  await expectToolbar(page.locator(t('ade-notes-toolbar-btn')));
   await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
   await page.keyboard.type('Check **digest**');
   await page.keyboard.press('Meta+Enter');
@@ -136,7 +134,7 @@ test("editing the user's own note uses the same editor and sends UpdateHandover"
   await openActivity(page);
   const row = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}`).first();
   await row.locator(t('ade-handover-edit')).click();
-  await expectToolbar(page, page.locator(t('ade-notes-toolbar-btn')));
+  await expectToolbar(page.locator(t('ade-notes-toolbar-btn')));
   await row.locator(part('rich-editor')).fill('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
@@ -192,9 +190,9 @@ test('the Add popover notes field is the rich editor and CreateTask carries its 
   ]);
   await page.locator(t('ade-add')).click();
   await page.locator(t('ade-nw-title')).fill('Export CSV');
-  await expectToolbar(page, page.locator(`${t('ade-nw-notes')} ${t('ade-notes-toolbar-btn')}`));
+  await expectToolbar(page.locator(`${t('ade-nw-notes')} ${t('ade-notes-toolbar-btn')}`));
   // GPUI's field is the shared code editor, not the web's prose one.
-  const editor = otherDriver(page) ? t('editor') : part('rich-editor');
+  const editor = t('editor');
   await page.locator(`${t('ade-nw-notes')} ${editor}`).click();
   await page.keyboard.type('Mind the **header** row');
   await page.locator(t('ade-nw-add')).click();
