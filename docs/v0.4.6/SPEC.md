@@ -84,7 +84,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P973: Fixes from the owner's Mac trial | Owner, 2026-12-27. "Agent last said" trimmed to 3 lines; Operations panel newest first; no word highlight in an editor before the user clicks in it; scrolling keeps to one axis per gesture, scroll velocity investigated; macOS text less heavy; keychain access (master key, DataGrip import) moves from the backend to the app, so prompts name Kira Space, with the existing key kept. The move is on hold, pending the owner's decision; only the master key read after the backend's hello is built, so a slow answer to the prompt no longer fails the launch. Plan: `plans/P973.md`. | Open |
 | P974: Popups close after their one action | Owner, 2026-12-27: in the task details, clicking a session should close the popup and does not; look for every place where a dialog or popup can only do one action, and move on once it is done. A pick, opened link or jump closes its popup; forms, multi-selects and popups with several actions stay open. Audit of every popup, shared fix in `picker_popover`, specs. Starts after P973. Plan: `plans/P974.md`. | Open |
 | P975: Library patches as patch files | Owner, 2026-12-27: keep every patch to `gpui-base` and `gpui-component`, cosmetic ones included, but as patch files only. The full copies in `apps/kira-space-gpui/vendor/` leave the repo; a pinned script downloads the published 1.1.0 crates, checks their SHA-256 and applies the patches before cargo resolves. No behaviour or look change, no baseline update: the expanded sources equal the tracked ones byte for byte. Starts after P973 and P974, whose vendor edits become patches too. Plan: `plans/P975.md`. | Open |
-| P976: Popovers close on a press anywhere outside | Found in P974 (its plan, section 10): a `point_popover` backdrop covers only its host's box, so the host indicator and Sessions popovers stay open on a press elsewhere; running operations is built the same way, unprobed. Fixed at the shared owner: the backdrop covers the window and lets the press through, and a second click on the trigger still closes. Popovers that hold a draft (forms, multi-selects) keep today's reach; pickers behave as P974 left them. Specs. Independent of P975. Plan: `plans/P976.md`. | Open |
+| P976: Popovers close on a press anywhere outside | Found in P974 (its plan, section 10): a `point_popover` backdrop covers only its host's box, so the host indicator and Sessions popovers stay open on a press elsewhere; running operations is built the same way, unprobed. Fixed at the shared owner: the backdrop covers the window and lets the press through, and a second click on the trigger still closes. Popovers that hold a draft (forms, multi-selects) keep today's reach; pickers behave as P974 left them. Specs. Independent of P975. Plan: `plans/P976.md`. | Done |
 
 ## Results
 
@@ -385,3 +385,15 @@ spec and `secret-reveal-late`'s password case carry `@desktop`. The whole web `u
 
 Not checked: the signed macOS app without the entitlement (P967's Mac check); `test:claude:db`.
 
+### P976: Popovers close on a press anywhere outside (Done)
+
+Result: built to `plans/P976.md`. A `point_popover` and a context menu close on a press anywhere in the window; a
+popover's press also reaches what is under it. Popovers that hold a draft keep their host's box, and guard kind
+`draft-popover` makes a popover with a form control say which it is. Sessions, host indicator, running operations,
+partitions, stream calendar, saved queries and request variables stay closed on a second trigger click; running
+operations now opens above its button. The three new outside-press specs of section 6 failed with the old backdrop.
+The plan's specs and wave-gate specs: 199 of 201 on the first run, the two failures fixed and rerun; after the later
+spec refactor the touched files passed. `check:phase 8d3f484b3a` green. Look baseline: 195 states, 0 differ.
+
+Not probed: the new context menu specs against the old backdrop. Seen, not changed: a right or middle press leaves a
+popover open.
