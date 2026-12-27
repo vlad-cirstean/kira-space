@@ -77,8 +77,8 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P967: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. Packets A to D landed, packaging by `cargo-packager` 0.11.8 (`plans/P967.md`, `plans/P967-packager.md`). `check:phase 50daa63939` green on 2026-12-26; before the green run, the `terminal.spec.ts` "50 MB of output" 100 ms gap limit failed intermittently (P965 Part 2), limit unchanged. Result: closed as not checked on a Mac (the owner's Mac list is not waited for; `docs/architecture/known-open-items.md`); `release.yml` not run, the owner's GitHub checks come before the PR. | Done |
 | P968: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Also drop `verify-packaging.sh` S6 to S8, which read the Wails and Vue sources. Heavy batch H5. | Open |
 | P969 Part 1: CI that can land with the old UI | Owner request 2026-12-24, overrides the plan's "No CI" for the PR. CI for the new UI: Rust checks (format, crate rules, cargo-shear, clippy, tests, generated wire code), the GPUI UI specs, macOS app build; review what `pr.yml` runs after the old UI's removal. Every check removed from the commit and push hooks ends up in CI: list and current coverage in `plans/P969-ci-checks.md`. Part 1 per `plans/P969-plan.md`. | Done |
-| P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Open |
-| P970: Docs, primitives, guards | Plan M12 (5.8). | Open |
+| P969 Part 2: CI after the old UI is removed | Final job shapes and the committed GPUI look baseline, after P968 packet E (`plans/P969-plan.md`). | Done |
+| P970: Docs, primitives, guards | Plan M12 (5.8). | Done |
 | P971: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. Owner, 2026-12-25: also one duplication-only review of the whole GPUI app (not only the delta), after the screen migrations: find things that do the same job twice, not only copied code (different implementations of one idea, parallel helpers, widgets or state handling); merge each into one shared owner with its `primitives.md` row, and a guard where a pattern can express it. | Open |
 | P972: Agent restrictions without SQL parsers | Owner, 2026-12-26: "Perfect then add this as a phase but at the end of the chapter". Table restrictions and data masking stay for Postgres, MySQL, MariaDB, SQLite, ClickHouse and MongoDB; restrictions and masks apply to browse mode only, and query modes follow their allow, ask or deny setting; MongoDB gets browse mode and document field masking; all four SQL parser libraries go, with the macOS unsigned-executable-memory entitlement if nothing else needs it; Redis, S3, Kafka and SQS lose masking, and an affected connection has MCP turned off with a notice. Decision and facts: `plans/P972-findings.md`. Own Opus plan first; own code review and fixes after, since P971 runs before it. | Done |
 
@@ -327,6 +327,23 @@ Unproven until the PR runs: the `gtk` fix, macOS clippy findings, `cargo-package
 docker specs on a runner, disk and time limits; `release.yml` runs only at a release.
 
 Not part of this row's writer work: the required-check list on GitHub, the owner's step before the PR.
+
+### P969 Part 2: CI after the old UI is removed (Done)
+
+Result: M1 to M6 of `plans/P969-plan.md` landed. `visual (Linux)` fails on a listed look state no spec drew, the test
+host jobs share one cargo download cache, step names and the `pages.yml` shot key match the tree, and `PACKAGING.md`
+§7 and `plans/P969-ci-checks.md` match the final jobs. No workflow names a missing `bun run` script, and every required
+check name in §7 is a job name. Phase check from `62cf0a7d2b` green. Not proven by a CI run. Adding the new required
+checks on GitHub is the owner's step before the PR (`plans/P969-plan.md` section 5).
+
+### P970: Docs, primitives, guards (Done)
+
+Result: `gpui-ui.md` describes the GPUI app, shared seams have `primitives.md` rows, a family without a baseline entry
+fails `lint:dup`, and the docs state no Wails or Vue fact about the desktop app. Families `filter-match` and `base-name`
+are at 0. The planned `library-tooltip` family was replaced by the `gpui-style` block kind `library`, which refuses
+`gpui-component`'s tooltip too. Test host item T-2 closed; T-1 kept the rule, recorded in `known-open-items.md`. Phase
+check from `62cf0a7d2b` green. Open for the owner: the proposed `CLAUDE.md` "Frontend" and "Tests" text
+(`plans/P970.md` section 7) is not applied.
 
 ### P972: Agent restrictions without SQL parsers (Done)
 
