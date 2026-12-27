@@ -59,6 +59,30 @@
       "old": "b22d5b129847adae271e52c9e06017b2b802cfed",
       "new": "da3cd527d177ce6248e19a26f1d3e4f154d3880d",
       "reason": "P976: a press outside closes a popover or menu, a second click on its trigger keeps it closed, drafts stay"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/ops-exec-stop.spec.ts",
+      "old": "ee4e42a38d69c551c01734380195afc9497b72f9",
+      "new": "942addd94b725dca35e411e09e65dc491c05117d",
+      "reason": "P976: share the spec setup the duplication check flagged, saved menu second click on its existing open"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/saved-queries-sync.spec.ts",
+      "old": "a9030f50095d2ed8abae025b0e0cee0defb2122b",
+      "new": "30573628c93f1707a794e164b6ff2efb8d3bf7b4",
+      "reason": "P976: share the spec setup the duplication check flagged, saved menu second click on its existing open"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
+      "old": "efe8800100bccad893b9c7cba98d8df6dab9f747",
+      "new": "aeebd08f6089430b4e457c25487f66a2f4cf5e88",
+      "reason": "P976: share the spec setup the duplication check flagged, saved menu second click on its existing open"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/terminal-file-links.spec.ts",
+      "old": "62b5c2be5588d28904b93842f37278fad936742c",
+      "new": "f2a5694a70728cfa0c0477194907954675b67dd3",
+      "reason": "P976: share the spec setup the duplication check flagged, saved menu second click on its existing open"
     }
   ]
 }

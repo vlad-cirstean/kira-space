@@ -1,5 +1,13 @@
 import { editorWithin } from '@workbench/testing/ui/codeEditor';
-import { expect, filesTest, part, test, type UiLocator, type UiPage } from './fixtures';
+import {
+  expect,
+  filesTest,
+  part,
+  type Relaunch,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { contract } from './support/contract';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
@@ -124,59 +132,8 @@ test('contract: a file path opens in Kira Space only on Cmd/Ctrl-click, with a h
 
 const menu = (page: UiPage) => page.locator('[data-testid="context-menu"]');
 
-test('contract: right-click on a file path offers Open and Copy path, opening nothing itself', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await relaunch({ control: BASE });
-  await printLine(page, LINE);
-  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
-  await expect(row).toBeVisible();
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
-
-  await row.hover({ position: at, force: true });
-  await expect(hint(page)).toBeVisible();
-  await row.click({ position: at, button: 'right', force: true });
-  await expect(menu(page)).toBeVisible();
-  await expect(page.locator('[data-testid="menu-item-open-file"]')).toBeVisible();
-  await expect(page.locator('[data-testid="menu-item-copy-path"]')).toBeVisible();
-  expect(calls(control, IPC.openedFilesTerminalOpen)).toHaveLength(0);
-});
-
-test('a press outside the terminal closes its menu', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch({ control: BASE });
-  await printLine(page, LINE);
-  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
-  await expect(row).toBeVisible();
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
-
-  await row.hover({ position: at, force: true });
-  await expect(hint(page)).toBeVisible();
-  await row.click({ position: at, button: 'right', force: true });
-  await expect(menu(page)).toBeVisible();
-  // By position: the menu's backdrop takes the press.
-  const bar = await page.locator('[data-testid="status-bar"]').boundingBox();
-  if (!bar) throw new Error('the status bar has no box');
-  await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height / 2);
-  await expect(menu(page)).toBeHidden();
-});
-
-test('contract: Copy path copies the absolute resolved path', async ({ relaunch }) => {
-  const { window: page, control } = await relaunch({ control: BASE });
-  await printLine(page, LINE);
-  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
-  await expect(row).toBeVisible();
-  const clipboard = await stubClipboard(page);
-  const at = await over(row, `${PATHS[0]}:${openArgs.line}`, control);
-
-  await row.hover({ position: at, force: true });
-  await expect(hint(page)).toBeVisible();
-  await row.click({ position: at, button: 'right', force: true });
-  await page.locator('[data-testid="menu-item-copy-path"]').click();
-  await expect.poll(clipboard).toEqual([resolved.paths[0]]);
-  await expect(menu(page)).toBeHidden();
-});
-
-test('contract: Open from the menu opens the path at its line and column', async ({ relaunch }) => {
+/** `LINE` printed and its path right-clicked, the hint seen first. */
+async function openPathMenu(relaunch: Relaunch) {
   const { window: page, control } = await relaunch({ control: BASE });
   const terminalId = await printLine(page, LINE);
   const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
@@ -186,6 +143,39 @@ test('contract: Open from the menu opens the path at its line and column', async
   await row.hover({ position: at, force: true });
   await expect(hint(page)).toBeVisible();
   await row.click({ position: at, button: 'right', force: true });
+  return { page, control, terminalId };
+}
+
+test('contract: right-click on a file path offers Open and Copy path, opening nothing itself', async ({
+  relaunch,
+}) => {
+  const { page, control } = await openPathMenu(relaunch);
+  await expect(menu(page)).toBeVisible();
+  await expect(page.locator('[data-testid="menu-item-open-file"]')).toBeVisible();
+  await expect(page.locator('[data-testid="menu-item-copy-path"]')).toBeVisible();
+  expect(calls(control, IPC.openedFilesTerminalOpen)).toHaveLength(0);
+});
+
+test('a press outside the terminal closes its menu', async ({ relaunch }) => {
+  const { page } = await openPathMenu(relaunch);
+  await expect(menu(page)).toBeVisible();
+  // By position: the menu's backdrop takes the press.
+  const bar = await page.locator('[data-testid="status-bar"]').boundingBox();
+  if (!bar) throw new Error('the status bar has no box');
+  await page.mouse.click(bar.x + bar.width / 2, bar.y + bar.height / 2);
+  await expect(menu(page)).toBeHidden();
+});
+
+test('contract: Copy path copies the absolute resolved path', async ({ relaunch }) => {
+  const { page } = await openPathMenu(relaunch);
+  const clipboard = await stubClipboard(page);
+  await page.locator('[data-testid="menu-item-copy-path"]').click();
+  await expect.poll(clipboard).toEqual([resolved.paths[0]]);
+  await expect(menu(page)).toBeHidden();
+});
+
+test('contract: Open from the menu opens the path at its line and column', async ({ relaunch }) => {
+  const { page, control, terminalId } = await openPathMenu(relaunch);
   await page.locator('[data-testid="menu-item-open-file"]').click();
   await expect.poll(() => calls(control, IPC.openedFilesTerminalOpen)).toHaveLength(1);
   expect(calls(control, IPC.openedFilesTerminalOpen)[0]?.args).toMatchObject({

@@ -33,7 +33,7 @@ const READ = kafkaPorts.find(
   (s) => s.op === DATA_OP.read && (s.payload as { path: string }).path === TOPIC_PATH,
 ) as PortSnapshot;
 
-async function openTopic(page: import('@workbench/testing/ui/driver/api').UiPage) {
+async function openStream(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, TOPIC_PATH)).dblclick();
@@ -41,6 +41,11 @@ async function openTopic(page: import('@workbench/testing/ui/driver/api').UiPage
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({
     timeout: 15_000,
   });
+  return view;
+}
+
+async function openTopic(page: import('@workbench/testing/ui/driver/api').UiPage) {
+  await openStream(page);
   await page.click('[data-testid="stream-add-message"]');
 }
 
@@ -143,13 +148,7 @@ test('a second click on the partition and calendar buttons closes their popover'
     control: kafkaControl as ControlSnapshot[],
     stream: kafkaPorts,
   });
-  await connectFirst(page);
-  await expandRow(page, '');
-  await (await findRow(page, TOPIC_PATH)).dblclick();
-  const view = page.locator(`[data-testid="stream-view"][data-path="${TOPIC_PATH}"]`);
-  await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({
-    timeout: 15_000,
-  });
+  const view = await openStream(page);
   for (const [button, popover] of [
     ['stream-filter-partition', 'stream-partition-menu'],
     ['stream-filter-timestamp-calendar', 'stream-filter-timestamp-calendar-popover'],
