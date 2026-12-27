@@ -138,7 +138,16 @@ test('a busy session with no hook event for 30 minutes shows No recent activity 
   );
   if (!running) throw new Error('fixture has no running terminal session');
   const task = String(running.taskId);
-  const { window: page } = await openPlan(relaunch);
+  // A running setup redraws the plan every second, so 31 minutes would cost 1860 window draws.
+  const settled = adeBoard((b) => {
+    for (const branch of b.branches) {
+      const setup = branch.setup as { state: string } | null | undefined;
+      if (setup?.state === 'running') setup.state = 'ready';
+    }
+  });
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: settled },
+  ]);
   const idle = page.locator(`${card(task)} ${t('ade-status-cell')} [data-kind="idle long"]`);
   await emitAgentSessions(page, [String(running.terminalId)]);
   await emitAgentEvent(page, String(running.terminalId), 'UserPromptSubmit');
