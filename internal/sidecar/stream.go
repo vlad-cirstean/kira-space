@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/lenframe"
 )
 
-// Messages above these end the connection (incoming) or the send (outgoing). An engine data frame goes up to
-// 64 MiB, a git graph frame up to the
-// bridge's 32 MiB.
+// Messages above these end the connection (incoming) or the send (outgoing). An engine data frame
+// goes up to 64 MiB, a git graph frame up to the bridge's 32 MiB.
 const (
 	maxEngineMessage = 64 << 20
 	maxGraphMessage  = 32 << 20

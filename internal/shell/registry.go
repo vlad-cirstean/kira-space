@@ -190,8 +190,8 @@ func (r *WindowRegistry) Touch(key string) {
 	}
 }
 
-// Geometry snapshots every live window for the tab-drop hit-test; a handle may call the shell for its
-// state, so read it outside r.mu.
+// Geometry snapshots every live window for the tab-drop hit-test; a handle may call the shell for
+// its state, so read it outside r.mu.
 func (r *WindowRegistry) Geometry() []WindowGeom {
 	type live struct {
 		key string
