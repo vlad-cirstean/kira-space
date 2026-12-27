@@ -1,6 +1,7 @@
 //! The task panel's actions at the right end of its tab row: Start, Archive, Review code, Files
 //! and More.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, Context, Entity, FocusHandle, IntoElement, ParentElement as _, Pixels, Point,
     SharedString, Styled as _, Window,
@@ -237,14 +238,13 @@ fn pick(
     }
     let mut items = vec![MenuItem::Label(SharedString::from(header.to_string()))];
     items.extend(choices.iter().map(|choice| {
-        let entry = Entry {
-            id: format!("{prefix}{}", choice.branch_id).into(),
-            label: choice.label.clone().into(),
-            disabled: choice.disabled,
-            hint: choice.hint.clone().map(Into::into),
-            card: choice.card.clone(),
-            ..Entry::default()
-        };
+        let entry = Entry::plain(
+            format!("{prefix}{}", choice.branch_id),
+            choice.label.clone(),
+        )
+        .disabled(choice.disabled)
+        .when_some(choice.hint.clone(), Entry::hint)
+        .card(choice.card.clone());
         let branch = choice.branch_id.clone();
         windowed(view, entry, move |this, window, cx| {
             run(this, &branch, window, cx);

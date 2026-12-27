@@ -1,5 +1,6 @@
 //! The panel's toolbar, panes and popovers.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::prelude::*;
 use gpui::{
     AnyElement, App, Context, Entity, Pixels, Point, SharedString, WeakEntity, Window, div,
@@ -133,12 +134,7 @@ impl CellPanel {
             let panel = panel.clone();
             let value = format.map(|f| SharedString::from(f.id()));
             RadioRow::Option(Box::new(RadioOption {
-                entry: Entry {
-                    id: id.into(),
-                    label,
-                    hint,
-                    ..Entry::default()
-                },
+                entry: Entry::plain(id, label).when_some(hint, Entry::hint),
                 value,
                 rerun: false,
                 run: std::rc::Rc::new(move |cx: &mut App| {

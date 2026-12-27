@@ -1,6 +1,7 @@
 //! The variables this request uses, where each comes from, and an input to add a missing one.
 
 use gpui::SharedString;
+use gpui::prelude::FluentBuilder as _;
 use kira_ui::IconSize;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
@@ -182,13 +183,9 @@ pub(crate) trait VarPopover: RequestView {
             let view = view.clone();
             let chosen = value.clone();
             MenuItem::Item {
-                entry: Entry {
-                    id: id.into(),
-                    label: label.into(),
-                    icon: (value == picked).then(|| "check".into()),
-                    swatch: swatch.map(Into::into),
-                    ..Entry::default()
-                },
+                entry: Entry::plain(id, label)
+                    .when(value == picked, |entry| entry.icon("check"))
+                    .when_some(swatch, Entry::swatch),
                 danger: false,
                 shortcut: None,
                 run: Rc::new(move |cx: &mut App| {

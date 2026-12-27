@@ -1,5 +1,6 @@
 //! The task's plus on the Sessions tab bar: a terminal, an agent session, or the task's sandbox.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
     SharedString, Subscription, Window, WindowId,
@@ -554,13 +555,13 @@ fn update_sandbox<T>(
 
 impl Launcher {
     fn terminal(&self, target: &Target, label: String) -> MenuItem {
-        let mut entry = Entry::new(
+        let entry = Entry::new(
             format!("ade-task-launch-terminal-{}", target.branch_id),
             label,
             "terminal-bash",
-        );
-        entry.disabled = target.terminal.is_some();
-        entry.hint = target.terminal.clone().map(SharedString::from);
+        )
+        .disabled(target.terminal.is_some())
+        .when_some(target.terminal.clone(), Entry::hint);
         let launcher = self.clone();
         let (repo, worktree, branch) = (
             target.code_repo_id.clone(),
@@ -583,9 +584,9 @@ impl Launcher {
         } else {
             format!("ade-task-launch-agent-{provider}-{}", target.branch_id)
         };
-        let mut entry = Entry::new(id, label, "robot");
-        entry.disabled = target.agent.is_some();
-        entry.hint = target.agent.clone().map(SharedString::from);
+        let entry = Entry::new(id, label, "robot")
+            .disabled(target.agent.is_some())
+            .when_some(target.agent.clone(), Entry::hint);
         let launcher = self.clone();
         let (branch, provider) = (target.branch_id.clone(), provider.to_string());
         MenuItem::item(entry, move |cx| {
@@ -658,13 +659,11 @@ impl Launcher {
                 &[],
             ))
         });
-        let row = |id: String, label: String, detail: Option<String>, disabled: bool| Entry {
-            id: id.into(),
-            label: label.into(),
-            detail: detail.map(Into::into),
-            disabled,
-            hint: disabled.then(|| needs.clone()).flatten(),
-            ..Entry::default()
+        let row = |id: String, label: String, detail: Option<String>, disabled: bool| {
+            Entry::plain(id, label)
+                .when_some(detail, Entry::detail)
+                .disabled(disabled)
+                .when_some(disabled.then(|| needs.clone()).flatten(), Entry::hint)
         };
         let option = |entry: Entry, value: &str, run: std::rc::Rc<dyn Fn(&mut App)>| {
             RadioRow::Option(Box::new(RadioOption {
@@ -760,13 +759,13 @@ impl Launcher {
             harden: !current.harden,
             ..current.clone()
         };
-        let mut edit = Entry::new(
+        let edit = Entry::new(
             "ade-task-launch-sandbox-hosts",
             t(cx, space::ADE_TASK_LAUNCH_SANDBOX_EDIT_HOSTS_LABEL, &[]),
             "edit",
-        );
-        edit.disabled = off;
-        edit.hint = needs.clone();
+        )
+        .disabled(off)
+        .when_some(needs.clone(), Entry::hint);
         MenuItem::Submenu {
             entry: Entry::new(
                 "ade-task-launch-sandbox",

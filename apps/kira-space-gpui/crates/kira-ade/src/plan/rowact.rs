@@ -18,7 +18,7 @@ use kira_wire::bridge::{self, OpenReviewWindowArgs, ReviewAgentMove, ReviewWindo
 
 use super::PlanView;
 use super::acts;
-use super::menu::{entry, windowed};
+use super::menu::windowed;
 
 impl PlanView {
     pub(super) fn row_action(
@@ -169,7 +169,7 @@ impl PlanView {
             return Vec::new();
         };
         if fixes.is_empty() {
-            let mut none = entry(
+            let mut none = Entry::plain(
                 "ade-fix-none",
                 t(cx, space::ADE_BOARD_FIX_MENU_NONE_LABEL, &[]),
             );
@@ -186,15 +186,14 @@ impl PlanView {
                         space::ADE_BOARD_FIX_MENU_MERGE_LABEL
                     };
                     let label = t(cx, message, &[("target", Arg::Text(target.clone()))]);
-                    entry(format!("ade-fix-merge-{target}"), label)
+                    Entry::plain(format!("ade-fix-merge-{target}"), label)
                 }
-                Fix::Act(act) => {
-                    let mut row = entry(format!("ade-fix-{}", act.id), acts::label(act, cx));
-                    row.disabled = act.disabled;
-                    row.hint = Some(acts::tip(act, cx).into());
-                    row
+                Fix::Act(act) => Entry::plain(format!("ade-fix-{}", act.id), acts::label(act, cx))
+                    .disabled(act.disabled)
+                    .hint(acts::tip(act, cx)),
+                Fix::ForcePush => {
+                    Entry::plain("ade-fix-force-push", t(cx, common::FORCE_PUSH_LABEL, &[]))
                 }
-                Fix::ForcePush => entry("ade-fix-force-push", t(cx, common::FORCE_PUSH_LABEL, &[])),
             };
             let fix = fix.clone();
             windowed(&view, entry, move |this, window, cx| match &fix {

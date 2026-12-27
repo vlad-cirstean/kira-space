@@ -45,7 +45,7 @@ use kira_wire::bridge;
 use super::PlanView;
 use super::add::{candidate_options, combobox_labels, watched};
 use super::fold::FoldToggle;
-use super::menu::{entry, item};
+use super::menu::item;
 use super::model::{Card, more_label};
 use super::row::{self, BranchLine};
 use crate::ops::OpKind;
@@ -328,10 +328,9 @@ impl PlanView {
         let dirty = branch.dirty.len();
         let count = [("count", Arg::Count(dirty as i64))];
         let row = |name: &'static str, label: String, icon| {
-            let mut entry: Entry = entry(name, label);
-            entry.test_id = Some(name.into());
-            entry.icon = Some(SharedString::new_static(icon));
-            entry
+            Entry::plain(name, label)
+                .test_id(name)
+                .icon(SharedString::new_static(icon))
         };
         let form = |name: &'static str, label: String, icon, mode: FormMode| {
             let branch_id = branch_id.to_string();
@@ -340,12 +339,12 @@ impl PlanView {
             })
         };
         let remove = |name: &'static str, label: String, kind: OpKind| {
-            let mut entry = row(name, label, "trash");
-            entry.test_id = Some(if dirty > 0 {
+            let testid: SharedString = if dirty > 0 {
                 format!("{name}-discard").into()
             } else {
                 name.into()
-            });
+            };
+            let entry = row(name, label, "trash").test_id(testid);
             let branch = branch.clone();
             item(&view, id, entry, move |this, window, cx| {
                 this.remove_row(kind, &branch, window, cx);

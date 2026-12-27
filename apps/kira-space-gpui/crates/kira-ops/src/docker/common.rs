@@ -286,12 +286,10 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
         )
         .on_press_at(move |drawn, window, cx| {
             let at = drawn.bottom_left();
-            let entry = |id: &str, label: String, detail: Option<String>, testid: &str| Entry {
-                id: id.to_owned().into(),
-                test_id: Some(testid.to_owned().into()),
-                label: label.into(),
-                detail: detail.map(Into::into),
-                ..Entry::default()
+            let entry = |id: &str, label: String, detail: Option<String>, testid: &str| {
+                Entry::plain(id.to_owned(), label)
+                    .test_id(testid.to_owned())
+                    .when_some(detail, Entry::detail)
             };
             let window_id = window.window_handle().window_id();
             let pick = |name: String| {

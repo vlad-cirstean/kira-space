@@ -158,13 +158,9 @@ impl HostsPane {
                     disabled: bool,
                     cx: &App,
                     run: RowRun| {
-            let entry = Entry {
-                id: id.into(),
-                test_id: Some(format!("host-action-{id}").into()),
-                label: t(cx, label, &[]).into(),
-                disabled,
-                ..Entry::default()
-            };
+            let entry = Entry::plain(id, t(cx, label, &[]))
+                .test_id(format!("host-action-{id}"))
+                .disabled(disabled);
             let run = Rc::<dyn Fn(&mut Window, &mut App)>::from(run);
             MenuItem::action(entry, None, danger, move |cx| {
                 let run = run.clone();

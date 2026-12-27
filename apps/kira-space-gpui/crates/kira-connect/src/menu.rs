@@ -129,12 +129,12 @@ fn saved_filters(ctx: &Ctx, row: &TreeRow, cx: &App) -> MenuItem {
         .map(|saved| saved_filter(ctx, row, saved))
         .collect();
     if items.is_empty() {
-        let mut empty = Entry::new(
+        let empty = Entry::new(
             "saved-filters-empty",
             t(cx, studio::PROJECT_MENU_SAVED_FILTERS_EMPTY, &[]),
             "bookmark",
-        );
-        empty.disabled = true;
+        )
+        .disabled(true);
         items.push(MenuItem::item(empty, |_| {}));
     }
     MenuItem::Submenu {
@@ -150,11 +150,7 @@ fn saved_filters(ctx: &Ctx, row: &TreeRow, cx: &App) -> MenuItem {
 fn saved_filter(ctx: &Ctx, row: &TreeRow, saved: &SavedQuery) -> MenuItem {
     let (ctx, connection_id, path) = (ctx.clone(), row.connection_id.clone(), row.path.clone());
     let (id, body) = (saved.id.clone(), saved.body.clone());
-    let entry = Entry {
-        id: format!("saved-filter-{id}").into(),
-        label: saved.name.clone().into(),
-        ..Entry::default()
-    };
+    let entry = Entry::plain(format!("saved-filter-{id}"), saved.name.clone());
     MenuItem::item(entry, move |cx| {
         let body = match kira_wire::decode::<FilterBody>(body.clone()) {
             Ok(body) => body,
@@ -464,12 +460,12 @@ fn connection_menu(at: &At, row: &TreeRow, window: AnyWindowHandle, cx: &App) ->
     }));
 
     let file = record.as_ref().map(|r| r.file.clone()).unwrap_or_default();
-    let mut edit = Entry::new(
+    let edit = Entry::new(
         "edit",
         t(cx, studio::PROJECT_MENU_EDIT_FILE_LABEL, &[]),
         "edit",
-    );
-    edit.disabled = file.is_empty();
+    )
+    .disabled(file.is_empty());
     let dialogs = ctx.dialogs.clone();
     items.push(MenuItem::action(edit, None, false, move |cx| {
         dialogs.update(cx, |d, cx| d.open_file(&file, cx));

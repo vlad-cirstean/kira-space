@@ -1,5 +1,6 @@
 //! The task and branch context menus, and the writes their items send.
 
+use gpui::prelude::FluentBuilder as _;
 use kira_core::view::toasts::toast_error;
 use std::future::IntoFuture;
 use std::rc::Rc;
@@ -30,14 +31,6 @@ use super::model::{self, Card};
 use crate::panel::PanelTab;
 use kira_ade_state::board::rebase::RowAction;
 
-pub(super) fn entry(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Entry {
-    Entry {
-        id: id.into(),
-        label: label.into(),
-        ..Entry::default()
-    }
-}
-
 type Run = Box<dyn Fn(&mut PlanView, WindowId, &mut Context<PlanView>)>;
 
 /// A menu item with its own action, greyed out unless `enabled`.
@@ -47,8 +40,7 @@ pub(super) fn choice(
     enabled: bool,
     run: impl Fn(&mut gpui::App) + 'static,
 ) -> MenuItem {
-    let mut entry = entry(id, label.to_string());
-    entry.disabled = !enabled;
+    let entry = Entry::plain(id, label.to_string()).disabled(!enabled);
     MenuItem::item(entry, run)
 }
 
@@ -122,7 +114,7 @@ where
 
 fn submenu(id: &'static str, label: String, items: Vec<MenuItem>) -> MenuItem {
     MenuItem::Submenu {
-        entry: entry(id, label),
+        entry: Entry::plain(id, label),
         items,
     }
 }
@@ -135,10 +127,8 @@ fn automation_menu(to: &Target, cx: &App) -> MenuItem {
         .flat_map(|store| store.read(cx).scripts())
         .map(|script| {
             let (script_id, task_id) = (script.id.clone(), to.task.id.clone());
-            let entry = Entry {
-                icon: (script.kind == "smart").then(|| "sparkle".into()),
-                ..entry(format!("ade-automation-{}", script.id), script.name.clone())
-            };
+            let entry = Entry::plain(format!("ade-automation-{}", script.id), script.name.clone())
+                .when(script.kind == "smart", |entry| entry.icon("sparkle"));
             windowed(to.view, entry, move |_, window, cx| {
                 let run = RunAutomation {
                     script_id: script_id.clone(),
@@ -253,14 +243,14 @@ impl PlanView {
         out.push(item(
             view,
             window,
-            entry("ade-task-rename", t(cx, common::ACTION_RENAME_LABEL, &[])),
+            Entry::plain("ade-task-rename", t(cx, common::ACTION_RENAME_LABEL, &[])),
             move |this, _, cx| this.begin_rename(task_id.clone(), cx),
         ));
         let task_id = id.clone();
         out.push(item(
             view,
             window,
-            entry(
+            Entry::plain(
                 "ade-task-estimate",
                 t(cx, space::ADE_BOARD_TASK_MENU_ESTIMATE_LABEL, &[]),
             ),
@@ -279,7 +269,7 @@ impl PlanView {
         out.push(item(
             view,
             window,
-            entry("ade-task-done", t(cx, label, &[])),
+            Entry::plain("ade-task-done", t(cx, label, &[])),
             move |this, window, cx| {
                 let patch = TaskPatch {
                     done: Some(done),
@@ -307,7 +297,7 @@ impl PlanView {
         let title = to.card.title.clone();
         let mut archive = windowed(
             view,
-            entry("ade-task-archive", t(cx, space::COMMON_ARCHIVE_LABEL, &[])),
+            Entry::plain("ade-task-archive", t(cx, space::COMMON_ARCHIVE_LABEL, &[])),
             move |this, window, cx| {
                 this.request_archive(task_id.clone(), title.clone(), true, window, cx);
             },
@@ -329,7 +319,7 @@ impl PlanView {
                 item(
                     to.view,
                     to.window,
-                    entry(format!("ade-task-open-session-{session_id}"), label),
+                    Entry::plain(format!("ade-task-open-session-{session_id}"), label),
                     move |this, _, cx| {
                         this.open_sessions(&task_id, cx);
                         this.panel.show_session(&task_id, &session_id);
@@ -347,7 +337,7 @@ impl PlanView {
         out.push(item(
             to.view,
             to.window,
-            entry("ade-task-sessions", label),
+            Entry::plain("ade-task-sessions", label),
             move |this, _, cx| this.open_sessions(&task_id, cx),
         ));
         out
@@ -387,10 +377,8 @@ impl PlanView {
                     this.run_for_task(Some(task_id.clone()), call, window, cx);
                 }
             };
-            let with_icon = |id: SharedString, label: SharedString| Entry {
-                icon: Some(icon.into()),
-                ..entry(id, label)
-            };
+            let with_icon =
+                |id: SharedString, label: SharedString| Entry::plain(id, label).icon(icon);
             match targets.as_slice() {
                 [] => None,
                 [(branch, _)] => Some(item(
@@ -453,7 +441,7 @@ impl PlanView {
                 item(
                     to.view,
                     to.window,
-                    entry(format!("ade-task-add-repo-{code_repo_id}"), label),
+                    Entry::plain(format!("ade-task-add-repo-{code_repo_id}"), label),
                     move |this, window, cx| {
                         let args = AddTaskRepoArgs {
                             task_id: task_id.clone(),
@@ -508,7 +496,7 @@ impl PlanView {
                 radio(
                     to.view,
                     to.window,
-                    entry(id, t(cx, label, &[])),
+                    Entry::plain(id, t(cx, label, &[])),
                     from_board(error_text, move |board, cx| {
                         let args =
                             shift_args(&board.plan, &today, std::slice::from_ref(&task_id), day);
@@ -533,7 +521,7 @@ impl PlanView {
             "parked" => "ade-task-kind-parked",
             _ => "ade-task-kind-task",
         };
-        let mut task_row = entry("ade-task-kind-task", t(cx, common::TASK_LABEL, &[]));
+        let mut task_row = Entry::plain("ade-task-kind-task", t(cx, common::TASK_LABEL, &[]));
         if kind == "review" {
             let owner = if to.task.owner.is_empty() {
                 t(cx, space::ADE_TASK_PANEL_SOMEONE_LABEL, &[])
@@ -550,11 +538,11 @@ impl PlanView {
         let rows = [
             (task_row, "task"),
             (
-                entry("ade-task-kind-review", t(cx, common::REVIEW_LABEL, &[])),
+                Entry::plain("ade-task-kind-review", t(cx, common::REVIEW_LABEL, &[])),
                 "review",
             ),
             (
-                entry(
+                Entry::plain(
                     "ade-task-kind-parked",
                     t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[]),
                 ),
@@ -671,7 +659,7 @@ impl PlanView {
                 item(
                     to.view,
                     to.window,
-                    entry(id, t(cx, label, &[("agent", Arg::Text(agent.clone()))])),
+                    Entry::plain(id, t(cx, label, &[("agent", Arg::Text(agent.clone()))])),
                     move |_, _, cx| Self::copy(value.clone(), cx),
                 )
             })
@@ -702,7 +690,7 @@ impl PlanView {
         item(
             to.view,
             to.window,
-            entry(id, t(cx, label, &[])),
+            Entry::plain(id, t(cx, label, &[])),
             from_board(error_text, move |board, cx| {
                 let before_id = shelf_ids(board, shelf).first().cloned();
                 let args = ShelveTaskArgs {
@@ -739,18 +727,18 @@ impl PlanView {
         let mut items = vec![MenuItem::Label(title.into())];
         if let Some((disabled, tip)) = &row.review {
             let branch = row.id.clone();
-            let mut review = entry(
+            let mut review = Entry::plain(
                 "ade-review-code",
                 t(cx, space::ADE_BOARD_TASK_MENU_REVIEW_CODE_LABEL, &[]),
             );
-            review.disabled = *disabled;
-            review.hint = Some(
-                tip.iter()
-                    .map(|(_, words)| words.as_str())
-                    .collect::<String>()
-                    .into(),
-            );
-            review.card = Some(super::tip::review_card(String::new(), tip.clone()));
+            review = review
+                .disabled(*disabled)
+                .hint(
+                    tip.iter()
+                        .map(|(_, words)| words.as_str())
+                        .collect::<String>(),
+                )
+                .card(Some(super::tip::review_card(String::new(), tip.clone())));
             items.push(windowed(&view, review, move |this, window, cx| {
                 this.open_review(&branch, window, cx);
             }));
@@ -760,7 +748,7 @@ impl PlanView {
             items.push(item(
                 &view,
                 id,
-                entry(
+                Entry::plain(
                     "ade-branch-open-page",
                     t(cx, space::ADE_PLAN_BRANCH_ROW_OPEN_BRANCH_PAGE_LABEL, &[]),
                 ),
@@ -772,7 +760,7 @@ impl PlanView {
             items.push(item(
                 &view,
                 id,
-                entry(
+                Entry::plain(
                     "ade-branch-copy-link",
                     t(cx, space::ADE_BRANCH_COPY_LINK_TOOLTIP, &[]),
                 ),
@@ -789,7 +777,7 @@ impl PlanView {
             items.push(item(
                 &view,
                 id,
-                entry("ade-branch-copy-pr-link", label),
+                Entry::plain("ade-branch-copy-pr-link", label),
                 move |_, _, cx| Self::copy(url.clone(), cx),
             ));
         }
@@ -801,7 +789,7 @@ impl PlanView {
             let label = t(cx, common::ACTION_START_LABEL, &[]);
             items.push(windowed(
                 &view,
-                entry("ade-row-action-start", label),
+                Entry::plain("ade-row-action-start", label),
                 move |this, window, cx| this.row_action(&branch, &action, window, cx),
             ));
         }
@@ -861,7 +849,7 @@ fn link_items(to: &Target, host: String, cx: &App) -> Vec<MenuItem> {
         out.push(item(
             to.view,
             to.window,
-            entry(id, label),
+            Entry::plain(id, label),
             move |_, _, cx| {
                 external::open_url(&url, cx);
             },

@@ -142,13 +142,7 @@ fn item(
     disabled: bool,
     run: impl Fn(&mut EnvironmentsView, &mut Window, &mut Context<EnvironmentsView>) + 'static,
 ) -> MenuItem {
-    let entry = Entry {
-        id: id.into(),
-        label: label.into(),
-        icon: Some(icon.into()),
-        disabled,
-        ..Entry::default()
-    };
+    let entry = Entry::plain(id, label).icon(icon).disabled(disabled);
     MenuItem::on_view(entry, view.clone(), *handle, run)
 }
 
@@ -290,11 +284,7 @@ impl EnvironmentsView {
                 let checked = matrix.is_shared(&o.id, &name);
                 let (weak, id, name) = (weak.clone(), o.id.clone(), name.clone());
                 MenuItem::Checkbox {
-                    entry: Entry {
-                        id: format!("share-{}", o.id).into(),
-                        label: o.name.clone().into(),
-                        ..Entry::default()
-                    },
+                    entry: Entry::plain(format!("share-{}", o.id), o.name.clone()),
                     checked,
                     keep_open: false,
                     run: Rc::new(move |cx| {
@@ -307,12 +297,11 @@ impl EnvironmentsView {
             .collect();
         if !shares.is_empty() {
             items.push(MenuItem::Submenu {
-                entry: Entry {
-                    id: "share".into(),
-                    label: say(cx, workbench::ENVIRONMENTS_VARIABLES_ROW_SHARE_LABEL).into(),
-                    icon: Some("hubot".into()),
-                    ..Entry::default()
-                },
+                entry: Entry::plain(
+                    "share",
+                    say(cx, workbench::ENVIRONMENTS_VARIABLES_ROW_SHARE_LABEL),
+                )
+                .icon("hubot"),
                 items: shares,
             });
         }

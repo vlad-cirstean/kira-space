@@ -89,13 +89,9 @@ pub(crate) fn manage_items(
     cx: &App,
 ) -> [MenuItem; 2] {
     let item = MenuItem::Item {
-        entry: Entry {
-            id: "manage".into(),
-            test_id: Some("api-environment-manage".into()),
-            label: t(cx, workbench::ENVIRONMENTS_MANAGE_LABEL, &[]).into(),
-            icon: Some("settings-gear".into()),
-            ..Entry::default()
-        },
+        entry: Entry::plain("manage", t(cx, workbench::ENVIRONMENTS_MANAGE_LABEL, &[]))
+            .test_id("api-environment-manage")
+            .icon("settings-gear"),
         danger: false,
         shortcut: Some(ShortcutId::AppEnvironments),
         run: Rc::new(move |cx: &mut App| {

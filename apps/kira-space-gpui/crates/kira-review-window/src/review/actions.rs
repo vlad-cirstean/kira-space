@@ -1,5 +1,6 @@
 //! The header's action buttons: the Files window of the reviewed branch.
 
+use gpui::prelude::FluentBuilder as _;
 use kira_ui::scale::Space;
 use std::rc::Rc;
 use std::time::Duration;
@@ -104,14 +105,10 @@ impl Actions {
                     Mode::Comment | Mode::Conversation => common::COMMENT_LABEL,
                 };
                 let gate = blocked(&state, mode, cx);
-                let entry = Entry {
-                    id: mode.event().into(),
-                    test_id: Some(format!("ade-review-action-{}", mode.event()).into()),
-                    label: t(cx, label, &[]).into(),
-                    disabled: gate.is_some(),
-                    hint: gate.map(Into::into),
-                    ..Entry::default()
-                };
+                let entry = Entry::plain(mode.event(), t(cx, label, &[]))
+                    .test_id(format!("ade-review-action-{}", mode.event()))
+                    .disabled(gate.is_some())
+                    .when_some(gate, Entry::hint);
                 let me = me.clone();
                 MenuItem::item(entry, move |cx| {
                     run_later(me.clone(), handle, cx, move |this, window, cx| {

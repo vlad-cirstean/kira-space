@@ -1023,6 +1023,14 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // A menu entry is built by `Entry::new` or `plain` and its setters, never by struct update.
+    id: 'gpui-menu-entry',
+    rs: {
+      body: /\.\.(?:\w+::)*Entry::(?:default|new|plain)\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-core\/src\/dialogs\/context_menu|kira-app\/src\/window)\.rs$/,
+    },
+  },
+  {
     // A walk of the commit graph read by hand: the shared store copy and the credit loop.
     id: 'gpui-commit-walk',
     rs: {

@@ -855,12 +855,8 @@ fn container_row(
 
 fn container_menu(container: &Container, store: &Entity<Docker>, cx: &App) -> Vec<MenuItem> {
     let running = container.state == "running";
-    let entry = |id: &'static str, label: String, glyph: &'static str, disabled: bool| Entry {
-        id: id.into(),
-        label: label.into(),
-        icon: Some(glyph.into()),
-        disabled,
-        ..Entry::default()
+    let entry = |id: &'static str, label: String, glyph: &'static str, disabled: bool| {
+        Entry::plain(id, label).icon(glyph).disabled(disabled)
     };
     let act = |action: Action| {
         let (store, id) = (store.clone(), container.id.clone());

@@ -15,12 +15,11 @@ pub fn reveal_menu(tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
         return Vec::new();
     };
     let path = tab.path.clone();
-    let entry = Entry {
-        id: "reveal-in-project-panel".into(),
-        label: t(cx, studio::TABS_REVEAL_IN_PROJECT_LABEL, &[]).into(),
-        icon: Some("target".into()),
-        ..Entry::default()
-    };
+    let entry = Entry::plain(
+        "reveal-in-project-panel",
+        t(cx, studio::TABS_REVEAL_IN_PROJECT_LABEL, &[]),
+    )
+    .icon("target");
     vec![MenuItem::item(entry, move |cx| {
         // A hidden panel has no mounted tree to scroll.
         if let Some(window) = cx.active_window() {

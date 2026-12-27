@@ -654,8 +654,7 @@ impl PlanView {
         let id = &session.id;
         let window = window.window_handle().window_id();
         let act = |name: &str, label: String, glyph: &'static str, disabled: bool, run: Act| {
-            let mut entry = Entry::new(format!("ade-session-{name}"), label, glyph);
-            entry.disabled = disabled;
+            let entry = Entry::new(format!("ade-session-{name}"), label, glyph).disabled(disabled);
             let (view, session) = (view.clone(), session.clone());
             MenuItem::item(entry, move |cx| {
                 view.update(cx, |this, cx| run(this, &session, window, cx))
@@ -708,8 +707,9 @@ impl PlanView {
         );
         let agent_id = session.agent_session_id.clone();
         if agent_id.is_empty() {
-            copy.disabled = true;
-            copy.hint = Some(t(cx, space::ADE_SESSION_LIST_WAITING_ID_STATUS, &[]).into());
+            copy = copy
+                .disabled(true)
+                .hint(t(cx, space::ADE_SESSION_LIST_WAITING_ID_STATUS, &[]));
         }
         items.push(MenuItem::Separator);
         items.push(MenuItem::item(copy, move |cx| {

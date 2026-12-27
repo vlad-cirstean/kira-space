@@ -176,14 +176,13 @@ impl KeyValuePane {
                 (false, true) => None,
                 (false, false) => Some(say(studio::KEY_VALUE_EDIT_STRING_ONLY_TOOLTIP, cx)),
             };
-            let entry = Entry {
-                disabled: off.is_some(),
-                ..Entry::new(
-                    "edit-value",
-                    off.unwrap_or_else(|| say(studio::KEY_VALUE_EDIT_VALUE_LABEL, cx)),
-                    "edit",
-                )
-            };
+            let disabled = off.is_some();
+            let entry = Entry::new(
+                "edit-value",
+                off.unwrap_or_else(|| say(studio::KEY_VALUE_EDIT_VALUE_LABEL, cx)),
+                "edit",
+            )
+            .disabled(disabled);
             items.push(view_action(entry, false, handle, cx, Self::edit_value));
         }
         if can_delete {

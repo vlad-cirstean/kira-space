@@ -299,11 +299,10 @@ impl FileView {
             return;
         };
         let (sha, reveal) = (sha.clone(), reveal.clone());
-        let entry = Entry {
-            id: "blame-reveal".into(),
-            label: t(cx, space::REPO_BLAME_OPEN_IN_GRAPH_LABEL, &[]).into(),
-            ..Entry::default()
-        };
+        let entry = Entry::plain(
+            "blame-reveal",
+            t(cx, space::REPO_BLAME_OPEN_IN_GRAPH_LABEL, &[]),
+        );
         let items = vec![MenuItem::item(entry, move |cx| reveal(&sha, cx))];
         overlays::open_menu(window, at, items, cx);
     }

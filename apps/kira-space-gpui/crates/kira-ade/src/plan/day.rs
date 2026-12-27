@@ -212,11 +212,7 @@ impl PlanView {
             DayChange::WorkThisDay => space::ADE_BOARD_DAY_MENU_WORK_THIS_DAY_LABEL,
             DayChange::DayOff => space::ADE_BOARD_DAY_MENU_DAY_OFF_LABEL,
         };
-        let entry = Entry {
-            id: "ade-day-toggle".into(),
-            label: t(cx, label, &[]).into(),
-            ..Entry::default()
-        };
+        let entry = Entry::plain("ade-day-toggle", t(cx, label, &[]));
         let view = cx.entity();
         let asked = day.clone();
         let items = vec![

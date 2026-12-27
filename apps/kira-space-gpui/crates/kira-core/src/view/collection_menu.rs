@@ -39,9 +39,7 @@ pub fn move_to_collection(spec: MoveToCollection, cx: &App) -> MenuItem {
         .into_iter()
         .chain(listed)
         .map(|(value, id, label)| {
-            let mut entry = Entry::new(id, label, "folder-library");
-            entry.icon = None;
-            entry.disabled = !(spec.can_move)(value.as_deref());
+            let entry = Entry::plain(id, label).disabled(!(spec.can_move)(value.as_deref()));
             let (on_move, to) = (spec.on_move.clone(), value.clone());
             RadioRow::Option(Box::new(RadioOption {
                 entry,

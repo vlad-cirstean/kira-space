@@ -284,11 +284,10 @@ impl ReviewLayer {
             DiffLineAction::Menu { at, start, end } => {
                 let layer = cx.weak_entity();
                 let handle = window.window_handle();
-                let entry = Entry {
-                    id: "review-add-comment".into(),
-                    label: t(cx, space::REPO_REVIEW_EDITOR_ADD_COMMENT_LABEL, &[]).into(),
-                    ..Entry::default()
-                };
+                let entry = Entry::plain(
+                    "review-add-comment",
+                    t(cx, space::REPO_REVIEW_EDITOR_ADD_COMMENT_LABEL, &[]),
+                );
                 let add = MenuItem::item(entry, move |cx: &mut App| {
                     let layer = layer.clone();
                     // The menu runs inside its window's update.
@@ -308,11 +307,7 @@ impl ReviewLayer {
                 };
                 let marking = |id: &'static str, message, reviewed: bool| {
                     let layer = cx.weak_entity();
-                    let entry = Entry {
-                        id: id.into(),
-                        label: t(cx, message, &[]).into(),
-                        ..Entry::default()
-                    };
+                    let entry = Entry::plain(id, t(cx, message, &[]));
                     MenuItem::item(entry, move |cx: &mut App| {
                         layer
                             .update(cx, |this, cx| this.mark(picked, reviewed, cx))

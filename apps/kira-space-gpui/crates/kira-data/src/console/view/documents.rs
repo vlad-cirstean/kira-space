@@ -65,11 +65,7 @@ impl ConsoleView {
             })
         };
         MenuItem::Submenu {
-            entry: Entry {
-                id: "copy-all-submenu".into(),
-                label: say(common::ACTION_COPY_ALL_LABEL, cx),
-                ..Entry::default()
-            },
+            entry: Entry::plain("copy-all-submenu", say(common::ACTION_COPY_ALL_LABEL, cx)),
             items: vec![
                 entry(
                     "copy-all-plain-json",

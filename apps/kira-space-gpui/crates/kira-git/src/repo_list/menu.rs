@@ -38,7 +38,11 @@ impl RepoList {
                 );
                 let name = repo.name.clone();
                 items.push(menu_item(
-                    entry("open", common::ACTION_OPEN_LABEL, "folder-opened", cx),
+                    Entry::new(
+                        "open",
+                        t(cx, common::ACTION_OPEN_LABEL, &[]),
+                        "folder-opened",
+                    ),
                     Some(ShortcutId::TreeOpen),
                     act(&view, {
                         let id = id.clone();
@@ -54,12 +58,16 @@ impl RepoList {
                 } else {
                     ("hide", common::ACTION_HIDE_LABEL, "eye-closed")
                 };
-                items.push(menu_item(entry(key, label, glyph, cx), None, {
-                    let id = id.clone();
-                    act(&view, move |this, cx| {
-                        this.set_hidden(id.clone(), !hidden, window, cx)
-                    })
-                }));
+                items.push(menu_item(
+                    Entry::new(key, t(cx, label, &[]), glyph),
+                    None,
+                    {
+                        let id = id.clone();
+                        act(&view, move |this, cx| {
+                            this.set_hidden(id.clone(), !hidden, window, cx)
+                        })
+                    },
+                ));
                 items.push(MenuItem::Separator);
                 let rename = {
                     let id = id.clone();
@@ -104,11 +112,10 @@ impl RepoList {
 
     fn configure(&self, repo: String, cx: &App) -> MenuItem {
         let (mode, key) = (self.mode.clone(), self.window_key.clone());
-        let item = entry(
+        let item = Entry::new(
             "configure",
-            space::REPO_PANEL_CONFIGURE_LABEL,
+            t(cx, space::REPO_PANEL_CONFIGURE_LABEL, &[]),
             "settings-gear",
-            cx,
         );
         MenuItem::item(item, move |cx| {
             show_repos(&mode, &key, Some(repo.clone()), cx);
@@ -126,12 +133,12 @@ impl RepoList {
         cx: &mut Context<Self>,
     ) {
         items.push(menu_item(
-            entry("rename", common::ACTION_RENAME_LABEL, "edit", cx),
+            Entry::new("rename", t(cx, common::ACTION_RENAME_LABEL, &[]), "edit"),
             Some(ShortcutId::TreeRename),
             rename,
         ));
         if self.is_open(&id, cx) {
-            let close = entry("close", common::ACTION_CLOSE_LABEL, "close", cx);
+            let close = Entry::new("close", t(cx, common::ACTION_CLOSE_LABEL, &[]), "close");
             let (workspace, id) = (self.workspace.downgrade(), id.clone());
             items.push(MenuItem::item(close, move |cx| {
                 workspace
@@ -141,7 +148,7 @@ impl RepoList {
         }
         let view = cx.weak_entity();
         items.push(MenuItem::Item {
-            entry: entry("remove", common::ACTION_REMOVE_LABEL, "trash", cx),
+            entry: Entry::new("remove", t(cx, common::ACTION_REMOVE_LABEL, &[]), "trash"),
             danger: true,
             shortcut: Some(ShortcutId::TreeDelete),
             run: act(&view, move |this, cx| {
@@ -152,11 +159,10 @@ impl RepoList {
 
     fn open_terminal(&self, repo: String, cwd: String, cx: &App) -> MenuItem {
         let (tabs, workspace) = (self.tabs.downgrade(), self.workspace.downgrade());
-        let item = entry(
+        let item = Entry::new(
             "open-terminal",
-            common::ACTION_OPEN_TERMINAL_LABEL,
+            t(cx, common::ACTION_OPEN_TERMINAL_LABEL, &[]),
             "terminal-bash",
-            cx,
         );
         MenuItem::item(item, move |cx| {
             workspace
@@ -196,18 +202,13 @@ fn menu_item(entry: Entry, shortcut: Option<ShortcutId>, run: Run) -> MenuItem {
     }
 }
 
-fn entry(id: &str, label: kira_i18n::message::Message, glyph: &str, cx: &App) -> Entry {
-    Entry {
-        id: id.to_owned().into(),
-        label: t(cx, label, &[]).into(),
-        icon: Some(glyph.to_owned().into()),
-        ..Entry::default()
-    }
-}
-
 fn copy_path(path: &str, cx: &App) -> MenuItem {
     let path = path.to_owned();
-    let item = entry("copy-path", common::ACTION_COPY_PATH_LABEL, "copy", cx);
+    let item = Entry::new(
+        "copy-path",
+        t(cx, common::ACTION_COPY_PATH_LABEL, &[]),
+        "copy",
+    );
     MenuItem::item(item, move |cx| {
         let said = t(cx, common::COPY_COPIED_PATH_ANNOUNCE, &[]);
         announce::copy(path.clone(), said, cx);
@@ -219,9 +220,7 @@ fn colour_menu(view: &WeakEntity<RepoList>, id: &str, current: &str, cx: &App) -
         .map(|name| {
             let value = SharedString::from(format!("color-{name}"));
             let id = id.to_owned();
-            let mut row = entry(&value, hue::label(name), "circle-filled", cx);
-            row.icon = None;
-            row.swatch = Some(name.into());
+            let row = Entry::plain(value.clone(), t(cx, hue::label(name), &[])).swatch(name);
             RadioRow::Option(Box::new(RadioOption {
                 entry: row,
                 value: Some(value),
@@ -231,7 +230,11 @@ fn colour_menu(view: &WeakEntity<RepoList>, id: &str, current: &str, cx: &App) -
         })
         .to_vec();
     MenuItem::Submenu {
-        entry: entry("color", common::FIELD_COLOUR_LABEL, "symbol-color", cx),
+        entry: Entry::new(
+            "color",
+            t(cx, common::FIELD_COLOUR_LABEL, &[]),
+            "symbol-color",
+        ),
         items: vec![MenuItem::Radio {
             id: "color-radio".into(),
             value: Some(format!("color-{current}").into()),

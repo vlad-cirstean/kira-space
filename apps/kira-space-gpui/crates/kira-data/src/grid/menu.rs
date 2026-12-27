@@ -331,11 +331,7 @@ impl DataView {
         );
         vec![
             MenuItem::Submenu {
-                entry: Entry {
-                    id: "copy-rows".into(),
-                    label: say(studio::COPY_ROWS_LABEL, cx),
-                    ..Entry::default()
-                },
+                entry: Entry::plain("copy-rows", say(studio::COPY_ROWS_LABEL, cx)),
                 items: formats,
             },
             duplicate

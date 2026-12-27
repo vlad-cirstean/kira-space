@@ -395,12 +395,8 @@ impl EditView {
                     .iter()
                     .map(|name| {
                         let (weak, picked) = (weak.clone(), name.clone());
-                        let entry = Entry {
-                            id: name.clone().into(),
-                            test_id: Some(format!("docker-edit-network-option-{name}").into()),
-                            label: name.clone().into(),
-                            ..Entry::default()
-                        };
+                        let entry = Entry::plain(name.clone(), name.clone())
+                            .test_id(format!("docker-edit-network-option-{name}"));
                         MenuItem::item(entry, move |cx| {
                             let picked = picked.clone();
                             weak.update(cx, |this, cx| {

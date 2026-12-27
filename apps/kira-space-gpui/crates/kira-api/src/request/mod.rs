@@ -337,12 +337,7 @@ impl<D: Draft> TabKind for RequestKind<D> {
         } else {
             studio::TABS_INCOGNITO_LABEL
         };
-        let entry = Entry {
-            id: "incognito".into(),
-            label: t(cx, label, &[]).into(),
-            icon: Some("eye-closed".into()),
-            ..Entry::default()
-        };
+        let entry = Entry::plain("incognito", t(cx, label, &[])).icon("eye-closed");
         let tab_id = tab.id.clone();
         vec![MenuItem::item(entry, move |cx| {
             toggle_from_menu(&tab_id, cx)

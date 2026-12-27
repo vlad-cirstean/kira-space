@@ -94,14 +94,6 @@ fn tint(colour: SharedString) -> Option<TabTint> {
     })
 }
 
-fn entry(id: &str, label: SharedString) -> Entry {
-    Entry {
-        id: id.to_owned().into(),
-        label,
-        ..Entry::default()
-    }
-}
-
 /// The strip's tabs a selection can hold, in order.
 fn loose_ids(store: &TabsStore, key: &str) -> Vec<String> {
     store
@@ -148,16 +140,9 @@ fn move_items(store: &Entity<TabsStore>, ids: &[String], multi: bool, cx: &App) 
     let say = |message, args: &[(&str, Arg)]| SharedString::from(t(cx, message, args));
     let send = |id: SharedString, label: SharedString, to: MoveTo| {
         let (mover, ids) = (mover.clone(), ids.clone());
-        MenuItem::item(
-            Entry {
-                id,
-                label,
-                ..Entry::default()
-            },
-            move |cx: &mut App| {
-                mover.update(cx, |m, cx| m.move_tabs(ids.clone(), to.clone(), cx));
-            },
-        )
+        MenuItem::item(Entry::plain(id, label), move |cx: &mut App| {
+            mover.update(cx, |m, cx| m.move_tabs(ids.clone(), to.clone(), cx));
+        })
     };
     let prefix = if multi { "move-selected-to" } else { "move-to" };
     let new_label = if multi {
@@ -181,11 +166,7 @@ fn move_items(store: &Entity<TabsStore>, ids: &[String], multi: bool, cx: &App) 
             say(workbench::TAB_STRIP_MOVE_TO_WINDOW_LABEL, &[])
         };
         items.push(MenuItem::Submenu {
-            entry: Entry {
-                id: format!("{prefix}-window").into(),
-                label,
-                ..Entry::default()
-            },
+            entry: Entry::plain(format!("{prefix}-window"), label),
             items: targets
                 .iter()
                 .map(|target| {
@@ -208,7 +189,7 @@ fn selection_menu(store: &Entity<TabsStore>, ids: &[String], cx: &App) -> Vec<Me
     let label = t(cx, workbench::TAB_STRIP_CLOSE_SELECTED_LABEL, &count);
     let (closed, held) = (store.clone(), ids.to_vec());
     let mut items = vec![MenuItem::item(
-        entry("close-selected", label.into()),
+        Entry::plain("close-selected", label),
         move |cx: &mut App| closed.update(cx, |s, cx| s.close_tabs(&held, cx).detach()),
     )];
     let moves = move_items(store, ids, true, cx);
@@ -229,11 +210,9 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
         return selection_menu(store, &group, cx);
     }
     let say = |message, cx: &App| SharedString::from(t(cx, message, &[]));
-    let item = |name: &str,
-                label: SharedString,
-                run: fn(&mut TabsStore, &str, &str, &mut Context<TabsStore>)| {
+    let item = |entry: Entry, run: fn(&mut TabsStore, &str, &str, &mut Context<TabsStore>)| {
         let (store, id, key) = (store.clone(), id.clone(), key.clone());
-        MenuItem::item(entry(name, label), move |cx: &mut App| {
+        MenuItem::item(entry, move |cx: &mut App| {
             store.update(cx, |s, cx| run(s, &id, &key, cx));
         })
     };
@@ -242,7 +221,7 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
         .as_ref()
         .map_or_else(|| tab.kind.clone().into(), |k| k.title(tab, cx));
     let copy_name = MenuItem::item(
-        entry("copy-name", say(common::ACTION_COPY_NAME_LABEL, cx)),
+        Entry::plain("copy-name", say(common::ACTION_COPY_NAME_LABEL, cx)),
         move |cx: &mut App| cx.write_to_clipboard(ClipboardItem::new_string(name.to_string())),
     );
     if kind.as_ref().is_some_and(|kind| kind.pinned()) {
@@ -250,41 +229,40 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
     }
     let mut items = vec![
         item(
-            "close",
-            say(common::ACTION_CLOSE_LABEL, cx),
+            Entry::plain("close", say(common::ACTION_CLOSE_LABEL, cx)),
             |s, id, _, cx| {
                 s.close_tab(id, cx).detach();
             },
         ),
         item(
-            "close-others",
-            say(common::ACTION_CLOSE_OTHERS_LABEL, cx),
+            Entry::plain("close-others", say(common::ACTION_CLOSE_OTHERS_LABEL, cx)),
             |s, id, _, cx| s.close_others(id, cx).detach(),
         ),
         item(
-            "close-to-the-right",
-            say(common::ACTION_CLOSE_TO_THE_RIGHT_LABEL, cx),
+            Entry::plain(
+                "close-to-the-right",
+                say(common::ACTION_CLOSE_TO_THE_RIGHT_LABEL, cx),
+            ),
             |s, id, _, cx| s.close_to_the_right(id, cx).detach(),
         ),
         item(
-            "close-all",
-            say(common::ACTION_CLOSE_ALL_LABEL, cx),
+            Entry::plain("close-all", say(common::ACTION_CLOSE_ALL_LABEL, cx)),
             |s, _, key, cx| {
                 s.close_all(key, cx).detach();
             },
         ),
         MenuItem::Separator,
         item(
-            "duplicate-tab",
-            say(workbench::TAB_STRIP_DUPLICATE_LABEL, cx),
+            Entry::plain(
+                "duplicate-tab",
+                say(workbench::TAB_STRIP_DUPLICATE_LABEL, cx),
+            )
+            .icon("files"),
             |s, id, _, cx| {
                 s.duplicate(id, cx);
             },
         ),
     ];
-    if let Some(MenuItem::Item { entry, .. }) = items.last_mut() {
-        entry.icon = Some("files".into());
-    }
     if let Some(MenuItem::Item { shortcut, .. }) = items.first_mut() {
         *shortcut = Some(ShortcutId::TabClose);
     }

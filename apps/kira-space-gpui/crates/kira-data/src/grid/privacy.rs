@@ -272,11 +272,7 @@ impl DataView {
         let option =
             |id: &'static str, value: Option<model::MaskKind>, label: gpui::SharedString| {
                 let (view, column) = (view.clone(), column.to_owned());
-                let entry = Entry {
-                    id: id.into(),
-                    label,
-                    ..Entry::default()
-                };
+                let entry = Entry::plain(id, label);
                 let picked = value.clone();
                 RadioRow::Option(Box::new(RadioOption {
                     entry,
@@ -299,12 +295,8 @@ impl DataView {
         let none = say(studio::GRID_MENU_NOT_SENSITIVE_LABEL, cx);
         rows.push(option("mask-none", None, none));
         MenuItem::Submenu {
-            entry: Entry {
-                id: "mark-pii".into(),
-                label: say(studio::GRID_MENU_MARK_SENSITIVE_LABEL, cx),
-                icon: Some("shield".into()),
-                ..Entry::default()
-            },
+            entry: Entry::plain("mark-pii", say(studio::GRID_MENU_MARK_SENSITIVE_LABEL, cx))
+                .icon("shield"),
             items: vec![MenuItem::Radio {
                 id: "mask".into(),
                 value: current.map(Into::into),

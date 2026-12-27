@@ -269,11 +269,7 @@ pub(crate) fn menu_item(
     label: SharedString,
     run: impl Fn(&mut App) + 'static,
 ) -> MenuItem {
-    let entry = Entry {
-        id: id.into(),
-        label,
-        ..Entry::default()
-    };
+    let entry = Entry::plain(id, label);
     MenuItem::item(entry, run)
 }
 
@@ -285,11 +281,7 @@ pub(crate) fn view_item<V: 'static>(
     cx: &mut Context<V>,
     run: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
 ) -> MenuItem {
-    let entry = Entry {
-        id: id.into(),
-        label,
-        ..Entry::default()
-    };
+    let entry = Entry::plain(id, label);
     view_action(entry, false, handle, cx, run)
 }
 

@@ -170,12 +170,11 @@ impl DataView {
         ] {
             for edge in &outbound {
                 let table = qualified_name(&edge.referenced_path);
-                let entry = Entry {
-                    id: format!("{prefix}-{}", edge.name).into(),
-                    label: say_with(label, &[("table", Arg::from(table.as_str()))], cx).into(),
-                    icon: Some(icon.into()),
-                    ..Entry::default()
-                };
+                let entry = Entry::plain(
+                    format!("{prefix}-{}", edge.name),
+                    say_with(label, &[("table", Arg::from(table.as_str()))], cx),
+                )
+                .icon(icon);
                 let target = self.edge_target(row, edge, cx);
                 items.push(target_item(entry, target, edit, handle, cx));
             }
@@ -183,12 +182,11 @@ impl DataView {
         let inbound = self.inbound_items(row, name, window, cx);
         if !inbound.is_empty() {
             items.push(MenuItem::Submenu {
-                entry: Entry {
-                    id: "referenced-by".into(),
-                    label: say(studio::DEFINITION_CONSTRAINT_TYPE_REFERENCED_BY_LABEL, cx),
-                    icon: Some("references".into()),
-                    ..Entry::default()
-                },
+                entry: Entry::plain(
+                    "referenced-by",
+                    say(studio::DEFINITION_CONSTRAINT_TYPE_REFERENCED_BY_LABEL, cx),
+                )
+                .icon("references"),
                 items: inbound,
             });
         }
@@ -210,12 +208,8 @@ impl DataView {
                 qualified_name(&edge.referenced_path),
                 edge.referenced_columns.join(", ")
             );
-            let entry = Entry {
-                id: format!("referenced-by-{}", edge.name).into(),
-                label: label.into(),
-                icon: Some("references".into()),
-                ..Entry::default()
-            };
+            let entry =
+                Entry::plain(format!("referenced-by-{}", edge.name), label).icon("references");
             let target = self.edge_target(row, &edge, cx);
             items.push(target_item(entry, target, false, handle, cx));
         }
@@ -287,12 +281,11 @@ impl DataView {
         let items = targets
             .into_iter()
             .map(|(edge, target)| {
-                let entry = Entry {
-                    id: format!("go-to-referenced-{edge}").into(),
-                    label: qualified_name(&target.path).into(),
-                    icon: Some("arrow-right".into()),
-                    ..Entry::default()
-                };
+                let entry = Entry::plain(
+                    format!("go-to-referenced-{edge}"),
+                    qualified_name(&target.path),
+                )
+                .icon("arrow-right");
                 let view = cx.entity().downgrade();
                 MenuItem::item(entry, move |cx| {
                     let target = target.clone();
@@ -527,7 +520,7 @@ fn target_item(
     handle: AnyWindowHandle,
     cx: &mut Context<DataView>,
 ) -> MenuItem {
-    entry.disabled = target.is_none();
+    entry = entry.disabled(target.is_none());
     let view = cx.entity().downgrade();
     MenuItem::item(entry, move |cx| {
         let Some(target) = target.clone() else {

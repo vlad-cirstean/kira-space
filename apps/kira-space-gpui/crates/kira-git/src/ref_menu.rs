@@ -3,6 +3,7 @@
 use crate::refs_popover::local_name;
 use crate::review::ReviewRequests;
 use crate::toolbar::remote_names;
+use gpui::prelude::FluentBuilder as _;
 use std::rc::Rc;
 
 use gpui::{App, Entity, EventEmitter, Window};
@@ -85,11 +86,9 @@ impl RefMenu {
                 Some((name, value)) => t(cx, message, &[(*name, Arg::from(value.as_str()))]),
                 None => t(cx, message, &[]),
             });
-        Entry {
-            disabled: waits.is_some(),
-            hint: waits.map(Into::into),
-            ..plain(id, label, icon)
-        }
+        Entry::new(id, label, icon)
+            .disabled(waits.is_some())
+            .when_some(waits, Entry::hint)
     }
 
     pub(crate) fn ask(
@@ -101,7 +100,7 @@ impl RefMenu {
         cx: &App,
     ) -> MenuItem {
         let asks = self.asks.clone();
-        MenuItem::item(plain(id, t(cx, message, &[]), icon), move |cx| {
+        MenuItem::item(Entry::new(id, t(cx, message, &[]), icon), move |cx| {
             let ask = ask.clone();
             asks.update(cx, |_, cx| cx.emit(ask));
         })
@@ -110,7 +109,7 @@ impl RefMenu {
     pub(crate) fn worktree(&self, seed: WorktreeSeed, cx: &App) -> MenuItem {
         let asks = self.asks.clone();
         let label = t(cx, git::WORKTREE_CREATE_LABEL, &[]);
-        let entry = plain("createWorktreeHere", label, "multiple-windows");
+        let entry = Entry::new("createWorktreeHere", label, "multiple-windows");
         MenuItem::item(entry, move |cx| {
             let seed = seed.clone();
             asks.update(cx, |_, cx| cx.emit(seed));
@@ -123,7 +122,7 @@ impl RefMenu {
             return self.ask("renameRef", common::ACTION_RENAME_LABEL, "edit", ask, cx);
         };
         let label = t(cx, common::ACTION_RENAME_LABEL, &[]);
-        MenuItem::item(plain("renameRef", label, "edit"), move |cx| {
+        MenuItem::item(Entry::new("renameRef", label, "edit"), move |cx| {
             rename(&name, cx);
         })
     }
@@ -134,12 +133,15 @@ impl RefMenu {
         let window = self.session.read(cx).window().read(cx);
         let (key, repo) = (window.window_key().to_owned(), self.code_repo_id.clone());
         let leave = self.leave.clone();
-        MenuItem::item(plain("reviewBranch", label, "diff-multiple"), move |cx| {
-            if let Some(leave) = &leave {
-                leave(cx);
-            }
-            ReviewRequests::ask(&key, &repo, branch.clone(), cx);
-        })
+        MenuItem::item(
+            Entry::new("reviewBranch", label, "diff-multiple"),
+            move |cx| {
+                if let Some(leave) = &leave {
+                    leave(cx);
+                }
+                ReviewRequests::ask(&key, &repo, branch.clone(), cx);
+            },
+        )
     }
 
     fn checkout(&self, target: String, cx: &App) -> MenuItem {
@@ -192,11 +194,9 @@ impl RefMenu {
     fn delete_branch(&self, name: String, is_head: bool, window: &Window, cx: &App) -> MenuItem {
         let label = t(cx, common::ACTION_DELETE_LABEL, &[]);
         let entry = if is_head {
-            Entry {
-                disabled: true,
-                hint: Some(t(cx, git::MENU_CURRENT_BRANCH_HINT, &[]).into()),
-                ..plain("deleteRef", label, "trash")
-            }
+            Entry::new("deleteRef", label, "trash")
+                .disabled(true)
+                .hint(t(cx, git::MENU_CURRENT_BRANCH_HINT, &[]))
         } else {
             self.gated("deleteRef", label, "branchDelete", "trash", cx)
         };
@@ -256,11 +256,9 @@ impl RefMenu {
                 ),
             ];
             for (id, message, icon, danger) in rows {
-                let entry = Entry {
-                    disabled: true,
-                    hint: Some(unsupported.clone().into()),
-                    ..plain(&format!("{id}:{remote}"), t(cx, message, &params), icon)
-                };
+                let entry = Entry::new(format!("{id}:{remote}"), t(cx, message, &params), icon)
+                    .disabled(true)
+                    .hint(unsupported.clone());
                 items.push(MenuItem::action(entry, None, danger, |_| {}));
             }
         }
@@ -321,7 +319,7 @@ impl RefMenu {
         let label = t(cx, common::ACTION_SHOW_CHANGES_LABEL, &[]);
         let leave = self.leave.clone();
         items.push(MenuItem::item(
-            plain("stashShow", label, "eye"),
+            Entry::new("stashShow", label, "eye"),
             move |cx| {
                 if let Some(leave) = &leave {
                     leave(cx);
@@ -331,14 +329,5 @@ impl RefMenu {
             },
         ));
         items
-    }
-}
-
-pub(crate) fn plain(id: &str, label: String, icon: &'static str) -> Entry {
-    Entry {
-        id: id.to_owned().into(),
-        label: label.into(),
-        icon: Some(icon.into()),
-        ..Entry::default()
     }
 }

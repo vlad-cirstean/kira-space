@@ -152,12 +152,8 @@ pub(crate) fn kind_button(
                 .map(|kind| {
                     let (this, pick) = (this.clone(), pick.clone());
                     MenuItem::Item {
-                        entry: Entry {
-                            id: kind.name().into(),
-                            test_id: Some(format!("mask-kind-menu-{}", kind.name()).into()),
-                            label: t(cx, kind.label(), &[]).into(),
-                            ..Entry::default()
-                        },
+                        entry: Entry::plain(kind.name(), t(cx, kind.label(), &[]))
+                            .test_id(format!("mask-kind-menu-{}", kind.name())),
                         danger: false,
                         shortcut: None,
                         run: Rc::new(move |cx| {

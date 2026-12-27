@@ -1,5 +1,6 @@
 //! The graph toolbar: branch picker, refresh, fetch, pull, push, stash and the view toggles.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{AnyElement, Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, px};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -280,12 +281,7 @@ fn pull_items(
     cx: &gpui::App,
 ) -> Vec<MenuItem> {
     let run = |id: &str, label: String, detail: Option<String>, strategy: Option<PullStrategy>| {
-        let entry = Entry {
-            id: id.to_owned().into(),
-            label: label.into(),
-            detail: detail.map(Into::into),
-            ..Entry::default()
-        };
+        let entry = Entry::plain(id.to_owned(), label).when_some(detail, Entry::detail);
         let (this, remote, branch) = (this.clone(), remote.to_owned(), branch.to_owned());
         MenuItem::item(entry, move |cx| {
             this.update(cx, |this, cx| {
@@ -395,11 +391,7 @@ impl RepoGraphView {
         cx: &mut Context<Self>,
     ) {
         let ops = self.session.read(cx).ops.clone();
-        let entry = Entry {
-            id: "force-push-trigger".into(),
-            label: t(cx, git::MENU_FORCE_PUSH_LABEL, &[]).into(),
-            ..Entry::default()
-        };
+        let entry = Entry::plain("force-push-trigger", t(cx, git::MENU_FORCE_PUSH_LABEL, &[]));
         let force = MenuItem::action(entry, None, true, move |cx| {
             let (remote, branch) = (remote.clone(), branch.clone());
             drop(ops.update(cx, |ops, cx| ops.run_force_push(remote, branch, cx)));

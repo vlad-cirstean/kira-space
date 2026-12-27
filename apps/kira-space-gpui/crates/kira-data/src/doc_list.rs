@@ -231,11 +231,10 @@ pub(crate) fn copy_document_menu(body: &str, cx: &App) -> MenuItem {
         copy_item(id, label, said, move || to(&body), cx)
     };
     MenuItem::Submenu {
-        entry: Entry {
-            id: "copy-document-submenu".into(),
-            label: say(studio::COPY_DOCUMENT_LABEL, cx),
-            ..Entry::default()
-        },
+        entry: Entry::plain(
+            "copy-document-submenu",
+            say(studio::COPY_DOCUMENT_LABEL, cx),
+        ),
         items: vec![
             format(
                 "copy-plain-json",

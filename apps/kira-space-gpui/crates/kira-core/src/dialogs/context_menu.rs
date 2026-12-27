@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyWindowHandle, App, Context, Pixels, Point, SharedString, WeakEntity, Window, point, px,
 };
@@ -36,26 +37,75 @@ pub struct Entry {
 }
 
 impl Entry {
+    /// An enabled entry with no icon.
+    pub fn plain(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            ..Self::default()
+        }
+    }
+
     /// An enabled entry with a codicon.
     pub fn new(
         id: impl Into<SharedString>,
         label: impl Into<SharedString>,
         icon: &'static str,
     ) -> Self {
-        Self {
-            id: id.into(),
-            label: label.into(),
-            icon: Some(SharedString::new_static(icon)),
-            ..Self::default()
-        }
+        Self::plain(id, label).icon(SharedString::new_static(icon))
     }
 
-    pub fn test_id(&self) -> String {
+    #[must_use]
+    pub fn icon(mut self, icon: impl Into<SharedString>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+
+    #[must_use]
+    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    #[must_use]
+    pub fn swatch(mut self, swatch: impl Into<SharedString>) -> Self {
+        self.swatch = Some(swatch.into());
+        self
+    }
+
+    #[must_use]
+    pub fn card(mut self, card: Option<TooltipCard>) -> Self {
+        self.card = card;
+        self
+    }
+
+    #[must_use]
+    pub fn test_id(mut self, test_id: impl Into<SharedString>) -> Self {
+        self.test_id = Some(test_id.into());
+        self
+    }
+
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    pub fn testid(&self) -> String {
         self.test_id
             .as_ref()
             .map_or_else(|| format!("menu-item-{}", self.id), ToString::to_string)
     }
 }
+
+/// For the setters an optional or conditional value takes.
+impl gpui::prelude::FluentBuilder for Entry {}
 
 #[derive(Clone)]
 pub struct RadioOption {
@@ -84,13 +134,9 @@ impl RadioRow {
     ) -> Self {
         let value = value.into();
         Self::Option(Box::new(RadioOption {
-            entry: Entry {
-                id: value.clone(),
-                test_id: Some(test_id.into()),
-                label: label.into(),
-                swatch,
-                ..Entry::default()
-            },
+            entry: Entry::plain(value.clone(), label)
+                .test_id(test_id)
+                .when_some(swatch, Entry::swatch),
             value: Some(value),
             rerun: false,
             run: Rc::new(run),

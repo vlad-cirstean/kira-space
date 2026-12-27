@@ -26,9 +26,7 @@ fn start(run: &Entity<ShotRun>, mode: Mode, read: &Read, window: &mut Window, cx
 }
 
 fn entry(testid: &'static str, label: impl Into<gpui::SharedString>, icon: &'static str) -> Entry {
-    let mut entry = Entry::new(testid, label.into(), icon);
-    entry.test_id = Some(testid.into());
-    entry
+    Entry::new(testid, label.into(), icon).test_id(testid)
 }
 
 fn menu(run: &Entity<ShotRun>, read: &Read, at: Point<Pixels>, window: &mut Window, cx: &mut App) {

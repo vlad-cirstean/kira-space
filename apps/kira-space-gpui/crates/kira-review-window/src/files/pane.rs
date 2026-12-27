@@ -399,11 +399,7 @@ impl TaskFiles {
                 common::ACTION_EXPAND_LABEL
             };
             let (me, path) = (me.clone(), path.to_owned());
-            let entry = Entry {
-                id: "toggle".into(),
-                label: t(cx, label, &[]).into(),
-                ..Entry::default()
-            };
+            let entry = Entry::plain("toggle", t(cx, label, &[]));
             items.push(MenuItem::item(entry, move |cx| {
                 me.update(cx, |this, cx| this.toggle(&path, !open, cx)).ok();
             }));

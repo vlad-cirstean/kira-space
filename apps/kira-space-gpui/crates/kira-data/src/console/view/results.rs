@@ -58,12 +58,7 @@ impl ConsoleView {
                      disabled: bool,
                      close: fn(&mut Results<Body>, u64)| {
             let view = view.clone();
-            let entry = Entry {
-                id: id.into(),
-                label: say(label, cx),
-                disabled,
-                ..Entry::default()
-            };
+            let entry = Entry::plain(id, say(label, cx)).disabled(disabled);
             MenuItem::item(entry, move |cx| {
                 view.update(cx, |view, cx| view.close_results(|r| close(r, seq), cx));
             })
