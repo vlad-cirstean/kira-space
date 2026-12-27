@@ -8,7 +8,9 @@ use gpui::{
 };
 use harness::hook::{hex, round2};
 use kira_ui::mark::record::{self, Child, Node, TextNode};
-use serde_json::{Map, Value, json};
+use serde::Serialize;
+use serde::ser::{SerializeMap as _, Serializer};
+use serde_json::value::{RawValue, to_raw_value};
 
 /// What `hit` asks about a node of the last tree.
 pub(crate) enum Target {
@@ -18,18 +20,27 @@ pub(crate) enum Target {
 }
 
 pub(crate) struct Tree {
-    pub(crate) root: Value,
+    /// Written once: replies carry it and the next one is compared with it.
+    pub(crate) root: Box<RawValue>,
     /// By node number.
     pub(crate) targets: Vec<Target>,
 }
 
-pub(crate) fn rect(bounds: Bounds<Pixels>) -> Value {
-    json!({
-        "x": round2(bounds.origin.x.into()),
-        "y": round2(bounds.origin.y.into()),
-        "w": round2(bounds.size.width.into()),
-        "h": round2(bounds.size.height.into()),
-    })
+#[derive(Serialize)]
+struct Rect {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+}
+
+fn rect(bounds: Bounds<Pixels>) -> Rect {
+    Rect {
+        x: round2(bounds.origin.x.into()),
+        y: round2(bounds.origin.y.into()),
+        w: round2(bounds.size.width.into()),
+        h: round2(bounds.size.height.into()),
+    }
 }
 
 /// The ARIA name of a role, as far as the two differ.
@@ -191,6 +202,159 @@ impl Paint {
 /// `data-ground` of a mark that paints no fill of its own.
 const GROUND: &str = "ground";
 
+/// The field order is the one specs and dumps have always read.
+#[derive(Serialize)]
+struct NodeOut<'a> {
+    n: usize,
+    testid: &'a str,
+    attrs: Attrs<'a>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    role: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    label: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    value: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    placeholder: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    selected: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    expanded: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    checked: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    disabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    focused: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hidden: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    opacity: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    background: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    border: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    borders: Option<BTreeMap<&'static str, SideOut>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    radius: Option<Radius>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ink: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    under: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    clear: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    level: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    scroll: Option<ScrollOut>,
+    #[serde(rename = "box")]
+    bounds: Rect,
+    clip: Option<Rect>,
+    children: Vec<ChildOut<'a>>,
+}
+
+/// `data-*`, a repeated name keeping its first place and its last value.
+struct Attrs<'a>(&'a [(SharedString, SharedString)]);
+
+impl Serialize for Attrs<'_> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(None)?;
+        for (at, (name, value)) in self.0.iter().enumerate() {
+            if self.0[..at].iter().any(|(earlier, _)| earlier == name) {
+                continue;
+            }
+            let last = self.0.iter().rev().find(|(later, _)| later == name);
+            let value = last.map_or(value, |(_, value)| value);
+            map.serialize_entry(&format_args!("data-{name}"), value.as_ref())?;
+        }
+        map.end()
+    }
+}
+
+#[derive(Serialize)]
+struct SideOut {
+    width: f64,
+    color: String,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Radius {
+    All(f64),
+    Each([f64; 4]),
+}
+
+#[derive(Serialize)]
+struct ScrollOut {
+    left: f64,
+    top: f64,
+    width: f64,
+    height: f64,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum ChildOut<'a> {
+    Node(Box<NodeOut<'a>>),
+    Text(Box<TextOut<'a>>),
+}
+
+#[derive(Serialize)]
+struct RunOut {
+    start: usize,
+    end: usize,
+    color: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    weight: Option<f64>,
+}
+
+#[derive(Serialize)]
+struct FontOut<'a> {
+    size: f64,
+    weight: f64,
+    family: &'a str,
+}
+
+#[derive(Serialize)]
+struct InkOut {
+    x: f64,
+    w: f64,
+}
+
+#[derive(Serialize)]
+struct TextOut<'a> {
+    text: &'a str,
+    #[serde(rename = "box")]
+    bounds: Rect,
+    clip: Option<Rect>,
+    runs: Vec<RunOut>,
+    truncated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shown: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    echo: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    field: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    font: Option<FontOut<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    align: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ink: Option<InkOut>,
+}
+
+#[derive(Serialize)]
+struct RootOut<'a> {
+    n: usize,
+    #[serde(rename = "box")]
+    bounds: Rect,
+    clip: Rect,
+    children: Vec<ChildOut<'a>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    background: Option<String>,
+}
+
 struct Build {
     paint: Paint,
     /// A look run also asks what is behind each node, and which are drawn clear.
@@ -205,176 +369,142 @@ impl Build {
         self.targets.len() - 1
     }
 
-    fn child(&mut self, child: &Child) -> Value {
+    fn child<'a>(&mut self, child: &'a Child) -> ChildOut<'a> {
         match child {
-            Child::Node(node) => self.node(node),
-            Child::Text(text) => text_json(text),
+            Child::Node(node) => ChildOut::Node(Box::new(self.node(node))),
+            Child::Text(text) => ChildOut::Text(Box::new(text_out(text))),
         }
     }
 
-    fn node(&mut self, node: &Node) -> Value {
+    fn node<'a>(&mut self, node: &'a Node) -> NodeOut<'a> {
         let n = self.next(Target::Marked(node.hitbox.clone(), node.focus.clone()));
-        let mut out = Map::new();
-        out.insert("n".into(), n.into());
-        out.insert("testid".into(), node.testid.as_str().into());
-        let attrs: Map<String, Value> = node
-            .data
-            .iter()
-            .map(|(name, value)| (format!("data-{name}"), value.as_str().into()))
-            .collect();
-        out.insert("attrs".into(), attrs.into());
-        let mut put = |key: &str, value: Option<Value>| {
-            if let Some(value) = value {
-                out.insert(key.into(), value);
-            }
-        };
-        put("role", node.role.and_then(role_name).map(Value::from));
-        put("label", node.label.clone().map(Value::from));
-        put("value", node.value.clone().map(Value::from));
-        put("placeholder", node.placeholder.clone().map(Value::from));
-        put("selected", node.selected.map(Value::from));
-        put("expanded", node.expanded.map(Value::from));
-        put(
-            "checked",
-            node.checked.map(|toggled| {
-                Value::from(match toggled {
-                    Toggled::True => "true",
-                    Toggled::False => "false",
-                    Toggled::Mixed => "mixed",
-                })
-            }),
-        );
-        put("disabled", node.disabled.then_some(Value::Bool(true)));
-        put("focused", node.focused.then_some(Value::Bool(true)));
-        put("hidden", node.hidden.then_some(Value::Bool(true)));
-        put(
-            "opacity",
-            (node.opacity < 1.0).then(|| Value::from(round2(node.opacity))),
-        );
         let painted = self.paint.on(node.bounds);
         // A fill on exactly this box may be an ancestor's on the same box.
         let ground = |(name, value): &(SharedString, SharedString)| {
             name.as_ref() == GROUND && value.as_ref() == "parent"
         };
         let own_fill = painted.fill.filter(|_| !node.data.iter().any(ground));
-        put("background", own_fill.map(|c| hex(c).into()));
-        put("border", painted.border.map(|c| hex(c).into()));
-        put(
-            "borders",
-            (!painted.sides.is_empty()).then(|| {
-                painted
-                    .sides
-                    .iter()
-                    .map(|(side, (width, color))| {
-                        let edge = json!({ "width": round2(*width), "color": hex(*color) });
-                        ((*side).to_owned(), edge)
-                    })
-                    .collect::<Map<String, Value>>()
-                    .into()
-            }),
-        );
-        put("radius", radius_json(painted.radius));
-        put("ink", node.ink.map(|c| hex(c).into()));
-        if self.look {
-            let under = self.paint.under(node.bounds, false);
-            put("under", under.map(|c| hex(c).into()));
-            let clear = self
+        let borders = (!painted.sides.is_empty()).then(|| {
+            painted
+                .sides
+                .iter()
+                .map(|(side, (width, color))| {
+                    let edge = SideOut {
+                        width: round2(*width),
+                        color: hex(*color),
+                    };
+                    (*side, edge)
+                })
+                .collect()
+        });
+        let under = self
+            .look
+            .then(|| self.paint.under(node.bounds, false))
+            .flatten();
+        let clear = self.look
+            && self
                 .clear
                 .iter()
                 .any(|area| area.intersect(&node.bounds) == node.bounds);
-            put("clear", clear.then_some(Value::Bool(true)));
-        }
-        put("level", node.level.map(Value::from));
-        put(
-            "scroll",
-            node.scroll.map(|s| {
-                json!({
-                    "left": round2(s.left.into()),
-                    "top": round2(s.top.into()),
-                    "width": round2(s.width.into()),
-                    "height": round2(s.height.into()),
-                })
+        let role = node.role.and_then(role_name);
+        NodeOut {
+            n,
+            testid: node.testid.as_str(),
+            attrs: Attrs(&node.data),
+            role,
+            label: node.label.as_deref(),
+            value: node.value.as_deref(),
+            placeholder: node.placeholder.as_deref(),
+            selected: node.selected,
+            expanded: node.expanded,
+            checked: node.checked.map(|toggled| match toggled {
+                Toggled::True => "true",
+                Toggled::False => "false",
+                Toggled::Mixed => "mixed",
             }),
-        );
-        out.insert("box".into(), rect(node.bounds));
-        out.insert("clip".into(), node.clip.map_or(Value::Null, rect));
-        let children: Vec<Value> = node.children.iter().map(|c| self.child(c)).collect();
-        out.insert("children".into(), children.into());
-        Value::Object(out)
+            disabled: node.disabled.then_some(true),
+            focused: node.focused.then_some(true),
+            hidden: node.hidden.then_some(true),
+            opacity: (node.opacity < 1.0).then(|| round2(node.opacity)),
+            background: own_fill.map(hex),
+            border: painted.border.map(hex),
+            borders,
+            radius: radius_out(painted.radius),
+            ink: node.ink.map(hex),
+            under: under.map(hex),
+            clear: clear.then_some(true),
+            level: node.level,
+            scroll: node.scroll.map(|s| ScrollOut {
+                left: round2(s.left.into()),
+                top: round2(s.top.into()),
+                width: round2(s.width.into()),
+                height: round2(s.height.into()),
+            }),
+            bounds: rect(node.bounds),
+            clip: node.clip.map(rect),
+            children: node.children.iter().map(|c| self.child(c)).collect(),
+        }
     }
 }
 
 /// One number when the four corners agree; absent for a square box.
-fn radius_json(radius: [f32; 4]) -> Option<Value> {
+fn radius_out(radius: [f32; 4]) -> Option<Radius> {
     if radius.iter().all(|r| *r <= 0.0) {
         return None;
     }
     let [first, ..] = radius;
     Some(if radius.iter().all(|r| (r - first).abs() < 0.01) {
-        round2(first).into()
+        Radius::All(round2(first))
     } else {
-        radius.map(round2).to_vec().into()
+        Radius::Each(radius.map(round2))
     })
 }
 
 /// `start` and `end` count UTF-16 units, as a JavaScript string does.
-fn text_json(text: &TextNode) -> Value {
+fn text_out(text: &TextNode) -> TextOut<'_> {
     let units = |byte: usize| {
         text.text
             .get(..byte)
             .map_or(0, |head| head.encode_utf16().count())
     };
-    let runs: Vec<Value> = text
+    let runs = text
         .runs
         .iter()
-        .map(|(range, color, weight)| {
-            let mut run = json!({
-                "start": units(range.start),
-                "end": units(range.end),
-                "color": hex(*color),
-            });
-            if let Some(weight) = weight {
-                run["weight"] = round2(*weight).into();
-            }
-            run
+        .map(|(range, color, weight)| RunOut {
+            start: units(range.start),
+            end: units(range.end),
+            color: hex(*color),
+            weight: weight.map(round2),
         })
         .collect();
-    let mut out = json!({
-        "text": text.text,
-        "box": rect(text.bounds),
-        "clip": text.clip.map_or(Value::Null, rect),
-        "runs": runs,
-        "truncated": text.truncated,
-    });
-    if let Some(shown) = &text.shown {
-        out["shown"] = shown.as_str().into();
+    TextOut {
+        text: &text.text,
+        bounds: rect(text.bounds),
+        clip: text.clip.map(rect),
+        runs,
+        truncated: text.truncated,
+        shown: text.shown.as_deref(),
+        echo: text.echo.then_some(true),
+        field: text.field.then_some(true),
+        font: text.font.as_ref().map(|font| FontOut {
+            size: round2(font.size.into()),
+            weight: round2(font.weight),
+            family: font.family.as_ref(),
+        }),
+        align: match text.align {
+            TextAlign::Left => None,
+            TextAlign::Center => Some("center"),
+            TextAlign::Right => Some("right"),
+        },
+        ink: text.ink.map(|(x, w)| InkOut {
+            x: round2(x.into()),
+            w: round2(w.into()),
+        }),
     }
-    if text.echo {
-        out["echo"] = true.into();
-    }
-    if text.field {
-        out["field"] = true.into();
-    }
-    if let Some(font) = &text.font {
-        out["font"] = json!({
-            "size": round2(font.size.into()),
-            "weight": round2(font.weight),
-            "family": font.family.as_ref(),
-        });
-    }
-    match text.align {
-        TextAlign::Left => {}
-        TextAlign::Center => out["align"] = "center".into(),
-        TextAlign::Right => out["align"] = "right".into(),
-    }
-    if let Some((x, w)) = text.ink {
-        out["ink"] = json!({ "x": round2(x.into()), "w": round2(w.into()) });
-    }
-    out
 }
 
 /// The root covers the window.
-pub(crate) fn build(children: &[Child], window: &Window) -> Tree {
+pub(crate) fn build(children: &[Child], window: &Window) -> serde_json::Result<Tree> {
     let mut build = Build {
         paint: Paint {
             quads: window.painted_quads(),
@@ -385,21 +515,27 @@ pub(crate) fn build(children: &[Child], window: &Window) -> Tree {
         targets: Vec::new(),
     };
     let n = build.next(Target::Root);
-    let kids: Vec<Value> = children.iter().map(|c| build.child(c)).collect();
+    let kids = children.iter().map(|c| build.child(c)).collect();
     let view = Bounds {
         origin: gpui::Point::default(),
         size: window.viewport_size(),
     };
-    let mut root = json!({ "n": n, "box": rect(view), "clip": rect(view), "children": kids });
-    if build.look
-        && let Some(colour) = build.paint.under(view, true)
-    {
-        root["background"] = hex(colour).into();
-    }
-    Tree {
+    let background = build
+        .look
+        .then(|| build.paint.under(view, true))
+        .flatten()
+        .map(hex);
+    let root = to_raw_value(&RootOut {
+        n,
+        bounds: rect(view),
+        clip: rect(view),
+        children: kids,
+        background,
+    })?;
+    Ok(Tree {
         root,
         targets: build.targets,
-    }
+    })
 }
 
 #[cfg(test)]
