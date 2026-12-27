@@ -109,11 +109,6 @@
       "paths": { "@workbench/*": ["../workbench/src/*"] },
       "project": ["src/**/*.ts"]
     },
-    "packages/git-core": {
-      "entry": ["src/**/*.spec.ts"],
-      "paths": { "@workbench/*": ["../workbench/src/*"] },
-      "project": ["src/**/*.ts"]
-    },
     "site": {
       "entry": [
         "src/pages/**/*.astro",

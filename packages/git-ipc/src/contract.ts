@@ -315,14 +315,12 @@ export interface CheckoutPreflight {
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
 }
 
-// Stash: structural copies of `@kira/git-core`'s own; a stash is its own request, never part of
-// `refs.list`.
+// Stash: its own request, never part of `refs.list`.
 
 export interface StashEntry {
   readonly index: number;
   readonly sha: string;
   readonly baseSha: string;
-  /** See `@kira/git-core`'s `StashEntry.baseSubject`. */
   readonly baseSubject: string;
   readonly indexSha: string;
   readonly untrackedSha: string | undefined;
@@ -427,7 +425,7 @@ export interface WorktreeRemovePreflight {
   readonly verdict: 'clean' | 'dirty' | 'blocked';
 }
 
-// Remote-op vocabulary and pull/push pre-flight: structural copies of `@kira/git-core`'s own.
+// Remote-op vocabulary and pull/push pre-flight.
 
 export type PullStrategy = 'ff-only' | 'merge' | 'rebase';
 

@@ -18,7 +18,6 @@ const SCAN_DIRS = [
   'packages/workbench/src',
   'packages/theme/src',
   'packages/shared',
-  'packages/git-core/src',
   'packages/git-ipc/src',
 ];
 const SKIP_PATH =

@@ -77,7 +77,6 @@
       "name": "@kira/kira-space-frontend",
       "version": "0.0.0",
       "dependencies": {
-        "@kira/git-core": "workspace:*",
         "@kira/git-ipc": "workspace:*",
         "dompurify": "3.5.1",
         "htmlparser2": "12.0.0",
@@ -87,16 +86,6 @@
         "shlex": "3.0.1",
         "vue": "3.5.46",
         "zod": "4.6.7",
-      },
-    },
-    "packages/git-core": {
-      "name": "@kira/git-core",
-      "version": "0.0.0",
-      "dependencies": {
-        "flatqueue": "3.1.0",
-      },
-      "devDependencies": {
-        "bun-types": "1.4.4",
       },
     },
     "packages/git-ipc": {
@@ -427,8 +416,6 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@js-sdsl/ordered-map": ["@js-sdsl/ordered-map@4.4.2", "", {}, "sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw=="],
-
-    "@kira/git-core": ["@kira/git-core@workspace:packages/git-core"],
 
     "@kira/git-ipc": ["@kira/git-ipc@workspace:packages/git-ipc"],
 
@@ -1295,8 +1282,6 @@
     "fdir": ["fdir@6.5.0", "", { "peerDependencies": { "picomatch": "^3 || ^4" }, "optionalPeers": ["picomatch"] }, "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg=="],
 
     "flatbuffers": ["flatbuffers@25.9.23", "", {}, "sha512-MI1qs7Lo4Syw0EOzUl0xjs2lsoeqFku44KpngfIduHBYvzm8h2+7K8YMQh1JtVVVrUvhLpNwqVi4DERegUJhPQ=="],
-
-    "flatqueue": ["flatqueue@3.1.0", "", {}, "sha512-Ia4qIYrrsEqIRx3c3XhkT+QDLQuUV5ovsr6ah1rIgKT5wclhoGK3lAMS1bWRAWxlx7wtlTBpV7QXB5d9fOSRxA=="],
 
     "flattie": ["flattie@1.1.1", "", {}, "sha512-9UbaD6XdAL97+k/n+N7JwX46K/M6Zc6KcFYskrYL8wbBV/Uyk0CTAMY0VT+qiK5PM7AIc9aTWYtq65U7T+aCNQ=="],
 

@@ -124,7 +124,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Requests to a just-opened tab (GPUI) | `apps/kira-space-gpui/crates/kira-studio/src/tab_requests.rs` | - | A caller asking something of a tab's view (count, apply filter and sort): `request`; the view takes it whenever it is built |
 | SQL identifier quoting in Rust (`sql::quote_ident`) | `apps/kira-space-gpui/crates/kira-studio/src/sql/dialect.rs` | `sql-ident` | Generated SQL |
 | SQL literal quoting in Rust (`sql::quote_literal`) | `apps/kira-space-gpui/crates/kira-studio/src/sql/dialect.rs` | `quote-escape` | Generated SQL |
-| Git diff and patch | `packages/git-core/src`, `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
+| Git diff and patch | `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
 | Hook endpoint (session events, usage) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
 | ADE board rules on the desktop (calendar, branch graph, shelf, plan order, fold, drop plan and drop slot, day menu, branch tags, pull request glyph, needs-you, activity), textless, kept equal to the phone TypeScript by one case file | `apps/kira-space-gpui/crates/kira-ade-state`, `apps/kira-space/tests/twins` | - | A rule both the phone and Rust hold: add its case to `cases.json`, never a second Rust copy in a view |
 | Id generation | `internal/ids`, `packages/shared/ids.ts`, `apps/kira-space-gpui/crates/kira-core/src/ids.rs` | `id-gen` | Any new id |

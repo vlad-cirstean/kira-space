@@ -249,7 +249,6 @@ export const FAMILIES: readonly Family[] = [
     id: 'diff',
     go: { name: n('diff|patch|hunk'), notIn: /(?:^|\/)internal\/git|(?:^|\/)githost\// },
     ts: { name: n('diff|patch|hunk'), notIn: /^packages\/git-/ },
-    lib: { ts: /@git-core|git-core/ },
   },
   {
     id: 'tree',

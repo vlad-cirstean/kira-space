@@ -16,7 +16,7 @@
       "severity": "error",
       "comment": "SPEC \u00a77: the git module is its own package family; it must not import Studio's or Api's code.",
       "from": {
-        "path": "^packages/(git-ipc|git-core)/"
+        "path": "^packages/git-ipc/"
       },
       "to": {
         "path": "^packages/shared/"
@@ -25,9 +25,9 @@
     {
       "name": "git-pure",
       "severity": "error",
-      "comment": "G1 \u00a75.2: git-ipc and git-core are pure, host-free logic: no Vue.",
+      "comment": "G1 \u00a75.2: git-ipc is pure, host-free logic: no Vue.",
       "from": {
-        "path": "^packages/(git-ipc|git-core)/"
+        "path": "^packages/git-ipc/"
       },
       "to": {
         "path": "node_modules/vue/"
