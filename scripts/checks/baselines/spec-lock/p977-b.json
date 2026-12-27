@@ -1,0 +1,28 @@
+{
+  "rows": [
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-workflow-playbooks.spec.ts",
+      "old": "010690fa534f1f1afeb1ef99a38023f7f4c48043",
+      "new": "f001e79db6fa91c71b593772f61ae51a9c9c0a1c",
+      "reason": "new assertions for shared copy button, number field and approval target parts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/approvals-exec-review.spec.ts",
+      "old": "8a72081de7d22bd46e33b63809df4bb621628da7",
+      "new": "44f86157923159b9959cf6df3c75308596c56518",
+      "reason": "new assertions for shared copy button, number field and approval target parts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/dbmcp-script-long.spec.ts",
+      "old": "919da05f615bc763042875d13a4f1fa770a32456",
+      "new": "d71a34a827e32b0086f86bca6fbbaa08ecd95dd7",
+      "reason": "new assertions for shared copy button, number field and approval target parts"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/preconnect.spec.ts",
+      "old": "2ae142db87f3ca355fcef2cb1303f8062d3563be",
+      "new": "3292ef00f9e5997a7c7b04fa9d30e307e4346298",
+      "reason": "new assertions for shared copy button, number field and approval target parts"
+    }
+  ]
+}
