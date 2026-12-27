@@ -66,9 +66,6 @@ export const rowVariants = cva('', {
   },
 });
 
-/** Row actions that appear on hover or keyboard focus of a `group` row. */
-export const rowActions = 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100';
-
 /** Secondary row text: sizes, times, counts. */
 export const rowMeta = 'text-kira-sm text-muted-foreground tabular-nums';
 

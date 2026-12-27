@@ -2,9 +2,8 @@ import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 
 export { default as Alert } from '@theme/components/ui/alert/Alert.vue';
-export { default as AlertAction } from '@theme/components/ui/alert/AlertAction.vue';
+
 export { default as AlertDescription } from '@theme/components/ui/alert/AlertDescription.vue';
-export { default as AlertTitle } from '@theme/components/ui/alert/AlertTitle.vue';
 
 // P263 §2.7: two-column grid (tone icon, content). Banner tint /15 on fill, no border; text uses
 // the tone's readable token (`warn-text`, `note-text` for info). A grid block fills its row, so no

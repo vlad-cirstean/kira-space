@@ -1,10 +1,6 @@
 import { type QueryClient, VueQueryPlugin } from '@tanstack/vue-query';
 import { CONFIRM_DISCARD_KEY, type ConfirmDiscard } from '@theme/components/ui/dialog';
-import { i18n } from '@theme/i18n';
-import { type App, createApp } from 'vue';
-import { errorText } from './bridge/codedError';
-import { logError } from './bridge/log';
-import BootFailure from './components/BootFailure.vue';
+import type { App } from 'vue';
 import { useConfirmDialogStore } from './state/confirmDialog';
 
 // Theme dialogs cannot import the confirm store, so the shell hands them a discard confirm built on
@@ -17,27 +13,4 @@ const confirmDiscard: ConfirmDiscard = ({ title, body, confirmLabel }) =>
 export function provideShellServices(app: App, queryClient: QueryClient): void {
   app.use(VueQueryPlugin, { queryClient });
   app.provide(CONFIRM_DISCARD_KEY, confirmDiscard);
-}
-
-// mountShell's hydrates can reject (DB error, lock timeout), skipping app.mount and leaving a blank
-// window: mount BootFailure with a Retry instead.
-export async function bootstrapShell(
-  mountShell: () => Promise<void>,
-  appName: string,
-): Promise<void> {
-  try {
-    await mountShell();
-  } catch (err) {
-    logError('bootstrap', 'failed to hydrate/mount the shell', err);
-    const failureApp = createApp(BootFailure, {
-      appName,
-      message: errorText(err),
-      onRetry: () => {
-        failureApp.unmount();
-        void bootstrapShell(mountShell, appName);
-      },
-    });
-    failureApp.use(i18n);
-    failureApp.mount('#app');
-  }
 }

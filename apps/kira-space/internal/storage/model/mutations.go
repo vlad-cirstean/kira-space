@@ -182,13 +182,13 @@ func unmarshalExpect(raw json.RawMessage) (RowValues, error) {
 	return expect, nil
 }
 
-// MutationPlan is domain/mutations.ts's MutationPlan — adapter-side only, always one table.
+// MutationPlan is adapter-side only, always one table.
 type MutationPlan struct {
 	Path NodePath
 	Ops  []MutationRowOp
 }
 
-// MutationResult is domain/mutations.ts's MutationResult.
+// MutationResult is what applying a plan returns.
 type MutationResult struct {
 	AffectedRows int `json:"affectedRows"`
 }

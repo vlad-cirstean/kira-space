@@ -11,7 +11,7 @@ import { type RebaseAct, rebaseActs } from './rebaseActions';
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
 
-export type TaskTagKind = 'done' | 'noTracking' | 'review';
+type TaskTagKind = 'done' | 'noTracking' | 'review';
 
 export interface TaskCell {
   tag: { kind: TaskTagKind; label: string; tone?: Tone; tip: string };
@@ -53,9 +53,9 @@ export function taskCell(task: Task): TaskCell | null {
   return null;
 }
 
-export type BranchActionKind = 'forcePush' | 'rebase' | 'queue' | 'changeBase' | 'start';
+type BranchActionKind = 'forcePush' | 'rebase' | 'queue' | 'changeBase' | 'start';
 
-export interface BranchAction {
+interface BranchAction {
   kind: BranchActionKind;
   label: string;
   tip: string;

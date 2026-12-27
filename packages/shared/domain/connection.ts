@@ -1,9 +1,8 @@
-import { t } from '@theme/i18n';
 import { z } from 'zod';
 import { capsSchema } from '../caps';
-import { type PaletteColor, paletteColorSchema } from './color';
+import { paletteColorSchema } from './color';
 
-export const connectionKindSchema = /*#__PURE__*/ z.enum([
+const connectionKindSchema = /*#__PURE__*/ z.enum([
   'postgres',
   'mariadb',
   'mysql',
@@ -28,36 +27,8 @@ export const DEFAULT_PORT: Partial<Record<ConnectionKind, number>> = {
   kafka: 9092,
 };
 
-// Getters: the text resolves through the catalog when read, never at module load.
-export const MIN_SERVER_VERSION: Partial<Record<ConnectionKind, string>> = {
-  get postgres() {
-    return t('shared.connection.minVersion.postgres.hint');
-  },
-  get mariadb() {
-    return t('shared.connection.minVersion.mariadb.hint');
-  },
-  get mysql() {
-    return t('shared.connection.minVersion.mysql.hint');
-  },
-  get clickhouse() {
-    return t('shared.connection.minVersion.clickhouse.hint');
-  },
-  get mongodb() {
-    return t('shared.connection.minVersion.mongodb.hint');
-  },
-  get redis() {
-    return t('shared.connection.minVersion.redis.hint');
-  },
-  get kafka() {
-    return t('shared.connection.minVersion.kafka.hint');
-  },
-  get sqlite() {
-    return t('shared.connection.minVersion.sqlite.hint');
-  },
-};
-
 // 0 (unlimited) or 0.01-1000 commands/sec: a token-bucket rate, not a minimum interval.
-export const CONNECTION_THROTTLE_RANGE = { min: 0.01, max: 1000 } as const;
+const CONNECTION_THROTTLE_RANGE = { min: 0.01, max: 1000 } as const;
 
 // Row threshold bounds for an expensive query, app-wide and per connection; 0 on a connection = app
 // default.
@@ -68,18 +39,16 @@ export function explainThresholdOf(rows: number | undefined, appDefault: number)
 }
 
 // Whole seconds; 0 = off. 300 covers a browser-login tunnel.
-export const PRECONNECT_DELAY_RANGE = { min: 0, max: 300 } as const;
+const PRECONNECT_DELAY_RANGE = { min: 0, max: 300 } as const;
 
 const connectionColorSchema = paletteColorSchema;
-export type ConnectionColor = PaletteColor;
 
 const connectionModeSchema = /*#__PURE__*/ z.enum(['fields', 'uri']);
 const mcpPermissionModeSchema = /*#__PURE__*/ z.enum(['deny', 'allow', 'prompt']);
 const mcpMaskedModeSchema = /*#__PURE__*/ z.enum(['inherit', 'deny', 'allow', 'prompt']);
 const mcpReviewResultsSchema = /*#__PURE__*/ z.enum(['inherit', 'review', 'send']);
-export type McpReviewResults = z.infer<typeof mcpReviewResultsSchema>;
 
-export const CONNECTION_MCP_STATEMENT_TIMEOUT = { default: 10, max: 3600 } as const;
+const CONNECTION_MCP_STATEMENT_TIMEOUT = { default: 10, max: 3600 } as const;
 
 const connectionFieldsSchema = /*#__PURE__*/ z.object({
   name: z.string().trim().min(1).max(120),
@@ -148,21 +117,6 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
   mcpMaskedMode: mcpMaskedModeSchema.default('inherit'),
 });
 
-export const AWS_STYLE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqs', 's3']);
-
-// Kinds whose connection is a local file path in `database`; host, port, username and password are
-// unused.
-export const FILE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqlite']);
-
-// Kinds with an EXPLAIN this app can parse; mirrors internal/queryplan/statements.go Supported.
-export const EXPLAIN_SUPPORTED_KINDS: ReadonlySet<ConnectionKind> = new Set([
-  'postgres',
-  'mysql',
-  'mariadb',
-  'sqlite',
-  'clickhouse',
-]);
-
 // EXPLAIN_SUPPORTED_KINDS minus sqlite, whose EXPLAIN QUERY PLAN has no row estimate.
 export const ROW_ESTIMATE_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'postgres',
@@ -170,52 +124,6 @@ export const ROW_ESTIMATE_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'mariadb',
   'clickhouse',
 ]);
-
-const connectionInputSchema = connectionFieldsSchema.superRefine((input, ctx) => {
-  if (input.mode === 'fields') {
-    if (FILE_KINDS.has(input.kind)) {
-      const path = input.database?.trim() ?? '';
-      if (!path) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['database'],
-          message: t('shared.connection.validation.databaseRequired.error'),
-        });
-      } else if (!path.startsWith('/')) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['database'],
-          message: t('shared.connection.validation.databaseAbsolute.error'),
-        });
-      }
-    } else {
-      if (!AWS_STYLE_KINDS.has(input.kind) && !input.host) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['host'],
-          message: t('shared.connection.validation.hostRequired.error'),
-        });
-      }
-      if (!AWS_STYLE_KINDS.has(input.kind) && !input.port) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['port'],
-          message: t('shared.connection.validation.portRequired.error'),
-        });
-      }
-    }
-  } else {
-    if (input.uri !== null && input.uri.trim() === '') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['uri'],
-        message: t('shared.connection.validation.uriRequired.error'),
-      });
-    }
-  }
-});
-
-export type ConnectionInput = z.infer<typeof connectionInputSchema>;
 
 const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).extend({
   uri: z.null(), // only the gated reveal returns the URI
@@ -237,7 +145,6 @@ const connectionStatusSchema = /*#__PURE__*/ z.enum([
   'connected',
   'error',
 ]);
-export type ConnectionStatus = z.infer<typeof connectionStatusSchema>;
 
 export const connectionStateSchema = /*#__PURE__*/ z.object({
   connectionId: z.string(),
@@ -249,4 +156,3 @@ export const connectionStateSchema = /*#__PURE__*/ z.object({
   // applies.
   caps: capsSchema.nullable(),
 });
-export type ConnectionState = z.infer<typeof connectionStateSchema>;

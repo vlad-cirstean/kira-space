@@ -1,5 +1,4 @@
 import { t } from '@theme/i18n';
-import { formatCount } from '@theme/i18n/number';
 import { type FormatTimeAgoOptions, formatTimeAgo } from '@vueuse/core';
 
 // The one place a number or instant becomes user-facing text.
@@ -26,8 +25,6 @@ export function formatBytes(bytes: number): string {
 export function formatPercent(n: number): string {
   return n >= 100 ? `${Math.round(n)}%` : `${n.toFixed(1)}%`;
 }
-
-export { formatCount };
 
 export function formatDuration(ms: number): string {
   if (ms < 1) return t('format.duration.ms', { value: ms.toFixed(2) });
@@ -188,14 +185,6 @@ export function formatAbsoluteUtc(timestampSeconds: number): string {
   const get = (type: Intl.DateTimeFormatPartTypes): string =>
     parts.find((p) => p.type === type)?.value ?? '';
   return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
-}
-
-export function localTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
-  }
 }
 
 /** A zone Intl rejects falls back to UTC. */

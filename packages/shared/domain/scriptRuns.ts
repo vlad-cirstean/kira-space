@@ -56,13 +56,11 @@ const scriptRunLogChunkSchema = /*#__PURE__*/ z.object({
   stream: z.enum(['stdout', 'stderr', 'event']),
   text: z.string(),
 });
-export type ScriptRunLogChunk = z.infer<typeof scriptRunLogChunkSchema>;
 
 export const scriptRunLogPageSchema = /*#__PURE__*/ z.object({
   chunks: z.array(scriptRunLogChunkSchema),
   truncated: z.boolean(),
 });
-export type ScriptRunLogPage = z.infer<typeof scriptRunLogPageSchema>;
 
 const scriptRunEnvVarSchema = /*#__PURE__*/ z.object({
   name: z.string(),
@@ -93,7 +91,6 @@ const scriptRunAdeSchema = /*#__PURE__*/ z.object({
   branchId: z.string(),
   branchLabel: z.string(),
 });
-export type ScriptRunAde = z.infer<typeof scriptRunAdeSchema>;
 
 export const scriptRunPreviewSchema = /*#__PURE__*/ z.object({
   kind: z.enum(['script', 'smart']),
@@ -124,30 +121,11 @@ export const scriptRunPreviewSchema = /*#__PURE__*/ z.object({
   }),
   ade: scriptRunAdeSchema.nullable(),
 });
-export type ScriptRunPreview = z.infer<typeof scriptRunPreviewSchema>;
-
-export interface ScriptRunArgs {
-  scriptId: string;
-  params: Record<string, string[]>;
-  prompt: string | null;
-  taskId: string;
-  branchId: string;
-  listTasks?: boolean;
-}
 
 const scriptRunStartedSchema = /*#__PURE__*/ z.object({
   runId: z.string(),
   terminal: z.object({ token: z.string(), cwd: z.string() }).nullable(),
 });
-export type ScriptRunStarted = z.infer<typeof scriptRunStartedSchema>;
-
-// Mirrors scriptruns.ResumeLaunch: the command continuing a run's conversation, and its single-use
-// env token.
-const scriptRunResumeLaunchSchema = /*#__PURE__*/ z.object({
-  command: z.string(),
-  token: z.string(),
-});
-export type ScriptRunResumeLaunch = z.infer<typeof scriptRunResumeLaunchSchema>;
 
 const scriptRunRestoreStatusSchema = /*#__PURE__*/ z.enum([
   'ready',
@@ -184,12 +162,6 @@ export type ScriptRunRestoreItem = z.infer<typeof scriptRunRestoreItemSchema>;
 export const scriptRunRestoreStateSchema = /*#__PURE__*/ z.object({
   items: z.array(scriptRunRestoreItemSchema),
 });
-export type ScriptRunRestoreState = z.infer<typeof scriptRunRestoreStateSchema>;
-
-export interface ScriptRunRestoreChoice {
-  runId: string;
-  hash: string;
-}
 
 export const scriptRunRestoreResultSchema = /*#__PURE__*/ z.object({
   items: z.array(
@@ -201,4 +173,3 @@ export const scriptRunRestoreResultSchema = /*#__PURE__*/ z.object({
     }),
   ),
 });
-export type ScriptRunRestoreResult = z.infer<typeof scriptRunRestoreResultSchema>;

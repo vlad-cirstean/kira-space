@@ -5,7 +5,7 @@ import { reactive, toRefs } from 'vue';
 import { useFocusReturn } from '../behaviour/focus';
 
 /** Reselecting the current option is a no-op unless `rerun`. */
-export interface MenuRadioOption {
+interface MenuRadioOption {
   type: 'option';
   id: string;
   /** Host `data-testid`; defaults to `menu-item-${id}`. */
@@ -156,23 +156,3 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
     runAfterClose,
   };
 });
-
-// Dispatches through the right-click's menu-builder, so printed shortcut and action are one object
-// and `disabled` gating holds.
-function findShortcutItem(items: MenuItem[], id: ShortcutId): MenuItem | undefined {
-  for (const item of items) {
-    if (item.type === 'item' && item.shortcut === id && !item.disabled) return item;
-    if (item.type === 'submenu') {
-      const sub = item.items.find((s) => s.type === 'item' && s.shortcut === id && !s.disabled);
-      if (sub) return sub;
-    }
-  }
-  return undefined;
-}
-
-export function runMenuShortcut(items: MenuItem[], id: ShortcutId): boolean {
-  const item = findShortcutItem(items, id);
-  if (item?.type !== 'item') return false;
-  void item.run();
-  return true;
-}

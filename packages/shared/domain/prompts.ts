@@ -30,7 +30,7 @@ export type RoutedPrompt = z.infer<typeof routedPromptSchema>;
 
 // The live work by kind (apps/kira-space/internal/livework.Summary); keepable is what a quit can
 // leave running.
-export interface RunningWork {
+interface RunningWork {
   agents: number;
   runs: number;
   scripts: number;

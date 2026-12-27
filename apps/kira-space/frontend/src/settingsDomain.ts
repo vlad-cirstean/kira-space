@@ -4,17 +4,15 @@ import {
   appearanceSettingsSchema,
   DEFAULT_AGENT_PROVIDER,
   FONT_SIZE_RANGE,
-  HTTP_VERSIONS,
   httpVersionSchema,
   logLevelSchema,
 } from '@shared/domain/settings';
 import { z } from 'zod';
 
 // Space's settings, the database module's sections (data, cache, api, dbMcp) included.
-export { FONT_SIZE_RANGE, HTTP_VERSIONS };
 
 // Minutes between automatic background fetches; 0 disables it.
-export const FETCH_AUTO_INTERVAL_MINUTES_RANGE = { min: 0, max: 1440 } as const;
+const FETCH_AUTO_INTERVAL_MINUTES_RANGE = { min: 0, max: 1440 } as const;
 
 // Server-owned: two windows disagreeing is a safety issue (force-push confirmation, auto-fetch
 // cadence), so edited only in this dialog. Not exported.
@@ -34,13 +32,13 @@ const gitSettingsSchema = /*#__PURE__*/ z.object({
 
 // Bounds a control can violate, exported so schema, input attributes and the validity check share
 // one number.
-export const CACHE_L2_BUDGET_MB_RANGE = { min: 8, max: 1024 } as const;
-export const OP_LOG_RETENTION_DAYS_RANGE = { min: 1, max: 365 } as const;
-export const KEPT_RETENTION_MINUTES_RANGE = { min: 5, max: 240 } as const;
-export const KEPT_RETENTION_MINUTES_DEFAULT = 60;
+const CACHE_L2_BUDGET_MB_RANGE = { min: 8, max: 1024 } as const;
+const OP_LOG_RETENTION_DAYS_RANGE = { min: 1, max: 365 } as const;
+const KEPT_RETENTION_MINUTES_RANGE = { min: 5, max: 240 } as const;
+const KEPT_RETENTION_MINUTES_DEFAULT = 60;
 // Estimated rows read, never a cost unit: dialects' `cost` fields differ by three orders of
 // magnitude.
-export const EXPENSIVE_QUERY_ROWS_RANGE = EXPLAIN_THRESHOLD_ROWS_RANGE;
+const EXPENSIVE_QUERY_ROWS_RANGE = EXPLAIN_THRESHOLD_ROWS_RANGE;
 
 const pageSizeSchema = /*#__PURE__*/ z.union([
   z.literal(10),
@@ -63,10 +61,10 @@ const cacheSettingsSchema = /*#__PURE__*/ z.object({
 // field.
 
 // 0 = no timeout. One hour ceiling: past that a request is a subscription.
-export const REQUEST_TIMEOUT_MS_RANGE = { min: 0, max: 3_600_000 } as const;
+const REQUEST_TIMEOUT_MS_RANGE = { min: 0, max: 3_600_000 } as const;
 // 0 = unlimited. Whole MB, like cache.l2BudgetMb.
-export const MAX_RESPONSE_MB_RANGE = { min: 0, max: 2048 } as const;
-export const MAX_REDIRECTS_RANGE = { min: 0, max: 100 } as const;
+const MAX_RESPONSE_MB_RANGE = { min: 0, max: 2048 } as const;
+const MAX_REDIRECTS_RANGE = { min: 0, max: 100 } as const;
 
 const apiSettingsSchema = /*#__PURE__*/ z.object({
   httpVersion: httpVersionSchema.default('2'),
@@ -92,10 +90,8 @@ const apiSettingsSchema = /*#__PURE__*/ z.object({
     .default(10),
   disableCookieJar: z.boolean().default(true),
 });
-export type ApiSettings = z.infer<typeof apiSettingsSchema>;
 
 const execActionSchema = /*#__PURE__*/ z.enum(['allow', 'ask', 'deny']);
-export type ExecAction = z.infer<typeof execActionSchema>;
 
 // Lenient: Go validates and is authoritative.
 const execRuleSchema = /*#__PURE__*/ z.object({
@@ -105,21 +101,18 @@ const execRuleSchema = /*#__PURE__*/ z.object({
   targets: z.array(z.string()),
   effects: z.array(z.string()),
 });
-export type ExecRule = z.infer<typeof execRuleSchema>;
 
 const execLevelsSchema = /*#__PURE__*/ z.object({
   read: execActionSchema,
   write: execActionSchema,
   destructive: execActionSchema,
 });
-export type ExecLevels = z.infer<typeof execLevelsSchema>;
 
 const execReviewSchema = /*#__PURE__*/ z.object({
   read: z.boolean().default(false),
   write: z.boolean().default(false),
   destructive: z.boolean().default(false),
 });
-export type ExecReview = z.infer<typeof execReviewSchema>;
 
 // Embedded DB MCP server's on/off switch; internal/bridge/dbmcp.go owns the start/stop.
 const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
@@ -230,7 +223,7 @@ const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
 });
 
 // Mobile agents web server. Off until enabled; unprivileged port. Changed via MobileAccessService.
-export const MOBILE_PORT_RANGE = { min: 1024, max: 65535 } as const;
+const MOBILE_PORT_RANGE = { min: 1024, max: 65535 } as const;
 const mobileSettingsSchema = /*#__PURE__*/ z.object({
   enabled: z.boolean().default(false),
   port: z.number().int().min(MOBILE_PORT_RANGE.min).max(MOBILE_PORT_RANGE.max).default(7790),
@@ -315,21 +308,6 @@ const settingsSchema = /*#__PURE__*/ z.object({
   }),
 });
 export type Settings = z.infer<typeof settingsSchema>;
-
-const settingsPatchSchema = /*#__PURE__*/ z.object({
-  appearance: appSpaceAppearanceSettingsSchema.partial().optional(),
-  advanced: advancedSettingsSchema.partial().optional(),
-  git: gitSettingsSchema.partial().optional(),
-  ade: adeSettingsSchema.partial().optional(),
-  mobile: mobileSettingsSchema.partial().optional(),
-  capture: captureSettingsSchema.partial().optional(),
-  agent: appAgentSettingsSchema.partial().optional(),
-  data: dataSettingsSchema.partial().optional(),
-  cache: cacheSettingsSchema.partial().optional(),
-  api: apiSettingsSchema.partial().optional(),
-  dbMcp: dbMcpSettingsSchema.omit({ execRulesInvalid: true }).partial().optional(),
-});
-export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 
 export const defaultSettings: Settings = {
   appearance: {

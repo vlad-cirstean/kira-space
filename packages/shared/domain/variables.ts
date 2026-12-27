@@ -2,7 +2,7 @@
 // environments.RevealResult.
 
 const VARIABLE_SCOPES = ['collection', 'environment'] as const;
-export type VariableScope = (typeof VARIABLE_SCOPES)[number];
+type VariableScope = (typeof VARIABLE_SCOPES)[number];
 
 // The row model, deliberately without `enabled` or `type`.
 export interface ApiVariable {
@@ -16,14 +16,6 @@ export interface ApiVariable {
   description: string;
   /** A secret row whose sealed value exists; always false for a plain row. */
   secretSet: boolean;
-}
-
-export interface ApiVariableHistoryEntry {
-  id: string;
-  variableId: string;
-  value: string;
-  isSecret: boolean;
-  recordedAt: string;
 }
 
 type RevealOutcome = 'revealed' | 'cancelled' | 'confirmation-required' | 'error';

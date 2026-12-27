@@ -5,7 +5,7 @@ import type { TextPart } from '@theme/varText';
 const MARK = '\u0001';
 
 /** `branchVars` names render as branch chips. */
-export function catalogParts(
+function catalogParts(
   key: MessageKey,
   vars: Record<string, string> = {},
   text: Record<string, string | number> = {},

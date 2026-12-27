@@ -1,7 +1,5 @@
 import { cva } from 'class-variance-authority';
 
-export { default as ResizeHandle } from '@theme/components/ui/resizable/ResizeHandle.vue';
-
 // The one pane-resize-handle look, bound by ResizeHandle. A 2px bar, hit area +-4px
 // (+-8px coarse), grey `bg-resize-hover` on hover, `bg-resize-active` while dragging
 // (`data-[state=drag]`), `bg-focus` on keyboard focus (the bar is the focus ring). `axis` x is a vertical bar (ew-resize), y a horizontal one (ns-resize). `line` draws

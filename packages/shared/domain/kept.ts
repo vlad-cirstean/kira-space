@@ -11,15 +11,6 @@ const keptSourceSchema = /*#__PURE__*/ z.object({
   sessionId: z.string().optional(),
 });
 
-const keptSiteSchema = /*#__PURE__*/ z.object({
-  field: z.enum(['url', 'header', 'query', 'form', 'body', 'contentType', 'statement', 'param']),
-  index: z.number(),
-  part: z.string(),
-  from: z.number(),
-  to: z.number(),
-});
-export type KeptSite = z.infer<typeof keptSiteSchema>;
-
 const keptMetaShape = {
   id: z.string(),
   name: z.string(),
@@ -34,24 +25,13 @@ const keptMetaShape = {
   previewTruncated: z.boolean(),
 };
 
-// A variable a pending request uses (agentapi.KeptUse).
-export const keptUseSchema = /*#__PURE__*/ z.object({
-  ...keptMetaShape,
-  pending: z.boolean().default(false),
-  sites: z
-    .array(keptSiteSchema)
-    .nullish()
-    .transform((v) => v ?? []),
-});
-export type KeptUse = z.infer<typeof keptUseSchema>;
-
 const keptEntrySchema = /*#__PURE__*/ z.object({
   ...keptMetaShape,
   scopeLabel: z.string(),
   // scheme://host[:port] a user-supplied value goes to; empty for a script's value.
   origin: z.string().default(''),
 });
-export const keptListSchema = /*#__PURE__*/ z.object({
+const keptListSchema = /*#__PURE__*/ z.object({
   entries: z
     .array(keptEntrySchema)
     .nullish()
@@ -60,7 +40,7 @@ export const keptListSchema = /*#__PURE__*/ z.object({
 });
 export type KeptList = z.infer<typeof keptListSchema>;
 
-export const keptValueSchema = /*#__PURE__*/ z.object({ json: z.string(), type: z.string() });
+const keptValueSchema = /*#__PURE__*/ z.object({ json: z.string(), type: z.string() });
 export type KeptValue = z.infer<typeof keptValueSchema>;
 
 export const keptStagedSchema = /*#__PURE__*/ z.object({
@@ -72,4 +52,3 @@ export const keptStagedSchema = /*#__PURE__*/ z.object({
   preview: z.string(),
   previewTruncated: z.boolean(),
 });
-export type KeptStaged = z.infer<typeof keptStagedSchema>;

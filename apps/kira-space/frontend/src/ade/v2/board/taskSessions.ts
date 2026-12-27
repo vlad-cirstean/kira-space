@@ -47,22 +47,3 @@ export function lastSaidOf(sessions: readonly Session[]): Session | null {
       return d > 0 || (d === 0 && b.lastActiveAt > a.lastActiveAt) ? b : a;
     }, null);
 }
-
-/** The session a click on the indicator opens: the one that set its state (input, else most recent
- * working, else most recent unseen, else most recent live); `''` when none. */
-export function leadSessionOf(sessions: readonly Session[]): string {
-  const live = sessions.filter((s) => s.state === 'running');
-  const recent = (list: readonly Session[]): string =>
-    list.reduce<Session | null>((a, b) => (a && a.lastActiveAt >= b.lastActiveAt ? a : b), null)
-      ?.id ?? '';
-  const input = live.filter((s) => activityKind(s) === 'input');
-  if (input.length > 0) return recent(input);
-  const working = live.filter((s) => {
-    const kind = activityKind(s);
-    return kind === 'working' || kind === 'waiting';
-  });
-  if (working.length > 0) return recent(working);
-  const unseen = sessions.filter((s) => activityKind(s) === 'unseen');
-  if (unseen.length > 0) return recent(unseen);
-  return recent(live);
-}

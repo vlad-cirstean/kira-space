@@ -30,27 +30,6 @@ const layoutSchema = /*#__PURE__*/ z.object({
 export type PanelSizes = z.infer<typeof panelSizesSchema>;
 export type Layout = z.infer<typeof layoutSchema>;
 
-const layoutPatchSchema = /*#__PURE__*/ z.object({
-  panel: z
-    .object({
-      project: panelProjectSchema.partial().optional(),
-      operations: panelOperationsSchema.partial().optional(),
-      ade: panelAdeSchema.partial().optional(),
-      cellEditor: panelCellEditorSchema.partial().optional(),
-    })
-    .optional(),
-  modes: z
-    .record(
-      z.string(),
-      z.object({
-        project: projectSizeSchema.partial().optional(),
-        operations: operationsSizeSchema.partial().optional(),
-      }),
-    )
-    .optional(),
-});
-export type LayoutPatch = z.infer<typeof layoutPatchSchema>;
-
 export const defaultPanelSizes: PanelSizes = {
   project: { width: 260, widthUserSet: false },
   operations: { height: 200 },

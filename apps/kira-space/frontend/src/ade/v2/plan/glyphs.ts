@@ -1,5 +1,5 @@
 import { ICON } from '@theme/icons';
-import type { BranchAction, BranchActionKind, BranchTagKind, TaskTagKind } from '../board/actions';
+import type { BranchTagKind } from '../board/actions';
 
 // Codicon per tag state and action. Shared with the mobile app (PhoneBranchRow).
 export interface Glyph {
@@ -7,12 +7,6 @@ export interface Glyph {
   urgent?: boolean;
   rotating?: boolean;
 }
-
-export const TASK_TAG_GLYPH: Record<TaskTagKind, Glyph> = {
-  done: { icon: 'pass-filled' },
-  noTracking: { icon: 'circle-slash' },
-  review: { icon: 'eye' },
-};
 
 export const BRANCH_TAG_GLYPH: Record<BranchTagKind, Glyph> = {
   worktreeBusy: { icon: ICON.settings },
@@ -39,26 +33,3 @@ export const BRANCH_TAG_GLYPH: Record<BranchTagKind, Glyph> = {
   checkFailed: { icon: 'question' },
   clean: { icon: 'check' },
 };
-
-export const ATTACH_GLYPH: Record<'detached' | 'shared', Glyph> = {
-  detached: { icon: 'git-commit' },
-  shared: { icon: 'link' },
-};
-
-export const BRANCH_ACTION_ICON: Record<BranchActionKind, string> = {
-  forcePush: 'repo-force-push',
-  rebase: 'repo-sync',
-  queue: 'list-ordered',
-  changeBase: 'git-branch',
-  start: 'debug-start',
-};
-
-/** Status cluster holds at most 3 icons: tag + 2 actions, or tag + 1 action + More. */
-export function rowActionSplit(actions: readonly BranchAction[]): {
-  shown: BranchAction[];
-  overflow: BranchAction[];
-} {
-  return actions.length <= 2
-    ? { shown: [...actions], overflow: [] }
-    : { shown: actions.slice(0, 1), overflow: actions.slice(1) };
-}

@@ -18,7 +18,6 @@ const sessionRestoreAgentSchema = /*#__PURE__*/ z.object({
   state: z.enum(['ready', 'unavailable']),
   reason: z.string(),
 });
-export type SessionRestoreAgent = z.infer<typeof sessionRestoreAgentSchema>;
 
 // Mirrors docker.RestoreState, as far as the dialog reads it.
 const sessionRestoreDockerSchema = /*#__PURE__*/ z.object({
@@ -48,12 +47,6 @@ export const sessionRestoreStateSchema = /*#__PURE__*/ z.object({
   agents: z.array(sessionRestoreAgentSchema),
 });
 export type SessionRestoreState = z.infer<typeof sessionRestoreStateSchema>;
-
-export interface SessionRestoreArgs {
-  scripts: { runId: string; hash: string }[];
-  docker: { engineId: string; ids: string[] } | null;
-  agents: { id: string; continue: boolean }[];
-}
 
 export const sessionRestoreResultSchema = /*#__PURE__*/ z.object({
   scripts: scriptRunRestoreResultSchema.shape.items,

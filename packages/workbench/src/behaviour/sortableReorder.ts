@@ -3,10 +3,10 @@ import { computed, nextTick, type Ref, shallowRef, watch } from 'vue';
 import { useDraggable } from 'vue-draggable-plus';
 import { shortcutFor } from '../shortcuts/keys';
 
-export const SORTABLE_GHOST_CLASS = 'opacity-50';
+const SORTABLE_GHOST_CLASS = 'opacity-50';
 
 /** Shared by Sortable and the virtualized tree. */
-export const DRAG_TOLERANCE_PX = 4;
+const DRAG_TOLERANCE_PX = 4;
 
 /** Moves to toId's pre-splice index, createTabsStore.moveTab's rule. */
 export function moveId(ids: readonly string[], fromId: string, toId: string): string[] {

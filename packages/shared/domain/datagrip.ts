@@ -16,7 +16,7 @@ type DataGripReasonCode =
   | 'ssh-tunnel-dropped';
 
 /** One line of the review dialog — DataGripService.Scan's PreviewRow. */
-export interface DataGripPreviewRow {
+interface DataGripPreviewRow {
   uuid: string;
   name: string;
   importable: boolean;
@@ -43,7 +43,7 @@ export interface DataGripPreview {
 }
 
 /** One row of the Report — DataGripService.Import's own per-row outcome. */
-export interface DataGripReportRow {
+interface DataGripReportRow {
   uuid: string;
   name: string;
   created: boolean;

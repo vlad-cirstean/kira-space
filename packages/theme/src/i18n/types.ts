@@ -7,4 +7,3 @@ type Leaves<T, P extends string = ''> = {
 type Catalog = typeof en;
 export type MessageKey = Leaves<Catalog>;
 export type MessageParams = Record<string, string | number>;
-export type CopyLocale = 'en' | 'pseudo';

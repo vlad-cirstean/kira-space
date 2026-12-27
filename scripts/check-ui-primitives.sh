@@ -212,8 +212,8 @@ U165@@vt@@@@log tail constants outside logTail.ts (use LOG_TAILS, LOG_MAX_LINES)
 U166@@vt@@@@hand save-conflict alert (use SaveConflictAlert)@@common\.action\.overwrite\.label
 U167@@vt@@@@hand config form problem alert (use ConfigFormProblemAlert)@@common\.configForm\.problem\.status
 U168@@vt@@@@hand reset-to-default button (use ResetToDefaultButton)@@common\.action\.resetToDefault\.label
-U169@@vt@@frames.ts@@hand drop indicator (use dropIndicator)@@['"](?=[^'"]*${TOK}h-0\.5(?![\w-]))(?=[^'"]*${TOK}bg-select-edge(?![\w-]))
-U170@@vt@@frames.ts@@hand window tab strip (use windowTabStrip)@@['"](?=[^'"]*${TOK}h-tabbar(?![\w-]))(?=[^'"]*${TOK}min-h-0(?![\w-]))(?=[^'"]*${TOK}bg-chrome(?![\w-]))
+U169@@vt@@@@hand drop indicator (use dropIndicator)@@['"](?=[^'"]*${TOK}h-0\.5(?![\w-]))(?=[^'"]*${TOK}bg-select-edge(?![\w-]))
+U170@@vt@@@@hand window tab strip (use windowTabStrip)@@['"](?=[^'"]*${TOK}h-tabbar(?![\w-]))(?=[^'"]*${TOK}min-h-0(?![\w-]))(?=[^'"]*${TOK}bg-chrome(?![\w-]))
 U171@@v@@@@hand copy icon button (use CopyIconButton)@@(?<![\w:-])icon="copy"|:icon="(?:ICON\.copy|copied\b[^"]*)"
 U172@@vt@@format.ts@@hand masked value (use MaskedValue, MASKED_TEXT)@@(?:•){4}|'•'\.repeat\(
 U173@@v@@RelativeTime.vue@@standalone instant via useRelativeTime (use RelativeTime)@@\buseRelativeTime\(
@@ -230,7 +230,7 @@ U190@@vt@@queryClient.ts|asyncAction.ts@@per-call TanStack networkMode (set it i
 U191@@vt@@@@hand page module re-export (use pageModuleApi)@@\bexport const \w+ = store\.(?:pageVersion|bumpPageVersion|setPage|getPage|drop|dropForPrefix|totalRetainedBytes|setVisibleWindow)\b
 U194@@vt@@@@hand cell match builder (use cellMatch)@@\(row, col, start, end\) => \(\{\s*row,\s*col,\s*start,\s*end,?\s*\}\)
 U204@@v@@@@log view finds outside useLogFilter (filter lines; no FindBar or hand match beside LogLines)@@(?s)\A(?=.*<LogLines\b).*(?:<FindBar\b|\bmatchesQuery\()
-U205@@vt@@codedError.ts@@hand conflict check (use isConflict)@@\??\.code\s*[!=]==\s*'E_CONFLICT'
+U205@@vt@@@@hand conflict check (use isConflict)@@\??\.code\s*[!=]==\s*'E_CONFLICT'
 U206@@vt@@@@hand base-hash draft (use useGuardedDraft)@@\bbaseHash\s*[:=]\s*(?:ref|shallowRef)\(
 U207@@v@@@@config file dialog outside ConfigFileDialog (render the shell)@@(?s)\A(?=.*\buseConfigFormDraft\().*<Dialog\b
 U210@@v@@@@task step action without its tone (variant="dialog" or icon variant="toolbar" with :outline="action.tone", no class tone or bound class, P692, P709)@@<(?:Button|TooltipIconButton)\b(?=(?&t)\s:data-testid="\x60ade-task-action-)(?:(?!(?&t)\s:outline="action\.tone")|(?!(?&t)\svariant="(?:dialog|toolbar)")|(?=(?&t)\s:class=)|(?=(?&t)\sclass="[^"]*${TOK}(?:border|text|bg|outline)-))

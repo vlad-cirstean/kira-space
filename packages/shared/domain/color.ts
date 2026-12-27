@@ -39,6 +39,3 @@ export const PALETTE_COLOR_CHOICES = [
   'magenta',
   'grey',
 ] as const satisfies readonly PaletteColor[];
-
-/** One of the offered palette colours (`none` included). */
-export type OfferedColor = (typeof PALETTE_COLOR_CHOICES)[number];

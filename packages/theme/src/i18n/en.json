@@ -3231,9 +3231,6 @@
       "blue": {
         "label": "Blue"
       },
-      "cyan": {
-        "label": "Cyan"
-      },
       "green": {
         "label": "Green"
       },
@@ -3248,12 +3245,6 @@
       },
       "orange": {
         "label": "Orange"
-      },
-      "pink": {
-        "label": "Pink"
-      },
-      "purple": {
-        "label": "Purple"
       },
       "red": {
         "label": "Red"
@@ -3350,9 +3341,6 @@
       },
       "copiedValue": {
         "announce": "Copied value"
-      },
-      "failed": {
-        "error": "Couldn’t copy: {error}"
       },
       "logTruncated": {
         "notice": "[Earlier output was dropped.]"
@@ -7012,23 +7000,6 @@
         },
         "sqlite": {
           "hint": "Reads any SQLite 3 database file. No server required."
-        }
-      },
-      "validation": {
-        "databaseAbsolute": {
-          "error": "The database file must be an absolute path."
-        },
-        "databaseRequired": {
-          "error": "A database file is required."
-        },
-        "hostRequired": {
-          "error": "Host is required."
-        },
-        "portRequired": {
-          "error": "Port is required."
-        },
-        "uriRequired": {
-          "error": "A connection URI is required."
         }
       }
     },
