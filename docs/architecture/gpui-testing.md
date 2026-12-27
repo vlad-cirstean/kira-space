@@ -207,22 +207,13 @@ holds against the committed dumps in `tests/visual/__gpui__`. How to run it: `ap
   though Playwright accepts it. Actions scroll into view first, and an element still clipped is refused (`clipped`).
 - A call id never repeats in one host process, across contexts (`kira-backend`'s fake draws from one counter).
 
-## Locking specs
+## Neutral specs
 
 - A spec takes `test`, `expect`, `part`, `style`, `scroll`, `clipboard`, `settle` and the `Ui*` types from
   its `tests/ui/fixtures` import, not from the driver modules: one import line, or `lint:dup` counts the same block in
   every spec. Support files and scenarios import the driver modules.
 - check-conventions N28 (`scripts/checks/specNeutral.ts`) refuses browser access, class, tag and XPath selectors
   and `'REASON?'` in a spec. It has no allow list.
-- `scripts/checks/specLock.ts` locks each spec and the files that decide what a spec proves by git blob id. One
-  lock file per stream, `baselines/spec-lock/<stream>.json`; `p961.json` also holds the first ids. The rows of all
-  files must lead each path from its first id to its id in the tree, so two streams changing one spec from the same
-  id fail. Without lock files nothing is locked; `--write` locks the first time, `--row <stream> "<reason>"` records
-  a later change. Rows are append-only per file and their commit holds only locked files.
-- `bun scripts/checks/gpuiPending.ts <report.json> [--update] [--full]` compares a Playwright JSON report with
-  `baselines/gpui-pending.json`. A key is `<file under tests/ui> › <describe titles> › <title>`. The list only
-  shrinks; `--full` also drops keys the run did not reach. On a merge or rebase conflict run `--resolve`: it
-  keeps the keys both sides list. Never edit the conflict by hand.
 
 ## TypeScript driver
 
@@ -255,13 +246,6 @@ other assertion in both directions, as in Playwright. `expect.poll` and `toPass`
 A call with no mock, an app error, text no mark records and a host leak each fail the test. A spec that means one
 drains it first: `report(page)` from `driver/ops.ts`. Spec fixtures do not export it: only a driver case
 reads it.
-
-### Pending tests
-
-`scripts/checks/baselines/gpui-pending.json`, ratchet format: one metric per test, key
-`<file under tests/ui> › <describe titles> › <title>`. The config leaves listed tests out;
-`KIRA_UI_PENDING=include` runs them, and so does a blank run. The list is empty. It only shrinks: a test leaves it
-when it passes, and `--full` after a run drops it.
 
 ### Blank run
 

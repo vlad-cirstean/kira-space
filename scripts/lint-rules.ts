@@ -33,7 +33,7 @@ const MEMBERS: Member[] = [
     reads: /\.(ts|mts|vue|js|json)$|^scripts\//,
     installed: true,
   },
-  { name: 'conventions', cmd: 'bun scripts/check-conventions.ts', installed: true, history: true },
+  { name: 'conventions', cmd: 'bun scripts/check-conventions.ts', installed: true },
   {
     name: 'prompts',
     cmd: 'go run ./internal/llmprompts/cmd/checkprompts',

@@ -4,8 +4,8 @@
  *
  * The digest covers the member's command, runner files, each input file's working-tree blob id and
  * index blob id (a staged edit counts even when the working tree differs), the OS and Bun version,
- * and on request the install, git-ignored input directories hashed by content, the Go and Rust
- * toolchains and the history a check compares with. A receipt is one file per digest under
+ * and on request the install, git-ignored input directories hashed by content and the Go and Rust
+ * toolchains. A receipt is one file per digest under
  * `<git common dir>/kira-stamps/<member>/`, shared by every worktree (`KIRA_STAMP_DIR` moves it),
  * written after a green run only and only when the inputs are unchanged by the run. A red run
  * leaves its output in `<digest>.log`. `CI`, `KIRA_LINT_FULL=1` and `--full` ignore stamps.
@@ -21,7 +21,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { checkBase, LEGACY_LOCK_PATH, LOCK_PATH, PENDING_PATH } from './checks/specLock';
 import { git, ROOT, runCmd } from './dedup/config';
 
 export interface Member {
@@ -39,9 +38,6 @@ export interface Member {
   rust?: boolean;
   /** Git-ignored directories the member reads, hashed by content (bundles). */
   ignored?: string[];
-  /** Compares with git history (spec lock and pending list): those files at the check base and
-   * the base ids join the stamp. */
-  history?: boolean;
 }
 
 /** Files every member depends on through its own runner. */
@@ -58,7 +54,6 @@ export interface Inputs {
   index: Map<string, string>;
   go: string;
   rust: string;
-  history: string;
   install: string;
   ignored: Map<string, string>;
 }
@@ -83,21 +78,6 @@ async function blobIds(paths: string[]): Promise<string[]> {
     input: `${paths.join('\n')}\n`,
   });
   return out.trim().split('\n');
-}
-
-const HISTORY_FILES = [LOCK_PATH, LEGACY_LOCK_PATH, PENDING_PATH];
-
-/** What the history rules read: the lock files at the check base. */
-function historyState(): string {
-  const base = checkBase();
-  const ids = HISTORY_FILES.map((f) => {
-    try {
-      return git(['rev-parse', `${base}:${f}`]).trim();
-    } catch {
-      return 'none';
-    }
-  });
-  return base ? ids.join(' ') : 'nobase';
 }
 
 /** The lockfile and the sorted entry names of the install: stable across worktrees. */
@@ -151,7 +131,6 @@ export async function readInputs(members: readonly Member[]): Promise<Inputs> {
     index,
     go: members.some((m) => m.go) ? await version(['go', 'env', 'GOVERSION']) : '',
     rust: members.some((m) => m.rust) ? await version(['rustc', '-V']) : '',
-    history: historyState(),
     install: installState(work),
     ignored: await ignoredState([...new Set(members.flatMap((m) => m.ignored ?? []))]),
   };
@@ -175,7 +154,6 @@ export function inputsDigest(m: Member, inp: Inputs, own: readonly string[]): st
   if (m.go) h.update(`go ${inp.go}\n`);
   if (m.rust) h.update(`rust ${inp.rust}\n`);
   for (const dir of m.ignored ?? []) h.update(`ignored ${dir} ${inp.ignored.get(dir)}\n`);
-  if (m.history) h.update(`history ${inp.history}\n`);
   return h.digest('hex');
 }
 

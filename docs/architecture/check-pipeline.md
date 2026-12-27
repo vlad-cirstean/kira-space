@@ -35,17 +35,13 @@ A member with a green receipt for the same digest is skipped, wherever the recei
 - Store: `<git common dir>/kira-stamps/<member>/<digest>`, one receipt per digest (`KIRA_STAMP_DIR` moves it). Shared by all
   worktrees of the clone, outside every checkout, never committed. Receipts older than 14 days go.
 - Digest: member command, runner scripts, working-tree and index blob id of each file the member reads, install state
-  (`bun.lock`, Bun version) when `installed`, Go version when `go`, Rust toolchain when `rust`, spec lock and pending list at
-  `HEAD` and base when `history`. Git-ignored inputs (`frontend/dist-mobile`) are hashed by content for the
+  (`bun.lock`, Bun version) when `installed`, Go version when `go`, Rust toolchain when `rust`. Git-ignored inputs (`frontend/dist-mobile`) are hashed by content for the
   members that read them.
 - Digest per member, never one key for the whole tree: a docs or handover commit changes the tree id after nearly every gate.
 - Written after green only, and only when the digest is unchanged after the run: an edit made mid-run is never vouched for.
   A red run writes `<digest>.log`, no receipt; a fixer reads the log instead of rerunning.
 - Ignored with `--full`, `KIRA_LINT_FULL=1`, `CI`. No stamp from CI, `--full` or an interrupted run.
 - Push needs `HEAD` as the pushed commit and a clean tree, since checks read the working tree.
-- `KIRA_CHECK_BASE` is the base of the spec-lock append-only and pending-list rules. `check:phase` sets it to its `base`.
-  A join exports it as the chapter tip: a replay runs no hook, so `HEAD` would be the change itself and the rule would
-  pass. Without it: `HEAD`, PR merge base in CI.
 - Phase freeze and heavy batches run full mode: it catches a wrong key.
 
 Stamped: `lint:all` and `lint:rules` members; under `stamped.ts`: nested golangci, `go test` and `lint:dup` (`check:phase`), typecheck

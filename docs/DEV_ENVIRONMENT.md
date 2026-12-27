@@ -527,10 +527,8 @@ nested modules, `go test` of changed packages (not the container ones) and `rust
 `build-gate.sh batch` when other writers build.
 
 `bun run lint:rules` (`scripts/lint-rules.ts`) is stamped like `lint:all` (shared `scripts/lintStamp.ts`); a stamp also
-hashes the index blob of each file, so a staged edit always reruns its members, and the spec lock and pending list at HEAD
-for the history rules. `check:phase` sets `KIRA_CHECK_BASE` to `base`: the spec-lock
-append-only and pending-list rules compare with it, not with HEAD. A join passes the chapter tip the same way; without it
-the base is HEAD or the PR merge base (CI). `KIRA_LINT_FULL=1` or `--full` skips every stamp.
+hashes the index blob of each file, so a staged edit always reruns its members. `KIRA_LINT_FULL=1` or `--full` skips every
+stamp.
 
 ## Codebase checks: `scripts/checks/` (P838)
 
@@ -914,7 +912,6 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_BENCH_RUNS`, `KIRA_BENCH_OUT` | `scripts/bench-gpui.sh`: runs per case (3), file that keeps the raw lines | you |
 | `KIRA_TESTHOST` | The test host binary | `scripts/test-ui-gpui.sh` |
 | `KIRA_UI_BLANK` | `1` runs the host with `--blank` (`test-ui-gpui.sh --blank`) | `test-ui-gpui.sh` |
-| `KIRA_UI_PENDING` | `include` runs the pending UI specs too | you |
 | `KIRA_UI_TRACE` | Directory for each UI spec launch's backend calls | you |
 | `KIRA_LOOK` | Look run: dump directory, or `baseline`, `update` | you |
 | `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve` |

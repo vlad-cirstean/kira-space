@@ -22,18 +22,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      # Full history: the GPUI pending list is compared with the merge base.
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
           go-cache: linux
-      # A manual run names no target branch, and the history rules would compare HEAD with itself.
-      - name: Compare the history rules of a manual run with the merge base
-        if: github.event_name == 'workflow_dispatch'
-        run: echo "KIRA_CHECK_BASE=$(git merge-base origin/main HEAD)" >> "$GITHUB_ENV"
       - run: bun run lint
       - name: Cache golangci-lint binary (see app-macos)
         uses: actions/cache@v6
@@ -181,8 +174,8 @@ jobs:
           git config --global user.email "ci@kira-studio.test"
       - run: sh scripts/rust-check.sh
 
-  # The UI specs on the GPUI test host, no browser. Tests on the pending list are left out by the
-  # config, never skipped. One job: the suite takes less than the build each shard would repeat.
+  # The UI specs on the GPUI test host, no browser. One job: the suite takes less than the build
+  # each shard would repeat.
   ui:
     name: ui (Linux)
     runs-on: ubuntu-24.04

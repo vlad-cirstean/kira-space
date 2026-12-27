@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
@@ -10,27 +9,6 @@ if (process.env.KIRA_LOOK === 'update' || process.env.KIRA_LOOK === 'baseline') 
 }
 
 // No browser is launched: every spec runs on `kira-testhost`.
-
-/** Tests that do not pass on GPUI yet, keys as `scripts/checks/gpuiPending.ts` writes them:
- * `<spec file under tests/ui> › <describe titles> › <title>`. They are left out here, never
- * `test.skip`ped; `KIRA_UI_PENDING=include` runs them to find those that pass, and a blank run
- * takes every test. */
-function pending(): RegExp[] {
-  const path = resolve(__dirname, '../../scripts/checks/baselines/gpui-pending.json');
-  const all = process.env.KIRA_UI_PENDING === 'include' || process.env.KIRA_UI_BLANK === '1';
-  if (all || !existsSync(path)) return [];
-  const { metrics } = JSON.parse(readFileSync(path, 'utf8')) as {
-    metrics: Record<string, number>;
-  };
-  // Playwright matches `grep` on the same titles joined by spaces, tags appended.
-  return Object.keys(metrics).map((key) => {
-    const title = key
-      .split(' › ')
-      .join(' ')
-      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(^| )${title}( @\\S+)*$`);
-  });
-}
 
 /** Frame-gap budgets, which read another test's CPU use as the app's own stall: `test-ui-gpui.sh`
  * runs these after the rest, one at a time (`KIRA_UI_TIMED`). Unset runs everything together. A
@@ -57,7 +35,7 @@ export default defineConfig({
           },
         ]
       : undefined,
-  grepInvert: timed === 'skip' ? [...pending(), TIMED] : pending(),
+  ...(timed === 'skip' && { grepInvert: TIMED }),
   workers: timed === 'only' ? 1 : '100%',
   fullyParallel: true,
   retries: 0,

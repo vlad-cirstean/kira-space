@@ -75,8 +75,7 @@
  *
  * N28 a spec under `tests/ui` names no browser: no `@playwright/test` import, page script, route or
  * raw timeout, XPath, or class or tag selector (`parts.ts` owns those). Phone specs are exempt.
- * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list. The same run checks the spec
- * lock and that the GPUI pending list only shrinks.
+ * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list.
  *
  * N29 UI text of the GPUI app is a constant of the generated catalog (`kira_i18n::messages::catalog`):
  * outside `crates/kira-i18n/` no Rust builds a `Message` by hand, so a missing key stays a compile error.
@@ -84,8 +83,6 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pendingHits } from './checks/gpuiPending';
-import { LOCK_PATH, PENDING_PATH, specLockHits } from './checks/specLock';
 import { specNeutralViolations } from './checks/specNeutral';
 
 export type Rule =
@@ -1765,11 +1762,7 @@ export function clockReadHits(path: string, source: string): Hit[] {
 
 function specGuardHits(): Hit[] {
   const hit = (path: string, message: string): Hit => ({ rule: 'N28', path, message });
-  return [
-    ...specNeutralViolations().map((v) => hit(v.path, v.message)),
-    ...specLockHits().map((m) => hit(LOCK_PATH, m)),
-    ...pendingHits().map((m) => hit(PENDING_PATH, m)),
-  ];
+  return specNeutralViolations().map((v) => hit(v.path, v.message));
 }
 
 function main(): number {
