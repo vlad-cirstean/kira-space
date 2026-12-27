@@ -359,7 +359,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - No speculative fetching: a page loads only in response to a user action (Next/Previous, filter/sort/projection change, Refresh, Count button); background prefetch and automatic count-on-open were removed by user request as unwanted background work, not kept as an opt-out setting.
 - The settings Cache pane shows usage, hit rate and a Clear caches action.
 - The app keeps a fourth, deliberately unbudgeted cache tier: the page each tab shows, held outside its view (`kira-studio/src/page_store.rs`), released on tab close.
-- That tier has no byte budget by decision: evicting a cold tab's page was declined twice, trading RAM for the cached-tab-switch interaction budget (docs/PERF.md §2.2 lever L-B); ten tabs of large pages means uncapped app memory.
+- That tier has no byte budget by decision: evicting a cold tab's page was declined twice, trading RAM for the cached-tab-switch interaction budget (docs/PERF.md §4); ten tabs of large pages means uncapped app memory.
 - The follow-up for renderer memory (docs/HISTORY.md v1.1 P5 §8 OQ-2) is surfacing the figure next to the Cache pane's usage, not eviction, and is handed to P7.
 - The app caches backend-fetched server state in `kira-query` (never stale by time, no retry, no focus or reconnect fetch).
 - API client data (collections tree, saved HTTP/gRPC requests, variables, environments, active environment) is never refetched on a timer, only invalidated.

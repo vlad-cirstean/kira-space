@@ -137,8 +137,8 @@ Earlier observations were of the previous bundle. None is recorded for this one.
 9. Cold start: launch 3 times, discard the first, take the median from the startup log line in
    `~/.kira-space/logs/`; record against the ≤ 1500 ms target. RSS cross-check: rebuild the
    5-connection/10-tab scenario by hand and sum the app's processes via `ps -o rss=`, against 350 MB. —
-   *not yet run, see `docs/PERF.md` §3, whose recorded numbers predate this bundle*
-10. Record the `.app` on-disk size (`du -sh`, lever L-D, budget ≤ 300 MB). — *not yet run* on the GPUI bundle (the
+   *not yet run* (procedure: `docs/PERF.md` §3)
+10. Record the `.app` on-disk size (`du -sh`, budget ≤ 300 MB). — *not yet run* on the GPUI bundle (the
     Linux stage tree is near 290 MB, close to the budget)
 11. The disk image mounts, holds `Kira Space.app` beside an `/Applications` symlink, carries the app icon as
     volume icon and reports `Signature=adhoc`; dragging the app onto Applications installs it. — *not yet run*
