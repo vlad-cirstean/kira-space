@@ -39,7 +39,8 @@ if [ -n "$NESTED" ]; then
   done
 fi
 
-DIRS="$(go_dirs "$FILES" | while read -r d; do if [ -d "$d" ]; then echo "$d"; fi; done)"
+# A directory whose Go files were all deleted is no package.
+DIRS="$(go_dirs "$FILES" | while read -r d; do if ls "$d"/*.go >/dev/null 2>&1; then echo "$d"; fi; done)"
 # Container packages need Docker and run in CI; test the rest.
 # shellcheck disable=SC2086
 TESTDIRS="$(echo $DIRS | tr ' ' '\n' | grep . | grep -Ev '/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow' | tr '\n' ' ' || true)"
