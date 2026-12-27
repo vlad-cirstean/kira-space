@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:31:06 +0000
+Subject: auto-grow-wrap
+
+Bug: the auto-grow field's measure callback does not wrap at a width of `RIGHT_MARGIN` or less.
+Taffy probes at near-zero widths, the text then wrapped at every character, and `prepaint` rewraps only
+when its own wrap width changes. Drop when a gpui-base release fixes it.
+
+diff --git a/src/input/base/element.rs b/src/input/base/element.rs
+index 9c920a9b4a2ee6fb3250bd7d05fa4cd1b2207bef..6275cecc1ffdee9a5447c4071aaee9a3fa6cd7ba 100644
+--- a/src/input/base/element.rs
++++ b/src/input/base/element.rs
+@@ -4241,7 +4241,11 @@ impl<M: InputModeKind, R: EditorLineNumberRenderer> Element for TextElement<M, R
+                         // clearance comes off the width, as in prepaint.
+                         let (_, _, reserved) = Self::text_columns(state, px(0.), width, cx);
+                         let wrap_width = Self::wrap_width(state, width - reserved);
+-                        state.display_map.on_layout_changed(wrap_width, cx);
++                        // Taffy also probes at near-zero widths, and a wrap taken
++                        // there outlives the pass when prepaint's width is unchanged.
++                        if wrap_width.is_some_and(|width| width > RIGHT_MARGIN) {
++                            state.display_map.on_layout_changed(wrap_width, cx);
++                        }
+                         state.mode.update_auto_grow(&state.display_map);
+                     }
+                     state.mode.max_rows().min(state.mode.rows())

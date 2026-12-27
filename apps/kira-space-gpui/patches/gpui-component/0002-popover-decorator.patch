@@ -1,0 +1,219 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:25 +0000
+Subject: popover-decorator
+
+`set_popover_decorator` lets the app wrap the completion menu, its rows and the hover and
+diagnostic text, which the crate draws itself, so UI specs can mark them. Drop when a gpui-component
+release offers such a hook.
+
+diff --git a/src/input/mod.rs b/src/input/mod.rs
+index 20bf9a8e67a99ddcc768ede6702aa1dd13ed89c8..d4b7e00f6770f71f216cd05d97d923eb30320b51 100644
+--- a/src/input/mod.rs
++++ b/src/input/mod.rs
+@@ -14,6 +14,7 @@ mod number_input;
+ mod otp_input;
+ mod overlay;
+ pub(crate) mod popovers;
++pub use popovers::{CompletionLook, PopoverPart, set_completion_look, set_popover_decorator};
+ mod search;
+ mod syntax_context;
+ 
+diff --git a/src/input/popovers/completion_menu.rs b/src/input/popovers/completion_menu.rs
+index 1f739eb0f56cebb5e66f41e28bed6b6c43b06643..aa9e26976ffe95eaed0a9ea04e3d9df9271eb80f 100644
+--- a/src/input/popovers/completion_menu.rs
++++ b/src/input/popovers/completion_menu.rs
+@@ -54,7 +54,7 @@ use crate::{
+     ActiveTheme, IndexPath, Selectable, ThemeStyled as _, actions, h_flex,
+     input::{
+         self, EditorState,
+-        popovers::{CaretAnchoredPopup, editor_popover, render_markdown},
++        popovers::{CaretAnchoredPopup, PopoverPart, decorate, editor_popover, render_markdown},
+     },
+     label::Label,
+     list::{List, ListDelegate, ListEvent, ListState},
+@@ -144,7 +144,12 @@ impl RenderOnce for CompletionMenuItem {
+         })
+         .collect::<Vec<_>>();
+ 
+-        MenuItemElement::new(self.ix)
++        let (label, detail, selected) = (
++            SharedString::from(item.label.clone()),
++            item.detail.clone().map(SharedString::from),
++            self.selected,
++        );
++        let row = MenuItemElement::new(self.ix)
+             .aria_label(item.label.clone())
+             .selected(self.selected)
+             .text_sm()
+@@ -173,7 +178,16 @@ impl RenderOnce for CompletionMenuItem {
+                         )
+                     }),
+             )
+-            .children(self.children)
++            .children(self.children);
++        decorate(
++            || PopoverPart::CompletionRow {
++                label,
++                detail,
++                selected,
++            },
++            row.into_any_element(),
++            cx,
++        )
+     }
+ }
+ 
+@@ -462,7 +476,8 @@ impl Render for CompletionMenu {
+                     .gap(POPOVER_GAP)
+                     .items_start()
+                     .when(vertical_layout, |this| this.flex_col())
+-                    .child(
++                    .child(decorate(
++                        || PopoverPart::CompletionMenu,
+                         editor_popover("completion-menu", cx)
+                             .popover_style(cx)
+                             .text_sm()
+@@ -471,8 +486,10 @@ impl Render for CompletionMenu {
+                             .test_support()
+                             .max_w(max_width)
+                             .min_w(px(120.))
++                            .into_any_element(),
++                        cx,
++                    ))
+                             .child(List::new(&list).max_h(MAX_MENU_HEIGHT)),
+-                    )
+                     .when_some(selected_documentation, |this, documentation| {
+                         let mut doc = match documentation {
+                             lsp_types::Documentation::String(s) => s,
+diff --git a/src/input/popovers/decorator.rs b/src/input/popovers/decorator.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c556697c48a0ded652322649116af14366a59349
+--- /dev/null
++++ b/src/input/popovers/decorator.rs
+@@ -0,0 +1,42 @@
++use std::rc::Rc;
++
++use gpui::{HighlightStyle, AnyElement, App, Global, Pixels, SharedString};
++
++/// A part of an input popover the crate draws itself.
++pub enum PopoverPart {
++    CompletionMenu,
++    CompletionRow {
++        label: SharedString,
++        detail: Option<SharedString>,
++        selected: bool,
++    },
++    Hover {
++        text: SharedString,
++    },
++}
++
++type Decorator = Rc<dyn Fn(PopoverPart, AnyElement) -> AnyElement>;
++
++struct PopoverDecorator(Decorator);
++
++impl Global for PopoverDecorator {}
++
++/// Lets the app wrap each popover part, for example to give it a test mark.
++pub fn set_popover_decorator(
++    cx: &mut App,
++    decorator: Rc<dyn Fn(PopoverPart, AnyElement) -> AnyElement>,
++) {
++    cx.set_global(PopoverDecorator(decorator));
++}
++
++pub(crate) fn decorate(
++    part: impl FnOnce() -> PopoverPart,
++    element: AnyElement,
++    cx: &App,
++) -> AnyElement {
++    match cx.try_global::<PopoverDecorator>() {
++        Some(held) => (held.0)(part(), element),
++        None => element,
++    }
++}
++
+diff --git a/src/input/popovers/diagnostic_popover.rs b/src/input/popovers/diagnostic_popover.rs
+index c97ea0a45337e24ef074947942efc3c2f3ac3feb..9941798ade7086c6e212af1a6fe020caf2070c3b 100644
+--- a/src/input/popovers/diagnostic_popover.rs
++++ b/src/input/popovers/diagnostic_popover.rs
+@@ -8,7 +8,7 @@ use crate::{
+     highlighter::DiagnosticEntry,
+     input::{
+         EditorState,
+-        popovers::{Popover, render_markdown},
++        popovers::{Popover, PopoverPart, decorate, render_markdown},
+     },
+ };
+ 
+@@ -49,7 +49,15 @@ impl Render for DiagnosticPopover {
+             "diagnostic-popover",
+             state,
+             self.diagnostic.range.clone(),
+-            move |window, cx| render_markdown("message", message.clone(), window, cx),
++            move |window, cx| {
++                decorate(
++                    || PopoverPart::Hover {
++                        text: message.clone(),
++                    },
++                    render_markdown("message", message.clone(), window, cx).into_any_element(),
++                    cx,
++                )
++            },
+         )
+         .px_1()
+         .py_0p5()
+diff --git a/src/input/popovers/hover_popover.rs b/src/input/popovers/hover_popover.rs
+index d14b012fe48f7594e930fd52502de7e80599d884..a0cac961cbbaf6ffbb7cab59ca93840a5ca3da14 100644
+--- a/src/input/popovers/hover_popover.rs
++++ b/src/input/popovers/hover_popover.rs
+@@ -11,7 +11,10 @@ use gpui_base::TestSupportExt as _;
+ use crate::beyond_window::{ExtendBeyondWindow as _, beyond_window_area};
+ use crate::{
+     ActiveTheme as _, StyledExt, ThemeStyled as _,
+-    input::{EditorState, popovers::render_markdown},
++    input::{
++        EditorState,
++        popovers::{PopoverPart, decorate, render_markdown},
++    },
+     scroll::ScrollableElement as _,
+ };
+ 
+@@ -61,7 +64,15 @@ impl Render for HoverPopover {
+             "hover-popover",
+             self.editor.clone(),
+             self.symbol_range.clone(),
+-            move |window, cx| render_markdown("message", contents.clone(), window, cx),
++            move |window, cx| {
++                decorate(
++                    || PopoverPart::Hover {
++                        text: contents.clone().into(),
++                    },
++                    render_markdown("message", contents.clone(), window, cx).into_any_element(),
++                    cx,
++                )
++            },
+         )
+         .into_any_element()
+     }
+diff --git a/src/input/popovers/mod.rs b/src/input/popovers/mod.rs
+index 8270f10906a51a748388b973bd3ad9b1c86635d6..14c935970e1926d74bd7f13f1a89a47c2ee60fe3 100644
+--- a/src/input/popovers/mod.rs
++++ b/src/input/popovers/mod.rs
+@@ -1,12 +1,15 @@
+ mod caret_anchored;
+ mod code_action_menu;
+ mod completion_menu;
++mod decorator;
+ mod diagnostic_popover;
+ mod hover_popover;
+ 
+ pub(crate) use caret_anchored::*;
+ pub(crate) use code_action_menu::*;
+ pub(crate) use completion_menu::*;
++pub(crate) use decorator::decorate;
++pub use decorator::{CompletionLook, PopoverPart, set_completion_look, set_popover_decorator};
+ pub(crate) use diagnostic_popover::*;
+ pub(crate) use hover_popover::*;
+ 

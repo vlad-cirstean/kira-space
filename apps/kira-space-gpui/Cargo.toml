@@ -128,5 +128,5 @@ opt-level = 3
 opt-level = 2
 
 [patch.crates-io]
-gpui-base = { path = "vendor/gpui-base" }
-gpui-component = { path = "vendor/gpui-component" }
+gpui-base = { path = "vendor/gpui-base-8dc6828b652f" }
+gpui-component = { path = "vendor/gpui-component-3406832300b8" }

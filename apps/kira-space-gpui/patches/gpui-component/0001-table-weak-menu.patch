@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:25 +0000
+Subject: table-weak-menu
+
+Bug: the row context menu builder holds a `WeakEntity` of the table, not an `Entity`. Upstream's
+`row_menu` keeps the builder, so the table owned itself and never dropped. Drop when a gpui-component
+release fixes it.
+
+diff --git a/src/table/state.rs b/src/table/state.rs
+index 410ade8b50eef85440a140c151970503f416a03c..511e57b040df5d31a0af740478b90ec0f5c13eb8 100644
+--- a/src/table/state.rs
++++ b/src/table/state.rs
+@@ -3986,8 +3986,12 @@ where
+                 }),
+             )
+             .context_menu({
+-                let view = cx.entity();
++                // Weak: `row_menu` keeps this builder, so a strong handle makes the table own itself.
++                let view = cx.weak_entity();
+                 move |this, window: &mut Window, cx: &mut Context<PopupMenu>| {
++                    let Some(view) = view.upgrade() else {
++                        return this;
++                    };
+                     // The keyboard's request is for the menu being built now, and wins over an older right click.
+                     let row_ix = view.update(cx, |table, _| {
+                         table.row_menu_row.take().or(table.right_clicked_row)

@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:31:06 +0000
+Subject: divider-lost-release
+
+Bug: a move with the left button up ends the drag. Upstream waits for a mouse up, so a lost release
+left the divider following the pointer. Drop when a gpui-base release fixes it.
+
+diff --git a/src/resizable/panel.rs b/src/resizable/panel.rs
+index 03aef59bdc8887ded4196e5c274a62cd39d3ce5a..4dd8072db1002999579ecc3c5c7b6fd7aadd3ad3 100644
+--- a/src/resizable/panel.rs
++++ b/src/resizable/panel.rs
+@@ -508,6 +508,7 @@ impl Element for ResizePanelGroupElement {
+         window.on_mouse_event({
+             let state = self.state.clone();
+             let axis = self.axis;
++            let on_resize = self.on_resize.clone();
+             move |e: &MouseMoveEvent, phase, window, cx| {
+                 if !phase.bubble() || !cx.has_active_drag() {
+                     return;
+@@ -516,6 +517,17 @@ impl Element for ResizePanelGroupElement {
+                     return;
+                 };
+ 
++                // The release was lost: the drag ends where the last held move left it.
++                if e.pressed_button != Some(MouseButton::Left) {
++                    cx.stop_active_drag(window);
++                    state.update(cx, |state, cx| {
++                        state.done_resizing(cx);
++                        cx.notify();
++                    });
++                    on_resize(&state, window, cx);
++                    return;
++                }
++
+                 state.update(cx, |state, cx| {
+                     let panel = state.panels.get(ix).expect("BUG: invalid panel index");
+ 

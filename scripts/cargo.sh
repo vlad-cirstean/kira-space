@@ -58,6 +58,9 @@ case "${1:-}" in
     ;;
 esac
 
+# Cargo.toml names patched crates by path; expand what is missing before any cargo call reads it.
+[ ! -f "$ws/patches/crates.txt" ] || sh "$ws/../../scripts/patched-crates.sh"
+
 # rustup picks the pinned toolchain from the working directory.
 cd "$ws"
 [ -z "$gated" ] || exec sh "$gate" build cargo "$@"

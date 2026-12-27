@@ -1,0 +1,265 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Sun, 27 Dec 2026 08:32:26 +0000
+Subject: change-ruler
+
+Look: `DiffLook::overview` draws Monaco's change ruler beside the rows; with soft wrap it places rows by
+proportion once the list scrolls. Drop when a gpui-component release covers it.
+
+diff --git a/src/diff/mod.rs b/src/diff/mod.rs
+index 5495ad5d1641662943b889c520bdadec85a65c5d..f104e89e134b38350fb6245b8b56fe364d26781f 100644
+--- a/src/diff/mod.rs
++++ b/src/diff/mod.rs
+@@ -20,7 +20,7 @@ pub use parser::{DiffParseError, DiffParseOptions};
+ pub use presentation::DiffInlineUnit;
+ pub use state::{DiffEvent, DiffState};
+ 
+-use std::{collections::HashMap, rc::Rc, sync::Arc};
++use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
+ 
+ use gpui::{
+     AnyElement, App, Axis, ClickEvent, ClipboardItem, Context, Div, ElementId, Entity,
+@@ -44,7 +44,7 @@ use actions::*;
+ use conflict::ConflictPart;
+ use decoration::{Decorations, GutterMarkers, SpanHighlights};
+ use presentation::FilePresentation;
+-use selection::{CodeText, SelectionLayer};
++use selection::{CodeText, SelectionGeometry, SelectionLayer};
+ use state::{DisplayRow, FoldExpansion, LayoutKey, SelectedLines};
+ 
+ // Private: bindings serve the focused code body only.
+@@ -167,6 +167,16 @@ pub struct DiffLook {
+     pub added_text: Hsla,
+     /// The slash hatch over a line one side of a split diff lacks.
+     pub filler: Hsla,
++    /// A map of the changes along the right edge.
++    pub overview: Option<DiffOverview>,
++}
++
++/// The change map of [`DiffLook::overview`]: two lanes, removed lines left and added right.
++#[derive(Clone, Copy, Debug)]
++pub struct DiffOverview {
++    pub lane: Pixels,
++    pub removed: Hsla,
++    pub added: Hsla,
+ }
+ 
+ /// What one [`Diff::on_box_layout`] report measures.
+@@ -816,6 +826,142 @@ impl RenderOnce for Diff {
+     }
+ }
+ 
++/// Bars as top and bottom from the canvas top, by lane.
++type OverviewBars = [Vec<(Pixels, Pixels)>; 2];
++
++/// The change map's row walk, kept while the row height, fold height and canvas height stay. New
++/// rows drop it.
++pub(crate) struct OverviewCache {
++    key: (Pixels, Pixels, Pixels),
++    total: Pixels,
++    shrunk: OverviewBars,
++}
++
++/// Each row's top by its usual height, and the height of them all.
++fn row_tops(rows: &[DisplayRow], row_height: Pixels, fold: Pixels) -> (Vec<Pixels>, Pixels) {
++    let mut total = px(0.);
++    let tops = rows
++        .iter()
++        .map(|row| {
++            let top = total;
++            total += match row {
++                DisplayRow::Code { .. } | DisplayRow::Conflict { .. } => row_height,
++                DisplayRow::Fold { .. } => fold,
++                DisplayRow::File(_) | DisplayRow::Notice(_) | DisplayRow::Hunk { .. } => px(0.),
++            };
++            top
++        })
++        .collect();
++    (tops, total)
++}
++
++/// One bar for each run of changed rows of `lane`, joined where two share a pixel.
++fn changed_bars(
++    rows: &[DisplayRow],
++    lane: usize,
++    row_height: Pixels,
++    top_of: impl Fn(usize) -> Pixels,
++) -> Vec<(Pixels, Pixels)> {
++    let changed = |row: &DisplayRow| match row {
++        DisplayRow::Code {
++            original,
++            modified,
++            changed: true,
++            ..
++        } => [original, modified][lane].is_some(),
++        _ => false,
++    };
++    let mut bars: Vec<(Pixels, Pixels)> = Vec::new();
++    let mut start = None;
++    for ix in 0..=rows.len() {
++        if rows.get(ix).is_some_and(changed) {
++            start.get_or_insert(ix);
++        } else if let Some(from) = start.take() {
++            let top = top_of(from);
++            let bottom = top + (top_of(ix - 1) + row_height - top).max(px(1.));
++            match bars.last_mut() {
++                Some(last) if top < last.1.ceil() => last.1 = last.1.max(bottom),
++                _ => bars.push((top, bottom)),
++            }
++        }
++    }
++    bars
++}
++
++/// Paints a bar for each run of changed rows. Content that fits the view takes the painted lines'
++/// places; taller content is shrunk to it by each row's usual height.
++fn render_overview(
++    rows: Rc<Vec<DisplayRow>>,
++    cache: Rc<RefCell<Option<OverviewCache>>>,
++    geometry: Rc<RefCell<SelectionGeometry>>,
++    row_height: Pixels,
++    look: DiffOverview,
++    list: ListState,
++) -> impl IntoElement {
++    gpui::canvas(
++        |_, _, _| {},
++        move |bounds, _, window, _| {
++            // A fold is `h_6`; hidden headers and empty hunk separators take no room.
++            let fold = window.rem_size() * 1.5;
++            let height = bounds.size.height;
++            let key = (row_height, fold, height);
++            let mut cache = cache.borrow_mut();
++            if cache.as_ref().is_some_and(|cache| cache.key != key) {
++                *cache = None;
++            }
++            let cache = cache.get_or_insert_with(|| {
++                let (tops, total) = row_tops(&rows, row_height, fold);
++                let scale = height / total;
++                let shrunk = [0, 1].map(|lane| {
++                    changed_bars(&rows, lane, row_height * scale, |ix| tops[ix] * scale)
++                });
++                OverviewCache { key, total, shrunk }
++            });
++            // Wrapped rows are taller than counted, so the list says whether it scrolls.
++            let fits = cache.total <= height && list.max_offset_for_scrollbar().y <= px(0.);
++            let placed: OverviewBars;
++            let bars = if fits {
++                let (tops, _) = row_tops(&rows, row_height, fold);
++                let geometry = geometry.borrow();
++                placed = [0, 1].map(|lane| {
++                    let side = [DiffSide::Original, DiffSide::Modified][lane];
++                    // Rows above a line and comment cards under it share its list item, so
++                    // the line's own text places it.
++                    changed_bars(&rows, lane, row_height, |ix| {
++                        let line = match &rows[ix] {
++                            DisplayRow::Code {
++                                file,
++                                original,
++                                modified,
++                                ..
++                            } => [original, modified][lane].map(|line| (*file, line)),
++                            _ => None,
++                        };
++                        line.and_then(|(file, line)| geometry.line_top(file, side, line))
++                            .map_or(tops[ix], |top| top - bounds.origin.y)
++                    })
++                });
++                &placed
++            } else {
++                &cache.shrunk
++            };
++            for (lane, color) in [look.removed, look.added].into_iter().enumerate() {
++                let x = bounds.origin.x + look.lane * lane as f32;
++                for &(top, bottom) in &bars[lane] {
++                    let origin = gpui::point(x, bounds.origin.y + top);
++                    let size = gpui::size(look.lane, bottom - top);
++                    window.paint_quad(gpui::fill(gpui::Bounds::new(origin, size), color));
++                }
++            }
++        },
++    )
++    .absolute()
++    .top_0()
++    .right_0()
++    .h_full()
++    .w(look.lane * 2.)
++}
++
+ fn render_diff(
+     props: Diff,
+     state: &mut DiffState,
+@@ -959,6 +1105,16 @@ fn render_diff(
+         state: cx.entity(),
+     });
+     let rows = state.rows().clone();
++    let overview = props.look.and_then(|look| look.overview);
++    let overview = overview.map(|look| {
++        let cache = state.overview().clone();
++        let geometry = state.geometry().clone();
++        let list = state.list().clone();
++        (
++            look,
++            render_overview(rows.clone(), cache, geometry, row_height, look, list),
++        )
++    });
+     let scrollbar = state.list().clone();
+     let horizontal = state.horizontal_scroll().clone();
+     let has_rows = !rows.is_empty();
+@@ -1008,6 +1164,9 @@ fn render_diff(
+         .min_h_0()
+         .min_w_0()
+         .flex_1()
++        .when_some(overview, |this, (look, map)| {
++            this.pr(look.lane * 2.).child(map)
++        })
+         .child(SelectionLayer::new(
+             div()
+                 .id("diff-horizontal")
+diff --git a/src/diff/state.rs b/src/diff/state.rs
+index d4dd410e25e4517c94811f0854e234521f42f89f..55ec38596a1d4a50d68ab54b3883ac73982748ac 100644
+--- a/src/diff/state.rs
++++ b/src/diff/state.rs
+@@ -15,7 +15,7 @@ use gpui_base::{TextSelection, TextSelectionContentKey, TextSelectionEvent, Text
+ 
+ use super::{
+     DiffAnnotation, DiffConflictResolution, DiffFile, DiffFileStatus, DiffInlineUnit,
+-    DiffLinePosition, DiffLineRange, DiffMode, DiffSide,
++    DiffLinePosition, DiffLineRange, DiffMode, DiffSide, OverviewCache,
+     conflict::ConflictPart,
+     presentation::{
+         DiffSyntaxHighlighter, FilePresentation, PresentationOptions, SyntaxHighlighters,
+@@ -236,6 +236,7 @@ pub struct DiffState {
+     focus: FocusHandle,
+     selection: TextSelectionHandle,
+     geometry: Rc<RefCell<SelectionGeometry>>,
++    overview: Rc<RefCell<Option<OverviewCache>>>,
+     selected_lines: Option<DiffLineRange>,
+     selection_anchor: Option<DiffLinePosition>,
+     selection_cursor: Option<DiffLinePosition>,
+@@ -397,6 +398,7 @@ impl DiffState {
+             focus,
+             selection,
+             geometry,
++            overview: Rc::default(),
+             selected_lines: None,
+             selection_anchor: None,
+             selection_cursor: None,
+@@ -625,6 +627,10 @@ impl DiffState {
+     pub(crate) fn selection(&self) -> &TextSelectionHandle {
+         &self.selection
+     }
++    pub(crate) fn overview(&self) -> &Rc<RefCell<Option<OverviewCache>>> {
++        &self.overview
++    }
++
+     pub(crate) fn geometry(&self) -> &Rc<RefCell<SelectionGeometry>> {
+         &self.geometry
+     }
+@@ -1664,6 +1670,7 @@ impl DiffState {
+                 .splice(prefix..old.len() - suffix, rows.len() - prefix - suffix);
+         }
+         self.rows = Rc::new(rows);
++        self.overview.replace(None);
+         self.apply_row_height_hint();
+     }
+ 
