@@ -793,9 +793,6 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
   Re-run failures with
   `playwright test --last-failed`; `--only-changed=<ref>` selects spec and support files only, since app code is a
   built bundle. Hooks run no UI test.
-  Timing report: `PLAYWRIGHT_JSON_OUTPUT_NAME=out.json playwright test ... --reporter=json`, then
-  `bun scripts/ui-timings.ts <label> out.json` (per-project table, slowest files and tests).
-  `sh scripts/prepare-ui-tests.sh` also installs the chromium headless shell `ipc-frontend` needs.
 - **`nohup` makes SIGHUP ignored, and children inherit it.** The terminal package resets that for its shells (P294). Other code relying on a hang-up misbehaves in a `nohup` run.
 - **Run one heavy suite at a time.** The sandbox has 4 CPUs. Two Go suites, or a Go suite beside Playwright,
   push load above 20. The specs that still fail under load are listed in `docs/architecture/known-open-items.md`;
@@ -932,8 +929,6 @@ the pass split. Here: the container quirk that blocked two prior attempts, and w
   `docs/WORKING_AGREEMENT.md` forbids as a way of finishing. Both run in `bun run check:phase` and in CI.
 - **`typecheck:*` run `--incremental`** (P215) with one `tsBuildInfoFile` per project under
   `node_modules/.cache/tsbuildinfo` (gitignored). Delete that directory to force a cold check.
-- **`bun run audit:ui [--channel c1..c7] [--out <file>]`** (P674): UI uniformity audit, seven heuristic
-  channels (`scripts/uiaudit/`), ~10s. Discovery only, never in `lint` or hooks. Writes a markdown report.
 
 ## A pre-P97 dev box still has orphaned repo-map files on disk
 

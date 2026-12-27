@@ -11,11 +11,5 @@
     "noUncheckedIndexedAccess": false,
     "types": ["bun-types"]
   },
-  "include": [
-    "*.ts",
-    "../check-conventions.ts",
-    "../check-conventions.spec.ts",
-    "../uiaudit/*.ts",
-    "../dedup/*.ts"
-  ]
+  "include": ["*.ts", "../check-conventions.ts", "../check-conventions.spec.ts", "../dedup/*.ts"]
 }

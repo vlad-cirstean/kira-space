@@ -21,7 +21,7 @@ The UI specs speak one driver-neutral interface, `packages/workbench/src/testing
 |---|---|
 | `KIRA_TESTHOST` | Path of the built host binary |
 | `KIRA_UI_BLANK=1` | Driver starts the host with `--blank` |
-| `KIRA_UI_TRACE=<dir>` | Matcher writes channel and arguments of each test there, on either driver |
+| `KIRA_UI_TRACE=<dir>` | Matcher writes channel and arguments of each test there |
 
 ## Host protocol
 
@@ -253,10 +253,9 @@ A call with no mock, an app error, text no mark records and a host leak each fai
 drains it first: `report(page)` from `driver/ops.ts`. Spec fixtures do not export it: only a driver case
 reads it.
 
-### Comparing drivers
+### Blank run
 
-`bun scripts/checks/traceCompare.ts <web trace dir> <gpui trace dir>` reads the two `KIRA_UI_TRACE` directories and
-fails on a test whose channels or arguments differ. A blank run (`--blank`) ends with
+A blank run (`--blank`) ends with
 `scripts/checks/blankReport.ts`, which lists the tests that passed against an empty screen.
 
 ### Pending tests

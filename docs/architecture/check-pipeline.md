@@ -17,7 +17,7 @@ A check runs where its input is final, or where a late catch costs more than the
 | Phase end, once | `bun run check:phase <phase start commit>`: every `lint:rules` member, golangci-lint (root and nested modules), Go and TS dead code, import cycles, licences, `lint:dup`, Go tests of changed packages, `rust-check` of touched crates, on Linux `test:gpui:desktop` when Rust or Go changed | a second real run on the same content |
 | Push (light gate) | branch-name and clean-tree guards, rustfmt, gofmt of changed files, `go build`, typecheck of changed code, `cargo check --all-targets --all-features` of touched crates and dependents; `biome check` when config changed | rule checks, duplication, crate rules, cargo-shear, clippy, tests, dead code |
 | Heavy batch, phase freeze | everything, stamps ignored, plus `test:unit` and the batch table's suites | - |
-| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS and Linux, root and nested modules), dead code, cycles, licences, `lint:dup`, `rust-check` (whole workspace), UI specs on both drivers, phone app specs, the look compare's self-check, the real-window GPUI specs, macOS app bundle and clippy on macOS, packaged Linux app start | - |
+| CI, when a PR exists | macOS compile, shards, container matrix, audits, the `lint:rules` members, golangci-lint (macOS and Linux, root and nested modules), dead code, cycles, licences, `lint:dup`, `rust-check` (whole workspace), GPUI UI specs, phone app specs, the look compare's self-check, the real-window GPUI specs, macOS app bundle and clippy on macOS, packaged Linux app start | - |
 
 - `scripts/phase-check.sh` holds no check of its own: it calls `lint-rules.ts`, `lint-all.ts`, `stamped.ts` and `rust-check.sh`.
 - Its `base` argument scopes Go tests, nested lint and Rust; without it the merge base with `origin/main`.
@@ -36,7 +36,7 @@ A member with a green receipt for the same digest is skipped, wherever the recei
   worktrees of the clone, outside every checkout, never committed. Receipts older than 14 days go.
 - Digest: member command, runner scripts, working-tree and index blob id of each file the member reads, install state
   (`bun.lock`, Bun version) when `installed`, Go version when `go`, Rust toolchain when `rust`, spec lock and pending list at
-  `HEAD` and base when `history`. Git-ignored inputs (`frontend/bindings`, `dist`, `dist-mobile`) are hashed by content for the
+  `HEAD` and base when `history`. Git-ignored inputs (`frontend/dist-mobile`) are hashed by content for the
   members that read them.
 - Digest per member, never one key for the whole tree: a docs or handover commit changes the tree id after nearly every gate.
 - Written after green only, and only when the digest is unchanged after the run: an edit made mid-run is never vouched for.
