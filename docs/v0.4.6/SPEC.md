@@ -458,5 +458,5 @@ operations now opens above its button. The three new outside-press specs of sect
 The plan's specs and wave-gate specs: 199 of 201 on the first run, the two failures fixed and rerun; after the later
 spec refactor the touched files passed. `check:phase 8d3f484b3a` green. Look baseline: 195 states, 0 differ.
 
-Not probed: the new context menu specs against the old backdrop. Seen, not changed: a right or middle press leaves a
-popover open.
+Not probed: the new context menu specs against the old backdrop. A right or middle press outside closes them
+too; a draft popover still closes only on a left press inside its host.
