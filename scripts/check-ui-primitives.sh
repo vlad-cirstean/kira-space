@@ -19,7 +19,7 @@ if [ -z "$GNU_GREP" ]; then
   exit 1
 fi
 
-DIRS="apps/kira-space/frontend/src apps/kira-space/frontend/mobile packages/workbench/src packages/git-ui/src packages/docker-ui/src packages/theme/src"
+DIRS="apps/kira-space/frontend/src apps/kira-space/frontend/mobile packages/workbench/src packages/docker-ui/src packages/theme/src"
 CORE_DIRS="packages/git-core/src packages/git-ipc/src packages/api-core/src"
 # A missing scan root scans nothing, which passes every rule.
 for root in $DIRS $CORE_DIRS; do
@@ -37,11 +37,6 @@ packages/docker-ui/src/components/ImageList.vue
 packages/docker-ui/src/components/VolumeList.vue
 packages/docker-ui/src/components/NetworkList.vue
 packages/workbench/src/components/VirtualList.vue
-packages/git-ui/src/components/review/ReviewView.vue
-packages/git-ui/src/components/review/ReviewCommitRow.vue
-packages/git-ui/src/components/review/ReviewFilesPane.vue
-packages/git-ui/src/components/review/ReviewCommentsPane.vue
-packages/git-ui/src/components/FileTree.vue
 packages/workbench/src/components/WorkbenchShell.vue
 packages/workbench/src/components/PanelHeader.vue
 packages/workbench/src/components/TreeTwisty.vue
@@ -69,12 +64,6 @@ U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks pending appr
 U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks agent requests awaiting the person
 U37 packages/theme/src/components/SecondaryTabs.vue # choice variant selected fill, a toggle not a list row
 # C (rest)
-U41 packages/git-ui/src/App.vue # git engine host reads modifier keys
-U62 packages/git-ui/src/components/CommitGrid.vue # SlickGrid engine host owns row focus
-U47 packages/git-ui/src/components/SearchResults.vue # listbox of the SearchBox combobox; keys live in SearchBox
-U46 packages/git-ui/src/graph/layoutClient.ts # main-thread worker fallback defers each request with its own zero-delay timer; debounce drops concurrent ones
-U47 packages/git-ui/src/lib/gridKeyboard.ts # PageUp/PageDown over a streamed 100k-row store, not list semantics
-U109 packages/git-ui/src/components/FileTree.vue # filterInput echoes the filter prop; its owner keeps it
 # Virtual lists VirtualList cannot host
 U164 packages/docker-ui/src/components/ContainerTable.vue # header row inside the listbox, sized by container queries
 # Synchronous failures, no awaited call
@@ -125,7 +114,7 @@ U30@@v@@@@DropdownMenuContent width, or DropdownMenuItem height/padding/gap clas
 U31@@v@@@@hand-written resize cursor or handle look, or a separator without resizeHandleVariants@@${TOK}cursor-(?:col|row|ew|ns)-resize|<ResizeHandle\b(?&t)\s:?class="[^"]*${TOK}(?:w-|h-|bg-|shadow|cursor|outline)|(?s)\A(?!.*resizeHandleVariants).*role="separator"
 U32@@v@@@@scrollbar styling in a component (use scrollbar-none, base.css)@@\[scrollbar-|${TOK}scrollbar-(?!none(?![\w-]))[\w-]+|::-webkit-scrollbar
 U33@@v@@@@keyboard hint text (use Kbd)@@Cmd/Ctrl|\(\{\{\s*formatShortcut
-U34@@vt@@monacoTheme.ts|/setiFileIcon@@colour literal in app code (use tokens)@@(?:["'\`\[(]|:\s*)#(?:[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|(?=[0-9]*[a-fA-F])[0-9a-fA-F]{3,4}|(?<d>\d)\k<d>\k<d>\k<d>?)\b|${TOK}(?:bg|text|border)-(?:black|white)(?![\w-])
+U34@@vt@@monacoTheme.ts@@colour literal in app code (use tokens)@@(?:["'\`\[(]|:\s*)#(?:[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|(?=[0-9]*[a-fA-F])[0-9a-fA-F]{3,4}|(?<d>\d)\k<d>\k<d>\k<d>?)\b|${TOK}(?:bg|text|border)-(?:black|white)(?![\w-])
 U35@@v@@AutocompleteField.vue@@outline-none, border-focus, not-allowed cursor or odd disabled opacity (one focus and disabled recipe)@@${TOK}outline-(?:none|hidden|0)(?![\w-])|focus:outline|focus-visible:outline-|${TOK}focus(?:-visible|-within)?:border-focus|${TOK}cursor-not-allowed|${TOK}disabled:opacity-(?!50(?![\w-]))|data-\[off\]
 U36@@v@@PickerTrigger.vue@@hand-rolled box (use Card)@@\bclass="(?=[^"]*${TOK}rounded-kira(?:-sm)?(?![\w-]))(?=[^"]*${TOK}border(?![\w-]))(?=[^"]*${TOK}(?:p|px|py)-)|\bclass="(?![^"]*${TOK}inline-flex(?![\w-]))(?=[^"]*${TOK}rounded-kira(?:-sm)?(?![\w-]))(?=[^"]*${TOK}bg-(?:elevated|field)(?![\w-]))(?=[^"]*${TOK}(?:p|px|py)-)
 U37@@vt@@rowVariants.ts@@raw table markup, density formula, or hand-rolled row state (use Table, useRowHeight, rowVariants)@@<(?:table|thead|tbody|tr|th|td)\b|rowDensity\s*===|${TOK}(?:hover:)?bg-select(?![\w-])
@@ -175,7 +164,7 @@ U85@@v@@@@<EmptyState class sets padding or fill (use the fill prop)@@<EmptyStat
 U86@@vt@@@@z-index off the token ladder (use z-(--kira-z-*) tiers; in-pane z-0..3)@@${TOK}z-(?:\d{2,}|\[)
 U87@@v@@Disclosure.vue@@<details (use Disclosure)@@<details\b
 U88@@vt@@EmptyState.vue|PairScreen.vue@@off-scale density (scale is 0.5, 1, 1.5, 2, 3, 4)@@${TOK}(?:gap|gap-x|gap-y|p|px|py|mt|mb|my|pt|pb)-(?:0\.25|1\.25|1\.75|2\.5|3\.5|5|6|7|8|10|12)(?![\w.-])
-U89@@vt@@linkify.ts|badgeClass.ts@@cursor-pointer outside link owners, or cursor-help/copy (controls and rows are cursor-default)@@${TOK}cursor-(?:pointer|help|copy)(?![\w-])
+U89@@vt@@@@cursor-pointer outside link owners, or cursor-help/copy (controls and rows are cursor-default)@@${TOK}cursor-(?:pointer|help|copy)(?![\w-])
 U90@@vt@@rowVariants.ts|sortableReorder.ts@@hover tone override, or opacity as muted or state (use tone, rowVariants muted/disabled, SORTABLE_GHOST_CLASS)@@hover:text-(?:ok|error|warn|primary)(?![\w-])|${TOK}opacity-(?:40|60|70|75|80)(?![\w.-])|(?<![\w:-])opacity-50(?![\w.-])
 U91@@vt@@@@hand-written truncate, or tooltip-wrapped truncate, also a TextTooltip repeating the truncated text (use TruncatedText)@@overflow-hidden text-ellipsis whitespace-nowrap|<TooltipTrigger\b(?&t)>\s*<(?:span|div|button)\b(?&t)\s:?class="[^"]*${TOK}truncate(?![\w-])|<TextTooltip\b(?&t)\s:text="(?<u91>[^"]+)"(?&t)>\s*<(?:span|div|button|Badge)\b(?&t)\s:?class="[^"]*${TOK}truncate(?![\w-])[^"]*"(?&t)>\s*\{\{\s*\k<u91>\s*\}\}
 U92@@v@@SplitButton.vue@@<Button :disabled carries a pending flag, or Spinner inside Button (use pending)@@<Button\b(?&t)\s:disabled="[^"]*(?i:pending|busy|saving|loading|running|installing|committing)|(?s)<Button\b(?&t)(?<!/)>(?:(?!</Button>).)*?<Spinner\b

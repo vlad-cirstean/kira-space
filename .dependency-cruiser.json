@@ -27,7 +27,7 @@
       "severity": "error",
       "comment": "SPEC \u00a77: the git module is its own package family; it must not import Studio's or Api's code.",
       "from": {
-        "path": "^packages/(git-ipc|git-core|git-ui)/"
+        "path": "^packages/(git-ipc|git-core)/"
       },
       "to": {
         "path": "^packages/(shared|api-core)/"

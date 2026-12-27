@@ -11,7 +11,6 @@
     "@kira/docker-ui": "workspace:*",
     "@kira/git-core": "workspace:*",
     "@kira/git-ipc": "workspace:*",
-    "@kira/git-ui": "workspace:*",
     "dompurify": "3.5.1",
     "htmlparser2": "12.0.0",
     "jsonc-parser": "3.3.1",

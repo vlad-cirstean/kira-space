@@ -19,7 +19,7 @@
  * static token, so the literal silently wins the cascade.
  *
  * Registration self-check: every `--text-*`, `--spacing-*`, `--radius-*`, `--shadow-*`,
- * `--animate-*` and `--leading-*` name in `PT/tailwind-core.css` and git-ui's `theme/git.css`
+ * `--animate-*` and `--leading-*` name in `PT/tailwind-core.css`
  * `@theme` blocks must sort into its own twMerge group, asserted against the real merge functions.
  *
  * Run: `bun scripts/check-class-conflicts.ts`.
@@ -38,12 +38,7 @@ import { cn } from '../packages/theme/src/lib/utils';
 
 const REPO_ROOT = join(import.meta.dir, '..');
 
-const SCAN_DIRS = [
-  'apps/kira-space/frontend/src',
-  'packages/theme/src',
-  'packages/workbench/src',
-  'packages/git-ui/src',
-];
+const SCAN_DIRS = ['apps/kira-space/frontend/src', 'packages/theme/src', 'packages/workbench/src'];
 
 interface Hit {
   file: string;
@@ -351,7 +346,6 @@ function main(): void {
     for (const f of files) checkFile(f, hits);
   }
   checkRegistration('packages/theme/src/tailwind-core.css', hits);
-  checkRegistration('packages/git-ui/src/theme/git.css', hits);
 
   if (hits.length === 0) {
     console.log('check-class-conflicts: no conflicts found.');

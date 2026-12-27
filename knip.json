@@ -6,8 +6,8 @@
   "ignoreBinaries": ["go", "Xvfb", "openbox", "dbus-daemon"],
   "ignoreDependencies": [
     // CSS class-name references only (`codicon-*`), never imported as a JS/TS module — used in
-    // both the root devDependency and packages/git-ui's own dependency. `kira-ui/build.rs` reads
-    // the root one.
+    // `kira-ui/build.rs` reads the root
+    // devDependency.
     "@vscode/codicons",
     // Read by path in `kira-ui/build.rs`.
     "seti-icons",
@@ -121,17 +121,6 @@
       "entry": ["src/**/*.spec.ts"],
       "paths": { "@workbench/*": ["../workbench/src/*"] },
       "project": ["src/**/*.ts"]
-    },
-    "packages/git-ui": {
-      // src/index.ts and src/icons/setiFileIcon.ts are not listed: knip reaches both through
-      // package.json's `main`/`exports`.
-      "entry": ["src/**/*.spec.ts"],
-      "paths": {
-        "@shared/*": ["../shared/*"],
-        "@theme/*": ["../theme/src/*"],
-        "@workbench/*": ["../workbench/src/*"]
-      },
-      "project": ["src/**/*.{ts,vue,css}"]
     },
     "packages/docker-ui": {
       "paths": {

@@ -34,7 +34,6 @@ grep() {
 SPACE_SRC=apps/kira-space/frontend/src
 THEME_SRC=packages/theme/src
 WORKBENCH_SRC=packages/workbench/src
-GIT_UI_SRC=packages/git-ui/src
 DOCKER_UI_SRC=packages/docker-ui/src
 
 SCAN_DIRS="$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC"
@@ -64,12 +63,6 @@ if [ -z "$TC_COLLECT" ]; then
         -- "(?<![-\\w])(?:[a-z0-9-]+:)*(?:${alt})(?![-\\w])" $SCAN_DIRS 2>/dev/null |
         grep -v "^${THEME_SRC}/components/ui/" || true
     fi
-    grep -rnP --include='*.vue' -- '(?::?class)="[^"]*"' "$GIT_UI_SRC" 2>/dev/null |
-      grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*)' |
-      grep -P "(?::?class)=\"[^\"]*(?<![-\\w])(?:${alt})(?![-\\w])" || true
-    grep -rnP --include='*.ts' "" "$GIT_UI_SRC" 2>/dev/null |
-        grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*)' |
-      grep -P "(?<![-\\w])(?:${alt})(?![-\\w])" || true
   }
   if [ -s "$TC_COLLECT/all" ] && [ -z "$(_family_hits "$(_alt all)" 0)" ]; then
     ALL_CLEAN=1
@@ -118,37 +111,6 @@ check_class_in_attrs() {
   fi
 }
 
-check_no_kui_class() {
-  if [ -n "$TC_COLLECT" ]; then
-    return 0
-  fi
-  hits=$(grep -rnP --include='*.vue' --include='*.ts' \
-    -- '(?::?class)="[^"]*"' "$GIT_UI_SRC" 2>/dev/null |
-    grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*)' |
-    grep -P '(?::?class)="[^"]*(?<![-\w])kui-[a-z-]+(?![-\w])' || true)
-  if [ -n "$hits" ]; then
-    echo "check-theme-classes: retired kui-* class still used -- replace with a shadcn-vue component from @theme/components/ui:" >&2
-    echo "$hits" >&2
-    STATUS=1
-  fi
-}
-
-# GU/KU pass every `_all` function adds on top of SCAN_DIRS: names retired in the PT root must not
-# reappear in GU/KU.
-_gu_ku_hits() {
-  name="$1"
-  vue_hits=$(grep -rnP --include='*.vue' \
-    -- '(?::?class)="[^"]*"' "$GIT_UI_SRC" 2>/dev/null |
-    grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*)' |
-    grep -P "(?::?class)=\"[^\"]*(?<![-\\w])${name}(?![-\\w])" || true)
-  ts_hits=$(grep -rnP --include='*.ts' "$GIT_UI_SRC" 2>/dev/null |
-    grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*)' |
-    grep -P "(?<![-\\w])${name}(?![-\\w])" || true)
-  printf '%s\n%s\n' "$vue_hits" "$ts_hits" | grep -v '^$' || true
-}
-
-# The GU/KU pass runs only when [scan-dirs] is omitted: narrowing dirs would scope away a repo-wide
-# guard.
 check_class_all() {
   name="$1"
   if [ -n "$TC_COLLECT" ]; then
@@ -162,12 +124,7 @@ check_class_all() {
   base_hits=$(grep -rnoP --include='*.vue' --include='*.ts' --include='*.css' \
     -- "(?<![-\\w])(?:[a-z0-9-]+:)*${name}(?![-\\w])" $dirs 2>/dev/null |
     grep -v "^${THEME_SRC}/components/ui/" || true)
-  if [ -z "$3" ]; then
-    gu_ku_hits=$(_gu_ku_hits "$name")
-  else
-    gu_ku_hits=""
-  fi
-  hits=$(printf '%s\n%s\n' "$base_hits" "$gu_ku_hits" | grep -v '^$' || true)
+  hits=$base_hits
   if [ -n "$hits" ]; then
     echo "check-theme-classes: retired class '$name' still used -- replace with '$replacement':" >&2
     echo "$hits" >&2
@@ -189,12 +146,7 @@ check_class_in_attrs_all() {
     -- '(?::?class)="[^"]*"' $dirs 2>/dev/null |
     grep -P "(?<![-\\w])${name}(?![-\\w])" |
     grep -v "^${THEME_SRC}/components/ui/" || true)
-  if [ -z "$3" ]; then
-    gu_ku_hits=$(_gu_ku_hits "$name")
-  else
-    gu_ku_hits=""
-  fi
-  hits=$(printf '%s\n%s\n' "$base_hits" "$gu_ku_hits" | grep -v '^$' || true)
+  hits=$base_hits
   if [ -n "$hits" ]; then
     echo "check-theme-classes: retired class '$name' still used in a class attribute -- replace with '$replacement':" >&2
     echo "$hits" >&2
@@ -211,9 +163,6 @@ check_alias() {
   replacement="$2"
   hits=$(grep -rnoP --include='*.vue' --include='*.ts' --include='*.css' \
     -- "(?<![-\\w])(?:[a-z0-9-]+:)*${name}(?![-\\w])" $SCAN_DIRS 2>/dev/null || true)
-  gu_hits=$(grep -rnoP --include='*.vue' --include='*.ts' --include='*.css' \
-    -- "(?<![\\w:-])(?:[a-z0-9-]+:)*${name}(?![-\\w])" "$GIT_UI_SRC" 2>/dev/null || true)
-  hits=$(printf '%s\n%s\n' "$hits" "$gu_hits" | grep -v '^$' || true)
   if [ -n "$hits" ]; then
     echo "check-theme-classes: retired alias '$name' still used -- replace with '$replacement':" >&2
     echo "$hits" >&2
@@ -230,12 +179,6 @@ check_focus_width() {
   pattern="$1"
   hits=$(grep -rnoP --include='*.vue' --include='*.ts' --include='*.css' \
     -- "$pattern" $SCAN_DIRS 2>/dev/null || true)
-  gu_ku_hits=$(_gu_ku_hits "$pattern")
-  pattern_tail=$(printf '%s' "$pattern" | cut -c11-)
-  gu_unprefixed_pattern="(?<![\\w:-])${pattern_tail}"
-  gu_unprefixed_hits=$(grep -rnoP --include='*.vue' --include='*.ts' --include='*.css' \
-    -- "$gu_unprefixed_pattern" "$GIT_UI_SRC" 2>/dev/null || true)
-  hits=$(printf '%s\n%s\n%s\n' "$hits" "$gu_ku_hits" "$gu_unprefixed_hits" | grep -v '^$' || true)
   if [ -n "$hits" ]; then
     echo "check-theme-classes: focus ring wider/coloured than focus-ring (packages/theme/src/base.css):" >&2
     echo "$hits" >&2
@@ -277,20 +220,8 @@ check_font_scale() {
     STATUS=1
   fi
 
-  # Same host_class shape over packages/git-ui/src.
-  host_class_tail=$(printf '%s' "$host_class" | cut -c11-)
-  gu_host_class="(?<![\\w:-])${host_class_tail}"
-  gu_host_hits=$(grep -rnP --include='*.vue' --include='*.ts' \
-    -- "$gu_host_class" "$GIT_UI_SRC" 2>/dev/null |
-    grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*|<!--)' || true)
-  if [ -n "$gu_host_hits" ]; then
-    echo "check-theme-classes: chrome font size off the four-value scale -- replace with $hint:" >&2
-    echo "$gu_host_hits" >&2
-    STATUS=1
-  fi
-
   host_css_hits=$(grep -rnP --include='*.vue' --include='*.css' \
-    -- "$host_css" $SCAN_DIRS "$GIT_UI_SRC" 2>/dev/null |
+    -- "$host_css" $SCAN_DIRS 2>/dev/null |
     grep -vP '^[^:]+:[0-9]+:\s*(\*|//|/\*|<!--)' || true)
   if [ -n "$host_css_hits" ]; then
     echo "check-theme-classes: chrome font-size: not on the four-value scale -- replace with $hint:" >&2
@@ -388,11 +319,9 @@ check_class_all 'def-table' 'w-full border-collapse text-kira-md'
 check_class_all 'def-head-row' 'per-th px-1.5 py-1 bg-elevated border-b border-border text-muted-foreground text-kira-sm whitespace-nowrap (plus border-r border-border except the last column)'
 check_class_all 'def-row' 'border-b border-border hover:bg-field'
 
-check_no_kui_class
 
 # Attribute-scoped for codicon: codicon.css names the class in prose.
 check_class_all 'animate-kira-spin' 'animate-spin'
-check_class_in_attrs_all 'codicon-modifier-spin' 'inline-block animate-spin' "$GIT_UI_SRC"
 
 # The "nothing here yet" panel, folded into Empty/EmptyMedia/EmptyTitle/EmptyDescription.
 check_class_in_attrs_all 'empty-state' 'Empty (packages/theme/src/components/ui/empty)'
@@ -451,7 +380,7 @@ check_class_in_attrs_all 'splitter' 'a local splitter-track class/data attribute
 # Deliberate omissions: each name has an unrelated survivor any check_* would flag.
 
 # The `err` Alert variant is retired (unified onto `destructive`); `text-error-text` had no other
-# consumer. `_all` form: no GU/KU or prose survivor.
+# consumer. `_all` form: no prose survivor.
 check_class_all 'text-error-text' 'text-error'
 
 # One colour name per value, repo-wide; kira names win, inside components/ui too. PT-root only.
@@ -483,7 +412,7 @@ check_alias '(?:shadow-kira-dialog|(?:bg|border|ring|text|outline)-(?:hover|bord
 check_focus_width "(?<![-\\w])(?:focus-visible|focus-within|focus|has-\[[^\s\"']*focus-visible\]):ring-(?:[1-9][0-9]*|focus|error)"
 check_focus_width '(?<![-\w])(?:focus-visible|focus-within|focus|group-focus-within):outline-[2-9]'
 
-# Like check_focus_width: SCAN_DIRS including components/ui, plus the GU/KU pass.
+# Like check_focus_width: SCAN_DIRS including components/ui.
 check_toggle_orientation() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
@@ -491,8 +420,6 @@ check_toggle_orientation() {
   pattern="$1"
   hits=$(grep -rnoP --include='*.vue' --include='*.ts' --include='*.css' \
     -- "$pattern" $SCAN_DIRS 2>/dev/null || true)
-  gu_ku_hits=$(_gu_ku_hits "$pattern")
-  hits=$(printf '%s\n%s\n' "$hits" "$gu_ku_hits" | grep -v '^$' || true)
   if [ -n "$hits" ]; then
     echo "check-theme-classes: dead Base UI orientation selector -- reka-ui emits data-orientation, never data-horizontal/data-vertical. Replace with data-[orientation=...] / group-not-data-[orientation=vertical]/<name>:" >&2
     echo "$hits" >&2
@@ -535,13 +462,13 @@ check_toggle_radius
 # regression. Data-view sites are exempt inside check_font_scale.
 check_font_scale
 
-# Git-ui and theme share the app's Tailwind root: `kv:`, `--kv-*` and `--vscode-*` are gone.
+# `kv:`, `--kv-*` and `--vscode-*` are gone.
 check_no_kv_layer() {
   if [ -n "$TC_COLLECT" ]; then
     return 0
   fi
   hits=$(grep -rnP --include='*.vue' --include='*.ts' --include='*.css' \
-    -- '(?<![\w-])kv:[a-z\[!-]|--kv-|--vscode-|(?<![\w-])kv-[a-z]' "$GIT_UI_SRC" "$THEME_SRC" 2>/dev/null || true)
+    -- '(?<![\w-])kv:[a-z\[!-]|--kv-|--vscode-|(?<![\w-])kv-[a-z]' "$THEME_SRC" 2>/dev/null || true)
   if [ -n "$hits" ]; then
     echo "check-theme-classes: kv:/--kv-/kv-*/--vscode- layer is retired (P245, P258) -- use app utilities, --kira-* tokens, data-testid for test hooks and kira-* for grid runtime classes:" >&2
     echo "$hits" >&2
@@ -549,34 +476,6 @@ check_no_kv_layer() {
   fi
 }
 check_no_kv_layer
-
-# Git-ui forms use Field/FieldLabel and focus-ring, never a raw <label> or outline-focus.
-check_git_ui_primitives() {
-  if [ -n "$TC_COLLECT" ]; then
-    return 0
-  fi
-  hits=$(grep -rnP --include='*.vue' -- '<label[\s>]|outline-focus' "$GIT_UI_SRC" 2>/dev/null || true)
-  if [ -n "$hits" ]; then
-    echo "check-theme-classes: git-ui must use Field/FieldLabel instead of <label> and focus-ring instead of outline-focus (P256):" >&2
-    echo "$hits" >&2
-    STATUS=1
-  fi
-}
-check_git_ui_primitives
-
-# The git module uses weights 400/500, never semibold/bold, and has no `text-graph-lg` heading size.
-check_git_ui_type_scale() {
-  if [ -n "$TC_COLLECT" ]; then
-    return 0
-  fi
-  hits=$(grep -rnP --include='*.vue' --include='*.ts' -- 'font-semibold|font-bold|text-graph-lg' "$GIT_UI_SRC" 2>/dev/null || true)
-  if [ -n "$hits" ]; then
-    echo "check-theme-classes: git-ui must not use font-semibold/font-bold/text-graph-lg (P258):" >&2
-    echo "$hits" >&2
-    STATUS=1
-  fi
-}
-check_git_ui_type_scale
 
 # The site imports packages/theme tokens.css: a retired token there resolves to nothing.
 if [ -z "$TC_COLLECT" ]; then

@@ -164,7 +164,6 @@ const STYLE_ROOTS = [...SOURCE_ROOTS, 'site/src'];
 const CSS_FILES_OK: Readonly<Record<string, string>> = {
   'apps/kira-space/frontend/mobile/styles.css': 'Tailwind root of the phone app',
   'apps/kira-space/frontend/src/ade/v2/tones.css': 'Tailwind tone utilities and tokens',
-  'packages/git-ui/src/theme/git.css': 'graph tokens and SlickGrid commit grid DOM',
   'packages/theme/src/base.css': 'Tailwind root and document-wide baselines',
   'packages/theme/src/blame-annotation.css': 'Monaco decoration class names',
   'packages/theme/src/primitives.css': 'input auto-grow sizing; must stay unlayered',
@@ -180,11 +179,7 @@ const CSS_FILES_OK: Readonly<Record<string, string>> = {
 };
 const MAX_VUE_LINES = 600;
 // Engine hosts and shells: one file owns a whole third-party engine or app frame.
-const OVERSIZE_VUE_OK = new Set([
-  'CommitGrid.vue',
-  'MonacoHost.vue',
-  'packages/git-ui/src/App.vue',
-]);
+const OVERSIZE_VUE_OK = new Set(['MonacoHost.vue']);
 const STATE_ROOTS = ['apps/kira-space/frontend/src'];
 /** One-file state dirs that cannot be renamed; each needs a reason. */
 const ONE_FILE_STATE_OK: Readonly<Record<string, string>> = {
@@ -859,7 +854,6 @@ const N18_CLASS_DIRS = [
   'apps/kira-space/frontend/src',
   'apps/kira-space/frontend/mobile',
   'packages/workbench/src',
-  'packages/git-ui/src',
   'packages/docker-ui/src',
   'packages/theme/src',
 ];
