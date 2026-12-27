@@ -1,12 +1,10 @@
-// Package boundmethods lists the methods a Wails binding would expose on a set of services. The
-// flow coverage test, the sidecar dispatcher and genwire read the same walk.
+// Package boundmethods lists the methods a set of services exposes to the UI. The flow coverage
+// test, the sidecar dispatcher and genwire read the same walk.
 package boundmethods
 
 import (
 	"context"
 	"reflect"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // Shutdowner is a service that releases what it holds when the app quits.
@@ -37,10 +35,10 @@ func (m Method) Func() reflect.Value { return m.receiver.Method(m.index) }
 var contextType = reflect.TypeFor[context.Context]()
 
 // Of walks services in order, each service's methods by name.
-func Of(services []application.Service) []Method {
+func Of(services []any) []Method {
 	var out []Method
 	for _, s := range services {
-		receiver := reflect.ValueOf(s.Instance())
+		receiver := reflect.ValueOf(s)
 		t := receiver.Type()
 		service := t.Name()
 		if t.Kind() == reflect.Pointer {

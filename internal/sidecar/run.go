@@ -5,8 +5,6 @@ import (
 	"os"
 	"slices"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 )
 
@@ -17,7 +15,7 @@ type Lifetime struct {
 	Signals <-chan os.Signal
 	// Shutdown is Quitter.Shutdown.
 	Shutdown func()
-	Services []application.Service
+	Services []any
 	// Exit tells the shell the backend finished quitting.
 	Exit func() error
 }
@@ -37,7 +35,7 @@ func (s *Server) Run(l Lifetime) error {
 	s.CancelCalls()
 	l.Shutdown()
 	for _, service := range slices.Backward(l.Services) {
-		if sd, ok := service.Instance().(boundmethods.Shutdowner); ok {
+		if sd, ok := service.(boundmethods.Shutdowner); ok {
 			if err := sd.ServiceShutdown(); err != nil {
 				slog.Warn("service shutdown", "scope", "lifecycle", "err", err)
 			}

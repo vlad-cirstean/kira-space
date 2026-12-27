@@ -79,7 +79,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/windowsvc"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // Options carries the OS seams main owns.
@@ -768,26 +767,25 @@ func (w *Wired) reopenWindow() {
 func (w *Wired) StartMobile() { bridge.StartMobileIfEnabled(w.Mobile) }
 
 // Bound returns Space's then Studio's services, merged ones once.
-// ones registered once.
-func (w *Wired) Bound() []application.Service {
-	return []application.Service{
-		application.NewService(w.GitCredential),
-		application.NewService(w.CodeWorkspace), application.NewService(w.GitHost), application.NewService(w.Link),
-		application.NewService(w.Files), application.NewService(w.Settings), application.NewService(w.Layout),
-		application.NewService(w.Tabs), application.NewService(w.CustomScripts), application.NewService(w.ScriptRuns), application.NewService(w.SessionRestore), application.NewService(w.Terminal),
-		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle), application.NewService(w.WorkSvc), application.NewService(w.HostsSvc),
-		application.NewService(w.KeepAwake), application.NewService(w.Mobile), application.NewService(w.WindowsSvc), application.NewService(w.Update),
-		application.NewService(w.AgentNotifySvc), application.NewService(w.AgentUsageSvc),
-		application.NewService(w.PromptsSvc), application.NewService(w.ApprovalsSvc), application.NewService(w.PreparedSvc), application.NewService(w.LlmPromptsSvc), application.NewService(w.AgentSvc), application.NewService(w.OpenedFilesSvc), application.NewService(w.ConfigSyncSvc),
-		application.NewService(w.FileHandlersSvc), application.NewService(w.Capture), application.NewService(w.AgentContextSvc), application.NewService(w.AgentSettingsSvc), application.NewService(w.AgentPortSvc), application.NewService(w.RepoConfigSvc), application.NewService(w.GitSvc),
-		application.NewService(w.App), application.NewService(w.Connections),
-		application.NewService(w.MaskRules), application.NewService(w.Tree), application.NewService(w.Console),
-		application.NewService(w.Filters), application.NewService(w.Queries), application.NewService(w.Schema),
-		application.NewService(w.Http), application.NewService(w.Grpc),
-		application.NewService(w.Collections), application.NewService(w.Variables), application.NewService(w.ApiConfig), application.NewService(w.VariablesEdit), application.NewService(w.Environments),
-		application.NewService(w.ConnectionConfig), application.NewService(w.ResponseHistory), application.NewService(w.GrpcHistory),
-		application.NewService(w.DataGrip), application.NewService(w.DbMcp), application.NewService(w.Docker),
-		application.NewService(w.Proof), application.NewService(w.KeptVars),
+func (w *Wired) Bound() []any {
+	return []any{
+		w.GitCredential,
+		w.CodeWorkspace, w.GitHost, w.Link,
+		w.Files, w.Settings, w.Layout,
+		w.Tabs, w.CustomScripts, w.ScriptRuns, w.SessionRestore, w.Terminal,
+		w.AdeTask, w.Ops, w.Lifecycle, w.WorkSvc, w.HostsSvc,
+		w.KeepAwake, w.Mobile, w.WindowsSvc, w.Update,
+		w.AgentNotifySvc, w.AgentUsageSvc,
+		w.PromptsSvc, w.ApprovalsSvc, w.PreparedSvc, w.LlmPromptsSvc, w.AgentSvc, w.OpenedFilesSvc, w.ConfigSyncSvc,
+		w.FileHandlersSvc, w.Capture, w.AgentContextSvc, w.AgentSettingsSvc, w.AgentPortSvc, w.RepoConfigSvc, w.GitSvc,
+		w.App, w.Connections,
+		w.MaskRules, w.Tree, w.Console,
+		w.Filters, w.Queries, w.Schema,
+		w.Http, w.Grpc,
+		w.Collections, w.Variables, w.ApiConfig, w.VariablesEdit, w.Environments,
+		w.ConnectionConfig, w.ResponseHistory, w.GrpcHistory,
+		w.DataGrip, w.DbMcp, w.Docker,
+		w.Proof, w.KeptVars,
 	}
 }
 

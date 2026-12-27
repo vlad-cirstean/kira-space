@@ -9,8 +9,6 @@ import (
 	"reflect"
 	"runtime/debug"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/jsonx"
@@ -23,14 +21,13 @@ type boundMethod struct {
 	needsContext bool
 }
 
-// Bindings calls bound service methods by "Service.Method" with JSON arguments, with the
-// semantics of Wails' bindings.
+// Bindings calls bound service methods by "Service.Method" with JSON arguments.
 type Bindings struct {
 	methods map[string]boundMethod
 }
 
 // NewBindings binds every method boundmethods finds on services.
-func NewBindings(services []application.Service) *Bindings {
+func NewBindings(services []any) *Bindings {
 	d := &Bindings{methods: map[string]boundMethod{}}
 	for _, m := range boundmethods.Of(services) {
 		d.methods[m.FullName()] = boundMethod{fn: m.Func(), needsContext: m.Context}

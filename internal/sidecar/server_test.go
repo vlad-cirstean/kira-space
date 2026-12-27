@@ -15,8 +15,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"github.com/kirathecat/kira-studio/internal/sidecar"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
@@ -88,7 +86,7 @@ func start(t *testing.T, h func(*sidecar.Server) sidecar.Handlers) (*shellEnd, *
 
 func probeHandlers(t *testing.T, p *Probe) func(*sidecar.Server) sidecar.Handlers {
 	return func(*sidecar.Server) sidecar.Handlers {
-		d := sidecar.NewBindings([]application.Service{application.NewService(p)})
+		d := sidecar.NewBindings([]any{p})
 		return sidecar.Handlers{Bindings: d}
 	}
 }
@@ -312,7 +310,7 @@ func TestPriorityAndChunks(t *testing.T) {
 func TestEventsPrecedeTheResultAndCarryTheirTarget(t *testing.T) {
 	sh, _ := start(t, func(srv *sidecar.Server) sidecar.Handlers {
 		em := &emitting{srv: srv}
-		d := sidecar.NewBindings([]application.Service{application.NewService(em)})
+		d := sidecar.NewBindings([]any{em})
 		return sidecar.Handlers{Bindings: d}
 	})
 	sh.call(1, "emitting.Run", `[]`)
@@ -535,11 +533,8 @@ func TestShellLeavingTearsDownOnce(t *testing.T) {
 	go func() {
 		ended <- srv.Run(sidecar.Lifetime{
 			Shutdown: func() { log = append(log, "shutdown") },
-			Services: []application.Service{
-				application.NewService(&first{closing{&log, "first"}}),
-				application.NewService(&second{closing{&log, "second"}}),
-			},
-			Exit: func() error { log = append(log, "exit"); return nil },
+			Services: []any{&first{closing{&log, "first"}}, &second{closing{&log, "second"}}},
+			Exit:     func() error { log = append(log, "exit"); return nil },
 		})
 	}()
 	_ = sh.w.Close()

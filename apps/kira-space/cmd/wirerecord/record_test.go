@@ -34,7 +34,7 @@ func boundServices() ([]boundmethods.Method, map[string]reflect.Type) {
 	services := (&appwire.Wired{}).Bound()
 	receivers := map[string]reflect.Type{}
 	for _, s := range services {
-		t := reflect.TypeOf(s.Instance())
+		t := reflect.TypeOf(s)
 		receivers[t.Elem().Name()] = t
 	}
 	return boundmethods.Of(services), receivers
