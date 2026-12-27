@@ -482,14 +482,7 @@ impl FindHost for KeyValuePane {
 
     fn find_step(&self, scan: &mut Scan) {
         if let Some(page) = &self.shown {
-            scan.step(page.row_count, 2, |row, column| {
-                let chunk = if column == 0 {
-                    &page.fields
-                } else {
-                    &page.values
-                };
-                (!chunk.is_null(row)).then(|| chunk.text(row).into_owned())
-            });
+            find::step_key_value(scan, page, false);
         }
     }
 

@@ -110,16 +110,7 @@ impl FindHost for ConsoleView {
                     Some(document::preview_line(&docs.get(row)?.body))
                 });
             }
-            Some(Body::KeyValue(page)) => {
-                scan.step(page.row_count, 2, |row, column| {
-                    let chunk = if column == 0 {
-                        &page.fields
-                    } else {
-                        &page.values
-                    };
-                    Some(chunk.text(row).into_owned())
-                });
-            }
+            Some(Body::KeyValue(page)) => find::step_key_value(scan, page, true),
             _ => {
                 if let Some(rows) = &self.shown.rows {
                     find::step_table(scan, rows.page(), None);

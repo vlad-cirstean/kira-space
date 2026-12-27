@@ -15,7 +15,7 @@ use kira_editor::find_labels;
 use kira_grid::{GridView, Pos};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::page::TabularPage;
+use kira_studio::page::{KeyValuePage, TabularPage};
 use kira_studio::search::{Query, Scan};
 use kira_ui::controls::{ButtonVariant, action_button, empty_state, subtle};
 use kira_ui::panel::{FindOptions, find_bar};
@@ -90,6 +90,19 @@ pub(crate) fn step_table(scan: &mut Scan, page: &TabularPage, masks: Option<&Mas
         let name = &page.columns.get(column)?.name;
         let masked = masks.and_then(|m| m.apply(name, &value));
         Some(masked.unwrap_or_else(|| value.into_owned()))
+    });
+}
+
+/// Scans the next chunk of a key's field and value rows. The console reads a NULL as empty text,
+/// the key view skips it.
+pub(crate) fn step_key_value(scan: &mut Scan, page: &KeyValuePage, null_as_empty: bool) {
+    scan.step(page.row_count, 2, |row, column| {
+        let chunk = if column == 0 {
+            &page.fields
+        } else {
+            &page.values
+        };
+        (null_as_empty || !chunk.is_null(row)).then(|| chunk.text(row).into_owned())
     });
 }
 
@@ -419,4 +432,49 @@ pub(crate) fn bar<H: FindHost>(host: &H, cx: &mut Context<H>) -> Option<AnyEleme
         bar = bar.child(mark(id("error"), div().child(text(error.clone()))));
     }
     Some(bar.into_any_element())
+}
+
+#[cfg(test)]
+mod tests {
+    use kira_studio::page::{Chunk, PagePosition, RedisType, Strategy};
+
+    use super::*;
+
+    #[test]
+    fn a_null_value_is_empty_text_or_nothing() {
+        let chunk = |data: &str, end: u32, nulls: u8| {
+            Chunk::new(data.into(), vec![0, end], vec![nulls], vec![], vec![])
+        };
+        let page = KeyValuePage {
+            position: PagePosition {
+                offset: Some(0),
+                page_size: 1,
+                has_more: false,
+                next_token: None,
+                prev_token: None,
+                strategy: Strategy::Offset,
+                truncated: false,
+            },
+            redis_type: RedisType::String,
+            ttl_ms: None,
+            memory_bytes: None,
+            fields: chunk("value", 5, 0).unwrap(),
+            values: chunk("", 0, 1).unwrap(),
+            row_count: 1,
+            byte_size: 0.0,
+            fetched_at: 0.0,
+        };
+        let empty_cells = |null_as_empty| {
+            let query = Query {
+                text: "^$".to_owned(),
+                regex: true,
+                ..Query::default()
+            };
+            let mut scan = Scan::new(&query).unwrap().unwrap();
+            step_key_value(&mut scan, &page, null_as_empty);
+            scan.total
+        };
+        assert_eq!(empty_cells(true), 1);
+        assert_eq!(empty_cells(false), 0);
+    }
 }
