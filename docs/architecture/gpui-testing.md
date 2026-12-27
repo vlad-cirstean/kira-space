@@ -17,6 +17,9 @@ The UI specs speak one driver-neutral interface, `packages/workbench/src/testing
 
 `bun run test:ui:gpui [--blank] [playwright args]` builds the host and runs that config.
 
+With no argument it runs twice: every spec but the config's `TIMED` one on all workers, then that one
+on a single worker under the build gate. A frame-gap budget reads another test's CPU use as an app stall.
+
 | Variable | Meaning |
 |---|---|
 | `KIRA_TESTHOST` | Path of the built host binary |
