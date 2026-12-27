@@ -3,7 +3,6 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, type Relaunch, settle, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
-import { pressMenuKey } from '../support/mockRuntime';
 import { expectWrapsSelection } from '../support/wrapSelection';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -157,7 +156,7 @@ const REFRESH_BY: [string, (page: UiPage) => Promise<void>][] = [
     'F5',
     async (page) => {
       await gridCell(page, 0, 'name').click();
-      await pressMenuKey(page, 'F5', IPC.viewRefresh);
+      await page.keyboard.press('F5');
     },
   ],
 ];

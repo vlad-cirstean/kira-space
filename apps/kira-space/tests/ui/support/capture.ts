@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { createUiFixtures } from '@workbench/testing/ui/fixtures';
 import type { RelaunchOptions } from '../fixtures';
@@ -10,8 +9,6 @@ import type { ControlSnapshot } from './types';
 
 // A capture popup is ready once its root renders; it has no status bar. installMocks reduces
 // fixtures.ts's.
-const DIST_DIR = resolve(__dirname, '../../../frontend/dist');
-
 const installMocks = async (
   page: UiPage,
   options?: RelaunchOptions,
@@ -20,8 +17,7 @@ const installMocks = async (
 });
 
 export const captureTest = createUiFixtures<{ control: ControlMockHandle }, RelaunchOptions>({
-  distDir: DIST_DIR,
-  // The specs claim the Mac's chords, which the web run's browser reports.
+  // The specs claim the Mac's chords.
   mac: true,
   installMocks,
   readySelector: '[data-testid="capture-window"]',

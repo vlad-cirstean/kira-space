@@ -9,7 +9,6 @@ export { default as DialogFooter } from '@theme/components/ui/dialog/DialogFoote
 export { default as DialogHeader } from '@theme/components/ui/dialog/DialogHeader.vue';
 export { default as DialogOverlay } from '@theme/components/ui/dialog/DialogOverlay.vue';
 export { default as DialogTitle } from '@theme/components/ui/dialog/DialogTitle.vue';
-export { default as DialogTrigger } from '@theme/components/ui/dialog/DialogTrigger.vue';
 export type { ConfirmDiscard } from '@theme/components/ui/dialog/discard';
 export { CONFIRM_DISCARD_KEY } from '@theme/components/ui/dialog/discard';
 

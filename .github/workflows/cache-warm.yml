@@ -268,7 +268,7 @@ jobs:
           path: ~/matrix-images.tar
           key: ${{ steps.images.outputs.key }}
 
-  # Mirrors the browser caches of pr.yml `ui`, `visual` (webkit) and `ui-extra` (webkit, chromium);
+  # Mirrors the browser caches of pr.yml `site-shots` (webkit) and `ui-extra` (webkit, chromium);
   # apt system libraries are not cached, so not installed here.
   playwright:
     name: warm Playwright browsers (Linux)

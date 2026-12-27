@@ -35,11 +35,9 @@
         "scripts/demo-dbs/sqlite/seed.ts",
         "packages/db-fixtures/fixtures/*.ts",
         "packages/db-fixtures/support/*.ts",
-        "apps/kira-space/playwright{,.gpui,.gpui-perf,.perf}.config.ts",
-        "apps/kira-space/tests/{e2e-real,ipc,mobile,perf,twins,ui,unit,visual}/**/*.spec.ts",
+        "apps/kira-space/playwright{,.gpui,.gpui-perf}.config.ts",
+        "apps/kira-space/tests/{ipc,mobile,perf,twins,ui,unit,visual}/**/*.spec.ts",
         "apps/kira-space/tests/screenshots/**/*.shot.ts",
-        // Bundled by path by `perf/studio/parse-callers.spec.ts`.
-        "apps/kira-space/tests/perf/**/*.entry.ts",
         "apps/kira-space-gpui/specs/**/*.{spec,config}.ts",
         // Run by hand (the workspace README and `specs/look/compare.ts`), and the look run's teardown,
         // which `playwright.gpui.config.ts` names by path.
@@ -95,11 +93,12 @@
       "project": ["src/**/*.{ts,vue}"]
     },
     "packages/workbench": {
-      // The type assertion only `tsc` reads, and the gallery entry `gallery/build.ts` bundles by path.
+      // The type assertion only `tsc` reads, and the look run's setup, which the GPUI config names by
+      // path.
       "entry": [
         "src/**/*.spec.ts",
         "src/testing/ui/driver/surfaceTypecheck.ts",
-        "src/testing/ui/driver/gallery/{build,main}.ts"
+        "src/testing/ui/lookSetup.ts"
       ],
       "paths": {
         "@shared/*": ["../shared/*"],

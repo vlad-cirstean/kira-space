@@ -173,7 +173,6 @@ const CSS_FILES_OK: Readonly<Record<string, string>> = {
   'apps/kira-space/frontend/src/ade/v2/tones.css': 'Tailwind tone utilities and tokens',
   'apps/kira-space/frontend/src/studio/views/shared/slick/slickTheme.css':
     'SlickGrid builds its own DOM; no template exists',
-  'apps/kira-space/tests/visual/support/pin-fonts.css': 'Playwright stylePath input; test infra',
   'packages/git-ui/src/theme/git.css': 'graph tokens and SlickGrid commit grid DOM',
   'packages/theme/src/base.css': 'Tailwind root and document-wide baselines',
   'packages/theme/src/blame-annotation.css': 'Monaco decoration class names',

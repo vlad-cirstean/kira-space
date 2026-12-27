@@ -609,9 +609,6 @@
       "flatqueue": {
         "reviewed": "baseline"
       },
-      "heap-snapshot-toolkit": {
-        "reviewed": "baseline"
-      },
       "htmlparser2": {
         "reviewed": "baseline"
       },

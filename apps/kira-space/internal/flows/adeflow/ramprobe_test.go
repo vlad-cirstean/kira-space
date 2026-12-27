@@ -21,8 +21,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// RAM probe, Go side; opt-in via KIRA_RAM_PROBE=1, mirrors tests/perf/heap-ram.spec.ts
-// `ade-agents`.
+// RAM probe, Go side of the `ade-agents` world; opt-in via KIRA_RAM_PROBE=1.
 
 const (
 	ramLive     = 10

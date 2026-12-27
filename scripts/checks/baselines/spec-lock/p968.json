@@ -437,6 +437,198 @@
       "old": "ee1fe7209b4f62c95331ffba60930ed09ed0bf40",
       "new": "827fc671e2f16e5eaeca976c00a048e4267de71a",
       "reason": "Drop the notes toolbar aria-pressed case: GPUI notes are plain Markdown with no formatting toolbar. Owner, relayed by the main session: \"For notes i only care to rebder the md\""
+    },
+    {
+      "path": "apps/kira-space/playwright.gpui.config.ts",
+      "old": "97eea40b04aeb25a2cba893b176591d412371b47",
+      "new": "a0b02c926d60b39c8e712dfb07655c6741a7d332",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/fixtures.ts",
+      "old": "26cd9f6cc8fa15b42263328595713c8048b3ce6c",
+      "new": "d68e24ea9e587f1c6b00876e73d07d63112f7cf9",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts",
+      "old": "27444e38851efbade30f89e565edd4b5d0dc471f",
+      "new": "49de1deb42dc4378caabde6457fe744d8065e19f",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts",
+      "old": "791ab8ffe5b00a798e36f8fa3cded5e7dfb08a9e",
+      "new": "864a8a9cf29885a843d6a46690bd06924e2110cd",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/capture.ts",
+      "old": "c40c0ab543bf51d69addfcb6a986c5a3142cb5d2",
+      "new": "5ae59789b0690109a0d71d8c62101aac01b8e08c",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/support/mockRuntime.ts",
+      "old": "fd6cdcfda56379237b211ad80cccc3ea70638c2c",
+      "new": "8abb0ced0ee09bdafd33441d42b0bab111384162",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/contract/probe/index.html",
+      "old": "58616973dec943954ae45e63698c5a00efdff6c1",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/fixtures.ts",
+      "old": "8e129402c6599d503a499b0cc5a9f8aa6e421a6c",
+      "new": "10b56b34122cf8d823585f984ddde19bbd16ce9e",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/heapProbe.ts",
+      "old": "f20b85c745eb057bada84effe77f31830765b48a",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/heapSnapshot.ts",
+      "old": "47e11a9fc59567a8cd69d68a311baea711b6e7b7",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/memProbe.ts",
+      "old": "675420fd59811fcbb932df859fa28e6749df5f8d",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/perfProbe.ts",
+      "old": "ee392a1faf3a955282e6fa896ad4300c82746008",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/server.ts",
+      "old": "d84232d95d5021db7515ec0de8e9bce9a2f58125",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/fixtures.ts",
+      "old": "d89fb45fd4eeec75f53066fa946d11f5c72024a7",
+      "new": "b560e8a1e15250a58a4b2da498bdc4284380fb89",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/build.ts",
+      "old": "ba64ec541fbd0ffa2fd47fa8fcd373700c377b28",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/components/GallerySection.vue",
+      "old": "b2a200426ea05ac61676df08679d910bd3b2e9e0",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/data.ts",
+      "old": "ccf0a14378d53005736535861995d462cd725d97",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/env.d.ts",
+      "old": "02768d162b7b5444c1d8cfa1d1724b217777670d",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/gallery.json",
+      "old": "38e5da0716ebeca281cd3c133aa860fc64b0bc66",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/index.html",
+      "old": "4ac651c47bf1504eae64e69427c3b1d1ad800436",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/main.ts",
+      "old": "33de979d39282734ba8ca0c2917158d6d265f321",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages.ts",
+      "old": "96b318f291e8a6e600162913d9e7db612b7ec3c9",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue",
+      "old": "f65d37ba6eccb194de60c4ae2130e87aa49ad1e7",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue",
+      "old": "d60e58f1d32b98a60e08e113091f15292df6a319",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue",
+      "old": "adc534c0cba023496ce2e728509cdebe970a51a4",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/components/GalleryTree.vue",
+      "old": "b7ebb044f7b0b07a0be50e0cfaca869f0237d01f",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/ControlsPage.vue",
+      "old": "b1ce73e43a46d1c3ee9aa9aaa1ea2ef7136ef953",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue",
+      "old": "3f13ba161565d48e964be6606d3324d3b3f4a1bb",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue",
+      "old": "547603823507927434410048b59901b4c876a352",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/components/GallerySplit.vue",
+      "old": "a509315738a9555d61ec6a446b60fbb02f1bb899",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/webState.ts",
+      "old": "acae23b18b49ffe1bb649d138e069275046599f1",
+      "new": null,
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/lookSetup.ts",
+      "old": "cfb291b06d280c3c31bbe14e285a52821a24bd7f",
+      "new": "8bf4f360ac6425a292ec44ba81b96eda217a02e0",
+      "reason": "the web test run is gone: specs and harness run on the GPUI host only"
     }
   ]
 }
