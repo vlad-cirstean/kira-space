@@ -24,7 +24,6 @@ function refuses(line: string): boolean {
     'apps/kira-space/frontend/src',
     'packages/theme/src',
     'packages/workbench/src',
-    'packages/docker-ui/src',
   ]) {
     mkdirSync(join(dir, root), { recursive: true });
   }

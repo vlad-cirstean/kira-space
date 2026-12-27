@@ -45,17 +45,6 @@
       }
     },
     {
-      "name": "docker-ui-no-app",
-      "severity": "error",
-      "comment": "The Docker module is a shared package; it must not import app code (each app injects its bindings) nor api-core.",
-      "from": {
-        "path": "^packages/docker-ui/"
-      },
-      "to": {
-        "path": "^apps/|^packages/api-core/"
-      }
-    },
-    {
       "name": "workbench-no-app",
       "severity": "error",
       "comment": "P103 \u00a710/P127: packages/workbench is shared between both apps; it must not import app code, only reach it through an injected control seam.",

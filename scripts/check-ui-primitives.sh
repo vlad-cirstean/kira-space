@@ -19,7 +19,7 @@ if [ -z "$GNU_GREP" ]; then
   exit 1
 fi
 
-DIRS="apps/kira-space/frontend/src apps/kira-space/frontend/mobile packages/workbench/src packages/docker-ui/src packages/theme/src"
+DIRS="apps/kira-space/frontend/src apps/kira-space/frontend/mobile packages/workbench/src packages/theme/src"
 CORE_DIRS="packages/git-core/src packages/git-ipc/src packages/api-core/src"
 # A missing scan root scans nothing, which passes every rule.
 for root in $DIRS $CORE_DIRS; do
@@ -30,12 +30,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 cat >"$TMP/side_panels" <<'PANELS'
-packages/docker-ui/src/components/DockerPanel.vue
 packages/workbench/src/automations/AutomationsPanel.vue
-packages/docker-ui/src/components/ContainerList.vue
-packages/docker-ui/src/components/ImageList.vue
-packages/docker-ui/src/components/VolumeList.vue
-packages/docker-ui/src/components/NetworkList.vue
 packages/workbench/src/components/VirtualList.vue
 packages/workbench/src/components/WorkbenchShell.vue
 packages/workbench/src/components/PanelHeader.vue
@@ -65,7 +60,6 @@ U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks
 U37 packages/theme/src/components/SecondaryTabs.vue # choice variant selected fill, a toggle not a list row
 # C (rest)
 # Virtual lists VirtualList cannot host
-U164 packages/docker-ui/src/components/ContainerTable.vue # header row inside the listbox, sized by container queries
 # Synchronous failures, no awaited call
 PERMANENT
 
@@ -84,7 +78,7 @@ U2@@v@@@@<DialogContent class sets width, height, padding or gap (size= owns the
 U3@@v@@TextPromptDialog.vue@@role="dialog" outside TextPromptDialog.vue@@role="dialog"
 U4@@v@@SecondaryTabs.vue@@<ToggleGroup/<ToggleGroupItem outside SecondaryTabs (use <SecondaryTabs>)@@<ToggleGroup(?:Item)?\b
 U5@@v@@@@<TabsList/<TabsTrigger (use <SecondaryTabs>)@@<Tabs(?:List|Trigger)\b
-U6@@vt@@TabStrip.vue|ModeSwitcher.vue|ExecView.vue@@tabChipVariants( outside primary tab bars@@tabChipVariants\(
+U6@@vt@@TabStrip.vue|ModeSwitcher.vue@@tabChipVariants( outside primary tab bars@@tabChipVariants\(
 U7@@v@@@@<Button without variant, or retired variant default/secondary/outline/destructive/toolbar-primary/danger@@<Button\b(?:(?!(?&t)\s:?variant=)|(?&t)\svariant="(?:default|secondary|outline|destructive|toolbar-primary|danger)")
 U8@@v@@@@<Button without size, or retired size default/xs/sm/lg/icon/icon-xs/icon-lg/icon-sm@@<Button\b(?:(?!(?&t)\s:?size=)|(?&t)\ssize="(?:default|xs|sm|lg|icon|icon-xs|icon-lg|icon-sm)")
 U9@@v@@NumberStepperInput.vue@@Input/NativeSelect/Textarea/InputGroup with size="default" or h-/rounded-/bg-/border-/px-/py- class@@<(?:Input|NativeSelect|Textarea|InputGroup)\b(?:(?&t)\ssize="default"|(?&t)\s:?class="[^"]*${TOK}(?:h|rounded|bg|border|px|py)-)
@@ -251,7 +245,6 @@ U173@@v@@RelativeTime.vue@@standalone instant via useRelativeTime (use RelativeT
 U174@@v@@HighlightedText.vue@@hand mark element (use HighlightedText)@@<mark[\s>]
 U175@@vt@@@@hand meta link classes (use Button variant link-meta)@@${TOK}decoration-border(?![\w-])
 U176@@v@@@@QueryState error slot with hand Retry or Alert (use QueryState errorLabel, errorTestid)@@#error="\{[^"]*\bretry\b|#error="[^"]*"\s*>\s*<Alert\b
-U178@@vt@@MeasuredSection.vue@@hand docker measure section (use MeasuredSection)@@docker\.measuring\.loading|docker\.measure\.label
 U179@@vt@@@@byte size passed as a count (use formatBytes, {size})@@\bcount:\s*(?:[\w.]+\.)?(?:bytes|\w*Bytes)\b
 U181@@vt@@@@JSON.parse/stringify pretty-print (use beautify.ts indentJson, prettyJson)@@JSON\.stringify\(\s*JSON\.parse\(
 U186@@vt@@ValueRevealButton.vue@@hand value reveal toggle (use ValueRevealButton)@@common\.secret\.show\.label|common\.hideValue\.label|docker\.env\.revealValue|(?s:import MaskedValue\b.*?(?:icon="eye"|'eye'))

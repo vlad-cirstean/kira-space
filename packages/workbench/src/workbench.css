@@ -5,4 +5,3 @@
 @import "@theme/base.css";
 @import "./editor/edDecorations.css";
 @source "./";
-@source "../../docker-ui/src";

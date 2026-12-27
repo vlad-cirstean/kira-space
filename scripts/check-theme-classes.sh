@@ -34,9 +34,8 @@ grep() {
 SPACE_SRC=apps/kira-space/frontend/src
 THEME_SRC=packages/theme/src
 WORKBENCH_SRC=packages/workbench/src
-DOCKER_UI_SRC=packages/docker-ui/src
 
-SCAN_DIRS="$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC"
+SCAN_DIRS="$SPACE_SRC $THEME_SRC $WORKBENCH_SRC"
 
 STATUS=0
 

@@ -78,7 +78,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@kira/api-core": "workspace:*",
-        "@kira/docker-ui": "workspace:*",
         "@kira/git-core": "workspace:*",
         "@kira/git-ipc": "workspace:*",
         "dompurify": "3.5.1",
@@ -101,20 +100,6 @@
       },
       "devDependencies": {
         "bun-types": "1.4.4",
-      },
-    },
-    "packages/docker-ui": {
-      "name": "@kira/docker-ui",
-      "version": "0.0.0",
-      "dependencies": {
-        "@vueuse/core": "15.1.0",
-        "vue": "3.5.46",
-      },
-      "devDependencies": {
-        "tailwindcss": "4.3.5",
-        "typescript": "6.0.3",
-        "vite": "8.4.1",
-        "vue-tsc": "3.3.14",
       },
     },
     "packages/git-core": {
@@ -459,8 +444,6 @@
     "@js-sdsl/ordered-map": ["@js-sdsl/ordered-map@4.4.2", "", {}, "sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw=="],
 
     "@kira/api-core": ["@kira/api-core@workspace:packages/api-core"],
-
-    "@kira/docker-ui": ["@kira/docker-ui@workspace:packages/docker-ui"],
 
     "@kira/git-core": ["@kira/git-core@workspace:packages/git-core"],
 

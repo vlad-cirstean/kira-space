@@ -122,14 +122,6 @@
       "paths": { "@workbench/*": ["../workbench/src/*"] },
       "project": ["src/**/*.ts"]
     },
-    "packages/docker-ui": {
-      "paths": {
-        "@shared/*": ["../shared/*"],
-        "@theme/*": ["../theme/src/*"],
-        "@workbench/*": ["../workbench/src/*"]
-      },
-      "project": ["src/**/*.{ts,vue,css}"]
-    },
     "site": {
       "entry": [
         "src/pages/**/*.astro",

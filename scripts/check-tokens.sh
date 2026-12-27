@@ -36,15 +36,14 @@ check_layer() {
 SPACE_SRC=apps/kira-space/frontend/src
 THEME_SRC=packages/theme/src
 WORKBENCH_SRC=packages/workbench/src
-DOCKER_UI_SRC=packages/docker-ui/src
 # A missing scan root scans nothing, which passes every rule.
-for root in "$SPACE_SRC" "$THEME_SRC" "$WORKBENCH_SRC" "$DOCKER_UI_SRC" apps/kira-space-gpui; do
+for root in "$SPACE_SRC" "$THEME_SRC" "$WORKBENCH_SRC" apps/kira-space-gpui; do
   [ -d "$root" ] || { echo "check-tokens: scan root $root is missing" >&2; exit 1; }
 done
 
 # tokens.css/base.css/primitives.css live in packages/theme/src, shared by both apps: definitions
 # are read from there.
-check_layer 'kira-' "$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC" \
+check_layer 'kira-' "$SPACE_SRC $THEME_SRC $WORKBENCH_SRC" \
   "$THEME_SRC/tokens.css $THEME_SRC/base.css $THEME_SRC/primitives.css" kira
 
 kui_hits=$(grep -rnE --include='*.vue' --include='*.css' --include='*.ts' \

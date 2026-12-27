@@ -854,7 +854,6 @@ const N18_CLASS_DIRS = [
   'apps/kira-space/frontend/src',
   'apps/kira-space/frontend/mobile',
   'packages/workbench/src',
-  'packages/docker-ui/src',
   'packages/theme/src',
 ];
 const BLUE_REF =

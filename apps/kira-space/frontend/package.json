@@ -8,7 +8,6 @@
   },
   "dependencies": {
     "@kira/api-core": "workspace:*",
-    "@kira/docker-ui": "workspace:*",
     "@kira/git-core": "workspace:*",
     "@kira/git-ipc": "workspace:*",
     "dompurify": "3.5.1",

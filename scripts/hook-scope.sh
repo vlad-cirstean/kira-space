@@ -48,7 +48,6 @@ typecheck_targets() {
       apps/kira-space-gpui/*) echo "gpui" ;;
       packages/api-core/*) echo "api-core" ;;
       packages/git-*/*) echo "git" ;;
-      packages/docker-ui/*) echo "docker" ;;
       site/scripts/*) echo "docs-check" ;;
       site/*) echo "site" ;;
       *) echo "full" ;;

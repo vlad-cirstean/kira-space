@@ -10,7 +10,6 @@
 export const OWNERSHIP_MODULES: readonly (readonly [prefix: string, namespace: string])[] = [
   ['apps/kira-space/frontend/src/ade/', 'space'],
   ['apps/kira-space/frontend/mobile/', 'mobile'],
-  ['packages/docker-ui/src/', 'docker'],
   ['packages/workbench/src/automations/', 'automations'],
   ['packages/workbench/src/llmPrompts/', 'llmPrompts'],
   ['packages/workbench/src/', 'workbench'],
