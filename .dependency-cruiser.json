@@ -49,7 +49,7 @@
       "severity": "error",
       "comment": "overview.md: the renderer must never import a DB driver; it reaches data only through the Go bridge.",
       "from": {
-        "path": "^(apps/kira-space/frontend/(src|mobile)/|packages/(?!db-fixtures/)[^/]+/)"
+        "path": "^(apps/kira-space/frontend/(src|mobile)/|packages/[^/]+/)"
       },
       "to": {
         "path": "node_modules/(pg|mariadb|mysql2|mongodb|redis|ioredis|kafkajs|@grpc/grpc-js|better-sqlite3|testcontainers|@testcontainers/[^/]+)/"

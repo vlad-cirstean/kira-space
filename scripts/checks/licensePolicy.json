@@ -603,9 +603,6 @@
       "tailwindcss": {
         "reviewed": "baseline"
       },
-      "testcontainers": {
-        "reviewed": "baseline"
-      },
       "tw-animate-css": {
         "reviewed": "baseline"
       },
