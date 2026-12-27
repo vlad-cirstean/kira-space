@@ -89,7 +89,7 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          go-cache: macos-app
+          go-cache: macos
           cache-save: "false"
       - uses: ./.github/actions/rust
         with:

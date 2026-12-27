@@ -20,9 +20,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Mirrors pr.yml `checks (macOS)`. Keep the package list in step with it.
+  # Mirrors pr.yml `app (macOS)`: its Go build cache, cargo downloads and golangci-lint binary. Keep
+  # the package list in step with it. It asks for its Mac after `cargo`, the Linux jobs, so that a
+  # release.yml build of the same merge asks first.
   macos:
-    name: warm checks (macOS)
+    name: warm app (macOS)
+    needs: cargo
+    if: ${{ !cancelled() }}
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -30,6 +34,11 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           go-cache: macos
+      - uses: ./.github/actions/rust
+        with:
+          cache: app-macos
+      - run: sh scripts/cargo.sh fetch --locked
+      - run: sh scripts/install-cargo-packager.sh
       - run: bun run build
       - name: Cache golangci-lint binary (same key as pr.yml)
         uses: actions/cache@v6
@@ -53,9 +62,21 @@ jobs:
             ./apps/kira-space/internal/flows/adeflow
           go test -tags imagecliptest -run '^$' -exec true ./apps/kira-space/internal/imageclip/...
           CGO_ENABLED=0 go vet ./internal/fswatch
+      # The flags of scripts/package-app.sh: they are part of the cgo cache keys.
+      - name: Compile the bundle's Go binaries
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "26.0"
+          CGO_CFLAGS: -mmacosx-version-min=26.0
+          CGO_LDFLAGS: -mmacosx-version-min=26.0
+        run: |
+          CGO_ENABLED=1 go build -tags production -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-backend
+          for target in darwin-arm64 linux-amd64 linux-arm64; do
+            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
+              go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
+          done
 
   # Mirrors the cargo download cache of pr.yml's Rust jobs, one entry per crate set: `ui` also
-  # serves `visual`, `site-shots` and pages.yml, which build the same test host.
+  # serves `visual` and pages.yml, which build the same test host.
   cargo:
     name: warm cargo (${{ matrix.job }})
     runs-on: ${{ matrix.os }}
@@ -67,7 +88,6 @@ jobs:
           - { job: rust, os: ubuntu-24.04 }
           - { job: ui, os: ubuntu-24.04 }
           - { job: gpui-window, os: ubuntu-24.04 }
-          - { job: app-macos, os: macos-26 }
           - { job: app-stage, os: ubuntu-24.04 }
     steps:
       - uses: actions/checkout@v7
@@ -96,30 +116,8 @@ jobs:
       - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/genwire
       - run: go build -tags server -o /dev/null ./apps/kira-space/cmd/kira-backend
 
-  # Mirrors the Go build cache of pr.yml `app (macOS)`.
-  go-macos-app:
-    name: warm app Go cache (macOS)
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          go-cache: macos-app
-      - run: bun run build:mobile
-      # The flags of scripts/package-app.sh: they are part of the cgo cache keys.
-      - name: Compile the bundle's Go binaries
-        env:
-          MACOSX_DEPLOYMENT_TARGET: "26.0"
-          CGO_CFLAGS: -mmacosx-version-min=26.0
-          CGO_LDFLAGS: -mmacosx-version-min=26.0
-        run: |
-          CGO_ENABLED=1 go build -tags production -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-backend
-          for target in darwin-arm64 linux-amd64 linux-arm64; do
-            GOOS="${target%-*}" GOARCH="${target#*-}" CGO_ENABLED=0 \
-              go build -trimpath -buildvcs=false -o /dev/null ./apps/kira-space/cmd/kira-runner
-          done
-
+  # Mirrors pr.yml `checks (Linux)`, plus the browser caches of `visual` (webkit) and `ui-extra`
+  # (webkit, chromium); apt system libraries are not cached, so not installed here.
   checks-linux:
     name: warm checks (Linux)
     runs-on: ubuntu-24.04
@@ -138,8 +136,34 @@ jobs:
             tsbuildinfo-${{ hashFiles('bun.lock') }}-
       - run: bun run typecheck
       - run: go build -o /dev/null ./internal/llmprompts/cmd/checkprompts
+      - id: webkit
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
+          lookup-only: true
+      - id: both
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}
+          lookup-only: true
+      - if: steps.webkit.outputs.cache-hit != 'true' || steps.both.outputs.cache-hit != 'true'
+        run: bunx playwright install webkit
+      - if: steps.webkit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
+      - if: steps.both.outputs.cache-hit != 'true'
+        run: bunx playwright install chromium
+      - if: steps.both.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}
 
-  # Mirrors pr.yml `go (Linux, <shard>)`: one compile warms every shard (same go-rest cache).
+  # Mirrors pr.yml `go (Linux)`.
   go-rest:
     name: warm go (Linux)
     runs-on: ubuntu-24.04
@@ -167,129 +191,3 @@ jobs:
           bun: "false"
           go-cache: go-ct
       - run: sh scripts/go-test-split.sh containers -run '^$' -exec true
-
-  # Per-bundle Testcontainers image caches that pr.yml `go-containers (Linux)` restores but never
-  # saves; the key changes only with an image pin.
-  tc-images:
-    name: warm Testcontainers images (Linux, ${{ matrix.bundle }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        bundle: [sql, kv, stream, flow]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          bun: "false"
-      - name: Compute the pin hash (same key as pr.yml)
-        id: images
-        run: echo "pins=$(sh scripts/go-test-split.sh --pins-hash)" >> "$GITHUB_OUTPUT"
-      - name: Look up this bundle's image cache
-        id: image-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/tc-images/${{ matrix.bundle }}.tar
-          key: tc-images-${{ runner.os }}-${{ matrix.bundle }}-${{ steps.images.outputs.pins }}
-          lookup-only: true
-      - name: Pull and pack this bundle's images (miss only)
-        if: steps.image-cache.outputs.cache-hit != 'true'
-        run: |
-          set -eu
-          KINDS="$(sh scripts/go-test-split.sh --kinds ${{ matrix.bundle }})"
-          sh scripts/pull-test-images.sh $KINDS
-          mkdir -p ~/tc-images
-          # shellcheck disable=SC2046
-          docker save $(sh scripts/pull-test-images.sh --print $KINDS) -o ~/tc-images/${{ matrix.bundle }}.tar
-          du -h ~/tc-images/${{ matrix.bundle }}.tar
-      - if: steps.image-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/tc-images/${{ matrix.bundle }}.tar
-          key: tc-images-${{ runner.os }}-${{ matrix.bundle }}-${{ steps.images.outputs.pins }}
-
-  matrix-images:
-    name: warm test-matrix images (Linux, ${{ matrix.group }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - group: postgres
-            args: --only postgres
-          - group: mysqlfamily
-            args: --only mysqlfamily
-          - group: clickhouse
-            args: --only clickhouse
-          - group: rest
-            args: --except postgres,mysqlfamily,clickhouse
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          bun: "false"
-      - name: Resolve this group's images (same key as pr.yml)
-        id: images
-        run: |
-          set -eu
-          LIST="$(sh scripts/test-matrix.sh ${{ matrix.args }} --print-images)"
-          printf '%s\n' "$LIST"
-          echo "key=matrix-images-${{ runner.os }}-${{ matrix.group }}-$(printf '%s\n' "$LIST" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      - name: Look up this group's image cache
-        id: image-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/matrix-images.tar
-          key: ${{ steps.images.outputs.key }}
-          lookup-only: true
-      - name: Pull and pack this group's images (miss only)
-        if: steps.image-cache.outputs.cache-hit != 'true'
-        run: |
-          set -eu
-          sh scripts/test-matrix.sh ${{ matrix.args }} --mirror --pull-only
-          # shellcheck disable=SC2046
-          docker save $(sh scripts/test-matrix.sh ${{ matrix.args }} --print-images) -o ~/matrix-images.tar
-          du -h ~/matrix-images.tar
-      - if: steps.image-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/matrix-images.tar
-          key: ${{ steps.images.outputs.key }}
-
-  # Mirrors the browser caches of pr.yml `site-shots` (webkit) and `ui-extra` (webkit, chromium);
-  # apt system libraries are not cached, so not installed here.
-  playwright:
-    name: warm Playwright browsers (Linux)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - id: webkit
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
-          lookup-only: true
-      - id: both
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}
-          lookup-only: true
-      - if: steps.webkit.outputs.cache-hit != 'true' || steps.both.outputs.cache-hit != 'true'
-        run: bunx playwright install webkit
-      - if: steps.webkit.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
-      - if: steps.both.outputs.cache-hit != 'true'
-        run: bunx playwright install chromium
-      - if: steps.both.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}

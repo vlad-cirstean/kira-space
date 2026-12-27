@@ -12,46 +12,9 @@ concurrency:
   group: pr-${{ github.ref }}
   cancel-in-progress: true
 
-# Only the aggregates and `go-split`'s consumer `go-shard` use `needs`; every other job starts at
-# once.
+# Only `retired` uses `needs`; every other job starts at once. In a job that merges several checks,
+# each step runs after an earlier one failed, so one run reports every failure.
 jobs:
-  checks:
-    name: checks (macOS)
-    runs-on: macos-26
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        timeout-minutes: 10
-        with:
-          go-cache: macos
-      - name: Build the phone app (apps/kira-space/frontend/mobileassets.go embeds frontend/dist-mobile, so Go cannot compile without it)
-        run: bun run build
-      - run: bun run verify:packaging
-      - name: Cache golangci-lint binary (keyed on the install script, which pins the version, and go.mod, which pins the toolchain it's built against)
-        uses: actions/cache@v6
-        with:
-          path: ~/go/bin/golangci-lint
-          key: golangci-lint-${{ runner.os }}-${{ hashFiles('scripts/install-golangci-lint.sh', 'go.mod') }}
-      - run: bun run lint:go
-      - name: Go compile check, every package (darwin build-tag breaks caught here even though the test run below is scoped)
-        run: go build ./...
-      - name: Go unit tests, darwin-relevant packages only (secrets, metrics, localauth, imageclip, gitclient, datagrip have darwin&&cgo files; fswatch runs both backends; fileservice (FIFO O_NONBLOCK, F_FULLFSYNC, APFS case-insensitive symlinks); configfs, the ade folder watch and the adeflow task watch run on FSEvents; the Linux jobs run every other package)
-        run: |
-          go test \
-            ./internal/secrets/... \
-            ./internal/metrics/... \
-            ./apps/kira-space/internal/localauth/... \
-            ./apps/kira-space/internal/gitclient \
-            ./apps/kira-space/internal/datagrip/... \
-            ./internal/fswatch \
-            ./internal/fileservice \
-            ./internal/configfs
-          go test -run '^TestFolderWatch' ./apps/kira-space/internal/ade
-          go test -run '^TestDetailsWatch' ./apps/kira-space/internal/flows/adeflow
-          go test -tags imagecliptest ./apps/kira-space/internal/imageclip/...
-          CGO_ENABLED=0 go vet ./internal/fswatch
-
   # Lint, typecheck, frontend builds, lint:dead, lint:dup, verify:packaging, bun unit tests: no cgo
   # or darwin tags.
   checks-linux:
@@ -72,7 +35,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: echo "KIRA_CHECK_BASE=$(git merge-base origin/main HEAD)" >> "$GITHUB_ENV"
       - run: bun run lint
-      - name: Cache golangci-lint binary (see checks)
+      - name: Cache golangci-lint binary (see app-macos)
         uses: actions/cache@v6
         with:
           path: ~/go/bin/golangci-lint
@@ -142,7 +105,9 @@ jobs:
             apps/kira-space/test-results/
           retention-days: 7
 
-  # The committed GPUI look: every state of the `visual` specs against its dump, no browser.
+  # The committed GPUI look: every state of the `visual` specs against its dump, no browser. Then
+  # the Pages capture, so a failing shot blocks the PR before the merge: the phone app in WebKit,
+  # the app from kira-testhost's pixels.
   visual:
     name: visual (Linux)
     runs-on: ubuntu-24.04
@@ -150,17 +115,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+        id: setup
         timeout-minutes: 10
       - uses: ./.github/actions/rust
         with:
           # `ui (Linux)` builds the same test host.
           cache: ui
-      - run: bun run test:visual
+      - id: look
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run test:visual
       # That run compares only the states it drew; this fails on a listed or committed state that
       # no spec drew. It reads the run's dumps.
-      - run: bun apps/kira-space-gpui/specs/look/compare.ts --baseline
+      - id: baseline
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun apps/kira-space-gpui/specs/look/compare.ts --baseline
+      # Before the shots: Playwright clears test-results/.
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() && (steps.look.outcome == 'failure' || steps.baseline.outcome == 'failure') }}
         with:
           name: playwright-report-visual
           path: |
@@ -168,32 +139,21 @@ jobs:
             apps/kira-space/test-results/
             node_modules/.cache/kira-look/baseline.md
           retention-days: 7
-
-  # The Pages capture, so a failing shot blocks the PR before the merge: the phone app in WebKit,
-  # the app from kira-testhost's pixels.
-  site-shots:
-    name: site shots (Linux)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        timeout-minutes: 10
-      - uses: ./.github/actions/rust
-        with:
-          # `ui (Linux)` builds the same test host.
-          cache: ui
       - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
       - name: Install WebKit with its system libraries
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/retry.sh 2 180 sh scripts/playwright-install.sh webkit
         timeout-minutes: 7
-      - run: bun run screenshots --retries=1
+      - id: shots
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run screenshots --retries=1
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() && steps.shots.outcome == 'failure' }}
         with:
           name: playwright-report-site-shots
           path: |
@@ -214,7 +174,7 @@ jobs:
         with:
           go-cache: rust
       - uses: ./.github/actions/rust
-      - name: Give git a global author identity (see go-shard)
+      - name: Give git a global author identity (see go)
         run: |
           git config --global user.name "CI"
           git config --global user.email "ci@kira-studio.test"
@@ -279,28 +239,66 @@ jobs:
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
 
-  # The GPUI app bundle and disk image, as `scripts/package-app.sh` builds them.
+  # Go files with darwin or cgo (lint, compile, tests), then the GPUI app bundle and disk image as
+  # `scripts/package-app.sh` builds them. One job, so a PR asks for one Mac.
   app-macos:
     name: app (macOS)
     runs-on: macos-26
-    # release.yml gives the packaging alone 90; clippy follows it here.
+    # release.yml gives the packaging alone 90; the Go checks and clippy run here too.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+        id: setup
         timeout-minutes: 10
         with:
-          go-cache: macos-app
+          go-cache: macos
+      - name: Build the phone app (apps/kira-space/frontend/mobileassets.go embeds frontend/dist-mobile, so Go cannot compile without it)
+        run: bun run build
+      - name: Cache golangci-lint binary (keyed on the install script, which pins the version, and go.mod, which pins the toolchain it's built against)
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin/golangci-lint
+          key: golangci-lint-${{ runner.os }}-${{ hashFiles('scripts/install-golangci-lint.sh', 'go.mod') }}
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run lint:go
+        timeout-minutes: 10
+      - name: Go compile check, every package (darwin build-tag breaks caught here even though the test run below is scoped)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: go build ./...
+        timeout-minutes: 5
+      - name: Go unit tests, darwin-relevant packages only (secrets, metrics, localauth, imageclip, gitclient, datagrip have darwin&&cgo files; fswatch runs both backends; fileservice (FIFO O_NONBLOCK, F_FULLFSYNC, APFS case-insensitive symlinks); configfs, the ade folder watch and the adeflow task watch run on FSEvents; the Linux jobs run every other package)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          go test \
+            ./internal/secrets/... \
+            ./internal/metrics/... \
+            ./apps/kira-space/internal/localauth/... \
+            ./apps/kira-space/internal/gitclient \
+            ./apps/kira-space/internal/datagrip/... \
+            ./internal/fswatch \
+            ./internal/fileservice \
+            ./internal/configfs
+          go test -run '^TestFolderWatch' ./apps/kira-space/internal/ade
+          go test -run '^TestDetailsWatch' ./apps/kira-space/internal/flows/adeflow
+          go test -tags imagecliptest ./apps/kira-space/internal/imageclip/...
+          CGO_ENABLED=0 go vet ./internal/fswatch
       - uses: ./.github/actions/rust
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       - name: Fetch the Metal compiler when Xcode lacks it
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       # Profile ci, unoptimised: app-stage proves the release profile, release.yml ships it.
-      - run: sh scripts/package-app.sh --profile ci
-      - run: bun run verify:packaging
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: sh scripts/package-app.sh --profile ci
+      - if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run verify:packaging
         env:
           KIRA_BUNDLE_PROFILE: ci
       # Linux clippy never reads the macOS-only code. kira-app's graph holds every shipped crate.
       - name: clippy, shipped crates, macOS code included
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/cargo.sh lint --profile ci --locked --all-targets --all-features -p kira-app@0.0.0
 
   # The staged Linux bundle, started on a virtual X server.
@@ -319,38 +317,18 @@ jobs:
       - run: sh scripts/package-smoke.sh
       - run: bun run verify:packaging
 
-  # Shard list for `go-shard`, read from scripts/go-test-split.sh so a shard cannot be omitted
-  # silently.
-  go-split:
-    name: go-split (Linux)
+  # Go packages that start no container, plus any the container group omits, shard after shard.
+  # flows/adeflow is split by test name into two shards.
+  go:
+    name: go (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      rest: ${{ steps.matrix.outputs.rest }}
-    steps:
-      - uses: actions/checkout@v7
-      - id: matrix
-        run: echo "rest=$(sh scripts/go-test-split.sh --matrix rest)" >> "$GITHUB_OUTPUT"
-
-  # Go packages that start no container, plus any the container group omits. flows/adeflow is split
-  # by test name over two shards.
-  go-shard:
-    name: go (Linux, ${{ matrix.shard }})
-    needs: go-split
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(needs.go-split.outputs.rest) }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
           go-cache: go-rest
-          # One saver keeps the PR-scope Go cache warm without an entry per shard per push.
-          cache-save: ${{ matrix.shard == 'other' && 'true' || 'false' }}
       - name: Give git a global author identity (gitsession exercises production code that shells out to real git commit-creating commands through gitclient's own exec runner, which never sets GIT_AUTHOR_*/GIT_COMMITTER_* itself; a fresh runner has none)
         run: |
           git config --global user.name "CI"
@@ -359,25 +337,9 @@ jobs:
         run: sudo sysctl -w fs.inotify.max_user_instances=8192
       - name: Build the phone app (apps/kira-space/frontend embeds it)
         run: bun run build
-      - run: sh scripts/go-test-split.sh rest/${{ matrix.shard }} -timeout 7m
+      - run: sh scripts/go-test-split.sh --each rest -timeout 7m
 
-  go:
-    name: go (Linux)
-    needs: [go-split, go-shard]
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - env:
-          SPLIT: ${{ needs.go-split.result }}
-          SHARDS: ${{ needs.go-shard.result }}
-        run: |
-          echo "go-split: $SPLIT, go shards: $SHARDS"
-          test "$SPLIT" = success
-          test "$SHARDS" = success
-
-  # Images restore from per-bundle caches that cache-warm.yml saves in main's scope, so a slow save
-  # never times this job out.
+  # The adapter packages run in `test-matrix (Linux)`, which holds their general suite too.
   go-containers:
     name: go-containers (Linux)
     runs-on: ubuntu-24.04
@@ -388,84 +350,38 @@ jobs:
         run: |
           mkdir -p apps/kira-space/frontend/dist-mobile
           touch apps/kira-space/frontend/dist-mobile/.keep
-      - name: Resolve image bundles and the pin hash (the cache key changes only when an image pin changes)
-        id: images
-        run: |
-          echo "bundles= $(sh scripts/go-test-split.sh --bundles containers) " >> "$GITHUB_OUTPUT"
-          echo "pins=$(sh scripts/go-test-split.sh --pins-hash)" >> "$GITHUB_OUTPUT"
-      - name: Restore sql images
-        if: contains(steps.images.outputs.bundles, ' sql ')
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/tc-images/sql.tar
-          key: tc-images-${{ runner.os }}-sql-${{ steps.images.outputs.pins }}
-      - name: Restore kv images
-        if: contains(steps.images.outputs.bundles, ' kv ')
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/tc-images/kv.tar
-          key: tc-images-${{ runner.os }}-kv-${{ steps.images.outputs.pins }}
-      - name: Restore stream images
-        if: contains(steps.images.outputs.bundles, ' stream ')
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/tc-images/stream.tar
-          key: tc-images-${{ runner.os }}-stream-${{ steps.images.outputs.pins }}
-      - name: Restore flow images
-        if: contains(steps.images.outputs.bundles, ' flow ')
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/tc-images/flow.tar
-          key: tc-images-${{ runner.os }}-flow-${{ steps.images.outputs.pins }}
-      - name: Load the cached images in the background (overlaps setup and the test compile)
-        run: |
-          mkdir -p ~/tc-images
-          nohup sh -c 'for t in ~/tc-images/*.tar; do [ -e "$t" ] && docker load -i "$t"; done' > "$RUNNER_TEMP/load.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/load.pid"
       - uses: ./.github/actions/setup
         timeout-minutes: 10
         with:
           bun: "false"
           go-cache: go-ct
-      - name: Pull missing images in the background (present images are skipped; mirror.gcr.io avoids Docker Hub rate limits on shared runner IPs)
+      - name: Pull the images in the background (overlaps the test compile; mirror.gcr.io avoids Docker Hub rate limits on shared runner IPs)
         run: |
-          nohup sh -c 'while kill -0 "$(cat "$RUNNER_TEMP/load.pid")" 2>/dev/null; do sleep 1; done; sh scripts/pull-test-images.sh $(sh scripts/go-test-split.sh --kinds ${{ steps.images.outputs.bundles }})' > "$RUNNER_TEMP/images.log" 2>&1 &
+          nohup sh scripts/pull-test-images.sh > "$RUNNER_TEMP/images.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/images.pid"
-      - name: Give git a global author identity (see go-shard)
+      - name: Give git a global author identity (see go)
         run: |
           git config --global user.name "CI"
           git config --global user.email "ci@kira-studio.test"
-      - name: Raise the inotify instance limit (see go-shard)
+      - name: Raise the inotify instance limit (see go)
         run: sudo sysctl -w fs.inotify.max_user_instances=8192
-      - name: Check the split table (stale shard, partition, image bundles)
+      - name: Check the split table (stale shard, partition, adapter list)
         run: sh scripts/go-test-split.sh --check
       - name: Wait for the images
         timeout-minutes: 6
         run: |
           while kill -0 "$(cat "$RUNNER_TEMP/images.pid")" 2>/dev/null; do sleep 2; done
-          cat "$RUNNER_TEMP/load.log" "$RUNNER_TEMP/images.log"
-      - name: Go adapter and Docker flow tests against real Testcontainers
+          cat "$RUNNER_TEMP/images.log"
+      - name: Go Docker flow and IPC fixture tests against real Testcontainers
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
-        run: sh scripts/go-test-split.sh containers -timeout 7m
+        run: sh scripts/go-test-split.sh containers/other -timeout 7m
 
-  # `rest` is every kind the heavy groups omit, so a new adapter needs no workflow edit.
-  test-matrix-group:
-    name: test-matrix (Linux, ${{ matrix.group }})
+  # Every adapter's general and complete suite, one package after another.
+  test-matrix:
+    name: test-matrix (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - group: postgres
-            args: --only postgres
-          - group: mysqlfamily
-            args: --only mysqlfamily
-          - group: clickhouse
-            args: --only clickhouse
-          - group: rest
-            args: --except postgres,mysqlfamily,clickhouse
     steps:
       # test-matrix.sh gives each package min(8m, time left - 1m) of this deadline.
       - name: Job deadline for the matrix script
@@ -477,73 +393,54 @@ jobs:
           bun: "false"
           go-cache: go-ct
           cache-save: "false"
-      - name: Resolve this group's images (the cache key is their exact pinned tags)
-        id: images
-        run: |
-          set -eu
-          LIST="$(sh scripts/test-matrix.sh ${{ matrix.args }} --print-images)"
-          printf '%s\n' "$LIST"
-          echo "key=matrix-images-${{ runner.os }}-${{ matrix.group }}-$(printf '%s\n' "$LIST" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      - name: Restore this group's images (saved in main's scope by cache-warm.yml)
-        id: image-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/matrix-images.tar
-          key: ${{ steps.images.outputs.key }}
-      - name: Load the cached images
-        if: steps.image-cache.outputs.cache-hit == 'true'
-        run: docker load -i ~/matrix-images.tar
-      - name: Complete matrix for this group (a cache miss pulls through mirror.gcr.io)
+      - name: Complete matrix (images pull through mirror.gcr.io)
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true"
-          PULL: ${{ steps.image-cache.outputs.cache-hit == 'true' && '--no-pull' || '--mirror' }}
-        run: sh scripts/test-matrix.sh ${{ matrix.args }} $PULL
-
-  # One stable required-check name over the groups. Fails unless every group passed.
-  test-matrix:
-    name: test-matrix (Linux)
-    needs: test-matrix-group
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - env:
-          RESULT: ${{ needs.test-matrix-group.result }}
-        run: |
-          echo "test-matrix groups: $RESULT"
-          test "$RESULT" = success
+        run: sh scripts/test-matrix.sh --mirror
 
   # Conformance against each kind's oldest and newest server. No image cache: about 12 GB of compat
   # images would exceed the 10 GB repo limit.
-  db-compat-extreme:
-    name: db-compat (Linux, ${{ matrix.extreme }})
+  db-compat:
+    name: db-compat (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        extreme: [min, max]
+    env:
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+        id: setup
         timeout-minutes: 10
         with:
           bun: "false"
           go-cache: go-ct
           cache-save: "false"
-      - env:
-          TESTCONTAINERS_RYUK_DISABLED: "true"
-        run: sh scripts/db-compat.sh --${{ matrix.extreme }} --mirror
+      - name: Oldest servers
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: sh scripts/db-compat.sh --min --mirror
+      - name: Drop the oldest images, so the disk holds one set
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          df -h /
+          docker image prune -af
+          df -h /
+      # An image equal to the pin already ran in `test-matrix (Linux)`.
+      - name: Newest servers
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: sh scripts/db-compat.sh --max --mirror --skip-pinned
 
-  db-compat:
-    name: db-compat (Linux)
-    needs: db-compat-extreme
+  # Names the ruleset still requires. Remove a row once the ruleset no longer lists it.
+  retired:
+    name: ${{ matrix.check }}
+    needs: [app-macos, visual]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    strategy:
+      matrix:
+        check: ['checks (macOS)', 'site shots (Linux)']
     steps:
       - env:
-          RESULT: ${{ needs.db-compat-extreme.result }}
-        run: |
-          echo "db-compat extremes: $RESULT"
-          test "$RESULT" = success
+          APP: ${{ needs.app-macos.result }}
+          VISUAL: ${{ needs.visual.result }}
+        run: test "$APP" = success && test "$VISUAL" = success
