@@ -16,7 +16,7 @@ use crate::list::{
 use crate::mark::{mark, text};
 use crate::picker::{
     BranchItem, ComboboxLabels, PickerOption, ProjectItem, branch_options, branch_picker,
-    branch_popover, combobox, picker_popover, project_options, project_picker,
+    branch_popover, combobox, panel_popover, picker_popover, project_options, project_picker,
 };
 use crate::scale::Space;
 use crate::style::{Density, FocusRing as _, KiraStyle as _};
@@ -373,5 +373,11 @@ impl RenderOnce for Lists {
                     .density(Density::Compact),
             ))
             .child(drawn_rows)
+            .child(section(
+                "Panel popover",
+                panel_popover("gallery-panel-popover", "Open a panel", |_, _| {
+                    text("A body the host closes").into_any_element()
+                }),
+            ))
     }
 }
