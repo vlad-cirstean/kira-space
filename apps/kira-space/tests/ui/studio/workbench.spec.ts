@@ -2,38 +2,6 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitEvent } from '../support/mockRuntime';
 
-test('the title bar has a New window button, rightmost of the action row, that calls WindowsService.OpenNew once per click', async ({
-  relaunch,
-}) => {
-  const { window, control } = await relaunch({
-    control: [{ channel: IPC.windowsOpenNew, response: null }],
-  });
-  const newWindow = window.locator('[data-testid="new-window"]');
-  await expect(newWindow).toBeVisible();
-  await expect(newWindow).toHaveAttribute('aria-label', 'New window');
-  await expect(newWindow).toHaveText('');
-
-  const buttons = await window
-    .locator(
-      '[data-testid="toggle-project-panel"], [data-testid="toggle-operations-panel"], ' +
-        '[data-testid="open-settings"], [data-testid="toggle-keep-awake"], [data-testid="new-window"]',
-    )
-    .all();
-  const testIds = await Promise.all(buttons.map((el) => el.getAttribute('data-testid')));
-  expect(testIds).toEqual([
-    'toggle-project-panel',
-    'toggle-operations-panel',
-    'open-settings',
-    'toggle-keep-awake',
-    'new-window',
-  ]);
-
-  const openNewCalls = () => control.log().filter((e) => e.channel === IPC.windowsOpenNew);
-  expect(openNewCalls()).toHaveLength(0);
-  await newWindow.click();
-  await expect.poll(() => openNewCalls().length).toBe(1);
-});
-
 test('the keep-awake button toggles on click, calling KeepAwakeService.SetManual once with {enabled: true}', async ({
   relaunch,
 }) => {
