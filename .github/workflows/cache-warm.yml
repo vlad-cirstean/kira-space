@@ -85,7 +85,7 @@ jobs:
 
   # The compiled dependency sets pr.yml and pages.yml restore on Linux, and the download cache. Each
   # job fetches every crate and installs both cargo tools, so whichever saves that entry saves it
-  # full.
+  # full. `setup` comes first: `kira-ui`'s build script reads `node_modules`.
   rust:
     name: warm rust ${{ matrix.set }} (Linux)
     runs-on: ubuntu-24.04
@@ -96,6 +96,7 @@ jobs:
         set: [dev, release]
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
       - uses: ./.github/actions/rust
         with:
           target: ${{ matrix.set }}

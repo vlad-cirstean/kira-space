@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N30. Every hit fails; only N28 has a lower-only baseline.
+ * Code convention guard N1-N31. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -78,6 +78,10 @@
  *
  * N29 UI text of the GPUI app is a constant of the generated catalog (`kira_i18n::messages::catalog`):
  * outside `crates/kira-i18n/` no Rust builds a `Message` by hand, so a missing key stays a compile error.
+ *
+ * N31 in `.github/workflows/*.yml`, a job step `uses: ./.github/actions/rust` comes after a step
+ * `uses: ./.github/actions/setup` in the same job whose `with.bun` is not `"false"`: on a cache miss
+ * the Rust action compiles `kira-ui`, whose build script reads `node_modules`.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -113,7 +117,8 @@ export type Rule =
   | 'N27'
   | 'N28'
   | 'N29'
-  | 'N30';
+  | 'N30'
+  | 'N31';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1683,6 +1688,7 @@ function collectHits(): Hit[] {
     ),
   );
   hits.push(...catalogHits());
+  hits.push(...workflowHits());
   const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', '*.png', '*.webp'], {
     cwd: REPO_ROOT,
   });
@@ -1746,6 +1752,46 @@ export function clockReadHits(path: string, source: string): Hit[] {
     });
   });
   return hits;
+}
+
+// N31: the Rust action compiles against `node_modules`, which the setup action installs.
+interface WorkflowStep {
+  uses?: string;
+  with?: { bun?: unknown };
+}
+
+export function rustSetupHits(path: string, source: string): Hit[] {
+  const workflow = Bun.YAML.parse(source) as {
+    jobs?: Record<string, { steps?: WorkflowStep[] }>;
+  };
+  const hits: Hit[] = [];
+  for (const [job, { steps = [] }] of Object.entries(workflow.jobs ?? {})) {
+    let installed = false;
+    for (const step of steps) {
+      if (step.uses === './.github/actions/setup' && String(step.with?.bun) !== 'false') {
+        installed = true;
+      } else if (step.uses === './.github/actions/rust' && !installed) {
+        hits.push({
+          rule: 'N31',
+          path,
+          message: `job \`${job}\`: run ./.github/actions/setup (bun on) before ./.github/actions/rust`,
+        });
+      }
+    }
+  }
+  return hits;
+}
+
+function workflowHits(): Hit[] {
+  const listed = Bun.spawnSync(
+    ['git', 'ls-files', '-z', '--', '.github/workflows/*.yml', '.github/workflows/*.yaml'],
+    { cwd: REPO_ROOT },
+  );
+  const paths = new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean);
+  return paths.flatMap((path) => {
+    const file = join(REPO_ROOT, path);
+    return existsSync(file) ? rustSetupHits(path, readFileSync(file, 'utf8')) : [];
+  });
 }
 
 function specGuardHits(): Hit[] {

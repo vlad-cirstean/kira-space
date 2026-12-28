@@ -24,6 +24,7 @@ import {
   piniaHits,
   rawIdHits,
   rawSqlHits,
+  rustSetupHits,
   rustShortcutDisplayHits,
   selectionClassHits,
   specHelperHits,
@@ -782,5 +783,22 @@ describe('N30 clock reads', () => {
     expect(clockReadHits('apps/kira-space-gpui/crates/kira-testhost/src/main.rs', line)).toEqual(
       [],
     );
+  });
+});
+
+describe('N31 Rust action in CI', () => {
+  const setup = '      - uses: ./.github/actions/setup';
+  const rust = '      - uses: ./.github/actions/rust';
+  const hits = (...steps: string[]) =>
+    rustSetupHits(
+      '.github/workflows/x.yml',
+      ['jobs:', '  build:', '    steps:', ...steps].join('\n'),
+    ).length;
+
+  test('the setup action installs packages first', () => {
+    expect(hits(rust)).toBe(1);
+    expect(hits(rust, setup)).toBe(1);
+    expect(hits(setup, '        with:', '          bun: "false"', rust)).toBe(1);
+    expect(hits(setup, rust)).toBe(0);
   });
 });

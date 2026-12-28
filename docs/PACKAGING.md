@@ -237,6 +237,7 @@ the published archives of the patched crates (`scripts/patched-crates.sh`). It i
 `.github/actions/rust` (input `target`) restores it, and on a miss builds and saves it at once, a PR into its own
 scope. The key holds the OS, the runner image (plus the SDK on macOS) and a hash of `Cargo.lock`, the workspace
 manifests, `rust-toolchain.toml`, `patches/**` and the script; no commit. A PR may start from an older set.
+Each job runs the setup action first, since `kira-ui`'s build script reads icon packages from `node_modules`.
 
 | Set | Jobs |
 |---|---|
