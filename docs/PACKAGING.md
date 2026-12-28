@@ -231,7 +231,9 @@ compiled Rust dependency sets, bun, tsbuildinfo, the golangci-lint binary and th
 save no Go, module, bun or download cache. Its one macOS job starts after the Linux Rust jobs, so that a
 `release.yml` build of the same merge asks for a Mac first. A cargo download cache also holds `.tools/crates/`,
 the published archives of the patched crates (`scripts/patched-crates.sh`). It installs and compiles, no tests:
-`go test -run '^$' -exec true` builds test binaries and runs nothing.
+`go test -run '^$' -exec true` builds test binaries and runs nothing. Its last job runs
+`scripts/trim-go-caches.sh`: it keeps the newest two Go build caches per OS on `main`, whatever their `go.sum`
+hash, and deletes the older ones. A run from another branch only prints the plan, and a failed trim leaves the run green.
 
 **Compiled Rust dependencies.** `scripts/rust-deps.sh` builds a set, without the workspace members;
 `.github/actions/rust` (input `target`) restores it, and on a miss builds and saves it at once, a PR into its own

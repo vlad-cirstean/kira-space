@@ -182,3 +182,33 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}
+
+  # Each warm saves a Go build cache per commit; only the newest two per OS on main stay. `always`:
+  # a run superseded or cancelled while `macos` waits for a Mac has still saved the Linux one.
+  trim-go-caches:
+    name: trim Go build caches
+    needs: [go-linux, macos]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      # The API reaches every ref from any run, so a run from another branch only prints
+      # main's plan.
+      - name: Delete all but the newest two per OS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            sh scripts/trim-go-caches.sh
+          else
+            sh scripts/trim-go-caches.sh --dry-run
+          fi
