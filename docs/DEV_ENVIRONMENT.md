@@ -51,7 +51,7 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
 - `bun run site:shots:fill` checks every manifest id has its files: exit 1 on a missing one. In CI
   it runs with `--fallback <dir>`: last-good copy, else placeholder, exit 0. Under `CI=true` it
   exits 1 when a shot still has no image: a placeholder there hid a capture failure before.
-- PR CI's `site shots` job runs the same command, so a failing shot blocks the PR before Pages.
+- PR CI's `visual` job runs the same command, so a failing shot blocks the PR before Pages.
 - Install Keychain dialog image (`site/src/assets/install/keychain-access.webp`) is user-supplied
   WebP, committed. Missing file fails every site build. Folder prompt is prose only, no image.
   `KIRA_SITE_SHOTS=placeholder` does not lift this.
@@ -527,10 +527,8 @@ nested modules, `go test` of changed packages (not the container ones) and `rust
 `build-gate.sh batch` when other writers build.
 
 `bun run lint:rules` (`scripts/lint-rules.ts`) is stamped like `lint:all` (shared `scripts/lintStamp.ts`); a stamp also
-hashes the index blob of each file, so a staged edit always reruns its members, and the spec lock and pending list at HEAD
-for the history rules. `check:phase` sets `KIRA_CHECK_BASE` to `base`: the spec-lock
-append-only and pending-list rules compare with it, not with HEAD. A join passes the chapter tip the same way; without it
-the base is HEAD or the PR merge base (CI). `KIRA_LINT_FULL=1` or `--full` skips every stamp.
+hashes the index blob of each file, so a staged edit always reruns its members. `KIRA_LINT_FULL=1` or `--full` skips every
+stamp.
 
 ## Codebase checks: `scripts/checks/` (P838)
 
@@ -606,7 +604,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
 11. Multi-image clipboard (P621): `go test -tags imagecliptest ./apps/kira-space/internal/imageclip -count=1 -v` (the tag compiles the test's readback helpers, kept out of the app binary). Expect
     `TestWriteImagesPrivatePasteboard` to pass: 3 items on a private pasteboard, each with `public.png`
     equal to its file and `public.file-url`, in order, and a missing file leaves the content unchanged.
-    PR CI runs it too (`checks (macOS)`).
+    PR CI runs it too (`app (macOS)`).
 12. In the app, open a proof with 3 steps and click Copy screenshots. Paste into Notes (3 images), Finder
     (3 PNG files) and Mail (3 attachments). The status strip says "Copied 3 screenshots". Record a failure
     as a Known open item; if all pass, delete "Multi-image clipboard is unverified (P621)" from
@@ -625,9 +623,10 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
 
 - **Go suite split.** `bun run test:go:containers` and `bun run test:go:rest` split `go test ./...`
   for CI; leave `-count=1` off to reuse the test cache. `flows/dbmcpflow` starts containers, so it sits
-  in the containers group. CI shards `rest` further: `sh scripts/go-test-split.sh
-  rest/<adeflow1|adeflow2|other>` (`--matrix rest` lists shards, `--list <group>[/<shard>]` the
-  packages, `--check` validates the table). A slice shard refuses `-run`, `-list` and `-exec`.
+  in the containers group. Both groups have shards: `rest/<adeflow1|adeflow2|other>`, run in turn by
+  CI (`--each rest`), and `containers/<adapters|other>`, of which CI runs `other` since `test-matrix`
+  holds the adapters. `--list <group>[/<shard>]` lists packages, `--check` validates the table. A
+  slice shard refuses `-run`, `-list` and `-exec`.
 - **UI suites run in PR CI**, not as a full local run. Run single specs with
   `sh scripts/test-ui-gpui.sh <spec>`; `bun run test:ui:changed` runs only the suites a change can
   affect. Hooks run no UI test.
@@ -898,7 +897,7 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_FLOW_COMPLETE` | Opts into the complete flow suite; no CI job sets it | you |
 | `KIRA_FLOW_DOCKER` | `require` fails, rather than skips, flow tests without Docker | you |
 | `KIRA_FLOWTEST_RUN` | Run id inside a Docker flow-test child process | `dockerflow` tests |
-| `KIRA_TEST_MATRIX` | Gates the Tier-2 adapter matrix | you, CI (`test-matrix`, `go-containers`) |
+| `KIRA_TEST_MATRIX` | Gates the Tier-2 adapter matrix | you, CI (`test-matrix`) |
 | `KIRA_COMPAT_IMAGE_<KIND>` | Overrides the adapter compat container image per kind | you |
 | `KIRA_FAKE_SCEN`, `KIRA_FAKE_DIR`, `KIRA_DOC` | Fake agent: scenario JSON or path, call-log dir, doc basename | flow tests |
 | `KIRA_FAKE_CLAUDE` | Re-executes the ADE test binary as a fake `claude` | `ade` tests |
@@ -913,13 +912,8 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_BENCH_RUNS`, `KIRA_BENCH_OUT` | `scripts/bench-gpui.sh`: runs per case (3), file that keeps the raw lines | you |
 | `KIRA_TESTHOST` | The test host binary | `scripts/test-ui-gpui.sh` |
 | `KIRA_UI_BLANK` | `1` runs the host with `--blank` (`test-ui-gpui.sh --blank`) | `test-ui-gpui.sh` |
-| `KIRA_UI_PENDING` | `include` runs the pending UI specs too | you |
 | `KIRA_UI_TRACE` | Directory for each UI spec launch's backend calls | you |
 | `KIRA_LOOK` | Look run: dump directory, or `baseline`, `update` | you |
-| `KIRA_POC_HOOK` | `1` turns on the example's stdin/stdout hook | `run-headless.sh --serve` |
-| `KIRA_POC_HOST` | `window` (default) or `direct`: what runs an example for `specs/driver.ts` | you |
-| `KIRA_POC_CARGO_FEATURES` | Cargo features `specs/driver.ts` builds an example with | you |
-| `KIRA_POC_WINDOW` | Example window size (`WxH`) | you |
 | `KIRA_SMOKE_X` | Marks the re-exec of `scripts/package-smoke.sh` under `xvfb-run` | the script |
 | `KIRA_ASKPASS_HELPER_PROCESS`, `KIRA_TEST_MARKER`, `KIRA_PROBE_HOST`, `KIRA_PROBE_UNSET` | Re-exec markers inside the owning package's tests; never set by hand | the tests themselves |
 

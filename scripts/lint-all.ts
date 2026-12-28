@@ -21,7 +21,6 @@ const MEMBERS: Member[] = [
     cmd: 'bun run lint:rules',
     installed: true,
     go: true,
-    history: true,
   },
   {
     name: 'dead-go',

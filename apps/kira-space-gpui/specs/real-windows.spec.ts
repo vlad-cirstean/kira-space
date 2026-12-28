@@ -1,5 +1,5 @@
-// Two windows of the real app over its one backend: a terminal's output, the tabs and a scheduled
-// run's question each belong to one window. Needs Xvfb, openbox and Go.
+// Two windows of the real app over its one backend: a terminal's output and the tabs each belong to
+// one window. Needs Xvfb, openbox and Go.
 
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
@@ -89,56 +89,4 @@ test('each window keeps its own tabs, also after the app is started again', asyn
   await app.waitFor('tab', b);
   const first = (await tabs(a))[0] === 'customers' ? a : b;
   await own(first, first === a ? b : a);
-}, 180_000);
-
-const addEveryMinute = async (name: string): Promise<void> => {
-  await app.mode('automations');
-  await app.clickOn('automations-add', 0);
-  await app.clickOn('menu-item-new-script', 0);
-  const fill = async (testid: string, value: string) => {
-    await app.clickOn(testid, 0);
-    await app.key('secondary-a', 0);
-    await app.type(value, 0);
-  };
-  await fill('script-dialog-name', name);
-  await fill('script-dialog-command', 'echo prompt-routing');
-  await app.clickOn('run-file-tab-schedule', 0);
-  await app.clickOn('script-schedule', 0);
-  await fill('schedule-cron', '* * * * *');
-  await app.match('schedule-next', { text: 'Next:' }, 0);
-  await app.clickOn('run-file-save', 0);
-  await until(
-    'the file is saved',
-    async () => (await shown('run-file-discard', 0))[0]?.disabled,
-    (disabled) => disabled === true,
-  );
-  await app.clickOn('run-file-close', 0);
-  await app.gone('run-file-dialog', 0);
-};
-
-test('a due run asks in the main window only, and "Not now" skips it in both', async () => {
-  app = await stage().launch();
-  const other = await secondWindow();
-  await addEveryMinute('Routed echo');
-  await app.mode('automations', other);
-
-  await until(
-    'the question',
-    () => shown('schedule-confirm', 0),
-    (found) => found.length > 0,
-    90_000,
-  );
-  expect(await shown('schedule-confirm', other)).toHaveLength(0);
-
-  await app.clickOn('schedule-confirm-decline', 0);
-  await app.gone('schedule-confirm', 0);
-  expect(await shown('schedule-confirm', other)).toHaveLength(0);
-  for (const n of [0, other]) {
-    await app.clickOn('toggle-operations-panel', n);
-    await until(
-      `the declined run in window ${n}`,
-      () => shown('op-row', n),
-      (ops) => ops.some((op) => op.attrs?.['data-op-id']?.startsWith('run:')),
-    );
-  }
 }, 180_000);

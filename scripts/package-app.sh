@@ -5,6 +5,8 @@
 #        scripts/package-app.sh --stage    any OS: the same tree from host binaries, without
 #                                          compiled icon assets or a DMG, in bin/stage; unsigned
 #                                          off macOS
+#        --profile <name>                  cargo profile of the shell, default release; with or
+#                                          without --stage
 # A failed run leaves the previous bundle in place.
 set -eu
 
@@ -18,12 +20,22 @@ die() {
   exit 1
 }
 
+usage() { die "usage: package-app.sh [--stage] [--profile <name>]"; }
+
 STAGE=0
-case "${1:-}" in
-  '') ;;
-  --stage) STAGE=1 ;;
-  *) die "usage: package-app.sh [--stage]" ;;
-esac
+PROFILE=release
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --stage) STAGE=1 ;;
+    --profile)
+      case "${2:-}" in '' | -*) usage ;; esac
+      PROFILE="$2"
+      shift
+      ;;
+    *) usage ;;
+  esac
+  shift
+done
 
 APP_DIR="$ROOT_DIR/apps/kira-space"
 BUILD="$APP_DIR/build"
@@ -56,8 +68,8 @@ if [ "$OS" = Darwin ]; then
   export CGO_CFLAGS="-mmacosx-version-min=$MACOS_MIN"
   export CGO_LDFLAGS="-mmacosx-version-min=$MACOS_MIN"
 fi
-sh scripts/cargo.sh build --release --locked -p kira-app
-SHELL_BIN="$(sh scripts/cargo.sh target-dir)/release/kira-app"
+sh scripts/cargo.sh build --profile "$PROFILE" --locked -p kira-app
+SHELL_BIN="$(sh scripts/cargo.sh target-dir)/$PROFILE/kira-app"
 
 mkdir -p "$APP_DIR/bin"
 WORK="$(mktemp -d "$APP_DIR/bin/.package.XXXXXX")"

@@ -5,7 +5,8 @@
 #        scripts/cargo.sh target-dir         prints the shared target dir
 # Compiling and fetching subcommands wait at the compile gate (build-gate.sh). Start a long-lived
 # binary directly, never through `run`: it would keep the gate.
-# Acts on the worktree the caller stands in. Env: KIRA_CARGO_TARGET (shared target dir).
+# Acts on the worktree the caller stands in. Env: KIRA_CARGO_TARGET (shared target dir),
+# MACOSX_DEPLOYMENT_TARGET (macOS only, default 26.0).
 #
 # Worktrees share one target dir so dependencies build once. Cargo alone would give two worktrees
 # the same artefact for a member crate and pass a broken tree as fresh. The wrapper's path, one per
@@ -30,6 +31,9 @@ wrapper() {
   fi
   export RUSTC_WORKSPACE_WRAPPER="$w"
 }
+
+# Every call on macOS: the bundle and clippy must show build scripts the same value to share them.
+[ "$(uname -s)" != Darwin ] || export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-26.0}"
 
 gated=""
 case "${1:-}" in

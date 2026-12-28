@@ -64,7 +64,7 @@ rust_targets() {
     return 0
   fi
   _rs="$(printf '%s\n' "$1" |
-    sed -nE 's#^apps/kira-space-gpui/((crates|examples)/[^/]+|harness)/.*#\1#p' | sort -u)"
+    sed -nE 's#^apps/kira-space-gpui/(crates/[^/]+|harness)/.*#\1#p' | sort -u)"
   for _c in $_rs; do
     # A removed crate has no directory left to name.
     if [ ! -f "apps/kira-space-gpui/$_c/Cargo.toml" ]; then

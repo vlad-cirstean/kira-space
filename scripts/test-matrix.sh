@@ -12,11 +12,10 @@ ONLY=""
 EXCEPT=""
 MIRROR=0
 NO_PULL=0
-PULL_ONLY=0
 PRINT=0
 
 usage() {
-  echo "usage: $0 [--only <kind[,kind...]> | --except <kind[,kind...]>] [--mirror] [--no-pull | --pull-only | --print-images]" >&2
+  echo "usage: $0 [--only <kind[,kind...]> | --except <kind[,kind...]>] [--mirror] [--no-pull | --print-packages]" >&2
   exit 2
 }
 
@@ -26,8 +25,7 @@ while [ $# -gt 0 ]; do
     --except) EXCEPT="${2:-}"; shift 2 || usage ;;
     --mirror) MIRROR=1; shift ;;
     --no-pull) NO_PULL=1; shift ;;
-    --pull-only) PULL_ONLY=1; shift ;;
-    --print-images) PRINT=1; shift ;;
+    --print-packages) PRINT=1; shift ;;
     -h|--help) usage ;;
     *) echo "test-matrix: unrecognized argument '$1'" >&2; usage ;;
   esac
@@ -38,8 +36,8 @@ if [ -n "$ONLY" ] && [ -n "$EXCEPT" ]; then
   usage
 fi
 
-if [ $((NO_PULL + PULL_ONLY + PRINT)) -gt 1 ]; then
-  echo "test-matrix: --no-pull, --pull-only and --print-images are mutually exclusive" >&2
+if [ $((NO_PULL + PRINT)) -gt 1 ]; then
+  echo "test-matrix: --no-pull and --print-packages are mutually exclusive" >&2
   exit 2
 fi
 
@@ -92,11 +90,8 @@ fi
 KINDS="$(printf '%s' "$FILTERED" | cut -d'|' -f3 | tr ' ' '\n' | grep -v '^$' | sort -u | tr '\n' ' ')"
 
 if [ "$PRINT" = "1" ]; then
-  # Never call testimages with no kinds: that prints every image.
-  if [ -n "$KINDS" ]; then
-    # shellcheck disable=SC2086
-    go run ./apps/kira-space/internal/adapters/testsupport/cmd/testimages $KINDS
-  fi
+  # go-test-split.sh --check compares this with its containers/adapters shard.
+  printf '%s' "$FILTERED" | cut -d'|' -f2
   exit 0
 fi
 
@@ -108,11 +103,6 @@ if [ "$NO_PULL" != "1" ] && [ -n "$KINDS" ]; then
   IMAGES="$(go run ./apps/kira-space/internal/adapters/testsupport/cmd/testimages $KINDS)"
   # shellcheck disable=SC2086
   pull_images test-matrix "$MIRROR" $IMAGES || exit 1
-fi
-
-if [ "$PULL_ONLY" = "1" ]; then
-  echo "test-matrix: pulled"
-  exit 0
 fi
 
 RESULTS=""

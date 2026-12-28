@@ -1,6 +1,7 @@
 #!/bin/sh
 # One UI language. Named exemptions (PERMANENT below) cover a real requirement a primitive cannot
-# meet. U39-U63 never scan `/behaviour/` (the owning modules) or `/testing/`.
+# meet. U39-U63 never scan `/behaviour/` (the owning modules) or `/testing/`. The token layer
+# rules at the end have no exemptions.
 set -e
 
 cd "$(dirname "$0")/.."
@@ -327,6 +328,82 @@ while IFS= read -r line; do
   done
   IFS=$old_ifs
 done <"$TMP/guards"
+
+# Token layer: unlike the rules above, these also scan CSS and components/ui, where
+# `shadcn-vue add` writes the registry's classes.
+theme_grep() {
+  set +e
+  "$GNU_GREP" "$@" >"$TMP/token" 2>"$TMP/err"
+  rc=$?
+  set -e
+  if [ "$rc" -gt 1 ]; then
+    echo "check-ui-primitives: grep failed:" >&2
+    cat "$TMP/err" >&2
+    exit 2
+  fi
+}
+
+theme_report() {
+  if [ -s "$TMP/token" ]; then
+    echo "check-ui-primitives: $1:" >&2
+    cat "$TMP/token" >&2
+    STATUS=1
+  fi
+}
+
+# check_token <regex> <message>
+check_token() {
+  theme_grep -rnoP --include='*.vue' --include='*.ts' --include='*.css' -e "$1" $DIRS
+  theme_report "$2"
+}
+
+# One colour, radius and shadow name per value.
+COLOR='(?<![-\w])(?:[a-z0-9-]+:)*(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|divide|from|via|to|shadow|caret|decoration|placeholder)'
+END='(?:/\d+)?(?![-\w])'
+check_token "${COLOR}-background${END}" 'shadcn colour name, use the -bg equivalent'
+check_token "${COLOR}-(?:foreground|card-foreground|popover-foreground|secondary-foreground|accent-foreground)${END}" 'shadcn colour name, use the -fg equivalent'
+check_token "${COLOR}-(?:card|popover)${END}" 'shadcn colour name, use the -elevated equivalent'
+check_token "${COLOR}-(?:secondary|muted|accent)${END}" 'shadcn colour name, use the -field equivalent'
+check_token "${COLOR}-input${END}" 'shadcn colour name, use the -border equivalent'
+check_token "${COLOR}-ring${END}" 'shadcn colour name, use the -focus equivalent'
+check_token "${COLOR}-destructive${END}" 'shadcn colour name, use the -error equivalent'
+ROUNDED='(?<![-\w])(?:[a-z0-9-]+:)*rounded(?:-(?:t|r|b|l|tl|tr|bl|br|ss|se|es|ee))?'
+check_token "${ROUNDED}-(?:sm|md|lg|xl)!?(?![-\w])" 'stock radius, use rounded-kira-sm (control), rounded-kira (container) or rounded-full'
+check_token '(?<![-\w])(?:[a-z0-9-]+:)*rounded-\[[^\]]*\](?![-\w])' 'arbitrary radius, use rounded-kira-sm, rounded-kira or rounded-full'
+check_token 'var\(--radius(-sm|-md|-lg|-xl)?\)' 'var(--radius*) is undefined, use var(--kira-radius*)'
+check_token '(?<![-\w])(?:[a-z0-9-]+:)*shadow-(?:sm|md|lg|xl|2xl)(?![-\w])' 'stock shadow, use shadow-kira'
+
+# The one focus ring is the `focus-ring` utility (packages/theme/src/base.css).
+check_token "(?<![-\w])(?:focus-visible|focus-within|focus|has-\[[^\s\"']*focus-visible\]):ring-(?:[1-9][0-9]*|focus|error)" 'own focus ring, use focus-ring'
+check_token '(?<![-\w])(?:focus-visible|focus-within|focus|group-focus-within):outline-[2-9]' 'own focus outline, use focus-ring'
+
+check_token '(?<![-\w])(?:[a-z0-9-]+:)*(?:group-)?data-(?:horizontal|vertical)(?:/[\w-]+)?:' 'dead orientation selector, reka-ui emits data-[orientation=...]'
+
+theme_grep -rnoP --include='*.vue' -e 'h-control-lg inline-flex items-center gap-1 px-' $DIRS
+theme_report 'hand-rolled tab-chip class string'
+
+# Four-value chrome type scale. Comment lines are skipped; base.css keeps 5 data-view sizes.
+FONT_HINT='use text-kira-sm/md/lg/xl (data surfaces: text-graph-sm/md/lg)'
+BASE_CSS=packages/theme/src/base.css
+COMMENT='^[^:]+:[0-9]+:\s*(\*|//|/\*|<!--)'
+theme_grep -rnP --include='*.vue' --include='*.ts' --include='*.css' \
+  -e '(?<![-\w])text-(?:xs|sm|base|lg|[2-9]?xl|kira-xs|\[(?!#|rgb|hsl|color:|var\()[^\]\s]+\]|\(length:[^)\s]+\))(?![-\w])' $DIRS
+"$GNU_GREP" -vP "$COMMENT" "$TMP/token" >"$TMP/font" || true
+if [ "$(grep -c "^$BASE_CSS:" "$TMP/font" || true)" = 5 ]; then
+  grep -v "^$BASE_CSS:" "$TMP/font" >"$TMP/token" || true
+else
+  cp "$TMP/font" "$TMP/token"
+fi
+theme_report "font size off the chrome scale, $FONT_HINT"
+theme_grep -rnP --include='*.vue' --include='*.css' \
+  -e '(?<![-\w])font-size\s*:(?!\s*var\(--kira-t-(?:sm|md|lg|xl)\)\s*[;}])' $DIRS
+"$GNU_GREP" -vP "$COMMENT" "$TMP/token" >"$TMP/font" || true
+cp "$TMP/font" "$TMP/token"
+theme_report "font-size: off the chrome scale, $FONT_HINT"
+
+theme_grep -rnP --include='*.vue' --include='*.ts' --include='*.css' \
+  -e '(?<![\w-])kv:[a-z\[!-]|--kv-|--vscode-|(?<![\w-])kv-[a-z]' packages/theme/src
+theme_report 'kv:/--kv-/kv-*/--vscode- layer, use app utilities and --kira-* tokens'
 
 if [ "$STATUS" -ne 0 ]; then
   echo "check-ui-primitives: see git show bd0c224688d9:docs/v2.2/plans/P262-ui-unification.md, P263-ui-unification-2.md §2 and P264-behaviour-unification.md §3.3 and P266-consistency-audit.md §4.4." >&2

@@ -18,11 +18,6 @@ const reads = (dirs: string): RegExp => new RegExp(`^(${dirs}${SCRIPTS})/|^(${di
 // Start order, slowest first.
 const MEMBERS: Member[] = [
   {
-    name: 'theme-classes',
-    cmd: 'sh scripts/check-theme-classes.sh',
-    reads: reads(`${FRONTEND}|packages|site/src`),
-  },
-  {
     name: 'ui-primitives',
     cmd: 'sh scripts/check-ui-primitives.sh',
     reads: reads(`${FRONTEND}|packages`),
@@ -33,7 +28,7 @@ const MEMBERS: Member[] = [
     reads: /\.(ts|mts|vue|js|json)$|^scripts\//,
     installed: true,
   },
-  { name: 'conventions', cmd: 'bun scripts/check-conventions.ts', installed: true, history: true },
+  { name: 'conventions', cmd: 'bun scripts/check-conventions.ts', installed: true },
   {
     name: 'prompts',
     cmd: 'go run ./internal/llmprompts/cmd/checkprompts',

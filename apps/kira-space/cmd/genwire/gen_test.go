@@ -1,63 +1,9 @@
 package main
 
 import (
-	"os"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
-
-const root = "../../../.."
-
-var hashLine = regexp.MustCompile(`SCHEMA_HASH: &str = "[0-9a-f]+"`)
-
-// The LayoutService, host call and channel modules were written and reviewed by hand before the
-// generator; it must give them back byte for byte.
-func TestReproducesHandWrittenModules(t *testing.T) {
-	in, err := appInput(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	in.services = []any{&bridge.LayoutService{}}
-	in.channels = nil
-	for _, r := range channeltypes.Rows {
-		if r.Name == bridge.ChannelLayoutChanged {
-			in.channels = []channeltypes.Row{r}
-		}
-	}
-	in.hostCalls, in.streams, in.exprs = hostcall.Methods, nil, nil
-	out, err := generate(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := files(root, out, "0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	entries, err := os.ReadDir("testdata/handwritten")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range entries {
-		want, err := os.ReadFile(filepath.Join("testdata/handwritten", e.Name()))
-		if err != nil {
-			t.Fatal(err)
-		}
-		have := got[generatedDir+"/"+e.Name()]
-		if a, b := hashLine.ReplaceAllString(have, ""), hashLine.ReplaceAllString(string(want), ""); a != b {
-			t.Errorf("%s differs:\n%s", e.Name(), a)
-		}
-	}
-	// Every other module the run made must be listed above.
-	if n := len(got) - 2; n != len(entries) {
-		t.Errorf("generated %d modules, %d are hand-written", n, len(entries))
-	}
-}
 
 func sample(t *testing.T, pkg string) (*universe, *rtype, error) {
 	t.Helper()

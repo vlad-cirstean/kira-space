@@ -2,7 +2,7 @@
  * N28, the neutral spec rule: a spec under `tests/ui` names no browser and cannot see its
  * driver. No `@playwright/test` import, no page script, route or raw timeout, no XPath, no class,
  * id or tag selector (`parts.ts` owns those). A `driver/helpers.ts` helper not named neutral here
- * sits in a support helper. A test tagged `@web` passes these rules, and the spec lock allows none.
+ * sits in a support helper. No tag exempts a test.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +12,6 @@ import {
 } from '../../packages/workbench/src/testing/ui/driver/selectorSyntax';
 import { ROOT } from '../dedup/config';
 import { dotted, lineOf, type Node, parseTs, walk } from './astWalk';
-import { WEB_TAG } from './webTag';
 
 /** Members that only a browser has. */
 const BROWSER_MEMBERS = new Set([
@@ -65,8 +64,7 @@ const RAW_WEB: ReadonlySet<string> = new Set(
 /** Names a spec may not take from anywhere: they read the driver or drain its failures. */
 const DRIVER_NAMES = new Set(['addMockScript', 'inMockPage', 'report']);
 
-export const TEST_CALL = /^(?:\w*[tT]est)(?:\.(?:only|fixme|fail|slow))?$/;
-export const DESCRIBE_CALL = /(?:^|\.)describe(?:\.(?:only|fixme|serial|parallel))*$/;
+const TEST_CALL = /^(?:\w*[tT]est)(?:\.(?:only|fixme|fail|slow))?$/;
 
 const HTML_TAGS = new Set(
   (
@@ -169,51 +167,20 @@ export interface NeutralHit {
   message: string;
 }
 
-/** Whether a test or describe call carries the web tag, in its details or its title. A tag that
- * is no literal counts, so none hides behind a name. */
-function isTagged(call: Node, wanted: RegExp): boolean {
-  if (wanted.test(selectorText(call.arguments[0]) ?? '')) return true;
-  const details = call.arguments[1] as Node | undefined;
-  if (details?.type !== 'ObjectExpression') return false;
-  const tag = (details.properties as Node[]).find((p) => p.key?.name === 'tag');
-  if (!tag) return false;
-  const values: Node[] = tag.value.type === 'ArrayExpression' ? tag.value.elements : [tag.value];
-  return values.some((v) => (v.type === 'StringLiteral' ? wanted.test(v.value) : true));
-}
-
-/** A tag that cannot be read counts as `@web`, the one the lock caps hardest. */
-export const isWebTagged = (call: Node): boolean => isTagged(call, WEB_TAG);
-
-/** Raw web calls written in the body of a test that every driver runs. */
 const within = (outer: Node, inner: Node): boolean =>
   outer.start <= inner.start && inner.end <= outer.end;
 
-/** The calls a browser alone runs: each tagged `test` or `describe`. */
-function webScopes(program: Node): Node[] {
-  const scopes: Node[] = [];
-  walk(program, (node) => {
-    if (node.type !== 'CallExpression') return;
-    const callee = dotted(node.callee);
-    if ((DESCRIBE_CALL.test(callee) || TEST_CALL.test(callee)) && isWebTagged(node)) {
-      scopes.push(node);
-    }
-  });
-  return scopes;
-}
-
-function untaggedRawWeb(program: Node, tagged: readonly Node[]): Node[] {
+/** Raw web calls written in the body of a test. */
+function rawWeb(program: Node): Node[] {
   const tests: Node[] = [];
   walk(program, (node) => {
-    if (node.type !== 'CallExpression') return;
-    if (TEST_CALL.test(dotted(node.callee)) && !isWebTagged(node)) tests.push(node);
+    if (node.type === 'CallExpression' && TEST_CALL.test(dotted(node.callee))) tests.push(node);
   });
   const found: Node[] = [];
-  for (const test of tests) {
-    if (tagged.some((t) => within(t, test))) continue;
-    walk(test, (node) => {
-      if (node.type === 'CallExpression' && RAW_WEB.has(dotted(node.callee))) found.push(node);
-    });
-  }
+  walk(program, (node) => {
+    if (node.type !== 'CallExpression' || !RAW_WEB.has(dotted(node.callee))) return;
+    if (tests.some((test) => within(test, node))) found.push(node);
+  });
   return found;
 }
 
@@ -248,10 +215,6 @@ function nodeMessages(node: Node, constants: ReadonlyMap<string, Node>): string[
 function callMessages(node: Node, constants: ReadonlyMap<string, Node>): string[] {
   const out: string[] = [];
   const callee = dotted(node.callee);
-  const title = selectorText(node.arguments[0] as Node | undefined, constants);
-  if (title?.endsWith(' @web') && (TEST_CALL.test(callee) || DESCRIBE_CALL.test(callee))) {
-    out.push("'@web' in a title; use the `tag` option");
-  }
   if (callee === 'onWeb' || callee === 'webPage') {
     out.push(`'${callee}' escapes the driver; a support helper may, a spec may not`);
   }
@@ -266,11 +229,10 @@ function callMessages(node: Node, constants: ReadonlyMap<string, Node>): string[
   return out;
 }
 
-/** A tagged test may probe ids and `[class]` / `[id]` markup; class selectors stay with parts. */
-function selectorMessage(selector: string | undefined, inWeb: boolean): string | undefined {
+function selectorMessage(selector: string | undefined): string | undefined {
   if (selector === undefined) return undefined;
   if (isXPath(selector)) return `XPath selector '${selector}'`;
-  const names = cssNames(selector).filter((name) => !(inWeb && /^(?:#|\[)/.test(name)));
+  const names = cssNames(selector);
   if (names.length === 0) return undefined;
   return `class, id or tag selector (${names.join(' ')}); use a test id or part()`;
 }
@@ -282,8 +244,7 @@ export function specNeutralHits(source: string): NeutralHit[] {
   };
   const program = parseTs(source);
   const constants = constantsOf(program);
-  const tagged = webScopes(program);
-  for (const node of untaggedRawWeb(program, tagged)) {
+  for (const node of rawWeb(program)) {
     hit(node, `'${dotted(node.callee)}' in a spec; move it to a support helper`);
   }
   walk(program, (node) => {
@@ -296,8 +257,7 @@ export function specNeutralHits(source: string): NeutralHit[] {
     }
     if (node.type !== 'CallExpression') return;
     for (const message of callMessages(node, constants)) hit(node, message);
-    const inWeb = tagged.some((scope) => within(scope, node));
-    const selector = selectorMessage(selectorText(selectorArg(node), constants), inWeb);
+    const selector = selectorMessage(selectorText(selectorArg(node), constants));
     if (selector) hit(node, selector);
   });
   return hits;

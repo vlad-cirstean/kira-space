@@ -119,6 +119,9 @@ ensure() {
   [ ! -d "$_dir" ] || return 0
   new_tmp
   expand "$tmp"
+  # Cargo compares the mtimes of path packages: a fresh one would rebuild them over a restored
+  # target dir. A fixed one is safe, the content's digest being in the path.
+  find "$tmp/$name-$version" -exec touch -t 200001010000 {} +
   # Another call may have expanded it meanwhile; mv then puts this copy inside, to be dropped.
   if [ ! -d "$_dir" ]; then
     mv "$tmp/$name-$version" "$_dir"

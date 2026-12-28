@@ -1,13 +1,13 @@
 name: Rust
-description: Headers the GPUI workspace links against and the cargo download caches. rustup installs the pinned toolchain on the first cargo call.
+description: Headers the GPUI workspace links against, the cargo download cache and, on request, compiled dependencies. rustup installs the pinned toolchain on the first cargo call.
 
 inputs:
-  cache:
-    description: Job whose cargo download cache to use; empty takes the calling job's own.
+  target:
+    description: Set of compiled dependencies to restore, built and saved on a miss (scripts/rust-deps.sh dev, release or ci). Empty restores none.
     default: ""
   cache-save:
-    description: Save the cache at job end. "false" only restores (a tag run saves into a tag-scoped cache nothing later restores).
-    default: "true"
+    description: Save the download cache at job end. Only cache-warm.yml does, into main's scope, which every PR restores.
+    default: "false"
 
 runs:
   using: composite
@@ -18,7 +18,6 @@ runs:
       run: |
         sh scripts/ci-apt-install.sh libfontconfig-dev libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
           pkg-config clang mesa-vulkan-drivers vulkan-tools xvfb xauth imagemagick fonts-inter fonts-jetbrains-mono
-    # The target dir is not cached: it is larger than the repository's cache budget allows.
     - name: Cache crate downloads and the pinned cargo tools
       if: inputs.cache-save == 'true'
       uses: actions/cache@v6
@@ -29,10 +28,9 @@ runs:
           .tools/cargo-shear-*
           .tools/cargo-packager-*
           .tools/crates
-        # One entry per crate set (a job names another's with `cache`): an entry is immutable.
-        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/patches/crates.txt', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
+        # One entry per OS: its saver fetches every crate and installs both cargo tools first.
+        key: cargo-${{ runner.os }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/patches/crates.txt', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
         restore-keys: |
-          cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-
           cargo-${{ runner.os }}-
     - name: Restore crate downloads and the pinned cargo tools
       if: inputs.cache-save != 'true'
@@ -44,8 +42,54 @@ runs:
           .tools/cargo-shear-*
           .tools/cargo-packager-*
           .tools/crates
-        # One entry per crate set (a job names another's with `cache`): an entry is immutable.
-        key: cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/patches/crates.txt', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
+        # One entry per OS: its saver fetches every crate and installs both cargo tools first.
+        key: cargo-${{ runner.os }}-${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/patches/crates.txt', 'scripts/install-cargo-shear.sh', 'scripts/install-cargo-packager.sh') }}
         restore-keys: |
-          cargo-${{ runner.os }}-${{ inputs.cache || github.job }}-
           cargo-${{ runner.os }}-
+    # Keyed on what decides a dependency's build, not on the commit: an unchanged set is one entry.
+    - name: Name the compiled dependency set
+      id: deps
+      if: inputs.target != ''
+      shell: bash
+      env:
+        SET: ${{ inputs.target }}
+        HASH: ${{ hashFiles('apps/kira-space-gpui/Cargo.lock', 'apps/kira-space-gpui/**/Cargo.toml', '!apps/kira-space-gpui/vendor/**', 'apps/kira-space-gpui/rust-toolchain.toml', 'apps/kira-space-gpui/patches/**', 'scripts/rust-deps.sh', 'scripts/cargo.sh', 'scripts/patched-crates.sh') }}
+      run: |
+        case "$SET" in
+          dev) profile=debug ;;
+          release | ci) profile="$SET" ;;
+          *) echo "unknown compiled dependency set '$SET'" >&2; exit 1 ;;
+        esac
+        image="${ImageOS:?}"
+        if [ "$RUNNER_OS" = macOS ]; then
+          image="$image-sdk$(xcrun --sdk macosx --show-sdk-version)"
+        fi
+        prefix="rust-target-$RUNNER_OS-$image-$SET-"
+        {
+          echo "path=$(sh scripts/cargo.sh target-dir)/$profile"
+          echo "prefix=$prefix"
+          echo "key=$prefix$HASH"
+        } >> "$GITHUB_OUTPUT"
+    # A PR may start from an older set, cargo then rebuilds what changed. Never on main, where the
+    # old units would pile up in the entry.
+    - name: Restore compiled dependencies
+      id: target
+      if: inputs.target != ''
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ steps.deps.outputs.path }}
+        key: ${{ steps.deps.outputs.key }}
+        restore-keys: ${{ github.event_name == 'pull_request' && steps.deps.outputs.prefix || '' }}
+    - name: Build the compiled dependencies on a miss
+      if: inputs.target != '' && steps.target.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        SET: ${{ inputs.target }}
+      run: sh scripts/rust-deps.sh "$SET"
+    # Saved at once, so a job that fails later has still saved; a PR's entry stays in its scope.
+    - name: Save compiled dependencies
+      if: inputs.target != '' && steps.target.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ steps.deps.outputs.path }}
+        key: ${{ steps.deps.outputs.key }}

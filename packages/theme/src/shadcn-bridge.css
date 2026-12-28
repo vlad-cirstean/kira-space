@@ -1,7 +1,6 @@
 /* Bridges shadcn-vue's CSS variables onto --kira-* tokens (tokens.css); no new colour is defined
    here. From `bunx shadcn-vue@2.8.2 init`, every literal replaced by its token, `.dark` dropped.
-   Kira names win: a `shadcn-vue add` re-pull needs the same alias renames, or check_alias
-   (scripts/check-theme-classes.sh) fails lint. */
+   Kira names win: a `shadcn-vue add` re-pull needs the same alias renames. */
 @import "tw-animate-css";
 
 /* `@custom-variant dark` lives in each host's root (base.css, the VS Code webview): a host-neutral

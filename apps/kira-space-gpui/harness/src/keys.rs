@@ -1,4 +1,4 @@
-//! Keystroke parsing for the automation hook and the test host.
+//! Keystroke parsing for the test host.
 
 use anyhow::{Result, anyhow};
 use gpui::Keystroke;

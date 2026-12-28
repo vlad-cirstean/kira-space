@@ -15,11 +15,9 @@ cd "$(git rev-parse --show-toplevel)"
 . scripts/hook-scope.sh
 
 base="${1:-$(git merge-base HEAD origin/main)}"
-# The history rules (spec lock, pending list) compare with it.
-KIRA_CHECK_BASE="$(git rev-parse --verify "$base^{commit}")"
-export KIRA_CHECK_BASE
+base="$(git rev-parse --verify "$base^{commit}")"
 FILES="$({
-  git diff --name-only --diff-filter=ACMRD "$KIRA_CHECK_BASE"
+  git diff --name-only --diff-filter=ACMRD "$base"
   git ls-files --others --exclude-standard
 } | sort -u)"
 

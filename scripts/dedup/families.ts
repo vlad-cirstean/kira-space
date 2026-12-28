@@ -308,7 +308,7 @@ export const FAMILIES: readonly Family[] = [
       body: /lengths::ROW_HEIGHT\b|\bfont(?:_family)?\(\s*"JetBrains Mono"/,
       // The owner, and the boxes kept at a fixed height.
       notIn:
-        /(?:^|\/)crates\/(?:kira-ui\/src\/(?:style|scale|controls\/(?:button|code_block)|forms\/choice|log\/(?:lines|oplog)|picker\/(?:combobox|popover))\.rs|kira-data\/src\/proof\/shot\/|kira-bench\/)|(?:^|\/)apps\/kira-space-gpui\/examples\//,
+        /(?:^|\/)crates\/(?:kira-ui\/src\/(?:style|scale|controls\/(?:button|code_block)|forms\/choice|log\/(?:lines|oplog)|picker\/(?:combobox|popover))\.rs|kira-data\/src\/proof\/shot\/|kira-bench\/)/,
     },
   },
   {
@@ -877,7 +877,7 @@ export const FAMILIES: readonly Family[] = [
     id: 'gpui-window-root',
     rs: {
       body: /\bRoot::new\(/,
-      notIn: /(?:^|\/)(?:crates\/kira-ui|examples|harness)\/|_tests\.rs$/,
+      notIn: /(?:^|\/)(?:crates\/kira-ui|harness)\/|_tests\.rs$/,
     },
     lib: { rs: /\bwindow_root\(/ },
   },

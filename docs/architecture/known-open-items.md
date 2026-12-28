@@ -14,9 +14,8 @@ Known open items: real, currently-true limitations, one list.
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
-- **The GPUI app package is not checked on a Mac (P967).** Linux ran the stage bundle only. Release build, signing under
-  the hardened runtime, DMG, `install-smoke`, update and reopen, keychain prompt and file handlers
-  have not run, nor has `release.yml`, `scripts/verify-packaging.sh` on macOS or `test:claude:db`. The signed app is
+- **The GPUI app package is not checked on a Mac (P967).** `release.yml` built and published v0.4.6, but its `install smoke (macOS)`
+  job failed. Update and reopen, keychain prompt, file handlers and `test:claude:db` are not checked by hand. The signed app is
   unchecked without the unsigned-executable-memory entitlement (P972), and the P973 text weight, keychain prompt
   wait and trackpad axis hold cannot be proven on Linux. Delete once checked on a signed Mac build.
 - **macOS keychain access stays in the backend (P973).** Its prompts are not in the name of Kira Space. The move to
@@ -103,7 +102,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **An agent's own shell `git` in a non-isolated run is not an app op (P415).** It is the agent's process; only the app's own spawns reach the op log.
 - **Mission Control Space switch (P396) unconfirmed on macOS.** Three-finger swipe up moves focus to another Space; code finds no app caller, trace added. Check: set log level `debug`, two Spaces each with a Kira window, swipe up/down 5 times; send log lines within 2 s of each jump (`window raise`, `prompt raise`, `app event`, `window event`) plus macOS version. Delete once the fix lands.
 - **Archived ADE data grows without bound (P399).** Archive keeps run and step logs (2 MiB tail each), pinned review sessions and history rows forever; nothing purges them. Every board read and push carries the whole history. No user action deletes an archived task yet and the archived finder lists all history at once. Delete this item once a delete action (cascading its logs) and a paged history read land.
-- **Multi-image clipboard is unverified on a real Mac (P621).** The `imageclip` cgo shim and its darwin test (`TestWriteImagesPrivatePasteboard`) have not run on macOS; PR CI `checks (macOS)` compiles the shim and runs its `go test -tags imagecliptest` line. Check: `DEV_ENVIRONMENT.md` Mac checklist steps 11 and 12. Delete once the test passes in PR CI and the steps pass on a Mac.
+- **Multi-image clipboard is unverified on a real Mac (P621).** The `imageclip` cgo shim and its darwin test (`TestWriteImagesPrivatePasteboard`) have not run on macOS; PR CI `app (macOS)` compiles the shim and runs its `go test -tags imagecliptest` line. Check: `DEV_ENVIRONMENT.md` Mac checklist steps 11 and 12. Delete once the test passes in PR CI and the steps pass on a Mac.
 - **The macOS default-app switch is unverified on a real Mac (P332).** No Mac was available: the cgo registry, the document types in LaunchServices, whether a system prompt appears when setting a content-type default, and the UTI of each imported row are untested. Check: install the DMG, run it once from `/Applications`, then `lsregister -dump` lists both document types, Open With lists Kira Space, and the pane's switch changes `mdls -name kMDItemContentType` output.
 - **MCP `run_query` mode=read runs on a read-only session, which does not stop every side effect (P329, P527).** The read lane makes the engine refuse data writes, including a write hidden in a function. Postgres still permits `pg_terminate_backend`, `pg_cancel_backend` and `dblink_exec`; MySQL/MariaDB still permits `GET_LOCK` and writes to temporary tables.
 - **MCP mode=write vs mode=ddl is not DB-enforced (P527).** Write and ddl share the main connection, so the DB cannot tell them apart. Kira's text classifier refuses a statement more powerful than the declared mode, but a misclassified DDL would run under the write permission.
@@ -317,3 +316,12 @@ Performance:
 - **The upgrade hold covers only connections Kira had already loaded (v0.4.6).** A restricted file first seen
   after the upgrade (a new device, or one synced from an older version) keeps the query modes it says
   (`connfiles/upgrade.go`). Delete at v0.5.0.
+- **The faster PR CI is unmeasured (v0.4.7).** Nothing of it had run in CI when the chapter closed. Unmeasured: job
+  times, cache hits, the size of the macOS `ci` Rust cache, the macOS steps, and `db-compat` disk use and time. The
+  draft PR measures them; `cache-warm.yml` on `main` runs only after the merge. A second push to the PR should compile
+  no dependency. Trim the caches if one warm generation sends over 6.5 GB (GitHub's limit is 10 GB). If
+  `checks (Linux)` passes 8 min, move its Go compile to `go-linux`. Delete once measured.
+- **The `install smoke (macOS)` fix is unmeasured (v0.4.7).** It runs only in `release.yml`, so the first run is the
+  release after the merge. Delete once it passes.
+- **A PR does not compile optimised macOS code (v0.4.7).** `app (macOS)` builds with the unoptimised `ci` profile. An
+  error that shows only when macOS-only code is optimised appears first in `release.yml`, after the merge.

@@ -55,15 +55,6 @@ test('the tag list caps at 50 and Show more reveals the next page', async ({ rel
   await expect(page.getByRole('button', { name: /Show more/ })).toHaveCount(0);
 });
 
-test('commit row menu offers New branch…', async ({ relaunch }) => {
-  const page = await openPortGraph(relaunch, {
-    chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
-    results: PICKER_RESULTS,
-  });
-  await firstRow(page).click({ button: 'right' });
-  await expect(tid(page, 'menu-item-createBranchHere')).toHaveText('New branch…');
-});
-
 test('a dirty git dialog asks before Esc discards it', async ({ relaunch }) => {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),

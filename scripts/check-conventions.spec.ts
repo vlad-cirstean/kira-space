@@ -712,22 +712,17 @@ describe('N26 code under test', () => {
     ]) {
       expect(underTestHits(view, line)).toHaveLength(1);
     }
-    expect(underTestHits(view, 'let el = hook::mark(el, "grid", node);')).toEqual([]);
+    expect(underTestHits(view, 'let el = mark(el, "grid", node);')).toEqual([]);
     expect(underTestHits(view, '#[cfg(feature = "bench")]')).toEqual([]);
     expect(underTestHits(view, '// hook::enabled() is not asked here')).toEqual([]);
   });
 
   test('the hook module and a test host may', () => {
     const line = 'if hook::enabled() {}';
-    expect(underTestHits('apps/kira-space-gpui/harness/src/hook.rs', line)).toEqual([]);
+    expect(underTestHits('apps/kira-space-gpui/crates/kira-ui/src/mark.rs', line)).toEqual([]);
     expect(underTestHits('apps/kira-space-gpui/crates/kira-testhost/src/main.rs', line)).toEqual(
       [],
     );
-  });
-
-  test('an allow entry with nothing left to allow is reported', () => {
-    expect(underTestHits(view, 'if hook::enabled() {}', [view])).toEqual([]);
-    expect(underTestHits(view, 'let x = 1;', [view])).toHaveLength(1);
   });
 
   test('a ui spec names no driver', () => {

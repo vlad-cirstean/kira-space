@@ -8,19 +8,11 @@ publish.workspace = true
 gpui.workspace = true
 kira-css.workspace = true
 kira-ui.workspace = true
-gpui_platform.workspace = true
 gpui-component.workspace = true
-gpui-kit-assets.workspace = true
-serde_json.workspace = true
-async-channel.workspace = true
 anyhow.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb.workspace = true
-
-[features]
-# Compiles Metal shaders at run time, for a macOS host without the Metal toolchain.
-runtime_shaders = ["gpui_platform/runtime_shaders"]
 
 [lints]
 workspace = true

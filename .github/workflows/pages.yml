@@ -40,8 +40,7 @@ jobs:
       - uses: ./.github/actions/rust
         if: steps.shots.outputs.cache-hit != 'true'
         with:
-          # pr.yml `ui (Linux)` builds the same test host.
-          cache: ui
+          target: dev
       - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)
         if: steps.shots.outputs.cache-hit != 'true'
         uses: actions/cache@v6

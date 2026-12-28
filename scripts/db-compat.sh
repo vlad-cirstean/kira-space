@@ -12,9 +12,10 @@ ONLY=""
 EXTREME=""
 MIRROR=0
 NO_PULL=0
+SKIP_PINNED=0
 
 usage() {
-  echo "usage: $0 [--only <kind>] [--min|--max] [--mirror] [--no-pull]" >&2
+  echo "usage: $0 [--only <kind>] [--min|--max] [--mirror] [--no-pull] [--skip-pinned]" >&2
   exit 2
 }
 
@@ -25,6 +26,8 @@ while [ $# -gt 0 ]; do
     --max) EXTREME="max"; shift ;;
     --mirror) MIRROR=1; shift ;;
     --no-pull) NO_PULL=1; shift ;;
+    # CI: the normal suite and test-matrix already run these images.
+    --skip-pinned) SKIP_PINNED=1; shift ;;
     -h|--help) usage ;;
     *) echo "db-compat: unrecognized argument '$1'" >&2; usage ;;
   esac
@@ -88,6 +91,39 @@ if [ -z "$FILTERED" ]; then
   exit 2
 fi
 
+# True when each image of the assignments equals its kind's pin.
+all_pinned() {
+  for _a in $1; do
+    _var="${_a%%=*}"
+    _kind="$(printf '%s' "${_var#KIRA_COMPAT_IMAGE_}" | tr '[:upper:]' '[:lower:]')"
+    # testimages honours the override variable, so it is unset to read the pin.
+    _pin="$(unset "$_var" && go run ./apps/kira-space/internal/adapters/testsupport/cmd/testimages "$_kind")" || exit 1
+    [ "$_pin" = "${_a#*=}" ] || return 1
+  done
+}
+
+if [ "$SKIP_PINNED" = "1" ]; then
+  KEPT=""
+  IFS='
+'
+  for row in $FILTERED; do
+    IFS="$OLDIFS"
+    envassign="$(echo "$row" | cut -d'|' -f4)"
+    if all_pinned "$envassign"; then
+      echo "db-compat: leaving out $(echo "$row" | cut -d'|' -f1) ($(echo "$row" | cut -d'|' -f2)): $envassign is the pinned image"
+    else
+      KEPT="$KEPT$row
+"
+    fi
+  done
+  IFS="$OLDIFS"
+  FILTERED="$KEPT"
+  if [ -z "$FILTERED" ]; then
+    echo "db-compat: every selected row is the pinned image, nothing to run"
+    exit 0
+  fi
+fi
+
 if [ "$NO_PULL" != "1" ]; then
   IMAGES="$(printf '%s' "$FILTERED" | cut -d'|' -f4 | tr ' ' '\n' | cut -d'=' -f2- | sort -u)"
   # shellcheck disable=SC2086
@@ -96,6 +132,12 @@ fi
 
 RESULTS=""
 FAILED=0
+
+# A row takes under a minute; ROW_LIMIT is its `go test -timeout`. DB_COMPAT_DEADLINE (epoch
+# seconds, CI) also cuts it to the time left less MARGIN, so the summary prints before the runner
+# kills the job. go test kills a binary stuck before its own alarm one minute after -timeout.
+ROW_LIMIT=300
+MARGIN=90
 
 IFS='
 '
@@ -109,10 +151,20 @@ for row in $FILTERED; do
 
   echo ""
   echo "=== db-compat: $kind ($extreme) — $envassign ==="
-  set +e
-  env $envassign go test -count=1 -timeout 10m $pkg
-  status=$?
-  set -e
+  budget=$ROW_LIMIT
+  if [ -n "${DB_COMPAT_DEADLINE:-}" ]; then
+    left=$(( DB_COMPAT_DEADLINE - $(date +%s) - MARGIN ))
+    [ "$left" -ge "$budget" ] || budget=$left
+  fi
+  if [ "$budget" -lt 30 ]; then
+    echo "db-compat: no time left for $kind ($extreme) before the job deadline" >&2
+    status=1
+  else
+    set +e
+    env $envassign go test -count=1 -timeout "${budget}s" $pkg
+    status=$?
+    set -e
+  fi
 
   if [ "$status" = "0" ]; then
     RESULTS="$RESULTS$kind|$extreme|$envassign|PASS

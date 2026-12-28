@@ -6,8 +6,8 @@ import { resolve } from 'node:path';
 const SCRIPT = resolve(__dirname, '../../../scripts/cargo.sh');
 const cwd = resolve(__dirname, '..');
 
-export const buildCrate = (crate: string, env: NodeJS.ProcessEnv, extra: string[] = []): void => {
-  execFileSync('sh', [SCRIPT, 'build', '--locked', '-p', `${crate}@0.0.0`, ...extra], {
+export const buildCrate = (crate: string, env: NodeJS.ProcessEnv): void => {
+  execFileSync('sh', [SCRIPT, 'build', '--locked', '-p', `${crate}@0.0.0`], {
     cwd,
     env,
     stdio: ['ignore', 'ignore', 'inherit'],

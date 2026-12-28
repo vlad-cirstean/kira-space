@@ -21,7 +21,7 @@ Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
 - Selection is neutral grey (`--kira-select`, `--kira-select-edge`, `--kira-select-text`); `--kira-focus` is keyboard focus only. N18 guards it on the phone and packages.
 - Phone styling is Tailwind v4 CSS-first. Dynamic colours are `Record<Enum,string>` class maps of full literals, never template-built class names, because Tailwind emits only scanned literals.
 - Define each `@theme` name once: Tailwind v4 resolves a duplicated name to the last-loaded definition (`base.css` and `shadcn-bridge.css`).
-- `check-theme-classes.sh`, `check-class-conflicts.ts` and `check-tokens.sh` (`lint:rules`) guard retired class names, dropped or duplicated classes and tokens.
+- `check-class-conflicts.ts` and `check-tokens.sh` (`lint:rules`) guard dropped or duplicated classes and tokens.
 - A `DialogContent` with no explicit width spans the viewport minus 2rem; every dialog sets its own `w-N`.
 - Fetch a new shadcn-vue component set by direct-registry pull, not by `shadcn-vue add` (`docs/DEV_ENVIRONMENT.md`, shadcn-vue section).
 

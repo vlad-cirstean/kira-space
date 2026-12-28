@@ -57,11 +57,11 @@ else
 fi
 
 # GPUI app: colour and opacity come from kira-ui's tokens. kira-ui owns the constructors; the
-# harness and examples are outside the app. A method without arguments
+# harness is outside the app. A method without arguments
 # (`colour.hsla()`) reads a token and makes no colour.
 rs_hits=$(git ls-files -z -- 'apps/kira-space-gpui/*.rs' |
   xargs -0 grep -nE -- '(^|[^.[:alnum:]_])(rgb|rgba|hsl|hsla)\(|\.(rgb|rgba|hsl|hsla)\(([^)]|$)|\b(Hsla|Rgba) \{|gpui::(red|green|blue|yellow|white|black|transparent_black|transparent_white)\(\)|\.opacity\(|"#[0-9a-fA-F]{3,8}"|0x[0-9a-fA-F]{6,8}' 2>/dev/null |
-  grep -vE '^apps/kira-space-gpui/(crates/kira-ui/|harness/|examples/|crates/kira-testhost/src/views/)' |
+  grep -vE '^apps/kira-space-gpui/(crates/kira-ui/|harness/|crates/kira-testhost/src/views/)' |
   grep -vE '^[^:]+:[0-9]+:\s*//' || true)
 if [ -n "$rs_hits" ]; then
   echo "check-tokens: colour or opacity literal outside kira-ui (use kira_ui::tokens, kira_ui::faded):" >&2

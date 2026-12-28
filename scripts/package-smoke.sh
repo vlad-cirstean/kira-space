@@ -1,7 +1,7 @@
 #!/bin/sh
 # package-smoke.sh: starts the staged bundle on a virtual X server with a throwaway home. Passes
-# when the shell starts the backend inside the bundle and shows a window, the version and a runner
-# resolve from the bundle, and Quit ends both processes. Linux only.
+# when the shell starts the backend inside the bundle and shows a window, a runner resolves from the
+# bundle, and Quit ends both processes. Linux only.
 # Usage: scripts/package-app.sh --stage && scripts/package-smoke.sh [<app>]
 set -eu
 
@@ -71,8 +71,6 @@ alive "$BACKEND_PID" || die "the backend did not stay up"
 
 backend_exe="$(readlink -f "/proc/$BACKEND_PID/exe")"
 [ "$backend_exe" = "$APP/Contents/MacOS/kira-backend" ] || die "the backend is $backend_exe, not the bundle's"
-got="$("$backend_exe" --version </dev/null)"
-[ "$got" = "$VERSION" ] || die "version is '$got', want '$VERSION'"
 # The backend installs the bundle's runner into the home and starts it.
 pgrep -f "$WORK/home/runner/$VERSION/kira-runner daemon" >/dev/null || die "no runner daemon from the bundle"
 

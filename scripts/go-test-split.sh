@@ -1,16 +1,16 @@
 #!/bin/sh
-# go-test-split.sh: splits `go test ./...` into groups and shards for CI (pr.yml go-split).
+# go-test-split.sh: splits `go test ./...` into groups and shards for CI (pr.yml go jobs).
 #
 #   go-test-split.sh <containers|rest>[/<shard>] [go test args...]
-#   go-test-split.sh --matrix <group>          JSON array of shard names
+#   go-test-split.sh --each <group> [go test args...]  every shard in turn, fails if any did
 #   go-test-split.sh --list <group>[/<shard>]  packages, one per line (slice note on stderr)
-#   go-test-split.sh --bundles <group>[/<shard>]   image bundles (bare group: all its shards)
-#   go-test-split.sh --kinds <bundle...>       pull-test-images.sh kinds of those bundles
-#   go-test-split.sh --pins-hash               16 hex chars, changes only when an image pin changes
 #   go-test-split.sh --check                   table sanity, needs go and the module
 #
-# Bare group = whole group, no slicing (bun run test:go:*, cache-warm.yml). Load balancing only: a
-# package matching no named shard lands in its group's `other` shard.
+# Bare group = whole group, no slicing (bun run test:go:*, cache-warm.yml). A package matching no
+# named shard lands in its group's `other` shard.
+#
+# `containers/adapters` is what test-matrix.sh runs with KIRA_TEST_MATRIX=1, so CI runs only
+# `containers/other`. --check keeps the two lists equal.
 #
 # A new package that starts containers must match the containers group (GROUP_PATTERN), or its
 # fixtures pull from Docker Hub in the `rest` job.
@@ -18,27 +18,21 @@ set -eu
 
 GROUP_PATTERN='/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow|/flows/dbmcpflow'
 
-# Row: group;shard;pattern (ERE on import path, empty = remainder);slice k/n;image bundles. The
-# first match owns a package.
-TABLE='containers;other;;;sql kv stream flow
-rest;adeflow1;/internal/flows/adeflow$;1/2;
-rest;adeflow2;/internal/flows/adeflow$;2/2;
-rest;other;;;'
-
-# bundle:kinds (kinds as in testsupport/images.go; `flow` is pull-test-images.sh's pseudo-kind).
-BUNDLES='sql:postgres mysql mariadb clickhouse
-kv:redis mongo
-stream:kafka localstack
-flow:flow'
+# Row: group;shard;pattern (ERE on import path, empty = remainder);slice k/n. The first match owns a
+# package.
+TABLE='containers;adapters;/internal/adapters/(postgres|mysqlfamily|clickhouse|mongo|redis|kafka|sqs|s3|sqlite)$;
+containers;other;;
+rest;adeflow1;/internal/flows/adeflow$;1/2
+rest;adeflow2;/internal/flows/adeflow$;2/2
+rest;other;;'
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
-SUPPORT_DIR="$ROOT_DIR/apps/kira-space/internal/adapters/testsupport"
 
 usage() {
   echo "usage: go-test-split.sh <containers|rest>[/<shard>] [go test args...]" >&2
-  echo "       go-test-split.sh --matrix <group> | --list <group>[/<shard>] | --bundles containers/<shard>" >&2
-  echo "       go-test-split.sh --kinds <bundle...> | --pins-hash | --check" >&2
+  echo "       go-test-split.sh --each <group> [go test args...]" >&2
+  echo "       go-test-split.sh --list <group>[/<shard>] | --check" >&2
   exit 2
 }
 
@@ -105,17 +99,6 @@ slice_regex() {
   printf '^(%s)$' "$(printf '%s\n' "$1" | paste -sd'|' -)"
 }
 
-bundle_kinds() {
-  printf '%s\n' "$BUNDLES" | awk -F: -v b="$1" '$1 == b {print $2}'
-}
-
-pins_hash() {
-  {
-    grep -hoE '[A-Za-z]*Image[A-Za-z]* *= *"[^"]+"' "$SUPPORT_DIR"/*.go
-    grep -hoE 'library/[a-z]+:[0-9][0-9.]*' "$SCRIPT_DIR/pull-test-images.sh"
-  } | sort | if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-16
-}
-
 check() {
   _fail=0
   for _g in containers rest; do
@@ -133,38 +116,40 @@ check() {
   fi
   # Every shard package runs exactly once per group.
   for _g in containers rest; do
-    _got="$(for _s in $(matrix_names "$_g"); do shard_pkgs "$_g" "$_s"; done | sort -u)"
+    _got="$(for _s in $(shard_names "$_g"); do shard_pkgs "$_g" "$_s"; done | sort -u)"
     if [ "$_got" != "$(group_pkgs "$_g" | sort)" ]; then
       echo "go-test-split: shards of $_g do not cover the group exactly" >&2
       _fail=1
     fi
   done
-  _kinds="$(grep -oE '^[[:space:]]*\{"[a-z]+",' "$SUPPORT_DIR/images.go" | grep -oE '"[a-z]+"' | tr -d '"' | sort)"
-  _bundled="$(printf '%s\n' "$BUNDLES" | awk -F: '$1 != "flow" {print $2}' | tr ' ' '\n' | sort)"
-  if [ "$_kinds" != "$_bundled" ]; then
-    echo "go-test-split: a testimages kind is in no bundle or in two" >&2
-    _fail=1
-  fi
-  _pins="$(grep -hoE '[A-Za-z]*Image[A-Za-z]* *= *"[^"]+"' "$SUPPORT_DIR"/*.go | wc -l | tr -d ' ')"
-  _images="$(cd "$ROOT_DIR" && go run ./apps/kira-space/internal/adapters/testsupport/cmd/testimages | wc -l | tr -d ' ')"
-  if [ "$_pins" != "$_images" ]; then
-    echo "go-test-split: pins-hash grep finds $_pins pins, testimages prints $_images (renamed constant?)" >&2
+  _matrix="$(sh "$SCRIPT_DIR/test-matrix.sh" --print-packages)"
+  # $_matrix is deliberately word-split into package patterns.
+  # shellcheck disable=SC2086
+  _matrix="$(cd "$ROOT_DIR" && go list $_matrix | sort)"
+  if [ "$_matrix" != "$(shard_pkgs containers adapters | sort)" ]; then
+    echo "go-test-split: containers/adapters and test-matrix.sh do not list the same packages" >&2
     _fail=1
   fi
   [ "$_fail" = 0 ] && echo "go-test-split: ok"
   return "$_fail"
 }
 
-matrix_names() {
+shard_names() {
   printf '%s\n' "$TABLE" | awk -F';' -v g="$1" '$1 == g {print $2}'
 }
 
 case "${1:-}" in
-  --matrix)
-    [ "$#" -eq 2 ] || usage
+  --each)
+    [ "$#" -ge 2 ] || usage
     group_ok "$2"
-    printf '[%s]\n' "$(matrix_names "$2" | sed 's/.*/"&"/' | paste -sd, -)"
-    exit 0
+    _g="$2"
+    shift 2
+    _fail=0
+    for _s in $(shard_names "$_g"); do
+      echo "=== go-test-split: $_g/$_s ==="
+      sh "$SCRIPT_DIR/go-test-split.sh" "$_g/$_s" "$@" || _fail=1
+    done
+    exit "$_fail"
     ;;
   --list)
     [ "$#" -eq 2 ] || usage
@@ -180,35 +165,6 @@ case "${1:-}" in
     else
       group_pkgs "$GROUP"
     fi
-    exit 0
-    ;;
-  --bundles)
-    [ "$#" -eq 2 ] || usage
-    split_target "$2"
-    if [ -n "$SHARD" ]; then
-      field "$GROUP" "$SHARD" 5
-    else
-      printf '%s\n' "$TABLE" | awk -F';' -v g="$GROUP" '$1 == g {print $5}' | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ' | sed 's/ *$//'
-      echo
-    fi
-    exit 0
-    ;;
-  --kinds)
-    shift
-    [ "$#" -ge 1 ] || usage
-    for _b in "$@"; do
-      _k="$(bundle_kinds "$_b")"
-      if [ -z "$_k" ]; then
-        echo "go-test-split: unknown bundle '$_b'" >&2
-        usage
-      fi
-      echo "$_k"
-    done | tr '\n' ' ' | sed 's/ *$//'
-    echo
-    exit 0
-    ;;
-  --pins-hash)
-    pins_hash
     exit 0
     ;;
   --check)

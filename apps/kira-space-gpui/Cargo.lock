@@ -2887,14 +2887,10 @@ name = "harness"
 version = "0.0.0"
 dependencies = [
  "anyhow",
- "async-channel",
  "gpui",
  "gpui-component",
- "gpui-kit-assets",
- "gpui_platform",
  "kira-css",
  "kira-ui",
- "serde_json",
  "x11rb",
 ]
 
@@ -2965,15 +2961,6 @@ name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
-
-[[package]]
-name = "hello"
-version = "0.0.0"
-dependencies = [
- "gpui",
- "gpui-component",
- "harness",
-]
 
 [[package]]
 name = "hermit-abi"
@@ -9164,18 +9151,6 @@ name = "winapi-x86_64-pc-windows-gnu"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
-
-[[package]]
-name = "windows"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "gpui",
- "gpui-component",
- "harness",
- "kira-app",
- "x11rb",
-]
 
 [[package]]
 name = "windows"

@@ -174,8 +174,6 @@
   );
 }
 
-/* `columns-menu-*` live inline as plain utilities; check-theme-classes.sh guards them. */
-
 /* The one focus ring, the SQL filter field's: 1px of --kira-focus over the element's own 1px
  * edge. */
 @utility focus-ring {

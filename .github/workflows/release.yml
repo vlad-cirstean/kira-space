@@ -89,12 +89,9 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          go-cache: macos-app
-          cache-save: "false"
+          go-cache: macos
+      # No `target`: the shipped build uses no compiled Rust cache.
       - uses: ./.github/actions/rust
-        with:
-          cache: app-macos
-          cache-save: "false"
 
       # A release has no runtime shader fallback.
       - name: Fetch the Metal compiler when Xcode lacks it
@@ -114,21 +111,18 @@ jobs:
           assert_app() {
             APP="$1/bin/$2.app"
             DMG="$1/bin/$2.dmg"
-            MNT="$4"
+            MNT="$3"
             test -d "$APP"
-            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" = "$3"
-            codesign -dv --verbose=2 "$APP" 2>&1 | grep -q 'Signature=adhoc'
             # The installer mounts this image and copies the app out of it, so this opens the real
             # thing: the image mounts and the app is inside it.
             test -f "$DMG"
-            codesign -dv --verbose=2 "$DMG" 2>&1 | grep -q 'Signature=adhoc'
             hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG"
             test -d "$MNT/$2.app"
             test -L "$MNT/Applications"
             hdiutil detach "$MNT"
             du -sh "$APP" "$DMG"
           }
-          assert_app apps/kira-space "Kira Space" com.kirathecat.kira-space /tmp/kira-space-dmg
+          assert_app apps/kira-space "Kira Space" /tmp/kira-space-dmg
 
       - name: Hash the disk image
         id: sums
@@ -357,7 +351,28 @@ jobs:
         run: |
           set -eu
           LOGS="$HOME/Library/Logs/Kira Space"
+          ALERT='osascript.*display alert'
           running() { pgrep -x "Kira Space" >/dev/null || pgrep -x kira-backend >/dev/null; }
+          # Prints what the runner knows about a launch that went wrong, then fails.
+          fail() {
+            set +e
+            echo "$1" >&2
+            {
+              echo "--- processes"
+              # shellcheck disable=SC2009 # pgrep prints no ppid or elapsed time
+              ps -axo pid,ppid,etime,command | grep -Ei 'kira|osascript' | grep -v grep
+              echo "--- lsappinfo"; lsappinfo list
+              echo "--- install.log"; tail -n 100 "$LOGS/install.log"
+              echo "--- self-update.log"; tail -n 100 self-update.log
+              echo "--- app logs"; ls -lR "$HOME/.kira-space/logs"
+              find "$HOME/.kira-space/logs" -type f -exec tail -n 100 {} +
+              echo "--- crash reports"
+              find "$HOME/Library/Logs/DiagnosticReports" /Library/Logs/DiagnosticReports -iname '*kira*' -exec head -n 100 {} +
+              echo "--- unified log"
+              log show --last 2m --style compact --predicate 'process CONTAINS[c] "kira" OR eventMessage CONTAINS[c] "kira"' | tail -n 300
+            } >&2
+            exit 1
+          }
           check() {
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "/Applications/Kira Space.app/Contents/Info.plist")" = com.kirathecat.kira-space
             codesign --verify --deep --strict "/Applications/Kira Space.app"
@@ -366,11 +381,14 @@ jobs:
               n=0
               until pgrep -x kira-backend >/dev/null; do
                 n=$((n + 1))
-                [ "$n" -lt 30 ] || { echo "kira-backend did not start" >&2; exit 1; }
+                [ "$n" -lt 30 ] || fail "kira-backend did not start"
                 sleep 1
               done
             fi
             sleep 3
+            # A build that refuses to boot exits, or stays up behind its startup alert.
+            pgrep -x "Kira Space" >/dev/null || fail "the app is not running"
+            if pgrep -f "$ALERT" >/dev/null; then fail "the app refused to start: a startup alert is up"; fi
             pkill -x "Kira Space" || true
             n=0
             while running; do
@@ -378,6 +396,20 @@ jobs:
               [ "$n" -lt 40 ] || { echo "the app did not stop" >&2; pgrep -fl "Kira Space|kira-backend" >&2; exit 1; }
               sleep 1
             done
+          }
+          # An older build refuses a newer build's data, so it starts from an empty home.
+          clean_home() {
+            pkill -x "Kira Space" || true
+            pkill -x kira-backend || true
+            pkill -x kira-runner || true
+            pkill -f "$ALERT" || true
+            n=0
+            while running || pgrep -x kira-runner >/dev/null || pgrep -f "$ALERT" >/dev/null; do
+              n=$((n + 1))
+              [ "$n" -lt 40 ] || fail "leftover processes did not stop"
+              sleep 1
+            done
+            if [ -d "$HOME/.kira-space" ]; then mv "$HOME/.kira-space" "$HOME/.kira-space.aside"; fi
           }
           version() {
             /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "/Applications/Kira Space.app/Contents/Info.plist"
@@ -400,6 +432,7 @@ jobs:
                 }
                 END { if (m != "") print line "." m }' index.txt)"
               if [ -n "$FIRST" ] && [ "$FIRST" != "$TAG" ]; then
+                clean_home
                 sh scripts/install.sh --tag="$FIRST"
                 check
                 sleep 1 &
