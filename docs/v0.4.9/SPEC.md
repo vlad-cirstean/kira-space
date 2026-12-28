@@ -6,4 +6,4 @@ until the owner asks. v0.4.8 is skipped: a dropped plan still holds `chapter/v0.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P983: Fix the Linux Rust cache warm | The `rust` job of `cache-warm.yml` fails on `main` (run 52240857460, sets `dev` and `release`): `kira-ui`'s build script reads `node_modules/@vscode/codicons`, and the job installs no packages. Check every other place that compiles the workspace without them. Also drop the resolved `install smoke (macOS)` open item: the v0.4.7 release run (52240872476) passed it | Open |
+| P983: Fix the Linux Rust cache warm | The `rust` job of `cache-warm.yml` fails on `main` (run 52240857460, sets `dev` and `release`): `kira-ui`'s build script reads `node_modules/@vscode/codicons`, and the job installs no packages. Check every other place that compiles the workspace without them. Also drop the resolved `install smoke (macOS)` open item: the v0.4.7 release run (52240872476) passed it. Result: the `rust` warm job runs the setup action first; guard N31 holds the order. Branch test run 52249180996: both `warm rust` jobs passed (cancelled before the Mac job). | Done |

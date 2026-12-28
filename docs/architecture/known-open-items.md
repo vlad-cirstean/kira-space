@@ -317,8 +317,8 @@ Performance:
 - **The upgrade hold covers only connections Kira had already loaded (v0.4.6).** A restricted file first seen
   after the upgrade (a new device, or one synced from an older version) keeps the query modes it says
   (`connfiles/upgrade.go`). Delete at v0.5.0.
-- **`main` has never saved a Linux Rust set (v0.4.7).** The warm failed on its first run. Check: `warm rust dev`
-  and `warm rust release` pass on `main`, then the next PR's first run logs `Cache hit for: rust-target-Linux-…` in
-  `ui (Linux)`. Delete then.
+- **`main` has never saved the Linux `release` Rust set (v0.4.7).** The warm failed on its first run; `dev` is on
+  `main`, saved by the Pages run. Check: `warm rust release` passes on `main`, then the next PR's first run logs
+  `Cache hit for: rust-target-Linux-…-release-` in `app-stage (Linux)`. Delete then.
 - **A PR does not compile optimised macOS code (v0.4.7).** `app (macOS)` builds with the unoptimised `ci` profile. An
   error that shows only when macOS-only code is optimised appears first in `release.yml`, after the merge.
