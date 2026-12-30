@@ -500,7 +500,7 @@ impl Render for OverlayGallery {
                     },
                 };
                 Some(
-                    point_popover("gallery-draft", point(px(80.0), px(120.0)))
+                    point_popover("gallery-draft", menu_at)
                         .draft(draft)
                         .on_close(move |window, cx| shut(window, cx))
                         .child(div().child(text("Escape or a press outside dismisses it."))),
@@ -526,8 +526,8 @@ impl Render for OverlayGallery {
 
         let listed = div()
             .relative()
-            .w(px(240.0))
-            .h(px(lengths::ROW_HEIGHT * 3.0))
+            .w(Width::W80.px())
+            .h(Height::ListSm.px())
             .child(
                 list_panel(
                     div()
@@ -542,8 +542,8 @@ impl Render for OverlayGallery {
 
         let sheet = div()
             .relative()
-            .w(px(360.0))
-            .h(px(lengths::ROW_HEIGHT * 4.0))
+            .w(Width::W80.px())
+            .h(Height::ListSm.px())
             .child(
                 side_sheet(
                     200.0,
@@ -584,7 +584,7 @@ impl Render for OverlayGallery {
             .when(open == Some(Open::PointedTip), |el| {
                 el.child(pointed_tip(
                     tooltip_card("At a point of the window"),
-                    point(px(120.0), px(160.0)),
+                    menu_at,
                 ))
             })
             .into_any_element();

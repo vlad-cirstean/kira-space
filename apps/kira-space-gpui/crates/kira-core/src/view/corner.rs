@@ -43,7 +43,7 @@ impl Corner {
             })
     }
 
-    /// The column of one block, over dialogs. Draw it even when it holds nothing, so its room is given back.
+    /// One block's column, over dialogs. Draw it even when empty, so its room is given back.
     pub fn block(
         corner: &Entity<Self>,
         slot: CornerSlot,
