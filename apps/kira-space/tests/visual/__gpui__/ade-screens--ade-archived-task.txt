@@ -207,6 +207,7 @@
                                           "ade-task-key" {"box":[332,794.5,47,16.5],"bg":"#3e1818"}
                                             text "WEB-311" {"x":332,"right":378.2,"cy":802.75,"runs":[[0,7,"#8e8e97",11,400,"data"]]}
                                         "ade-head-meta" {"box":[57,814,322,18],"bg":"#3e1818"}
+                                          "ade-status-cell" {"box":[57,814,160,18],"bg":"#3e1818"}
                                           "ade-card-meta" {"box":[223,816,94,14],"bg":"#3e1818"}
                                             text "" {"x":223,"right":223,"cy":823,"runs":[]}
                                           "ade-time-cell" {"box":[329,814,50,18],"bg":"#3e1818"}

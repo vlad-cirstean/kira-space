@@ -12,6 +12,7 @@ mod drag;
 pub(crate) mod edit;
 pub(crate) mod family;
 mod finder;
+mod fit;
 mod flow;
 pub(crate) mod fold;
 mod jump;

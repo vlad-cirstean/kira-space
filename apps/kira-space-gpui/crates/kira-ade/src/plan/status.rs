@@ -2,8 +2,8 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_ade_state::board::needs::{NeedsItem, WaitKind, WaitTone, What};
 use kira_ade_state::board::tags::Tone;
@@ -16,7 +16,7 @@ use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::row;
-use kira_ui::scale::{IconSize, Space, Width};
+use kira_ui::scale::{IconSize, Leading, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -24,6 +24,7 @@ use kira_wire::adewire::FocusSessionArgs;
 use kira_wire::bridge;
 
 use super::PlanView;
+use super::fit::FitRow;
 use super::model::Card;
 use super::row::tone_colour;
 use crate::text::keyed;
@@ -110,55 +111,76 @@ impl PlanView {
         place: CellPlace,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
-        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
-            let testid = if i == 0 {
-                "ade-task-status"
-            } else {
-                "ade-task-status-extra"
-            };
-            // The most urgent chip stays whole; a crowded card cuts the later ones.
-            self.chip(testid, i > 0, *kind, card, cx)
-        });
-        let cell = row(Space::S2)
-            .id(SharedString::from(format!("ade-status-{}", card.task_id)))
-            .flex_none()
-            // Holds two chips whole; a fuller line cuts them with an ellipsis.
-            .when(place == CellPlace::Card, |cell| cell.wide(Width::W40))
-            .overflow_hidden()
-            .when(!card.step.is_empty(), |cell| {
+        let mut badges: Vec<AnyElement> = card
+            .chips
+            .iter()
+            .enumerate()
+            .map(|(i, kind)| {
+                let testid = if i == 0 {
+                    "ade-task-status"
+                } else {
+                    "ade-task-status-extra"
+                };
+                self.chip(testid, *kind, card, cx)
+            })
+            .collect();
+        if card.chips.is_empty() && card.parked && place != CellPlace::Shelf {
+            let parked = badge("ade-task-status")
+                .attr("kind", "parked")
+                .attr("tone", "")
+                .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[]));
+            badges.push(parked.into_any_element());
+        }
+        let step = (!card.step.is_empty()).then(|| {
+            let words = card.step.clone();
+            move |width: Option<Pixels>, cx: &App| {
                 // The web's `max-w-[20ch]`: cut with an ellipsis, never pushed under the chips.
                 let step = div()
                     .flex_none()
                     .max_chars(20, TextSize::Sm, cx)
                     .truncate()
-                    .child(text(card.step.clone()));
-                cell.child(mark("ade-task-step", step))
-            })
-            .children(chips)
-            .when(
-                card.chips.is_empty() && card.parked && place != CellPlace::Shelf,
-                |cell| {
-                    cell.child(
-                        badge("ade-task-status")
-                            .attr("kind", "parked")
-                            .attr("tone", "")
-                            .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
-                    )
-                },
+                    .child(text(words.clone()))
+                    .when_some(width, |step, width| step.w(width));
+                mark("ade-task-step", step).into_any_element()
+            }
+        });
+        let waiting = (!card.waiting_on.is_empty()).then(|| {
+            mark(
+                "ade-task-waiting-on",
+                div().child(
+                    icon("watch")
+                        .sized(IconSize::Sm)
+                        .ink(colours::FG_MUTED.hsla()),
+                ),
             )
-            .when(card.more_chips > 0, |cell| {
-                cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
+            .into_any_element()
+        });
+        let more = |hidden: usize| {
+            badge("ade-task-status-more")
+                .label(format!("+{hidden}"))
+                .into_any_element()
+        };
+        let cell = row(Space::S2)
+            .id(SharedString::from(format!("ade-status-{}", card.task_id)))
+            .flex_none();
+        // A card holds a column of fixed width; elsewhere the cell is as wide as its words.
+        let cell = if place == CellPlace::Card {
+            cell.child(FitRow {
+                width: Width::W40.px(),
+                height: Leading::L18.px(),
+                gap: Space::S2.px(),
+                step: step.map(|step| Box::new(step) as _),
+                badges,
+                left_out: card.more_chips,
+                more: Box::new(more),
+                tail: waiting,
             })
-            .when(!card.waiting_on.is_empty(), |cell| {
-                cell.child(mark(
-                    "ade-task-waiting-on",
-                    div().child(
-                        icon("watch")
-                            .sized(IconSize::Sm)
-                            .ink(colours::FG_MUTED.hsla()),
-                    ),
-                ))
-            });
+        } else {
+            cell.children(step.map(|step| step(None, cx)))
+                .children(badges)
+                .children((card.more_chips > 0).then(|| more(card.more_chips)))
+                .children(waiting)
+        };
         let has_tip =
             !card.step.is_empty() || !card.waits.is_empty() || !card.waiting_on.is_empty();
         let cell = cell.when(has_tip, |cell| {
@@ -180,7 +202,6 @@ impl PlanView {
     fn chip(
         &self,
         testid: &'static str,
-        cut: bool,
         kind: WaitKind,
         card: &Card,
         cx: &Context<Self>,
@@ -200,7 +221,6 @@ impl PlanView {
                 .attr("kind", kind.name())
                 .attr("tone", tone)
                 .label(label)
-                .truncate(cut)
                 .into_any_element();
         };
         let view = cx.entity();
