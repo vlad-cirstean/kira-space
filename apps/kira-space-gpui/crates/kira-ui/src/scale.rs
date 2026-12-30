@@ -224,14 +224,6 @@ pub const LEAD_INDENT: f32 = 86.0;
 /// The column of a card's head: `w-6`.
 pub const CARD_GRIP_W: f32 = 24.0;
 
-/// The gap between the columns of the links grid: `gap-x-7`, and the foot of its main column:
-/// `pb-5.5`.
-pub const LINKS_GAP_X: f32 = 28.0;
-pub const LINKS_FOOT: f32 = 22.0;
-
-/// The line of the main link's repo rows: `min-h-4`.
-pub const LINK_LINE_MIN_H: f32 = 16.0;
-
 /// The inset of a history dot: `mx-[5.5px]`.
 pub const HISTORY_DOT_X: f32 = 5.5;
 /// How much of the text colour a day's rule takes over the border: today's, then any other day

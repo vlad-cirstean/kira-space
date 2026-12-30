@@ -1,12 +1,10 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::data_text;
-use kira_ui::controls::{Tone, icon_button, inked_of, note, sized_of, subtle, tint, toned_of};
-use kira_ui::controls::{clipped_tip, measured};
+use kira_ui::controls::{Tone, icon_button, inked_of, note, sized_of, subtle, toned_of};
+use kira_ui::controls::{clipped, clipped_tip, measured};
 use kira_ui::forms::{field_error, section_heading};
-use kira_ui::scale::{
-    HAIRLINE, Height, LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width,
-};
+use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
+use kira_ui::scale::{Height, IconSize, Radius, Space, Width};
 use kira_ui::{Side, column, row, ruled_row, sr_only};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -16,7 +14,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, Div, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point,
-    SharedString, Stateful, Styled as _, Subscription, Window, canvas, div, px,
+    SharedString, Stateful, Styled as _, Subscription, Window, canvas, div,
 };
 use gpui_component::input::{InputEvent, InputState, Paste as PasteAction};
 use kira_ade_state::links::{LinkItem, LinkSection, Origin, Tier, link_sections};
@@ -51,7 +49,6 @@ use kira_wire::bridge;
 
 use crate::plan::{PlanView, watched};
 
-const BOX_MAX: usize = 5;
 const KINDS: [&str; 6] = [
     "issue",
     "changeRequest",
@@ -60,46 +57,6 @@ const KINDS: [&str; 6] = [
     "doc",
     "link",
 ];
-
-/// A section's rows in boxes of at most `BOX_MAX`, split evenly.
-fn split_boxes(section: &LinkSection) -> impl Iterator<Item = (&'static str, Vec<&LinkItem>)> {
-    let items: Vec<&LinkItem> = section.main.iter().chain(&section.related).collect();
-    let size = items.len().div_ceil(items.len().div_ceil(BOX_MAX).max(1));
-    let boxes: Vec<_> = items.chunks(size.max(1)).map(<[_]>::to_vec).collect();
-    boxes.into_iter().map(|items| (section.id, items))
-}
-
-/// How many of `weights`, in order, each of `count` columns takes, for the lowest tallest column.
-fn balanced(weights: &[usize], count: usize) -> Vec<usize> {
-    let fill = |limit: usize| {
-        let mut taken = Vec::new();
-        let (mut held, mut height) = (0, 0);
-        for weight in weights {
-            if height + weight > limit && held > 0 {
-                taken.push(held);
-                (held, height) = (0, 0);
-            }
-            held += 1;
-            height += weight;
-        }
-        taken.push(held);
-        taken
-    };
-    // Weights are pixel heights: a search, not a step per pixel.
-    let mut low = weights.iter().copied().max().unwrap_or(0);
-    let mut high = weights.iter().sum::<usize>().max(low);
-    while low < high {
-        let middle = low + (high - low) / 2;
-        if fill(middle).len() > count {
-            low = middle + 1;
-        } else {
-            high = middle;
-        }
-    }
-    let mut taken = fill(low);
-    taken.resize(count, 0);
-    taken
-}
 
 struct AddLine {
     /// The task the line is for.
@@ -126,7 +83,7 @@ pub(crate) struct Links {
     add_button: Rc<Cell<Bounds<Pixels>>>,
     /// A line typed and not filed yet, per task.
     drafts: HashMap<String, String>,
-    /// The flow's last drawn width, which sets the column count.
+    /// The flow's last drawn width, which decides how much a row says.
     width: Rc<Cell<Pixels>>,
     known: bool,
     focus: HashMap<String, FocusHandle>,
@@ -762,11 +719,14 @@ impl PlanView {
         let add = icon_button("ade-links-add", "add", label)
             .on_press(move |window, cx| open.update(cx, |this, cx| this.open_link_add(window, cx)));
         let heading = (!links.archived).then(|| measured(add_button, add));
+        let count = links.items().count();
+        let title = section_heading(title).flush();
+        let title = if count > 0 { title.count(count) } else { title };
         let head = mark(
             "ade-links-title",
             heading
                 .into_iter()
-                .fold(section_heading(title).flush(), |head, add| head.action(add)),
+                .fold(title, |head, add| head.action(add)),
         );
         let gaps = (!links.gaps.is_empty()).then(|| {
             let lines = links.gaps.iter().map(|gap| {
@@ -846,53 +806,23 @@ impl PlanView {
         .into_any_element()
     }
 
-    /// The sections in columns of at least `W50`, filled in order and balanced by height.
+    /// One row per link, the categories one after another.
     fn flow(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         let links = &self.panel.links;
-        let measured = links.width.get();
-        let gap = LINKS_GAP_X;
-        let count = ((f32::from(measured) + gap) / (f32::from(Width::W50.px()) + gap))
-            .floor()
-            .max(1.0) as usize;
-        // Drawn heights, as the web balances: a tier's block adds its pad, so two tiers of one row
-        // stand taller than two rows of one tier.
-        let line = f32::from(Leading::L18.px()) + LINK_LINE_MIN_H + 2.0 * f32::from(Space::S1.px());
-        let block = 2.0 * f32::from(Space::S3.px()) + 2.0 * HAIRLINE;
-        let head = f32::from(Height::Control.px()) + f32::from(Space::S2.px()) + LINKS_FOOT;
-        // Columns break between boxes, as the web's, so a long section's boxes stand side by side.
-        let boxes: Vec<(&'static str, Vec<&LinkItem>)> =
-            links.sections.iter().flat_map(split_boxes).collect();
-        let weights: Vec<usize> = boxes
+        let wide = links.width.get() >= Width::W100.px();
+        let sections: Vec<AnyElement> = links
+            .sections
             .iter()
-            .map(|(_, items)| {
-                let main = items.iter().any(|item| item.tier == Tier::Main);
-                let related = items.iter().any(|item| item.tier == Tier::Related);
-                let tiers = usize::from(main) + usize::from(related);
-                (line * items.len() as f32 + block * tiers as f32 + head).ceil() as usize
-            })
-            .collect();
-        // A definite width: a flex pass would cut the words at a width that is never drawn.
-        let each = (f32::from(measured) - gap * (count - 1) as f32) / count as f32;
-        let mut boxes = boxes.iter();
-        let columns: Vec<Div> = balanced(&weights, count)
-            .into_iter()
-            .map(|taken| {
-                let held: Vec<_> = boxes.by_ref().take(taken).collect();
-                let sections = held.chunk_by(|a, b| a.0 == b.0).map(|run| {
-                    let drawn: Vec<AnyElement> = run
-                        .iter()
-                        .map(|(id, items)| self.link_box(id, items, cx))
-                        .collect();
-                    mark("ade-links-section", column(Space::S0).children(drawn))
-                        .data("category", run[0].0)
-                        .into_any_element()
-                });
-                let column = column(Space::S0).children(sections.collect::<Vec<_>>());
-                if each > 0.0 {
-                    column.w(px(each)).flex_none()
-                } else {
-                    column.flex_1().min_w_0()
-                }
+            .map(|section| {
+                let rows: Vec<AnyElement> = section
+                    .main
+                    .iter()
+                    .chain(&section.related)
+                    .map(|item| self.link_row(section.id, item, wide, cx))
+                    .collect();
+                mark("ade-links-section", column(Space::S0).children(rows))
+                    .data("category", section.id)
+                    .into_any_element()
             })
             .collect();
         let width = links.width.clone();
@@ -911,65 +841,22 @@ impl PlanView {
             .id("ade-links-keys")
             .relative()
             .flex()
+            .flex_col()
             .w_full()
-            .items_start()
-            .gap_x(px(gap))
             .capture_key_down(cx.listener(Self::link_key))
             .child(probe)
-            .children(columns)
+            .children(sections)
     }
 
-    /// One box of a section, under the section's header.
-    fn link_box(&self, id: &str, items: &[&LinkItem], cx: &mut Context<Self>) -> AnyElement {
-        let (title, glyph) = category(id);
-        let title = t(cx, title, &[]);
-        let heading = section_heading(title)
-            .flush()
-            .h(Leading::L18.px())
-            .min_w_0();
-        let head = row(Space::S3)
-            .mb(Space::S2.px())
-            .whitespace_nowrap()
-            .child(icon(glyph).ink(colours::FG_MUTED.hsla()))
-            .child(heading);
-        let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
-            let rows: Vec<AnyElement> = items
-                .iter()
-                .filter(|item| item.tier == tier)
-                .map(|item| self.link_row(item, cx))
-                .collect();
-            if rows.is_empty() {
-                return None;
-            }
-            let block = kira_ui::column(Space::S0).pad(Space::S3).framed();
-            Some(if tier == Tier::Main {
-                mark(
-                    "ade-links-main",
-                    block
-                        .round(Radius::Md)
-                        .border_color(colours::BORDER.hsla())
-                        .children(rows),
-                )
-                .into_any_element()
-            } else {
-                mark(
-                    "ade-links-related",
-                    block.border_color(tint(colours::BG, 0.0)).children(rows),
-                )
-                .into_any_element()
-            })
-        });
-        mark(
-            "ade-links-box",
-            kira_ui::column(Space::S0)
-                .pb(px(LINKS_FOOT))
-                .child(mark("ade-links-section-title", head))
-                .children(blocks),
-        )
-        .into_any_element()
-    }
-
-    fn link_row(&self, item: &LinkItem, cx: &mut Context<Self>) -> AnyElement {
+    /// One line: the category's glyph, the link's name, and at the right end its state or host.
+    /// `wide` has room for both; otherwise the row's tooltip says the host.
+    fn link_row(
+        &self,
+        section: &str,
+        item: &LinkItem,
+        wide: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let links = &self.panel.links;
         let main = item.tier == Tier::Main;
         let open = links.card.as_ref().is_some_and(|c| c.0 == item.key);
@@ -979,39 +866,68 @@ impl PlanView {
         } else {
             item.face.host.clone()
         };
-        let line = |left: AnyElement, right: Option<AnyElement>| {
-            div()
-                .flex()
-                .flex_wrap()
-                .justify_between()
-                .gap_by(Space::S4)
-                .child(left)
-                .children(right)
+        let host_shown = !host.is_empty() && (wide || state.is_none());
+        let host_hidden = !host.is_empty() && !host_shown;
+        let id = |part: &str| SharedString::from(format!("ade-link-{part}-{}", item.key));
+        let (category_title, glyph) = category(section);
+        let category_title = t(cx, category_title, &[]);
+        let tip = tooltip_of(tooltip_card(category_title.clone()));
+        let glyph = div()
+            .id(id("glyph"))
+            .flex_none()
+            .text_color(colours::FG_MUTED.hsla())
+            .delayed_tooltip(tip)
+            .child(icon(glyph).sized(IconSize::Sm))
+            .child(sr_only(category_title));
+        // A row that keeps the host to its tooltip names itself there whole.
+        let primary = if host_hidden {
+            clipped(item.face.primary.clone()).into_any_element()
+        } else {
+            clipped_tip(id("primary"), item.face.primary.clone()).into_any_element()
         };
         let primary = div()
+            .flex_1()
             .min_w_0()
-            .line_height(Leading::L18.px())
             .when(item.face.mono, |el| el.font_family(DATA_FONT))
-            .child(text(item.face.primary.clone()));
-        let primary = mark("ade-links-row-primary", primary).into_any_element();
-        let state = state.map(|(words, tone)| {
-            let words = note(tone, words).flex_none();
-            mark("ade-links-row-state", words).into_any_element()
-        });
-        let mono_host = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
-        let host = if mono_host {
-            data_text(host)
-        } else {
-            div().child(text(host))
-        }
-        .min_w_0();
-        let host = mark("ade-links-row-host", host)
-            .data("host-kind", item.face.host_kind.clone())
-            .into_any_element();
+            .child(primary);
+        let primary = mark("ade-links-row-primary", primary);
         let secondary = (!item.face.secondary.is_empty()).then(|| {
-            let words = data_text(item.face.secondary.clone()).flex_none();
-            mark("ade-links-row-secondary", words).into_any_element()
+            let words = div()
+                .flex_none()
+                .max_w(Width::W24.px())
+                .font_data()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(clipped_tip(id("secondary"), item.face.secondary.clone()));
+            mark("ade-links-row-secondary", words)
         });
+        let state =
+            state.map(|(words, tone)| mark("ade-links-row-state", note(tone, words).flex_none()));
+        let host_words = host_shown.then(|| {
+            let mono = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
+            let words = div()
+                .flex_none()
+                .max_w(Width::W24.px())
+                .when(mono, |el| el.font_data())
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(clipped_tip(id("host"), host.clone()));
+            mark("ade-links-row-host", words).data("host-kind", item.face.host_kind.clone())
+        });
+        let mut line = row(Space::S3)
+            .id(id("line"))
+            .w_full()
+            .text_scale(TextSize::Sm)
+            .when(!main, |el| el.text_color(colours::FG_MUTED.hsla()))
+            .child(glyph)
+            .child(primary)
+            .children(secondary)
+            .children(state)
+            .children(host_words);
+        if host_hidden {
+            let card = tooltip_card(item.face.primary.clone())
+                .titled()
+                .hint(host.clone());
+            line = line.delayed_tooltip(tooltip_of(card));
+        }
         let bounds = links.bounds.clone();
         let key = item.key.clone();
         let anchor = canvas(
@@ -1031,23 +947,14 @@ impl PlanView {
         let click = item.key.clone();
         let menu_view = cx.weak_entity();
         let menu = item.key.clone();
-        let mut lines = div().flex().flex_col().child(line(primary, state)).child(
-            line(host, secondary)
-                .min_h(px(LINK_LINE_MIN_H))
-                .text_scale(TextSize::Sm)
-                .line_height(Leading::L16H.px())
-                .text_color(colours::FG_SUBTLE.hsla()),
-        );
-        if !main {
-            lines = lines.text_color(colours::FG_MUTED.hsla());
-        }
         let row = list_row("ade-links-row", item.face.primary.clone())
             .focus_key(format!("ade-link:{}", item.key))
             .focus_handle(&handle)
+            .height(Height::Control)
+            .inset(Space::S2)
             .look(RowLook {
                 focus: Some(colours::BG_ELEVATED.hsla()),
                 radius: Some(Radius::Sm),
-                pad_y: Some(Space::S2),
                 ..RowLook::default()
             })
             .expanded(open)
@@ -1065,7 +972,7 @@ impl PlanView {
             })
             // The card popover hangs from the row's own box, not its padded content.
             .leading(kira_ui::ring_over(open, anchor))
-            .body(lines)
+            .body(line)
             .data("tier", if main { "main" } else { "related" })
             .data("category", item.category.clone())
             .data("origin", origin_name(item.origin))
@@ -1073,6 +980,7 @@ impl PlanView {
             .data("mono", if item.face.mono { "true" } else { "false" })
             .data("url", item.url.clone())
             .data("key", item.key.clone())
+            .data("host", host)
             .data("describedby", "ade-links-hint");
         row.into_any_element()
     }
