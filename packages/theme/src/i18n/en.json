@@ -8042,59 +8042,15 @@
             "label": "Acknowledge"
           }
         },
-        "detail": {
-          "setupTook": {
-            "label": "Took {duration}"
-          }
-        },
         "kind": {
           "approval": {
             "label": "Approval"
           },
-          "ciFailed": {
-            "label": "CI failed"
-          },
-          "ciRunning": {
-            "label": "CI running"
-          },
-          "finished": {
-            "label": "Newly finished"
-          },
-          "idleLong": {
-            "label": "No recent activity"
-          },
-          "prAwaitingMerge": {
-            "label": "PR awaiting merge"
-          },
-          "pushPending": {
-            "label": "Push pending"
-          },
-          "rebasePending": {
-            "label": "Rebase pending"
-          },
-          "requestQueued": {
-            "label": "Request queued"
-          },
           "reviewRequested": {
             "label": "Review requested"
           },
-          "sandboxBlocked": {
-            "label": "Sandbox blocked"
-          },
           "setupFailed": {
             "label": "Setup failed"
-          },
-          "staleMerge": {
-            "label": "Stale merge"
-          },
-          "stopped": {
-            "label": "Stopped early"
-          },
-          "uncommitted": {
-            "label": "Uncommitted work"
-          },
-          "worktreeUnattached": {
-            "label": "Worktree unattached"
           }
         },
         "scope": {
@@ -8106,47 +8062,14 @@
           "approval": {
             "label": "An agent is waiting for your approval"
           },
-          "ciFailed": {
-            "label": "CI failed on {branch} (PR #{number})"
-          },
-          "ciRunning": {
-            "label": "CI is running on {branch} (PR #{number})"
-          },
-          "finished": {
-            "label": "{product} finished on {branch}; not viewed yet"
-          },
-          "idleLong": {
-            "label": "{product} on {branch} shows no activity for {duration}"
-          },
-          "prAwaitingMerge": {
-            "label": "PR #{number} of {branch} awaits merge"
-          },
-          "pushPending": {
-            "label": "{branch} has commits to push"
-          },
           "question": {
             "label": "{product} is waiting for your answer on {branch}"
           },
           "questionSpec": {
             "label": "{product} is waiting for your answer (spec)"
           },
-          "rebasePending": {
-            "label": "Rebase of {branch} pending"
-          },
-          "requestQueued": {
-            "label": "A Kira request waits until you start the orchestrator | {count} Kira requests wait until you start the orchestrator"
-          },
           "reviewRequested": {
             "label": "The orchestrator asked for your review"
-          },
-          "setupFailed": {
-            "label": "Worktree setup failed for {branch}"
-          },
-          "staleMerge": {
-            "label": "{branch} is stale in {target}"
-          },
-          "uncommitted": {
-            "label": "{branch} has an uncommitted file since the session ended | {branch} has {count} uncommitted files since the session ended"
           },
           "worktreeUnattached": {
             "label": "Worktree {path} ({branch}) may belong to this task"
@@ -8270,7 +8193,6 @@
           }
         }
       },
-      "panelFacts": {},
       "panelForward": {
         "discard": {
           "tooltip": "Discard the pending changes"
@@ -9006,11 +8928,6 @@
         },
         "title": {
           "label": "Worktree setup"
-        }
-      },
-      "stepBlock": {
-        "taskFolder": {
-          "label": "Task folder"
         }
       },
       "taskLaunch": {
