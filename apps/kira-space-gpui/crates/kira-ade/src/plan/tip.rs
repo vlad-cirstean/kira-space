@@ -220,7 +220,7 @@ fn sentence_of(parts: &[Part], testid: &'static str) -> Div {
 /// The review button's tooltip: its label, then what it compares.
 pub(crate) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
     tooltip_card(title).body(move || {
-        let line = muted_sm_of(sentence_of(&parts, "ade-review-var")).max_wide(Width::W90);
+        let line = muted_sm_of(sentence_of(&parts, "ade-review-var").max_wide(Width::W90));
         mark("tooltip-details-hint", line).into_any_element()
     })
 }

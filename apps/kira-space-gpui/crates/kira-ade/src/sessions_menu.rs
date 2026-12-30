@@ -2,7 +2,7 @@
 
 use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::inked;
-use kira_ui::controls::{clipped_tip, inked_of};
+use kira_ui::controls::{clipped_tip, inked_of, sized_of};
 use kira_ui::list::row_action;
 use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space, Width};
 use std::cell::Cell;
@@ -29,7 +29,7 @@ use kira_ui::overlay::point_popover;
 use kira_ui::picker::{Combobox, ComboboxLabels, PickerGroup, PickerOption, combobox};
 use kira_ui::style::revealed;
 use kira_ui::tokens::colours;
-use kira_ui::{KiraStyle as _, icon, mark, text};
+use kira_ui::{KiraStyle as _, TextSize, icon, mark, text};
 use kira_wire::adewire::{Session, TakeOverArgs};
 use kira_wire::bridge;
 
@@ -627,7 +627,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .relative()
         .pr(Width::W20.px())
         .child(head)
-        .child(meta)
+        .child(sized_of(TextSize::Sm, meta))
         .children(said)
         .child(div().absolute().top_0().right(Space::S5.px()).child(kept))
         .into_any_element()
