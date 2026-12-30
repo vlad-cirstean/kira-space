@@ -9442,9 +9442,6 @@
           "errored": {
             "status": "Errored"
           },
-          "neutral": {
-            "status": "Neutral"
-          },
           "passed": {
             "status": "Passed"
           }
