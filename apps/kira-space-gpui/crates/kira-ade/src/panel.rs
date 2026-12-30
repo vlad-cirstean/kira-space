@@ -28,7 +28,7 @@ use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, RowMenu as _, action_button, alert, empty_state,
     error_alert, icon_button, sized_of,
 };
-use kira_ui::forms::{InlineEdit, Orientation, field};
+use kira_ui::forms::{InlineEdit, field};
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::panel::{PANE_GAP, SplitPane, TabSpec, pane_frame, split_panes, tabs};
 use kira_ui::scroll::ThumbsOf as _;
@@ -115,6 +115,8 @@ fn dragged_width(size: f32) -> f64 {
 }
 
 /// The task pane with the side beside its sessions, the divider included.
+/// The side width from which the estimate says how many days it spans beside its units.
+const SPANS_MIN_SIDE_W: f32 = 360.0;
 const PANE_WITH_SIDE_MIN: f32 = PANEL_MIN_W + 1. + TASK_SIDE_MIN_W;
 
 /// The row the list and the task pane share: the window less the frame around it.
@@ -183,7 +185,7 @@ impl Panel {
 /// A part of the task panel under a muted heading.
 pub(crate) fn section(heading: String) -> gpui::Div {
     column(Space::S2)
-        .pt(Space::S5.px())
+        .pt(Space::S4.px())
         .child(section_heading(heading).flush())
 }
 
@@ -364,8 +366,9 @@ impl PlanView {
             });
         }
         if let Some(field) = &self.panel.waiting {
+            let none = t(cx, common::STATE_NONE_OPTION, &[]);
             field.update(cx, |field, cx| {
-                field.sync(&task.waiting_on, SharedString::default(), window, cx);
+                field.sync(&task.waiting_on, none.into(), window, cx);
             });
         }
         if let Some(estimate) = &mut self.panel.estimate {
@@ -398,6 +401,7 @@ impl PlanView {
         &self,
         task: &TaskRecord,
         card: &Card,
+        side_width: f32,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let step = if task.step.is_empty() {
@@ -405,25 +409,29 @@ impl PlanView {
         } else {
             task.step.clone()
         };
-        let row = |label: String| field(label).orientation(Orientation::Responsive);
+        let row = |label: String| field(label).label_column(Width::W20.px().into());
         let estimate = self.panel.estimate.as_ref().map(|open| {
-            let line = self.estimate_line(EstSlot::Panel, open, cx);
+            let roomy = side_width >= SPANS_MIN_SIDE_W;
+            let line = self.estimate_line(EstSlot::Panel, open, roomy, cx);
             row(t(cx, space::ADE_ESTIMATE_FIELD_LABEL, &[]))
                 .child(line)
                 .children(self.estimate_error(EstSlot::Panel))
         });
-        let fields = column(Space::S4)
+        let fields = column(Space::S2)
             .child(
-                row(t(cx, common::FIELD_STEP_LABEL, &[])).child(
+                row(t(cx, common::FIELD_STEP_LABEL, &[])).label_top().child(
                     div()
                         .flex()
                         .items_center()
-                        .control_height_lg()
-                        .child(mark("ade-main-step", div().truncate().child(text(step)))),
+                        .min_h(Height::Control.px())
+                        .min_w_0()
+                        .child(mark("ade-main-step", div().min_w_0().child(text(step)))),
                 ),
             )
             .children(self.panel.waiting.clone().map(|waiting| {
-                row(t(cx, space::ADE_WAITING_ON_LABEL, &[])).child(div().flex().child(waiting))
+                row(t(cx, space::ADE_WAITING_ON_LABEL, &[]))
+                    .label_top()
+                    .child(div().flex().min_w_0().child(waiting))
             }))
             .children(estimate)
             .children(card.parent.as_ref().map(|parent| {
@@ -432,6 +440,7 @@ impl PlanView {
                     "ade-task-parent-row",
                     div().child(
                         row(t(cx, space::ADE_ORCHESTRATOR_PARENT_LABEL, &[]))
+                            .label_top()
                             .child(div().flex().min_w_0().child(chip)),
                     ),
                 )
@@ -450,11 +459,11 @@ impl PlanView {
                 .track_scroll(&self.panel.details_scroll)
                 .pad_x(Space::S5)
                 .pad_y(Space::S5)
-                .children(rail.map(|rail| div().pb(Space::S5.px()).child(rail)))
+                .children(rail.map(|rail| div().pb(Space::S4.px()).child(rail)))
                 .child(mark("ade-main-fields", fields))
                 .children(children)
-                .child(div().pt(Space::S5.px()).child(self.main_branches(card, cx)))
-                .child(div().pt(Space::S5.px()).child(self.link_strip(cx)))
+                .child(div().pt(Space::S4.px()).child(self.main_branches(card, cx)))
+                .child(div().pt(Space::S4.px()).child(self.link_strip(cx)))
                 .thumbs_of(&self.panel.details_scroll),
         )
         .scroll(&self.panel.details_scroll)
@@ -516,16 +525,13 @@ impl PlanView {
                 .child(aside)
                 .into_any_element();
         }
-        let (pane, ..) = self.pane_width(side, window, cx);
-        let stored = self.layout.read(cx).layout(cx).panel.ade.side_width as f32;
-        let width = if stored > 0. { stored } else { TASK_SIDE_W };
-        let room = (pane - PANE_WITH_SIDE_MIN + TASK_SIDE_MIN_W).max(TASK_SIDE_MIN_W);
+        let width = self.side_width(side, window, cx);
         let layout = self.layout.clone();
         let panes = vec![
             SplitPane::new(column(Space::S0).size_full().min_h_0().children(sessions))
                 .min_size(PANEL_MIN_W),
             SplitPane::new(aside)
-                .size(width.clamp(TASK_SIDE_MIN_W, TASK_SIDE_MAX_W).min(room))
+                .size(width)
                 .range(TASK_SIDE_MIN_W, TASK_SIDE_MAX_W)
                 .fixed()
                 .visible(side == Side::Beside)
@@ -541,6 +547,18 @@ impl PlanView {
             },
         );
         div().flex_1().min_h_0().child(split).into_any_element()
+    }
+
+    /// The side's drawn width: beside the sessions, or the whole pane when it takes their place.
+    fn side_width(&self, side: Side, window: &Window, cx: &App) -> f32 {
+        let (pane, ..) = self.pane_width(side, window, cx);
+        if side == Side::Over {
+            return pane;
+        }
+        let stored = self.layout.read(cx).layout(cx).panel.ade.side_width as f32;
+        let width = if stored > 0. { stored } else { TASK_SIDE_W };
+        let room = (pane - PANE_WITH_SIDE_MIN + TASK_SIDE_MIN_W).max(TASK_SIDE_MIN_W);
+        width.clamp(TASK_SIDE_MIN_W, TASK_SIDE_MAX_W).min(room)
     }
 
     pub(crate) fn side_toggle(&self, side: Side, cx: &mut Context<Self>) -> AnyElement {
@@ -668,7 +686,10 @@ impl PlanView {
         let aside = (side != Side::Hidden).then(|| {
             let tab = self.side_tab(&task.id);
             let body = match tab {
-                SideTab::Details => self.main_tab(task, card, cx).into_any_element(),
+                SideTab::Details => {
+                    let width = self.side_width(side, window, cx);
+                    self.main_tab(task, card, width, cx).into_any_element()
+                }
                 SideTab::Activity => self.activity_tab(&task.id, window, cx),
             };
             let details = TabSpec::new("main", t(cx, common::DETAILS_TITLE, &[]))

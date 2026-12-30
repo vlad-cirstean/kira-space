@@ -18,8 +18,10 @@ use kira_ui::controls::icon_button;
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field_error, form_input, single_pick};
 use kira_ui::mark;
+use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::point_popover;
+use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::style::revealed;
@@ -302,6 +304,7 @@ impl PlanView {
         &self,
         slot: EstSlot,
         open: &Estimating,
+        roomy: bool,
         cx: &mut Context<Self>,
     ) -> Div {
         let view = cx.entity();
@@ -361,14 +364,17 @@ impl PlanView {
                 )],
             )
         });
-        row(Space::S3)
-            .flex_wrap()
-            .child(
-                div()
-                    .flex_none()
-                    .wide(Width::W16)
-                    .child(form_input("ade-estimate-num", &open.input)),
-            )
+        let panel = slot == EstSlot::Panel;
+        let (hint, tip) = if roomy { (hint, None) } else { (None, hint) };
+        let num = div()
+            .id("ade-estimate-num-box")
+            .flex_none()
+            .wide(if panel { Width::W11 } else { Width::W16 })
+            .when_some(tip, |el, tip| el.delayed_tooltip(tooltip(tip, None)))
+            .child(form_input("ade-estimate-num", &open.input));
+        row(if panel { Space::S2 } else { Space::S3 })
+            .when(!panel, |line| line.flex_wrap())
+            .child(num)
             // A press on a unit must not blur the number first, which would save the old unit.
             .child(
                 div()
@@ -396,7 +402,7 @@ impl PlanView {
 
     pub(super) fn estimate_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let open = self.estimating.as_ref()?;
-        let line = self.estimate_line(EstSlot::Popover, open, cx);
+        let line = self.estimate_line(EstSlot::Popover, open, true, cx);
         let error = self.estimate_error(EstSlot::Popover);
         let view = cx.entity();
         let body = column(Space::S1).pad(Space::S4).child(line).children(error);
