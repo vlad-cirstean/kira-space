@@ -34,19 +34,20 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, MenuAt, RowMenu as _, action_button, badge,
-    bounds_probe, clipped, inked, muted_sm, named_colour_chip, named_value_chip, press_face,
+    bounds_probe, clipped, clipped_tip, inked, named_value_chip, press_face,
 };
 use kira_ui::controls::{DATA_FONT, Tone as DotTone, status_dot};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::{TooltipCard, focus_carded, tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::{Colour, colours};
-use kira_ui::{icon, mark, text};
+use kira_ui::{icon, mark};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
 use super::PlanView;
 use super::acts;
 use super::branches::branch_menu_button;
+use super::fit::{FitRow, FitWidth, Item};
 use super::pr_tip::{self, PrTip};
 use super::tip::{self, BranchTip, TipInput};
 use crate::text::count;
@@ -799,26 +800,55 @@ fn tag_redundant(row: &BranchLine) -> bool {
     merged_pr && row.tag == Tag::Merged
 }
 
-/// Where the branch's work has arrived: what it merged into, then where it is deployed.
-fn landed_chips(row: &BranchLine, ruled: bool) -> impl Iterator<Item = gpui::AnyElement> + '_ {
-    let merged = row.merged.iter().map(|c| chip_line("ade-branch-merged", c));
-    let deployed = row
-        .deployed
-        .iter()
-        .map(|c| chip_line("ade-branch-deployed", c));
-    // A rule splits where the work merged from where it runs.
-    let divider = (ruled && !row.merged.is_empty() && !row.deployed.is_empty()).then(|| {
-        let rule = kira_ui::column(Space::S0)
-            .w(px(HAIRLINE))
-            .h(px(CHIP_RULE_H));
-        kira_ui::layout::backed(colours::BORDER, rule)
-            .flex_none()
-            .self_center()
-    });
-    merged
-        .map(IntoElement::into_any_element)
-        .chain(divider.map(IntoElement::into_any_element))
-        .chain(deployed.map(IntoElement::into_any_element))
+/// Where the branch's work has arrived: what it merged into, then where it is deployed, as many
+/// as fit, a warning kept over a pass.
+fn landed_row(row: &BranchLine, ruled: bool, align_end: bool) -> FitRow {
+    let count = row.merged.len() + row.deployed.len();
+    let merged = row.merged.iter().map(|c| ("ade-branch-merged", c));
+    let deployed = row.deployed.iter().map(|c| ("ade-branch-deployed", c));
+    let items = merged
+        .chain(deployed)
+        .enumerate()
+        .map(|(at, (testid, chip))| {
+            let line = chip_line(testid, chip);
+            // A rule splits where the work merged from where it runs.
+            let element = if ruled && !row.merged.is_empty() && at == row.merged.len() {
+                let rule = kira_ui::column(Space::S0)
+                    .w(px(HAIRLINE))
+                    .h(px(CHIP_RULE_H));
+                let rule = kira_ui::layout::backed(colours::BORDER, rule)
+                    .flex_none()
+                    .self_center();
+                kira_ui::row(Space::S2)
+                    .flex_none()
+                    .child(rule)
+                    .child(line)
+                    .into_any_element()
+            } else {
+                line.into_any_element()
+            };
+            let urgency = if chip.stale { count } else { 0 };
+            Item {
+                rank: urgency + count - at,
+                element,
+            }
+        })
+        .collect();
+    FitRow {
+        width: FitWidth::Fill,
+        height: Leading::L18.px(),
+        gap: Space::S2.px(),
+        step: None,
+        items,
+        left_out: 0,
+        more: Box::new(|hidden| {
+            badge("ade-landed-more")
+                .label(format!("+{hidden}"))
+                .into_any_element()
+        }),
+        tail: None,
+        align_end,
+    }
 }
 
 /// The board's base marker: plain text under no chip.
@@ -884,14 +914,18 @@ fn base_marker(row: &BranchLine, unnamed: bool) -> Option<gpui::AnyElement> {
 
 fn repo_chip(row: &BranchLine) -> impl IntoElement + use<> {
     let hue = Hue::from_name(&row.repo_hue);
-    named_colour_chip("ade-branch-repo", hue, row.repo.clone()).data_font(false)
+    badge("ade-branch-repo")
+        .variant(BadgeVariant::Chip)
+        .hue(hue)
+        .truncate(true)
+        .label(row.repo.clone())
 }
 
-/// Owner, sparkle, pushed and checked-out marks; `wrap` lets a long one take two lines.
-fn marks(row: &BranchLine, wrap: bool, cx: &App) -> Vec<AnyElement> {
+/// Owner, sparkle, pushed and checked-out marks; a long one is cut.
+fn marks(row: &BranchLine, cx: &App) -> Vec<AnyElement> {
     let mut out = Vec::new();
     if let Some(owner) = row.owner.clone() {
-        let pill = badge("ade-owner-pill").wrap(wrap).label(owner);
+        let pill = badge("ade-owner-pill").truncate(true).label(owner);
         out.push(pill.into_any_element());
     }
     if row.agent {
@@ -915,14 +949,15 @@ fn marks(row: &BranchLine, wrap: bool, cx: &App) -> Vec<AnyElement> {
         );
         let pill = badge("ade-branch-checked-out")
             .variant(BadgeVariant::Warn)
-            .wrap(wrap)
+            .truncate(true)
             .label(label);
         out.push(pill.into_any_element());
     }
     out
 }
 
-fn name_line(row: &BranchLine, colour: Colour, wrap: bool) -> impl IntoElement + use<> {
+/// `tipped` gives a cut name its own card, where no row card says it.
+fn name_line(row: &BranchLine, colour: Colour, tipped: bool) -> impl IntoElement + use<> {
     mark(
         "ade-branch-name",
         div()
@@ -935,8 +970,9 @@ fn name_line(row: &BranchLine, colour: Colour, wrap: bool) -> impl IntoElement +
                 colour.hsla()
             })
             .map(|el| {
-                if wrap {
-                    el.child(text(row.name.clone()))
+                if tipped {
+                    let id = format!("ade-branch-name-{}", row.id);
+                    el.child(clipped_tip(id, row.name.clone()))
                 } else {
                     el.child(clipped(row.name.clone()))
                 }
@@ -945,12 +981,8 @@ fn name_line(row: &BranchLine, colour: Colour, wrap: bool) -> impl IntoElement +
     .font_data()
 }
 
-fn context_line(row: &BranchLine, wrap: bool) -> Option<AnyElement> {
+fn context_line(row: &BranchLine) -> Option<AnyElement> {
     (!row.context.is_empty()).then(|| {
-        if wrap {
-            let words = muted_sm(row.context.clone()).min_w_0();
-            return mark("ade-branch-context", words).into_any_element();
-        }
         mark(
             "ade-branch-context",
             div()
@@ -1027,7 +1059,7 @@ pub(super) fn draw(
         .relative()
         .child(bounds_probe(facts_at))
         .min_w_0()
-        .children(marks(row, false, cx))
+        .children(marks(row, cx))
         .child(name_line(row, muted, false))
         .children(base);
     let facts = kira_ui::row(Space::S3)
@@ -1035,7 +1067,7 @@ pub(super) fn draw(
         .min_w_0()
         .h_full()
         .child(tipped)
-        .child(context_line(row, false).unwrap_or_else(|| div().flex_1().into_any_element()));
+        .child(context_line(row).unwrap_or_else(|| div().flex_1().into_any_element()));
     // The actions lie beside the facts, not in them: hovering one opens its own card only.
     let named = div()
         .relative()
@@ -1067,13 +1099,9 @@ pub(super) fn draw(
                 .relative()
                 .child(bounds_probe(at))
                 .flex()
-                .flex_row()
-                .justify_end()
                 .ml(px(LEAD_INDENT))
                 .h(Leading::L18.px())
-                .items_center()
-                .gap_by(Space::S2)
-                .children(landed_chips(row, true)),
+                .child(landed_row(row, true, true)),
         )
     });
     let (pick_view, pick_branch) = (view.clone(), row.id.clone());
@@ -1160,7 +1188,6 @@ pub(super) fn draw_panel(
     });
     let actions = kira_ui::row(Space::S2)
         .flex_none()
-        .ml_auto()
         .children(
             shown
                 .iter()
@@ -1169,34 +1196,42 @@ pub(super) fn draw_panel(
         .children(more)
         .children(review_button(row, view, cx))
         .child(menu);
-    // The side is narrow: the facts wrap among themselves, and the actions take a line of their
-    // own once the facts leave them no room.
+    // The side is narrow: a line each for the facts with the actions, the name and the landed
+    // marks, and nothing wraps.
     let facts_at = Rc::default();
-    let facts = kira_ui::row(Space::S4)
+    let facts = kira_ui::row(Space::S3)
         .id(tip::part_id("panel-facts", &row.id))
         .delayed_tooltip(tip::builder(&row.tip, Rc::clone(&facts_at)))
         .relative()
         .child(bounds_probe(facts_at))
-        .flex_auto()
-        .min_w_0()
-        .flex_wrap()
-        .child(repo_chip(row))
-        .children(base_marker(row, true))
-        .children(marks(row, true, cx))
-        .child(name_line(row, colours::FG, true))
-        .children(context_line(row, true))
-        .children(landed_chips(row, false));
-    let content = kira_ui::row(Space::S4)
         .flex_1()
         .min_w_0()
-        .flex_wrap()
-        .child(facts)
-        .child(actions);
+        .overflow_hidden()
+        .child(div().flex().min_w_0().child(repo_chip(row)))
+        .children(base_marker(row, true))
+        .children(marks(row, cx))
+        .children(context_line(row));
+    let first = kira_ui::row(Space::S3).child(facts).child(actions);
+    let landed = (!row.merged.is_empty() || !row.deployed.is_empty()).then(|| {
+        let at = Rc::default();
+        div()
+            .id(tip::part_id("panel-landed", &row.id))
+            .delayed_tooltip(tip::builder(&row.tip, Rc::clone(&at)))
+            .relative()
+            .child(bounds_probe(at))
+            .flex()
+            .child(landed_row(row, false, false))
+    });
+    let content = kira_ui::column(Space::S1)
+        .flex_1()
+        .min_w_0()
+        .child(first)
+        .child(name_line(row, colours::FG, true))
+        .children(landed);
     let lead = div().flex().items_center().tall(Height::ControlSm);
     let body = kira_ui::row(Space::S2)
         .id(SharedString::from(format!("ade-task-branch-{}", row.id)))
         .items_start()
-        .min_h(Height::Row.px())
         .pad_y(Space::S1)
         .pr(Space::S2.px())
         .pl(panel_indent(row.depth))

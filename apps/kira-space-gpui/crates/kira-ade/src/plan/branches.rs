@@ -2,10 +2,10 @@
 //! buttons that add a repo or a branch.
 
 use kira_ui::column;
-use kira_ui::controls::icon_button;
 use kira_ui::controls::{LinkLook, Press, Tone, error_alert, link_words, subtle, toned};
+use kira_ui::controls::{icon_button, tool_button};
 use kira_ui::forms::section_heading;
-use kira_ui::scale::{Extent, Height, IconSize, Space};
+use kira_ui::scale::{Extent, Height, IconSize, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -95,10 +95,13 @@ impl PlanView {
         let items: Vec<AnyElement> = groups
             .into_iter()
             .flat_map(|g| g.1)
-            .flat_map(|row| {
+            .map(|row| {
                 let item = self.branch_item(row, cx);
                 let ops = self.host_ops(&card.host_id, &row.code_repo_id, &row.name, cx);
-                std::iter::once(item).chain(ops)
+                kira_ui::column(Space::S0)
+                    .child(item)
+                    .children(ops)
+                    .into_any_element()
             })
             .collect();
         let notice = (!card.host_id.is_empty()).then(|| pane_notice(&card.host_id, cx));
@@ -122,7 +125,7 @@ impl PlanView {
         kira_ui::column(Space::S0)
             .child(self.branch_heading(card, cx))
             .children(notice)
-            .children(items)
+            .child(kira_ui::column(Space::S3).children(items))
             .children(fold)
             .into_any_element()
     }
@@ -130,13 +133,12 @@ impl PlanView {
     fn branch_heading(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
         let projects = self.repo_projects(&card.task_id, cx);
         let add_repo = (!projects.is_empty()).then(|| {
-            let tip = t(cx, space::ADE_TASK_TAB_ADD_REPO_TOOLTIP, &[]);
             let options = project_options(&projects);
             let labels = combobox_labels(cx);
             let view = cx.entity();
             let task_id = card.task_id.clone();
             let label = t(cx, space::ADE_TASK_TAB_ADD_REPO_OPTION, &[]);
-            let picker = picker_popover("ade-add-repo", label.clone(), move |_, _| {
+            picker_popover("ade-add-repo", label.clone(), move |_, _| {
                 let (view, task_id) = (view.clone(), task_id.clone());
                 project_picker("ade-add-repo", options.clone(), labels.clone())
                     .placeholder(label.clone())
@@ -145,19 +147,15 @@ impl PlanView {
                         view.update(cx, |this, cx| this.add_repo_to(task_id.clone(), repo, cx));
                     })
             })
-            .body_height(Extent::H60);
-            div()
-                .id("ade-add-repo-tip")
-                .delayed_tooltip(tooltip(tip, None))
-                .child(picker)
+            .body_height(Extent::H60)
+            .icon("repo")
+            .icon_only()
         });
         let view = cx.entity();
         let (task_id, title) = (card.task_id.clone(), card.title.clone());
-        let add_branch = action_button("ade-add-branch")
-            .label(t(cx, space::ADE_TASK_TAB_ADD_BRANCH_LABEL, &[]))
-            .icon("add")
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+        let label = t(cx, space::ADE_TASK_TAB_ADD_BRANCH_LABEL, &[]);
+        let add_branch = tool_button("ade-add-branch", "add", label)
+            .size(ButtonSize::IconDense)
             .on_press_at(move |bounds, window, cx| {
                 let at = bounds.bottom_left();
                 let attach = Some((task_id.clone(), title.clone()));
@@ -165,16 +163,17 @@ impl PlanView {
             });
         let adding = self.panel.branches.adding_repo.error();
         let error = error_alert("ade-task-error", adding.map(ToString::to_string));
+        let heading = section_heading(t(cx, common::MODULE_BRANCHES_LABEL, &[])).flush();
+        let heading = if card.rows.is_empty() {
+            heading
+        } else {
+            heading.count(card.rows.len())
+        };
         kira_ui::column(Space::S0)
             .child(
                 add_repo
                     .into_iter()
-                    .fold(
-                        section_heading(t(cx, common::MODULE_BRANCHES_LABEL, &[]))
-                            .flush()
-                            .wrapping(),
-                        |heading, add| heading.action(add),
-                    )
+                    .fold(heading, |heading, add| heading.action(add))
                     .action(add_branch),
             )
             .children(error)
@@ -272,24 +271,30 @@ impl PlanView {
                 "ade-task-branch-pr-link",
                 id,
                 pr.title.clone(),
-                LinkLook::Wrap,
+                LinkLook::Line,
                 &focus,
                 open,
             );
+            let tip_id = SharedString::from(format!("ade-task-branch-pr-tip-{}", row.id));
+            let link = div()
+                .id(tip_id)
+                .flex_1()
+                .min_w_0()
+                .delayed_tooltip(tooltip(pr.title.clone(), None))
+                .child(link);
             let base = (!pr.base_ref.is_empty()).then(|| {
                 let args = [("base", Arg::Text(pr.base_ref.clone()))];
                 let words = t(cx, space::ADE_MAIN_TAB_PR_BASE_LABEL, &args);
-                mark("ade-task-branch-pr-base", subtle(words).flex_none())
+                let words = subtle(words).max_w(Width::W24.px()).truncate();
+                mark("ade-task-branch-pr-base", words.flex_none())
             });
-            // The base takes the next line when the title leaves it no room.
             let words = kira_ui::row(Space::S4)
                 .flex_1()
                 .min_w_0()
-                .flex_wrap()
-                .child(div().min_w_0().child(link))
+                .child(link)
                 .children(base);
             let body = kira_ui::row(Space::S4)
-                .min_h(Height::Row.px())
+                .min_h(Height::ControlSm.px())
                 .pl(indent)
                 .child(row::panel_lead(div().child(row::pr_glyph(
                     "ade-task-branch-pr-state",
@@ -303,7 +308,7 @@ impl PlanView {
                 .data("depth", (row.depth + 1).to_string())
                 .data("branch-id", row.id.clone())
         });
-        let body = kira_ui::column(Space::S0)
+        let body = kira_ui::column(Space::S1)
             .child(line)
             .children(missing)
             .children(setup)
