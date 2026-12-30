@@ -17,7 +17,6 @@ use kira_studio::connections::mcp::{
 };
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::TextSize;
 use kira_ui::Width;
 use kira_ui::controls::{InlineKind, hint, hint_of, inline_state, muted_label_noted};
 use kira_ui::forms::{ToggleItem, field, field_legend, form_textarea, pair_wrapping};
@@ -25,7 +24,7 @@ use kira_wire::Json;
 
 use crate::file_dialog::FileDialog;
 use crate::file_form::{note, number_field};
-use crate::paint::{colours, mark, text};
+use crate::paint::{mark, text};
 
 const MODE: [&str; 3] = ["deny", "allow", "prompt"];
 
@@ -432,25 +431,20 @@ impl FileDialog {
 
     fn mcp_access(&self, summary: String, by: Enforcement, cx: &mut Context<Self>) -> AnyElement {
         let body = by.message();
-        mark(
-            "connection-mcp-access",
-            div()
-                .flex()
-                .flex_wrap()
-                .gap_by(Space::S1)
-                .text_scale(TextSize::Sm)
-                .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(t(cx, common::MCP_ACCESS_LABEL, &[])))
-                .child(mark(
-                    "connection-mcp-access-summary",
-                    div().child(text(format!("{summary}."))),
-                ))
-                .child(mark(
-                    "connection-mcp-access-enforcement",
-                    div().child(text(t(cx, body, &[]))),
-                )),
-        )
-        .into_any_element()
+        let words = div()
+            .flex()
+            .flex_wrap()
+            .gap_by(Space::S1)
+            .child(text(t(cx, common::MCP_ACCESS_LABEL, &[])))
+            .child(mark(
+                "connection-mcp-access-summary",
+                div().child(text(format!("{summary}."))),
+            ))
+            .child(mark(
+                "connection-mcp-access-enforcement",
+                div().child(text(t(cx, body, &[]))),
+            ));
+        mark("connection-mcp-access", hint_of(words)).into_any_element()
     }
 
     /// The throttle and the exemptions that hold whatever the modes say.

@@ -4,7 +4,7 @@ use kira_ui::Height;
 use kira_ui::IconSize;
 use kira_ui::KiraStyle as _;
 use kira_ui::Space;
-use kira_ui::controls::clipped_medium;
+use kira_ui::controls::{clipped_medium, muted_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashSet};
@@ -43,7 +43,7 @@ use kira_wire::model::TreeVisibility;
 
 use crate::dialogs::{Dialogs, guarded};
 use crate::filter_tree::{Blocked, Check, NodeRow, Source, toggle_kind, toggle_node};
-use crate::paint::{colours, icon, mark, text};
+use crate::paint::{icon, mark, text};
 use crate::row::group_label;
 
 /// Object rows drawn at a time.
@@ -599,14 +599,7 @@ impl Render for FiltersDialog {
         // The connection's name is data text, as the web's `font-data` span.
         let at = scope.find(&name).filter(|_| !name.is_empty());
         let scope = text(scope).data_ranges(at.map(|at| at..at + name.len()));
-        let view = view.footer(
-            div()
-                .flex_1()
-                .min_w_0()
-                .truncate()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(scope),
-        );
+        let view = view.footer(muted_of(scope).flex_1().min_w_0().truncate());
         let view = submit_footer_without_chip(
             view,
             (

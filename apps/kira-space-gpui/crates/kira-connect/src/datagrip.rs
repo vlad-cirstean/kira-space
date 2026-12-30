@@ -10,12 +10,11 @@ use kira_ui::KiraStyle as _;
 use kira_ui::Space;
 use kira_ui::Width;
 use kira_ui::controls::clipped;
-use kira_ui::controls::{muted_sm, path_line};
+use kira_ui::controls::{muted_of, muted_sm, path_line};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::ENGINE_ROW_ICON;
 use std::collections::HashSet;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, Styled as _, Subscription, Window, div,
@@ -311,10 +310,7 @@ impl DatagripImport {
             .items_center()
             .gap_by(Space::S3)
             .tall(Height::ControlLg)
-            .pad_x(Space::S5)
-            .when(!row.importable, |el| {
-                el.text_color(colours::FG_MUTED.hsla())
-            });
+            .pad_x(Space::S5);
         let mut check = div().w(IconSize::Md.px()).flex().justify_center();
         if row.importable {
             let id = uuid.clone();
@@ -425,6 +421,11 @@ impl DatagripImport {
                     ),
             );
         }
+        let line = if row.importable {
+            line.into_any_element()
+        } else {
+            muted_of(line).into_any_element()
+        };
         mark(format!("datagrip-row-{uuid}"), line)
             .flag("importable", row.importable)
             .into_any_element()

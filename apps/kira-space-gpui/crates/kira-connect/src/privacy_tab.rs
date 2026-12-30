@@ -8,19 +8,20 @@ use kira_ui::Space;
 use kira_ui::column;
 use kira_ui::controls::close_button;
 use kira_ui::controls::colour_dot;
-use kira_ui::controls::data_text;
 use kira_ui::controls::hint;
+use kira_ui::controls::{data_text, inked_of, sized_of, toned_of};
 use kira_ui::controls::{note_of, sized};
+use kira_ui::layout::body_box;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::ruled;
-use kira_ui::scale::{BODY_LINE, PICKER_GLYPH};
+use kira_ui::scale::PICKER_GLYPH;
 use std::rc::Rc;
 
 use gpui::prelude::InteractiveElement as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, SharedString,
-    Styled as _, Subscription, Window, div, relative,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::behaviour::action::{AsyncAction, held};
@@ -302,10 +303,7 @@ impl FileDialog {
     pub(crate) fn privacy(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let kind = self.text_of(&["kind"]).to_owned();
         let rules = self.rules();
-        let mut view = column(Space::S5)
-            // Web's body leading: GPUI's default is looser and drops the review below the fold.
-            .line_height(relative(BODY_LINE))
-            .children(self.held_note(cx));
+        let mut view = column(Space::S5).children(self.held_note(cx));
         // A kind without masking shows the file's leftover rules only, to remove them.
         let masks = maskable(&kind);
         if masks {
@@ -436,8 +434,10 @@ impl FileDialog {
         if let Some(error) = self.pointer_error("/masks") {
             view = view.child(failure("mask-rule-error", error.to_owned()));
         }
+        // Web's body leading: GPUI's default is looser and drops the review below the fold.
         if masks {
-            return view.child(self.add_row(cx)).into_any_element();
+            let view = view.child(self.add_row(cx));
+            return body_box().child(view).into_any_element();
         }
         if !rules.is_empty() {
             let remove = cx.listener(|this, _: &(), _, cx| this.remove_rules(cx));
@@ -456,7 +456,7 @@ impl FileDialog {
                 ),
             );
         }
-        view.into_any_element()
+        body_box().child(view).into_any_element()
     }
 
     fn rule_row(
@@ -538,8 +538,7 @@ impl FileDialog {
             .flex_wrap()
             .items_center()
             .gap_x(Space::S5.px())
-            .gap_y(Space::S2.px())
-            .text_scale(TextSize::Sm);
+            .gap_y(Space::S2.px());
         if let Some(label) = keep_label(kind) {
             options = options.child(
                 view_checkbox(
@@ -568,29 +567,32 @@ impl FileDialog {
                 .disabled(number || disabled),
             )
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .min_w_0()
-                    .gap_by(Space::S3)
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(data(input))
-                    .child(icon("arrow-right").sized(IconSize::Xs))
-                    .child(text(t(
-                        cx,
-                        studio::PROJECT_CONNECTION_DIALOG_PRIVACY_AGENT_SEES_LABEL,
-                        &[],
-                    )))
-                    .child(mark(
-                        "mask-rule-example",
-                        data(output).text_color(colours::FG.hsla()),
-                    )),
+                toned_of(
+                    Tone::Muted,
+                    div()
+                        .flex()
+                        .items_center()
+                        .min_w_0()
+                        .gap_by(Space::S3)
+                        .child(data(input))
+                        .child(icon("arrow-right").sized(IconSize::Xs))
+                        .child(text(t(
+                            cx,
+                            studio::PROJECT_CONNECTION_DIALOG_PRIVACY_AGENT_SEES_LABEL,
+                            &[],
+                        )))
+                        .child(mark(
+                            "mask-rule-example",
+                            inked_of(colours::FG, data(output)),
+                        )),
+                )
+                .min_w_0(),
             );
         let row = ruled(Side::Bottom, Space::S2, None)
             .id(("mask-rule", index))
             .pad_y(Space::S3)
             .child(head)
-            .child(options);
+            .child(sized_of(TextSize::Sm, options));
         mark("mask-rule", row).into_any_element()
     }
 
