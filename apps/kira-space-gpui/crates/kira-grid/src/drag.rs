@@ -129,6 +129,7 @@ impl GridView {
 
 #[cfg(test)]
 mod tests {
+    use kira_core::clock::Clock;
     use std::cell::Cell as Flag;
     use std::rc::Rc;
 
@@ -167,6 +168,7 @@ mod tests {
     }
 
     fn open(cx: &mut TestAppContext) -> (Entity<GridView>, &mut VisualTestContext) {
+        cx.update(Clock::install_system);
         let grid = cx.new(|_| GridView::new(Rc::new(Long(test_columns(["a", "b"])))));
         let held = grid.clone();
         let (_, cx) = cx.add_window_view(|_, _| Host(held));

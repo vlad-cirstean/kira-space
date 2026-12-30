@@ -12308,6 +12308,14 @@
           "label": "Sort descending"
         }
       },
+      "nav": {
+        "fk": {
+          "label": "Go to referenced row"
+        },
+        "pk": {
+          "label": "Show referencing rows"
+        }
+      },
       "noPrimaryKey": {
         "tooltip": "This table has no primary key, so a row can’t be addressed"
       },

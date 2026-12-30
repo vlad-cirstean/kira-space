@@ -5,11 +5,14 @@ use kira_ui::scale::{HAIRLINE, RESIZE_LINE, SORT_ARROW};
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, ParentElement as _, SharedString, Styled as _, div,
-    prelude::FluentBuilder as _, px,
+    AnyElement, Axis, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
+    MouseMoveEvent, ParentElement as _, SharedString, Styled as _, div, px,
 };
+use kira_core::text::t;
+use kira_i18n::messages::catalog::studio;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, inked_of, sized_of};
 use kira_ui::overlay::tooltip::{tooltip_card, tooltip_of};
+use kira_ui::panel::{GripPaint, resize_grip};
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{KiraStyle as _, TextSize, Truncate, icon, mark, text};
 
@@ -17,7 +20,9 @@ use crate::rows::{cell_box, lined};
 use crate::view::{Drag, GUTTER, GridView, Resize, row_height};
 use crate::{GridEvent, KeyMark};
 
-const RESIZE_HANDLE: f32 = lengths::S_3;
+/// A grip's drag, which the grid follows from the press that started it.
+#[derive(Clone, Copy)]
+struct ColumnDrag;
 
 impl GridView {
     pub(crate) fn header(
@@ -95,43 +100,114 @@ impl GridView {
         cells
     }
 
+    fn grip(&self, column: usize, title: &str, cx: &mut Context<Self>) -> AnyElement {
+        let key = self.source.columns()[column].key.clone();
+        let focus = self
+            .grips
+            .borrow_mut()
+            .entry(key)
+            .or_insert_with(|| cx.focus_handle().tab_stop(true))
+            .clone();
+        let label = t(
+            cx,
+            studio::STREAM_RESIZE_COLUMN_ARIA,
+            &[("column", title.to_owned().into())],
+        );
+        let grid = cx.weak_entity();
+        let grip = resize_grip(
+            (
+                Axis::Horizontal,
+                GripPaint::Centred(px(RESIZE_LINE), "grid-resize-line"),
+            ),
+            ("resize", column),
+            label,
+            &focus,
+            ColumnDrag,
+            move |key, _, cx| {
+                grid.update(cx, |grid, cx| grid.step_width(column, key, cx))
+                    .ok();
+            },
+        )
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |grid, event: &MouseDownEvent, _, cx| {
+                cx.stop_propagation();
+                grid.resize = Some(Resize {
+                    column,
+                    from: event.position.x,
+                    width: grid.widths[column],
+                });
+                // The next paint follows the pointer over the window.
+                cx.notify();
+            }),
+        );
+        mark("grid-resize-handle", grip).into_any_element()
+    }
+
+    fn sort_button(
+        &self,
+        column: usize,
+        sort: Option<(bool, Option<usize>)>,
+        title: &str,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let colour = match sort {
+            Some(_) => colours::FG,
+            None => colours::FG_SUBTLE,
+        };
+        let arrows = match sort {
+            Some((false, _)) => mark("grid-sort-asc", icon("arrow-up")).into_any_element(),
+            Some((true, _)) => mark("grid-sort-desc", icon("arrow-down")).into_any_element(),
+            // At rest both arrows stack, small, as the web header draws them.
+            None => div()
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(px(HAIRLINE))
+                .child(icon("arrow-up").size(SORT_ARROW))
+                .child(icon("arrow-down").size(SORT_ARROW))
+                .into_any_element(),
+        };
+        let order = sort.and_then(|(_, order)| order);
+        let content = div()
+            .flex()
+            .items_center()
+            .child(arrows)
+            .children(order.map(|order| text(order.to_string())));
+        let name = format!(
+            "{} {title}",
+            t(cx, studio::DEFINITION_MENU_SORT_BY_LABEL, &[])
+        );
+        let grid = cx.weak_entity();
+        let button = action_button("grid-header-sort")
+            .name(name)
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Inline)
+            .bare()
+            .focus_key(format!("grid-sort-{column}"))
+            .content(inked_of(colour, sized_of(TextSize::Sm, content)))
+            .on_press(move |window, cx| {
+                let additive = window.modifiers().shift;
+                grid.update(cx, |_, cx| {
+                    cx.emit(GridEvent::Sort { column, additive });
+                })
+                .ok();
+            });
+        // A pointer press leaves the focus where it was.
+        div()
+            .id(("header-sort", column))
+            .flex()
+            .flex_none()
+            .capture_any_mouse_down(|_, window, _| window.prevent_default())
+            .child(button)
+            .into_any_element()
+    }
+
     fn header_cell(&self, column: usize, x: f64, cx: &mut Context<Self>) -> AnyElement {
         let meta = &self.source.columns()[column];
         let info = self.source.header(column);
         let width = self.widths[column];
-        // The web's line: grey under the pointer, one step up while dragged.
-        let pressed = self.resize.is_some_and(|resize| resize.column == column);
-        let line = div()
-            .mx_auto()
-            .w(px(RESIZE_LINE))
-            .h_full()
-            .when(pressed, |line| line.bg(colours::RESIZE_ACTIVE.hsla()))
-            .when(!pressed, |line| {
-                line.group_hover("grid-resize", |s| s.bg(colours::RESIZE_HOVER.hsla()))
-            });
-        let handle = div()
-            .id(("resize", column))
-            .group("grid-resize")
-            .child(mark("grid-resize-line", line))
-            .absolute()
-            .top_0()
-            .right_0()
-            .h_full()
-            .w(px(RESIZE_HANDLE))
-            .cursor_col_resize()
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |grid, event: &MouseDownEvent, _, cx| {
-                    cx.stop_propagation();
-                    grid.resize = Some(Resize {
-                        column,
-                        from: event.position.x,
-                        width: grid.widths[column],
-                    });
-                    // The next paint follows the pointer over the window.
-                    cx.notify();
-                }),
-            );
+        let handle = self.grip(column, &meta.title, cx);
         let select = div()
             .id(("header-select", column))
             .flex_1()
@@ -173,49 +249,9 @@ impl GridView {
                     });
                 }),
             );
-        let sort = info.sortable.then(|| {
-            let colour = match info.sort {
-                Some(_) => colours::FG,
-                None => colours::FG_SUBTLE,
-            };
-            let button = div()
-                .id(("header-sort", column))
-                .flex()
-                .flex_none()
-                .items_center()
-                .text_color(colour)
-                .child(match info.sort {
-                    Some((false, _)) => mark("grid-sort-asc", icon("arrow-up")).into_any_element(),
-                    Some((true, _)) => {
-                        mark("grid-sort-desc", icon("arrow-down")).into_any_element()
-                    }
-                    // At rest both arrows stack, small, as the web header draws them.
-                    None => div()
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .gap(px(HAIRLINE))
-                        .child(icon("arrow-up").size(SORT_ARROW))
-                        .child(icon("arrow-down").size(SORT_ARROW))
-                        .into_any_element(),
-                })
-                .children(
-                    info.sort
-                        .and_then(|(_, order)| order)
-                        .map(|order| text(order.to_string())),
-                )
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |_, event: &MouseDownEvent, _, cx| {
-                        cx.stop_propagation();
-                        cx.emit(GridEvent::Sort {
-                            column,
-                            additive: event.modifiers.shift,
-                        });
-                    }),
-                );
-            mark("grid-header-sort", button)
-        });
+        let sort = info
+            .sortable
+            .then(|| self.sort_button(column, info.sort, &meta.title, cx));
         let dragged = self.drag.filter(|d| d.moved);
         let target = dragged.is_some_and(|d| d.over == Some(column) && d.from != column);
         let mut tip = meta.tip.clone();
@@ -243,7 +279,7 @@ impl GridView {
             )
             .child(mark("grid-header-select", select))
             .children(sort)
-            .child(mark("grid-resize-handle", handle));
+            .child(handle);
         let cell = if target {
             cell.bg(colours::SELECT.hsla())
         } else {
