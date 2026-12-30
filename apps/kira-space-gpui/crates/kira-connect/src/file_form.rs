@@ -143,7 +143,6 @@ impl FileDialog {
             .dirty(self.draft.dirty())
             .top(self.top)
             .close_testid("connection-file-close")
-            .keep_on_outside_click()
             .body(div().flex().flex_col().gap_by(Space::S3).child(body));
         if let Some(tabs) = tabs {
             view = view.pinned(tabs);

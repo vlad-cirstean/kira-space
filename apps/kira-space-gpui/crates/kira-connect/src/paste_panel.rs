@@ -128,6 +128,11 @@ impl PastePanel {
         }
     }
 
+    /// Whether the box holds text, which closing the dialog would lose.
+    pub(crate) fn typed(&self, cx: &App) -> bool {
+        !self.input.read(cx).value().is_empty()
+    }
+
     fn parse_now(&mut self, cx: &mut Context<Self>) {
         self.picks.clear();
         self.reread(cx);

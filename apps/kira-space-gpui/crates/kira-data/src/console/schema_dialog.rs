@@ -315,7 +315,6 @@ impl Render for SchemaDialog {
             .fixed_height(true)
             .dirty(self.dirty(cx))
             .top(self.top)
-            .keep_on_outside_click()
             .on_close(move |window, cx| {
                 view.update(cx, |view, cx| view.close(window, cx)).ok();
             })
