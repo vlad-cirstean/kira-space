@@ -283,8 +283,8 @@
                                     "ade-panel-tab-activity" {"box":[1120,154,60,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
                                       text "Activity" {"x":1128,"right":1171.6,"cy":165,"runs":[[0,8,"#d4d4d8",12,500,"ui"]]}
                                   "ade-activity-tab" {"box":[1114,180,320,750],"bg":"#1b1b1e"}
-                                    "ade-task-chain" {"box":[1126,188,296,283.5],"bg":"#1b1b1e"}
-                                      text "NOTES AND PROOF" {"x":1126,"right":1230.56,"cy":433.75,"runs":[[0,15,"#8e8e97",11,400,"ui"]]}
+                                    "ade-task-chain" {"box":[1126,188,296,304],"bg":"#1b1b1e"}
+                                      text "NOTES AND PROOF" {"x":1126,"right":1230.56,"cy":435.75,"runs":[[0,15,"#8e8e97",11,400,"ui"]]}
                                       "ade-links" {"box":[1126,188,296,225],"bg":"#1b1b1e"}
                                         "ade-links-title" {"box":[1126,188,296,18],"bg":"#1b1b1e"}
                                           text "LINKS" {"x":1126,"right":1157.8,"cy":196.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
@@ -311,12 +311,12 @@
                                                     text "KIRA-12" {"x":1141,"right":1191.4,"cy":354.5,"runs":[[0,7,"#d4d4d8",12,400,"data"]]}
                                                   "ade-links-row-host" {"box":[1141,363.5,60,16.5],"bg":"#1b1b1e"}
                                                     text "jira.test" {"x":1141,"right":1200.4,"cy":371.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
-                                      "ade-details-timeline-toggle" {"box":[1340,423,82,22],"bg":"#1b1b1e"}
-                                        text "Timeline" {"x":1365,"right":1413.88,"cy":434,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
-                                        "icon" {"attrs":{"data-icon":"history"},"box":[1348,427.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                                      "ade-notes-empty" {"box":[1126,447,296,24.5],"bg":"#1b1b1e"}
-                                        "inline-state" {"box":[1126,447,296,24.5],"bg":"#1b1b1e"}
-                                          text "No notes yet. Add one, or an agent leaves one when it hands over." {"x":1132,"right":1476.32,"cy":459.25,"cut":[1132,451,302,16.5],"runs":[[0,65,"#8e8e97",11,400,"ui"]]}
+                                      "ade-details-timeline-toggle" {"box":[1340,425,82,22],"bg":"#1b1b1e"}
+                                        text "Timeline" {"x":1365,"right":1413.88,"cy":436,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
+                                        "icon" {"attrs":{"data-icon":"history"},"box":[1348,429.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                                      "ade-notes-empty" {"box":[1126,451,296,41],"bg":"#1b1b1e"}
+                                        "inline-state" {"box":[1126,451,296,41],"bg":"#1b1b1e"}
+                                          text "No notes yet. Add one, or an agent leaves one when it hands over." {"x":1132,"right":1416,"cy":471.5,"runs":[[0,65,"#8e8e97",11,400,"ui"]]}
       "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
         "status-bar-left" {"box":[14,938,75,18],"bg":"#131315"}
           "status-environment" {"box":[14,938,26,18],"bg":"#131315"}
