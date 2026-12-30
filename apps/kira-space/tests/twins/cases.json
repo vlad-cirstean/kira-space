@@ -1,4 +1,40 @@
 {
+  "sessionTitles": [
+    {
+      "name": "unnamed is the orchestrator, a spawned agent its own name",
+      "sessions": [
+        { "id": "a", "taskId": "t", "state": "running", "startedAt": 1 },
+        { "id": "b", "taskId": "t", "state": "running", "startedAt": 2, "name": "reviewer" }
+      ],
+      "titles": [[null, null], ["reviewer", null]]
+    },
+    {
+      "name": "two running under one name, the later one numbered",
+      "sessions": [
+        { "id": "a", "taskId": "t", "state": "running", "startedAt": 9, "name": "reviewer" },
+        { "id": "b", "taskId": "t", "state": "running", "startedAt": 2, "name": "reviewer" },
+        { "id": "c", "taskId": "u", "state": "running", "startedAt": 1, "name": "reviewer" }
+      ],
+      "titles": [["reviewer", 2], ["reviewer", null], ["reviewer", null]]
+    },
+    {
+      "name": "a stopped twin is not numbered and numbers nothing",
+      "sessions": [
+        { "id": "a", "taskId": "t", "state": "stopped", "startedAt": 1, "name": "reviewer" },
+        { "id": "b", "taskId": "t", "state": "running", "startedAt": 2, "name": "reviewer" },
+        { "id": "c", "taskId": "t", "state": "stopped", "startedAt": 3, "name": "reviewer" }
+      ],
+      "titles": [["reviewer", null], ["reviewer", null], ["reviewer", null]]
+    },
+    {
+      "name": "equal start, the id decides",
+      "sessions": [
+        { "id": "b", "taskId": "t", "state": "running", "startedAt": 5, "name": "reviewer" },
+        { "id": "a", "taskId": "t", "state": "running", "startedAt": 5, "name": "reviewer" }
+      ],
+      "titles": [["reviewer", 2], ["reviewer", null]]
+    }
+  ],
   "activity": [
     { "session": { "state": "running", "activity": "input", "unseen": true }, "kind": "input" },
     { "session": { "state": "running", "activity": "working" }, "kind": "working" },

@@ -8,6 +8,7 @@ import { foldBranchRows, keepShown } from '../../frontend/src/ade/v2/board/branc
 import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { shelfIds, withShelved } from '../../frontend/src/ade/v2/board/shelf';
 import { lastSaidOf, taskSessionsOf } from '../../frontend/src/ade/v2/board/taskSessions';
+import { sessionTitle } from '../../frontend/src/ade/v2/sessions/sessionView';
 import type { Session } from '../../frontend/src/ade/v2/wire';
 import { mkBranch, mkPlan, mkTask } from '../unit/support/adeV2Fixtures';
 import cases from './cases.json';
@@ -65,6 +66,17 @@ describe('branch tags', () => {
         mainName: 'main',
       });
       expect([tag.kind, tag.tone]).toEqual([c.kind, c.tone] as never);
+    });
+  }
+});
+
+describe('session titles', () => {
+  for (const c of cases.sessionTitles) {
+    test(c.name, () => {
+      const sessions = c.sessions.map(session);
+      expect(sessions.map((s) => Object.values(sessionTitle(s, sessions)))).toEqual(
+        c.titles as never,
+      );
     });
   }
 });

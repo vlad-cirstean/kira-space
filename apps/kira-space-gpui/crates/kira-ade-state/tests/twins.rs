@@ -8,6 +8,7 @@ use kira_ade_state::board::fold::{FoldRow, fold_rows, keep_shown};
 use kira_ade_state::board::graph::BranchGraph;
 use kira_ade_state::board::shelf::{Shelf, shelf_ids, shelve};
 use kira_ade_state::board::tags::{TagInput, branch_tag};
+use kira_ade_state::sessions::{SessionName, session_title};
 use kira_ade_state::task_sessions::{TaskSessionState, last_said_of, task_sessions_of};
 use kira_wire::adewire::{Board, Branch, Plan, Session, Task};
 use serde_json::{Value, json};
@@ -104,6 +105,24 @@ fn branch_tags() {
         });
         assert_eq!(tag.kind(), text(&case["kind"]), "{case}");
         assert_eq!(tag.tone().name(), text(&case["tone"]), "{case}");
+    }
+}
+
+#[test]
+fn session_titles() {
+    for case in list(&cases()["sessionTitles"]) {
+        let sessions: Vec<Session> = list(&case["sessions"])
+            .iter()
+            .map(|s| filled!(Session, s))
+            .collect();
+        for (session, want) in sessions.iter().zip(list(&case["titles"])) {
+            let title = session_title(session, &sessions);
+            let name = match title.name {
+                SessionName::Orchestrator => None,
+                SessionName::Named(name) => Some(name),
+            };
+            assert_eq!(json!([name, title.nth]), *want, "{case}");
+        }
     }
 }
 

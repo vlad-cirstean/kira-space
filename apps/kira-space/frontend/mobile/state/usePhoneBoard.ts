@@ -212,7 +212,9 @@ export const usePhoneBoard = createSharedComposable(() => {
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],
         sessions: heldSessions(taskSessionsOf(taskSessions), heldTasks.has(task.id)),
         lastSaid: lastSaidOf(taskSessions),
-        sessionViews: [...taskSessions].sort(byRecent).map((s) => sessionView(s, lookup)),
+        sessionViews: [...taskSessions]
+          .sort(byRecent)
+          .map((s) => sessionView(s, lookup, taskSessions)),
         jira: key && key !== title ? key : '',
         branches: phoneBranches,
         foldBranches: phoneBranches.filter((br) => shown.has(br.id)),

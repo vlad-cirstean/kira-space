@@ -1,6 +1,5 @@
 import type { AgentActivity } from '@shared/domain/agent';
-import { idBody, isUuid } from '@shared/ids';
-import { type MessageKey, messageDefaults, t } from '@theme/i18n';
+import { type MessageKey, t } from '@theme/i18n';
 import type { Session } from './wire';
 
 export type ActivityKind = 'input' | 'unseen' | 'working' | 'waiting' | 'idle' | 'stopped';
@@ -15,16 +14,6 @@ const ACTIVITY_KEY = {
 } as const satisfies Record<ActivityKind, MessageKey>;
 
 export const activityLabel = (kind: ActivityKind): string => t(ACTIVITY_KEY[kind]);
-
-/** `Claude 9ab0`: the agent's name and a short session id. */
-export const agentSessionName = (shortSessionId: string): string =>
-  `${messageDefaults().agent} ${shortSessionId}`;
-
-/** Last four characters of a UUID (a v7 head is a timestamp), else the first four of a prefixed
- * id's body. */
-export function shortId(id: string): string {
-  return isUuid(id) ? id.slice(-4) : idBody(id).slice(0, 4);
-}
 
 const PHASE: Record<AgentActivity['phase'], Session['activity']> = {
   attention: 'input',
