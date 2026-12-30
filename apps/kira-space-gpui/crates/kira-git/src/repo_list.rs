@@ -43,13 +43,13 @@ use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::{error_text, has_code};
+use kira_ui::column;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state, tool_button};
 use kira_ui::forms::InlineEdit;
 use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_ui::overlay::text_prompt;
 use kira_ui::panel::{Toolbar, ToolbarKind, toolbar};
-use kira_ui::{Ground, pane_root};
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
     CODE_WORKSPACE_SERVICE_RENAME_REPO, CodeWorkspaceImportArgs, CodeWorkspaceRenameArgs,
@@ -947,7 +947,8 @@ impl RepoList {
     fn content(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let shown = self.shown(cx);
         let records = self.repos.read(cx).records.is_empty();
-        let mut panel = pane_root(Ground::Base)
+        let mut panel = column(Space::S0)
+            .size_full()
             .text_scale(TextSize::Md)
             .child(self.header(cx));
         if records {

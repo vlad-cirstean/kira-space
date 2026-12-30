@@ -40,7 +40,6 @@ use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::table::column_heads;
 use kira_ui::tokens::{colours, lengths};
-use kira_ui::{Ground, pane_root};
 use kira_wire::oplog::Record;
 
 use super::tree::{self, Column};
@@ -647,7 +646,8 @@ impl Render for OpsPanel {
         };
         let keys = self.roving(cx);
         let measured = cx.entity();
-        let panel = pane_root(Ground::Base)
+        let panel = column(Space::S0)
+            .size_full()
             .min_h_0()
             .text_scale(TextSize::Md)
             .on_children_prepainted(move |bounds, _, cx| {
