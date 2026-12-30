@@ -1,7 +1,10 @@
 //! Produce or send a message, and delete one from a queue.
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Subscription, Window};
+use gpui::{
+    AnyElement, App, Context, Entity, FocusHandle, Pixels, Point, SharedString, Subscription,
+    Window,
+};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::dialogs::confirm::{Question, Tone, irreversible};
@@ -13,7 +16,7 @@ use kira_studio::committed;
 use kira_studio::data;
 use kira_studio::engine::EngineError;
 use kira_ui::forms::{field, field_error, form_input, form_textarea, pair_wrapping};
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{Draft, point_popover};
 use kira_ui::text;
 use kira_wire::RowValues;
 use kira_wire::model::MutationRowOp;
@@ -34,6 +37,17 @@ pub(super) struct Compose {
     _subscriptions: Vec<Subscription>,
 }
 
+impl Compose {
+    /// Where the keyboard goes at an opening: the key, else the body.
+    fn first_field(&self, cx: &App) -> FocusHandle {
+        let state = match &self.key {
+            Some(key) => key.read(cx).presentation(),
+            None => self.body.read(cx).presentation(),
+        };
+        state.focus_handle().clone()
+    }
+}
+
 impl StreamView {
     /// Whether the connection takes this write; a read-only one shows no control for it.
     pub(super) fn can(&self, capability: &str, cx: &mut App) -> bool {
@@ -46,7 +60,15 @@ impl StreamView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.compose.take().is_some() {
+        if self.compose.is_some() {
+            self.close_compose(cx);
+            return;
+        }
+        if let Some(mut kept) = self.kept_compose.take() {
+            kept.at = at;
+            let focus = kept.first_field(cx);
+            window.focus(&focus, cx);
+            self.compose = Some(kept);
             cx.notify();
             return;
         }
@@ -73,8 +95,9 @@ impl StreamView {
         cx.notify();
     }
 
+    /// Closes the popover. The text is kept for the next opening.
     fn close_compose(&mut self, cx: &mut Context<Self>) {
-        self.compose = None;
+        self.kept_compose = self.compose.take().or(self.kept_compose.take());
         cx.notify();
     }
 
@@ -116,15 +139,16 @@ impl StreamView {
             |view| &mut view.writing,
             cx,
             move |view, sent, _| {
-                let same = view
-                    .compose
-                    .as_ref()
-                    .is_some_and(|c| c.body.entity_id() == form);
-                match (sent, &mut view.compose) {
-                    (Ok(()), _) if same => view.compose = None,
-                    (Err(error), Some(compose)) if same => compose.error = Some(error.message),
-                    (Ok(()), _) => {}
-                    (Err(error), _) => view.action_error = Some(error.message),
+                let is_form = |c: &Compose| c.body.entity_id() == form;
+                match sent {
+                    Ok(()) => {
+                        view.compose.take_if(|c| is_form(c));
+                        view.kept_compose.take_if(|c| is_form(c));
+                    }
+                    Err(error) => match &mut view.compose {
+                        Some(compose) if is_form(compose) => compose.error = Some(error.message),
+                        _ => view.action_error = Some(error.message),
+                    },
                 }
             },
         );
@@ -242,7 +266,9 @@ impl StreamView {
             (studio::STREAM_SEND_LABEL, common::ACTION_SEND_LABEL)
         };
         let mut popover = point_popover("stream-add-message-panel", compose.at)
-            .holds_draft(true)
+            .initial_focus(&compose.first_field(cx))
+            .toggle(self.compose_button.clone())
+            .draft(Draft::Kept)
             .on_close(move |_, cx| close.update(cx, Self::close_compose))
             .child(text(say(title, cx)));
         if let Some(key) = &compose.key {

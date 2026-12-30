@@ -10,7 +10,7 @@ use gpui::{AnyElement, Context, Pixels, Point, Window, div};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::{Connections, document};
 use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{Draft as Dismissal, point_popover};
 use kira_ui::{mark, text};
 use serde_json::json;
 
@@ -78,7 +78,8 @@ impl DocumentView {
         let view = cx.entity();
         let (close, all, none) = (view.clone(), view.clone(), view.clone());
         let mut popover = point_popover("document-projection-menu", draft.at)
-            .holds_draft(true)
+            .draft(Dismissal::Commits)
+            .toggle(self.fields_button.clone())
             .on_close(move |window, cx| {
                 close.update(cx, |view, cx| view.close_fields(window, cx));
             });

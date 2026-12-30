@@ -358,6 +358,7 @@ impl CellPanel {
                 "sparkle",
                 say(studio::CELL_EDITOR_GENERATE_TOOLTIP, cx),
             )
+            .bounds_into(self.generate_button.clone())
             .on_press_at({
                 let panel = panel.clone();
                 move |drawn, _, cx| {
@@ -570,6 +571,7 @@ impl CellPanel {
         }
         Some(
             point_popover("cell-editor-generate-popover", at)
+                .toggle(self.generate_button.clone())
                 .child(list)
                 .on_close(move |_, cx| {
                     panel

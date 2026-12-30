@@ -1,7 +1,10 @@
 //! The filter history popover of a data view: saved filters (pin, rename, delete) over the recent
 //! ones.
 
-use gpui::{AnyElement, App, Context, IntoElement, Pixels, Point, Window};
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui::{AnyElement, App, Bounds, Context, IntoElement, Pixels, Point, Window};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_query::client::CallError;
@@ -95,8 +98,8 @@ pub(crate) struct History {
     saved: Vec<SavedQuery>,
     recent: Vec<FilterHistoryEntry>,
     naming: Option<NamePrompt>,
-    /// The overwrite question is open, so a press in it is not one outside the popover.
-    asking: bool,
+    /// The live box of the button that toggles the popover.
+    pub(crate) button: Rc<Cell<Bounds<Pixels>>>,
 }
 
 impl History {
@@ -218,7 +221,6 @@ fn update<H: HistoryHost>(
     cx: &mut Context<H>,
 ) {
     update_saved(entry, name, pinned, window, cx, |view, outcome, cx| {
-        view.history_mut().asking = matches!(outcome, Guarded::Asking);
         match outcome {
             Guarded::Asking => return,
             Guarded::Written | Guarded::Declined => {}
@@ -284,13 +286,16 @@ fn recent_row<H: HistoryHost>(
 /// The button that opens the popover under itself.
 pub(crate) fn history_button<H: HistoryHost>(
     id: &'static str,
+    history: &History,
     cx: &mut Context<H>,
 ) -> ActionButton {
     let open = cx.entity();
     let label = say(studio::COMMON_SAVED_AND_RECENT_FILTERS_LABEL, cx);
-    tool_button(id, "history", label).on_press_at(move |drawn, _, cx| {
-        open.update(cx, |view, cx| view.open_history(drawn.bottom_left(), cx));
-    })
+    tool_button(id, "history", label)
+        .bounds_into(history.button.clone())
+        .on_press_at(move |drawn, _, cx| {
+            open.update(cx, |view, cx| view.open_history(drawn.bottom_left(), cx));
+        })
 }
 
 /// A filter bar's Clear: the caller sets what a press empties.
@@ -306,13 +311,9 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
     let at = view.history().at?;
     let entity = cx.entity();
     let close = entity.clone();
-    let mut popover = point_popover("filter-history", at).on_close(move |_, cx| {
-        close.update(cx, |view, cx| {
-            if !view.history().asking {
-                close_history(view, cx);
-            }
-        })
-    });
+    let mut popover = point_popover("filter-history", at)
+        .toggle(view.history().button.clone())
+        .on_close(move |_, cx| close.update(cx, close_history));
     popover = popover.child(text(say(studio::FILTER_HISTORY_SAVED_TITLE, cx)));
     if view.history().saved.is_empty() {
         let empty = say(studio::PROJECT_MENU_SAVED_FILTERS_EMPTY, cx);

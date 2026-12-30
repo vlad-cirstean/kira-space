@@ -161,8 +161,9 @@ pub(super) struct FilterRow {
     invalid_since: bool,
     partitions: Option<Partitions>,
     history_at: Option<Point<Pixels>>,
-    /// The live boxes of the two buttons that toggle a popover.
+    /// The live boxes of the buttons that toggle a popover.
     partitions_button: Rc<Cell<Bounds<Pixels>>>,
+    history_button: Rc<Cell<Bounds<Pixels>>>,
     calendar_button: Rc<Cell<Bounds<Pixels>>>,
     /// The open calendar of the since field, where it opened.
     calendar: Option<Opened>,
@@ -212,6 +213,7 @@ impl FilterRow {
             partitions: None,
             history_at: None,
             partitions_button: Rc::default(),
+            history_button: Rc::default(),
             calendar_button: Rc::default(),
             calendar: None,
             _subscriptions: vec![offset_typed, since_typed],
@@ -414,12 +416,14 @@ impl StreamView {
     fn history_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let at = self.filter_row.history_at?;
         let close = cx.entity();
-        let mut popover = point_popover("stream-filter-history", at).on_close(move |_, cx| {
-            close.update(cx, |view, cx| {
-                view.filter_row.history_at = None;
-                cx.notify();
+        let mut popover = point_popover("stream-filter-history", at)
+            .toggle(self.filter_row.history_button.clone())
+            .on_close(move |_, cx| {
+                close.update(cx, |view, cx| {
+                    view.filter_row.history_at = None;
+                    cx.notify();
+                });
             });
-        });
         popover = popover.child(text(say(studio::COMMON_FILTER_HISTORY_PLACEHOLDER, cx)));
         let log = cx.try_global::<FilterLog>();
         let used = log
@@ -478,14 +482,14 @@ impl StreamView {
         let row = &self.filter_row;
         let label = say(studio::COMMON_FILTER_HISTORY_PLACEHOLDER, cx);
         let view = cx.entity();
-        let history = tool_button("stream-filter-history-button", "history", label).on_press_at(
-            move |drawn, _, cx| {
+        let history = tool_button("stream-filter-history-button", "history", label)
+            .bounds_into(row.history_button.clone())
+            .on_press_at(move |drawn, _, cx| {
                 view.update(cx, |view, cx| {
                     view.filter_row.history_at = Some(drawn.bottom_left());
                     cx.notify();
                 });
-            },
-        );
+            });
         let view = cx.entity();
         let partitions = action_button("stream-filter-partition")
             .icon("filter")

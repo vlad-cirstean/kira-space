@@ -9,13 +9,13 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::controls::error_alert;
 use kira_ui::{Space, column};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, AnyWindowHandle, App, Context, Entity, Pixels, Point, SharedString, Subscription,
-    Window, div,
+    AnyElement, AnyWindowHandle, App, Bounds, Context, Entity, Pixels, Point, SharedString,
+    Subscription, Window, div,
 };
 use gpui_component::input::InputState;
 use kira_core::commands::Registration;
@@ -131,6 +131,8 @@ pub(crate) struct DocumentView {
     history: History,
     find: Find,
     fields: Option<projection::Draft>,
+    /// The live box of the button that toggles the fields menu.
+    fields_button: Rc<Cell<Bounds<Pixels>>>,
     creating: Option<edit::Draft>,
     editing: Option<edit::Draft>,
     /// A write is on its way.
@@ -218,6 +220,7 @@ impl DocumentView {
             history: History::default(),
             find,
             fields: None,
+            fields_button: Rc::default(),
             creating: None,
             editing: None,
             saving: AsyncAction::default(),

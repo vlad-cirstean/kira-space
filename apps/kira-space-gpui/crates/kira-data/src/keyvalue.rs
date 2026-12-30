@@ -83,6 +83,8 @@ pub(crate) struct KeyValuePane {
     draft: Option<edit::Draft>,
     draft_error: Option<String>,
     draft_subscriptions: Vec<Subscription>,
+    /// A new key typed and not sent, for the next opening.
+    kept_add: Option<(edit::Draft, Vec<Subscription>)>,
     /// Where the Add and Edit buttons are drawn: their popovers open under them.
     add_at: Rc<Cell<Bounds<Pixels>>>,
     edit_at: Rc<Cell<Bounds<Pixels>>>,
@@ -161,6 +163,7 @@ impl KeyValuePane {
             draft: None,
             draft_error: None,
             draft_subscriptions: Vec::new(),
+            kept_add: None,
             add_at: Rc::default(),
             edit_at: Rc::default(),
             saving: AsyncAction::default(),

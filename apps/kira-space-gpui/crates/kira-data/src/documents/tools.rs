@@ -289,6 +289,7 @@ impl DocumentView {
             tool_button("document-toolbar-projection", "list-selection", tip)
                 .name(say(studio::COMMON_FIELDS_LABEL, cx))
                 .pressed(shown.is_some())
+                .bounds_into(self.fields_button.clone())
                 .on_press_at(move |drawn, _, cx| {
                     open.update(cx, |view, cx| view.open_fields(drawn.bottom_left(), cx));
                 }),
@@ -346,7 +347,7 @@ impl DocumentView {
         self.filters.sort_box.update(cx, |field, cx| {
             field.set_prefix_active(sorted, cx);
         });
-        let history = history_button("document-filter-history-button", cx);
+        let history = history_button("document-filter-history-button", &self.history, cx);
         let view = cx.entity();
         let clear =
             clear_filters_button("document-filter-clear", cx).on_press(move |window, cx| {

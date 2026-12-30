@@ -41,8 +41,6 @@ pub(crate) struct Saved {
     naming: Option<NamePrompt>,
     /// The focus the prompt took, for the popover to hear Escape again.
     back: Option<FocusHandle>,
-    /// The overwrite question is open.
-    asking: bool,
     error: Option<String>,
     /// The entry list's roving stop.
     rows: ListHandle,
@@ -134,15 +132,19 @@ impl ConsoleView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        update_saved(&entry, name, pinned, window, cx, |view, outcome, cx| {
-            view.saved.asking = matches!(outcome, Guarded::Asking);
-            match outcome {
+        update_saved(
+            &entry,
+            name,
+            pinned,
+            window,
+            cx,
+            |view, outcome, cx| match outcome {
                 Guarded::Asking => {}
                 Guarded::Written => view.saved_ok(cx),
                 Guarded::Declined => renew(cx),
                 Guarded::Failed(error) => view.saved_failed(error, cx),
-            }
-        });
+            },
+        );
     }
 
     /// Replaces the document as one edit, so undo brings the typed text back.
@@ -253,14 +255,7 @@ impl ConsoleView {
             point(px(SAVED_MENU_X), px(SAVED_MENU_Y)),
         )
         .toggle(self.saved.button.clone())
-        .on_close(move |_, cx| {
-            close.update(cx, |view, cx| {
-                // A click in the name prompt or the question is outside the popover.
-                if view.saved.naming.is_none() && !view.saved.asking {
-                    view.close_saved(cx);
-                }
-            });
-        });
+        .on_close(move |_, cx| close.update(cx, Self::close_saved));
         let (entries, failed) = match &self.saved.list {
             Some((query, _)) => {
                 let state = query.state(cx);

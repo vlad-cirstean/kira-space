@@ -1,7 +1,12 @@
 //! The pane under a timestamp value: its readings, and a field and calendar that re-encode it.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div, px};
+use gpui::{
+    AnyElement, App, Bounds, Context, Entity, Pixels, Point, SharedString, Window, div, px,
+};
 use gpui_component::input::InputState;
 use kira_core::clock::Clock;
 use kira_i18n::Arg;
@@ -13,7 +18,7 @@ use kira_ui::column;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::overlay::DelayedTooltip as _;
-use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
+use kira_ui::overlay::{Draft, point_popover, tooltip_card, tooltip_of};
 use kira_ui::scale::TIMESTAMP_FIELD_W;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, Width, row};
@@ -32,6 +37,8 @@ pub(super) struct Time {
     shape: Option<Shape>,
     /// The open calendar, where it opened.
     pub(super) picker: Option<Opened>,
+    /// The live box of the button that toggles the calendar.
+    button: Rc<Cell<Bounds<Pixels>>>,
 }
 
 impl Time {
@@ -42,6 +49,7 @@ impl Time {
             synced: None,
             shape: None,
             picker: None,
+            button: Rc::default(),
         }
     }
 
@@ -218,6 +226,7 @@ impl CellPanel {
             .name(say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx))
             .tooltip(tooltip_card(say(studio::COMMON_PICK_DATE_TIME_TOOLTIP, cx)))
             .disabled(!editable)
+            .bounds_into(self.time.button.clone())
             .on_press_at({
                 let panel = panel.clone();
                 move |drawn, window, cx| {
@@ -245,7 +254,8 @@ impl CellPanel {
             picker.update(cx, |picker, cx| picker.show(value, zone, cx));
             point_popover("cell-editor-timestamp-calendar-popover", *at)
                 // The field in reach is the pane's; a pick here applies at once.
-                .holds_draft(false)
+                .draft(Draft::Commits)
+                .toggle(self.time.button.clone())
                 .child(div().wide(Width::W56).child(picker.clone()))
                 .on_close(move |window, cx| {
                     panel
