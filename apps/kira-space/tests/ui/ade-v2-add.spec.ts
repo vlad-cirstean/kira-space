@@ -1,4 +1,4 @@
-import { expect, test, type UiLocator, type UiPage } from './fixtures';
+import { expect, settle, test, type UiLocator, type UiPage } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -155,4 +155,41 @@ test('a refused link shows the backend error and keeps the popover open', async 
     'Not an issue or pull request',
   );
   await expect(page.locator('[data-testid="ade-add-popover"]')).toBeVisible();
+});
+
+test('a press outside closes the add popover and reopening shows the text', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, []);
+  const add = page.locator('[data-testid="ade-add"]');
+  const popover = page.locator('[data-testid="ade-add-popover"]');
+  const title = page.locator('[data-testid="ade-nw-title"]');
+  const link = page.locator('[data-testid="ade-nw-link"]');
+  const notes = page.locator('[data-testid="ade-nw-notes"]');
+  await add.click();
+  await title.fill('Export CSV');
+  await link.fill('PAY-204');
+  await notes.locator('[data-testid="editor"]').click();
+  await page.keyboard.type('half a thought');
+
+  const outside = [
+    '[data-testid="mode-tab"][data-mode="ade"]',
+    '[data-testid="titlebar-app-title"]',
+    '[data-testid="ade-card"][data-task-id="T_cart"] [data-testid="ade-card-head"]',
+    '[data-testid="status-bar"]',
+  ];
+  for (const target of outside) {
+    await page.locator(target).click({ position: { x: 4, y: 4 } });
+    await expect(popover).toHaveCount(0);
+    await add.click();
+    await expect(title).toHaveValue('Export CSV');
+    await expect(link).toHaveValue('PAY-204');
+    await expect(notes).toContainText('half a thought');
+  }
+
+  await add.click();
+  await expect(popover).toHaveCount(0);
+  await settle(page, 'a reopening would draw in the next frame');
+  await expect(popover).toHaveCount(0);
+  expect(control.log().filter((e) => e.channel === IPC.adeTaskCreateTask)).toHaveLength(0);
 });

@@ -1,7 +1,7 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::clipped_tip;
 use kira_ui::controls::{Tone, icon_button, inked_of, note, sized_of, subtle, tint, toned_of};
+use kira_ui::controls::{clipped_tip, measured};
 use kira_ui::forms::{field_error, section_heading};
 use kira_ui::mark::caps;
 use kira_ui::scale::{
@@ -25,6 +25,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::external;
 use kira_core::text::{filled, t};
+use kira_core::view::confirm::ask_discard;
 use kira_core::view::inline_edit::inline_edit;
 use kira_core::view::query_state::{QueryVariant, query_failed, query_state};
 use kira_i18n::Arg;
@@ -36,6 +37,7 @@ use kira_ui::controls::{BadgeVariant, InlineKind, badge, copy_button, inline_sta
 use kira_ui::controls::{DATA_FONT, LinkLook, Press, is_popup_key, link_words};
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::list::{RowLook, list_row};
+use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::nav::{Step, step};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -100,6 +102,8 @@ fn balanced(weights: &[usize], count: usize) -> Vec<usize> {
 }
 
 struct AddLine {
+    /// The task the line is for.
+    task: String,
     input: Entity<InputState>,
     _events: Subscription,
 }
@@ -118,7 +122,10 @@ pub(crate) struct Links {
     card: Option<(String, Point<Pixels>)>,
     editing: Option<Entity<InlineEdit>>,
     add: Option<AddLine>,
-    add_at: Rc<RefCell<Point<Pixels>>>,
+    /// The add button as last drawn: where its popover hangs.
+    add_button: Rc<Cell<Bounds<Pixels>>>,
+    /// A line typed and not filed yet, per task.
+    drafts: HashMap<String, String>,
     /// The flow's last drawn width, which sets the column count.
     width: Rc<Cell<Pixels>>,
     known: bool,
@@ -496,7 +503,13 @@ impl PlanView {
             return;
         }
         let placeholder = t(cx, space::ADE_DETAILS_ADD_LINE_PLACEHOLDER, &[]);
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let task = self.panel.links.task.clone();
+        let held = self.panel.links.drafts.get(&task).cloned();
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(placeholder)
+                .default_value(held.unwrap_or_default())
+        });
         let events = cx.subscribe_in(
             &input,
             window,
@@ -526,6 +539,7 @@ impl PlanView {
             writes.adding.reset();
         }
         self.panel.links.add = Some(AddLine {
+            task,
             input,
             _events: events,
         });
@@ -579,6 +593,7 @@ impl PlanView {
             },
             move |known, this, cx| {
                 refetch(cx);
+                this.panel.links.drafts.remove(&task_id);
                 if this.panel.links.task != task_id {
                     return;
                 }
@@ -593,6 +608,19 @@ impl PlanView {
                     .ok();
             },
         );
+        cx.notify();
+    }
+
+    /// Closes the add popover; its line waits for the task's next opening.
+    fn close_link_add(&mut self, cx: &mut Context<Self>) {
+        if let Some(add) = self.panel.links.add.take() {
+            let line = add.input.read(cx).value().to_string();
+            if line.is_empty() {
+                self.panel.links.drafts.remove(&add.task);
+            } else {
+                self.panel.links.drafts.insert(add.task, line);
+            }
+        }
         cx.notify();
     }
 
@@ -662,7 +690,7 @@ impl PlanView {
                 this.panel.links.editing = None;
                 cx.notify();
             },
-            |field| field.allow_empty(true),
+            |field| field.allow_empty(true).commits_on_blur(false),
             window,
             cx,
         );
@@ -728,18 +756,12 @@ impl PlanView {
         let links = &self.panel.links;
         let view = cx.entity();
         let title = t(cx, space::ADE_DETAILS_LINKS_TITLE, &[]);
-        let add_at = links.add_at.clone();
+        let add_button = links.add_button.clone();
         let open = view.clone();
         let label = t(cx, space::ADE_DETAILS_ADD_LINE_ARIA, &[]);
         let add = icon_button("ade-links-add", "add", label)
             .on_press(move |window, cx| open.update(cx, |this, cx| this.open_link_add(window, cx)));
-        let anchor = canvas(
-            move |bounds, _, _| *add_at.borrow_mut() = bounds.bottom_left(),
-            |_, _, _, _| {},
-        )
-        .absolute()
-        .size_full();
-        let heading = (!links.archived).then(|| div().relative().child(add).child(anchor));
+        let heading = (!links.archived).then(|| measured(add_button, add));
         let head = mark(
             "ade-links-title",
             heading
@@ -1083,16 +1105,12 @@ impl PlanView {
             .child(form_input("ade-links-paste", &add.input))
             .children(known)
             .children(error);
-        let at = *links.add_at.borrow();
+        let opener = links.add_button.clone();
         Some(
-            point_popover("ade-links-add-popover", at)
-                .holds_draft(true)
-                .on_close(move |_, cx| {
-                    view.update(cx, |this, cx| {
-                        this.panel.links.add = None;
-                        cx.notify();
-                    });
-                })
+            point_popover("ade-links-add-popover", opener.get().bottom_left())
+                .draft(Draft::Kept)
+                .toggle(opener)
+                .on_close(move |_, cx| view.update(cx, |this, cx| this.close_link_add(cx)))
                 .child(body)
                 .into_any_element(),
         )
@@ -1102,16 +1120,50 @@ impl PlanView {
         let (key, at) = self.panel.links.card.as_ref()?;
         let item = self.panel.links.item(key)?;
         let view = cx.entity();
-        Some(
-            point_popover("ade-links-card", *at)
-                .width(f32::from(Width::W80.px()))
-                .holds_draft(self.panel.links.editing.is_some())
-                .on_close(move |window, cx| {
-                    view.update(cx, |this, cx| this.close_card(true, window, cx));
-                })
-                .child(mark("ade-links-card-body", self.card_body(&item, cx)))
-                .into_any_element(),
-        )
+        let mut popover = point_popover("ade-links-card", *at)
+            .width(f32::from(Width::W80.px()))
+            .draft(self.card_draft(cx))
+            .on_close(move |window, cx| {
+                view.update(cx, |this, cx| this.close_card(true, window, cx));
+            })
+            .child(mark("ade-links-card-body", self.card_body(&item, cx)));
+        // A row without a URL opens its card: pressing it again closes it.
+        let drawn = self.panel.links.bounds.borrow().get(key).copied();
+        if let Some(row) = drawn.filter(|_| item.url.is_empty()) {
+            popover = popover.toggle(Rc::new(Cell::new(row)));
+        }
+        Some(popover.into_any_element())
+    }
+
+    /// A changed field is asked about before the card drops it.
+    fn card_draft(&self, cx: &mut Context<Self>) -> Draft {
+        let Some(edit) = self.panel.links.editing.clone() else {
+            return Draft::None;
+        };
+        let view = cx.entity();
+        Draft::Asks {
+            // Read when the dismissal comes: typing redraws the field, not this view.
+            dirty: true,
+            on_discard: Rc::new(move |window, cx| {
+                let close = {
+                    let (view, handle) = (view.clone(), window.window_handle());
+                    move |cx: &mut App| {
+                        cx.defer(move |cx| {
+                            handle
+                                .update(cx, |_, window, cx| {
+                                    view.update(cx, |this, cx| this.close_card(true, window, cx));
+                                })
+                                .ok();
+                        });
+                    }
+                };
+                if edit.read(cx).is_changed() {
+                    ask_discard(window, cx, close);
+                } else {
+                    close(cx);
+                }
+            }),
+        }
     }
 
     fn card_body(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {

@@ -33,6 +33,7 @@ use kira_query::{
 };
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark;
+use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::overlay::{DelayedTooltip as _, tooltip::tooltip};
 use kira_ui::picker::{combobox, picker_popover, project_options, project_picker};
@@ -651,7 +652,7 @@ impl PlanView {
         Some(
             point_popover(testid, form.at)
                 .flush(true)
-                .holds_draft(true)
+                .draft(Draft::None)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_branch_form(cx)))
                 .child(div().h(Extent::H70.px()).child(body))
                 .child(div().children(held))

@@ -18,6 +18,8 @@ use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_ui::{Side, ruled};
 use kira_ui::{icon, mark};
+use std::cell::Cell;
+use std::rc::Rc;
 
 use super::PlanView;
 use super::model::{Card, ParentLine};
@@ -197,9 +199,10 @@ impl PlanView {
             &[("count", count(card.archived_children.len()))],
         );
         let open = self.archived_children.as_ref().filter(|(k, _)| *k == key);
-        let popover = open.map(|(_, at)| {
+        let popover = open.map(|(_, button)| {
             let view = cx.weak_entity();
-            let mut popover = point_popover("ade-card-archived-list", *at)
+            let mut popover = point_popover("ade-card-archived-list", button.bottom_left())
+                .toggle(Rc::new(Cell::new(*button)))
                 .flush(true)
                 .width(f32::from(Width::W80.px()))
                 .on_close(move |_, cx| {
@@ -243,9 +246,8 @@ impl PlanView {
             .align_start()
             .on_press_at(move |bounds, _, cx| {
                 cx.stop_propagation();
-                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
-                    this.archived_children = Some((toggled.clone(), at));
+                    this.archived_children = Some((toggled.clone(), bounds));
                     cx.notify();
                 })
                 .ok();

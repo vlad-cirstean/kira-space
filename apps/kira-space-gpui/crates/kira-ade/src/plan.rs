@@ -202,11 +202,13 @@ pub(crate) struct PlanView {
     tick: Option<Interval>,
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
     estimating: Option<Estimating>,
+    /// The estimate chip that opened the popover, which a press on it closes.
+    estimate_chip_at: Bounds<Pixels>,
     estimate: AsyncAction,
     /// The task whose sandbox popover is open, and where.
-    sandbox_popover_at: Option<(String, Point<Pixels>)>,
+    sandbox_popover_at: Option<(String, Bounds<Pixels>)>,
     /// The bottom right of the Add button, which the Add popover hangs from.
-    add_anchor: std::rc::Rc<std::cell::Cell<Option<Point<Pixels>>>>,
+    add_anchor: std::rc::Rc<std::cell::Cell<Bounds<Pixels>>>,
     sandbox_ack: AsyncAction,
     /// The session a question chip is opening.
     opening: AsyncAction,
@@ -222,7 +224,7 @@ pub(crate) struct PlanView {
     hooks: Entity<AgentSessions>,
     pub(crate) selected: Option<String>,
     /// The archived-children list that is open: its owner and where it opened.
-    pub(crate) archived_children: Option<(String, Point<Pixels>)>,
+    pub(crate) archived_children: Option<(String, Bounds<Pixels>)>,
     pub(crate) panel: Panel,
     pub(crate) layout: Entity<LayoutStore>,
     /// Tasks whose folded branch rows are open.
@@ -431,6 +433,7 @@ impl PlanView {
             renaming: None,
             archived_children: None,
             estimating: None,
+            estimate_chip_at: Bounds::default(),
             estimate: AsyncAction::default(),
             sandbox_popover_at: None,
             add_anchor: std::rc::Rc::default(),

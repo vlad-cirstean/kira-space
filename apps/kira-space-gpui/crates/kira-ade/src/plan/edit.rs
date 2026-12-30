@@ -2,7 +2,7 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, Focusable as _,
+    AnyElement, App, AppContext as _, Bounds, Context, Div, Entity, Focusable as _,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, SharedString,
     Subscription, Window, div,
 };
@@ -18,6 +18,7 @@ use kira_ui::controls::icon_button;
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::forms::{ToggleItem, ToggleSize, ToggleVariant, field_error, form_input, single_pick};
 use kira_ui::mark;
+use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::point_popover;
 use kira_ui::scale::{Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -25,6 +26,8 @@ use kira_ui::style::revealed;
 use kira_ui::{column, row};
 use kira_wire::adewire::{TaskPatch, UpdateTaskArgs};
 use kira_wire::bridge;
+use std::cell::Cell;
+use std::rc::Rc;
 
 use super::PlanView;
 use super::model::Card;
@@ -171,9 +174,8 @@ impl PlanView {
             .focus_key(format!("ade-card-est-{task_id}"))
             .size(ButtonSize::KiraIcon)
             .on_press_at(move |bounds, window, cx| {
-                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
-                    this.open_estimate(task_id.clone(), Some(at), window, cx);
+                    this.open_estimate(task_id.clone(), Some(bounds), window, cx);
                 });
             });
         if card.estimate.is_empty() {
@@ -197,11 +199,11 @@ impl PlanView {
         }
     }
 
-    /// `at` is `None` from the card menu, which leaves the pointer where it opened.
+    /// `chip` is `None` from the card menu, which leaves the pointer where it opened.
     pub(super) fn open_estimate(
         &mut self,
         task_id: String,
-        at: Option<Point<Pixels>>,
+        chip: Option<Bounds<Pixels>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -214,7 +216,8 @@ impl PlanView {
             .model(cx)
             .and_then(|m| m.card(&task_id).map(|(_, c)| c.span))
             .unwrap_or_default();
-        let at = at.unwrap_or(self.menu_at);
+        self.estimate_chip_at = chip.unwrap_or_default();
+        let at = chip.map_or(self.menu_at, |chip| chip.bottom_left());
         let open = estimating(EstSlot::Popover, task_id, &task.est, days, at, window, cx);
         let focus = open.input.clone();
         window.defer(cx, move |window, cx| {
@@ -397,10 +400,10 @@ impl PlanView {
         let body = column(Space::S1).pad(Space::S4).child(line).children(error);
         Some(
             point_popover("ade-row-est-popover", open.at)
-                .holds_draft(true)
+                .draft(Draft::Commits)
+                .toggle(Rc::new(Cell::new(self.estimate_chip_at)))
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {
-                        // A click outside keeps what was typed.
                         this.commit_estimate(EstSlot::Popover, cx);
                         this.estimating = None;
                         cx.notify();

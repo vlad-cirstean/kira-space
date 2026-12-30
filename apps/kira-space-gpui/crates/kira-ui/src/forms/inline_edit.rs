@@ -98,6 +98,16 @@ impl EditLogic {
         self.pending
     }
 
+    /// A typed change that no commit has taken: closing now would drop it.
+    pub fn is_changed(&self) -> bool {
+        let next = if self.trim {
+            self.text.trim()
+        } else {
+            &self.text
+        };
+        self.dirty && !self.pending && !self.settled && next != self.source
+    }
+
     /// The owner took (`true`) or refused the committed text.
     pub fn committed(&mut self, accepted: bool) {
         self.pending = false;
@@ -120,6 +130,7 @@ pub struct InlineEdit {
     /// Numbers the commits, so a result outlived by a cancel is dropped.
     attempt: u64,
     strong: bool,
+    commits_on_blur: bool,
     on_commit: Commit,
     on_cancel: Cancel,
     _subscription: Subscription,
@@ -148,8 +159,9 @@ impl InlineEdit {
                         let value = state.read(cx).value();
                         this.logic.input(value.to_string());
                     }
-                    InputEvent::PressEnter { .. } | InputEvent::Blur => this.commit(window, cx),
-                    InputEvent::Focus => {}
+                    InputEvent::PressEnter { .. } => this.commit(window, cx),
+                    InputEvent::Blur if this.commits_on_blur => this.commit(window, cx),
+                    InputEvent::Blur | InputEvent::Focus => {}
                 },
             );
         Self {
@@ -160,6 +172,7 @@ impl InlineEdit {
             error: None,
             attempt: 0,
             strong: false,
+            commits_on_blur: true,
             on_commit: Box::new(on_commit),
             on_cancel: Box::new(on_cancel),
             _subscription: subscription,
@@ -187,6 +200,13 @@ impl InlineEdit {
         self
     }
 
+    /// Off where its host asks before dropping a change: only Enter commits.
+    #[must_use]
+    pub fn commits_on_blur(mut self, commits: bool) -> Self {
+        self.commits_on_blur = commits;
+        self
+    }
+
     /// A record's title: larger, medium weight.
     #[must_use]
     pub fn strong(mut self) -> Self {
@@ -196,6 +216,10 @@ impl InlineEdit {
 
     pub fn is_pending(&self) -> bool {
         self.logic.is_pending()
+    }
+
+    pub fn is_changed(&self) -> bool {
+        self.logic.is_changed()
     }
 
     /// Follows the stored value and its placeholder; an unsaved edit stays.

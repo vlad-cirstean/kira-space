@@ -23,6 +23,7 @@ use kira_query::{client, error::error_text};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, clipped, data_of,
 };
+use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::point_popover;
 use kira_ui::picker::{Combobox, ComboboxLabels, PickerGroup, PickerOption, combobox};
 use kira_ui::style::revealed;
@@ -235,6 +236,7 @@ impl PlanView {
             point_popover("ade-sessions-menu-popover", at)
                 .width(SESSIONS_MENU_W)
                 .flush(true)
+                .draft(Draft::None)
                 .body_focus(true)
                 .toggle(self.panel.sessions.menu.at.clone())
                 .on_close(move |window, cx| close(window, cx))

@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Styled as _, Subscription,
-    Window, canvas, div,
+    Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
@@ -19,7 +19,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::{
-    controls::{ButtonVariant, action_button},
+    controls::{ButtonVariant, action_button, measured},
     forms::form_input,
     mark,
     timer::Debounce,
@@ -223,15 +223,7 @@ impl PlanView {
                 view.update(cx, |this, cx| this.open_add(at, None, window, cx));
             });
         // The popover hangs from this button, whatever asked for it.
-        let spot = canvas(
-            move |bounds, _, _| anchor.set(Some(bounds.bottom_right())),
-            |_, _, _, _| {},
-        )
-        .absolute()
-        .top_0()
-        .left_0()
-        .size_full();
-        div().relative().child(button).child(spot)
+        measured(anchor, button)
     }
 }
 

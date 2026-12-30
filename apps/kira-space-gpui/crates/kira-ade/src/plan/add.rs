@@ -7,12 +7,13 @@ use kira_ui::controls::icon_button;
 use kira_ui::controls::{clipped, error_alert, subtle};
 use kira_ui::scale::{ADD_POPOVER_W, Extent, Space};
 use kira_ui::style::KiraStyle as _;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    AnyElement, AppContext as _, Bounds, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::IndexPath;
@@ -36,6 +37,7 @@ use kira_query::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Orientation, Pick, SelectSize, field, form_input, form_select};
 use kira_ui::mark;
+use kira_ui::overlay::float::Draft as Dismiss;
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{
     ComboboxLabels, PickerGroup, PickerOption, ProjectItem, combobox, project_options,
@@ -118,7 +120,7 @@ pub(crate) use watched;
 /// The menu under a card's add button.
 pub(super) struct CardAdd {
     pub(super) task_id: String,
-    at: Point<Pixels>,
+    button: Bounds<Pixels>,
 }
 
 impl PlanView {
@@ -710,12 +712,24 @@ impl PlanView {
             )
         });
         let view = cx.entity();
+        let button = self.add_anchor.get();
+        let at = if button == Bounds::default() {
+            at
+        } else {
+            button.bottom_right()
+        };
+        let draft = if attaching {
+            Dismiss::None
+        } else {
+            Dismiss::Kept
+        };
         Some(
-            point_popover("ade-add-popover", self.add_anchor.get().unwrap_or(at))
+            point_popover("ade-add-popover", at)
                 .align_end(true)
                 .width(ADD_POPOVER_W)
                 .flush(true)
-                .holds_draft(true)
+                .draft(draft)
+                .toggle(self.add_anchor.clone())
                 .on_close(move |_, cx| view.update(cx, |this, cx| this.close_add(cx)))
                 .child(tabs)
                 .child(body)
@@ -727,11 +741,11 @@ impl PlanView {
     pub(super) fn open_card_add(
         &mut self,
         task_id: String,
-        at: Point<Pixels>,
+        button: Bounds<Pixels>,
         cx: &mut Context<Self>,
     ) {
         self.card_repo.reset();
-        self.card_add = Some(CardAdd { task_id, at });
+        self.card_add = Some(CardAdd { task_id, button });
         cx.notify();
     }
 
@@ -747,8 +761,9 @@ impl PlanView {
         icon_button("ade-card-add", "add", label)
             .focus_key(format!("ade-card-add-{}", card.task_id))
             .on_press_at(move |bounds, _, cx| {
-                let at = bounds.bottom_left();
-                view.update(cx, |this, cx| this.open_card_add(task_id.clone(), at, cx));
+                view.update(cx, |this, cx| {
+                    this.open_card_add(task_id.clone(), bounds, cx)
+                });
             })
             .into_any_element()
     }
@@ -794,7 +809,8 @@ impl PlanView {
         let model = self.model(cx)?;
         let (_, card) = model.card(&open.task_id)?;
         let projects = self.repo_projects(&open.task_id, cx);
-        let (task_id, title, at) = (open.task_id.clone(), card.title.clone(), open.at);
+        let (task_id, title, at) = (open.task_id.clone(), card.title.clone(), open.button);
+        let (at, opener) = (at.bottom_left(), Rc::new(Cell::new(at)));
         let view = cx.entity();
         let (picked, close, branch) = (view.clone(), view.clone(), view.clone());
         let picker = project_picker(
@@ -829,6 +845,8 @@ impl PlanView {
         Some(
             point_popover("ade-card-add-menu", at)
                 .flush(true)
+                .draft(Dismiss::None)
+                .toggle(opener)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_card_add(cx)))
                 .child(picker.max_height(f32::from(Extent::H60.px())))
                 .child(div().children(error))
