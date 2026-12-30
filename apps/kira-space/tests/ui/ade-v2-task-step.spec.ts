@@ -5,7 +5,7 @@ import { expectCutAt20ch } from './support/drawn';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The status cell shows the step the agent is on, then the wait chips; the owner edits only what
+// The status cell shows the step the agent is on and a waiting mark; the owner edits only what
 // the task waits on. Backend half: adeflow TestTaskStepCell. Contract ade-task-step.
 
 const SCENARIO = 'ade-task-step';
@@ -30,32 +30,28 @@ const board = (line: TaskFx, edit: (task: Record<string, unknown>) => void = () 
 const plan = () => contract<TaskFx>(SCENARIO, 'AdeTaskService.Board#plan');
 const waiting = () => contract<TaskFx>(SCENARIO, 'AdeTaskService.UpdateTask#waiting');
 
-test('contract: the step leads the cell, the wait chip follows and the tooltip lists the wait', async ({
+test('contract: the step leads the cell, the waiting mark follows and the tooltip holds both', async ({
   relaunch,
 }) => {
   const line = waiting();
-  const { window: page } = await openPlan(relaunch, [
-    board(line, (x) => Object.assign(x, { needsYou: true })),
-  ]);
+  const { window: page } = await openPlan(relaunch, [board(line)]);
   const step = page.locator(`${cell(TASK)} ${t('ade-task-step')}`);
   await expect(step).toHaveText(line.step);
-  await expect(page.locator(`${cell(TASK)} ${t('ade-task-status')}`)).toHaveText(
-    'Review requested',
-  );
   const ids = await Promise.all(
     (await page.locator(cell(TASK)).locator('[data-testid]').all()).map((e) =>
       e.getAttribute('data-testid'),
     ),
   );
-  const order = { step: ids.indexOf('ade-task-step'), chip: ids.indexOf('ade-task-status') };
+  const order = {
+    step: ids.indexOf('ade-task-step'),
+    mark: ids.indexOf('ade-task-waiting-on'),
+  };
   expect(order.step).toBeGreaterThanOrEqual(0);
-  expect(order.step).toBeLessThan(order.chip);
-  await expect(page.locator(`${cell(TASK)} ${t('ade-task-waiting-on')}`)).toHaveCount(1);
+  expect(order.step).toBeLessThan(order.mark);
   await step.hover();
   const tip = page.locator(t('tooltip-details'));
   await expect(tip).toContainText(line.step);
   await expect(tip).toContainText(`Waiting on ${line.waitingOn}`);
-  await expect(tip).toContainText('The orchestrator asked for your review');
 });
 
 test('clicking the cell opens no editor', async ({ relaunch }) => {

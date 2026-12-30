@@ -282,7 +282,6 @@ const STATE_MARKS = [
   'ade-parent-chip',
   'ade-card-child',
   'ade-step-rail-item',
-  'ade-needs-you',
   'ade-links-row-primary',
   'ade-links-row-host',
   'ade-links-row-state',

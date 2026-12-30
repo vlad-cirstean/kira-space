@@ -1,10 +1,9 @@
-import { expect, test, type UiLocator, type UiPage } from './fixtures';
+import type { ApprovalItem } from '@shared/domain/approvals';
+import { expect, test, type UiPage } from './fixtures';
 import {
   type AdeBoardFx,
   adeBoard,
   adeFixture,
-  emitAgentEvent,
-  emitAgentSessions,
   emitSessions,
   openBranchTip,
   openPlan,
@@ -13,16 +12,19 @@ import {
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
+import { emitEvent } from './support/mockRuntime';
 
-// Status at a glance: finished, uncommitted and idle waits, several chips, the branch diffstat.
-// Contract ade-status-glance; backend half: flows/adeflow statusglance_test.go
-// (TestStatusGlanceEndedDirty).
+// Status at a glance: no chip for any fact, the branch diffstat, and the sessions indicator asking
+// for the user while a request waits in the approval queue. Contract ade-status-glance; backend
+// half: flows/adeflow statusglance_test.go (TestStatusGlanceEndedDirty) and flows/dbmcpflow
+// e2e_approvals_sessions_test.go (an item names the session that asks).
 
 const SCENARIO = 'ade-status-glance';
 const TASK = 'T_cart';
 const ROW = 'b_cart';
 const card = (id: string) => `${t('ade-card')}[data-task-id="${id}"]`;
-const chips = (page: UiPage, id: string) => page.locator(`${card(id)} ${t('ade-status-cell')}`);
+const cell = (page: UiPage, id: string) => page.locator(`${card(id)} ${t('ade-status-cell')}`);
+const glyph = (page: UiPage, id: string) => page.locator(`${card(id)} ${t('ade-card-sessions')}`);
 
 interface BranchFx extends Record<string, unknown> {
   dirty: unknown[];
@@ -58,152 +60,66 @@ function sessionsWith(patch: Partial<WireSession>): { sessions: WireSession[] } 
   };
 }
 
-test('contract: a branch left dirty after its session ended waits as uncommitted work, with its diffstat', async ({
-  relaunch,
-}) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: boardEnded() },
-    { channel: IPC.adeTaskSessions, response: sessionsWith({}) },
-  ]);
-  await expect(chips(page, TASK).locator(t('ade-task-status'))).toHaveText('Uncommitted work');
-  const tip = await openBranchTip(page, TASK, ROW);
-  await expect(tip.locator(t('ade-branch-tip-changes'))).toHaveText('2 files, +3 −1');
-});
-
-test('without a session on the branch, dirty files raise no wait', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: boardEnded() },
-    {
-      channel: IPC.adeTaskSessions,
-      response: {
-        sessions: sessionsWith({}).sessions.filter((s) => s.branchId !== ROW),
-      },
-    },
-  ]);
-  await expect(chips(page, TASK).locator(t('ade-task-status'))).toHaveCount(0);
-});
-
-test('contract: an unseen finished session shows Newly finished until it is viewed', async ({
-  relaunch,
-}) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: adeBoard(() => {}) },
-    { channel: IPC.adeTaskSessions, response: sessionsWith({ unseen: true }) },
-  ]);
-  await expect(
-    chips(page, TASK).locator(`${t('ade-task-status')}[data-kind="finished"]`),
-  ).toHaveText('Newly finished');
-});
-
-// Four waits, the labels long enough that the card's column cannot hold them all.
-const fourWaits = (step: string) => [
-  {
-    channel: IPC.adeTaskBoard,
-    response: boardEnded((b) => {
-      const task = b.tasks.find((x) => x.id === TASK);
-      if (!task) throw new Error(`${TASK} missing`);
-      Object.assign(task, {
-        step,
-        needsYou: true,
-        reminder: { kind: 'sync', at: 1_790_000_000_000 },
-      });
-    }),
-  },
-  { channel: IPC.adeTaskSessions, response: sessionsWith({ unseen: true }) },
-];
-
-const BADGES = ['ade-task-status', 'ade-task-status-extra', 'ade-task-status-more'];
-
-// Every badge of the card's cell is drawn whole, inside the cell.
-async function expectWholeBadges(group: UiLocator) {
-  const cell = await group.boundingBox();
-  if (!cell) throw new Error('no status cell');
-  for (const id of BADGES) {
-    for (const badge of await group.locator(t(id)).all()) {
-      await expect(badge).toHaveCSS('text-overflow', 'clip');
-      const box = await badge.boundingBox();
-      if (!box) throw new Error(`${id} has no box`);
-      expect(box.x).toBeGreaterThanOrEqual(cell.x - 0.5);
-      expect(box.x + box.width).toBeLessThanOrEqual(cell.x + cell.width + 0.5);
-    }
-  }
+/** A queued request as the orchestrator flow records it, asked by `session` on `task`. */
+function held(session: string, task: string): ApprovalItem {
+  const [item] = contract<ApprovalItem[]>('ade-orchestrator', 'ApprovalsService.List#taskCreate');
+  if (!item) throw new Error('contract has no approval');
+  return { ...item, origin: { ...item.origin, session, task } };
 }
 
-test('several waits show whole chips in rank order, then +N, and the tooltip lists all', async ({
+test('contract: a dirty, finished or waiting task raises no chip, only its step', async ({
   relaunch,
 }) => {
-  const { window: page } = await openPlan(relaunch, fourWaits(''));
-  const group = chips(page, TASK);
-  await expect(group.locator(t('ade-task-status'))).toHaveText('Review requested');
-  await expect(group.locator(t('ade-task-status-extra'))).toHaveText(['Uncommitted work']);
-  await expect(group.locator(t('ade-task-status-more'))).toHaveText('+2');
-  await expectWholeBadges(group);
-  await group.locator(t('ade-task-status-more')).hover();
-  const tip = page.locator(t('tooltip-details'));
-  const kinds = ['Review requested', 'Uncommitted work', 'Newly finished', 'Stopped early'];
-  for (const kind of kinds) await expect(tip).toContainText(kind);
-
-  // The side panel's cell has the room for three.
-  await openTask(page, TASK);
-  const panel = page.locator(t('ade-panel'));
-  await expect(panel.locator(t('ade-task-status'))).toHaveText('Review requested');
-  await expect(panel.locator(t('ade-task-status-extra'))).toHaveText([
-    'Uncommitted work',
-    'Newly finished',
-  ]);
-  await expect(panel.locator(t('ade-task-status-more'))).toHaveText('+1');
-  await panel.locator(t('ade-task-status')).first().hover();
-  for (const kind of kinds) await expect(tip).toContainText(kind);
-});
-
-test('a long step gives way to the most urgent chip, which stays whole', async ({ relaunch }) => {
-  const step = 'Reconciling the cart totals with the ledger';
-  const { window: page } = await openPlan(relaunch, fourWaits(step));
-  const group = chips(page, TASK);
-  await expect(group.locator(t('ade-task-step'))).toHaveText(step);
-  await expect(group.locator(t('ade-task-status'))).toHaveText('Review requested');
-  await expect(group.locator(t('ade-task-status-more'))).toHaveText('+3');
-  await expectWholeBadges(group);
-});
-
-test('a busy session with no hook event for 30 minutes shows No recent activity until the next event', async ({
-  relaunch,
-}) => {
-  const running = adeFixture<{ sessions: WireSession[] }>('sessions').sessions.find(
-    (s) => s.state === 'running' && s.mode === 'tui' && s.terminalId,
-  );
-  if (!running) throw new Error('fixture has no running terminal session');
-  const task = String(running.taskId);
-  // A running setup redraws the plan every second, so 31 minutes would cost 1860 window draws.
-  const settled = adeBoard((b) => {
-    for (const branch of b.branches) {
-      const setup = branch.setup as { state: string } | null | undefined;
-      if (setup?.state === 'running') setup.state = 'ready';
-    }
-  });
+  const step = 'Reconciling the cart totals';
   const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: settled },
+    {
+      channel: IPC.adeTaskBoard,
+      response: boardEnded((b) => {
+        const task = b.tasks.find((x) => x.id === TASK);
+        if (task) Object.assign(task, { step });
+      }),
+    },
+    { channel: IPC.adeTaskSessions, response: sessionsWith({ unseen: true }) },
   ]);
-  // The card's column has no room for it beside the more urgent waits; the side panel's has.
-  await openTask(page, task);
-  const idle = page.locator(`${t('ade-panel')} ${t('ade-status-cell')} [data-kind="idle long"]`);
-  await emitAgentSessions(page, [String(running.terminalId)]);
-  await emitAgentEvent(page, String(running.terminalId), 'UserPromptSubmit');
-  await expect(idle).toHaveCount(0);
-  await page.clock.fastForward(31 * 60_000);
-  await expect(idle).toHaveText('No recent activity');
-  await emitAgentEvent(page, String(running.terminalId), 'UserPromptSubmit');
-  await expect(idle).toHaveCount(0);
+  await expect(cell(page, TASK).locator(t('ade-task-step'))).toHaveText(step);
+  await expect(cell(page, TASK).locator(t('ade-task-status'))).toHaveCount(0);
+  const tip = await openBranchTip(page, TASK, ROW);
+  await expect(tip.locator(t('ade-branch-tip-changes'))).toHaveText('2 files, +3 −1');
+  await openTask(page, TASK);
+  await expect(page.locator(`${t('ade-panel')} ${t('ade-task-status')}`)).toHaveCount(0);
 });
 
-test('viewing a finished session clears its wait', async ({ relaunch }) => {
+test('contract: a held request lights the asking session and its task until answered', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.approvalsList, response: [held('h001', 'T_hooks')] },
+  ]);
+  await expect(glyph(page, 'T_hooks')).toHaveAttribute('data-sessions', 'input');
+  await expect(page.locator(t('status-agents'))).toHaveAccessibleName(/1 needs input/);
+  control.respond(IPC.approvalsList, []);
+  await emitEvent(page, IPC.approvalsChanged, []);
+  await expect(glyph(page, 'T_hooks')).not.toHaveAttribute('data-sessions', 'input');
+  await expect(page.locator(t('status-agents'))).not.toHaveAccessibleName(/input/);
+});
+
+test('contract: a held request with no session lights its task', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.approvalsList, response: [held('', 'T_push')] },
+    { channel: IPC.adeTaskSessions, response: { sessions: [] } },
+  ]);
+  await expect(glyph(page, 'T_push')).toHaveAttribute('data-sessions', 'input');
+  await expect(glyph(page, 'T_hooks')).not.toHaveAttribute('data-sessions', 'input');
+});
+
+test('sessions that change keep the card free of chips', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: adeBoard(() => {}) },
     { channel: IPC.adeTaskSessions, response: sessionsWith({ unseen: true }) },
   ]);
-  const finished = chips(page, TASK).locator(`${t('ade-task-status')}[data-kind="finished"]`);
-  await expect(finished).toBeVisible();
+  await expect(glyph(page, TASK)).toHaveAttribute('data-sessions', 'unseen');
   control.respond(IPC.adeTaskSessions, sessionsWith({ unseen: false }));
   await emitSessions(page);
-  await expect(finished).toHaveCount(0);
+  await expect(glyph(page, TASK)).not.toHaveAttribute('data-sessions', 'unseen');
+  await expect(cell(page, TASK).locator(t('ade-task-status'))).toHaveCount(0);
 });

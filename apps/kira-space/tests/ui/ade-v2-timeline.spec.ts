@@ -2,7 +2,6 @@ import { compareNatural } from '@workbench/behaviour/match';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { expect, test } from './fixtures';
 import {
-  adeBoard,
   openActivity,
   openPlan,
   openSessionsMenu,
@@ -43,7 +42,6 @@ interface TimelineFx {
   closed?: number;
   total?: number;
   waitingOn: string;
-  needsYou: boolean;
 }
 
 const fx = () => contract<TimelineFx>('ade-timeline', 'TaskTimeline');
@@ -205,34 +203,6 @@ test('contract: queued and delivered messages are told apart', async ({ relaunch
   expect(new Set(texts)).toEqual(new Set(['Queued', 'Delivered']));
 });
 
-test('needs you shows a badge on the Main tab', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    timelineSnapshot((tl) => {
-      tl.needsYou = true;
-    }),
-  ]);
-  await openTask(page, TASK);
-  await expect(page.locator(t('ade-needs-you'))).toBeVisible();
-});
-
-test('a board task flagged needsYou shows the review requested chip on its card', async ({
-  relaunch,
-}) => {
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === TASK);
-    if (task) Object.assign(task, { needsYou: true });
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  const chip = page.locator(
-    `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="review requested"]`,
-  );
-  // The card can sit below the board's fold.
-  await chip.scrollIntoViewIfNeeded();
-  await expect(chip).toBeVisible();
-});
-
 test('contract: off playbook and divergence badges, decision and forwarded finish lines', async ({
   relaunch,
 }) => {
@@ -278,33 +248,16 @@ test('no playbook file means no off playbook badge', async ({ relaunch }) => {
   await expect(page.locator(t('ade-step-rail-off-playbook'))).toHaveCount(0);
 });
 
-test('contract: a stop reminder shows a timeline line and a stopped chip on the card', async ({
-  relaunch,
-}) => {
+test('contract: a stop reminder shows a timeline line', async ({ relaunch }) => {
   const event = contract<TimelineFx['events'][number] & { reminder: string }>(
     'ade-stop-reminder',
     'Event#reminder',
   );
-  const reminder = contract<{ kind: string; step: string; at: number }>(
-    'ade-stop-reminder',
-    'Task#reminder',
-  );
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === TASK);
-    if (task) Object.assign(task, { reminder: { ...reminder, at: Date.now() } });
-  });
   const { window: page } = await openPlan(relaunch, [
     timelineSnapshot((tl) => {
       tl.events = [{ ...event, id: 'e_rem', taskId: TASK, at: Date.now() }];
     }),
-    { channel: IPC.adeTaskBoard, response: board },
   ]);
-  const chip = page.locator(
-    `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="stopped"]`,
-  );
-  // The card can sit below the board's fold.
-  await chip.scrollIntoViewIfNeeded();
-  await expect(chip).toBeVisible();
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
   await expect(
