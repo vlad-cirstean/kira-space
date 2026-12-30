@@ -85,9 +85,9 @@ func TestTaskTimeline(t *testing.T) {
 	if !strings.HasPrefix(replies[1], "[>] 1 plan") {
 		t.Fatalf("step.enter reply = %q", replies[1])
 	}
-	// Entering a step sets no wait: Kira applies none by itself.
+	// Entering a step sets no status: Kira applies none by itself.
 	if got := f.timeline(t).Status; got != "" {
-		t.Fatalf("waiting on after first enter = %q, want none", got)
+		t.Fatalf("status after first enter = %q, want none", got)
 	}
 
 	text, err = b.FinishStep(ctx, f.orch, agentmcp.FinishStepArgs{Outcome: "done"})
