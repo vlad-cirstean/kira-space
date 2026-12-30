@@ -14,7 +14,7 @@ use gpui_component::Disableable as _;
 use gpui_component::button::{Button, ButtonVariants as _};
 
 use super::combobox::Combobox;
-use crate::controls::measured;
+use crate::controls::{ButtonSize, measured, tool_button};
 use crate::forms::InputSize;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
@@ -50,6 +50,7 @@ pub struct PickerPopover {
     max_height: Option<Height>,
     size: InputSize,
     icon: Option<&'static str>,
+    icon_only: bool,
     align_end: bool,
     spread: bool,
     open: Option<bool>,
@@ -88,6 +89,7 @@ impl PickerPopover {
             max_height: None,
             size: InputSize::Kira,
             icon: None,
+            icon_only: false,
             align_end: false,
             spread: false,
             open: None,
@@ -135,6 +137,14 @@ impl PickerPopover {
     #[must_use]
     pub fn icon(mut self, icon: &'static str) -> Self {
         self.icon = Some(icon);
+        self
+    }
+
+    /// The trigger is its [`Self::icon`] alone, one dense box with no border or chevron; the label
+    /// is its name and tooltip. For a row of icon actions.
+    #[must_use]
+    pub fn icon_only(mut self) -> Self {
+        self.icon_only = true;
         self
     }
 
@@ -215,45 +225,55 @@ impl RenderOnce for PickerPopover {
         let anchored = anchored.read(cx).clone();
         let toggled = set.clone();
         let close = set.clone();
-        let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
-            .ghost()
-            .on_click(move |_, window, cx| toggled(!open, window, cx))
-            .disabled(self.disabled)
-            .map(|button| match self.size {
-                InputSize::KiraLg => button.control_height_lg(),
-                _ => button.control_height(),
-            })
-            .framed()
-            .px(Space::S4.px())
-            .border_color(colours::BORDER.hsla())
-            .bg(colours::BG_INPUT.hsla())
-            .when(self.spread, |el| el.w_full());
-        // One row from the start: a stretched trigger keeps its words at the left, as the web's.
-        let face = div()
-            .flex()
-            .items_center()
-            .w_full()
-            .min_w_0()
-            .gap(Space::S3.px())
-            .children(self.icon.map(|name| icon(name).size(13.0)))
-            .child(
-                div()
-                    .when(self.spread, |el| el.flex_1().min_w_0())
-                    .text_scale(TextSize::Md)
-                    .child(text(self.label)),
-            )
-            .children(self.detail.map(|detail| {
-                div()
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(detail))
-            }))
-            .child(
-                div()
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(icon("chevron-down").size(12.0)),
-            );
-        trigger = trigger.child(face);
+        let trigger = if self.icon_only {
+            let glyph = self.icon.unwrap_or("chevron-down");
+            tool_button(format!("{}-button", self.testid), glyph, self.label)
+                .size(ButtonSize::IconDense)
+                .disabled(self.disabled)
+                .expanded(open)
+                .on_press(move |window, cx| toggled(!open, window, cx))
+                .into_any_element()
+        } else {
+            let button = Button::new(SharedString::from(format!("{}-button", self.testid)))
+                .ghost()
+                .on_click(move |_, window, cx| toggled(!open, window, cx))
+                .disabled(self.disabled)
+                .map(|button| match self.size {
+                    InputSize::KiraLg => button.control_height_lg(),
+                    _ => button.control_height(),
+                })
+                .framed()
+                .px(Space::S4.px())
+                .border_color(colours::BORDER.hsla())
+                .bg(colours::BG_INPUT.hsla())
+                .when(self.spread, |el| el.w_full());
+            // One row from the start: a stretched trigger keeps its words at the left, as the web's.
+            let face = div()
+                .flex()
+                .items_center()
+                .w_full()
+                .min_w_0()
+                .gap(Space::S3.px())
+                .children(self.icon.map(|name| icon(name).size(13.0)))
+                .child(
+                    div()
+                        .when(self.spread, |el| el.flex_1().min_w_0())
+                        .text_scale(TextSize::Md)
+                        .child(text(self.label)),
+                )
+                .children(self.detail.map(|detail| {
+                    div()
+                        .text_scale(TextSize::Sm)
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(detail))
+                }))
+                .child(
+                    div()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(icon("chevron-down").size(12.0)),
+                );
+            button.child(face).into_any_element()
+        };
         // A popup the host opened before the trigger was ever drawn waits one frame for its box.
         let drawn = anchored.get();
         if open && drawn.size.width == px(0.0) {

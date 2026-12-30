@@ -373,6 +373,17 @@ impl FormsGallery {
                             form_input("field-narrow", self.state("field-narrow")).label("Narrow"),
                         )
                         .into_any_element(),
+                    field("Column")
+                        .label_column(Width::W20.px().into())
+                        .child(form_switch("field-column", "Column").checked(true))
+                        .into_any_element(),
+                    field("Top")
+                        .label_column(Width::W20.px().into())
+                        .label_top()
+                        .child(text(
+                            "A value of several lines, its label on the first one.",
+                        ))
+                        .into_any_element(),
                     error_text(["Couldn’t save."])
                         .map_or_else(|| div().into_any_element(), IntoElement::into_any_element),
                 ]),

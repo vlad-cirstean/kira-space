@@ -212,6 +212,7 @@ pub struct Field {
     orientation: Orientation,
     narrow: bool,
     label_column: Option<f32>,
+    label_top: bool,
     changed: Option<SharedString>,
     key: Option<SharedString>,
     action: Option<AnyElement>,
@@ -232,6 +233,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         orientation: Orientation::Vertical,
         narrow: false,
         label_column: None,
+        label_top: false,
         changed: None,
         key: None,
         action: None,
@@ -274,6 +276,14 @@ impl Field {
     #[must_use]
     pub fn label_column(mut self, width: f32) -> Self {
         self.label_column = Some(width);
+        self
+    }
+
+    /// With [`Self::label_column`], the label on the first line's height, for a value of several
+    /// lines.
+    #[must_use]
+    pub fn label_top(mut self) -> Self {
+        self.label_top = true;
         self
     }
 
@@ -415,12 +425,24 @@ impl RenderOnce for Field {
                 Orientation::Responsive => !self.narrow,
             };
         let el = div().flex().text_scale(TextSize::Md);
+        let top = self.label_top;
         let el = if let Some(width) = column {
-            el.items_center().gap(px(lengths::S_3)).children(
-                label.map(|label| {
-                    slot_label(label.w(px(width)).flex_none().overflow_hidden(), data)
-                }),
-            )
+            el.map(|el| {
+                if top {
+                    el.items_start()
+                } else {
+                    el.items_center()
+                }
+            })
+            .gap(px(lengths::S_3))
+            .children(label.map(|label| {
+                let label = label
+                    .w(px(width))
+                    .flex_none()
+                    .overflow_hidden()
+                    .when(top, |el| el.h(Height::Control.px()));
+                slot_label(label, data)
+            }))
         } else if side_by_side {
             let el = el.gap(px(if self.orientation == Orientation::Horizontal {
                 lengths::S_3

@@ -255,6 +255,10 @@ pub const TIME_COL_W: f32 = 96.0;
 pub const PANEL_MIN_W: f32 = 340.0;
 pub const PANEL_MIN_PAGE_W: f32 = 360.0;
 pub const PANEL_LIST_W: f32 = 400.0;
+/// A task pane narrower than this draws its header actions as icons.
+pub const TASK_HEADER_COMPACT_W: f32 = 760.0;
+/// A sessions pane narrower than this shortens its tabs and menu trigger.
+pub const SESSION_BAR_COMPACT_W: f32 = 480.0;
 /// The task details beside the sessions: default width and drag range.
 pub const TASK_SIDE_W: f32 = 320.0;
 pub const TASK_SIDE_MIN_W: f32 = 300.0;

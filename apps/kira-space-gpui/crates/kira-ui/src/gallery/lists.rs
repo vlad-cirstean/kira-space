@@ -395,6 +395,18 @@ impl RenderOnce for Lists {
                 .size(InputSize::KiraLg),
             ))
             .child(section(
+                "Picker popover, icon only",
+                picker_popover("gallery-picker-icon", "Add repository", |_, _| {
+                    combobox(
+                        "gallery-picker-icon",
+                        vec![PickerOption::new("main", "main")],
+                        labels(),
+                    )
+                })
+                .icon("repo")
+                .icon_only(),
+            ))
+            .child(section(
                 "Branch popover",
                 branch_popover("gallery-branch-popover", "main", |_, _| {
                     combobox(
