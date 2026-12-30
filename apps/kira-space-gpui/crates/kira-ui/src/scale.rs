@@ -488,6 +488,8 @@ pub const CONTAINER_SHARES: [f32; 3] = [1.2, 1.4, 0.8];
 pub const CONTAINER_ROW_H: f32 = 30.0;
 /// One nesting step: a compose group's rows, a task panel's branch rows.
 pub const GROUP_INDENT: f32 = 14.0;
+/// One level of stacked branches in the task panel: an elbow and no more.
+pub const BRANCH_INDENT: f32 = 12.0;
 /// The filter box of the container log.
 pub const LOG_SEARCH_W: f32 = 235.0;
 /// A Markdown diagram's source before it is drawn (`h-48`); more than any label of it is wide.

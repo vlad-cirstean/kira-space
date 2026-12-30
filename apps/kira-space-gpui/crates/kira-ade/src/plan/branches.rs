@@ -84,6 +84,7 @@ impl PlanView {
         let task_id = card.task_id.clone();
         let open = self.panel.branches.unfolded.contains(&task_id);
         let shown = card.rows.iter().filter(|r| open || !r.folded);
+        let base = shown.clone().map(|r| r.depth).min().unwrap_or_default();
         // Rows of one repository stay together, in the order the repositories first appear.
         let mut groups: Vec<(&str, Vec<&BranchLine>)> = Vec::new();
         for row in shown {
@@ -96,7 +97,7 @@ impl PlanView {
             .into_iter()
             .flat_map(|g| g.1)
             .map(|row| {
-                let item = self.branch_item(row, cx);
+                let item = self.branch_item(row, row.depth - base, cx);
                 let ops = self.host_ops(&card.host_id, &row.code_repo_id, &row.name, cx);
                 kira_ui::column(Space::S0)
                     .child(item)
@@ -236,7 +237,7 @@ impl PlanView {
     }
 
     /// A row with its missing note, setup block and change request line.
-    fn branch_item(&self, row: &BranchLine, cx: &mut Context<Self>) -> AnyElement {
+    fn branch_item(&self, row: &BranchLine, level: usize, cx: &mut Context<Self>) -> AnyElement {
         let view = cx.entity();
         let menu = kira_ui::row(Space::S2)
             .flex_none()
@@ -244,8 +245,8 @@ impl PlanView {
             .child(branch_menu_button(row, &view, cx))
             .into_any_element();
         let focus = self.focus_mark(format!("panel-row:{}", row.id), cx);
-        let line = row::draw_panel(row, menu, focus, &view, cx).into_any_element();
-        let indent = row::panel_indent(row.depth + 1);
+        let line = row::draw_panel(row, level, menu, focus, &view, cx).into_any_element();
+        let indent = row::panel_indent(level);
         let missing = row.missing.then(|| {
             let args = [("branch", Arg::Text(row.name.clone()))];
             let note = t(cx, space::ADE_BRANCH_CHECKOUT_MISSING_LABEL, &args);
@@ -256,7 +257,7 @@ impl PlanView {
                 .child(toned(Tone::Warn, note));
             mark("ade-task-branch-missing", body)
                 .data("slot", "ade-row")
-                .data("depth", (row.depth + 1).to_string())
+                .data("depth", row.depth.to_string())
                 .data("branch-id", row.id.clone())
         });
         let setup = self.panel.setups.get(&row.id).cloned();
@@ -293,7 +294,7 @@ impl PlanView {
                 .min_w_0()
                 .child(link)
                 .children(base);
-            let body = kira_ui::row(Space::S4)
+            let body = kira_ui::row(Space::S2)
                 .min_h(Height::ControlSm.px())
                 .pl(indent)
                 .child(row::panel_lead(div().child(row::pr_glyph(
@@ -305,7 +306,7 @@ impl PlanView {
                 .child(words);
             mark("ade-task-branch-pr", body)
                 .data("slot", "ade-row")
-                .data("depth", (row.depth + 1).to_string())
+                .data("depth", row.depth.to_string())
                 .data("branch-id", row.id.clone())
         });
         let body = kira_ui::column(Space::S1)

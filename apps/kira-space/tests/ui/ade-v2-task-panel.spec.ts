@@ -258,8 +258,14 @@ for (const sideWidth of [300, 480]) {
     const depths = [...new Set(rows.map((r) => r.depth))].sort();
     for (const d of depths) expect(leadAt(d)).toHaveLength(1);
     for (const d of depths.slice(1)) {
-      expect((leadAt(d)[0] ?? 0) - (leadAt(d - 1)[0] ?? 0)).toBe(14);
+      expect((leadAt(d)[0] ?? 0) - (leadAt(d - 1)[0] ?? 0)).toBe(12);
     }
+    // The shallowest branches waste no indent: their mark starts where the row does.
+    const first = await page
+      .locator(`${t('ade-main-tab')} ${t('ade-task-branch')}`)
+      .first()
+      .boundingBox();
+    expect(leadAt(depths[0] ?? 0)).toEqual([Math.round(first?.x ?? -1)]);
   });
 }
 

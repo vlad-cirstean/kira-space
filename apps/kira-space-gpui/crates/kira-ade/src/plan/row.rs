@@ -4,8 +4,8 @@ use kira_ui::controls::{filled_mark, inked_of};
 use kira_ui::layout::backed;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{
-    CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, GROUP_INDENT, HAIRLINE, Height,
-    IconSize, LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width,
+    BRANCH_INDENT, CHIP_RULE_H, ELBOW_INSET, ELBOW_PANEL_W, ELBOW_W, HAIRLINE, Height, IconSize,
+    LEAD_INDENT, Leading, PR_GLYPH, Space, TAG_CELL_W, Width,
 };
 use std::rc::Rc;
 
@@ -1156,9 +1156,10 @@ fn row_menu(row_id: &str, view: &Entity<PlanView>) -> MenuAt {
     })
 }
 
-/// The left padding of a task panel row at `depth`: the web's `rowIndent`.
-pub(super) fn panel_indent(depth: usize) -> Pixels {
-    Space::S3.px() + px(GROUP_INDENT) * depth as f32
+/// The left padding of a task panel row `level` branches below the shallowest one shown; that one
+/// sits flush with the section heading.
+pub(super) fn panel_indent(level: usize) -> Pixels {
+    px(BRANCH_INDENT) * level as f32
 }
 
 /// The first cell of a task panel row; the text of every row starts after it.
@@ -1170,6 +1171,7 @@ pub(super) fn panel_lead(cell: Div) -> impl IntoElement {
 /// The row as the task panel lists it: no click, the actions always shown, `menu` last.
 pub(super) fn draw_panel(
     row: &BranchLine,
+    level: usize,
     menu: AnyElement,
     focus: FocusHandle,
     view: &Entity<PlanView>,
@@ -1246,10 +1248,10 @@ pub(super) fn draw_panel(
         .items_start()
         .pad_y(Space::S1)
         .pr(Space::S2.px())
-        .pl(panel_indent(row.depth))
+        .pl(panel_indent(level))
         .child(panel_lead(
             lead.children(
-                (row.depth > 0).then(|| kira_ui::elbow(ELBOW_PANEL_W).left(px(-ELBOW_OUT))),
+                (level > 0).then(|| kira_ui::elbow(ELBOW_PANEL_W).left(px(-ELBOW_INSET))),
             )
             .child(tag_mark(row, cx)),
         ))
