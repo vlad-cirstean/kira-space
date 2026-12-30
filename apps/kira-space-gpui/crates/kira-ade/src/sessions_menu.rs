@@ -274,7 +274,14 @@ impl PlanView {
         if !focus {
             list = list.without_autofocus();
         }
-        mark("ade-sessions-list", div().pad_x(Space::S3).child(list)).into_any_element()
+        // The list keeps its cap, filter and cursor in element state: one state per task.
+        let body = kira_ui::column(Space::S0)
+            .id(ElementId::Name(format!("inline-sessions-{task_id}").into()))
+            .flex_1()
+            .min_h_0()
+            .pad_x(Space::S3)
+            .child(list);
+        mark("ade-sessions-list", body).into_any_element()
     }
 
     /// Rows of `sessions` under `query`, grouped Running and Stopped when both show.

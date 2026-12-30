@@ -419,12 +419,7 @@ impl PlanView {
                     tab = tab.child(self.no_sessions(task_id, true, cx));
                 } else {
                     let focus = self.panel.sessions.focus_list.as_deref() == Some(task_id);
-                    tab = tab.child(
-                        kira_ui::column(Space::S0)
-                            .flex_1()
-                            .min_h_0()
-                            .child(self.inline_sessions(task_id, &stopped, focus, cx)),
-                    );
+                    tab = tab.child(self.inline_sessions(task_id, &stopped, focus, cx));
                 }
             }
         }
