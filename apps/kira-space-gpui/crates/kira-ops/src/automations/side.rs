@@ -7,10 +7,10 @@ use kira_core::view::inline_edit::applied_edit;
 use kira_ui::controls::glyph_line_sm;
 use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned_icon;
-use kira_ui::controls::{clipped_tip, failure_words};
+use kira_ui::controls::{clipped, clipped_tip, pointer_press};
 use kira_ui::layout;
 use kira_ui::layout::grow;
-use kira_ui::list::{row_action, row_press};
+use kira_ui::list::row_action;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SCRIPT_ROW_EXTRA;
@@ -57,7 +57,7 @@ use kira_ui::list::{ListHandle, ListRow, RowCtx, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::panel::panel;
-use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
+use kira_ui::style::{KiraStyle as _, Truncate};
 use kira_ui::timer::Interval;
 use kira_ui::tokens::colours;
 use kira_ui::tree::{RowShell, row_shell, row_surface};
@@ -1341,11 +1341,11 @@ fn broken_row(
                     SharedString::from(format!("script-broken-name:{file}")),
                     name,
                 ))
-                .child(
-                    failure_words(t(cx, msg::FILE_BROKEN_STATUS, &[]))
-                        .text_scale(TextSize::Sm)
-                        .truncated(Truncate::End),
-                ),
+                .child(inline_state(InlineKind::Error).flush().child(clipped(t(
+                    cx,
+                    msg::FILE_BROKEN_STATUS,
+                    &[],
+                )))),
         )
         .delayed_tooltip(tooltip_of(tooltip_card(t(
             cx,
@@ -1397,7 +1397,7 @@ fn group_row(
         None => {
             let key_name = key.clone();
             let (panel, key) = (panel.clone(), key.to_string());
-            row_press(el, move |_, cx| {
+            pointer_press(el, move |_, _, cx| {
                 panel
                     .update(cx, |this, cx| this.toggle_section_group(&key, cx))
                     .ok();

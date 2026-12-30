@@ -44,7 +44,7 @@ use kira_ui::icon;
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::TextSize;
 use kira_ui::tokens::{Colour, colours};
 use kira_wire::docker::{Container, Status};
 
@@ -191,9 +191,8 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
     let chip = action_button("docker-endpoint-chip")
         .variant(ButtonVariant::Field)
         .name(chip_label)
-        .content(
+        .content(medium_of(
             row(Space::S3)
-                .medium()
                 .child(
                     mark(
                         "docker-status-dot",
@@ -207,7 +206,7 @@ pub(super) fn endpoint_chip(store: &Entity<Docker>, cx: &App) -> AnyElement {
                         .sized(IconSize::Xs)
                         .ink(colours::FG_MUTED.hsla()),
                 ),
-        )
+        ))
         .on_press_at(move |drawn, window, cx| {
             let at = drawn.bottom_left();
             let entry = |id: &str, label: String, detail: Option<String>, testid: &str| {

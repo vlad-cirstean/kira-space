@@ -1,20 +1,14 @@
 //! Shells inside a container: the sessions of each, and the terminal transport behind them. The
 //! screen and its output belong to the terminals store.
 
-use gpui_component::{h_flex, v_flex};
-use kira_ui::controls::tool_button;
-use kira_ui::layout::{grow, row};
-use kira_ui::scale::EXEC_CHIP_MAX_W;
-use kira_ui::scale::Space;
+use gpui_component::v_flex;
+use kira_ui::layout::grow;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use gpui::prelude::FluentBuilder as _;
-use gpui::{
-    AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Styled as _, div, px,
-};
+use gpui::{AnyElement, App, Context, Entity, IntoElement, ParentElement as _, Styled as _, div};
 use kira_core::ids::new_uuid;
 use kira_core::terminals::transport::{Opened, Sent};
 use kira_core::terminals::{Launch, TerminalStore, Transport};
@@ -22,10 +16,10 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, docker};
 use kira_query::client;
 use kira_terminal::TerminalView;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, empty_state};
+use kira_ui::controls::{ButtonVariant, action_button, empty_state};
 use kira_ui::mark::mark;
-use kira_ui::style::{KiraStyle as _, TextSize, Truncate};
-use kira_ui::tokens::colours;
+use kira_ui::overlay::tooltip_card;
+use kira_ui::panel::{StripSize, TabItem, tab_strip};
 use kira_wire::Channel;
 use kira_wire::bridge as b;
 use kira_wire::channels as w;
@@ -170,7 +164,7 @@ fn new_session(store: &Entity<Docker>, container_id: &str, cx: &App) -> impl Int
         })
 }
 
-/// The Terminal tab of a running container: one chip per session, the shown one's screen below.
+/// The Terminal tab of a running container: one tab per session, the shown one's screen below.
 pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) -> AnyElement {
     let execs = &store.read(cx).execs;
     let sessions: Vec<&ExecSession> = execs
@@ -198,58 +192,35 @@ pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) ->
         )
         .into_any_element();
     };
-    let chips = sessions.iter().map(|session| {
-        let title = t(
-            cx,
-            docker::EXEC_SESSION_TITLE,
-            &[("n", (session.number as i64).into())],
-        );
-        let active = session.id == shown.id;
-        let (show_store, container, id) =
-            (store.clone(), container_id.to_owned(), session.id.clone());
-        let select = action_button("docker-exec-select")
-            .label(title.clone())
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::KiraSnug)
-            .focus_key(format!("docker-exec-select-{}", session.id))
-            .on_press(move |_, cx| {
-                show_store.update(cx, |s, cx| s.exec_show(&container, &id, cx));
-            });
-        let (close_store, id) = (store.clone(), session.id.clone());
-        let close = tool_button(
-            "docker-exec-close",
-            "close",
-            t(
+    let tabs = sessions
+        .iter()
+        .map(|session| {
+            let title = t(
+                cx,
+                docker::EXEC_SESSION_TITLE,
+                &[("n", (session.number as i64).into())],
+            );
+            let close = t(
                 cx,
                 common::TAB_CLOSE_TOOLTIP,
                 &[("title", title.clone().into())],
-            ),
-        )
-        .size(ButtonSize::IconSm)
-        .focus_key(format!("docker-exec-close-{}", session.id))
-        .on_press(move |_, cx| {
-            close_store.update(cx, |s, cx| s.exec_close(&id, cx));
-        });
-        mark(
-            "docker-exec-chip",
-            h_flex()
-                .flex_none()
-                .max_w(px(EXEC_CHIP_MAX_W))
-                .truncated(Truncate::End)
-                .radius_sm()
-                .text_scale(TextSize::Md)
-                .when(active, |el| el.bg(colours::BG_ELEVATED.hsla()))
-                .child(select)
-                .child(close),
-        )
-        .into_any_element()
-    });
-    let bar = row(Space::S1)
-        .flex_none()
-        .pad_x(Space::S2)
-        .pad_y(Space::S1)
-        .children(chips.collect::<Vec<_>>())
-        .child(new_session(store, container_id, cx));
+            );
+            let mut tab = TabItem::new(session.id.clone(), title).active(session.id == shown.id);
+            tab.close_tip = Some(tooltip_card(close));
+            tab
+        })
+        .collect();
+    let (show_store, container) = (store.clone(), container_id.to_owned());
+    let close_store = store.clone();
+    let bar = tab_strip("docker-exec-tabs", tabs)
+        .size(StripSize::Compact)
+        .on_activate(move |id, _, cx| {
+            show_store.update(cx, |s, cx| s.exec_show(&container, id, cx));
+        })
+        .on_close(move |id, _, cx| {
+            close_store.update(cx, |s, cx| s.exec_close(id, cx));
+        })
+        .actions(new_session(store, container_id, cx));
     mark(
         "docker-exec",
         v_flex().size_full().child(bar).child(mark(

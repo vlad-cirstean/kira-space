@@ -9,15 +9,14 @@ use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::automations;
 use kira_ui::controls::{Tone, toned_icon};
-use kira_ui::layout::row;
 use kira_ui::mark::mark;
 use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
+use kira_ui::panel::status_line;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Interval;
 use kira_ui::timer::each_second;
-use kira_ui::tokens::colours;
 
 use super::data::Automations;
 use super::flow::Win;
@@ -80,16 +79,9 @@ impl Render for ScriptStrip {
         if self.part == Part::Status {
             out = out.child(mark(
                 "script-run-strip",
-                row(Space::S3)
-                    .pad_x(Space::S2)
-                    .bg(colours::BG_ELEVATED.hsla())
-                    .text_scale(TextSize::Sm)
+                status_line(Tone::Muted)
                     .child(status_mark(&run, cx))
-                    .child(elapsed_mark(
-                        div().text_color(colours::FG_MUTED.hsla()),
-                        &run,
-                        cx,
-                    )),
+                    .child(elapsed_mark(div(), &run, cx)),
             ));
         }
         if self.part == Part::Outcome && run.state != "running" {

@@ -7,6 +7,7 @@ use kira_core::view::refresh::refresh_button;
 use kira_ui::controls::Press;
 use kira_ui::controls::clipped_medium;
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::muted_sm_of;
 use kira_ui::controls::{icon_button, tool_button};
 use kira_ui::layout;
 use kira_ui::layout::{grow, spacer};
@@ -37,7 +38,7 @@ use kira_ui::icon::icon;
 use kira_ui::list::{ListHandle, ListRow, RowCtx, list_row, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::panel;
-use kira_ui::style::{KiraStyle as _, TextSize, Truncate, revealed};
+use kira_ui::style::{KiraStyle as _, Truncate, revealed};
 use kira_ui::tokens::colours;
 use kira_ui::tree::row_box;
 use kira_wire::docker::{Container, Image, Network, Volume};
@@ -237,24 +238,24 @@ impl DockerPanel {
                 &[("count", running.into())],
             )
         };
-        layout::row(Space::S3)
-            .flex_none()
-            .pad_x(Space::S3)
-            .tall(Height::Control)
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla())
-            .child(view_checkbox(
-                "docker-show-stopped",
-                t(cx, docker::PANEL_SHOW_STOPPED_LABEL, &[]),
-                show_stopped,
-                cx,
-                |this: &mut Self, on, _, cx| {
-                    this.store.update(cx, |s, cx| s.set_show_stopped(on, cx));
-                },
-            ))
-            .child(spacer())
-            .child(mark("docker-summary", div().child(text(summary))))
-            .into_any_element()
+        muted_sm_of(
+            layout::row(Space::S3)
+                .pad_x(Space::S3)
+                .tall(Height::Control)
+                .child(view_checkbox(
+                    "docker-show-stopped",
+                    t(cx, docker::PANEL_SHOW_STOPPED_LABEL, &[]),
+                    show_stopped,
+                    cx,
+                    |this: &mut Self, on, _, cx| {
+                        this.store.update(cx, |s, cx| s.set_show_stopped(on, cx));
+                    },
+                ))
+                .child(spacer())
+                .child(mark("docker-summary", div().child(text(summary)))),
+        )
+        .flex_none()
+        .into_any_element()
     }
 
     fn containers(&mut self, cx: &mut Context<Self>) -> AnyElement {

@@ -5,6 +5,7 @@ use gpui_component::{h_flex, v_flex};
 use kira_ui::controls::clipped;
 use kira_ui::controls::data_text;
 use kira_ui::controls::error_alert;
+use kira_ui::controls::toned_of;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{muted, muted_sm};
 use kira_ui::layout::{column, row};
@@ -16,7 +17,6 @@ use kira_ui::scale::TITLE_MAX_W;
 use kira_ui::{ScrollThumbs as _, ThumbsOf as _};
 use std::collections::HashSet;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
@@ -33,7 +33,6 @@ use kira_ui::controls::{
 use kira_ui::forms::{ToggleItem, ToggleSize, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, Truncate};
-use kira_ui::tokens::colours;
 use kira_wire::docker::ContainerDetail;
 
 use super::common::{action_label, date_time, instant_ms, section, two_columns};
@@ -446,12 +445,17 @@ impl ContainerView {
                 .min_h(row_height(cx))
                 .child(muted(format!("{key}=")))
                 .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncated(Truncate::End)
-                        .when(!shown, |el| el.text_color(colours::FG_SUBTLE.hsla()))
-                        .child(mark("docker-env-value", div().child(text(display)))),
+                    {
+                        let value = mark("docker-env-value", div().child(text(display)));
+                        if shown {
+                            div().child(value)
+                        } else {
+                            toned_of(Tone::Muted, value)
+                        }
+                    }
+                    .flex_1()
+                    .min_w_0()
+                    .truncated(Truncate::End),
                 )
                 .child(reveal)
                 .child(copy),
