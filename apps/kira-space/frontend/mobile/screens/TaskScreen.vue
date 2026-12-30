@@ -167,11 +167,14 @@ function back(): void {
             <li
               v-for="view in card.sessionViews"
               :key="view.session.id"
-              class="flex items-center gap-2 text-kira-sm"
+              class="flex flex-wrap items-center justify-end gap-2 text-kira-sm"
               data-testid="plan-session"
               :data-kind="view.kind"
             >
-              <span class="flex min-w-0 flex-1 flex-col">
+              <span
+                class="flex min-w-0 flex-col"
+                :class="permissions.agentInput && asks(view) ? 'basis-full' : 'flex-1'"
+              >
                 <AdeSessionHead
                   :kind="view.kind"
                   :name="view.tabName"
