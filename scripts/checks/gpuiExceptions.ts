@@ -81,8 +81,8 @@ export const EXCEPTIONS: readonly Exception[] = [
   },
   {
     id: 'hand-overlay',
-    at: 'kira-shell/src/prompts/mod.rs#render',
-    why: 'the corner stack over a scrim',
+    at: 'kira-ui/src/overlay/tooltip.rs#delayed_card',
+    why: 'GPUI draws and keeps the hover card from its tooltip slot',
   },
   {
     id: 'form-submit',

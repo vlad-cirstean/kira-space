@@ -1154,6 +1154,15 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)crates\/kira-(?:ui|terminal|grid|graph)\//,
     },
   },
+  {
+    // A context menu is the window's: its host holds the layer and returns the focus.
+    id: 'gpui-direct-menu',
+    rs: {
+      body: /(?<![\w.]|fn )context_menu\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/menu\.rs$)/,
+    },
+    lib: { rs: /\bopen(?:_named)?_menu\(/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
