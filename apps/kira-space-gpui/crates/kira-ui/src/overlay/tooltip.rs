@@ -621,6 +621,8 @@ pub fn pointed_tip(card: TooltipCard, at: Point<Pixels>) -> AnyElement {
     .into_any_element()
 }
 
+type CardBody = dyn Fn(&mut Window, &mut App) -> AnyElement;
+
 /// The hover card of [`DelayedCard::delayed_card`]: `body` in a surface `width` wide that scrolls
 /// past `max_height`. It opens at the pointer, where GPUI can tell that the pointer is in it.
 pub fn hover_card(
@@ -630,7 +632,7 @@ pub fn hover_card(
     body: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
 ) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let drawn = COVERS.get();
-    let body = Rc::new(body);
+    let body: Rc<CardBody> = Rc::new(body);
     move |_, cx| {
         hide_on_escape(cx);
         let body = body.clone();
@@ -650,7 +652,7 @@ struct HoverCardView {
     testid: &'static str,
     width: Width,
     max_height: Height,
-    body: Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>,
+    body: Rc<CardBody>,
     drawn: u64,
     scroll: ScrollHandle,
 }
