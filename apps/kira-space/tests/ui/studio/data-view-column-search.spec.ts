@@ -123,8 +123,9 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   await page.click('[data-testid="toolbar-columns"]');
   await search.fill(HIDDEN);
   await row(HIDDEN).locator('[data-testid="columns-menu-item"]').click();
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
+  // A press outside the grid view applies, as Escape does.
+  await page.click('[data-testid="status-bar"]');
+  await expect(page.locator('[data-testid="columns-menu"]')).toHaveCount(0);
   await expect(headerCell(page, HIDDEN)).toHaveCount(0);
   await page.click('[data-testid="toolbar-columns"]');
   await search.fill(HIDDEN);

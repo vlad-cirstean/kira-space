@@ -161,3 +161,23 @@ test('a second click on the partition and calendar buttons closes their popover'
     await expect(page.locator(`[data-testid="${popover}"]`)).toHaveCount(0);
   }
 });
+
+test('a press outside closes the composer and reopening shows the text', async ({ relaunch }) => {
+  const { window: page, stream } = await relaunch({
+    control: kafkaControl as ControlSnapshot[],
+    stream: [READ],
+  });
+  await openTopic(page);
+  await compose(page, { key: 'k1', body: 'kept' });
+  const panel = page.locator('[data-testid="stream-add-message-panel"]');
+  await page.click('[data-testid="status-bar"]');
+  await expect(panel).toHaveCount(0);
+  await page.click('[data-testid="stream-add-message"]');
+  await expect(page.locator('[data-testid="stream-add-message-key"]')).toHaveValue('k1');
+  await expect(page.locator('[data-testid="stream-add-message-body"]')).toHaveValue('kept');
+  // A second press on the button closes it and does not reopen it.
+  await page.click('[data-testid="stream-add-message"]');
+  await settle(page, 'a reopen would draw in the next frame');
+  await expect(panel).toHaveCount(0);
+  expect(await sentMutates(stream)).toHaveLength(0);
+});
