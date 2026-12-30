@@ -266,6 +266,7 @@ impl RestoreSheet {
                 .error()
                 .or(self.dismissing.error())
                 .unwrap_or_default(),
+            top: Some(self.top),
         };
         Some(restore_dialog(self, sheet, cx))
     }

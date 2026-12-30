@@ -6,9 +6,11 @@
 //! above it since it was first drawn.
 //!
 //! A widget whose host holds a `LayerSlot` for it is told whether it is top. Any other one that
-//! can close joins the stack by itself: it remembers the focused element when first drawn, and
-//! once it is no longer drawn it leaves the stack and hands the focus back, unless the press or
-//! the host has put it elsewhere.
+//! can close joins the stack by itself, a dialog no host holds included: it remembers the focused
+//! element when first drawn, and once it is no longer drawn it leaves the stack and hands the focus
+//! back, unless the press or the host has put it elsewhere.
+//!
+//! A popover, menu or list that was open when a dialog appeared draws under that dialog.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -40,6 +42,8 @@ pub enum Order {
     Notice,
     /// Tooltips and hover cards.
     Tip,
+    /// What was open when a dialog opened over it: under that dialog's scrim.
+    Covered,
 }
 
 impl Order {
@@ -50,6 +54,7 @@ impl Order {
             Self::List => numbers::Z_AUTOCOMPLETE as usize,
             Self::Dialog => numbers::Z_DIALOG as usize,
             Self::Raised => numbers::Z_DIALOG as usize + 1,
+            Self::Covered => numbers::Z_DIALOG as usize - 1,
         }
     }
 }
@@ -166,6 +171,8 @@ struct LayerState {
     hosted: bool,
     /// The stack's and the library popups' order when it was first drawn.
     since: u64,
+    /// Set on a dialog: its place among the drawn ones.
+    dialog: Option<u64>,
     popups: u64,
 }
 
@@ -207,8 +214,6 @@ impl LayerState {
 /// What an outside press may do to a layer besides dismissing it.
 #[derive(Default)]
 pub(crate) struct Outside {
-    /// Only a left press dismisses.
-    pub left_only: bool,
     /// Buttons that toggle the layer: the press that dismisses it stops there.
     pub toggles: Vec<Rc<Cell<Bounds<Pixels>>>>,
     /// Boxes a press inside neither dismisses nor stops: the field a list belongs to.
@@ -277,6 +282,7 @@ impl Layer {
                 id: None,
                 hosted: !own,
                 since,
+                dialog: None,
                 popups,
             }
         });
@@ -284,6 +290,38 @@ impl Layer {
             state: Some(state),
             told,
         }
+    }
+
+    /// Marks the layer as a dialog: whatever was open before it now draws under it.
+    pub(crate) fn covers(&self, window: &mut Window, cx: &mut App) {
+        let Some(state) = self.state.as_ref() else {
+            return;
+        };
+        if state.read(cx).dialog.is_some() {
+            return;
+        }
+        state.update(cx, |state, cx| {
+            state.dialog = Some(state.stack.update(cx, |stack, _| stack.add_dialog()));
+            cx.on_release_in(window, |state, window, cx| {
+                if let Some(at) = state.dialog {
+                    state.stack.update(cx, |stack, _| stack.remove_dialog(at));
+                    window.refresh();
+                }
+            })
+            .detach();
+        });
+        // What it covers was drawn before it, in its own order.
+        window.defer(cx, |window, _| window.refresh());
+    }
+
+    /// `order`, or under the dialog that has opened over the layer since.
+    fn order_of(&self, order: Order, cx: &App) -> Order {
+        let covered = matches!(order, Order::Popover | Order::Menu | Order::List)
+            && self.state.as_ref().is_some_and(|state| {
+                let state = state.read(cx);
+                state.stack.read(cx).dialog_since(state.since)
+            });
+        if covered { Order::Covered } else { order }
     }
 
     /// Ask when the event arrives, not at draw time: what lies above may have changed since.
@@ -309,8 +347,7 @@ impl Layer {
             .capture_any_mouse_down(move |_, _, cx| set.set(layer.is_top(cx)))
             .on_any_mouse_down(move |event, window, cx| {
                 let left = event.button == MouseButton::Left;
-                if !armed.replace(false) || !dismisses(event.button) || (outside.left_only && !left)
-                {
+                if !armed.replace(false) || !dismisses(event.button) {
                     return;
                 }
                 let inside = |held: &Rc<Cell<Bounds<Pixels>>>| held.get().contains(&event.position);
@@ -363,12 +400,8 @@ pub struct Float {
     pub(crate) initial_focus: Option<FocusHandle>,
     on_close: Option<Callback>,
     inline: bool,
-    /// Set when a host holds the slot.
-    pub(crate) top: Option<bool>,
     /// Cleared for a list, which leaves the focus in its field.
     pub(crate) takes_focus: bool,
-    /// The backdrop covers only the box the surface was drawn in, not the window.
-    pub(crate) within_host: bool,
     /// Cleared where the surface has its own Escape.
     pub(crate) escape: bool,
     /// Set by a widget that asks the layer itself, as a menu does at each key.
@@ -389,9 +422,7 @@ pub fn float(id: impl Into<SharedString>, order: Order, place: Place) -> Float {
         initial_focus: None,
         on_close: None,
         inline: false,
-        top: None,
         takes_focus: true,
-        within_host: false,
         escape: true,
         layer: None,
         backdrop_id: "popover-backdrop",
@@ -464,10 +495,10 @@ impl RenderOnce for Float {
             Draft::None | Draft::Kept | Draft::Commits => on_close,
         });
         let layer = self.layer.unwrap_or_else(|| {
-            let hosting = match (self.top, &close) {
-                (Some(top), _) => Hosting::Told(top),
-                (None, Some(_)) => Hosting::Own,
-                (None, None) => Hosting::Bare,
+            let hosting = if close.is_some() {
+                Hosting::Own
+            } else {
+                Hosting::Bare
             };
             Layer::hold(
                 &self.id,
@@ -478,6 +509,7 @@ impl RenderOnce for Float {
                 cx,
             )
         });
+        let order = layer.order_of(self.order, cx);
         let surface = match close.clone().filter(|_| self.escape) {
             Some(close) => {
                 let layer = layer.clone();
@@ -518,15 +550,9 @@ impl RenderOnce for Float {
                 }
                 .child(surface);
                 match backdrop {
-                    Some(backdrop) if self.within_host => {
-                        raised(self.order, backdrop.absolute().inset_0().child(placed))
-                            .into_any_element()
-                    }
-                    Some(backdrop) => {
-                        raised(self.order, over_window(backdrop.child(placed), window))
-                            .into_any_element()
-                    }
-                    None => raised(self.order, placed).into_any_element(),
+                    Some(backdrop) => raised(order, over_window(backdrop.child(placed), window))
+                        .into_any_element(),
+                    None => raised(order, placed).into_any_element(),
                 }
             }
             Place::Under { inset } => {
@@ -537,7 +563,7 @@ impl RenderOnce for Float {
                     .absolute()
                     .top_full()
                     .left(inset)
-                    .child(raised(self.order, held))
+                    .child(raised(order, held))
                     .into_any_element()
             }
         }
@@ -708,16 +734,15 @@ mod tests {
     fn a_layer_leaves_the_stack_with_the_view_that_drew_it(cx: &mut TestAppContext) {
         let (mut cx, host) = open(cx);
         show(&mut cx, &host, &["p", "q"]);
-        let held = |cx: &mut VisualTestContext| {
-            cx.update(|window, cx| LayerStack::of(window, cx).read(cx).len())
-        };
-        assert_eq!(held(&mut cx), 2);
+        // Held, or the window would hand out a fresh, empty stack once the layers are gone.
+        let stack = cx.update(|window, cx| LayerStack::of(window, cx));
+        assert_eq!(stack.read_with(&cx, |stack, _| stack.len()), 2);
         host.update(&mut cx, |this, cx| {
             this.shown = false;
             cx.notify();
         });
         drawn(&mut cx, "field");
-        assert_eq!(held(&mut cx), 0);
+        assert_eq!(stack.read_with(&cx, |stack, _| stack.len()), 0);
         assert!(focus_is(&mut cx, |host| &host.field, &host));
     }
 }

@@ -95,13 +95,13 @@ pub struct Dialog {
     fixed_height: bool,
     destructive: bool,
     dirty: bool,
-    top: bool,
+    /// `None` until a host that holds its slot says.
+    top: Option<bool>,
     upper: bool,
     inline: bool,
     header: bool,
     flush: bool,
     flush_ends: bool,
-    keep_outside: bool,
     prompt: bool,
     raised: bool,
     ring_close: bool,
@@ -135,13 +135,12 @@ pub fn dialog(
         fixed_height: false,
         destructive: false,
         dirty: false,
-        top: true,
+        top: None,
         upper: false,
         inline: false,
         header: true,
         flush: false,
         flush_ends: false,
-        keep_outside: false,
         prompt: false,
         raised: false,
         ring_close: false,
@@ -163,8 +162,6 @@ setters!(Dialog {
     destructive: val(bool),
     /// Unsaved edits: closing asks `on_discard` first.
     dirty: val(bool),
-    /// Whether this is the top layer; only the top one answers Escape.
-    top: val(bool),
     upper: val(bool),
     /// Draws the surface where it stands, without the scrim: the gallery and a layer test.
     inline: val(bool),
@@ -183,10 +180,18 @@ setters!(Dialog {
 });
 
 impl Dialog {
+    /// Whether this is the top layer, told by a host that holds its slot; only the top one
+    /// answers Escape. A dialog told nothing joins the window's stack by itself.
+    #[must_use]
+    pub fn top(mut self, top: bool) -> Self {
+        self.top = Some(top);
+        self
+    }
+
     /// What [`Self::top`] was told.
     #[must_use]
     pub fn on_top(&self) -> bool {
-        self.top
+        self.top.unwrap_or(true)
     }
 
     /// The header's test id; unmarked without one.
@@ -242,13 +247,6 @@ impl Dialog {
     #[must_use]
     pub fn flush_body(mut self) -> Self {
         self.flush = true;
-        self
-    }
-
-    /// A click on the scrim closes nothing, so typed text is not lost to a stray one.
-    #[must_use]
-    pub fn keep_on_outside_click(mut self) -> Self {
-        self.keep_outside = true;
         self
     }
 
@@ -320,15 +318,24 @@ impl RenderOnce for Dialog {
             .read(cx)
             .clone();
         let was_open = was_open(&key, window, cx);
-        let guard =
-            (self.prompt && !self.inline).then(|| ChordGuard::keep(&key, self.top, window, cx));
+        let hosting = match self.top {
+            _ if self.inline => Hosting::Bare,
+            Some(top) => Hosting::Told(top),
+            None => Hosting::Own,
+        };
+        let layer = Layer::hold(&key, hosting, true, None, window, cx);
+        if !self.inline {
+            layer.covers(window, cx);
+        }
+        let top = self.top.unwrap_or_else(|| layer.is_top(cx));
+        let guard = (self.prompt && !self.inline).then(|| ChordGuard::keep(&key, top, window, cx));
         let resize = self.resize.filter(|_| !self.inline);
         let dragged = resize.as_ref().map(|_| Dragged::keep(&key, window, cx));
         let size = dragged
             .as_ref()
             .map(|state| state.read(cx).size)
             .unwrap_or_default();
-        if was_open && self.top && !self.inline {
+        if was_open && top && !self.inline {
             // Tab past the last stop leaves the dialog: the page behind stays out of reach.
             let target = root.clone();
             // Asked once this frame is drawn: the last frame holds neither a popup focused while
@@ -367,14 +374,7 @@ impl RenderOnce for Dialog {
         });
 
         let close = closer(self.dirty, self.on_close, self.on_discard);
-        let hosting = if self.inline {
-            Hosting::Bare
-        } else {
-            Hosting::Told(self.top)
-        };
-        let layer = Layer::hold(&key, hosting, true, None, window, cx);
         let (dirty, prompt) = (self.dirty, self.prompt);
-        let keep_outside = self.keep_outside;
         let on_key = close.clone();
         let on_scrim = close.clone();
 
@@ -624,7 +624,7 @@ impl RenderOnce for Dialog {
                 })
             })
             .child(marked);
-        let scrim = if dirty || keep_outside {
+        let scrim = if dirty {
             scrim
         } else {
             layer.dismissed_on(scrim, Outside::default(), on_scrim)

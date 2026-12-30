@@ -256,12 +256,7 @@ impl ConsoleView {
         )
         .toggle(self.saved.button.clone())
         .on_close(move |_, cx| {
-            close.update(cx, |view, cx| {
-                // The name prompt joins no layer stack, so a press in it reaches here.
-                if view.saved.naming.is_none() {
-                    view.close_saved(cx);
-                }
-            });
+            close.update(cx, |view, cx| view.close_saved(cx));
         });
         let (entries, failed) = match &self.saved.list {
             Some((query, _)) => {

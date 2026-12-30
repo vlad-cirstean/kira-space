@@ -101,6 +101,7 @@ impl Render for RestoreHost {
             pending: self.pending(),
             unasked: true,
             call_error: self.restoring.error().unwrap_or_default(),
+            top: None,
         };
         restore_dialog(self, sheet, cx)
     }

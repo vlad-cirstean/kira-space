@@ -18,6 +18,13 @@ pub(super) fn was_open(testid: &SharedString, window: &mut Window, cx: &mut App)
     was
 }
 
+/// The layer's focus handle, and whether this is its first render.
+fn first_render(testid: &SharedString, window: &mut Window, cx: &mut App) -> (FocusHandle, bool) {
+    let focus = focus_for(&SharedString::from(format!("{testid}:focus")), window, cx);
+    let first = !was_open(testid, window, cx);
+    (focus, first)
+}
+
 /// [`open_focus`] for a layer whose body takes the keyboard: the layer takes it only when the
 /// first draw left nothing in it focused, so Escape still reaches it.
 pub(super) fn open_focus_if_empty(
@@ -25,8 +32,8 @@ pub(super) fn open_focus_if_empty(
     window: &mut Window,
     cx: &mut App,
 ) -> FocusHandle {
-    let focus = focus_for(&SharedString::from(format!("{testid}:focus")), window, cx);
-    if !was_open(testid, window, cx) {
+    let (focus, first) = first_render(testid, window, cx);
+    if first {
         let target = focus.clone();
         window.defer(cx, move |window, cx| {
             if !target.contains_focused(window, cx) {
@@ -44,8 +51,8 @@ pub(super) fn open_focus(
     window: &mut Window,
     cx: &mut App,
 ) -> FocusHandle {
-    let focus = focus_for(&SharedString::from(format!("{testid}:focus")), window, cx);
-    if !was_open(testid, window, cx) && take {
+    let (focus, first) = first_render(testid, window, cx);
+    if first && take {
         let target = focus.clone();
         window.defer(cx, move |window, cx| window.focus(&target, cx));
     }

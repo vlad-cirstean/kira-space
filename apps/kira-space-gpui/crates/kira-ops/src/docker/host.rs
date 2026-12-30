@@ -22,8 +22,8 @@ use super::store::Docker;
 pub struct DockerHost {
     pub(super) store: Entity<Docker>,
     pub(super) restore: RestoreForm,
-    layers: HostLayers,
-    slot: LayerSlot,
+    pub(super) layers: HostLayers,
+    pub(super) slot: LayerSlot,
     _subscriptions: [Subscription; 2],
 }
 

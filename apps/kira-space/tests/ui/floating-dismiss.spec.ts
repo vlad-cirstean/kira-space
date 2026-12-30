@@ -199,42 +199,59 @@ test('sheet: a press beside it or Escape closes the commit pane', async ({ relau
   await expect(pane).toHaveCount(0);
 });
 
-studioTest('a clean name prompt closes over saved queries, which stay', async ({ relaunch }) => {
-  const id = 'conn-floating';
-  const fixture = orderItemsFixture(id);
-  const { window: page } = await relaunch({
-    control: [
-      ...newConnectionControl(
-        connectionCreateArgs('Floating DB', 'green'),
-        postgresConnectionSummary(id, 'Floating DB', 'green'),
-      ),
-      ...fixture.control,
-      {
-        channel: IPC.queriesListConsole,
-        args: { connectionId: id, path: ORDER_ITEMS_PATH },
-        response: [],
-      },
-    ],
-    stream: fixture.port,
-  });
-  await connectAndExpand(page, 'Floating DB', 'green');
-  await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
-  const saved = page.locator(t('console-saved-menu'));
-  const prompt = page.locator(t('text-prompt'));
-  await page.click(t('console-saved-toggle'));
-  await page.click(t('console-save-current'));
-  await expect(prompt).toBeVisible();
+studioTest(
+  'name prompt over saved queries: it takes every press, the popover stays',
+  async ({ relaunch }) => {
+    const id = 'conn-floating';
+    const fixture = orderItemsFixture(id);
+    const { window: page } = await relaunch({
+      control: [
+        ...newConnectionControl(
+          connectionCreateArgs('Floating DB', 'green'),
+          postgresConnectionSummary(id, 'Floating DB', 'green'),
+        ),
+        ...fixture.control,
+        {
+          channel: IPC.queriesListConsole,
+          args: { connectionId: id, path: ORDER_ITEMS_PATH },
+          response: [],
+        },
+      ],
+      stream: fixture.port,
+    });
+    await connectAndExpand(page, 'Floating DB', 'green');
+    await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
+    const saved = page.locator(t('console-saved-menu'));
+    const prompt = page.locator(t('text-prompt'));
+    await page.click(t('console-saved-toggle'));
+    await page.click(t('console-save-current'));
+    await expect(prompt).toBeVisible();
 
-  await page.keyboard.press('Escape');
-  await expect(prompt).toHaveCount(0);
-  await expect(saved).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(prompt).toHaveCount(0);
+    await expect(saved).toBeVisible();
 
-  await page.click(t('console-save-current'));
-  await expect(prompt).toBeVisible();
-  await clickAt(page, 'status-bar');
-  await expect(prompt).toHaveCount(0);
-  await expect(saved).toBeVisible();
-});
+    await page.click(t('console-save-current'));
+    await expect(prompt).toBeVisible();
+    await clickAt(page, 'status-bar');
+    await expect(prompt).toHaveCount(0);
+    await expect(saved).toBeVisible();
+
+    // The popover lies under the prompt's scrim: a press where it draws is a press on the scrim.
+    await page.click(t('console-save-current'));
+    await expect(prompt).toBeVisible();
+    await clickAt(page, 'console-saved-menu', 0.1, 0.1);
+    await expect(prompt).toHaveCount(0);
+    await expect(saved).toBeVisible();
+
+    await page.click(t('console-save-current'));
+    await page.locator(t('text-prompt-input')).fill('kept');
+    await clickAt(page, 'status-bar');
+    await settle(page, 'a close would draw in the next frame');
+    await expect(prompt).toBeVisible();
+    await expect(saved).toBeVisible();
+  },
+);
 
 test('tooltip: Escape and an opened menu hide it', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: RUNNING });

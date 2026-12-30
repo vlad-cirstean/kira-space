@@ -298,7 +298,6 @@ impl RenderOnce for PickerPopover {
             let shut = close.clone();
             let mut popover = point_popover(format!("{}-popover", self.testid), at)
                 .flush(true)
-                .body_focus(true)
                 .align_end(align_end)
                 .width(f32::from(width) + (pad + lengths::BORDER_WIDTH) * 2.0)
                 .toggle(anchored.clone())

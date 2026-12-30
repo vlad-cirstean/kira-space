@@ -106,6 +106,7 @@ impl DockerHost {
             pending: self.restore.restoring.pending(),
             unasked: false,
             call_error,
+            top: Some(self.layers.is_top(&self.slot, cx)),
         };
         Some(restore_dialog(self, sheet, cx))
     }

@@ -73,6 +73,8 @@ pub struct Sheet<'a> {
     /// The app offered it by itself, at its start.
     pub unasked: bool,
     pub call_error: &'a str,
+    /// Whether the host's layer is on top; `None` where no host holds one.
+    pub top: Option<bool>,
 }
 
 /// [`RestoreDialog::picks`] and [`RestoreDialog::picks_mut`] over the field at `$($picks)+`.
@@ -156,6 +158,9 @@ pub fn restore_dialog<V: RestoreDialog>(
         .description(text(sheet.description));
     if !ready.is_empty() {
         out = out.body(selection_bar(&ready, chosen, cx));
+    }
+    if let Some(top) = sheet.top {
+        out = out.top(top);
     }
     for section in sections(view, &listed, cx) {
         out = out.body(section);

@@ -314,12 +314,7 @@ pub(crate) fn popover<H: HistoryHost>(view: &H, cx: &mut Context<H>) -> Option<A
     let mut popover = point_popover("filter-history", at)
         .toggle(view.history().button.clone())
         .on_close(move |_, cx| {
-            close.update(cx, |view, cx| {
-                // The name prompt joins no layer stack, so a press in it reaches here.
-                if view.history().naming.is_none() {
-                    close_history(view, cx);
-                }
-            });
+            close.update(cx, |view, cx| close_history(view, cx));
         });
     popover = popover.child(text(say(studio::FILTER_HISTORY_SAVED_TITLE, cx)));
     if view.history().saved.is_empty() {

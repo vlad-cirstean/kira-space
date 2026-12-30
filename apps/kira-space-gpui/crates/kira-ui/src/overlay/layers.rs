@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use crate::overlay::tooltip::QuietFocus;
-use gpui::{App, AppContext as _, Entity, FocusHandle, Global, Window, WindowId};
+use gpui::{App, AppContext as _, Entity, FocusHandle, Global, WeakEntity, Window, WindowId};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct LayerId(u64);
@@ -56,6 +56,8 @@ struct Layer {
 pub struct Layers {
     next: u64,
     stack: Vec<Layer>,
+    /// The dialogs drawn now, by their place in the order of opening.
+    dialogs: Vec<u64>,
 }
 
 impl Layers {
@@ -76,9 +78,24 @@ impl Layers {
         id
     }
 
-    /// The order so far, to hand to [`Self::has_own_since`].
+    /// The order so far, to hand to [`Self::has_own_since`] and [`Self::dialog_since`].
     fn mark(&self) -> u64 {
         self.next
+    }
+
+    fn add_dialog(&mut self) -> u64 {
+        self.next += 1;
+        self.dialogs.push(self.next);
+        self.next
+    }
+
+    fn remove_dialog(&mut self, at: u64) {
+        self.dialogs.retain(|dialog| *dialog != at);
+    }
+
+    /// Whether a dialog first drawn after `mark` is still drawn.
+    fn dialog_since(&self, mark: u64) -> bool {
+        self.dialogs.iter().any(|dialog| *dialog > mark)
     }
 
     /// Whether a widget's own layer opened after `mark` is still open.
@@ -136,7 +153,7 @@ pub struct LayerStack {
 }
 
 #[derive(Default)]
-struct Stacks(RefCell<HashMap<WindowId, Entity<LayerStack>>>);
+struct Stacks(RefCell<HashMap<WindowId, WeakEntity<LayerStack>>>);
 
 impl Global for Stacks {}
 
@@ -151,10 +168,11 @@ impl LayerStack {
         cx.default_global::<Stacks>();
     }
 
-    /// Makes `stack` the one of `window`, so its hosts and its widgets share it.
+    /// Makes `stack` the one of `window`, so its hosts and its widgets share it. Their hold
+    /// keeps it: a window with none left starts a new one.
     pub fn bind(window: WindowId, stack: &Entity<Self>, cx: &App) {
         if let Some(stacks) = cx.try_global::<Stacks>() {
-            stacks.0.borrow_mut().insert(window, stack.clone());
+            stacks.0.borrow_mut().insert(window, stack.downgrade());
         }
     }
 
@@ -168,6 +186,7 @@ impl LayerStack {
     pub fn of(window: &Window, cx: &mut App) -> Entity<Self> {
         let id = window.window_handle().window_id();
         let held = cx.default_global::<Stacks>().0.borrow().get(&id).cloned();
+        let held = held.and_then(|stack| stack.upgrade());
         held.unwrap_or_else(|| {
             let stack = Self::new(cx);
             Self::bind(id, &stack, cx);
@@ -208,6 +227,18 @@ impl LayerStack {
 
     pub(crate) fn has_own_since(&self, mark: u64) -> bool {
         self.layers.has_own_since(mark)
+    }
+
+    pub(crate) fn add_dialog(&mut self) -> u64 {
+        self.layers.add_dialog()
+    }
+
+    pub(crate) fn remove_dialog(&mut self, at: u64) {
+        self.layers.remove_dialog(at);
+    }
+
+    pub(crate) fn dialog_since(&self, mark: u64) -> bool {
+        self.layers.dialog_since(mark)
     }
 
     pub fn len(&self) -> usize {

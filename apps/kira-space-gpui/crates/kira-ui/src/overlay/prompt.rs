@@ -23,7 +23,8 @@ pub struct TextPrompt {
     cancel_label: SharedString,
     submit_label: SharedString,
     close_label: SharedString,
-    top: bool,
+    /// `None` until a host that holds its slot says.
+    top: Option<bool>,
     inline: bool,
     on_submit: Option<Callback>,
     on_close: Option<Callback>,
@@ -43,7 +44,7 @@ pub fn text_prompt(
         cancel_label: cancel_label.into(),
         submit_label: submit_label.into(),
         close_label: close_label.into(),
-        top: true,
+        top: None,
         inline: false,
         on_submit: None,
         on_close: None,
@@ -51,11 +52,19 @@ pub fn text_prompt(
 }
 
 setters!(TextPrompt {
-    top: val(bool),
     inline: val(bool),
     on_submit: cb,
     on_close: cb,
 });
+
+impl TextPrompt {
+    /// See [`Dialog::top`](crate::overlay::Dialog::top).
+    #[must_use]
+    pub fn top(mut self, top: bool) -> Self {
+        self.top = Some(top);
+        self
+    }
+}
 
 const ID: &str = "text-prompt";
 
@@ -71,10 +80,12 @@ impl RenderOnce for TextPrompt {
 
         let mut dialog = dialog(ID, self.title.clone(), self.close_label)
             .size(DialogSize::Sm)
-            .top(self.top)
             .inline(self.inline)
             .dirty(dirty)
             .initial_focus(&input_focus);
+        if let Some(top) = self.top {
+            dialog = dialog.top(top);
+        }
         if let Some(close) = self.on_close.clone() {
             dialog = dialog.on_close(move |window, cx| close(window, cx));
         }
