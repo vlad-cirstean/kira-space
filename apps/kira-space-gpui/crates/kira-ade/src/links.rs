@@ -170,8 +170,8 @@ fn category_one(id: &str) -> Message {
     match id {
         "changeRequest" => space::ADE_LINKS_ONE_CHANGE_REQUEST_LABEL,
         "issue" => space::ADE_LINKS_ONE_ISSUE_LABEL,
-        "branch" => space::ADE_LINKS_ONE_BRANCH_LABEL,
-        "deployment" => space::ADE_LINKS_ONE_DEPLOYMENT_LABEL,
+        "branch" => common::FIELD_BRANCH_LABEL,
+        "deployment" => space::ADE_ARTIFACTS_KIND_DEPLOYMENT_LABEL,
         "docs" => space::ADE_LINKS_ONE_DOCS_LABEL,
         _ => category(id).0,
     }
@@ -896,7 +896,8 @@ impl PlanView {
             .children(sections)
     }
 
-    /// One line: the category's glyph, filled for a main link, the link's name, and at the right end its state or host.
+    /// One line: the category's glyph, filled for a main link, the link's name, and at the right
+    /// end its state or host.
     /// `wide` has room for both; otherwise the row's tooltip says the host.
     fn link_row(
         &self,

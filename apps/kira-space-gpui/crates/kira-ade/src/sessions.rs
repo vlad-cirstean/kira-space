@@ -33,7 +33,7 @@ use kira_core::view::toasts::toast_error;
 use kira_i18n::Arg;
 use kira_i18n::collate::natural_cmp;
 use kira_i18n::format::clock_time;
-use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::messages::catalog::{common, docker, git, space};
 use kira_query::{client, error::error_text};
 use kira_terminal::TerminalView;
 use kira_ui::controls::{
@@ -310,10 +310,10 @@ impl PlanView {
         let activity = keyed(activity_kind(session).label_key(), cx);
         let state = t(
             cx,
-            space::ADE_SESSION_LIST_TIP_STATE_VALUE,
+            common::COMMA_PAIR_LABEL,
             &[
-                ("activity", Arg::Text(activity)),
-                ("ago", Arg::Text(relative(session.last_active_at, cx))),
+                ("first", Arg::Text(activity)),
+                ("second", Arg::Text(relative(session.last_active_at, cx))),
             ],
         );
         let mut card = tooltip_card(name)
@@ -322,7 +322,7 @@ impl PlanView {
                 t(cx, common::ORIGIN_AGENT_LABEL, &[]),
                 self.agent_product(&session.provider, cx),
             )
-            .row(t(cx, space::ADE_SESSION_LIST_TIP_STATE_LABEL, &[]), state);
+            .row(t(cx, git::CHANGE_REQUEST_STATE_LABEL, &[]), state);
         let branch = self.board(cx).and_then(|board| {
             board
                 .branches
@@ -344,7 +344,7 @@ impl PlanView {
         if !session.resumes.is_empty() {
             card = card.row(
                 t(cx, space::ADE_SESSION_LIST_TIP_RESUMED_LABEL, &[]),
-                t(cx, space::ADE_SESSION_LIST_TIP_YES_LABEL, &[]),
+                t(cx, docker::RESOURCE_YES_OPTION, &[]),
             );
         }
         card.testid("ade-session-tip")

@@ -8031,14 +8031,8 @@
           }
         },
         "one": {
-          "branch": {
-            "label": "Branch"
-          },
           "changeRequest": {
             "label": "Pull request"
-          },
-          "deployment": {
-            "label": "Deployment"
           },
           "docs": {
             "label": "Doc"
@@ -8885,13 +8879,6 @@
         "tip": {
           "resumed": {
             "label": "Resumed"
-          },
-          "state": {
-            "label": "State",
-            "value": "{activity}, {ago}"
-          },
-          "yes": {
-            "label": "yes"
           }
         },
         "trigger": {
