@@ -96,8 +96,7 @@
         "kind": "task",
         "notes": "Ship on Friday.\n\nUse the **new** API.\n\nCheck the error states.",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {

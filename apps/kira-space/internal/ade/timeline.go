@@ -582,29 +582,7 @@ func (b *TaskBoard) applyNeedsYou(tasks []adewire.Task) {
 	}
 }
 
-// applyReminders sets each task's standing stop reminder with one grouped query.
-func (b *TaskBoard) applyReminders(tasks []adewire.Task) {
-	if len(tasks) == 0 {
-		return
-	}
-	taskIDs := make([]string, len(tasks))
-	for i, t := range tasks {
-		taskIDs[i] = t.ID
-	}
-	rem, err := b.deps.Tasks.Reminders(taskIDs)
-	if err != nil {
-		slog.Warn("ade board: reminders", "scope", "ade", "err", err)
-		return
-	}
-	for i := range tasks {
-		if e, ok := rem[tasks[i].ID]; ok {
-			ev := decodeEvent(e)
-			tasks[i].Reminder = &adewire.TaskReminder{Kind: ev.Reminder, Step: ev.Step, At: ev.At}
-		}
-	}
-}
-
-// applyOrchestrator sets each task's orchestrator state and its count of waiting Kira requests.
+// applyOrchestrator sets each task's orchestrator state.
 func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	taskIDs := make([]string, len(tasks))
 	for i, t := range tasks {
@@ -612,11 +590,6 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 		tasks[i].Orchestrator = adewire.OrchestratorInfo{State: adewire.OrchestratorOff}
 	}
 	if len(tasks) == 0 || b.deps.Sessions == nil {
-		return
-	}
-	waiting, err := b.deps.Tasks.UndeliveredRequests(taskIDs)
-	if err != nil {
-		slog.Warn("ade board: kira requests", "scope", "ade", "err", err)
 		return
 	}
 	running, err := b.deps.Sessions.ListRunningTUI()
@@ -632,7 +605,7 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	tr, _ := b.tracker()
 	for i := range tasks {
 		id := tasks[i].ID
-		info := adewire.OrchestratorInfo{State: adewire.OrchestratorOff, Waiting: waiting[id]}
+		info := adewire.OrchestratorInfo{State: adewire.OrchestratorOff}
 		for _, rec := range live[id] {
 			info.State = adewire.OrchestratorBusy
 			if tr != nil && tr.Idle(rec.ID) {

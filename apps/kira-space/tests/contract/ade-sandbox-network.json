@@ -18,8 +18,7 @@
     "kind": "task",
     "notes": "",
     "orchestrator": {
-      "state": "busy",
-      "waiting": 0
+      "state": "busy"
     },
     "owner": "",
     "sandbox": {
@@ -50,8 +49,7 @@
     "kind": "task",
     "notes": "",
     "orchestrator": {
-      "state": "busy",
-      "waiting": 0
+      "state": "busy"
     },
     "owner": "",
     "sandbox": {
@@ -82,8 +80,7 @@
     "kind": "task",
     "notes": "",
     "orchestrator": {
-      "state": "busy",
-      "waiting": 0
+      "state": "busy"
     },
     "owner": "",
     "sandbox": {

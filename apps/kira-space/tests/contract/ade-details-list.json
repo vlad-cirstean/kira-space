@@ -153,8 +153,7 @@
         "kind": "task",
         "notes": "Check the error states.",
         "orchestrator": {
-          "state": "busy",
-          "waiting": 0
+          "state": "busy"
         },
         "owner": "",
         "sandbox": {

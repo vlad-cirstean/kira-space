@@ -59,11 +59,9 @@
     "id": "<masked>",
     "jira": null,
     "kind": "task",
-    "needsYou": true,
     "notes": "",
     "orchestrator": {
-      "state": "off",
-      "waiting": 0
+      "state": "off"
     },
     "owner": "",
     "sandbox": {
@@ -76,10 +74,6 @@
     "step": "",
     "title": "Supervised",
     "waitingOn": ""
-  },
-  "Board#waiting": {
-    "state": "off",
-    "waiting": 1
   },
   "Timeline#requests": {
     "closed": 0,
@@ -259,7 +253,7 @@
         "to": "user"
       }
     ],
-    "needsYou": true,
+    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [],

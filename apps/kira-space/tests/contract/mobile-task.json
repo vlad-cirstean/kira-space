@@ -134,8 +134,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "busy",
-          "waiting": 0
+          "state": "busy"
         },
         "owner": "",
         "sandbox": {
@@ -163,8 +162,7 @@
         "kind": "task",
         "notes": "check the cache layer",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {

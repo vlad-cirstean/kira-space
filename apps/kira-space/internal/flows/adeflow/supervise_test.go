@@ -95,13 +95,25 @@ func (f *supFixture) restarts(t *testing.T) []adewire.TimelineEvent {
 	return out
 }
 
+// gaveUps are Kira's own messages to the user, one per orchestrator it gave up on.
+func (f *supFixture) gaveUps(t *testing.T) []adewire.TimelineEvent {
+	var out []adewire.TimelineEvent
+	for _, e := range f.timeline(t).Events {
+		if e.Kind == adewire.EventMessage && e.To == "user" && e.Actor.Role == "kira" {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
 func (f *supFixture) openedCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return len(f.opened)
 }
 
-// Four crashes in a row: three restarts, each logged, then the task needs the user.
+// Four crashes in a row: three restarts, each logged, then Kira tells the user. Its own message raises
+// no chip: only an agent's does.
 func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
@@ -110,7 +122,7 @@ func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, 60*time.Second, func() bool { return taskByID(t, f.app, f.task.ID).NeedsYou })
+	testx.WaitUntil(t, 60*time.Second, func() bool { return len(f.gaveUps(t)) == 1 })
 	evs := f.restarts(t)
 	if len(evs) != 3 || evs[0].Attempt != 1 || evs[2].Attempt != 3 {
 		t.Fatalf("restart events = %+v, want attempts 1..3", evs)
@@ -118,14 +130,8 @@ func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 	if n := f.openedCount(); n != 3 {
 		t.Fatalf("window opened %d restarts, want 3", n)
 	}
-	var last adewire.TimelineEvent
-	for _, e := range f.timeline(t).Events {
-		if e.Kind == adewire.EventMessage {
-			last = e
-		}
-	}
-	if last.To != "user" || last.Actor.Role != "kira" {
-		t.Fatalf("last message = %+v, want Kira to the user", last)
+	if taskByID(t, f.app, f.task.ID).NeedsYou || f.timeline(t).NeedsYou {
+		t.Fatal("needsYou after Kira gave up, want none")
 	}
 	f.app.Contract(t, krScenario, "Timeline#restarts", f.timeline(t), krMask)
 	f.app.Contract(t, krScenario, "Board#gaveUp", taskByID(t, f.app, f.task.ID), krMask)
@@ -155,7 +161,7 @@ func TestOrchestratorRestartCapSinceStart(t *testing.T) {
 			testx.WaitUntil(t, 60*time.Second, func() bool { return len(f.restarts(t)) == i+1 && f.openedCount() == i+1 })
 		}
 	}
-	testx.WaitUntil(t, 60*time.Second, func() bool { return taskByID(t, f.app, f.task.ID).NeedsYou })
+	testx.WaitUntil(t, 60*time.Second, func() bool { return len(f.gaveUps(t)) == 1 })
 	evs := f.restarts(t)
 	if len(evs) != maxRestarts {
 		t.Fatalf("restart events = %d, want %d", len(evs), maxRestarts)
@@ -168,15 +174,6 @@ func TestOrchestratorRestartCapSinceStart(t *testing.T) {
 	if n := f.openedCount(); n != maxRestarts {
 		t.Fatalf("window opened %d restarts, want %d", n, maxRestarts)
 	}
-	var last adewire.TimelineEvent
-	for _, e := range f.timeline(t).Events {
-		if e.Kind == adewire.EventMessage {
-			last = e
-		}
-	}
-	if last.To != "user" || last.Actor.Role != "kira" {
-		t.Fatalf("last message = %+v, want Kira to the user", last)
-	}
 }
 
 // Take over after the give-up starts a fresh restart budget: the next crash restarts again.
@@ -188,7 +185,7 @@ func TestOrchestratorTakeOverResetsRestartBudget(t *testing.T) {
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, 60*time.Second, func() bool { return taskByID(t, f.app, f.task.ID).NeedsYou })
+	testx.WaitUntil(t, 60*time.Second, func() bool { return len(f.gaveUps(t)) == 1 })
 	back, err := f.app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: first.SessionID})
 	if err != nil {
 		t.Fatal(err)
@@ -197,13 +194,7 @@ func TestOrchestratorTakeOverResetsRestartBudget(t *testing.T) {
 	// Every agent crashes, so the fresh budget runs out too; returning earlier would tear the app
 	// down under a restart still opening.
 	testx.WaitUntil(t, 60*time.Second, func() bool {
-		gaveUp := 0
-		for _, e := range f.timeline(t).Events {
-			if e.Kind == adewire.EventMessage && e.To == "user" {
-				gaveUp++
-			}
-		}
-		return gaveUp == 2 && f.openedCount() == 6
+		return len(f.gaveUps(t)) == 2 && f.openedCount() == 6
 	})
 	if evs := f.restarts(t); evs[3].Attempt != 1 {
 		t.Fatalf("restart after Take over = %+v, want attempt 1", evs[3])

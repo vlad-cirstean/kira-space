@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-var lastSaidMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastToolAt", "lastMessageAt")
+var lastSaidMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastMessageAt")
 
 // Last said; Contract ade-last-said: tests/ui/ade-v2-last-said.spec.ts and
 // tests/mobile/last-said.spec.ts show the stored text.

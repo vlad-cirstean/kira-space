@@ -127,30 +127,22 @@ func (r *AdeTaskRepo) MarkUndelivered(ids []string) error {
 	return nil
 }
 
-// standing lists the events of kind (and extra, a SQL condition on alias m) with no later event by
-// the orchestrator or the user in the same task, oldest first; one query for all tasks.
-func (r *AdeTaskRepo) standing(taskIDs []string, kind, extra string) ([]model.AdeTaskEvent, error) {
+// NeedsYou returns the subset of taskIDs whose latest message an agent sent the user has no later
+// event by the orchestrator or the user. Kira's own messages to the user raise nothing.
+func (r *AdeTaskRepo) NeedsYou(taskIDs []string) (map[string]bool, error) {
+	out := map[string]bool{}
 	if len(taskIDs) == 0 {
-		return nil, nil
+		return out, nil
 	}
 	c := kiraschema.AdeTaskEvents
 	sb := r.Dialect.Select(eventCols...).From(c.Table + " m")
-	sb.Where(sb.In("m."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("m."+c.Kind, kind),
+	sb.Where(sb.In("m."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("m."+c.Kind, model.AdeEventMessage),
+		sb.NotEqual("m."+c.ActorRole, model.AdeActorKira),
+		"json_extract(m."+c.Data+", '$.to') = 'user'",
 		"NOT EXISTS (SELECT 1 FROM "+c.Table+" e WHERE e."+c.TaskID+" = m."+c.TaskID+" AND e."+sqlb.RowID+" > m."+sqlb.RowID+
 			" AND e."+c.ActorRole+" IN ('"+model.AdeActorOrchestrator+"', '"+model.AdeActorUser+"'))")
-	if extra != "" {
-		sb.Where(extra)
-	}
 	sb.OrderBy("m."+c.At, "m."+sqlb.RowID)
-	return r.queryEvents(sb)
-}
-
-// NeedsYou returns the subset of taskIDs whose latest message to the user has no later event by the
-// orchestrator or the user.
-func (r *AdeTaskRepo) NeedsYou(taskIDs []string) (map[string]bool, error) {
-	out := map[string]bool{}
-	evs, err := r.standing(taskIDs, model.AdeEventMessage,
-		"json_extract(m."+kiraschema.AdeTaskEvents.Data+", '$.to') = 'user'")
+	evs, err := r.queryEvents(sb)
 	if err != nil {
 		return nil, fmt.Errorf("repos: needs you: %w", err)
 	}
@@ -158,46 +150,6 @@ func (r *AdeTaskRepo) NeedsYou(taskIDs []string) (map[string]bool, error) {
 		out[e.TaskID] = true
 	}
 	return out, nil
-}
-
-// Reminders returns, per task, its newest stop reminder with no later event by the orchestrator or
-// the user.
-func (r *AdeTaskRepo) Reminders(taskIDs []string) (map[string]model.AdeTaskEvent, error) {
-	out := map[string]model.AdeTaskEvent{}
-	evs, err := r.standing(taskIDs, model.AdeEventStopReminder, "")
-	if err != nil {
-		return nil, fmt.Errorf("repos: reminders: %w", err)
-	}
-	for _, e := range evs {
-		out[e.TaskID] = e
-	}
-	return out, nil
-}
-
-// UndeliveredRequests counts, per task, the Kira requests no orchestrator session has received.
-func (r *AdeTaskRepo) UndeliveredRequests(taskIDs []string) (map[string]int, error) {
-	out := map[string]int{}
-	if len(taskIDs) == 0 {
-		return out, nil
-	}
-	c := kiraschema.AdeTaskEvents
-	sb := r.Dialect.Select(c.TaskID, "COUNT(*)").From(c.Table)
-	sb.Where(sb.In(c.TaskID, sqlb.Args(taskIDs)...), sb.Equal(c.Kind, model.AdeEventMessage), sb.Equal(c.ActorRole, model.AdeActorKira),
-		c.DeliveredAt+" IS NULL", "json_extract("+c.Data+", '$.to') = 'orchestrator'", "json_extract("+c.Data+", '$.request') IS NOT NULL").GroupBy(c.TaskID)
-	rows, err := sqlb.Query(r.DB, sb)
-	if err != nil {
-		return nil, fmt.Errorf("repos: undelivered requests: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var n int
-		if err := rows.Scan(&id, &n); err != nil {
-			return nil, fmt.Errorf("repos: undelivered requests: %w", err)
-		}
-		out[id] = n
-	}
-	return out, rows.Err()
 }
 
 // LatestWaits returns, per task, its newest waiting line by an orchestrator or the user; a task

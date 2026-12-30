@@ -345,13 +345,6 @@ type ReviewEvent struct {
 	Branch    string `json:"branch,omitempty"`
 }
 
-// TaskReminder is a standing stop reminder: Kind step or sync, Step the open step, At its time.
-type TaskReminder struct {
-	Kind string `json:"kind"`
-	Step string `json:"step,omitempty"`
-	At   int64  `json:"at"`
-}
-
 type Task struct {
 	ID      string    `json:"id"`
 	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked'
@@ -386,10 +379,9 @@ type Task struct {
 	Sandbox LaunchSandbox `json:"sandbox"`
 	// SandboxDenial is the standing sandbox refusal; nil when none.
 	SandboxDenial *SandboxDenial `json:"sandboxDenial"`
-	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
+	// NeedsYou is derived: an agent's latest message to the user has no later orchestrator or user
+	// event.
 	NeedsYou bool `json:"needsYou,omitempty"`
-	// Reminder is derived: the newest stop reminder nobody but Kira wrote after.
-	Reminder *TaskReminder `json:"reminder,omitempty"`
 	// Orchestrator is derived: whether an orchestrator can take a Kira request now.
 	Orchestrator OrchestratorInfo `json:"orchestrator"`
 }
@@ -402,10 +394,9 @@ const (
 	OrchestratorOff  = "off"
 )
 
-// OrchestratorInfo is the orchestrator's state; Waiting counts Kira requests it has not received.
+// OrchestratorInfo is the orchestrator's state.
 type OrchestratorInfo struct {
-	State   string `json:"state"`
-	Waiting int    `json:"waiting"`
+	State string `json:"state"`
 }
 
 // BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or
@@ -974,9 +965,8 @@ type Session struct {
 	LastActiveAt   int64  `json:"lastActiveAt"`
 	// Background is a running TUI session's live background task count.
 	Background int `json:"background"`
-	// LastTool is the last tool name the session ran and LastToolAt its ms time.
-	LastTool   string `json:"lastTool,omitempty"`
-	LastToolAt int64  `json:"lastToolAt,omitempty"`
+	// LastTool is the last tool name the session ran.
+	LastTool string `json:"lastTool,omitempty"`
 	// LastMessage is the newest main Stop text at LastMessageAt ms.
 	LastMessage   string `json:"lastMessage,omitempty"`
 	LastMessageAt int64  `json:"lastMessageAt,omitempty"`

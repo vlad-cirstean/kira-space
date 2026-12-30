@@ -33,7 +33,7 @@ func refresh(t *testing.T, app *flowharness.App) {
 	app.W.AdeBoard.WaitRefreshTails() // the change request watch runs after Refresh returns
 }
 
-var ktMask = flowharness.Mask("id", "taskId", "at", "sessionId", "branchId", "lastToolAt", "startedAt", "lastActiveAt", "terminalId", "cwd", "agentSessionId")
+var ktMask = flowharness.Mask("id", "taskId", "at", "sessionId", "branchId", "startedAt", "lastActiveAt", "terminalId", "cwd", "agentSessionId")
 
 // kiraEvents is the task's timeline events written by Kira, oldest first, once one of kind last
 // landed: the fact queue writes in order, so everything queued before it landed too.

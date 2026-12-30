@@ -82,7 +82,7 @@ func requestEvents(t *testing.T, f *rbFx, taskID string) []adewire.TimelineEvent
 	return out
 }
 
-// A request queues for an absent orchestrator, shows as waiting, and is refused a second time.
+// A request queues for an absent orchestrator and is refused a second time.
 func TestKiraRequestQueuesWithoutOrchestrator(t *testing.T) {
 	f, task, br := newRbFx(t)
 	f.waitBoardBehind(t, task.ID, 1)
@@ -97,8 +97,8 @@ func TestKiraRequestQueuesWithoutOrchestrator(t *testing.T) {
 	if !strings.Contains(evs[0].Text, "feat/a") || !strings.Contains(evs[0].Text, "origin/main") {
 		t.Fatalf("request text = %q, want the branch and its base", evs[0].Text)
 	}
-	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.State != adewire.OrchestratorOff || o.Waiting != 1 {
-		t.Fatalf("orchestrator = %+v, want off with 1 waiting", o)
+	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.State != adewire.OrchestratorOff {
+		t.Fatalf("orchestrator = %+v, want off", o)
 	}
 	if _, err := f.app.W.AdeTask.AskOrchestrator(ctx, adewire.AskArgs{BranchID: br.ID, Request: adewire.RequestRebase}); err == nil {
 		t.Fatal("a second identical request was accepted")
@@ -169,15 +169,11 @@ func TestKiraRequestDeliveredOnStart(t *testing.T) {
 	f, task, br := newRbFx(t)
 	f.waitBoardBehind(t, task.ID, 1)
 	f.ask(t, br, adewire.AskArgs{})
-	f.app.Contract(t, krScenario, "Board#waiting", taskOf(t, board(t, f.app), task.ID).Orchestrator)
 	f.startOrchestrator(t, br)
 	testx.WaitUntil(t, waitFor, func() bool {
 		evs := requestEvents(t, f, task.ID)
 		return len(evs) == 1 && evs[0].DeliveredAt != 0
 	})
-	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.Waiting != 0 {
-		t.Fatalf("orchestrator = %+v, want no waiting request", o)
-	}
 	tl, err := f.app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -239,9 +235,8 @@ func TestKiraRequestStaysQueuedUntilLaunchComposes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	waiting := func() int { return taskOf(t, board(t, f.app), task.ID).Orchestrator.Waiting }
-	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 || waiting() != 1 {
-		t.Fatalf("prepared launch consumed the request: %+v waiting %d", evs, waiting())
+	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 {
+		t.Fatalf("prepared launch consumed the request: %+v", evs)
 	}
 	if _, _, err := f.app.W.Tracker.Compose(l.TerminalID, l.Cwd, l.Command); err != nil {
 		t.Fatal(err)
@@ -250,7 +245,7 @@ func TestKiraRequestStaysQueuedUntilLaunchComposes(t *testing.T) {
 		t.Fatalf("composed launch left the request undelivered: %+v", evs)
 	}
 	f.app.W.Tracker.Abort(l.TerminalID)
-	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 || waiting() != 1 {
-		t.Fatalf("aborted launch lost the request: %+v waiting %d", evs, waiting())
+	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 {
+		t.Fatalf("aborted launch lost the request: %+v", evs)
 	}
 }

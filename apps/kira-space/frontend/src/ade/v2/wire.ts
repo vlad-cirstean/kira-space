@@ -273,10 +273,8 @@ export interface Task {
   sandbox: LaunchSandbox;
   /** The standing sandbox refusal; null when none. */
   sandboxDenial: SandboxDenial | null;
-  /** Derived: the latest message to the user has no later orchestrator or user event. */
+  /** Derived: an agent's latest message to the user has no later orchestrator or user event. */
   needsYou?: boolean;
-  /** Derived: the newest stop reminder nobody but Kira wrote after. */
-  reminder?: TaskReminder;
   /** Derived: whether an orchestrator can take a Kira request now. */
   orchestrator: OrchestratorInfo;
 }
@@ -284,8 +282,6 @@ export interface Task {
 type OrchestratorState = 'live' | 'busy' | 'off';
 interface OrchestratorInfo {
   state: OrchestratorState;
-  /** Kira requests the orchestrator has not received. */
-  waiting: number;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
 interface Handover {
@@ -426,12 +422,6 @@ export interface TimelineEvent {
   sandbox?: LaunchSandbox;
 }
 type StopReminderKind = 'step' | 'sync' | 'compact';
-/** A standing stop reminder: the open step and when the agent stopped. */
-interface TaskReminder {
-  kind: StopReminderKind;
-  step?: string;
-  at: number;
-}
 type KiraRequestKind = 'rebase' | 'queue' | 'changeBase' | 'review' | 'approve';
 /** An agent the orchestrator started; model and effort are what it asked for. */
 interface Spawned {
@@ -585,7 +575,6 @@ export interface Session {
   lastActiveAt: number;
   background: number /* running tui: live background task count */;
   lastTool?: string /* last tool name the session ran */;
-  lastToolAt?: number;
   /** Newest main Stop text at lastMessageAt ms. */
   lastMessage?: string;
   lastMessageAt?: number;

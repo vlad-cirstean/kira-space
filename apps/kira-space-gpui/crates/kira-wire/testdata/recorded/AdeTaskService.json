@@ -69,8 +69,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "busy",
-          "waiting": 0
+          "state": "busy"
         },
         "owner": "",
         "sandbox": {
@@ -170,8 +169,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -391,8 +389,7 @@
         "kind": "task",
         "notes": "<p>remember the cache</p>",
         "orchestrator": {
-          "state": "",
-          "waiting": 0
+          "state": ""
         },
         "owner": "",
         "sandbox": {
@@ -709,8 +706,7 @@
           "kind": "task",
           "notes": "",
           "orchestrator": {
-            "state": "off",
-            "waiting": 0
+            "state": "off"
           },
           "owner": "",
           "sandbox": {
@@ -738,8 +734,7 @@
           "kind": "task",
           "notes": "",
           "orchestrator": {
-            "state": "off",
-            "waiting": 0
+            "state": "off"
           },
           "owner": "",
           "sandbox": {
@@ -767,8 +762,7 @@
           "kind": "task",
           "notes": "",
           "orchestrator": {
-            "state": "off",
-            "waiting": 0
+            "state": "off"
           },
           "owner": "",
           "sandbox": {
@@ -859,8 +853,7 @@
       "kind": "task",
       "notes": "",
       "orchestrator": {
-        "state": "off",
-        "waiting": 0
+        "state": "off"
       },
       "owner": "",
       "sandbox": {
@@ -993,8 +986,7 @@
       "kind": "task",
       "notes": "",
       "orchestrator": {
-        "state": "off",
-        "waiting": 0
+        "state": "off"
       },
       "owner": "",
       "sandbox": {
@@ -1841,8 +1833,7 @@
       "kind": "task",
       "notes": "<p>remember the cache</p>",
       "orchestrator": {
-        "state": "",
-        "waiting": 0
+        "state": ""
       },
       "owner": "",
       "sandbox": {
@@ -2319,7 +2310,6 @@
           "lastMessage": "all done",
           "lastMessageAt": 1700000000000,
           "lastTool": "Bash",
-          "lastToolAt": 1700000000000,
           "mode": "tui",
           "provider": "claude",
           "resumes": "",
@@ -3031,8 +3021,7 @@
       "kind": "task",
       "notes": "",
       "orchestrator": {
-        "state": "off",
-        "waiting": 0
+        "state": "off"
       },
       "owner": "",
       "sandbox": {

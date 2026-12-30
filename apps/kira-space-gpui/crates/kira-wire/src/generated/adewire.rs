@@ -458,15 +458,6 @@ pub struct ReviewEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-pub struct TaskReminder {
-    pub kind: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub step: String,
-    pub at: i64,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct Handover {
     pub id: String,
     #[serde(rename = "taskId")]
@@ -509,7 +500,6 @@ pub struct Handover {
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct OrchestratorInfo {
     pub state: String,
-    pub waiting: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -563,8 +553,6 @@ pub struct Task {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub needs_you: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reminder: Option<TaskReminder>,
     pub orchestrator: OrchestratorInfo,
 }
 
@@ -1220,8 +1208,6 @@ pub struct Session {
     pub background: i64,
     #[serde(rename = "lastTool", default, skip_serializing_if = "String::is_empty")]
     pub last_tool: String,
-    #[serde(rename = "lastToolAt", default, skip_serializing_if = "crate::is_zero")]
-    pub last_tool_at: i64,
     #[serde(
         rename = "lastMessage",
         default,

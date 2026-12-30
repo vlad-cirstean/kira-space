@@ -654,7 +654,6 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	}
 	b.applyParents(tasks)
 	b.applyNeedsYou(tasks)
-	b.applyReminders(tasks)
 	b.applySandboxDenial(tasks)
 	b.applyStepLine(tasks)
 	b.applyOrchestrator(tasks)

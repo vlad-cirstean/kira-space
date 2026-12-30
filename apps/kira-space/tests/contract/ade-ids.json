@@ -126,8 +126,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -157,8 +156,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -186,8 +184,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
