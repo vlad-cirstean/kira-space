@@ -4,7 +4,8 @@
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{
     Height, PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Radius, Space, TASK_HEADER_COMPACT_W,
-    TASK_SIDE_MAX_W, TASK_SIDE_MIN_W, TASK_SIDE_W, Width,
+    TASK_LIST_ROOM, TASK_SIDE_MAX_W, TASK_SIDE_MIN_W, TASK_SIDE_ROOM, TASK_SIDE_W,
+    TASK_SPANS_MIN_SIDE_W, TASK_STATUS_SHARE, Width,
 };
 use kira_ui::{column, row};
 use std::collections::BTreeMap;
@@ -117,13 +118,6 @@ fn dragged_width(size: f32) -> f64 {
 }
 
 /// The task pane with the side beside its sessions, the divider included.
-/// The side width from which the estimate says how many days it spans beside its units.
-const SPANS_MIN_SIDE_W: f32 = 360.0;
-/// The part of the pane the header's status chips may take.
-const STATUS_SHARE: f32 = 0.4;
-/// What the page keeps and the side takes of the window while neither was dragged.
-const DEFAULT_LIST_ROOM: f32 = 800.0;
-const DEFAULT_SIDE_ROOM: f32 = 880.0;
 const PANE_WITH_SIDE_MIN: f32 = PANEL_MIN_W + 1. + TASK_SIDE_MIN_W;
 
 /// The row the list and the task pane share: the window less the frame around it.
@@ -274,7 +268,7 @@ impl PlanView {
         let width = if stored > 0. {
             stored
         } else {
-            let list = (room - DEFAULT_LIST_ROOM).clamp(PANEL_MIN_PAGE_W, PANEL_LIST_W);
+            let list = (room - TASK_LIST_ROOM).clamp(PANEL_MIN_PAGE_W, PANEL_LIST_W);
             room - list - PANE_GAP
         };
         (width.clamp(min, max), min, max)
@@ -419,7 +413,7 @@ impl PlanView {
         };
         let row = |label: String| field(label).label_column(Width::W20.px().into());
         let estimate = self.panel.estimate.as_ref().map(|open| {
-            let roomy = side_width >= SPANS_MIN_SIDE_W;
+            let roomy = side_width >= TASK_SPANS_MIN_SIDE_W;
             let line = self.estimate_line(EstSlot::Panel, open, roomy, cx);
             row(t(cx, space::ADE_ESTIMATE_FIELD_LABEL, &[]))
                 .child(line)
@@ -567,7 +561,7 @@ impl PlanView {
         let width = if stored > 0. {
             stored
         } else {
-            (row_room(window) - DEFAULT_SIDE_ROOM).clamp(TASK_SIDE_MIN_W, TASK_SIDE_W)
+            (row_room(window) - TASK_SIDE_ROOM).clamp(TASK_SIDE_MIN_W, TASK_SIDE_W)
         };
         let room = (pane - PANE_WITH_SIDE_MIN + TASK_SIDE_MIN_W).max(TASK_SIDE_MIN_W);
         width.clamp(TASK_SIDE_MIN_W, TASK_SIDE_MAX_W).min(room)
@@ -736,7 +730,7 @@ impl PlanView {
         // A narrow header names its host and its orchestrator by icon.
         let compact = pane < TASK_HEADER_COMPACT_W;
         let status = CellPlace::Panel {
-            max: px(pane * STATUS_SHARE),
+            max: px(pane * TASK_STATUS_SHARE),
         };
         let board = self.board(cx);
         let task = board

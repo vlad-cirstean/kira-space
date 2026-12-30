@@ -1,6 +1,6 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::{Tone, icon_button, inked_of, note, sized_of, subtle, toned_of};
+use kira_ui::controls::{Tone, icon_button, inked_of, muted_of, note, sized_of, subtle, toned_of};
 use kira_ui::controls::{clipped, clipped_tip, measured};
 use kira_ui::forms::{field_error, section_heading};
 use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
@@ -892,12 +892,10 @@ impl PlanView {
             .child(primary);
         let primary = mark("ade-links-row-primary", primary);
         let secondary = (!item.face.secondary.is_empty()).then(|| {
-            let words = div()
+            let words = muted_of(clipped_tip(id("secondary"), item.face.secondary.clone()))
                 .flex_none()
                 .max_w(Width::W24.px())
-                .font_data()
-                .text_color(colours::FG_MUTED.hsla())
-                .child(clipped_tip(id("secondary"), item.face.secondary.clone()));
+                .font_data();
             mark("ade-links-row-secondary", words)
         });
         let state =

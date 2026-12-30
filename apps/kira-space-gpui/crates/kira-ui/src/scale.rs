@@ -251,6 +251,13 @@ pub const PANEL_LIST_W: f32 = 400.0;
 pub const TASK_HEADER_COMPACT_W: f32 = 760.0;
 /// A sessions pane narrower than this shortens its tabs and menu trigger.
 pub const SESSION_BAR_COMPACT_W: f32 = 480.0;
+/// The side width from which the estimate words its span beside the units.
+pub const TASK_SPANS_MIN_SIDE_W: f32 = 360.0;
+/// The part of a task pane its header's status chips may take.
+pub const TASK_STATUS_SHARE: f32 = 0.4;
+/// What the page keeps and the side takes of the window while neither was dragged.
+pub const TASK_LIST_ROOM: f32 = 800.0;
+pub const TASK_SIDE_ROOM: f32 = 880.0;
 /// The task details beside the sessions: default width and drag range.
 pub const TASK_SIDE_W: f32 = 320.0;
 pub const TASK_SIDE_MIN_W: f32 = 300.0;

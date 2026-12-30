@@ -247,7 +247,8 @@ impl RenderOnce for PickerPopover {
                 .border_color(colours::BORDER.hsla())
                 .bg(colours::BG_INPUT.hsla())
                 .when(self.spread, |el| el.w_full());
-            // One row from the start: a stretched trigger keeps its words at the left, as the web's.
+            // One row from the start: a stretched trigger keeps its words at the left, as the
+            // web's does.
             let face = div()
                 .flex()
                 .items_center()

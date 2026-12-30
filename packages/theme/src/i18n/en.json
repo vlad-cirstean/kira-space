@@ -9075,8 +9075,7 @@
           "label": "Add branch"
         },
         "addRepo": {
-          "option": "Add repository…",
-          "tooltip": "Add a branch in this repository; created when work starts"
+          "option": "Add repository…"
         },
         "branchForm": {
           "dirty": {

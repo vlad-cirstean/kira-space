@@ -129,10 +129,3 @@ export async function expectCutAt20ch(el: UiLocator, tenDigits: UiLocator): Prom
   // `ch` is a digit's width: ten digits drawn in the same type are half the cut.
   expect(Math.abs((await width(el)) - 2 * (await width(tenDigits)))).toBeLessThanOrEqual(2);
 }
-
-/** Whether `row` is drawn at the comfortable row height, its minimum. */
-export async function expectAtRowHeight(row: UiLocator): Promise<void> {
-  const min = Number.parseFloat(token('--kira-row-height'));
-  const height = (await row.boundingBox())?.height ?? Number.NaN;
-  expect(Math.round(height)).toBe(Math.round(min));
-}
