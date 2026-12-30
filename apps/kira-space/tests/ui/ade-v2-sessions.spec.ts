@@ -47,6 +47,22 @@ test('a tab reads its name alone, numbered when two running share it; the menu c
   await expect.poll(written).toEqual(['claude-tk01']);
 });
 
+test('a narrow bar cuts a tab name and keeps its number whole', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  await page.setViewportSize({ width: 1100, height: 720 });
+  const tab = page.locator(t('ade-session-tab-tk01'));
+  const nth = tab.locator(t('ade-session-nth'));
+  await expect(tab).toHaveText('reviewer 2');
+  await expect(nth).toHaveText('2');
+  const outer = await tab.boundingBox();
+  const number = await nth.boundingBox();
+  expect(number?.width).toBeGreaterThan(8);
+  expect((number?.x ?? 0) + (number?.width ?? 0)).toBeLessThanOrEqual(
+    (outer?.x ?? 0) + (outer?.width ?? 0),
+  );
+});
+
 test('a tab tooltip carries what the name leaves out', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');

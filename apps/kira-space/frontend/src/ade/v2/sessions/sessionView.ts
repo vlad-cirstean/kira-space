@@ -56,7 +56,7 @@ export function sessionTitle(s: Session, all: readonly Session[]): SessionTitle 
 }
 
 /** Codicons has no OpenCode mark, so it and any unknown provider read as a robot. */
-export const agentIcon = (provider: string): string => (provider === 'claude' ? 'claude' : 'robot');
+const agentIcon = (provider: string): string => (provider === 'claude' ? 'claude' : 'robot');
 
 export function sessionView(s: Session, look: SessionLookup, all: readonly Session[]): SessionView {
   const task = look.task(s.taskId);

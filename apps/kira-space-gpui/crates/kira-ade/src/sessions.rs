@@ -388,6 +388,8 @@ impl PlanView {
             let view = cx.weak_entity();
             let (task, id) = (task_id.to_string(), session.id.clone());
             let name = self.tab_name(session, running, cx);
+            let title = session_title(session, running);
+            let base = title_words(SessionTitle { nth: None, ..title }, cx);
             let testid = SharedString::from(format!("ade-session-tab-{}", session.id));
             let focus = focus_for(&testid, window, cx);
             // A narrow bar clips the tabs not picked sooner.
@@ -396,46 +398,57 @@ impl PlanView {
             } else {
                 Width::W40
             };
-            let mut tab = action_button(testid.clone())
-                .focus_handle(&focus)
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::KiraSnug)
-                .pressed(selected)
-                .name(name.clone())
-                .data("mode", session.mode.clone())
-                .data("class", "font-data")
-                .tooltip(self.tab_card(session, name.clone(), cx))
-                .content(
-                    kira_ui::row(Space::S2)
-                        .max_wide(widest)
-                        .child(activity_icon(kind))
-                        .child(mark(
-                            "ade-session-agent",
-                            div()
-                                .flex_none()
-                                .child(icon(agent_glyph(&session.provider))),
-                        ))
-                        .child(data_of(clipped(name)))
-                        .children(phones.contains(&session.terminal_id).then(|| {
-                            mark(
-                                "ade-session-phone",
-                                div().flex_none().child(icon("device-mobile")),
-                            )
-                        }))
-                        .children(
-                            [OpKind::RestartSession, OpKind::CloseSession]
-                                .into_iter()
-                                .find(|op| self.running(*op, &session.id))
-                                .map(|op| chip(op, cx)),
-                        ),
-                )
-                .on_press(move |_, cx| {
-                    view.update(cx, |this, cx| {
-                        this.panel.show_session(&task, &id);
-                        cx.notify();
-                    })
-                    .ok();
-                });
+            let mut tab =
+                action_button(testid.clone())
+                    .focus_handle(&focus)
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::KiraSnug)
+                    .pressed(selected)
+                    .name(name.clone())
+                    .data("mode", session.mode.clone())
+                    .data("class", "font-data")
+                    .tooltip(self.tab_card(session, name.clone(), cx))
+                    .content(
+                        kira_ui::row(Space::S2)
+                            .max_wide(widest)
+                            .child(activity_icon(kind))
+                            .child(mark(
+                                "ade-session-agent",
+                                div()
+                                    .flex_none()
+                                    .child(icon(agent_glyph(&session.provider))),
+                            ))
+                            // The number stays whole; only the name is cut.
+                            .child(data_of(
+                                div().flex().min_w_0().child(clipped(base)).children(
+                                    title.nth.map(|nth| {
+                                        mark(
+                                            "ade-session-nth",
+                                            div().flex_none().child(text(format!(" {nth}"))),
+                                        )
+                                    }),
+                                ),
+                            ))
+                            .children(phones.contains(&session.terminal_id).then(|| {
+                                mark(
+                                    "ade-session-phone",
+                                    div().flex_none().child(icon("device-mobile")),
+                                )
+                            }))
+                            .children(
+                                [OpKind::RestartSession, OpKind::CloseSession]
+                                    .into_iter()
+                                    .find(|op| self.running(*op, &session.id))
+                                    .map(|op| chip(op, cx)),
+                            ),
+                    )
+                    .on_press(move |_, cx| {
+                        view.update(cx, |this, cx| {
+                            this.panel.show_session(&task, &id);
+                            cx.notify();
+                        })
+                        .ok();
+                    });
             if selected {
                 tab = tab.data("selected", "true");
             }
