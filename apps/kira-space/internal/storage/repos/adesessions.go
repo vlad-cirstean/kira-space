@@ -24,7 +24,8 @@ var adeSessionsSelectColumns = []string{
 	kiraschema.AdeSessions.UnseenAt, kiraschema.AdeSessions.Name,
 	kiraschema.AdeSessions.Model, kiraschema.AdeSessions.Effort,
 	kiraschema.AdeSessions.LastTool, kiraschema.AdeSessions.LastToolAt,
-	kiraschema.AdeSessions.LastMessage, kiraschema.AdeSessions.LastMessageAt,
+	// 201 characters always hold the excerpt and show a cut; LastMessage reads the whole reply.
+	"substr(" + kiraschema.AdeSessions.LastMessage + ", 1, 201)", kiraschema.AdeSessions.LastMessageAt,
 }
 
 func (r *AdeSessionsRepo) selectSessions() *sqlbuilder.SelectBuilder {
@@ -204,6 +205,22 @@ func (r *AdeSessionsRepo) SetLastMessage(id, text string, at int64) error {
 		return fmt.Errorf("repos: set ade session last message %s: %w", id, err)
 	}
 	return sqlitex.RequireOneRow(res, "ade session "+id)
+}
+
+// LastMessage reads the session's whole stored reply and its ms time; found is false for an
+// unknown id.
+func (r *AdeSessionsRepo) LastMessage(id string) (text string, at int64, found bool, err error) {
+	c := kiraschema.AdeSessions
+	sb := r.Dialect.Select(c.LastMessage, c.LastMessageAt).From(c.Table)
+	sb.Where(sb.Equal(c.ID, id))
+	err = sqlb.QueryRow(r.DB, sb).Scan(&text, &at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", 0, false, nil
+	}
+	if err != nil {
+		return "", 0, false, fmt.Errorf("repos: ade session last message %s: %w", id, err)
+	}
+	return text, at, true, nil
 }
 
 // ClearUnseen marks the session viewed; true when a row changed.

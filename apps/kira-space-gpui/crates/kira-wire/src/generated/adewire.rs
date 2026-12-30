@@ -1254,6 +1254,22 @@ pub struct SessionsResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
+pub struct SessionLastMessageArgs {
+    #[serde(rename = "sessionId")]
+    pub session_id: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct SessionLastMessageResult {
+    pub text: String,
+    pub at: i64,
+    pub cut: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct Launch {
     #[serde(rename = "terminalId")]
     pub terminal_id: String,

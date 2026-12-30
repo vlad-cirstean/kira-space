@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/hookhttp"
@@ -189,6 +190,7 @@ func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
 	if !known {
 		return harness.AgentEvent{}, ErrUnknownEvent
 	}
+	// The reply is trimmed before the cut, so WasCut still holds after the tracker trims.
 	return harness.AgentEvent{
 		TerminalID:           terminalID,
 		Event:                kind,
@@ -200,7 +202,7 @@ func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
 		Message:              harness.TruncateMessage(req.Message),
 		Source:               req.Source,
 		Reason:               req.Reason,
-		LastAssistantMessage: harness.TruncateMessage(req.LastAssistantMessage),
+		LastAssistantMessage: harness.TruncateTo(strings.TrimSpace(req.LastAssistantMessage), harness.MaxReplyBytes),
 		AgentID:              req.AgentID,
 		Background:           liveBackground(req, kind),
 		Wakes:                req.AgentID == "" && kind == harness.EventToolStart && wakeTools[req.ToolName],

@@ -2275,6 +2275,18 @@
       }
     ]
   },
+  "AdeTaskService.SessionLastMessage": {
+    "args": [
+      {
+        "sessionId": "<id:1>"
+      }
+    ],
+    "result": {
+      "at": 1700000000000,
+      "cut": true,
+      "text": "€ word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word € word"
+    }
+  },
   "AdeTaskService.Sessions": {
     "result": {
       "sessions": [

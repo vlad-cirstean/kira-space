@@ -372,6 +372,11 @@ pub(super) const METHODS: &[(&str, Decoder, Decoder)] = &[
     ),
     ("AdeTaskService.Send", rt::<adewire::SendArgs>, rt::<()>),
     (
+        "AdeTaskService.SessionLastMessage",
+        rt::<adewire::SessionLastMessageArgs>,
+        rt::<adewire::SessionLastMessageResult>,
+    ),
+    (
         "AdeTaskService.Sessions",
         rt::<NoArgs>,
         rt::<adewire::SessionsResult>,
@@ -2641,6 +2646,10 @@ pub(super) const TYPES: &[(&str, Decoder)] = &[
     ("adewire.RepoState", rt::<adewire::RepoState>),
     ("adewire.SandboxCoverage", rt::<adewire::SandboxCoverage>),
     ("adewire.Session", rt::<adewire::Session>),
+    (
+        "adewire.SessionLastMessageResult",
+        rt::<adewire::SessionLastMessageResult>,
+    ),
     ("adewire.SessionsResult", rt::<adewire::SessionsResult>),
     ("adewire.Task", rt::<adewire::Task>),
     ("adewire.TaskTimeline", rt::<adewire::TaskTimeline>),
@@ -3516,6 +3525,18 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
         "AdeTaskService.Send",
         "args",
         rt::<(adewire::SendArgs,)>,
+    ),
+    (
+        "AdeTaskService.json",
+        "AdeTaskService.SessionLastMessage",
+        "args",
+        rt::<(adewire::SessionLastMessageArgs,)>,
+    ),
+    (
+        "AdeTaskService.json",
+        "AdeTaskService.SessionLastMessage",
+        "result",
+        rt::<adewire::SessionLastMessageResult>,
     ),
     (
         "AdeTaskService.json",

@@ -937,6 +937,16 @@ func (s *AdeTaskService) Sessions(ctx context.Context) (adewire.SessionsResult, 
 	return r, adeTaskError(err)
 }
 
+// SessionLastMessage reads one session's whole last reply. Not part of the phone or MCP surface.
+func (s *AdeTaskService) SessionLastMessage(ctx context.Context, args adewire.SessionLastMessageArgs) (adewire.SessionLastMessageResult, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.SessionID, "sessionId"); err != nil {
+		return adewire.SessionLastMessageResult{}, err
+	}
+	r, err := s.Engine.SessionLastMessage(ctx, args.SessionID)
+	return r, adeTaskError(err)
+}
+
 // MarkSessionSeen clears a finished session's unseen marker; idempotent, true when it was set.
 func (s *AdeTaskService) MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error) {
 	ctx = adeUserCtx(ctx)

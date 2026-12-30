@@ -1,4 +1,9 @@
 {
+  "AdeTaskService.SessionLastMessage#long": {
+    "at": 0,
+    "cut": false,
+    "text": "Line 1: the café build passes, naïvely €1.\nLine 2: the café build passes, naïvely €2.\nLine 3: the café build passes, naïvely €3.\nLine 4: the café build passes, naïvely €4.\nLine 5: the café build passes, naïvely €5.\nLine 6: the café build passes, naïvely €6.\nLine 7: the café build passes, naïvely €7.\nLine 8: the café build passes, naïvely €8.\nLine 9: the café build passes, naïvely €9.\nLine 10: the café build passes, naïvely €10.\nLine 11: the café build passes, naïvely €11.\nLine 12: the café build passes, naïvely €12.\nLine 13: the café build passes, naïvely €13.\nLine 14: the café build passes, naïvely €14.\nLine 15: the café build passes, naïvely €15.\nLine 16: the café build passes, naïvely €16.\nLine 17: the café build passes, naïvely €17.\nLine 18: the café build passes, naïvely €18.\nLine 19: the café build passes, naïvely €19.\nLine 20: the café build passes, naïvely €20.\nLine 21: the café build passes, naïvely €21.\nLine 22: the café build passes, naïvely €22.\nLine 23: the café build passes, naïvely €23.\nLine 24: the café build passes, naïvely €24.\nLine 25: the café build passes, naïvely €25.\nLine 26: the café build passes, naïvely €26.\nLine 27: the café build passes, naïvely €27.\nLine 28: the café build passes, naïvely €28.\nLine 29: the café build passes, naïvely €29.\nLine 30: the café build passes, naïvely €30.\nLine 31: the café build passes, naïvely €31.\nLine 32: the café build passes, naïvely €32.\nLine 33: the café build passes, naïvely €33.\nLine 34: the café build passes, naïvely €34.\nLine 35: the café build passes, naïvely €35.\nLine 36: the café build passes, naïvely €36.\nLine 37: the café build passes, naïvely €37.\nLine 38: the café build passes, naïvely €38.\nLine 39: the café build passes, naïvely €39.\nLine 40: done."
+  },
   "AdeTaskService.Sessions#first": {
     "sessions": [
       {
@@ -33,7 +38,7 @@
         "cwd": "<masked>",
         "id": "<masked>",
         "lastActiveAt": 0,
-        "lastMessage": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word wo…",
+        "lastMessage": "Line 1: the café build passes, naïvely €1.\nLine 2: the café build passes, naïvely €2.\nLine 3: the café build passes, naïvely €3.\nLine 4: the café build passes, naïvely €4.\nLine 5: t…",
         "lastMessageAt": 0,
         "mode": "tui",
         "provider": "claude",

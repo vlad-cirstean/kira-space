@@ -1,11 +1,14 @@
 package adeflow_test
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -92,14 +95,57 @@ func TestSessionLastSaid(t *testing.T) {
 		t.Fatalf("after empty Stop: %q, want %q kept", s.LastMessage, waiting)
 	}
 
-	// A reply past the 200-byte cap is cut on a word-free byte bound and ends with an ellipsis.
-	long := strings.Repeat("word ", 60)
-	s, res, _ = stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"` + long + `","background_tasks":[]}`)
-	if len(s.LastMessage) > 200 || !strings.HasSuffix(s.LastMessage, "…") || !strings.HasPrefix(long, strings.TrimSuffix(s.LastMessage, "…")) {
-		t.Fatalf("after a long Stop: %q (%d bytes), want a prefix of the text ending in an ellipsis", s.LastMessage, len(s.LastMessage))
+	read := func() adewire.SessionLastMessageResult {
+		got, err := app.W.AdeTask.SessionLastMessage(ctx, adewire.SessionLastMessageArgs{SessionID: launch.SessionID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
 	}
+	say := func(text string) (adewire.Session, adewire.SessionsResult) {
+		raw, err := json.Marshal(text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, res, _ := stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":` + string(raw) + `,"background_tasks":[]}`)
+		return s, res
+	}
+	excerptOf := func(s adewire.Session, reply string) {
+		if len(s.LastMessage) > 200 || !strings.HasSuffix(s.LastMessage, "…") || !strings.HasPrefix(reply, strings.TrimSuffix(s.LastMessage, "…")) {
+			t.Fatalf("after a long Stop: %q (%d bytes), want a prefix of the text ending in an ellipsis", s.LastMessage, len(s.LastMessage))
+		}
+	}
+
+	// A reply past 200 bytes: the list carries an excerpt, the read the whole text.
+	var lines []string
+	for i := 1; i < 40; i++ {
+		lines = append(lines, fmt.Sprintf("Line %d: the café build passes, naïvely €%d.", i, i))
+	}
+	long := strings.Join(append(lines, "Line 40: done."), "\n")
+	s, res = say(long)
+	excerptOf(s, long)
 	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#long", res, lastSaidMask)
-	stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"Waiting on the build.","background_tasks":[]}`)
+	whole := read()
+	if whole.Text != long || whole.Cut || whole.At != s.LastMessageAt {
+		t.Fatalf("SessionLastMessage = %+v, want the whole reply at %d", whole, s.LastMessageAt)
+	}
+	app.Contract(t, "ade-last-said", "AdeTaskService.SessionLastMessage#long", whole, flowharness.Mask("at"))
+
+	// A reply past the stored bound is cut and says so.
+	huge := strings.Repeat("€ word ", 8000)
+	s, _ = say(huge)
+	excerptOf(s, huge)
+	if got := read(); !got.Cut || len(got.Text) > 32<<10 || !utf8.ValidString(got.Text) || !strings.HasPrefix(huge, strings.TrimSuffix(got.Text, "…")) {
+		t.Fatalf("SessionLastMessage of %d bytes: cut %v, %d bytes", len(huge), got.Cut, len(got.Text))
+	}
+
+	say(waiting)
+	if got := read(); got.Text != waiting || got.Cut {
+		t.Fatalf("SessionLastMessage after a replace = %+v, want %q", got, waiting)
+	}
+	if _, err := app.W.AdeTask.SessionLastMessage(ctx, adewire.SessionLastMessageArgs{SessionID: "nope"}); err == nil {
+		t.Fatal("SessionLastMessage of an unknown session: want not found")
+	}
 
 	// The text outlives the session and an app restart.
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
@@ -112,5 +158,8 @@ func TestSessionLastSaid(t *testing.T) {
 	}
 	if got := column(); got != waiting {
 		t.Fatalf("last_message column %q, want %q", got, waiting)
+	}
+	if got := read(); got.Text != waiting {
+		t.Fatalf("SessionLastMessage after restart = %+v, want %q", got, waiting)
 	}
 }

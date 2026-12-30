@@ -287,14 +287,21 @@ func ReportsUsage(p Provider) bool {
 // MaxHookMessageBytes bounds an agent message a hook event carries.
 const MaxHookMessageBytes = 200
 
-// TruncateMessage bounds s to MaxHookMessageBytes, ending a cut text with "…", on the nearest
-// earlier rune boundary so a multi-byte UTF-8 character is never split in half.
-func TruncateMessage(s string) string {
-	if len(s) <= MaxHookMessageBytes {
+// MaxReplyBytes bounds the reply a Stop hook keeps for reading in full.
+const MaxReplyBytes = 32 << 10
+
+const ellipsis = "…"
+
+// TruncateMessage bounds s to MaxHookMessageBytes, as TruncateTo does.
+func TruncateMessage(s string) string { return TruncateTo(s, MaxHookMessageBytes) }
+
+// TruncateTo bounds s to limit bytes, ending a cut text with "…", on the nearest earlier rune
+// boundary so a multi-byte UTF-8 character is never split in half.
+func TruncateTo(s string, limit int) string {
+	if len(s) <= limit {
 		return s
 	}
-	const ellipsis = "…"
-	b := s[:MaxHookMessageBytes-len(ellipsis)]
+	b := s[:limit-len(ellipsis)]
 	for len(b) > 0 {
 		r, size := utf8.DecodeLastRuneInString(b)
 		if r != utf8.RuneError || size != 1 {
@@ -303,4 +310,9 @@ func TruncateMessage(s string) string {
 		b = b[:len(b)-size]
 	}
 	return b + ellipsis
+}
+
+// WasCut reports whether TruncateTo(_, limit) cut s: it ends in "…" within one rune of limit.
+func WasCut(s string, limit int) bool {
+	return len(s) > limit-utf8.UTFMax && strings.HasSuffix(s, ellipsis)
 }

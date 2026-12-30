@@ -191,6 +191,18 @@ func (b *TaskBoard) Sessions(_ context.Context) (adewire.SessionsResult, error) 
 	return out, nil
 }
 
+// SessionLastMessage is the session's whole stored reply, empty before any.
+func (b *TaskBoard) SessionLastMessage(_ context.Context, sessionID string) (adewire.SessionLastMessageResult, error) {
+	text, at, found, err := b.deps.Sessions.LastMessage(sessionID)
+	if err != nil {
+		return adewire.SessionLastMessageResult{}, err
+	}
+	if !found {
+		return adewire.SessionLastMessageResult{}, ErrSessionNotFound
+	}
+	return adewire.SessionLastMessageResult{Text: text, At: at, Cut: harness.WasCut(text, harness.MaxReplyBytes)}, nil
+}
+
 // MarkSessionSeen clears a session's unseen marker and tells the windows when it changed.
 func (b *TaskBoard) MarkSessionSeen(_ context.Context, sessionID string) (bool, error) {
 	changed, err := b.deps.Sessions.ClearUnseen(sessionID)
@@ -209,7 +221,7 @@ func toWireSession(s model.AdeSession) adewire.Session {
 		TaskID: s.TaskID, BranchID: s.BranchID, Resumes: s.Resumes,
 		Cwd: s.Cwd, StartedAt: s.StartedAt, LastActiveAt: s.LastActiveAt, Unseen: s.UnseenAt > 0,
 		LastTool: s.LastTool, LastToolAt: s.LastToolAt,
-		LastMessage: s.LastMessage, LastMessageAt: s.LastMessageAt,
+		LastMessage: harness.TruncateMessage(s.LastMessage), LastMessageAt: s.LastMessageAt,
 	}
 	return w
 }

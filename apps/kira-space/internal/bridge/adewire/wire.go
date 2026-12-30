@@ -1001,6 +1001,18 @@ type SessionsResult struct {
 	Sessions []Session `json:"sessions"`
 }
 
+type SessionLastMessageArgs struct {
+	SessionID string `json:"sessionId"`
+}
+
+// SessionLastMessageResult is a session's newest main Stop text as stored; Cut marks one cut at the
+// store's bound. Text is "" before any.
+type SessionLastMessageResult struct {
+	Text string `json:"text"`
+	At   int64  `json:"at"`
+	Cut  bool   `json:"cut"`
+}
+
 type Launch struct {
 	TerminalID string `json:"terminalId"`
 	SessionID  string `json:"sessionId"`

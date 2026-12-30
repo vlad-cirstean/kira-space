@@ -108,6 +108,7 @@
     "AdeTaskService.Refresh#tracked": { "type": "adewire.RepoRefresh" },
     "AdeTaskService.Repos#problem": { "type": "*adewire.RepoProblem" },
     "AdeTaskService.Repos#repo": { "type": "adewire.Repo" },
+    "AdeTaskService.SessionLastMessage#long": { "type": "adewire.SessionLastMessageResult" },
     "AdeTaskService.Sessions#stepWaiting": { "type": "adewire.Session" },
     "AdeTaskService.TaskFileWrite#conflict": { "type": "map[string]string" },
     "AdeTaskService.TaskFileWrite#gitFile": { "type": "map[string]string" },

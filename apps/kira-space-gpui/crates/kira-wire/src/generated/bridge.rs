@@ -3225,6 +3225,10 @@ pub const ADE_TASK_SERVICE_SAVE_PLAYBOOK: Method<
 > = Method::new("AdeTaskService.SavePlaybook");
 pub const ADE_TASK_SERVICE_SEND: Method<(adewire::SendArgs,), ()> =
     Method::new("AdeTaskService.Send");
+pub const ADE_TASK_SERVICE_SESSION_LAST_MESSAGE: Method<
+    (adewire::SessionLastMessageArgs,),
+    adewire::SessionLastMessageResult,
+> = Method::new("AdeTaskService.SessionLastMessage");
 pub const ADE_TASK_SERVICE_SESSIONS: Method<NoArgs, adewire::SessionsResult> =
     Method::new("AdeTaskService.Sessions");
 pub const ADE_TASK_SERVICE_SET_BRANCH_BASE: Method<(adewire::SetBranchBaseArgs,), ()> =

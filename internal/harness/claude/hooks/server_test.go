@@ -258,21 +258,17 @@ func TestShellSingleQuoteRefusesUnquotable(t *testing.T) {
 	}
 }
 
-// TestMessageTruncatedOnRuneBoundary guards bound: a Notification message over
-// harness.MaxHookMessageBytes is truncated on a rune boundary, never splitting a multi-byte
-// character.
+// TestMessageTruncatedOnRuneBoundary guards both bounds: a Notification message over
+// harness.MaxHookMessageBytes and a reply over harness.MaxReplyBytes are cut on a rune boundary,
+// never splitting a multi-byte character.
 func TestMessageTruncatedOnRuneBoundary(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
 	client := clientFor(s)
 
-	// A run of a 3-byte rune (€) well past the cap: a byte-blind slice at exactly the cap would
+	// A run of a 3-byte rune (€) well past both caps: a byte-blind slice at exactly a cap would
 	// land mid-character on many offsets.
-	var b strings.Builder
-	for i := 0; i < harness.MaxHookMessageBytes; i++ {
-		b.WriteRune('€')
-	}
-	msg := b.String()
+	msg := strings.Repeat("€", harness.MaxReplyBytes)
 
 	body := `{"hook_event_name":"Stop","message":` + jsonString(msg) + `,"last_assistant_message":` + jsonString(msg) + `}`
 	resp := postHook(t, client, s.ln.TokenFor("term-1"), "term-1", body)
@@ -285,18 +281,19 @@ func TestMessageTruncatedOnRuneBoundary(t *testing.T) {
 	if len(events) != 1 {
 		t.Fatalf("len(events) = %d, want 1", len(events))
 	}
-	got := events[0].Message
-	if len(got) > harness.MaxHookMessageBytes {
-		t.Fatalf("len(Message) = %d, want <= %d", len(got), harness.MaxHookMessageBytes)
-	}
-	if !isValidUTF8(got) {
-		t.Fatalf("truncated message is not valid UTF-8: %q", got)
-	}
-	if !strings.HasSuffix(got, "…") {
-		t.Fatalf("cut message %q does not end with an ellipsis", got)
-	}
-	if last := events[0].LastAssistantMessage; last != got {
-		t.Fatalf("LastAssistantMessage = %q, want same bound as Message %q", last, got)
+	for name, c := range map[string]struct {
+		got   string
+		limit int
+	}{
+		"Message":              {events[0].Message, harness.MaxHookMessageBytes},
+		"LastAssistantMessage": {events[0].LastAssistantMessage, harness.MaxReplyBytes},
+	} {
+		if len(c.got) > c.limit || !harness.WasCut(c.got, c.limit) {
+			t.Fatalf("%s: len %d, want a cut within %d", name, len(c.got), c.limit)
+		}
+		if !isValidUTF8(c.got) {
+			t.Fatalf("%s is not valid UTF-8", name)
+		}
 	}
 }
 
