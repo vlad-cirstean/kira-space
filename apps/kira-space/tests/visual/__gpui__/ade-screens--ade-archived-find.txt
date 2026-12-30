@@ -417,23 +417,20 @@
                               "ade-task-split-pane-0" {"box":[412,108,702,822],"bg":"#1b1b1e","borders":{"right":[1,"#323237"]}}
                                 "ade-sessions-tab" {"box":[412,108,701,822],"bg":"#1b1b1e"}
                                   "ade-session-bar-row" {"box":[412,108,701,26],"bg":"#1b1b1e"}
-                                    "ade-session-strip" {"box":[412,117,548,8],"bg":"#1b1b1e"}
-                                    "ade-sessions-menu-trigger" {"box":[964,110,117,22],"bg":"#1b1b1e"}
-                                      text "Sessions" {"x":977,"right":1028.68,"cy":121,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
-                                      "ade-sessions-menu-count" {"box":[1033,112,18,18],"bg":"#27272c","painted":true,"radius":[9,9,9,9]}
-                                        text "1" {"x":1039.5,"right":1044.07,"cy":120.75,"runs":[[0,1,"#d4d4d8",11,500,"ui"]]}
-                                      "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1055,114.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                                    "ade-task-launch" {"box":[1085,110,22,22],"bg":"#1b1b1e"}
-                                      "icon" {"attrs":{"data-icon":"add"},"box":[1089.5,114.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                                    "ade-sessions-menu-trigger" {"box":[1048,110,59,22],"bg":"#1b1b1e"}
+                                      "icon" {"attrs":{"data-icon":"add"},"box":[1061,113,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                                      "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1081,114.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
                                   "ade-sessions-list" {"box":[412,134,701,796],"bg":"#1b1b1e"}
                                     "ade-sessions-menu" {"box":[418,134,689,796],"bg":"#1b1b1e"}
                                       "ade-sessions-menu-scroll" {"box":[418,134,689,796],"bg":"#1b1b1e"}
                                         "ade-sessions-row" {"box":[418,134,689,40.5],"bg":"#27272c","painted":true}
-                                          text "Claude c81a · web-app" {"x":438,"right":589.2,"cy":145,"runs":[[0,21,"#d4d4d8",12,400,"data"]]}
+                                          text "Orchestrator" {"x":457,"right":543.4,"cy":145,"runs":[[0,12,"#d4d4d8",12,400,"data"]]}
                                           text "2d ago" {"x":982,"right":1018.06,"cy":144.75,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
-                                          text "fix/cart-flaky · c81a" {"x":476,"right":576.26,"cy":164.25,"runs":[[0,21,"#a1a1aa",11,400,"ui"]]}
+                                          text "fix/cart-flaky" {"x":476,"right":543.16,"cy":164.25,"runs":[[0,14,"#a1a1aa",11,400,"ui"]]}
                                           "ade-activity" {"box":[426,142,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
                                             "status-dot" {"box":[426,142,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+                                          "ade-session-agent" {"box":[438,138.5,13,13],"bg":"#27272c"}
+                                            "icon" {"attrs":{"data-icon":"claude"},"box":[438,138.5,13,13],"bg":"#27272c","ink":"#d4d4d8"}
                                           "ade-sessions-row-state" {"box":[426,156,44,16.5],"bg":"#27272c"}
                                             text "Stopped" {"x":426,"right":469.76,"cy":164.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
                                           "ade-sessions-row-hint" {"box":[968,156,51,16.5],"bg":"#27272c"}
@@ -516,10 +513,11 @@
                                       "ade-links-flow" {"box":[1126,372,296,22],"bg":"#1b1b1e"}
                                         "ade-links-section" {"box":[1126,372,296,22],"bg":"#1b1b1e"}
                                           "ade-links-row" {"box":[1126,372,296,22],"bg":"#1b1b1e"}
-                                            text "Tickets" {"x":1130,"right":1131,"cy":397.75,"cut":[1130,389.5,1,1],"runs":[[0,7,"#1b1b1e~",11,400,"ui"]]}
-                                            "icon" {"attrs":{"data-icon":"issues"},"box":[1130,376.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                                            "ade-links-row-primary" {"box":[1149,374.5,144,16.5],"bg":"#1b1b1e"}
-                                              text "WEB-311" {"x":1149,"right":1195.2,"cy":382.75,"runs":[[0,7,"#d4d4d8",11,400,"data"]]}
+                                            "ade-links-row-glyph" {"box":[1130,375,16,16],"bg":"#3b6ed1","painted":true,"radius":[8,8,8,8]}
+                                              text "Ticket, main" {"x":1130,"right":1131,"cy":399.25,"cut":[1130,391,1,1],"runs":[[0,12,"#3b6ed1~",11,400,"ui"]]}
+                                              "icon" {"attrs":{"data-icon":"issues"},"box":[1132,377,12,12],"bg":"#3b6ed1","ink":"#ffffff"}
+                                            "ade-links-row-primary" {"box":[1152,374.5,141,16.5],"bg":"#1b1b1e"}
+                                              text "WEB-311" {"x":1152,"right":1198.2,"cy":382.75,"runs":[[0,7,"#d4d4d8",11,400,"data"]]}
                                             "ade-links-row-host" {"box":[1299,374.5,119,16.5],"bg":"#1b1b1e"}
                                               text "acme.atlassian.net" {"x":1299,"right":1417.8,"cy":382.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
       "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}

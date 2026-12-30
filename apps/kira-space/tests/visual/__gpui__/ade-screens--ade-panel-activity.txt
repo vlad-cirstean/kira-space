@@ -383,17 +383,15 @@
                               "ade-task-split-pane-0" {"box":[412,108,702,822],"bg":"#1b1b1e","borders":{"right":[1,"#323237"]}}
                                 "ade-sessions-tab" {"box":[412,108,701,822],"bg":"#1b1b1e"}
                                   "ade-session-bar-row" {"box":[412,108,701,34],"bg":"#1b1b1e"}
-                                    "ade-session-strip" {"box":[412,110,548,30],"bg":"#1b1b1e"}
-                                      "ade-session-tab-sp22" {"box":[418,114,156,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
-                                        text "Claude sp22 · Spec" {"x":437,"right":566.6,"cy":125,"runs":[[0,18,"#d4d4d8",12,500,"data"]]}
+                                    "ade-session-strip" {"box":[412,110,632,30],"bg":"#1b1b1e"}
+                                      "ade-session-tab-sp22" {"box":[418,114,133,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+                                        text "Orchestrator" {"x":457,"right":543.4,"cy":125,"runs":[[0,12,"#d4d4d8",12,500,"data"]]}
                                         "ade-activity" {"box":[425,121,8,8],"bg":"#27272c","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
-                                    "ade-sessions-menu-trigger" {"box":[964,114,117,22],"bg":"#1b1b1e"}
-                                      text "Sessions" {"x":977,"right":1028.68,"cy":125,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
-                                      "ade-sessions-menu-count" {"box":[1033,116,18,18],"bg":"#27272c","painted":true,"radius":[9,9,9,9]}
-                                        text "1" {"x":1039.5,"right":1044.07,"cy":124.75,"runs":[[0,1,"#d4d4d8",11,500,"ui"]]}
-                                      "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1055,118.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                                    "ade-task-launch" {"box":[1085,114,22,22],"bg":"#1b1b1e"}
-                                      "icon" {"attrs":{"data-icon":"add"},"box":[1089.5,118.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                                        "ade-session-agent" {"box":[437,117,16,16],"bg":"#27272c"}
+                                          "icon" {"attrs":{"data-icon":"claude"},"box":[437,117,16,16],"bg":"#27272c","ink":"#d4d4d8"}
+                                    "ade-sessions-menu-trigger" {"box":[1048,114,59,22],"bg":"#1b1b1e"}
+                                      "icon" {"attrs":{"data-icon":"add"},"box":[1061,117,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                                      "icon" {"attrs":{"data-icon":"chevron-down"},"box":[1081,118.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
                                   "ade-tui-pane" {"box":[412,142,701,788],"bg":"#1b1b1e"}
                                     "ade-tui-terminal" {"box":[412,142,701,788],"bg":"#1b1b1e"}
                                       "ade-tui-elsewhere" {"box":[412,142,701,46],"bg":"#1b1b1e"}

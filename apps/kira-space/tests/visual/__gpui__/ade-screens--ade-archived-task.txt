@@ -283,35 +283,37 @@
                                     "ade-panel-tab-activity" {"box":[1120,154,60,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
                                       text "Activity" {"x":1128,"right":1171.6,"cy":165,"runs":[[0,8,"#d4d4d8",12,500,"ui"]]}
                                   "ade-activity-tab" {"box":[1114,180,320,750],"bg":"#1b1b1e"}
-                                    "ade-task-chain" {"box":[1126,188,296,147],"bg":"#1b1b1e"}
-                                      text "NOTES AND PROOF" {"x":1126,"right":1230.56,"cy":278.75,"runs":[[0,15,"#8e8e97",11,400,"ui"]]}
-                                      "ade-links" {"box":[1126,188,296,68],"bg":"#1b1b1e"}
+                                    "ade-task-chain" {"box":[1126,188,296,155],"bg":"#1b1b1e"}
+                                      text "NOTES AND PROOF" {"x":1126,"right":1230.56,"cy":286.75,"runs":[[0,15,"#8e8e97",11,400,"ui"]]}
+                                      "ade-links" {"box":[1126,188,296,76],"bg":"#1b1b1e"}
                                         "ade-links-title" {"box":[1126,188,296,18],"bg":"#1b1b1e"}
                                           text "LINKS" {"x":1126,"right":1157.8,"cy":196.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
                                           text "2" {"x":1415,"right":1421.71,"cy":196.75,"runs":[[0,1,"#8e8e97",11,400,"ui"]]}
                                         "ade-links-hint" {"box":[1126,188,1,1],"bg":"#1b1b1e"}
                                           text "Enter opens the link in the browser. Space shows its details." {"x":1126,"right":1127,"cy":197,"cut":[1126,188,1,1],"runs":[[0,61,"#1b1b1e~",12,400,"ui"]]}
-                                        "ade-links-flow" {"box":[1126,212,296,44],"bg":"#1b1b1e"}
+                                        "ade-links-flow" {"box":[1126,212,296,52],"bg":"#1b1b1e"}
                                           "ade-links-section" {"box":[1126,212,296,22],"bg":"#1b1b1e"}
                                             "ade-links-row" {"box":[1126,212,296,22],"bg":"#1b1b1e"}
-                                              text "Pull requests" {"x":1130,"right":1131,"cy":237.75,"cut":[1130,229.5,1,1],"runs":[[0,13,"#1b1b1e~",11,400,"ui"]]}
-                                              "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[1130,216.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                                              "ade-links-row-primary" {"box":[1149,214.5,269,16.5],"bg":"#1b1b1e"}
-                                                text "api!9" {"x":1149,"right":1182,"cy":222.75,"runs":[[0,5,"#d4d4d8",11,400,"data"]]}
-                                          "ade-links-section" {"box":[1126,234,296,22],"bg":"#1b1b1e"}
-                                            "ade-links-row" {"box":[1126,234,296,22],"bg":"#1b1b1e"}
-                                              text "Tickets" {"x":1130,"right":1131,"cy":259.75,"cut":[1130,251.5,1,1],"runs":[[0,7,"#1b1b1e~",11,400,"ui"]]}
-                                              "icon" {"attrs":{"data-icon":"issues"},"box":[1130,238.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                                              "ade-links-row-primary" {"box":[1149,236.5,203,16.5],"bg":"#1b1b1e"}
-                                                text "KIRA-12" {"x":1149,"right":1195.2,"cy":244.75,"runs":[[0,7,"#d4d4d8",11,400,"data"]]}
-                                              "ade-links-row-host" {"box":[1358,236.5,60,16.5],"bg":"#1b1b1e"}
-                                                text "jira.test" {"x":1358,"right":1417.4,"cy":244.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
-                                      "ade-details-timeline-toggle" {"box":[1340,268,82,22],"bg":"#1b1b1e"}
-                                        text "Timeline" {"x":1365,"right":1413.88,"cy":279,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
-                                        "icon" {"attrs":{"data-icon":"history"},"box":[1348,272.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                                      "ade-notes-empty" {"box":[1126,294,296,41],"bg":"#1b1b1e"}
-                                        "inline-state" {"box":[1126,294,296,41],"bg":"#1b1b1e"}
-                                          text "No notes yet. Add one, or an agent leaves one when it hands over." {"x":1132,"right":1416,"cy":314.5,"runs":[[0,65,"#8e8e97",11,400,"ui"]]}
+                                              "ade-links-row-glyph" {"box":[1130,215,16,16],"bg":"#3b6ed1","painted":true,"radius":[8,8,8,8]}
+                                                text "Pull request, main" {"x":1130,"right":1131,"cy":239.25,"cut":[1130,231,1,1],"runs":[[0,18,"#3b6ed1~",11,400,"ui"]]}
+                                                "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[1132,217,12,12],"bg":"#3b6ed1","ink":"#ffffff"}
+                                              "ade-links-row-primary" {"box":[1152,214.5,266,16.5],"bg":"#1b1b1e"}
+                                                text "api!9" {"x":1152,"right":1185,"cy":222.75,"runs":[[0,5,"#d4d4d8",11,400,"data"]]}
+                                          "ade-links-section" {"box":[1126,242,296,22],"bg":"#1b1b1e"}
+                                            "ade-links-row" {"box":[1126,242,296,22],"bg":"#1b1b1e"}
+                                              "ade-links-row-glyph" {"box":[1130,245,16,16],"bg":"#3b6ed1","painted":true,"radius":[8,8,8,8]}
+                                                text "Ticket, main" {"x":1130,"right":1131,"cy":269.25,"cut":[1130,261,1,1],"runs":[[0,12,"#3b6ed1~",11,400,"ui"]]}
+                                                "icon" {"attrs":{"data-icon":"issues"},"box":[1132,247,12,12],"bg":"#3b6ed1","ink":"#ffffff"}
+                                              "ade-links-row-primary" {"box":[1152,244.5,200,16.5],"bg":"#1b1b1e"}
+                                                text "KIRA-12" {"x":1152,"right":1198.2,"cy":252.75,"runs":[[0,7,"#d4d4d8",11,400,"data"]]}
+                                              "ade-links-row-host" {"box":[1358,244.5,60,16.5],"bg":"#1b1b1e"}
+                                                text "jira.test" {"x":1358,"right":1417.4,"cy":252.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
+                                      "ade-details-timeline-toggle" {"box":[1340,276,82,22],"bg":"#1b1b1e"}
+                                        text "Timeline" {"x":1365,"right":1413.88,"cy":287,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
+                                        "icon" {"attrs":{"data-icon":"history"},"box":[1348,280.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                                      "ade-notes-empty" {"box":[1126,302,296,41],"bg":"#1b1b1e"}
+                                        "inline-state" {"box":[1126,302,296,41],"bg":"#1b1b1e"}
+                                          text "No notes yet. Add one, or an agent leaves one when it hands over." {"x":1132,"right":1416,"cy":322.5,"runs":[[0,65,"#8e8e97",11,400,"ui"]]}
       "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
         "status-bar-left" {"box":[14,938,75,18],"bg":"#131315"}
           "status-environment" {"box":[14,938,26,18],"bg":"#131315"}

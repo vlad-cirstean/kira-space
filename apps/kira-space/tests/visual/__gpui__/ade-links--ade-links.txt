@@ -1,4 +1,4 @@
-"(root)" {"box":[0,0,296,178],"bg":"#1b1b1e"}
+"(root)" {"box":[0,0,296,210],"bg":"#1b1b1e"}
   "ade-links-title" {"box":[0,0,296,18],"bg":"#1b1b1e"}
     text "LINKS" {"x":0,"right":31.8,"cy":8.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
     text "7" {"x":38,"right":44.23,"cy":8.75,"runs":[[0,1,"#8e8e97",11,400,"ui"]]}
@@ -6,58 +6,65 @@
       "icon" {"attrs":{"data-icon":"add"},"box":[278.5,2.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
   "ade-links-hint" {"box":[0,0,1,1],"bg":"#1b1b1e"}
     text "Enter opens the link in the browser. Space shows its details." {"x":0,"right":1,"cy":9,"cut":[0,0,1,1],"runs":[[0,61,"#1b1b1e~",12,400,"ui"]]}
-  "ade-links-flow" {"box":[0,24,296,154],"bg":"#1b1b1e"}
+  "ade-links-flow" {"box":[0,24,296,186],"bg":"#1b1b1e"}
     "ade-links-section" {"box":[0,24,296,22],"bg":"#1b1b1e"}
       "ade-links-row" {"box":[0,24,296,22],"bg":"#1b1b1e"}
-        text "Pull requests" {"x":4,"right":5,"cy":49.75,"cut":[4,41.5,1,1],"runs":[[0,13,"#1b1b1e~",11,400,"ui"]]}
-        "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[4,28.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-row-primary" {"box":[23,26.5,197,16.5],"bg":"#1b1b1e"}
-          text "api!9" {"x":23,"right":56,"cy":34.75,"runs":[[0,5,"#a1a1aa",11,400,"data"]]}
+        "ade-links-row-glyph" {"box":[4,27,16,16],"bg":"#1b1b1e"}
+          text "Pull request, related" {"x":4,"right":5,"cy":51.25,"cut":[4,43,1,1],"runs":[[0,21,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,29,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,26.5,194,16.5],"bg":"#1b1b1e"}
+          text "api!9" {"x":26,"right":59,"cy":34.75,"runs":[[0,5,"#d4d4d8",11,400,"data"]]}
         "ade-links-row-host" {"box":[226,26.5,66,16.5],"bg":"#1b1b1e"}
           text "forge.test" {"x":226,"right":292,"cy":34.75,"runs":[[0,10,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[0,46,296,44],"bg":"#1b1b1e"}
-      "ade-links-row" {"box":[0,46,296,22],"bg":"#1b1b1e"}
-        text "Tickets" {"x":4,"right":5,"cy":71.75,"cut":[4,63.5,1,1],"runs":[[0,7,"#1b1b1e~",11,400,"ui"]]}
-        "icon" {"attrs":{"data-icon":"issues"},"box":[4,50.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-row-primary" {"box":[23,48.5,144,16.5],"bg":"#1b1b1e"}
-          text "PAY-130" {"x":23,"right":69.2,"cy":56.75,"runs":[[0,7,"#d4d4d8",11,400,"data"]]}
-        "ade-links-row-host" {"box":[173,48.5,119,16.5],"bg":"#1b1b1e"}
-          text "acme.atlassian.net" {"x":173,"right":291.8,"cy":56.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
-      "ade-links-row" {"box":[0,68,296,22],"bg":"#1b1b1e"}
-        text "Tickets" {"x":4,"right":5,"cy":93.75,"cut":[4,85.5,1,1],"runs":[[0,7,"#1b1b1e~",11,400,"ui"]]}
-        "icon" {"attrs":{"data-icon":"issues"},"box":[4,72.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-row-primary" {"box":[23,70.5,157,16.5],"bg":"#1b1b1e"}
-          text "PAY-12" {"x":23,"right":62.6,"cy":78.75,"runs":[[0,6,"#a1a1aa",11,400,"data"]]}
-        "ade-links-row-host" {"box":[186,70.5,106,16.5],"bg":"#1b1b1e"}
-          text "jira.example.com" {"x":186,"right":291.6,"cy":78.75,"runs":[[0,16,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[0,90,296,22],"bg":"#1b1b1e"}
-      "ade-links-row" {"box":[0,90,296,22],"bg":"#1b1b1e"}
-        text "Branches" {"x":4,"right":5,"cy":115.75,"cut":[4,107.5,1,1],"runs":[[0,8,"#1b1b1e~",11,400,"ui"]]}
-        "icon" {"attrs":{"data-icon":"git-branch"},"box":[4,94.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-row-primary" {"box":[23,92.5,137,16.5],"bg":"#1b1b1e"}
-          text "feat/x" {"x":23,"right":62.6,"cy":100.75,"runs":[[0,6,"#a1a1aa",11,400,"data"]]}
-        "ade-links-row-host" {"box":[166,92.5,126,16.5],"bg":"#1b1b1e"}
-          text "github.com/acme/api" {"x":166,"right":291.4,"cy":100.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[0,112,296,44],"bg":"#1b1b1e"}
-      "ade-links-row" {"box":[0,112,296,22],"bg":"#1b1b1e"}
-        text "Docs" {"x":4,"right":5,"cy":137.75,"cut":[4,129.5,1,1],"runs":[[0,4,"#1b1b1e~",11,400,"ui"]]}
-        "icon" {"attrs":{"data-icon":"book"},"box":[4,116.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-row-primary" {"box":[23,114.5,164,16.5],"bg":"#1b1b1e"}
-          text "Design spec" {"x":23,"right":87.4,"cy":122.75,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
-        "ade-links-row-host" {"box":[193,114.5,99,16.5],"bg":"#1b1b1e"}
-          text "docs.google.com" {"x":193,"right":292,"cy":122.75,"runs":[[0,15,"#8e8e97",11,400,"data"]]}
-      "ade-links-row" {"box":[0,134,296,22],"bg":"#1b1b1e"}
-        text "Docs" {"x":4,"right":5,"cy":159.75,"cut":[4,151.5,1,1],"runs":[[0,4,"#1b1b1e~",11,400,"ui"]]}
-        "icon" {"attrs":{"data-icon":"book"},"box":[4,138.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-row-primary" {"box":[23,136.5,183,16.5],"bg":"#1b1b1e"}
-          text "Runbook" {"x":23,"right":69.05,"cy":144.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
-        "ade-links-row-host" {"box":[212,136.5,80,16.5],"bg":"#1b1b1e"}
-          text "wiki.example" {"x":212,"right":291.2,"cy":144.75,"runs":[[0,12,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[0,156,296,22],"bg":"#1b1b1e"}
-      "ade-links-row" {"box":[0,156,296,22],"bg":"#1b1b1e"}
-        text "Other" {"x":4,"right":5,"cy":181.75,"cut":[4,173.5,1,1],"runs":[[0,5,"#1b1b1e~",11,400,"ui"]]}
-        "icon" {"attrs":{"data-icon":"link"},"box":[4,160.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-row-primary" {"box":[23,158.5,183,16.5],"bg":"#1b1b1e"}
-          text "x" {"x":23,"right":29.6,"cy":166.75,"runs":[[0,1,"#a1a1aa",11,400,"data"]]}
-        "ade-links-row-host" {"box":[212,158.5,80,16.5],"bg":"#1b1b1e"}
-          text "wiki.example" {"x":212,"right":291.2,"cy":166.75,"runs":[[0,12,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,54,296,44],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,54,296,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,57,16,16],"bg":"#3b6ed1","painted":true,"radius":[8,8,8,8]}
+          text "Ticket, main" {"x":4,"right":5,"cy":81.25,"cut":[4,73,1,1],"runs":[[0,12,"#3b6ed1~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"issues"},"box":[6,59,12,12],"bg":"#3b6ed1","ink":"#ffffff"}
+        "ade-links-row-primary" {"box":[26,56.5,141,16.5],"bg":"#1b1b1e"}
+          text "PAY-130" {"x":26,"right":72.2,"cy":64.75,"runs":[[0,7,"#d4d4d8",11,400,"data"]]}
+        "ade-links-row-host" {"box":[173,56.5,119,16.5],"bg":"#1b1b1e"}
+          text "acme.atlassian.net" {"x":173,"right":291.8,"cy":64.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,76,296,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,79,16,16],"bg":"#1b1b1e"}
+          text "Ticket, related" {"x":4,"right":5,"cy":103.25,"cut":[4,95,1,1],"runs":[[0,15,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"issues"},"box":[6,81,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,78.5,154,16.5],"bg":"#1b1b1e"}
+          text "PAY-12" {"x":26,"right":65.6,"cy":86.75,"runs":[[0,6,"#d4d4d8",11,400,"data"]]}
+        "ade-links-row-host" {"box":[186,78.5,106,16.5],"bg":"#1b1b1e"}
+          text "jira.example.com" {"x":186,"right":291.6,"cy":86.75,"runs":[[0,16,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,106,296,22],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,106,296,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,109,16,16],"bg":"#1b1b1e"}
+          text "Branch, related" {"x":4,"right":5,"cy":133.25,"cut":[4,125,1,1],"runs":[[0,15,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-branch"},"box":[6,111,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,108.5,134,16.5],"bg":"#1b1b1e"}
+          text "feat/x" {"x":26,"right":65.6,"cy":116.75,"runs":[[0,6,"#d4d4d8",11,400,"data"]]}
+        "ade-links-row-host" {"box":[166,108.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":166,"right":291.4,"cy":116.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,136,296,44],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,136,296,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,139,16,16],"bg":"#1b1b1e"}
+          text "Doc, related" {"x":4,"right":5,"cy":163.25,"cut":[4,155,1,1],"runs":[[0,12,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"book"},"box":[6,141,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,138.5,161,16.5],"bg":"#1b1b1e"}
+          text "Design spec" {"x":26,"right":90.4,"cy":146.75,"runs":[[0,11,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[193,138.5,99,16.5],"bg":"#1b1b1e"}
+          text "docs.google.com" {"x":193,"right":292,"cy":146.75,"runs":[[0,15,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,158,296,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,161,16,16],"bg":"#1b1b1e"}
+          text "Doc, related" {"x":4,"right":5,"cy":185.25,"cut":[4,177,1,1],"runs":[[0,12,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"book"},"box":[6,163,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,160.5,180,16.5],"bg":"#1b1b1e"}
+          text "Runbook" {"x":26,"right":72.05,"cy":168.75,"runs":[[0,7,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[212,160.5,80,16.5],"bg":"#1b1b1e"}
+          text "wiki.example" {"x":212,"right":291.2,"cy":168.75,"runs":[[0,12,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,188,296,22],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,188,296,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,191,16,16],"bg":"#1b1b1e"}
+          text "Other, related" {"x":4,"right":5,"cy":215.25,"cut":[4,207,1,1],"runs":[[0,14,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"link"},"box":[6,193,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,190.5,180,16.5],"bg":"#1b1b1e"}
+          text "x" {"x":26,"right":32.6,"cy":198.75,"runs":[[0,1,"#d4d4d8",11,400,"data"]]}
+        "ade-links-row-host" {"box":[212,190.5,80,16.5],"bg":"#1b1b1e"}
+          text "wiki.example" {"x":212,"right":291.2,"cy":198.75,"runs":[[0,12,"#8e8e97",11,400,"data"]]}
