@@ -272,7 +272,7 @@ impl PlanView {
                 "ade-task-branch-pr-link",
                 id,
                 pr.title.clone(),
-                LinkLook::Line,
+                LinkLook::Wrap,
                 &focus,
                 open,
             );
@@ -281,6 +281,13 @@ impl PlanView {
                 let words = t(cx, space::ADE_MAIN_TAB_PR_BASE_LABEL, &args);
                 mark("ade-task-branch-pr-base", subtle(words).flex_none())
             });
+            // The base takes the next line when the title leaves it no room.
+            let words = kira_ui::row(Space::S4)
+                .flex_1()
+                .min_w_0()
+                .flex_wrap()
+                .child(div().min_w_0().child(link))
+                .children(base);
             let body = kira_ui::row(Space::S4)
                 .min_h(Height::Row.px())
                 .pl(indent)
@@ -290,8 +297,7 @@ impl PlanView {
                     pr,
                     &self.stop(format!("panel-pr:{}", row.id), cx),
                 ))))
-                .child(link)
-                .children(base);
+                .child(words);
             mark("ade-task-branch-pr", body)
                 .data("slot", "ade-row")
                 .data("depth", (row.depth + 1).to_string())

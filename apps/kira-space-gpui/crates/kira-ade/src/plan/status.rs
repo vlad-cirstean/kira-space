@@ -116,7 +116,8 @@ impl PlanView {
             } else {
                 "ade-task-status-extra"
             };
-            self.chip(testid, *kind, card, cx)
+            // The most urgent chip stays whole; a crowded card cuts the later ones.
+            self.chip(testid, i > 0, *kind, card, cx)
         });
         let cell = row(Space::S2)
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
@@ -179,6 +180,7 @@ impl PlanView {
     fn chip(
         &self,
         testid: &'static str,
+        cut: bool,
         kind: WaitKind,
         card: &Card,
         cx: &Context<Self>,
@@ -198,7 +200,7 @@ impl PlanView {
                 .attr("kind", kind.name())
                 .attr("tone", tone)
                 .label(label)
-                .truncate(true)
+                .truncate(cut)
                 .into_any_element();
         };
         let view = cx.entity();

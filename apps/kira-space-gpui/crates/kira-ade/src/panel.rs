@@ -344,7 +344,9 @@ impl PlanView {
                 allow_empty: true,
                 strong: false,
             };
-            self.panel.waiting = Some(waiting.field(window, cx));
+            let waiting = waiting.field(window, cx);
+            waiting.update(cx, |field, cx| field.wrapping(window, cx));
+            self.panel.waiting = Some(waiting);
             self.panel.estimating.reset();
             self.panel.estimate = Some(edit::estimating(
                 EstSlot::Panel,
@@ -430,12 +432,12 @@ impl PlanView {
                     "ade-task-parent-row",
                     div().child(
                         row(t(cx, space::ADE_ORCHESTRATOR_PARENT_LABEL, &[]))
-                            .child(div().flex().child(chip)),
+                            .child(div().flex().min_w_0().child(chip)),
                     ),
                 )
             }));
         let children = self
-            .child_rows("ade-main-children", card, cx)
+            .child_rows("ade-main-children", true, card, cx)
             .map(|rows| section(t(cx, space::ADE_ORCHESTRATOR_CHILDREN_LABEL, &[])).child(rows));
         let rail = self.step_rail(cx);
         mark(

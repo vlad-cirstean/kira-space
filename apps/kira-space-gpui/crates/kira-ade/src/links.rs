@@ -981,6 +981,7 @@ impl PlanView {
         let line = |left: AnyElement, right: Option<AnyElement>| {
             div()
                 .flex()
+                .flex_wrap()
                 .justify_between()
                 .gap_by(Space::S4)
                 .child(left)
@@ -990,10 +991,7 @@ impl PlanView {
             .min_w_0()
             .line_height(Leading::L18.px())
             .when(item.face.mono, |el| el.font_family(DATA_FONT))
-            .child(clipped_tip(
-                format!("ade-links-primary-{}", item.key),
-                item.face.primary.clone(),
-            ));
+            .child(text(item.face.primary.clone()));
         let primary = mark("ade-links-row-primary", primary).into_any_element();
         let state = state.map(|(words, tone)| {
             let words = note(tone, words).flex_none();
@@ -1003,7 +1001,7 @@ impl PlanView {
         let host = div()
             .min_w_0()
             .when(mono_host, |el| el.font_data())
-            .child(clipped_tip(format!("ade-links-host-{}", item.key), host));
+            .child(text(host));
         let host = mark("ade-links-row-host", host)
             .data("host-kind", item.face.host_kind.clone())
             .into_any_element();

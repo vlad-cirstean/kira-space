@@ -76,7 +76,7 @@ impl PlanView {
             .children(said)
             .children(rows)
             .children(fold)
-            .children(self.child_rows("ade-card-children", card, cx));
+            .children(self.child_rows("ade-card-children", false, card, cx));
         let dragged = Dragged {
             task_id: task_id.clone(),
             title: card.title.clone(),

@@ -230,6 +230,8 @@ pub fn double_press<E: StatefulInteractiveElement>(
 pub enum LinkLook {
     /// On one line, in the accent.
     Line,
+    /// In the accent, on as many lines as the words need.
+    Wrap,
     /// The title of its card: two lines at most, in the info colour.
     Heading,
 }
@@ -250,6 +252,7 @@ pub fn link_words(
         .child(text(words.clone()));
     let link = match look {
         LinkLook::Line => link.truncate().text_color(colours::ACCENT.hsla()),
+        LinkLook::Wrap => link.text_color(colours::ACCENT.hsla()),
         LinkLook::Heading => link
             .flex_1()
             .clamp_lines(2)

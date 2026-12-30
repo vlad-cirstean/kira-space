@@ -3,10 +3,12 @@ import { expect, part, settle, test, type UiLocator, type UiPage } from './fixtu
 import {
   adeBoardSnapshot,
   adeFixture,
+  crowdedDetails,
   openPlan,
   openSessions,
   selectTask,
   sessionsWithReply,
+  sideAt,
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -261,3 +263,46 @@ test('a task without a worktree disables Start and says why', async ({ relaunch 
   await expect(page.locator(t('ade-sessions-empty'))).toContainText('No worktree yet');
   await expect(page.locator(t('ade-sessions-empty-start'))).toBeDisabled();
 });
+
+// What says a state on Details: none of it may run past the side.
+const STATE_MARKS = [
+  'ade-tag',
+  'ade-branch-repo',
+  'ade-branch-name',
+  'ade-base-marker',
+  'ade-branch-pushed',
+  'ade-branch-merged',
+  'ade-branch-deployed',
+  'ade-task-branch-menu',
+  'ade-task-branch-pr',
+  'ade-task-branch-pr-base',
+  'ade-parent-chip',
+  'ade-card-child',
+  'ade-step-rail-item',
+  'ade-needs-you',
+  'ade-links-row-primary',
+  'ade-links-row-host',
+  'ade-links-row-state',
+];
+
+for (const width of [300, 320, 480]) {
+  test(`at ${width} wide every state on Details stays inside the side`, async ({ relaunch }) => {
+    const { window: page } = await openPlan(relaunch, [sideAt(width), ...crowdedDetails()]);
+    await selectTask(page, 'T_bill');
+    await expect(side(page)).toBeVisible();
+    await expect(side(page).locator(t('ade-step-rail-item')).first()).toBeVisible();
+    const frame = await box(side(page));
+    expect(Math.round(frame.width)).toBe(width);
+    const out: string[] = [];
+    for (const id of STATE_MARKS) {
+      const found = await side(page).locator(t(id)).all();
+      if (found.length === 0) out.push(`${id} missing`);
+      for (const mark of found) {
+        const at = await box(mark);
+        if (at.x < frame.x - 1 || at.x + at.width > frame.x + frame.width + 1)
+          out.push(`${id} ${Math.round(at.x - frame.x)}+${Math.round(at.width)}`);
+      }
+    }
+    expect(out).toEqual([]);
+  });
+}

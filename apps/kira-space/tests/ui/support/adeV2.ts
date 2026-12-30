@@ -920,3 +920,126 @@ export async function openPlanWithTuiActivity(
 export const adeCard = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 export const adeHead = (id: string) => `${adeCard(id)} [data-testid="ade-card-head"]`;
 export const menuItem = (id: string) => `[data-testid="menu-item-${id}"]`;
+
+/** A task whose Details has everything long: names, several environments, failures and steps. */
+export function crowdedDetails(taskId = 'T_bill'): ControlSnapshot[] {
+  const deploy = (env: string, status: string, error = '') => ({
+    env,
+    deployedSha: '33cc44d',
+    checkedAt: FIXED_NOW - 36e5,
+    status,
+    missingCommits: status === 'stale' ? 12 : 0,
+    note: '',
+    error,
+  });
+  const integration = (target: string, status: string) => ({
+    target,
+    status,
+    note: '',
+    recorded: false,
+  });
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === taskId);
+    const parent = b.tasks.find((x) => x.id === 'T_auth');
+    const child = b.tasks.find((x) => x.id === 'T_cart');
+    if (!task || !parent || !child) throw new Error('fixture tasks missing');
+    Object.assign(parent, {
+      title: 'Move every billing flow onto the usage metering service before the fourth quarter',
+    });
+    Object.assign(task, {
+      parentId: parent.id,
+      waitingOn: 'the payments team to confirm the invoice line rounding rules',
+    });
+    Object.assign(child, {
+      parentId: task.id,
+      title: 'Stabilise the cart total test that fails under parallel runs on the build machine',
+      step: 'Review the handover notes',
+    });
+    for (const branch of b.branches.filter((x) => x.taskId === taskId)) {
+      Object.assign(branch, {
+        name: `feature/${branch.id.slice(2)}-usage-billing-invoice-line-rounding-and-export`,
+        remoteTip: branch.tip,
+        deployments: [
+          deploy('development-europe', 'deployed'),
+          deploy('staging-europe', 'stale'),
+          deploy('production-north-america', 'stale', 'The deploy check timed out.'),
+        ],
+        integration: [
+          integration('develop', 'merged'),
+          integration('release/2026-q4-hardening', 'stale'),
+        ],
+      });
+    }
+  });
+  const step = (name: string, mark: string, extra: Record<string, unknown> = {}) => ({
+    name,
+    mark,
+    repeats: 1,
+    closed: 0,
+    ...extra,
+  });
+  const link = (id: string, kind: string, title: string, url: string, status: string) => ({
+    createdAt: FIXED_NOW - 36e5,
+    id,
+    kind,
+    ref: id,
+    repo: 'acme-platform-core-api-service',
+    sessionId: '',
+    source: 'host',
+    status,
+    title,
+    url,
+    category: kind,
+    face: {
+      host: new URL(url).host,
+      hostKind: 'web',
+      primary: title,
+      mono: false,
+      secondary: '',
+    },
+  });
+  const artifacts = [
+    link(
+      'a_pr',
+      'changeRequest',
+      'Meter every usage event before the invoice totals are rounded',
+      'https://github.com/acme/api/pull/218',
+      'open',
+    ),
+    link(
+      'a_issue',
+      'issue',
+      'PAY-102-usage-billing-invoice-line-rounding-rules',
+      'https://acme-platform-engineering.atlassian.net/browse/PAY-102',
+      'open',
+    ),
+  ];
+  return [
+    { channel: IPC.adeTaskBoard, response: board },
+    { channel: IPC.adeTaskArtifacts, response: { artifacts, gaps: [] } },
+    {
+      channel: IPC.adeTaskTimeline,
+      response: {
+        events: [],
+        steps: [
+          step('Write the specification and agree it with the payments team', 'done'),
+          step('Implement the metering pipeline and the invoice export', 'current', {
+            goal: 'Every paid order reaches the invoice with its usage lines.',
+            repeats: 3,
+            onFail: 'Write the specification and agree it with the payments team',
+            steps: [step('Run the end-to-end suite against the staging database', 'failed')],
+          }),
+          step('Review', 'pending'),
+        ],
+        stepsText: '',
+        current: 'Implement',
+        waitingOn: '',
+        needsYou: true,
+        closed: 1,
+        total: 3,
+        playbook: 'ship',
+        playbookFound: true,
+      },
+    },
+  ];
+}

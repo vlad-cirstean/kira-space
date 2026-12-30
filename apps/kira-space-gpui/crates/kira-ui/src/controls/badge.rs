@@ -100,6 +100,7 @@ pub struct Badge {
     attrs: Vec<(&'static str, SharedString)>,
     fill: Option<Hsla>,
     truncate: bool,
+    wrap: bool,
     large: bool,
     icon_size: Option<IconSize>,
     weight: Option<FontWeight>,
@@ -123,6 +124,7 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         attrs: Vec::new(),
         fill: None,
         truncate: false,
+        wrap: false,
         large: false,
         icon_size: None,
         weight: None,
@@ -245,6 +247,13 @@ impl Badge {
         self
     }
 
+    /// The pill takes as many lines as its words need when the row has no room for them.
+    #[must_use]
+    pub fn wrap(mut self, wrap: bool) -> Self {
+        self.wrap = wrap;
+        self
+    }
+
     #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         let label = label.into();
@@ -342,6 +351,19 @@ impl RenderOnce for Badge {
             }
             .flex_shrink(1.0);
         }
+        if self.wrap {
+            let height = if self.large {
+                lengths::CONTROL_H_LG
+            } else {
+                lengths::CONTROL_H_SM
+            };
+            el = el
+                .h_auto()
+                .min_h(px(height))
+                .min_w_0()
+                .flex_shrink(1.0)
+                .whitespace_normal();
+        }
         if let Some(name) = self.icon {
             let size = if self.large {
                 14.0
@@ -359,6 +381,8 @@ impl RenderOnce for Badge {
         if let Some((at, words)) = self.words {
             let shown = if self.truncate && self.tip.is_none() {
                 clipped_tip(format!("{key}-words:{words}"), words).into_any_element()
+            } else if self.wrap {
+                div().min_w_0().child(text(words)).into_any_element()
             } else {
                 text(words).into_any_element()
             };

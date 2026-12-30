@@ -119,7 +119,7 @@ impl PlanView {
         if data.steps.is_empty() && !data.needs_you {
             return None;
         }
-        let mut head = row(Space::S4).child(
+        let mut head = row(Space::S4).flex_wrap().child(
             kira_ui::controls::muted_sm(t(cx, space::ADE_TIMELINE_STEPS_LABEL, &[])).flex_1(),
         );
         if data.total > 0 {
@@ -208,16 +208,21 @@ impl PlanView {
         let marker = ring_mark(size, face.colour, false)
             .children((step.mark != "pending").then(|| icon(face.glyph).sized(IconSize::Xs)))
             .child(state);
-        let name = mark("ade-step-rail-name", inked(name_colour, step.name.clone()));
+        let name = mark(
+            "ade-step-rail-name",
+            inked(name_colour, step.name.clone()).min_w_0(),
+        );
+        let number = muted(if level.depth == 0 {
+            n.to_string()
+        } else {
+            path.clone()
+        });
+        // The name and its chips wrap beside the number, not under it.
         let mut line = kira_ui::row(Space::S0)
             .flex_wrap()
+            .flex_1()
             .min_w_0()
             .gap_x(Space::S3.px())
-            .child(muted(if level.depth == 0 {
-                n.to_string()
-            } else {
-                path.clone()
-            }))
             .child(name);
         if off {
             let chip = badge(SharedString::from(format!("ade-step-off-{path}")))
@@ -256,18 +261,20 @@ impl PlanView {
             line = line.child(mark(
                 "ade-step-rail-on-fail",
                 row(Space::S2)
+                    .min_w_0()
                     .child(
                         icon("reply")
                             .sized(IconSize::Xs)
                             .ink(colours::FG_MUTED.hsla()),
                     )
-                    .child(muted(words)),
+                    .child(muted(words).min_w_0()),
             ));
         }
         let note = match (current, step.reason.is_empty()) {
             (false, false) => &step.reason,
             _ => &step.goal,
         };
+        let line = row(Space::S3).items_start().child(number).child(line);
         let mut body = column(Space::S1).min_w_0().flex_1().child(line);
         if !note.is_empty() {
             body = body.child(muted_sm(note.clone()));

@@ -1,5 +1,6 @@
 //! A task's parent and children: the parent chip, the orchestrator badge and the child rows.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Role,
     SharedString, Stateful, Styled as _, div,
@@ -64,12 +65,14 @@ impl PlanView {
             let click = t(cx, space::ADE_ORCHESTRATOR_PARENT_CLICK_TOOLTIP, &[]);
             format!("{open}\n{click}")
         };
+        // The task pane is narrow: the parent's title wraps there instead of being cut.
+        let wrap = owner == "panel";
         let mut chip = badge("ade-parent-chip-pill").icon("organization");
         if !parent.archived {
             chip = chip.variant(BadgeVariant::Info);
         }
         if !icon_only {
-            chip = chip.truncate(true).label(parent.title.clone());
+            chip = chip.truncate(!wrap).wrap(wrap).label(parent.title.clone());
         }
         let title = parent.title.clone();
         let element_id = SharedString::from(format!("ade-parent-chip-{owner}"));
@@ -77,7 +80,7 @@ impl PlanView {
         let boxed = |el: Stateful<Div>| {
             el.flex()
                 .min_w_0()
-                .max_wide(Width::W40)
+                .when(!wrap, |el| el.max_wide(Width::W40))
                 .delayed_tooltip(tooltip_of(card))
                 .child(chip)
         };
@@ -120,6 +123,7 @@ impl PlanView {
     pub(crate) fn child_rows(
         &self,
         testid: &'static str,
+        wrap: bool,
         card: &Card,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
@@ -145,29 +149,39 @@ impl PlanView {
                 cx.stop_propagation();
                 this.select_task(&id, cx);
             });
-            let content = row(Space::S4)
-                .flex_1()
-                .min_w_0()
-                .child(mark(
-                    "ade-card-child-mark",
-                    div().child(icon(name).sized(IconSize::Sm).ink(tone.hsla())),
-                ))
-                .child(mark(
-                    "ade-card-child-title",
-                    inked(colours::FG, child.title.clone())
-                        .flex_1()
-                        .min_w_0()
-                        .truncate(),
-                ))
-                .children((!child.step.is_empty()).then(|| {
-                    badge(format!("{testid}-step-{}", child.id)).label(child.step.clone())
-                }));
+            let title = mark(
+                "ade-card-child-title",
+                inked(colours::FG, child.title.clone())
+                    .min_w_0()
+                    .when(!wrap, |el| el.flex_1().truncate())
+                    .when(wrap, |el| el.whitespace_normal()),
+            );
+            let step = (!child.step.is_empty()).then(|| {
+                badge(format!("{testid}-step-{}", child.id))
+                    .wrap(wrap)
+                    .label(child.step.clone())
+            });
+            let content = row(Space::S4).flex_1().min_w_0().child(mark(
+                "ade-card-child-mark",
+                div().child(icon(name).sized(IconSize::Sm).ink(tone.hsla())),
+            ));
+            // The task pane stacks the step under the title; a card keeps one line.
+            let content = if wrap {
+                let held = kira_ui::column(Space::S1).flex_1().min_w_0().items_start();
+                content.child(held.child(title).children(step))
+            } else {
+                content.child(title).children(step)
+            };
             let mut button = action_button("ade-card-child")
                 .focus_handle(&focus)
                 .content(content)
                 .name(label)
                 .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Status)
+                .size(if wrap {
+                    ButtonSize::Row
+                } else {
+                    ButtonSize::Status
+                })
                 .align_start()
                 .data("task-id", child.id.clone())
                 .on_press(move |window, cx| select(window, cx));
