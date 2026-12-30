@@ -53,7 +53,8 @@ test('badges carry their variant and text', async ({ kira }) => {
 
 test('a status dot is drawn per tone, the labelled one names itself', async ({ kira }) => {
   const page = kira.window;
-  await expect(page.locator(id('status-dot'))).toHaveCount(8);
+  // One per tone, a pulsing and a named one, then one per shape.
+  await expect(page.locator(id('status-dot'))).toHaveCount(11);
   await expect(page.getByRole('img', { name: 'Running' })).toHaveCount(1);
 });
 

@@ -14,6 +14,8 @@ use crate::list::{
     ListHandle, ListRow, drag_ghost, drop_line, measured_list, roving, virtual_list,
 };
 use crate::mark::{mark, text};
+use crate::overlay::surface::Surface as _;
+use crate::overlay::{OptionState, option_row};
 use crate::picker::{
     BranchItem, ComboboxLabels, PickerOption, ProjectItem, branch_options, branch_picker,
     branch_popover, combobox, panel_popover, picker_popover, project_options, project_picker,
@@ -32,6 +34,41 @@ pub struct Lists;
 
 fn section(title: &'static str, body: impl IntoElement) -> impl IntoElement {
     super::framed(title, 300.0, 220.0, body)
+}
+
+/// The rows of a popup list: at rest, under the keys, chosen and disabled.
+fn options() -> impl IntoElement {
+    let states = [
+        ("Rest", OptionState::default()),
+        (
+            "Under the keys",
+            OptionState {
+                active: true,
+                ..OptionState::default()
+            },
+        ),
+        (
+            "Chosen",
+            OptionState {
+                checked: true,
+                ..OptionState::default()
+            },
+        ),
+        (
+            "Disabled",
+            OptionState {
+                disabled: true,
+                ..OptionState::default()
+            },
+        ),
+    ];
+    let rows = states.into_iter().enumerate().map(|(at, (label, state))| {
+        let row = option_row(("gallery-option", at), state, Some(Rc::new(|_, _| {})))
+            .list_row()
+            .child(text(label));
+        mark(format!("gallery-option-{at}"), row)
+    });
+    div().flex().flex_col().children(rows)
 }
 
 /// A tree row as a drop target and as a roomy row, and the count of a drag.
@@ -231,6 +268,7 @@ impl RenderOnce for Lists {
                 div().h(Density::Compact.row_height()).child(shell_row()),
             ))
             .child(section("Drop target, roomy row, drag count", drop_rows()))
+            .child(section("Popup list rows", options()))
             .child(section(
                 "Tree, collapsed, selection",
                 tree("gallery-tree-selected", sample_tree()).selected(Some("readme")),

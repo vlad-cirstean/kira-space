@@ -1019,7 +1019,7 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         disabled,
         ..OptionState::default()
     };
-    let mut el = option_row(id, state, Some(pick).filter(|_| !opens))
+    let mut el = option_row(id, state, (!opens).then_some(pick))
         .list_row()
         .px(px(lengths::S_3))
         .gap(px(lengths::S_3))

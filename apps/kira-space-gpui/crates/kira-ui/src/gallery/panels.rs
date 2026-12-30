@@ -25,9 +25,10 @@ use crate::list::{list_box, list_row, row_action};
 use crate::log::{LogLine, StepState, log_lines, op_log_code_block, op_log_step};
 use crate::mark::{mark, text};
 use crate::panel::{
-    FindLabels, FindOptions, GripPaint, SettingsEntry, SplitPane, TabItem, TabSpec, ToolbarKind,
-    detail_header, find_bar, pane_frame, panel, resize_grip, settings_frame, split_panes,
-    status_bar, tab_chip, tab_strip, tabs, toolbar, workbench_frame,
+    FindLabels, FindOptions, GripPaint, SettingsEntry, SplitPane, StripSize, TabItem, TabSpec,
+    ToolbarKind, detail_header, find_bar, pane_frame, pane_well, panel, resize_grip,
+    settings_frame, split_panes, status_bar, status_line, tab_chip, tab_strip, tabs, toolbar,
+    workbench_frame,
 };
 use crate::scale::{Dot, Height, IconSize, Space, Width};
 use crate::style::{KiraStyle as _, TextSize};
@@ -337,6 +338,7 @@ impl RenderOnce for Panels {
         };
         let (activate, close, choose) = (state.clone(), state.clone(), state.clone());
         let grip = focus_for(&"gallery-grip".into(), window, cx);
+        let centred = focus_for(&"gallery-grip-centred".into(), window, cx);
         let face = focus_for(&"gallery-press-face".into(), window, cx);
         let link = focus_for(&"gallery-link".into(), window, cx);
         let crowded: Vec<TabItem> = (0..30)
@@ -387,6 +389,28 @@ impl RenderOnce for Panels {
                             cx.notify();
                         });
                     }),
+            ))
+            .child(section(
+                "Tab strip, compact",
+                40.0,
+                tab_strip(
+                    "gallery-tab-strip-compact",
+                    vec![
+                        TabItem::new("one", "Result 1").icon("table").active(true),
+                        TabItem::new("two", "Result 2").icon("table"),
+                    ],
+                )
+                .size(StripSize::Compact)
+                .on_close(|_, _, _| {}),
+            ))
+            .child(section(
+                "Status line, pane well",
+                120.0,
+                column(Space::S0)
+                    .size_full()
+                    .child(status_line(Tone::Muted).child(text("12 of 40 lines")))
+                    .child(status_line(Tone::Error).child(text("Exited with code 1")))
+                    .child(pane_well(pane_frame(text("A pane in its well")))),
             ))
             .child(section(
                 "Press face and link words",
@@ -608,6 +632,25 @@ impl RenderOnce for Panels {
                         "gallery-grip",
                         "Resize the column",
                         &grip,
+                        (),
+                        |_, _, _| {},
+                    )),
+            ))
+            .child(section(
+                "Column grip, centred line",
+                40.0,
+                div()
+                    .relative()
+                    .size_full()
+                    .child(text("Column"))
+                    .child(resize_grip(
+                        (
+                            gpui::Axis::Horizontal,
+                            GripPaint::Centred(Space::S1.px(), "gallery-grip-line"),
+                        ),
+                        "gallery-grip-centred",
+                        "Resize the column",
+                        &centred,
                         (),
                         |_, _, _| {},
                     )),

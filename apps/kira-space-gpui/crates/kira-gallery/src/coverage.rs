@@ -26,7 +26,14 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 51] = [
+const NOT_WIDGETS: [(&str, &str); 55] = [
+    ("press", "the face of a pressed thing, added to an element"),
+    ("radio_press", "press of one radio, under the radio widgets"),
+    (
+        "pointer_press",
+        "the click half of a press, added to any element",
+    ),
+    ("split_press", "a press whose pointer and keys differ"),
     (
         "popup_token",
         "token a popup the library does not register holds",

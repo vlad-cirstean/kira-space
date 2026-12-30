@@ -70,9 +70,9 @@ test('the tab list marks the chosen tab and refuses a disabled one', async ({ ki
   const page = kira.window;
   const tabs = page.getByTestId('gallery-tabs-tab');
   await expect(tabs).toHaveCount(3);
-  await expect(tabs.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
   await expect(tabs.nth(2)).toBeDisabled();
   await tabs.nth(0).click();
-  await expect(tabs.nth(0)).toHaveAttribute('aria-pressed', 'true');
-  await expect(tabs.nth(1)).toHaveAttribute('aria-pressed', 'false');
+  await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'false');
 });

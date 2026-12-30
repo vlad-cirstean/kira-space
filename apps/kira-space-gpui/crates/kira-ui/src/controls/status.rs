@@ -234,6 +234,7 @@ pub struct Swatch {
     checked: bool,
     label: SharedString,
     press: Press,
+    testid: Option<SharedString>,
 }
 
 /// One radio of a row of record colours: the dot, ringed while chosen, named by its tooltip.
@@ -251,6 +252,16 @@ pub fn swatch(
         checked,
         label: label.into(),
         press: Rc::new(press),
+        testid: None,
+    }
+}
+
+impl Swatch {
+    /// The dot's mark, for a spec.
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
+        self
     }
 }
 
@@ -273,11 +284,15 @@ impl RenderOnce for Swatch {
             .children(ring);
         // The dot is its own fill: no hover.
         let face = Face::new(FaceKind::Control).hover(None);
-        radio_press(self.id, &focus, self.checked, face, Some(self.press))
+        let radio = radio_press(self.id, &focus, self.checked, face, Some(self.press))
             .rounded_full()
             .aria_label(self.label.clone())
             .delayed_tooltip(tooltip(self.label, None))
-            .child(dot)
+            .child(dot);
+        match self.testid {
+            Some(testid) => mark(testid, radio).focus(&focus).into_any_element(),
+            None => radio.into_any_element(),
+        }
     }
 }
 

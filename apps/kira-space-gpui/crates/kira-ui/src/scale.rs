@@ -687,52 +687,6 @@ pub const CELL_EDITOR_PANEL_H: f32 = 180.0;
 /// The most of its window one file of a multi-file diff takes.
 pub const DIFF_EDITOR_SHARE: f32 = 0.6;
 
-#[cfg(test)]
-mod tests {
-    use gpui::px;
-
-    use super::Width;
-
-    #[test]
-    fn a_width_is_four_pixels_a_step() {
-        let widths = [
-            (Width::W2, 2.),
-            (Width::W6, 6.),
-            (Width::W10, 10.),
-            (Width::W11, 11.),
-            (Width::W12, 12.),
-            (Width::W14, 14.),
-            (Width::W16, 16.),
-            (Width::W18, 18.),
-            (Width::W2, 2.),
-            (Width::W6, 6.),
-            (Width::W10, 10.),
-            (Width::W12, 12.),
-            (Width::W14, 14.),
-            (Width::W16, 16.),
-            (Width::W18, 18.),
-            (Width::W24, 24.),
-            (Width::W28, 28.),
-            (Width::W30, 30.),
-            (Width::W32, 32.),
-            (Width::W36, 36.),
-            (Width::W40, 40.),
-            (Width::W48, 48.),
-            (Width::W50, 50.),
-            (Width::W56, 56.),
-            (Width::W60, 60.),
-            (Width::W72, 72.),
-            (Width::W80, 80.),
-            (Width::W96, 96.),
-            (Width::W96, 96.),
-            (Width::W120, 120.),
-        ];
-        for (width, step) in widths {
-            assert_eq!(width.px(), px(step * 4.));
-        }
-    }
-}
-
 /// Status slash.
 pub const STATUS_SLASH: f32 = 1.5;
 
@@ -852,3 +806,49 @@ pub const TREE_TWISTY: f32 = 14.0;
 
 /// Tree chevron.
 pub const TREE_CHEVRON: f32 = 13.0;
+
+#[cfg(test)]
+mod tests {
+    use gpui::px;
+
+    use super::Width;
+
+    #[test]
+    fn a_width_is_four_pixels_a_step() {
+        let widths = [
+            (Width::W2, 2.),
+            (Width::W6, 6.),
+            (Width::W10, 10.),
+            (Width::W11, 11.),
+            (Width::W12, 12.),
+            (Width::W14, 14.),
+            (Width::W16, 16.),
+            (Width::W18, 18.),
+            (Width::W2, 2.),
+            (Width::W6, 6.),
+            (Width::W10, 10.),
+            (Width::W12, 12.),
+            (Width::W14, 14.),
+            (Width::W16, 16.),
+            (Width::W18, 18.),
+            (Width::W24, 24.),
+            (Width::W28, 28.),
+            (Width::W30, 30.),
+            (Width::W32, 32.),
+            (Width::W36, 36.),
+            (Width::W40, 40.),
+            (Width::W48, 48.),
+            (Width::W50, 50.),
+            (Width::W56, 56.),
+            (Width::W60, 60.),
+            (Width::W72, 72.),
+            (Width::W80, 80.),
+            (Width::W96, 96.),
+            (Width::W96, 96.),
+            (Width::W120, 120.),
+        ];
+        for (width, step) in widths {
+            assert_eq!(width.px(), px(step * 4.));
+        }
+    }
+}
