@@ -2,4 +2,5 @@ allow-expect-in-tests = true
 allow-unwrap-in-tests = true
 disallowed-methods = [
     { path = "gpui::StatefulInteractiveElement::tooltip", reason = "use kira_ui::overlay::DelayedTooltip::delayed_tooltip" },
+    { path = "gpui::StatefulInteractiveElement::hoverable_tooltip", reason = "use kira_ui::overlay::DelayedCard::delayed_card" },
 ]

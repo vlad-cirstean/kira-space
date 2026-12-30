@@ -20,7 +20,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, DragMoveEvent, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, anchored, canvas, deferred, div, px,
+    Styled as _, Window, canvas, div, px,
 };
 use gpui_base::TextSelectionLayer;
 
@@ -28,6 +28,7 @@ use crate::controls::focus_for;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::Callback;
 use crate::overlay::chrome::was_open;
+use crate::overlay::float::{Hosting, Layer, Order, Outside, at_origin, closer, raised};
 use crate::overlay::modes::{ChordGuard, Dragged, Edge, MAX_HEIGHT_RATIO, MAX_WIDTH_RATIO, handle};
 use crate::overlay::parts::{close_button, plain_key};
 use crate::overlay::surface::Surface as _;
@@ -35,7 +36,7 @@ use crate::overlay::tooltip::{DismissChords, QuietFocus, cover, tooltip_card};
 use crate::scale::Height;
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, sr_only};
-use crate::tokens::{colours, lengths, numbers};
+use crate::tokens::{colours, lengths};
 
 /// Dialog widths in px: `sm` 400 up to `2xl` 900; `full` fills the window less a margin.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -299,20 +300,6 @@ fn more_below(scroll: &ScrollHandle) -> bool {
     scroll.offset().y - px(1.0) > -scroll.max_offset().y
 }
 
-/// What an Escape, the X or an outside click does.
-fn closer(dirty: bool, on_close: Option<Callback>, on_discard: Option<Callback>) -> Callback {
-    std::rc::Rc::new(move |window, cx| {
-        let target = if dirty {
-            on_discard.as_ref().or(on_close.as_ref())
-        } else {
-            on_close.as_ref()
-        };
-        if let Some(f) = target {
-            f(window, cx);
-        }
-    })
-}
-
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let root = focus_for(
@@ -380,7 +367,13 @@ impl RenderOnce for Dialog {
         });
 
         let close = closer(self.dirty, self.on_close, self.on_discard);
-        let (top, dirty, prompt) = (self.top, self.dirty, self.prompt);
+        let hosting = if self.inline {
+            Hosting::Bare
+        } else {
+            Hosting::Told(self.top)
+        };
+        let layer = Layer::hold(&key, hosting, true, None, window, cx);
+        let (dirty, prompt) = (self.dirty, self.prompt);
         let keep_outside = self.keep_outside;
         let on_key = close.clone();
         let on_scrim = close.clone();
@@ -462,12 +455,15 @@ impl RenderOnce for Dialog {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             // The press above never reaches the root's layer: the panel selects its own text.
             .child(TextSelectionLayer)
-            .on_key_down(move |event, window, cx| {
-                // A prompt hides by Shift+Escape alone.
-                let hides = !prompt || event.keystroke.modifiers.shift;
-                if top && hides && plain_key(event) == Some("escape") {
-                    cx.stop_propagation();
-                    on_key(window, cx);
+            .on_key_down({
+                let layer = layer.clone();
+                move |event, window, cx| {
+                    // A prompt hides by Shift+Escape alone.
+                    let hides = !prompt || event.keystroke.modifiers.shift;
+                    if hides && plain_key(event) == Some("escape") && layer.is_top(cx) {
+                        cx.stop_propagation();
+                        on_key(window, cx);
+                    }
                 }
             })
             .when(self.header, |el| match self.header_testid {
@@ -603,55 +599,43 @@ impl RenderOnce for Dialog {
         }
         // Over the window, however small the box of the view that hosts the dialog.
         let viewport = window.viewport_size();
-        let over = deferred(
-            anchored().position(gpui::Point::default()).child(
-                mark(
-                    "dialog-scrim",
-                    div()
-                        .id(SharedString::from("dialog-scrim"))
-                        .w(viewport.width)
-                        .h(viewport.height)
-                        .flex()
-                        .justify_center()
-                        .map(|el| {
-                            if self.upper {
-                                el.items_start().pt(viewport.height / 3.0)
-                            } else {
-                                el.items_center()
-                            }
-                        })
-                        .scrim()
-                        .occlude()
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            move |_: &gpui::MouseDownEvent, window, cx| {
-                                if !dirty && !keep_outside {
-                                    on_scrim(window, cx);
-                                }
-                            },
-                        )
-                        .when_some(dragged, |el, state| {
-                            el.on_drag_move(move |event: &DragMoveEvent<Edge>, window, cx| {
-                                let edge = *event.drag(cx);
-                                state.update(cx, |state, cx| {
-                                    state.drag_to(edge, event.event.position, window);
-                                    cx.notify();
-                                });
-                            })
-                        })
-                        .child(marked),
-                )
-                .data("slot", "dialog-overlay"),
-            ),
-        )
-        .priority(numbers::Z_DIALOG as usize + usize::from(self.raised));
-        if self.raised {
-            // GPUI paints a nested dialog's deferred draw in a later round, whatever the priority.
-            return deferred(over)
-                .priority(numbers::Z_DIALOG as usize + 1)
-                .into_any_element();
-        }
-        over.into_any_element()
+        let scrim = div()
+            .id(SharedString::from("dialog-scrim"))
+            .w(viewport.width)
+            .h(viewport.height)
+            .flex()
+            .justify_center()
+            .map(|el| {
+                if self.upper {
+                    el.items_start().pt(viewport.height / 3.0)
+                } else {
+                    el.items_center()
+                }
+            })
+            .scrim()
+            .occlude()
+            .when_some(dragged, |el, state| {
+                el.on_drag_move(move |event: &DragMoveEvent<Edge>, window, cx| {
+                    let edge = *event.drag(cx);
+                    state.update(cx, |state, cx| {
+                        state.drag_to(edge, event.event.position, window);
+                        cx.notify();
+                    });
+                })
+            })
+            .child(marked);
+        let scrim = if dirty || keep_outside {
+            scrim
+        } else {
+            layer.dismissed_on(scrim, Outside::default(), on_scrim)
+        };
+        let over = at_origin(mark("dialog-scrim", scrim).data("slot", "dialog-overlay"));
+        let order = if self.raised {
+            Order::Raised
+        } else {
+            Order::Dialog
+        };
+        raised(order, over).into_any_element()
     }
 }
 

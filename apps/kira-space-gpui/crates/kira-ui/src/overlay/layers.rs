@@ -1,11 +1,14 @@
 //! The stack of open overlay layers and the focus each one returns to.
 //!
-//! A host keeps one `Layers` per window. Escape pops the top layer only; closing a lower layer
-//! leaves the ones above open. Each layer remembers the element focused when it opened and gives it
-//! back on close.
+//! One `LayerStack` per window, shared by every host and every floating widget. Escape pops the
+//! top layer only; closing a lower layer leaves the ones above open. Each layer remembers the
+//! element focused when it opened and gives it back on close.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 use crate::overlay::tooltip::QuietFocus;
-use gpui::{App, FocusHandle, Window};
+use gpui::{App, AppContext as _, Entity, FocusHandle, Global, Window, WindowId};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct LayerId(u64);
@@ -43,6 +46,10 @@ impl FocusReturn {
 struct Layer {
     id: LayerId,
     opener: FocusReturn,
+    /// A widget with no host put it here itself.
+    own: bool,
+    /// It took no focus: a list under the field being typed in.
+    passive: bool,
 }
 
 #[derive(Default)]
@@ -54,13 +61,31 @@ pub struct Layers {
 impl Layers {
     /// Opens a layer on top and remembers the focused element.
     pub fn push(&mut self, window: &Window, cx: &App) -> LayerId {
+        self.add(FocusReturn::capture(window, cx), false, false)
+    }
+
+    fn add(&mut self, opener: FocusReturn, own: bool, passive: bool) -> LayerId {
         self.next += 1;
         let id = LayerId(self.next);
         self.stack.push(Layer {
             id,
-            opener: FocusReturn::capture(window, cx),
+            opener,
+            own,
+            passive,
         });
         id
+    }
+
+    /// The order so far, to hand to [`Self::has_own_since`].
+    fn mark(&self) -> u64 {
+        self.next
+    }
+
+    /// Whether a widget's own layer opened after `mark` is still open.
+    fn has_own_since(&self, mark: u64) -> bool {
+        self.stack
+            .iter()
+            .any(|layer| layer.own && layer.id.0 > mark)
     }
 
     pub fn top(&self) -> Option<LayerId> {
@@ -101,6 +126,96 @@ impl Layers {
     pub fn escape(&mut self) -> Option<(LayerId, FocusReturn)> {
         let layer = self.stack.pop()?;
         Some((layer.id, layer.opener))
+    }
+}
+
+/// The open layers of a window, bottom first.
+#[derive(Default)]
+pub struct LayerStack {
+    layers: Layers,
+}
+
+#[derive(Default)]
+struct Stacks(RefCell<HashMap<WindowId, Entity<LayerStack>>>);
+
+impl Global for Stacks {}
+
+impl LayerStack {
+    /// A stack of no window: a test.
+    pub fn new(cx: &mut App) -> Entity<Self> {
+        cx.new(|_| Self::default())
+    }
+
+    /// Makes [`Self::bind`] possible. Once, at start.
+    pub fn install(cx: &mut App) {
+        cx.default_global::<Stacks>();
+    }
+
+    /// Makes `stack` the one of `window`, so its hosts and its widgets share it.
+    pub fn bind(window: WindowId, stack: &Entity<Self>, cx: &App) {
+        if let Some(stacks) = cx.try_global::<Stacks>() {
+            stacks.0.borrow_mut().insert(window, stack.clone());
+        }
+    }
+
+    pub fn unbind(window: WindowId, cx: &App) {
+        if let Some(stacks) = cx.try_global::<Stacks>() {
+            stacks.0.borrow_mut().remove(&window);
+        }
+    }
+
+    /// The stack of `window`, made at the first ask.
+    pub fn of(window: &Window, cx: &mut App) -> Entity<Self> {
+        let id = window.window_handle().window_id();
+        let held = cx.default_global::<Stacks>().0.borrow().get(&id).cloned();
+        held.unwrap_or_else(|| {
+            let stack = Self::new(cx);
+            Self::bind(id, &stack, cx);
+            stack
+        })
+    }
+
+    /// Opens a host's layer on top and remembers the focused element.
+    pub fn push(&mut self, window: &Window, cx: &App) -> LayerId {
+        self.layers.push(window, cx)
+    }
+
+    /// Opens a widget's own layer on top; `opener` is what was focused when it was first drawn.
+    pub(crate) fn push_own(&mut self, opener: FocusReturn, takes_focus: bool) -> LayerId {
+        self.layers.add(opener, true, !takes_focus)
+    }
+
+    /// Whether a layer is over the page's keys: one that takes the focus.
+    pub fn covers_page(&self) -> bool {
+        self.layers.stack.iter().any(|layer| !layer.passive)
+    }
+
+    pub fn close(&mut self, id: LayerId) -> Option<FocusReturn> {
+        self.layers.close(id)
+    }
+
+    pub fn contains(&self, id: LayerId) -> bool {
+        self.layers.contains(id)
+    }
+
+    pub fn is_top(&self, id: LayerId) -> bool {
+        self.layers.is_top(id)
+    }
+
+    pub(crate) fn mark(&self) -> u64 {
+        self.layers.mark()
+    }
+
+    pub(crate) fn has_own_since(&self, mark: u64) -> bool {
+        self.layers.has_own_since(mark)
+    }
+
+    pub fn len(&self) -> usize {
+        self.layers.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.layers.is_empty()
     }
 }
 

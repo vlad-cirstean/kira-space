@@ -7,17 +7,18 @@
 use crate::ThumbsOf as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, anchored, deferred, div, px,
+    Anchor, AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
+use crate::overlay::float::{Order, anchored_at, raised};
 use crate::overlay::nav::{Step, step};
 use crate::overlay::surface::Surface as _;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
-use crate::tokens::{colours, lengths, numbers};
+use crate::tokens::{colours, lengths};
 
 type OnPick = std::rc::Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
@@ -213,13 +214,10 @@ impl RenderOnce for Autocomplete {
             ..Widget::default()
         });
         match self.at {
-            Some(at) => deferred(
-                anchored()
-                    .position(at)
-                    .snap_to_window_with_margin(px(lengths::S_1))
-                    .child(list),
+            Some(at) => raised(
+                Order::List,
+                anchored_at(at, Anchor::TopLeft, px(lengths::S_1)).child(list),
             )
-            .priority(numbers::Z_AUTOCOMPLETE as usize)
             .into_any_element(),
             None => list.into_any_element(),
         }

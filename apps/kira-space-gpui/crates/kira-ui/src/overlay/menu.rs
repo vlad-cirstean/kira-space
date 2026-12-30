@@ -24,21 +24,21 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Anchor, AnyElement, App, ClickEvent, Entity, FocusHandle, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled, Toggled, Window, anchored, canvas, deferred, div,
-    point, px,
+    StatefulInteractiveElement as _, Styled, Toggled, Window, canvas, div, point, px,
 };
 
 use crate::icon::icon;
 use crate::mark::{Widget, caps, mark, text};
 use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
+use crate::overlay::float::{Hosting, Layer, Order, Place, Press, beside, float, raised_above};
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
-use crate::overlay::surface::{Surface as _, dismisses, over_window};
+use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::{TooltipCard, tooltip, tooltip_of};
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
-use crate::tokens::{Colour, colours, lengths, numbers};
+use crate::tokens::{Colour, colours, lengths};
 
 /// What every kind of row shows.
 #[derive(Clone, Default)]
@@ -411,7 +411,9 @@ impl MenuState {
 pub struct Menu {
     testid: SharedString,
     items: Vec<MenuEntry>,
-    top: bool,
+    /// Set when a host holds the layer's slot.
+    top: Option<bool>,
+    layer: Option<Layer>,
     autofocus: bool,
     on_close: Option<Callback>,
 }
@@ -421,7 +423,8 @@ pub fn menu(testid: impl Into<SharedString>, items: Vec<MenuEntry>) -> Menu {
     Menu {
         testid: testid.into(),
         items,
-        top: true,
+        top: None,
+        layer: None,
         autofocus: true,
         on_close: None,
     }
@@ -430,10 +433,18 @@ pub fn menu(testid: impl Into<SharedString>, items: Vec<MenuEntry>) -> Menu {
 setters!(Menu {
     /// Takes the focus when it first shows. Off for a menu drawn in the gallery.
     autofocus: val(bool),
-    top: val(bool),
     /// Escape, Tab and every run that closes the menu. The host closes it and returns focus.
     on_close: cb,
 });
+
+impl Menu {
+    /// The host holds the layer's slot; without this a context menu joins the stack itself.
+    #[must_use]
+    pub fn top(mut self, on: bool) -> Self {
+        self.top = Some(on);
+        self
+    }
+}
 
 /// One focus handle per row of the open levels, by level and row.
 #[derive(Default)]
@@ -584,7 +595,7 @@ impl RenderOnce for Menu {
             window_width: window.viewport_size().width,
         };
         let key_ctx = ctx.clone();
-        let top = self.top;
+        let (top, layer) = (self.top.unwrap_or(true), self.layer);
         let max_height = window.viewport_size().height - px(2.0 * lengths::S_1);
         let panel = div()
             .id(SharedString::from(format!("{}:panel", self.testid)))
@@ -594,6 +605,7 @@ impl RenderOnce for Menu {
             .track_scroll(&scrolls.level(0))
             .track_focus(&focus)
             .on_key_down(move |event, window, cx| {
+                let top = layer.as_ref().map_or(top, |layer| layer.is_top(cx));
                 let Some(key) = plain_key(event).filter(|_| top) else {
                     return;
                 };
@@ -748,21 +760,17 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
                         .absolute()
                         .top(px(-lengths::S_2))
                         .w(px(MENU_MIN_WIDTH));
-                    let mut floating = anchored().snap_to_window_with_margin(px(lengths::S_1));
+                    let floating = beside(flip, px(MENU_MIN_WIDTH), px(lengths::S_1));
                     let slot = if flip {
-                        // Pinned by its right edge, so a surface wider than the slot grows away
-                        // from the parent.
-                        floating = floating
-                            .anchor(Anchor::TopRight)
-                            .offset(point(px(MENU_MIN_WIDTH), px(0.0)));
                         slot.right_full().mr(px(SUB_OFFSET))
                     } else {
                         slot.left_full().ml(px(SUB_OFFSET))
                     };
-                    slot.child(
-                        deferred(floating.child(submenu(ctx, children, depth + 1, max_height)))
-                            .priority(numbers::Z_MENU as usize + depth + 1),
-                    )
+                    slot.child(raised_above(
+                        Order::Menu,
+                        depth + 1,
+                        floating.child(submenu(ctx, children, depth + 1, max_height)),
+                    ))
                     .into_any_element()
                 });
                 rows.push(row_el(
@@ -1154,34 +1162,41 @@ impl ContextMenu {
 }
 
 impl RenderOnce for ContextMenu {
-    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let close = self.menu.on_close.clone();
-        deferred(over_window(
-            div()
-                .id("context-menu-backdrop")
-                .occlude()
-                .on_any_mouse_down(move |event, window, cx| {
-                    if dismisses(event.button)
-                        && let Some(close) = &close
-                    {
-                        close(window, cx);
-                    }
-                })
-                .child(
-                    // Flips about the point where it does not fit, as the web's menu does.
-                    anchored()
-                        .position(self.at)
-                        .when(self.align_end, |el| el.anchor(Anchor::TopRight))
-                        .child(
-                            // A press on the menu is not a press on the backdrop.
-                            div()
-                                .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
-                                .child(self.menu),
-                        ),
-                ),
-            window,
-        ))
-        .priority(numbers::Z_MENU as usize)
+        let id = self.menu.testid.clone();
+        let hosting = match (self.menu.top, &close) {
+            (Some(top), _) => Hosting::Told(top),
+            (None, Some(_)) => Hosting::Own,
+            (None, None) => Hosting::Bare,
+        };
+        let layer = Layer::hold(&id, hosting, true, None, window, cx);
+        let mut menu = self.menu;
+        menu.layer = Some(layer.clone());
+        // Flips about the point where it does not fit, as the web's menu does.
+        let place = Place::At {
+            point: self.at,
+            corner: if self.align_end {
+                Anchor::TopRight
+            } else {
+                Anchor::TopLeft
+            },
+            gap: px(0.0),
+            margin: None,
+        };
+        let mut floating = float(id, Order::Menu, place)
+            .press(Press::Swallow)
+            .closes(close)
+            .child(
+                // A press on the menu is not a press on the backdrop.
+                div()
+                    .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
+                    .child(menu),
+            );
+        floating.layer = Some(layer);
+        floating.escape = false;
+        floating.backdrop_id = "context-menu-backdrop";
+        floating
     }
 }
 

@@ -54,15 +54,18 @@ impl OverlayRegistry {
     /// Sets the registry and the discard question that reads it. Once, at start.
     pub fn install(cx: &mut App) {
         let registry = Self::default();
+        LayerStack::install(cx);
         super::confirm::install_discard(registry.0.clone(), cx);
         cx.set_global(registry);
     }
 
     pub fn register(window: WindowId, overlays: WindowOverlays, cx: &App) {
+        LayerStack::bind(window, &overlays.layers, cx);
         cx.global::<Self>().0.borrow_mut().insert(window, overlays);
     }
 
     pub fn unregister(window: WindowId, cx: &App) {
+        LayerStack::unbind(window, cx);
         cx.global::<Self>().0.borrow_mut().remove(&window);
     }
 

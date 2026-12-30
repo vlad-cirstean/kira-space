@@ -6,8 +6,9 @@
 //! data, with marks, and take the library's `Button`, `Input`, `Tooltip` and `Icon`. Each module
 //! names the part the library lacks.
 //!
-//! Every widget works by keys. Escape closes the top layer only (`Layers`); focus goes back to the
-//! element that opened the layer (`FocusReturn`).
+//! Everything that lies over the page goes through `float`. Every widget works by keys: Escape and
+//! an outside press dismiss the top layer only (`LayerStack`); focus goes back to the element that
+//! opened the layer (`FocusReturn`).
 
 pub mod autocomplete;
 pub mod chord_latch;
@@ -15,7 +16,9 @@ mod chrome;
 pub mod confirm;
 pub mod dialog;
 mod escape;
+pub mod float;
 pub mod layers;
+pub mod list_panel;
 pub mod menu;
 mod modes;
 pub mod nav;
@@ -38,13 +41,15 @@ pub use autocomplete::{Autocomplete, Completion, autocomplete};
 pub use confirm::{Confirm, ConfirmIds, Tone, confirm};
 pub use dialog::{Dialog, DialogSize, dialog};
 pub use escape::{WindowEscape, window_escape};
-pub use layers::{FocusReturn, LayerId, Layers};
+pub use float::{Draft, Float, Order, Place, Press, float, popup_token, raised};
+pub use layers::{FocusReturn, LayerId, LayerStack, Layers};
+pub use list_panel::{ListPanel, list_panel};
 pub use menu::{ContextMenu, Menu, MenuEntry, MenuState, NoteLine, context_menu, menu};
 pub use palette::{Palette, PaletteItem, PaletteQuery, palette};
 pub use popover::{PointPopover, point_popover};
 pub use prompt::{TextPrompt, text_prompt};
 pub use toast::{Toast, ToastData, ToastKind, ToastQueue, toast};
 pub use tooltip::{
-    DelayedTooltip, DismissChords, FocusCarded, TooltipCard, focus_carded, tooltip, tooltip_below,
-    tooltip_card, tooltip_of,
+    DelayedCard, DelayedTooltip, DismissChords, FocusCarded, TooltipCard, focus_carded, hover_card,
+    pointed_tip, tooltip, tooltip_below, tooltip_card, tooltip_of,
 };

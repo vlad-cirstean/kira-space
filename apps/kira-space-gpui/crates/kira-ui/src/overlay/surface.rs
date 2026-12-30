@@ -1,32 +1,21 @@
 //! The two overlay surfaces and the scrim, from the tokens: `floatingSurface` (popover, menu,
 //! toast) and `dialogSurface` (dialog, palette, prompt) of the web theme.
 
+use std::rc::Rc;
+
 use gpui::{
-    Anchored, App, Div, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Point, Styled, Window, anchored, deferred, div, px,
+    AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, Styled, Window, div, px,
 };
 
 use crate::layout::row;
+use crate::overlay::Callback;
+use crate::overlay::float::{Hosting, Layer, Outside};
+use crate::overlay::list_panel::{ListPanel, list_panel};
+use crate::overlay::parts::plain_key;
 use crate::scale::{SHEET_SHARE, Space, Width};
 use crate::style::KiraStyle as _;
-use crate::tokens::{colours, lengths, numbers};
-
-/// `layer` sized to the window and drawn from its origin, however small the box of the view that
-/// hosts it. Goes under `deferred`.
-pub(crate) fn over_window<E: Styled + IntoElement>(layer: E, window: &Window) -> Anchored {
-    let viewport = window.viewport_size();
-    anchored()
-        .position(Point::default())
-        .child(layer.w(viewport.width).h(viewport.height))
-}
-
-/// The buttons whose press outside a popover or menu closes it.
-pub(crate) fn dismisses(button: MouseButton) -> bool {
-    matches!(
-        button,
-        MouseButton::Left | MouseButton::Right | MouseButton::Middle
-    )
-}
+use crate::tokens::{colours, lengths};
 
 pub trait Surface: Styled + Sized {
     /// Popover, menu and toast.
@@ -65,42 +54,66 @@ pub trait Surface: Styled + Sized {
 
 impl<T: Styled + Sized> Surface for T {}
 
-/// A floating panel hung under the `relative` box it is a child of, over what follows it.
-pub fn drop_panel(inset: Space, width: Width, panel: impl IntoElement) -> Div {
+/// A floating panel hung under the `relative` box it is a child of, over what follows it. Give it
+/// `on_close` and it is a layer.
+pub fn drop_panel(inset: Space, width: Width, panel: impl IntoElement) -> ListPanel {
     let surface = div().wide(width).floating_surface().occlude().child(panel);
-    div()
-        .absolute()
-        .top_full()
-        .left(inset.px())
-        .child(deferred(surface).with_priority(numbers::Z_POPOVER as usize))
+    list_panel(surface).under(inset.px())
 }
 
 /// A pane lying over the right of the `relative` box it is a child of, the rest dimmed; a press on
-/// the dimmed part closes it. `width` is at most this, and nine tenths of the box's.
+/// the dimmed part or Escape closes it. `width` is at most this, and nine tenths of the box's.
 pub fn side_sheet(
     width: f32,
     within: f32,
     pane: impl IntoElement,
     close: impl Fn(&mut Window, &mut App) + 'static,
-) -> Div {
-    let pane = div()
-        .h_full()
-        .flex_none()
-        .w(px(width.min(within * SHEET_SHARE)))
-        .rule_left()
-        .edge()
-        .bg(colours::BG.hsla())
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(pane);
-    div()
-        .absolute()
-        .inset_0()
-        .flex()
-        .justify_end()
-        .scrim()
-        .occlude()
-        .on_mouse_down(MouseButton::Left, move |_, window, cx| close(window, cx))
-        .child(pane)
+) -> SideSheet {
+    SideSheet {
+        width: width.min(within * SHEET_SHARE),
+        pane: pane.into_any_element(),
+        close: Rc::new(close),
+    }
+}
+
+#[derive(IntoElement)]
+pub struct SideSheet {
+    width: f32,
+    pane: AnyElement,
+    close: Callback,
+}
+
+impl RenderOnce for SideSheet {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let key = SharedString::new_static("side-sheet");
+        let layer = Layer::hold(&key, Hosting::Own, false, None, window, cx);
+        let pane = div()
+            .h_full()
+            .flex_none()
+            .w(px(self.width))
+            .rule_left()
+            .edge()
+            .bg(colours::BG.hsla())
+            .on_any_mouse_down(|_, _, cx| cx.stop_propagation())
+            .child(self.pane);
+        let (held, close) = (layer.clone(), self.close.clone());
+        let scrim = div()
+            .id("side-sheet-scrim")
+            .absolute()
+            .inset_0()
+            .flex()
+            .justify_end()
+            .scrim()
+            .occlude()
+            .on_key_down(move |event, window, cx| {
+                if plain_key(event) == Some("escape") && held.is_top(cx) {
+                    cx.stop_propagation();
+                    close(window, cx);
+                }
+            })
+            .child(pane);
+        layer.dismissed_on(scrim, Outside::default(), self.close)
+    }
 }
 
 /// A floating box of words and its actions, such as a standing notice.

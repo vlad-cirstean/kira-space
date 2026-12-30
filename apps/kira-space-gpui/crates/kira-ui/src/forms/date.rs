@@ -2,10 +2,12 @@
 //! with its words recorded for the look compare.
 
 use gpui::{App, Entity, IntoElement, RenderOnce, Styled as _, Window, px};
+use gpui_base::DeferredPopover;
 use gpui_component::date_picker::{DatePicker, DatePickerState};
 use gpui_component::{Sizable as _, Size};
 
 use crate::mark::painted;
+use crate::overlay::popup_token;
 use crate::tokens::lengths;
 
 #[derive(IntoElement)]
@@ -29,7 +31,15 @@ pub fn date_field(
 }
 
 impl RenderOnce for DateField {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        // The picker registers no popup, so the field holds its place while the calendar shows.
+        let key = ("calendar-popup", self.state.entity_id());
+        let token = window.use_keyed_state(key, cx, |_, _| None::<DeferredPopover>);
+        let open = self.state.read(cx).is_open();
+        if open != token.read(cx).is_some() {
+            let held = open.then(|| popup_token(cx));
+            token.update(cx, |token, _| *token = held);
+        }
         painted(self.placeholder);
         if let Some(picked) = self.state.read(cx).date().format(self.format) {
             painted(&picked);

@@ -1,33 +1,10 @@
-//! One stack of overlay layers per window, shared by every host. Escape closes the top layer
-//! only, and closing a layer gives focus back to the element that opened it.
+//! How a host holds its layer in the window's `LayerStack`, which closes the top layer only and
+//! gives focus back to the element that opened one.
 
 use super::overlays::OverlayRegistry;
-use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
-use kira_ui::overlay::{LayerId, Layers};
-
-/// The open layers of a window, bottom first.
-#[derive(Default)]
-pub struct LayerStack {
-    layers: Layers,
-}
-
-impl LayerStack {
-    pub fn new(cx: &mut App) -> Entity<Self> {
-        cx.new(|_| Self::default())
-    }
-
-    pub fn is_top(&self, id: LayerId) -> bool {
-        self.layers.is_top(id)
-    }
-
-    pub fn len(&self) -> usize {
-        self.layers.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.layers.is_empty()
-    }
-}
+use gpui::{App, Context, Entity, Subscription, Window};
+use kira_ui::overlay::LayerId;
+pub use kira_ui::overlay::LayerStack;
 
 /// A host's hold on its layer: open while the host's thing is shown.
 #[derive(Default)]
@@ -46,11 +23,11 @@ impl LayerSlot {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let held = self.id.filter(|id| stack.read(cx).layers.contains(*id));
+        let held = self.id.filter(|id| stack.read(cx).contains(*id));
         match (shown, held) {
             (true, None) => {
                 self.id = Some(stack.update(cx, |stack, cx| {
-                    let id = stack.layers.push(window, cx);
+                    let id = stack.push(window, cx);
                     cx.notify();
                     id
                 }));
@@ -58,7 +35,7 @@ impl LayerSlot {
             (false, Some(id)) => {
                 self.id = None;
                 let back = stack.update(cx, |stack, cx| {
-                    let back = stack.layers.close(id);
+                    let back = stack.close(id);
                     cx.notify();
                     back
                 });

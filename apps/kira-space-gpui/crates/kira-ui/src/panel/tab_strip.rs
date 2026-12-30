@@ -8,6 +8,7 @@
 
 use crate::controls::is_menu_key;
 use crate::overlay::DelayedTooltip as _;
+use crate::overlay::pointed_tip;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -16,7 +17,7 @@ use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, ElementId, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render,
     RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, anchored, canvas, deferred, div, px,
+    Subscription, Window, canvas, div, px,
 };
 
 use crate::controls::chip;
@@ -504,16 +505,8 @@ impl RenderOnce for TabStrip {
             });
         }
         if let Some((_, words)) = &tearing.read(cx).outside {
-            root = root.child(deferred(
-                anchored().child(mark(
-                    "tab-tearoff-hint",
-                    div()
-                        .p(px(lengths::S_3))
-                        .bg(colours::BG_CHROME.hsla())
-                        .text_scale(TextSize::Sm)
-                        .child(text(words.clone())),
-                )),
-            ));
+            let card = tooltip_card(words.clone()).testid("tab-tearoff-hint");
+            root = root.child(pointed_tip(card, window.mouse_position()));
         }
         let wrapper = if self.tabs.is_empty() {
             "tab-strip-empty"

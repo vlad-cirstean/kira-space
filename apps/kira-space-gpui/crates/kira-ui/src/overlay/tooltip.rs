@@ -12,19 +12,22 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Anchor, AnyElement, AnyView, App, AppContext as _, Bounds, Context, Div, ElementId,
     FocusHandle, FontWeight, Global, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Pixels, Point, Render, RenderOnce, Role, SharedString, Stateful,
-    StatefulInteractiveElement, Styled as _, Window, anchored, deferred, div, point, px,
+    ParentElement as _, Pixels, Point, Render, RenderOnce, Role, ScrollHandle, SharedString,
+    Stateful, StatefulInteractiveElement, Styled as _, Window, div, point, px,
 };
 
+use crate::ThumbsOf as _;
 use crate::controls::Chord;
 use crate::controls::{BadgeVariant, DATA_FONT, badge};
 use crate::mark::{Widget, mark, text};
+use crate::overlay::float::{Order, anchored_at, raised, snapped};
 use crate::overlay::surface::Surface as _;
 use crate::scale::HAIRLINE;
+use crate::scale::Height;
 use crate::scale::TOOLTIP_ATTRIBUTE_MAX_W;
 use crate::scale::Width;
 use crate::style::{KiraStyle as _, TextSize};
-use crate::tokens::{colours, lengths, numbers};
+use crate::tokens::{colours, lengths};
 
 /// The web `AttributeTooltip`'s structured half: what a column or field is, under its name.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -74,6 +77,24 @@ pub trait DelayedTooltip: StatefulInteractiveElement {
 }
 
 impl<E: StatefulInteractiveElement> DelayedTooltip for E {}
+
+/// `el.delayed_card(hover_card(..))`: the app's delay, and a card the pointer can enter.
+pub trait DelayedCard: StatefulInteractiveElement {
+    #[must_use]
+    fn delayed_card(mut self, build: impl Fn(&mut Window, &mut App) -> AnyView + 'static) -> Self {
+        let element = self.interactivity();
+        element.tooltip_show_delay(SHOW_DELAY);
+        element.hoverable_tooltip(build);
+        // GPUI keeps a hoverable card through a press on its trigger.
+        element.on_mouse_down(MouseButton::Left, |_, window, _| {
+            cover();
+            window.refresh();
+        });
+        self
+    }
+}
+
+impl<E: StatefulInteractiveElement> DelayedCard for E {}
 
 /// `child` in `body` under a hover card, its text also kept as `data-kira-tip`.
 pub fn tipped(
@@ -509,14 +530,7 @@ pub(crate) fn focus_tipped(
             .absolute()
             .top_full()
             .left_0()
-            .child(
-                deferred(
-                    anchored()
-                        .snap_to_window_with_margin(px(lengths::S_1))
-                        .child(card),
-                )
-                .priority(numbers::Z_POPOVER as usize),
-            )
+            .child(raised(Order::Tip, snapped(px(lengths::S_1)).child(card)))
             .into_any_element()
     });
     (control, tip)
@@ -567,14 +581,108 @@ impl RenderOnce for FocusCarded {
 }
 
 thread_local! {
-    /// Dialogs opened on the UI thread. GPUI shows and keeps a hover card by its control's bounds
-    /// alone, so a card of a trigger drawn before the latest dialog draws nothing.
+    /// Layers opened on the UI thread. GPUI shows and keeps a hover card by its control's bounds
+    /// alone, so a card of a trigger drawn before the latest layer draws nothing.
     static COVERS: Cell<u64> = const { Cell::new(0) };
 }
 
-/// Drops the hover cards of what is drawn now; a dialog calls it as it opens.
+/// Drops the hover cards of what is drawn now; a layer calls it as it opens.
 pub(crate) fn cover() {
     COVERS.set(COVERS.get() + 1);
+}
+
+/// Whether the Escape listener that hides hover cards is installed.
+struct EscapeHides;
+
+impl Global for EscapeHides {}
+
+/// An Escape hides the cards too, and goes on to whatever else it closes.
+fn hide_on_escape(cx: &mut App) {
+    if cx.has_global::<EscapeHides>() {
+        return;
+    }
+    cx.set_global(EscapeHides);
+    cx.observe_keystrokes(|event, window, _| {
+        if event.keystroke.key == "escape" {
+            cover();
+            window.refresh();
+        }
+    })
+    .detach();
+}
+
+/// A tooltip card at a point of the window, its bottom left corner there: a hint for something
+/// that is not one element, such as a link in painted text or a tab being dragged off.
+pub fn pointed_tip(card: TooltipCard, at: Point<Pixels>) -> AnyElement {
+    raised(
+        Order::Tip,
+        anchored_at(at, Anchor::BottomLeft, px(lengths::S_1)).child(card),
+    )
+    .into_any_element()
+}
+
+/// The hover card of [`DelayedCard::delayed_card`]: `body` in a surface `width` wide that scrolls
+/// past `max_height`. It opens at the pointer, where GPUI can tell that the pointer is in it.
+pub fn hover_card(
+    testid: &'static str,
+    width: Width,
+    max_height: Height,
+    body: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
+) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    let drawn = COVERS.get();
+    let body = Rc::new(body);
+    move |_, cx| {
+        hide_on_escape(cx);
+        let body = body.clone();
+        cx.new(|_| HoverCardView {
+            testid,
+            width,
+            max_height,
+            body,
+            drawn,
+            scroll: ScrollHandle::new(),
+        })
+        .into()
+    }
+}
+
+struct HoverCardView {
+    testid: &'static str,
+    width: Width,
+    max_height: Height,
+    body: Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>,
+    drawn: u64,
+    scroll: ScrollHandle,
+}
+
+impl Render for HoverCardView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if COVERS.get() != self.drawn {
+            return gpui::Empty.into_any_element();
+        }
+        let surface = div()
+            .id(self.testid)
+            .flex()
+            .flex_col()
+            .w(self.width.px())
+            .max_h(self.max_height.px())
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .p(px(lengths::S_4))
+            .floating_surface()
+            .text_scale(TextSize::Md)
+            .occlude()
+            .child((self.body)(window, cx))
+            .thumbs_of(&self.scroll);
+        mark(self.testid, surface)
+            .data("slot", "hover-card-content")
+            .widget(Widget {
+                role: Some(Role::Tooltip),
+                ..Widget::default()
+            })
+            .scroll(&self.scroll)
+            .into_any_element()
+    }
 }
 
 /// `tooltip` for a card with a shortcut chip or details already set.
@@ -582,6 +690,7 @@ pub fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyVie
     // Read as the trigger is drawn: the card is built later, maybe after a dialog opened.
     let drawn = COVERS.get();
     move |window, cx| {
+        hide_on_escape(cx);
         let card = card.clone();
         let detailed = !card.rows.is_empty() || !card.blocks.is_empty() || card.body.is_some();
         let room = if detailed { TIP_DETAIL_ROOM } else { TIP_ROOM };
@@ -607,6 +716,7 @@ pub fn tooltip_below(
 ) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let drawn = COVERS.get();
     move |window, cx| {
+        hide_on_escape(cx);
         let view = framed(card.clone(), drawn).m_0().build(window, cx);
         let held = trigger.get();
         let low = held.center().y > window.viewport_size().height / 2.0;
@@ -645,10 +755,6 @@ struct PlacedTip {
 
 impl Render for PlacedTip {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        anchored()
-            .anchor(self.corner)
-            .position(self.at)
-            .snap_to_window_with_margin(px(lengths::S_4))
-            .child(self.view.clone())
+        anchored_at(self.at, self.corner, px(lengths::S_4)).child(self.view.clone())
     }
 }

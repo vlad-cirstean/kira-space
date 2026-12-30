@@ -1,7 +1,6 @@
-//! A popover opened at a point of the window, as the context menu is. Placement flips and clamps
-//! to the window (`anchored`); a backdrop closes it on an outside press and Escape closes it when
-//! it is the top layer. The backdrop covers the window, closes on a left, right or middle press
-//! and lets it through to what is under it. A popover that holds a draft has a backdrop only as
+//! A popover opened at a point of the window, as the context menu is: a `float` that flips and
+//! clamps to the window, closes on an outside press or Escape while it is the top layer, and lets
+//! the press through to what is under it. A popover that holds a draft has a backdrop only as
 //! large as the box its host drew it in, and only a left press closes it.
 //!
 //! `gpui-component`'s `Popover` anchors to a trigger element, not to a point, so a popover opened
@@ -11,21 +10,20 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Anchor, AnyElement, App, Bounds, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Pixels, Point, RenderOnce, SharedString, Styled as _, Window, anchored,
-    deferred, div, px,
+    Anchor, AnyElement, App, Bounds, FocusHandle, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Point, RenderOnce, SharedString, Styled as _, Window, div, px,
 };
 
 use crate::mark::mark;
 use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
-use crate::overlay::parts::plain_key;
-use crate::overlay::surface::{Surface as _, dismisses, over_window};
+use crate::overlay::float::{Draft, Order, Place, float};
+use crate::overlay::surface::Surface as _;
 use crate::scale::SURFACE_PAD;
 use crate::setters::setters;
 use crate::style::KiraStyle as _;
 use crate::style::TextSize;
-use crate::tokens::{lengths, numbers};
+use crate::tokens::lengths;
 
 const WIDTH: f32 = 288.0;
 const GAP: f32 = 4.0;
@@ -42,6 +40,8 @@ pub struct PointPopover {
     above: bool,
     inline: bool,
     holds_draft: bool,
+    draft: Draft,
+    initial_focus: Option<FocusHandle>,
     toggles: Vec<Rc<Cell<Bounds<Pixels>>>>,
     children: Vec<AnyElement>,
     on_close: Option<Callback>,
@@ -59,6 +59,8 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
         above: false,
         inline: false,
         holds_draft: false,
+        draft: Draft::None,
+        initial_focus: None,
         toggles: Vec::new(),
         children: Vec::new(),
         on_close: None,
@@ -93,6 +95,20 @@ impl PointPopover {
         self
     }
 
+    /// What a dismissal does with what it holds.
+    #[must_use]
+    pub fn draft(mut self, draft: Draft) -> Self {
+        self.draft = draft;
+        self
+    }
+
+    /// The control that takes the focus at the first draw, instead of the surface.
+    #[must_use]
+    pub fn initial_focus(mut self, handle: &FocusHandle) -> Self {
+        self.initial_focus = Some(handle.clone());
+        self
+    }
+
     #[must_use]
     pub fn child(mut self, child: impl IntoElement) -> Self {
         self.children.push(child.into_any_element());
@@ -102,8 +118,8 @@ impl PointPopover {
 
 impl RenderOnce for PointPopover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = open_focus(&self.testid, !self.inline && !self.body_focus, window, cx);
-        let (top, on_key, on_back) = (self.top, self.on_close.clone(), self.on_close);
+        let take = !self.inline && !self.body_focus && self.initial_focus.is_none();
+        let focus = open_focus(&self.testid, take, window, cx);
         let surface = div()
             .id(SharedString::from(format!("{}:surface", self.testid)))
             .track_focus(&focus)
@@ -115,64 +131,33 @@ impl RenderOnce for PointPopover {
             .text_scale(TextSize::Md)
             .when_flush(self.flush)
             .occlude()
-            .on_key_down(move |event, window, cx| {
-                if top
-                    && plain_key(event) == Some("escape")
-                    && let Some(close) = &on_key
-                {
-                    cx.stop_propagation();
-                    close(window, cx);
-                }
-            })
             .children(self.children);
+        let id = self.testid.clone();
         let marked = mark(self.testid, surface).focus(&focus);
         if self.inline {
             return marked.into_any_element();
         }
-        let (toggles, holds_draft) = (self.toggles, self.holds_draft);
-        let backdrop = div()
-            .id("popover-backdrop")
-            .on_any_mouse_down(move |event, window, cx| {
-                let left = event.button == MouseButton::Left;
-                if !left && (holds_draft || !dismisses(event.button)) {
-                    return;
-                }
-                if let Some(close) = &on_back {
-                    close(window, cx);
-                }
-                // Only a left press becomes the click that would reopen it.
-                if left
-                    && toggles
-                        .iter()
-                        .any(|held| held.get().contains(&event.position))
-                {
-                    cx.stop_propagation();
-                }
-            })
-            .child(
-                anchored()
-                    .anchor(match (self.above, self.align_end) {
-                        (false, false) => Anchor::TopLeft,
-                        (false, true) => Anchor::TopRight,
-                        (true, false) => Anchor::BottomLeft,
-                        (true, true) => Anchor::BottomRight,
-                    })
-                    .position(self.at)
-                    .offset(gpui::point(
-                        px(0.0),
-                        px(if self.above { -GAP } else { GAP }),
-                    ))
-                    .snap_to_window_with_margin(px(lengths::S_1))
-                    .child(marked),
-            );
-        let layer = if self.holds_draft {
-            backdrop.absolute().inset_0().into_any_element()
-        } else {
-            over_window(backdrop, window).into_any_element()
+        let place = Place::At {
+            point: self.at,
+            corner: match (self.above, self.align_end) {
+                (false, false) => Anchor::TopLeft,
+                (false, true) => Anchor::TopRight,
+                (true, false) => Anchor::BottomLeft,
+                (true, true) => Anchor::BottomRight,
+            },
+            gap: px(if self.above { -GAP } else { GAP }),
+            margin: Some(px(lengths::S_1)),
         };
-        deferred(layer)
-            .priority(numbers::Z_POPOVER as usize)
-            .into_any_element()
+        let mut floating = float(id, Order::Popover, place)
+            .draft(self.draft)
+            .closes(self.on_close)
+            .child(marked);
+        floating.initial_focus = self.initial_focus;
+        floating.outside.toggles = self.toggles;
+        floating.outside.left_only = self.holds_draft;
+        floating.within_host = self.holds_draft;
+        floating.top = (!self.top).then_some(false);
+        floating.into_any_element()
     }
 }
 
@@ -194,7 +179,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Context, Modifiers, Render, StatefulInteractiveElement as _, TestAppContext,
+        Context, Modifiers, MouseButton, Render, StatefulInteractiveElement as _, TestAppContext,
         VisualTestContext, point,
     };
 
