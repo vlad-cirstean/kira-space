@@ -110,6 +110,7 @@ pub struct Combobox {
     autofocus: bool,
     search_id: Option<SharedString>,
     group_mark: Option<SharedString>,
+    quiet_headings: bool,
     highlight: Option<SharedString>,
     first_active: bool,
     rest: usize,
@@ -153,6 +154,7 @@ pub fn combobox(
         autofocus: true,
         search_id: None,
         group_mark: None,
+        quiet_headings: false,
         highlight: None,
         first_active: false,
         rest: 0,
@@ -280,6 +282,13 @@ impl Combobox {
     #[must_use]
     pub fn search_id(mut self, testid: impl Into<SharedString>) -> Self {
         self.search_id = Some(testid.into());
+        self
+    }
+
+    /// Small grey group headings, for a list whose rows carry the weight.
+    #[must_use]
+    pub fn quiet_headings(mut self) -> Self {
+        self.quiet_headings = true;
         self
     }
 
@@ -521,6 +530,11 @@ impl RenderOnce for Combobox {
                         .pt(px(lengths::S_2))
                         .text_scale(TextSize::Md)
                         .text_color(colours::FG.hsla())
+                        .when(self.quiet_headings, |el| {
+                            el.px(px(lengths::S_4))
+                                .text_scale(TextSize::Sm)
+                                .text_color(colours::FG_SUBTLE.hsla())
+                        })
                         .child(text(label));
                     list = list.child(match &self.group_mark {
                         Some(testid) => mark(testid.clone(), heading)

@@ -6,7 +6,7 @@ use kira_ui::controls::inked;
 use kira_ui::controls::sized_of;
 use kira_ui::list::row_action;
 use kira_ui::overlay::tooltip::tooltip_card;
-use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space, Width};
+use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -24,13 +24,13 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text};
 use kira_ui::controls::hint;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, clipped, data_of};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, clipped, data_of, subtle};
 use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::point_popover;
 use kira_ui::picker::{Combobox, ComboboxLabels, PickerGroup, PickerOption, combobox};
 use kira_ui::style::revealed;
 use kira_ui::tokens::colours;
-use kira_ui::{KiraStyle as _, TextSize, icon, mark, text};
+use kira_ui::{KiraStyle as _, Side, TextSize, icon, mark, sr_only};
 use kira_wire::adewire::{Session, TakeOverArgs};
 use kira_wire::bridge;
 
@@ -93,6 +93,7 @@ struct Row {
     /// The agent's product name: what the filter matches.
     product: String,
     place: String,
+    repo: String,
     state: String,
     ago: String,
     hint: String,
@@ -330,6 +331,7 @@ impl PlanView {
                 || [
                     row.name.as_str(),
                     row.place.as_str(),
+                    row.repo.as_str(),
                     row.product.as_str(),
                     &row.session.agent_session_id,
                 ]
@@ -389,6 +391,7 @@ impl PlanView {
             .unranked()
             .groups(groups)
             .group_mark("ade-sessions-group")
+            .quiet_headings()
             .searchable(total >= FILTER_FROM)
             .search_id("ade-sessions-menu-filter")
             .first_active()
@@ -417,17 +420,23 @@ impl PlanView {
     }
 
     fn session_row(&self, session: &Session, all: &[Session], cx: &Context<Self>) -> Row {
-        let branch = self
+        let found = self
             .archived_branches(&session.task_id, cx)
             .into_iter()
             .find(|b| b.id == session.branch_id)
-            .map(|b| b.name)
+            .map(|b| (b.name, b.code_repo_id))
             .or_else(|| {
                 let board = self.board(cx)?;
                 let found = board.branches.iter().find(|b| b.id == session.branch_id);
-                found.map(|b| b.name.clone())
-            })
-            .unwrap_or_else(|| t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]));
+                found.map(|b| (b.name.clone(), b.code_repo_id.clone()))
+            });
+        let repo = found
+            .as_ref()
+            .map_or_else(String::new, |(_, repo)| self.repo_name(repo, cx));
+        let branch = found.map_or_else(
+            || t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]),
+            |(name, _)| name,
+        );
         let kind = activity_kind(session);
         let at = if session.last_message_at > 0 {
             session.last_message_at
@@ -455,6 +464,7 @@ impl PlanView {
             name: self.tab_name(session, all, cx),
             product: self.agent_product(&session.provider, cx),
             place: branch,
+            repo,
             state: keyed(kind.label_key(), cx),
             ago: relative(at, cx),
             hint: t(cx, hint, &[]),
@@ -583,15 +593,22 @@ fn new_session(view: &WeakEntity<PlanView>, task: String, window: &mut Window, c
     });
 }
 
+/// The launch row, in the accent and ruled off from the sessions under it.
 fn draw_new_row(new_row: &NewRow) -> AnyElement {
-    let head = kira_ui::row(Space::S3)
-        .child(icon("add").sized(IconSize::Sm))
-        .child(text(new_row.label.clone()))
+    let ink = if new_row.reason.is_some() {
+        colours::FG_SUBTLE
+    } else {
+        colours::ACCENT
+    };
+    let head = kira_ui::ruled_row(Side::Bottom, Space::S3, None)
+        .pb(Space::S2.px())
+        .child(icon("add").sized(IconSize::Sm).ink(ink.hsla()))
+        .child(inked(ink, new_row.label.clone()))
         .children(
             new_row
                 .reason
                 .clone()
-                .map(|reason| hint(reason).flex_none()),
+                .map(|reason| hint(reason).min_w_0().truncate()),
         );
     head.into_any_element()
 }
@@ -616,18 +633,14 @@ fn view_rows(
 
 fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> AnyElement {
     let session = &row.session;
-    let muted = colours::FG_MUTED;
-    let warn = session.state == "running" && row.kind == ActivityKind::Input;
-    let head = kira_ui::row(Space::S3)
-        .child(activity_icon(row.kind))
-        .child(mark(
-            "ade-session-agent",
-            div()
-                .flex_none()
-                .child(icon(agent_glyph(&session.provider)).sized(IconSize::Sm)),
-        ))
-        .child(data_of(clipped(row.name.clone())).flex_1())
-        .child(kira_ui::controls::hint(row.ago.clone()).flex_none());
+    let running = session.state == "running";
+    let warn = running && row.kind == ActivityKind::Input;
+    // A stopped session reads quieter all through.
+    let (name_ink, meta_ink) = if running {
+        (colours::FG, colours::FG_MUTED)
+    } else {
+        (colours::FG_MUTED, colours::FG_SUBTLE)
+    };
     let more_view = view.clone();
     let id = session.id.clone();
     let more = action_button(SharedString::from("ade-sessions-row-more"))
@@ -635,61 +648,92 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .icon("ellipsis")
         .name(t(cx, common::MORE_ACTIONS_TOOLTIP, &[]))
         .variant(ButtonVariant::Toolbar)
-        .size(ButtonSize::IconSm)
+        .size(ButtonSize::IconDense)
         .data("session-id", id.clone())
         .on_press_at(move |bounds, window, cx| {
             let at = bounds.bottom_left();
             session_menu(&more_view, &id, at, window, cx);
         });
     let kept = row_action(more).id(ElementId::Name(format!("more-{}", session.id).into()));
-    let state_ink = if warn { colours::WARN } else { muted };
-    let meta = kira_ui::row(Space::S3)
-        .child(mark(
-            "ade-sessions-row-state",
-            inked(state_ink, row.state.clone()).flex_none(),
-        ))
-        .child(inked(muted, row.place.clone()).min_w_0().truncate())
-        .children((!row.tool.is_empty()).then(|| {
-            mark(
-                "ade-session-last-tool",
-                inked(muted, row.tool.clone()).min_w_0().truncate(),
-            )
-        }))
-        .children(row.chip.map(|kind| crate::ops::chip(kind, cx)))
-        .child(div().flex_1())
-        .children(
-            row.pending
-                .then(|| icon("loading").sized(IconSize::Sm).ink(muted.hsla())),
-        )
-        .children((active && !row.pending).then(|| {
-            mark(
-                "ade-sessions-row-hint",
-                inked(muted, row.hint.clone()).flex_none(),
-            )
-        }));
     let kept = if active {
         kept.into_any_element()
     } else {
         revealed(kept, "ade-sessions-row").into_any_element()
     };
-    // A stopped session with no reply gets no box: nothing will arrive to fill it.
-    let running = session.state == "running";
-    let said = (running || !session.last_message.is_empty()).then(|| {
-        crate::plan::said::said_box(
-            "ade-session-last-said",
-            &crate::plan::said::LastSaid::of(session),
-            running,
-            cx,
+    let lead = div()
+        .flex()
+        .flex_none()
+        .justify_center()
+        .w(Space::S6.px())
+        .child(activity_icon(row.kind));
+    let head = kira_ui::row(Space::S3)
+        .child(lead)
+        .child(mark(
+            "ade-session-agent",
+            div().flex_none().child(
+                icon(agent_glyph(&session.provider))
+                    .sized(IconSize::Sm)
+                    .ink(name_ink.hsla()),
+            ),
+        ))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_color(name_ink.hsla())
+                .child(data_of(clipped(row.name.clone()))),
         )
-    });
-    // The trailing column is kept free for the menu button, as the web's `pr-16` and check mark.
-    kira_ui::column(Space::S1)
+        // The menu button comes first, so ages line up with the words under them.
+        .child(div().flex_none().child(kept))
+        .child(subtle(row.ago.clone()).flex_none());
+    // The activity mark says the state; only a wait for input is also worded.
+    let state = if warn {
+        inked(colours::WARN, row.state.clone())
+            .flex_none()
+            .into_any_element()
+    } else {
+        sr_only(row.state.clone()).into_any_element()
+    };
+    let said = crate::plan::said::LastSaid::of(session);
+    // A running agent with no reply says so at the end of the line; a stopped one gets nothing.
+    let waiting = (running && said.text.is_empty())
+        .then(|| crate::plan::said::said_box("ade-session-last-said", &said, true, cx));
+    let meta = kira_ui::row(Space::S3)
+        .child(inked(meta_ink, row.place.clone()).min_w_0().truncate())
+        .children((!row.repo.is_empty()).then(|| subtle(row.repo.clone()).flex_none()))
+        .children((!row.tool.is_empty()).then(|| {
+            mark(
+                "ade-session-last-tool",
+                subtle(row.tool.clone()).min_w_0().truncate(),
+            )
+        }))
+        .children(row.chip.map(|kind| crate::ops::chip(kind, cx)))
+        // After the words, so a state only spoken takes no room before them.
+        .child(mark(
+            "ade-sessions-row-state",
+            div().flex_none().child(state),
+        ))
+        .child(div().flex_1())
+        .children(waiting.map(|w| div().flex_none().child(w)))
+        .children(row.pending.then(|| {
+            icon("loading")
+                .sized(IconSize::Sm)
+                .ink(colours::FG_MUTED.hsla())
+        }))
+        .children((active && !row.pending).then(|| {
+            mark(
+                "ade-sessions-row-hint",
+                inked(colours::ACCENT, row.hint.clone()).flex_none(),
+            )
+        }));
+    let reply = (!said.text.is_empty())
+        .then(|| crate::plan::said::said_box("ade-session-last-said", &said, running, cx));
+    // The lines under the name start where it does.
+    let indent = Space::S6.px() + Space::S3.px() * 2.0 + IconSize::Sm.px();
+    kira_ui::column(Space::S0)
         .group("ade-sessions-row")
-        .relative()
-        .pr(Width::W20.px())
         .child(head)
-        .child(sized_of(TextSize::Sm, meta))
-        .children(said)
-        .child(div().absolute().top_0().right(Space::S5.px()).child(kept))
+        .child(sized_of(TextSize::Sm, meta).pl(indent))
+        .children(reply.map(|reply| div().pl(indent).child(reply)))
         .into_any_element()
 }

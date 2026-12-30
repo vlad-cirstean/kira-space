@@ -37,6 +37,10 @@ test('one button without a label opens New session, then Running and Stopped', a
     'Running 4',
     'Stopped 2',
   ]);
+  // A tight list: the names and their places, no empty half.
+  const popover = await page.locator(t('ade-sessions-menu-popover')).boundingBox();
+  expect(Math.round(popover?.width ?? 0)).toBe(340);
+  await expect(page.locator(rowOf('b1c2'))).toContainText('web-app');
 });
 
 test('New session opens the launch menu', async ({ relaunch }) => {
