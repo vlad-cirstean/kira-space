@@ -40,5 +40,5 @@ pub use mark::{Mark, Pending, Text, mark, selectable, text};
 pub use scale::{Height, IconSize, Radius, Space, Width};
 pub use scroll::{ScrollThumbs, ThumbsOf};
 pub use setters::Fit;
-pub use style::{Density, FocusRing, KiraStyle, TextSize, Truncate, faded, search_match};
+pub use style::{Density, KiraStyle, TextSize, Truncate, faded, search_match};
 pub use style::{one_line, sr_only};

@@ -82,7 +82,7 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
   await typeInto(view, page, JOIN_SQL);
   await page.keyboard.press((await isMacUserAgent(page)) ? 'Meta+Shift+X' : 'Control+Shift+X');
 
-  const resultTab = view.locator('[data-testid="console-result-strip"] [data-testid="tab"]');
+  const resultTab = view.locator('[data-testid="console-result-tab"]');
   await expect(resultTab).toHaveCount(1);
   await expect(resultTab.locator(`${codicon('list-tree')}`)).toBeVisible();
 
@@ -250,15 +250,11 @@ test('Query console — auto-explain warns and still runs the query', async ({ r
     { connectionId: CONNECTION_ID, statements: [RUN_SQL], thresholdRows: APP_DEFAULT_THRESHOLD },
   ]);
   // Warn, never block: the real run's result set is still present.
-  await expect(
-    view.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
-  ).toHaveCount(1);
+  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
   await expect(view.locator('[data-testid="console-results"]')).toBeVisible();
 
   await page.click('[data-testid="console-auto-explain-show-plan"]');
-  await expect(
-    view.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
-  ).toHaveCount(2);
+  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(2);
   await expect(view.locator('[data-testid="explain-result-view"]')).toBeVisible();
 });
 
@@ -337,9 +333,7 @@ test('Query console — auto-explain off issues one execute call, not two', asyn
   await typeInto(view, page, RUN_SQL);
   await page.click('[data-testid="console-run-statement"]');
 
-  await expect(
-    view.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
-  ).toHaveCount(1);
+  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
   await expect(view.locator('[data-testid="console-auto-explain"]')).toHaveCount(0);
   const ops = await stream.ops();
   expect(ops.filter((o) => o.op === DATA_OP.execute)).toHaveLength(1);
@@ -373,9 +367,7 @@ test('Query console — a failed EXPLAIN does not fail the real run', async ({ r
 
   await expect(view.locator('[data-testid="console-auto-explain"]')).toHaveCount(0);
   await expect(view.locator('[data-testid="console-error"]')).toHaveCount(0);
-  await expect(
-    view.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
-  ).toHaveCount(1);
+  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
 });
 
 test('Query console — the connection’s own threshold beats the app default and the verdict names it', async ({
@@ -446,15 +438,11 @@ test('Query console — a too-large plan says so for Explain and for auto-explai
   await expect(view.locator('[data-testid="console-auto-explain"]')).toContainText(
     'too large to check',
   );
-  await expect(
-    view.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
-  ).toHaveCount(1);
+  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
 
   await page.click('[data-testid="console-explain"]');
   await expect(view.locator('[data-testid="console-explain-error"]')).toContainText(
     'too large to display',
   );
-  await expect(
-    view.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
-  ).toHaveCount(1);
+  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
 });

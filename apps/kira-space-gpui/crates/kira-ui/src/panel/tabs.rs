@@ -11,11 +11,11 @@ use gpui::{
 };
 
 use crate::controls::{
-    BadgeVariant, DISABLED_ALPHA, Face, FaceKind, Faced as _, Tone, badge, pointer_press, segment,
+    BadgeVariant, DISABLED_ALPHA, FaceKind, Tone, badge, pointer_press, segment,
 };
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
-use crate::scale::{CHIP_MAX_W, Radius, Space, TAB_GLYPH};
+use crate::scale::{CHIP_MAX_W, TAB_GLYPH};
 use crate::style::KiraStyle as _;
 use crate::tokens::{colours, lengths};
 use gpui::prelude::FluentBuilder as _;
@@ -239,31 +239,4 @@ impl RenderOnce for Tabs {
             ..Widget::default()
         })
     }
-}
-
-/// A free-standing tab drawn as a chip, the web's `tabChipVariants` on a `TabsTrigger`.
-pub fn tab_chip(
-    testid: &'static str,
-    label: String,
-    on: bool,
-    press: impl Fn(&mut Window, &mut App) + 'static,
-) -> impl IntoElement {
-    let body = div()
-        .id(testid)
-        .aria_selected(on)
-        .focusable()
-        .tab_stop(true)
-        .pad_x(Space::S5)
-        .pad_y(Space::S2)
-        .round(Radius::Sm)
-        .text_color(if on {
-            colours::FG.hsla()
-        } else {
-            colours::FG_MUTED.hsla()
-        })
-        .face(Face::new(FaceKind::Control).selected(on))
-        .role(Role::Tab)
-        .on_click(move |_, window, cx| press(window, cx))
-        .child(text(label.clone()));
-    mark(testid, body).role(Role::Tab, label).selected(on)
 }

@@ -191,7 +191,7 @@ test('contract: terminal: exec opens for the container, input is written, closin
   await page.keyboard.type('ls');
   await expect.poll(() => docker.calls('ExecWrite').length).toBeGreaterThan(0);
 
-  await page.locator('[data-testid="docker-exec"] [data-testid="tab-close"]').click();
+  await page.locator('[data-testid="docker-exec-close"]').click();
   await expect.poll(() => docker.calls('ExecClose').length).toBe(1);
 });
 
@@ -203,7 +203,7 @@ test('contract: terminal: no session opens until New session is clicked; session
   await openContainer(page, 'solo', 'terminal');
 
   await expect(page.locator('[data-testid="docker-exec-empty"]')).toBeVisible();
-  await expect(page.locator('[data-testid="docker-exec"] [data-testid="tab"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="docker-exec-chip"]')).toHaveCount(0);
   expect(docker.calls('ExecOpen')).toHaveLength(0);
   await page.locator('[data-testid="docker-tab-logs"]').click();
   await page.locator('[data-testid="docker-tab-terminal"]').click();
@@ -216,15 +216,15 @@ test('contract: terminal: no session opens until New session is clicked; session
   expect(Object.keys(docker.calls('ExecOpen')[0].args as object).sort()).toEqual(
     Object.keys(execOpenArgs()).sort(),
   );
-  await expect(page.locator('[data-testid="docker-exec"] [data-testid="tab"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="docker-exec-chip"]')).toHaveCount(1);
   await expect(page.locator(part('terminal-rows'))).toBeVisible();
 
   await page.locator('[data-testid="docker-tab-logs"]').click();
   await page.locator('[data-testid="docker-tab-terminal"]').click();
-  await expect(page.locator('[data-testid="docker-exec"] [data-testid="tab"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="docker-exec-chip"]')).toHaveCount(1);
   expect(docker.calls('ExecOpen')).toHaveLength(1);
 
-  await page.locator('[data-testid="docker-exec"] [data-testid="tab-close"]').click();
+  await page.locator('[data-testid="docker-exec-close"]').click();
   await expect.poll(() => docker.calls('ExecClose').length).toBe(1);
   await expect(page.locator('[data-testid="docker-exec-empty"]')).toBeVisible();
   expect(docker.calls('ExecOpen')).toHaveLength(1);

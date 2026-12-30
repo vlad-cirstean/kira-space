@@ -461,10 +461,9 @@ pub const SCRIPT_ROW_EXTRA: f32 = 14.5;
 pub const SCRIPT_ROW_LINE: f32 = 16.0;
 /// `max-w-224`: the repository configuration form.
 pub const FORM_MAX_W: f32 = 896.0;
-/// Docker: `max-w-120` titles, `max-w-105` notes, `max-w-52` exec chips.
+/// Docker: `max-w-120` titles, `max-w-105` notes.
 pub const TITLE_MAX_W: f32 = 480.0;
 pub const NOTE_MAX_W: f32 = 420.0;
-pub const EXEC_CHIP_MAX_W: f32 = 208.0;
 /// The loading bars of a container detail: `w-1/3`, `w-2/3`, `h-4`.
 pub const SKELETON_TITLE_W: f32 = 220.0;
 pub const SKELETON_TITLE_H: f32 = lengths::H_MD;
@@ -563,7 +562,6 @@ pub const TITLE_SHARE: f32 = 0.5;
 
 /// A ref badge's text truncates here; the full name is its tooltip.
 pub const REF_BADGE_MAX_W: f32 = 190.0;
-pub const REF_BADGE_PAD_X: f32 = 3.0;
 
 /// The most of the commit detail its message takes, opened.
 pub const MESSAGE_SHARE_OPEN: f32 = 0.7;

@@ -27,7 +27,7 @@ use crate::mark::{mark, text};
 use crate::panel::{
     FindLabels, FindOptions, GripPaint, SettingsEntry, SplitPane, StripSize, TabItem, TabSpec,
     ToolbarKind, detail_header, find_bar, pane_frame, pane_well, panel, resize_grip,
-    settings_frame, split_panes, status_bar, status_line, tab_chip, tab_strip, tabs, toolbar,
+    settings_frame, split_panes, status_bar, status_line, tab_strip, tabs, toolbar,
     workbench_frame,
 };
 use crate::scale::{Dot, Height, IconSize, Space, Width};
@@ -117,7 +117,6 @@ fn buttons() -> impl IntoElement {
         .child(separator(Separator::Rule))
         .child(separator(Separator::Gap))
         .child(show_more("gallery-show-more", "Show more"))
-        .child(tab_chip("gallery-tab-chip", "Chip".into(), true, |_, _| {}))
         .child(ring_mark(Dot::Lg.px(), colours::INFO, true).child(text("z")))
         .child(filled_mark(Dot::Lg.px(), colours::WARN).child(text("!")))
 }

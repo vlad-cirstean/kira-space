@@ -46,7 +46,7 @@ test('docker exec', async ({ relaunch }) => {
   await expect(page.locator(t('docker-exec-empty'))).toBeVisible();
   await look(page, 'docker-exec-empty.png');
   await page.locator(t('docker-exec-new')).click();
-  await expect(page.locator(`${t('docker-exec')} ${t('tab')}`)).toHaveCount(1);
+  await expect(page.locator(t('docker-exec-chip'))).toHaveCount(1);
   await expect(page.locator(part('terminal-rows'))).toBeVisible();
   await look(page, 'docker-exec.png');
 });

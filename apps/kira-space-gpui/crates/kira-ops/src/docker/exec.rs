@@ -19,7 +19,7 @@ use kira_terminal::TerminalView;
 use kira_ui::controls::{ButtonVariant, action_button, empty_state};
 use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip_card;
-use kira_ui::panel::{StripSize, TabItem, tab_strip};
+use kira_ui::panel::{PartIds, StripSize, TabItem, tab_strip};
 use kira_wire::Channel;
 use kira_wire::bridge as b;
 use kira_wire::channels as w;
@@ -214,6 +214,11 @@ pub(super) fn exec_pane(store: &Entity<Docker>, container_id: &str, cx: &App) ->
     let close_store = store.clone();
     let bar = tab_strip("docker-exec-tabs", tabs)
         .size(StripSize::Compact)
+        .part_ids(PartIds {
+            tab: "docker-exec-chip",
+            activate: "docker-exec-select",
+            close: "docker-exec-close",
+        })
         .on_activate(move |id, _, cx| {
             show_store.update(cx, |s, cx| s.exec_show(&container, id, cx));
         })

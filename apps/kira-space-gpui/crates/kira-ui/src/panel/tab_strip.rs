@@ -238,8 +238,27 @@ pub enum StripSize {
     Compact,
 }
 
+/// The test ids of one tab's three parts.
+#[derive(Clone, Copy, Debug)]
+pub struct PartIds {
+    pub tab: &'static str,
+    pub activate: &'static str,
+    pub close: &'static str,
+}
+
+impl Default for PartIds {
+    fn default() -> Self {
+        Self {
+            tab: "tab",
+            activate: "tab-activate",
+            close: "tab-close",
+        }
+    }
+}
+
 #[derive(IntoElement)]
 pub struct TabStrip {
+    parts: PartIds,
     size: StripSize,
     testid: SharedString,
     tabs: Vec<TabItem>,
@@ -255,9 +274,10 @@ pub struct TabStrip {
 
 /// A strip of `tabs`. Its test id is the strip's. Inside: the lead slot `tab-strip-pinned`, the
 /// scrolling row `tab-strip-row`, each tab `tab` with `data-tab-id`, then `tab-title`, `tab-badge`
-/// and `tab-close`, as the web's.
+/// and `tab-close`, as the web's. `part_ids` renames the tab, its activate stop and its close.
 pub fn tab_strip(testid: impl Into<SharedString>, tabs: Vec<TabItem>) -> TabStrip {
     TabStrip {
+        parts: PartIds::default(),
         size: StripSize::default(),
         testid: testid.into(),
         tabs,
@@ -326,6 +346,13 @@ impl TabStrip {
     #[must_use]
     pub fn actions(mut self, actions: impl IntoElement) -> Self {
         self.actions = Some(actions.into_any_element());
+        self
+    }
+
+    /// A strip whose tabs carry their own test ids.
+    #[must_use]
+    pub fn part_ids(mut self, parts: PartIds) -> Self {
+        self.parts = parts;
         self
     }
 
@@ -692,7 +719,7 @@ impl TabStrip {
             }),
         );
         body = body.child(
-            mark("tab-activate", activate_body)
+            mark(self.parts.activate, activate_body)
                 .focus(&own.focus)
                 .role(Role::Button, tab.title.clone()),
         );
@@ -741,7 +768,7 @@ impl TabStrip {
             .framed()
             .border_color(gpui::transparent_black())
             .child(mark(
-                "tab-close",
+                self.parts.close,
                 div()
                     .flex_none()
                     .size(px(DENSE_BOX))
@@ -810,7 +837,7 @@ impl TabStrip {
                 }
             })
         };
-        let mut marked = mark("tab", body).data("tab-id", tab.id.clone());
+        let mut marked = mark(self.parts.tab, body).data("tab-id", tab.id.clone());
         if let Some(tint) = tint {
             marked = marked
                 .data("color", tint.colour.clone())

@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 55] = [
+const NOT_WIDGETS: [(&str, &str); 54] = [
     ("press", "the face of a pressed thing, added to an element"),
     ("radio_press", "press of one radio, under the radio widgets"),
     (
@@ -70,7 +70,6 @@ const NOT_WIDGETS: [(&str, &str); 55] = [
         "row_editor",
         "keeps the press on a row's inline editor off the row",
     ),
-    ("row_press", "the click of a row, added to a part of it"),
     ("delayed", "timing rule of the spinner"),
     ("tint", "colour helper"),
     ("navigate", "key table of a list"),

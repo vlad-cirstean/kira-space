@@ -11,7 +11,7 @@ use gpui::{
 
 use crate::controls::{
     DISABLED_ALPHA, Face, FaceKind, Faced as _, MenuAt, Press, RowMenu as _, focus_for, muted_sm,
-    pointer_press, pressable,
+    pressable,
 };
 use crate::forms::check_square;
 use crate::layout::row;
@@ -43,15 +43,6 @@ pub fn row_editor(element: impl IntoElement) -> Div {
         .child(element)
 }
 
-/// The pointer half of a row's press, on the part of a row that toggles it while the row holds
-/// the focus and its list reads the keys (`roving`, `virtual_list`): no second focus stop.
-pub fn row_press<E: StatefulInteractiveElement>(
-    element: E,
-    press: impl Fn(&mut Window, &mut App) + 'static,
-) -> E {
-    pointer_press(element, move |_, window, cx| press(window, cx))
-}
-
 /// The look of a row of a card or panel rather than of a list. Such a row takes no option role,
 /// label, selected fill, border ring or default height: only what is set here.
 #[derive(Clone, Copy, Default)]
@@ -64,8 +55,6 @@ pub struct RowLook {
     pub pad_y: Option<Space>,
     /// Between its pieces, in place of the list row's.
     pub gap: Option<Space>,
-    /// Unread: every row has the ring.
-    pub ring: bool,
     /// A hairline under it.
     pub rule: bool,
     /// The rule's colour, where it is not the border colour.
@@ -76,8 +65,6 @@ pub struct RowLook {
     /// The option role, named by the title, with [`ItemRow::selected`] stated. A card row that
     /// only presses is [`ItemRow::button`].
     pub option: bool,
-    /// Unread: every row keeps the arrow pointer.
-    pub plain_cursor: bool,
     /// As wide as its content, not its container.
     pub hug: bool,
 }

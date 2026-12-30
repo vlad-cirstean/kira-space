@@ -14,7 +14,7 @@ use kira_studio::page::TabularPage;
 use kira_studio::view_op::Status;
 use kira_ui::column;
 use kira_ui::controls::{AlertVariant, alert, tool_button};
-use kira_ui::panel::{StripSize, TabItem, TabStrip, tab_strip};
+use kira_ui::panel::{PartIds, StripSize, TabItem, TabStrip, tab_strip};
 use kira_ui::scale::CONSOLE_RESULTS_SHARE;
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{Space, row};
@@ -104,6 +104,11 @@ impl ConsoleView {
         let (select, close, menu) = (cx.entity(), cx.entity(), cx.entity());
         tab_strip("console-result-strip", self.tab_items(shown, cx))
             .size(StripSize::Compact)
+            .part_ids(PartIds {
+                tab: "console-result-tab",
+                activate: "console-result-name",
+                close: "console-result-close",
+            })
             .on_activate(move |id, _, cx| {
                 if let Ok(seq) = id.parse() {
                     select.update(cx, |view, cx| {

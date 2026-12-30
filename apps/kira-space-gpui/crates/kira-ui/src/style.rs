@@ -373,7 +373,7 @@ pub trait KiraStyle: Styled + Sized {
 impl<T: Styled + Sized> KiraStyle for T {}
 
 /// The keyboard focus ring of an element that tracks a focus handle.
-pub trait FocusRing: StatefulInteractiveElement + Styled + Sized {
+pub(crate) trait FocusRing: StatefulInteractiveElement + Styled + Sized {
     fn focus_ring(self) -> Self {
         self.focus_visible(|style| style.border_color(colours::FOCUS.hsla()).border_1())
     }
@@ -392,16 +392,6 @@ where
         .children(crate::mark::clear_probe(group.clone()))
         .opacity(0.0)
         .group_hover(group, |style| style.opacity(1.0))
-}
-
-/// The hover fill of a pressable row that is no list, tree or table row.
-pub fn row_hover<E: InteractiveElement>(element: E) -> E {
-    element.hover(|style| style.bg(colours::BG_INPUT.hsla()))
-}
-
-/// The fill of a pressable row that holds the focus, for a list that shows it so instead of a ring.
-pub fn row_focus_fill<E: InteractiveElement>(element: E) -> E {
-    element.focus(|style| style.bg(colours::SELECT.hsla()))
 }
 
 /// Actions shown while the pointer is over `group`, keyboard focus is inside `within` or `pinned`
