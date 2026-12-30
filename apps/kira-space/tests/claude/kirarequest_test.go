@@ -108,7 +108,7 @@ func TestAdeAgentSpawn(t *testing.T) {
 	launch, mark := f.openOrchestrator(t, task, "feat/real-spawn")
 	o := f.installOpener(t, launch.Cwd)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call the state tool once: action agent.spawn, " +
-		"args {name: helper, prompt: \"Call the state tool once: action waiting.set, args {waitingOn: Ponging}. Then reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
+		"args {name: helper, prompt: \"Call the state tool once: action note.add, args {text: Ponging}. Then reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
@@ -130,17 +130,18 @@ func TestAdeAgentSpawn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Sessions: %v", err)
 	}
-	if !slices.ContainsFunc(res.Sessions, func(s adewire.Session) bool { return s.TerminalID == term && s.WaitingOn == "Ponging" }) {
-		t.Errorf("sessions %+v: no row of terminal %s waiting on Ponging", res.Sessions, term)
+	row := slices.IndexFunc(res.Sessions, func(s adewire.Session) bool { return s.TerminalID == term })
+	if row < 0 {
+		t.Fatalf("sessions %+v: no row of terminal %s", res.Sessions, term)
 	}
-	if b, err := f.W.AdeTask.Board(ctx); err != nil {
-		t.Fatalf("Board: %v", err)
-	} else {
-		for _, x := range b.Tasks {
-			if x.ID == task.ID && x.WaitingOn == "Ponging" {
-				t.Errorf("the step agent's wait became the task's wait")
-			}
-		}
+	hs, err := f.W.AdeTask.Handovers(ctx, adewire.TaskArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatalf("Handovers: %v", err)
+	}
+	if !slices.ContainsFunc(hs.Handovers, func(h adewire.Handover) bool {
+		return h.SessionID == res.Sessions[row].ID && strings.Contains(h.Body, "Ponging")
+	}) {
+		t.Errorf("handovers %+v lack the helper's note", hs.Handovers)
 	}
 	f.requireCostUnder(t)
 }

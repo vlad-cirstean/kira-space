@@ -22,12 +22,21 @@ func TestAdeTimelineActions(t *testing.T) {
 		"2. action step.enter, args {name: Plan}. " +
 		"3. action step.finish, args {status: done}. " +
 		"4. action step.goto, args {to: Review, reason: no build needed}. " +
-		"5. action note.add, args {text: timeline row ok}."}); err != nil {
+		"5. action note.add, args {text: timeline row ok}. " +
+		"6. action status.set, args {text: review}."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
 
 	tl := f.timelineOf(t, task.ID)
+	if tl.Status != "review" {
+		t.Errorf("timeline status = %q, want review", tl.Status)
+	}
+	if b, err := f.W.AdeTask.Board(ctx); err != nil {
+		t.Fatalf("Board: %v", err)
+	} else if !slices.ContainsFunc(b.Tasks, func(x adewire.Task) bool { return x.ID == task.ID && x.Status == "review" }) {
+		t.Errorf("tasks %+v: want %s with status review", b.Tasks, task.ID)
+	}
 	want := map[string]string{"Plan": "done", "Build": "pending", "Review": "current"}
 	for _, s := range tl.Steps {
 		if want[s.Name] != s.Mark {
@@ -38,7 +47,7 @@ func TestAdeTimelineActions(t *testing.T) {
 	for _, e := range tl.Events {
 		kinds = append(kinds, e.Kind)
 	}
-	for _, k := range []string{"steps.set", "step.enter", "step.finish", "step.goto"} {
+	for _, k := range []string{"steps.set", "step.enter", "step.finish", "step.goto", "status.set"} {
 		if !strings.Contains(strings.Join(kinds, " "), k) {
 			t.Errorf("events %v lack %s", kinds, k)
 		}
