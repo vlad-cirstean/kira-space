@@ -554,7 +554,11 @@ impl PlanView {
                 .size(ButtonSize::Kira)
                 .on_press(move |window, cx| compose(&view, id.clone(), window, cx));
             let empty = inline_state(InlineKind::Empty)
-                .child(text(keyed("space.ade.notes.empty.body", cx)))
+                .child(
+                    div()
+                        .min_w_0()
+                        .child(text(keyed("space.ade.notes.empty.body", cx))),
+                )
                 .children((!readonly).then_some(add));
             body = body.child(mark("ade-notes-empty", empty));
         }
@@ -716,12 +720,14 @@ impl PlanView {
                 .on_press(move |window, cx| compose(&view, id.clone(), window, cx))
         });
         let actions = row(Space::S2)
+            .flex_wrap()
             .child(timeline)
             .children(show_all)
             .children(audit)
             .children(add);
         section_heading(keyed("space.ade.proof.chain.title", cx))
             .flush()
+            .wrapping()
             .action(actions)
     }
 

@@ -232,7 +232,9 @@ impl PlanView {
             let id = window.window_handle().window_id();
             open_window(task.clone(), slug.clone(), id, cx);
         });
+        // The path and the age take a second line in a narrow side.
         let mut head = row(Space::S4)
+            .flex_wrap()
             .child(div().id(id).flex_none().child(toggle))
             .child(icon("beaker").sized(IconSize::Xs))
             .child(mark("ade-proof-open", div().min_w_0().child(open_proof)))
