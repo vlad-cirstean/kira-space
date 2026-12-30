@@ -124,6 +124,14 @@ impl PlanView {
 
     /// The session bar's one button: it opens the list, or the launch menu while the task has
     /// no session to list.
+    /// Gives the focus back to the list's button and closes the list.
+    fn leave_sessions_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(trigger) = &self.panel.sessions.menu.trigger {
+            window.focus(&trigger.clone(), cx);
+        }
+        self.close_sessions_menu(cx);
+    }
+
     pub(crate) fn sessions_menu_trigger(
         &self,
         task_id: &str,
@@ -224,12 +232,7 @@ impl PlanView {
         let task_of_pick = task.clone();
         let close: Close = Rc::new(move |window, cx| {
             closed
-                .update(cx, |this, cx| {
-                    if let Some(trigger) = &this.panel.sessions.menu.trigger {
-                        window.focus(&trigger.clone(), cx);
-                    }
-                    this.close_sessions_menu(cx);
-                })
+                .update(cx, |this, cx| this.leave_sessions_menu(window, cx))
                 .ok();
         });
         let mut list = self
@@ -569,10 +572,7 @@ impl PlanView {
 /// Closes the list and opens the launch menu under its button, once the list's keys are done.
 fn new_session(view: &WeakEntity<PlanView>, task: String, window: &mut Window, cx: &mut App) {
     let Ok(bounds) = view.update(cx, |this, cx| {
-        if let Some(trigger) = &this.panel.sessions.menu.trigger {
-            window.focus(&trigger.clone(), cx);
-        }
-        this.close_sessions_menu(cx);
+        this.leave_sessions_menu(window, cx);
         this.panel.sessions.menu.at.get()
     }) else {
         return;
