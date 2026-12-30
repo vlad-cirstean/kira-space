@@ -1,8 +1,8 @@
-import { expect, test, type UiPage } from './fixtures';
+import { expect, style, test, type UiPage } from './fixtures';
 import { openPlan, openTask, selectTask, showSide, sideAt } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
-import { token } from './support/drawn';
+import { token, tokenRgb } from './support/drawn';
 import { linkSnapshots, row, section } from './support/links';
 
 // Link categories and faces: every link lands in its backend category and shows its host. Backend
@@ -96,16 +96,24 @@ test('contract: the Jira slot is a main link and related categories are muted', 
   ).toHaveCount(0);
 });
 
-test('a main link fills its glyph, a related one does not, and the glyph says which', async ({
+test('a main link tints its glyph, a related one is grey all through, and the glyph says which', async ({
   relaunch,
 }) => {
   const page = await open(relaunch);
   const main = row(section(page, 'issue'), taskJira.url).locator(t('ade-links-row-glyph'));
-  await expect(main).toHaveAttribute('data-filled', 'true');
+  await expect(main).toHaveAttribute('data-ink', 'accent');
   await expect(main).toContainText('Ticket, main');
   const related = section(page, 'design').locator(t('ade-links-row-glyph')).first();
-  await expect(related).toHaveAttribute('data-filled', 'false');
+  await expect(related).toHaveAttribute('data-ink', 'muted');
   await expect(related).toContainText('related');
+  const nameInk = (r: ReturnType<typeof row>) =>
+    style(r.locator(t('ade-links-row-primary')), 'color');
+  expect(await nameInk(section(page, 'design').locator(t('ade-links-row')).first())).toBe(
+    tokenRgb('--kira-fg-muted'),
+  );
+  expect(await nameInk(row(section(page, 'issue'), taskJira.url))).not.toBe(
+    tokenRgb('--kira-fg-muted'),
+  );
 });
 
 test('sections are told apart by a gap, not a heading', async ({ relaunch }) => {
