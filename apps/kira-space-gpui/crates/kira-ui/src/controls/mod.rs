@@ -50,8 +50,8 @@ pub(crate) use segment::segment;
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner, spinner_line};
 pub use split_button::{SplitButton, split_button, split_button_at};
 pub use status::{
-    colour_dot, filled_mark, meter, progress, progress_toned, ring_mark, skeleton, status_dot,
-    swatch,
+    DotShape, colour_dot, filled_mark, meter, progress, progress_toned, ring_mark, shaped_dot,
+    skeleton, sparkline, status_dot, swatch,
 };
 pub(crate) use surface::fold_head;
 pub use surface::{

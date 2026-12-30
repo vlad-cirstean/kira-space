@@ -6,11 +6,12 @@
 mod engine;
 mod file;
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    App, ElementId, Global, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString,
-    Styled as _, Window, div, px, radians,
+    App, ElementId, Global, Hsla, Image, Img, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, Styled as _, Window, div, img, px, radians,
 };
 use gpui_component::Icon;
 
@@ -18,7 +19,7 @@ pub use engine::{EngineIcon, engine_icon};
 pub use file::{FileIcon, file_icon};
 
 use crate::mark::mark;
-use crate::scale::IconSize;
+use crate::scale::{APP_ICON, APP_ICON_CORNER, IconSize};
 use crate::tokens::lengths;
 
 /// Test id of every icon, so a spec finds one by `codicon(name)`.
@@ -75,6 +76,13 @@ pub struct KiraIcon {
     marked: bool,
     size: f32,
     ink: Option<Hsla>,
+}
+
+/// The app's own icon: a rounded square of the header's size.
+pub fn app_icon(image: Arc<Image>) -> Img {
+    img(image)
+        .size(px(APP_ICON))
+        .rounded(px(APP_ICON * APP_ICON_CORNER))
 }
 
 /// An icon box of the icon size, drawing the codicon `name`.

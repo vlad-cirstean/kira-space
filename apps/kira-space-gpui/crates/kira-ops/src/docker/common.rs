@@ -13,13 +13,11 @@ use kira_ui::controls::tool_button;
 use kira_ui::layout::{column, row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::DETAIL_COLUMN_MIN;
-use kira_ui::scale::HAIRLINE;
 use kira_ui::scale::IconSize;
 use kira_ui::scale::SKELETON_LINE_H;
 use kira_ui::scale::SKELETON_LINE_W;
 use kira_ui::scale::SKELETON_TITLE_H;
 use kira_ui::scale::SKELETON_TITLE_W;
-use kira_ui::scale::SPARK_AREA_ALPHA;
 use kira_ui::scale::Space;
 use kira_ui::scale::USAGE_BAR_H;
 use std::cell::{Cell, RefCell};
@@ -28,9 +26,8 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Div, Entity, FocusHandle, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, PathBuilder, Pixels, SharedString, Styled as _, Window, canvas, div, point,
-    px,
+    AnyElement, App, Div, Entity, FocusHandle, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, SharedString, Styled as _, Window, div, px,
 };
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
@@ -43,12 +40,12 @@ use kira_ui::controls::{
     ButtonVariant, InlineKind, Tone, action_button, detail_section, inline_state, skeleton,
     status_dot,
 };
+use kira_ui::icon;
 use kira_ui::list::ListHandle;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours};
-use kira_ui::{faded, icon};
 use kira_wire::docker::{Container, Status};
 
 use super::store::Docker;
@@ -162,79 +159,6 @@ pub(super) fn usage_bar(percent: f64) -> AnyElement {
         [(shown as f32 / 100.0, usage_colour(shown))],
     );
     mark("docker-usage-bar", track).into_any_element()
-}
-
-/// The last samples as a filled line against `top`, or against the highest of them without one.
-pub(super) fn sparkline(
-    values: Vec<f64>,
-    top: Option<f64>,
-    colour: Hsla,
-    height: Pixels,
-) -> AnyElement {
-    let top = top
-        .filter(|t| *t > 0.0)
-        .unwrap_or_else(|| values.iter().copied().fold(1.0_f64, f64::max));
-    let area = div()
-        .absolute()
-        .size_full()
-        .child(trace(values.clone(), top, colour, Trace::Area));
-    div()
-        .relative()
-        .w_full()
-        .h(height)
-        .radius_sm()
-        .bg(colours::BG_INPUT.hsla())
-        .child(faded(area, SPARK_AREA_ALPHA))
-        .child(trace(values, top, colour, Trace::Line))
-        .into_any_element()
-}
-
-#[derive(Clone, Copy)]
-enum Trace {
-    Area,
-    Line,
-}
-
-fn trace(values: Vec<f64>, top: f64, colour: Hsla, kind: Trace) -> impl IntoElement {
-    canvas(
-        |_, _, _| {},
-        move |bounds, (), window, _| {
-            if values.len() < 2 {
-                return;
-            }
-            let step = bounds.size.width / (values.len() - 1) as f32;
-            let at = |i: usize| {
-                let level = (values[i] / top).clamp(0.0, 1.0) as f32;
-                point(
-                    bounds.origin.x + step * i as f32,
-                    bounds.origin.y + bounds.size.height * (1.0 - level),
-                )
-            };
-            let mut path = match kind {
-                Trace::Area => {
-                    let mut area = PathBuilder::fill();
-                    area.move_to(point(bounds.origin.x, bounds.bottom()));
-                    area.line_to(at(0));
-                    area
-                }
-                Trace::Line => {
-                    let mut line = PathBuilder::stroke(px(HAIRLINE));
-                    line.move_to(at(0));
-                    line
-                }
-            };
-            for i in 1..values.len() {
-                path.line_to(at(i));
-            }
-            if matches!(kind, Trace::Area) {
-                path.line_to(point(bounds.right(), bounds.bottom()));
-            }
-            if let Ok(path) = path.build() {
-                window.paint_path(path, colour);
-            }
-        },
-    )
-    .size_full()
 }
 
 fn engine_tone(status: Option<&Status>) -> (Tone, &'static str) {

@@ -434,6 +434,19 @@ pub fn pane_frame(content: impl IntoElement) -> gpui::Div {
         .child(content)
 }
 
+/// The chrome ground around the [`pane_frame`] boxes of a view that fills the window: their gap at
+/// the sides and below.
+pub fn pane_well(content: impl IntoElement) -> gpui::Div {
+    div()
+        .size_full()
+        .min_w_0()
+        .min_h_0()
+        .px(px(PANE_GAP))
+        .pb(px(lengths::S_1))
+        .bg(colours::BG_CHROME.hsla())
+        .child(content)
+}
+
 /// The pane holding `content`, or a hidden one, so the panes beside it keep their state.
 fn optional_pane(id: &str, content: Option<AnyElement>) -> SplitPane {
     match content {

@@ -7,10 +7,30 @@ use gpui::{
     Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
+use crate::controls::Tone;
 use crate::layout::{row, spacer};
 use crate::mark::mark;
 use crate::scale::{HAIRLINE, Height, Space};
-use crate::style::KiraStyle as _;
+use crate::style::{KiraStyle as _, TextSize};
+use crate::tokens::colours;
+
+/// A one-line strip at the edge of a pane: a count, or how a run ended. `tone` colours its words.
+pub fn status_line(tone: Tone) -> Div {
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .gap_by(Space::S3)
+        .pad_x(Space::S3)
+        .pad_y(Space::S1)
+        .bg(colours::BG_ELEVATED.hsla())
+        .text_scale(TextSize::Sm)
+        // Plain words are muted, a step above the muted tone's subtle ink.
+        .text_color(match tone {
+            Tone::Muted => colours::FG_MUTED.hsla(),
+            tone => tone.colour().hsla(),
+        })
+}
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ToolbarKind {

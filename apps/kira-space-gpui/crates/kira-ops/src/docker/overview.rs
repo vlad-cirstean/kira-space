@@ -11,6 +11,7 @@ use kira_ui::controls::flush_detail_section;
 use kira_ui::controls::meter;
 use kira_ui::controls::muted;
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::sparkline;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{cut, muted_of, muted_sm_of};
 use kira_ui::forms::section_heading;
@@ -56,7 +57,7 @@ use kira_wire::docker::{Container, DiskUsage, EngineInfo, StatsSample};
 
 use super::common::{
     Measurement, RowCtl, RowFocus, action_label, endpoint_chip, measured_section, name_words,
-    section, sparkline, usage_bar,
+    section, usage_bar,
 };
 use super::detail::scroller;
 use super::panel::reread_failed;

@@ -30,7 +30,7 @@ pub mod tokens;
 pub mod tree;
 mod wrap;
 
-pub use icon::{KiraIcon, icon};
+pub use icon::{KiraIcon, app_icon, icon};
 pub use layout::{
     Ground, Separator, Side, column, data_line, dialog_row, drop_slot, elbow, grow, hatch,
     pane_root, rail_bar, ring_over, row, rule_line, ruled, ruled_row, separator, spacer,
