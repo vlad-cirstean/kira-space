@@ -510,8 +510,8 @@ impl Ctx {
     }
 }
 
-const SUB_OFFSET: f32 = 2.0;
-const MENU_MIN_WIDTH: f32 = 192.0;
+use crate::scale::MENU_MIN_W as MENU_MIN_WIDTH;
+use crate::scale::SUBMENU_OFFSET as SUB_OFFSET;
 const SWATCH: f32 = 10.0;
 
 /// The scroll position of each open level.

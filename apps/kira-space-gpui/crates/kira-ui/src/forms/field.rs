@@ -197,8 +197,7 @@ pub fn field_legend(label: impl Into<SharedString>) -> gpui::Div {
     heading_text(label.into()).pt(px(lengths::S_2))
 }
 
-/// Width of the label column of a responsive field (`7.5rem` at the default size).
-const LABEL_COLUMN: f32 = 120.0;
+use crate::scale::LABEL_COLUMN;
 
 #[derive(IntoElement)]
 pub struct Field {

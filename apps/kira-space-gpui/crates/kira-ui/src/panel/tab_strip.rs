@@ -168,11 +168,9 @@ pub struct TornOff {
     pub grab: Point<Pixels>,
 }
 
-/// The widest a tab grows before its title truncates, as the web's chip.
-const TAB_MAX_W: f32 = 208.0;
-/// Glyph sizes of a chip: its own icon, a file's, and the close button's box.
-const TAB_GLYPH: f32 = 13.0;
-const TAB_FILE_GLYPH: f32 = 14.0;
+use crate::scale::STRIP_FILE_GLYPH as TAB_FILE_GLYPH;
+use crate::scale::STRIP_GLYPH as TAB_GLYPH;
+use crate::scale::TAB_MAX_W;
 
 type TearHint = Rc<dyn Fn(&str, &App) -> Option<SharedString>>;
 type OnTear = Rc<dyn Fn(&str, TornOff, &mut Window, &mut App)>;
@@ -740,7 +738,7 @@ impl TabStrip {
             .justify_center()
             .size(px(DENSE_BOX))
             .radius_sm()
-            .border_1()
+            .framed()
             .border_color(gpui::transparent_black())
             .child(mark(
                 "tab-close",

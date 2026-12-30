@@ -795,7 +795,7 @@ fn slot<E: Styled + FluentBuilder>(base: E, slot: Slot) -> E {
         .when(slot.end, |el| el.justify_end())
         .when(slot.wrap, |el| el.py(px(lengths::S_2)))
         .when_some(slot.max, |el, max| el.max_w(max))
-        .when(slot.divider, |el| el.border_r_1().edge());
+        .when(slot.divider, |el| el.rule_right().edge());
     match slot.width {
         ColumnWidth::Fixed(width) if slot.share => {
             let mut el = el.flex_basis(width);
@@ -956,7 +956,7 @@ fn row_element(
     let line = row_face(band(base, size), selected, interactive)
         .role(Role::Row)
         .when(interactive, |el| el.aria_selected(selected))
-        .when(ruled, |el| el.border_t_1().edge())
+        .when(ruled, |el| el.rule_top().edge())
         .when_some(row.on_menu.zip(focus.clone()), |el, (open, focus)| {
             el.row_menu(&focus, open)
         })

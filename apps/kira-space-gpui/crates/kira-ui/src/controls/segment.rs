@@ -1,6 +1,6 @@
 //! One cell of a row of choices: the cells of `tabs`, the toggle rows and a toggle button.
 
-use gpui::{Div, FontWeight, Stateful, Styled as _};
+use gpui::{Div, Stateful, Styled as _};
 
 use super::press::{Face, FaceKind, Faced as _};
 use crate::style::{KiraStyle as _, TextSize};
@@ -18,7 +18,7 @@ pub(crate) fn segment(
     let ink = if selected { colours::FG } else { ink };
     el.radius_sm()
         .text_scale(TextSize::Md)
-        .font_weight(FontWeight::MEDIUM)
+        .medium()
         .text_color(ink.hsla())
         .face(
             Face::new(kind)

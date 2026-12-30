@@ -22,7 +22,7 @@ use crate::style::{KiraStyle as _, faded};
 use crate::tokens::{Colour, colours, lengths};
 
 const PULSE: Duration = Duration::from_millis(2000);
-const SLASH: f32 = 1.5;
+use crate::scale::STATUS_SLASH as SLASH;
 
 /// The web's `animate-pulse`: full at both ends, half in the middle. Reduced motion rests at an
 /// end, so a pulsing mark stays solid.

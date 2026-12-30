@@ -194,7 +194,7 @@ impl RenderOnce for Tabs {
                     .max_w(px(CHIP_MAX_W))
                     .px(px(lengths::S_3))
                     .regular()
-                    .border_1()
+                    .framed()
                     .border_color(gpui::transparent_black())
             } else {
                 item.h(px(lengths::CONTROL_H)).px(px(lengths::S_4))
@@ -215,11 +215,13 @@ impl RenderOnce for Tabs {
             .data("tab-id", tab.id.clone())
             .selected(on)
             .flag("disabled", tab.disabled)
-            .alpha(if tab.disabled { DISABLED_ALPHA } else { 1.0 })
             .widget(Widget {
                 disabled: tab.disabled,
                 ..Widget::default()
             });
+            if disabled {
+                marked = marked.alpha(DISABLED_ALPHA);
+            }
             // The web window strip names its shown chip.
             if chips {
                 marked = marked.flag("active", on);

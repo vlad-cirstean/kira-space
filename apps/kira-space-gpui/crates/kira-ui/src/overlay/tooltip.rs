@@ -11,9 +11,9 @@ use std::time::Duration;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Anchor, AnyElement, AnyView, App, AppContext as _, Bounds, Context, Div, ElementId,
-    FocusHandle, FontWeight, Global, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Pixels, Point, Render, RenderOnce, Role, ScrollHandle, SharedString,
-    Stateful, StatefulInteractiveElement, Styled as _, Window, div, point, px,
+    FocusHandle, Global, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
+    Pixels, Point, Render, RenderOnce, Role, ScrollHandle, SharedString, Stateful,
+    StatefulInteractiveElement, Styled as _, Window, div, point, px,
 };
 
 use crate::ThumbsOf as _;
@@ -112,8 +112,7 @@ pub fn tipped(
     mark(testid, body).data("kira-tip", tip).into_any_element()
 }
 
-/// The width the hint of a detailed card wraps at.
-const HINT_MAX_W: f32 = 280.0;
+use crate::scale::HINT_MAX_W;
 
 /// The pointer height under which a one-line card, then a detailed one, opens below.
 const TIP_ROOM: f32 = 64.0;
@@ -190,7 +189,7 @@ impl TooltipCard {
                 "tooltip-title",
                 div()
                     .font_family(DATA_FONT)
-                    .font_weight(FontWeight::MEDIUM)
+                    .medium()
                     .child(text(self.text.clone())),
             ))
             .children(attribute.meta.clone().map(|meta| {
@@ -224,16 +223,13 @@ impl TooltipCard {
                 .flex()
                 .flex_col()
                 .gap(px(lengths::S_1))
-                .border_t_1()
+                .rule_top()
                 .border_color(colours::BORDER.hsla())
                 .pt(px(lengths::S_3))
                 .text_scale(TextSize::Sm)
                 .child(mark(
                     "tooltip-note-label",
-                    div()
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(muted)
-                        .child(text(label)),
+                    div().medium().text_color(muted).child(text(label)),
                 ))
                 .child(mark("tooltip-note-text", div().child(text(note))));
             mark("tooltip-note", column)
@@ -354,9 +350,7 @@ impl TooltipCard {
         let title = (!self.text.is_empty()).then(|| {
             let title = mark(
                 "tooltip-details-title",
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(text(self.text.clone())),
+                div().medium().child(text(self.text.clone())),
             );
             div()
                 .flex()

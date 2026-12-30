@@ -5,7 +5,7 @@ use crate::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
+    AnyElement, App, Axis, Div, ElementId, InteractiveElement as _, IntoElement,
     ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, div, px,
 };
@@ -87,7 +87,7 @@ impl RenderOnce for Panel {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
-                    .font_weight(FontWeight::MEDIUM)
+                    .medium()
                     .text_color(colours::FG_MUTED.hsla())
                     .child(title),
             )
@@ -176,7 +176,7 @@ impl RenderOnce for StatusBar {
     }
 }
 
-const NAV_WIDTH: f32 = 176.0;
+use crate::scale::SETTINGS_NAV_W as NAV_WIDTH;
 
 /// One entry of the settings navigation.
 #[derive(Clone, Debug)]
@@ -325,10 +325,9 @@ type OnSize = Rc<dyn Fn(f32, &mut Window, &mut App)>;
 /// The ranges a drag may take the side panel and the bottom panel to, as the web shell's.
 const SIDEBAR_RANGE: (f32, f32) = (180.0, 480.0);
 const BOTTOM_RANGE: (f32, f32) = (100.0, 500.0);
-const CENTRE_MIN: f32 = 200.0;
-const MAIN_MIN: f32 = 80.0;
-/// The chrome showing between the panes of a window.
-pub const PANE_GAP: f32 = 6.0;
+use crate::scale::CENTRE_MIN;
+use crate::scale::MAIN_MIN;
+pub use crate::scale::PANE_GAP;
 
 pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
     WorkbenchFrame {

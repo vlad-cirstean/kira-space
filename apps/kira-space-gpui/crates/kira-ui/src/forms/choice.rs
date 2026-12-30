@@ -10,8 +10,8 @@ use std::rc::Rc;
 use gpui::InteractiveElement as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Context, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
+    AnyElement, App, Context, Div, ElementId, Entity, Hsla, IntoElement, ParentElement, RenderOnce,
+    Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
@@ -51,7 +51,7 @@ fn boxed<E: Styled + ParentElement>(el: E, on: bool, edge: Hsla, glyph: Option<&
         .justify_center()
         .size(px(lengths::CONTROL_INLINE_H))
         .radius_sm()
-        .border_1()
+        .framed()
         .border_color(edge)
         .bg(if on {
             colours::TOGGLE_ON.hsla()
@@ -290,7 +290,7 @@ impl gpui::RenderOnce for FormCheckbox {
             div()
                 .text_scale(TextSize::Md)
                 .line_height(TextSize::Md.size())
-                .when(!self.plain, |el| el.font_weight(FontWeight::MEDIUM))
+                .when(!self.plain, |el| el.medium())
                 .when(self.field_label, |el| {
                     el.text_color(colours::FG_MUTED.hsla())
                 })
@@ -436,7 +436,7 @@ impl gpui::RenderOnce for FormRadioGroup {
                 .items_center()
                 .gap(px(lengths::S_4))
                 .text_scale(TextSize::Md)
-                .font_weight(FontWeight::MEDIUM)
+                .medium()
                 .when_some(step, |el, step| el.on_key_down(step))
                 .child(radio_circle(checked))
                 .child(text(label.clone()));
@@ -491,7 +491,7 @@ fn radio_circle(checked: bool) -> Div {
         .justify_center()
         .size(px(RADIO_SIZE))
         .rounded_full()
-        .border_1()
+        .framed()
         .border_color(edge.hsla())
         .bg(fill.hsla())
         .when(checked, |el| {
@@ -500,8 +500,8 @@ fn radio_circle(checked: bool) -> Div {
         })
 }
 
-const RADIO_SIZE: f32 = 14.0;
-const RADIO_DOT: f32 = 6.0;
+use crate::scale::RADIO_DOT;
+use crate::scale::RADIO_SIZE;
 
 /// One radio standing alone, its name read out and not drawn: a table's "active" column.
 #[derive(IntoElement)]
@@ -632,7 +632,7 @@ impl gpui::RenderOnce for FormSwitch {
             .flex_none()
             .items_center()
             .rounded_full()
-            .border_1()
+            .framed()
             .border_color(edge.hsla())
             .bg(fill.hsla())
             .child(
@@ -688,10 +688,9 @@ impl gpui::RenderOnce for FormSwitch {
     }
 }
 
-/// The web switch: `h-3.5 w-6.5`, a `size-2.5` knob moved by `translate-x` inside its edge.
-const SWITCH_W: f32 = 26.0;
-const SWITCH_H: f32 = 14.0;
-const SWITCH_KNOB: f32 = 10.0;
+use crate::scale::SWITCH_H;
+use crate::scale::SWITCH_KNOB;
+use crate::scale::SWITCH_W;
 const SWITCH_OFF_X: f32 = 2.0;
 const SWITCH_ON_X: f32 = 12.0;
 
@@ -822,7 +821,7 @@ fn joined_toggle(
         .px(px(lengths::S_4))
         // Only the outline variant has a border, as the web's: a clear one would still take room.
         .when(variant == ToggleVariant::Outline, |el| {
-            el.border_1().border_color(colours::BORDER.hsla())
+            el.framed().border_color(colours::BORDER.hsla())
         })
         .map(|el| match variant {
             // A toggle in a line of text takes no fill: the chosen one is underlined.

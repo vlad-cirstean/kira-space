@@ -24,14 +24,7 @@ fn framed(
         .flex_col()
         .gap(px(4.0))
         .child(mark(format!("gallery-{title}"), text(title)).heading(2))
-        .child(
-            div()
-                .h(px(height))
-                .w(px(width))
-                .edge()
-                .border_1()
-                .child(body),
-        )
+        .child(div().h(px(height)).w(px(width)).edge().framed().child(body))
 }
 
 /// The padded page surface a gallery page draws on.

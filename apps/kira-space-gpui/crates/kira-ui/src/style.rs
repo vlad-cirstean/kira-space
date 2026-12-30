@@ -69,10 +69,9 @@ impl Density {
     }
 }
 
-const DOUBLE_EXTRA: f32 = 16.0;
+use crate::scale::DOUBLE_EXTRA;
 
-/// The line of a single-line editor and of a text area, at the default font size.
-pub(crate) const EDITOR_LINE: f32 = 16.0;
+pub(crate) use crate::scale::EDITOR_LINE;
 
 /// [`EDITOR_LINE`] at the Appearance font size.
 pub(crate) fn editor_line() -> f32 {

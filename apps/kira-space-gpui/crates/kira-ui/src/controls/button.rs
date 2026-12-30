@@ -554,7 +554,7 @@ impl RenderOnce for ActionButton {
             .justify_center()
             .whitespace_nowrap()
             .radius_sm()
-            .border_1()
+            .framed()
             .border_color(look.border.unwrap_or_default())
             .text_color(look.text)
             .font_weight(

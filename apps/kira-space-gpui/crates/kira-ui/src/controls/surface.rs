@@ -154,7 +154,7 @@ pub(super) fn inset<E: Styled>(el: E) -> E {
 }
 
 fn edged<E: Styled>(el: E, edge: Hsla) -> E {
-    el.border_1().border_color(edge)
+    el.framed().border_color(edge)
 }
 
 /// What a card looks like, apart from what presses it.
@@ -553,8 +553,7 @@ impl RenderOnce for Alert {
     }
 }
 
-/// The web's `w-105`.
-const START_W: f32 = 420.0;
+use crate::scale::START_W;
 
 /// The one empty or unavailable view. `loading` shows a spinner after the spinner delay and stays
 /// invisible before it, so the box does not jump.

@@ -732,3 +732,123 @@ mod tests {
         }
     }
 }
+
+/// Status slash.
+pub const STATUS_SLASH: f32 = 1.5;
+
+/// The web's `w-105`.
+pub const START_W: f32 = 420.0;
+
+/// Radio size.
+pub const RADIO_SIZE: f32 = 14.0;
+
+/// Radio dot.
+pub const RADIO_DOT: f32 = 6.0;
+
+/// The web switch: `h-3.5 w-6.5`, a `size-2.5` knob moved by `translate-x` inside its edge.
+pub const SWITCH_W: f32 = 26.0;
+
+/// Switch h.
+pub const SWITCH_H: f32 = 14.0;
+
+/// Switch knob.
+pub const SWITCH_KNOB: f32 = 10.0;
+
+/// Width of the label column of a responsive field (`7.5rem` at the default size).
+pub const LABEL_COLUMN: f32 = 120.0;
+
+/// The side inset `Textarea` keeps inside its box at `Size::XSmall`, its smallest.
+pub const TEXTAREA_INSET: f32 = 4.0;
+
+/// The command palette's box and its glyph.
+pub const SEARCH_H: f32 = 32.0;
+
+/// Search glyph.
+pub const SEARCH_GLYPH: f32 = 16.0;
+
+/// The web's step button column: as wide as its glyph.
+pub const STEPPER_BUTTON_W: f32 = 12.0;
+
+/// How near an edge a drag scrolls, and by how much a frame.
+pub const DRAG_EDGE: f32 = 56.;
+
+/// Drag edge step.
+pub const DRAG_EDGE_STEP: f32 = 14.;
+
+/// Autocomplete w.
+pub const AUTOCOMPLETE_W: f32 = 288.0;
+
+/// Autocomplete max h.
+pub const AUTOCOMPLETE_MAX_H: f32 = 224.0;
+
+/// Submenu offset.
+pub const SUBMENU_OFFSET: f32 = 2.0;
+
+/// Menu min w.
+pub const MENU_MIN_W: f32 = 192.0;
+
+/// The share of the window a dialog may take, as its `max_w` and `max_h`.
+pub const MODE_MAX_W_RATIO: f32 = 0.9;
+
+/// Mode max h ratio.
+pub const MODE_MAX_H_RATIO: f32 = 0.8;
+
+/// Mode handle.
+pub const MODE_HANDLE: f32 = 6.0;
+
+/// Palette w.
+pub const PALETTE_W: f32 = 420.0;
+
+/// Palette max h.
+pub const PALETTE_MAX_H: f32 = 288.0;
+
+/// Popover w.
+pub const POPOVER_W: f32 = 288.0;
+
+/// Popover gap.
+pub const POPOVER_GAP: f32 = 4.0;
+
+/// The width the hint of a detailed card wraps at.
+pub const HINT_MAX_W: f32 = 280.0;
+
+/// Settings nav w.
+pub const SETTINGS_NAV_W: f32 = 176.0;
+
+/// Centre min.
+pub const CENTRE_MIN: f32 = 200.0;
+
+/// Main min.
+pub const MAIN_MIN: f32 = 80.0;
+
+/// The chrome showing between the panes of a window.
+pub const PANE_GAP: f32 = 6.0;
+
+/// The widest a tab grows before its title truncates, as the web's chip.
+pub const TAB_MAX_W: f32 = 208.0;
+
+/// Glyph sizes of a chip: its own icon, a file's, and the close button's box.
+pub const STRIP_GLYPH: f32 = 13.0;
+
+/// Strip file glyph.
+pub const STRIP_FILE_GLYPH: f32 = 14.0;
+
+/// The room the web's scrollbar takes from a scroller that overflows.
+pub const SCROLL_GUTTER: f32 = 12.0;
+
+/// Double extra.
+pub const DOUBLE_EXTRA: f32 = 16.0;
+
+/// The line of a single-line editor and of a text area, at the default font size.
+pub const EDITOR_LINE: f32 = 16.0;
+
+/// One depth of indent; depth 0 lines up with the panel header.
+pub const TREE_INDENT: f32 = 14.0;
+
+/// Tree indent base.
+pub const TREE_INDENT_BASE: f32 = 6.0;
+
+/// Tree twisty.
+pub const TREE_TWISTY: f32 = 14.0;
+
+/// Tree chevron.
+pub const TREE_CHEVRON: f32 = 13.0;

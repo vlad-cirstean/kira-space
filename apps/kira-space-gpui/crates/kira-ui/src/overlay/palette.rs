@@ -28,8 +28,8 @@ use crate::tokens::{colours, lengths};
 
 type OnRun = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
-const WIDTH: f32 = 420.0;
-const LIST_MAX_H: f32 = 288.0;
+use crate::scale::PALETTE_MAX_H as LIST_MAX_H;
+use crate::scale::PALETTE_W as WIDTH;
 
 #[derive(Clone)]
 pub struct PaletteItem {

@@ -85,7 +85,7 @@ impl BadgeVariant {
 pub fn chip(fill: Option<Hsla>, ink: Hsla, edge: Option<Hsla>) -> Div {
     row(Space::S1)
         .round(Radius::Sm)
-        .border_1()
+        .framed()
         .border_color(edge.unwrap_or_else(gpui::transparent_black))
         .when_some(fill, |el, fill| el.bg(fill))
         .text_color(ink)
@@ -348,7 +348,7 @@ impl RenderOnce for Badge {
                 TextSize::Sm
             })
             .text_color(self.ink.unwrap_or(colour))
-            .when_some(self.edge, |el, edge| el.border_1().border_color(edge))
+            .when_some(self.edge, |el, edge| el.framed().border_color(edge))
             .when_some(self.weight, |el, weight| el.font_weight(weight))
             .when_some(self.fill.or(fill), |el, fill| el.bg(fill))
             .when(count, |el| {

@@ -17,11 +17,10 @@ use crate::scale::{BODY_LINE, Space, Width};
 use crate::style::KiraStyle as _;
 use crate::tokens::{Colour, colours, lengths};
 
-/// One depth of indent; depth 0 lines up with the panel header.
-const INDENT: f32 = 14.0;
-const INDENT_BASE: f32 = 6.0;
-const TWISTY: f32 = 14.0;
-const CHEVRON: f32 = 13.0;
+use crate::scale::TREE_CHEVRON as CHEVRON;
+use crate::scale::TREE_INDENT as INDENT;
+use crate::scale::TREE_INDENT_BASE as INDENT_BASE;
+use crate::scale::TREE_TWISTY as TWISTY;
 
 pub struct RowShell {
     pub key: SharedString,

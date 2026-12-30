@@ -24,8 +24,8 @@ use crate::style::KiraStyle as _;
 use crate::style::TextSize;
 use crate::tokens::lengths;
 
-const WIDTH: f32 = 288.0;
-const GAP: f32 = 4.0;
+use crate::scale::POPOVER_GAP as GAP;
+use crate::scale::POPOVER_W as WIDTH;
 
 #[derive(IntoElement)]
 pub struct PointPopover {

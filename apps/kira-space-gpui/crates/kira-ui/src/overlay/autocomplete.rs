@@ -25,8 +25,8 @@ use crate::tokens::{colours, lengths};
 
 type OnPick = std::rc::Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
-const WIDTH: f32 = 288.0;
-const LIST_MAX_H: f32 = 224.0;
+use crate::scale::AUTOCOMPLETE_MAX_H as LIST_MAX_H;
+use crate::scale::AUTOCOMPLETE_W as WIDTH;
 
 #[derive(Clone)]
 pub struct Completion {
