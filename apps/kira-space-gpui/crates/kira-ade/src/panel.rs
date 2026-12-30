@@ -3,8 +3,8 @@
 
 use kira_ui::forms::section_heading;
 use kira_ui::scale::{
-    Height, PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Radius, Space, TASK_SIDE_MAX_W,
-    TASK_SIDE_MIN_W, TASK_SIDE_W, Width,
+    Height, PANEL_LIST_W, PANEL_MIN_PAGE_W, PANEL_MIN_W, Radius, Space, TASK_HEADER_COMPACT_W,
+    TASK_SIDE_MAX_W, TASK_SIDE_MIN_W, TASK_SIDE_W, Width,
 };
 use kira_ui::{column, row};
 use std::collections::BTreeMap;
@@ -13,8 +13,8 @@ use std::collections::HashMap;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Task, WeakEntity, Window, div,
+    ParentElement as _, Point, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Task, WeakEntity, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::hosts::host_badge;
@@ -29,6 +29,8 @@ use kira_ui::controls::{
     error_alert, icon_button, sized_of,
 };
 use kira_ui::forms::{InlineEdit, field};
+use kira_ui::overlay::DelayedTooltip as _;
+use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::panel::{PANE_GAP, SplitPane, TabSpec, pane_frame, split_panes, tabs};
 use kira_ui::scroll::ThumbsOf as _;
@@ -117,6 +119,11 @@ fn dragged_width(size: f32) -> f64 {
 /// The task pane with the side beside its sessions, the divider included.
 /// The side width from which the estimate says how many days it spans beside its units.
 const SPANS_MIN_SIDE_W: f32 = 360.0;
+/// The part of the pane the header's status chips may take.
+const STATUS_SHARE: f32 = 0.4;
+/// What the page keeps and the side takes of the window while neither was dragged.
+const DEFAULT_LIST_ROOM: f32 = 800.0;
+const DEFAULT_SIDE_ROOM: f32 = 880.0;
 const PANE_WITH_SIDE_MIN: f32 = PANEL_MIN_W + 1. + TASK_SIDE_MIN_W;
 
 /// The row the list and the task pane share: the window less the frame around it.
@@ -262,12 +269,13 @@ impl PlanView {
         } else {
             PANEL_MIN_W
         };
-        let max = (room - PANEL_MIN_PAGE_W).max(min);
+        let max = (room - PANEL_MIN_PAGE_W - PANE_GAP).max(min);
         let stored = self.layout.read(cx).layout(cx).panel.ade.width as f32;
         let width = if stored > 0. {
             stored
         } else {
-            room - PANEL_LIST_W
+            let list = (room - DEFAULT_LIST_ROOM).clamp(PANEL_MIN_PAGE_W, PANEL_LIST_W);
+            room - list - PANE_GAP
         };
         (width.clamp(min, max), min, max)
     }
@@ -556,9 +564,24 @@ impl PlanView {
             return pane;
         }
         let stored = self.layout.read(cx).layout(cx).panel.ade.side_width as f32;
-        let width = if stored > 0. { stored } else { TASK_SIDE_W };
+        let width = if stored > 0. {
+            stored
+        } else {
+            (row_room(window) - DEFAULT_SIDE_ROOM).clamp(TASK_SIDE_MIN_W, TASK_SIDE_W)
+        };
         let room = (pane - PANE_WITH_SIDE_MIN + TASK_SIDE_MIN_W).max(TASK_SIDE_MIN_W);
         width.clamp(TASK_SIDE_MIN_W, TASK_SIDE_MAX_W).min(room)
+    }
+
+    /// The sessions' drawn width: the pane, less the side beside them.
+    pub(crate) fn sessions_width(&self, task_id: &str, window: &Window, cx: &App) -> f32 {
+        let side = self.side_state(task_id, window, cx);
+        let (pane, ..) = self.pane_width(side, window, cx);
+        if side == Side::Beside {
+            pane - self.side_width(side, window, cx) - 1.0
+        } else {
+            pane
+        }
     }
 
     pub(crate) fn side_toggle(&self, side: Side, cx: &mut Context<Self>) -> AnyElement {
@@ -647,7 +670,7 @@ impl PlanView {
                 let side = self.side_state(&card.task_id, window, cx);
                 kira_ui::column(Space::S0)
                     .size_full()
-                    .child(self.task_header(card, side, cx))
+                    .child(self.task_header(card, side, window, cx))
                     .children(body)
                     .into_any_element()
             }
@@ -706,8 +729,15 @@ impl PlanView {
         &self,
         card: &Card,
         side: Side,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let (pane, ..) = self.pane_width(side, window, cx);
+        // A narrow header names its host and its orchestrator by icon.
+        let compact = pane < TASK_HEADER_COMPACT_W;
+        let status = CellPlace::Panel {
+            max: px(pane * STATUS_SHARE),
+        };
         let board = self.board(cx);
         let task = board
             .as_ref()
@@ -735,15 +765,24 @@ impl PlanView {
             .filter(|(id, _)| *id == card.task_id)
             .map(|(_, field)| field.clone());
         let runs = self.automations_block(&card.task_id, cx);
+        let title = title.map(|field| {
+            let tip = tooltip(card.title.clone(), None);
+            div()
+                .id("ade-panel-title-box")
+                .flex_1()
+                .min_w(Width::W40.px())
+                .delayed_tooltip(tip)
+                .child(sized_of(TextSize::Lg, field).flex().min_w_0())
+        });
         let lead = kira_ui::row(Space::S3)
             .flex_1()
             .min_w(Width::W56.px())
             .tall(Height::ControlLg)
-            .child(self.status_cell(card, CellPlace::Panel { max: Pixels::MAX }, cx))
-            .child(host_badge("panel", &card.host_id, cx))
-            .children((!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)))
-            .children(title.map(|field| sized_of(TextSize::Lg, field).flex().flex_1().min_w_0()));
-        // The actions take a second line, under the title, when the header is narrow.
+            .child(self.status_cell(card, status, cx))
+            .child(host_badge("panel", &card.host_id, compact, cx))
+            .children((!card.children.is_empty()).then(|| orchestrator_badge("panel", compact, cx)))
+            .children(title);
+        // The actions wrap under the title only in a pane too narrow for one line.
         let trail = kira_ui::row(Space::S2)
             .flex_none()
             .ml_auto()

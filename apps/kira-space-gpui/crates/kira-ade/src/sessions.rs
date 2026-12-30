@@ -5,16 +5,18 @@ use kira_ui::controls::colour_dot;
 use kira_ui::controls::{DotShape, Tone, shaped_dot};
 use kira_ui::controls::{clipped, data_of, muted};
 use kira_ui::controls::{filled_mark, ring_mark, sized};
-use kira_ui::scale::{Dot, Space, Width};
+use kira_ui::scale::{Dot, SESSION_BAR_COMPACT_W, Space, Width};
 use kira_ui::{Ground, pane_root};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AsyncApp, ClipboardItem, Context, Entity, InteractiveElement as _,
-    IntoElement, ParentElement as _, Pixels, Point, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Task, WeakEntity, Window, WindowId, div, prelude::FluentBuilder as _,
+    IntoElement, ParentElement as _, Pixels, Point, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window, WindowId, div,
+    prelude::FluentBuilder as _, px,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::action::AsyncAction;
@@ -78,6 +80,9 @@ pub(crate) struct Sessions {
     errors: HashMap<String, String>,
     /// The session counting towards being viewed.
     seen: Option<(String, Task<()>)>,
+    strip_scroll: ScrollHandle,
+    /// The tab and bar width the strip last scrolled into view for.
+    strip_shown: RefCell<(String, Pixels)>,
 }
 
 impl Sessions {
@@ -293,9 +298,20 @@ impl PlanView {
         task_id: &str,
         running: &[Session],
         current: &str,
+        width: Pixels,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let compact = width < px(SESSION_BAR_COMPACT_W);
+        // A new pick or a resized bar brings the picked tab back into view.
+        let scroll = &self.panel.sessions.strip_scroll;
+        let shown = (current.to_string(), width);
+        if *self.panel.sessions.strip_shown.borrow() != shown {
+            if let Some(at) = running.iter().position(|s| s.id == current) {
+                scroll.scroll_to_item(at);
+                *self.panel.sessions.strip_shown.borrow_mut() = shown;
+            }
+        }
         let phones: Vec<String> =
             Shared::<MobileTerminals>::try_get(cx).map_or_else(Vec::new, |p| {
                 let holds = p.read(cx).holds(cx);
@@ -307,7 +323,8 @@ impl PlanView {
             .min_w_0()
             .pad_x(Space::S3)
             .pad_y(Space::S2)
-            .overflow_x_scroll();
+            .overflow_x_scroll()
+            .track_scroll(scroll);
         for session in running {
             let kind = activity_kind(session);
             let selected = session.id == current;
@@ -325,6 +342,18 @@ impl PlanView {
             let name = self.tab_name(session, cx);
             let testid = SharedString::from(format!("ade-session-tab-{}", session.id));
             let focus = focus_for(&testid, window, cx);
+            // A narrow bar names only the picked tab in full.
+            let short = compact && !selected;
+            let words = if short {
+                short_id(&session.id).to_string()
+            } else {
+                name.clone()
+            };
+            let card = if short {
+                tooltip_card(name.clone()).titled().hint(tip)
+            } else {
+                tooltip_card(tip)
+            };
             let mut tab = action_button(testid.clone())
                 .focus_handle(&focus)
                 .variant(ButtonVariant::Toolbar)
@@ -333,12 +362,12 @@ impl PlanView {
                 .name(name.clone())
                 .data("mode", session.mode.clone())
                 .data("class", "font-data")
-                .tooltip(tooltip_card(tip).testid("ade-session-tip"))
+                .tooltip(card.testid("ade-session-tip"))
                 .content(
                     kira_ui::row(Space::S2)
-                        .max_wide(Width::W48)
+                        .max_wide(if compact { Width::W40 } else { Width::W48 })
                         .child(activity_icon(kind))
-                        .child(data_of(clipped(name)))
+                        .child(data_of(clipped(words)))
                         .children(phones.contains(&session.terminal_id).then(|| {
                             mark(
                                 "ade-session-phone",
@@ -399,10 +428,12 @@ impl PlanView {
             );
         }
         let id = current.as_ref().map_or("", |s| s.id.as_str());
-        let menu = self.sessions_menu_trigger(task_id, id, window, cx);
+        let width = px(self.sessions_width(task_id, window, cx));
+        let compact = width < px(SESSION_BAR_COMPACT_W);
+        let menu = self.sessions_menu_trigger(task_id, id, compact, window, cx);
         let strip = menu
             .is_some()
-            .then(|| self.strip(task_id, &running, id, window, cx));
+            .then(|| self.strip(task_id, &running, id, width, window, cx));
         let launch = self.launch_button(task_id, cx);
         tab = tab.child(mark(
             "ade-session-bar-row",

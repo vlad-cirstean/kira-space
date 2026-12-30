@@ -1,14 +1,15 @@
 //! The remote hosts: one pushed list for every badge, row and indicator, and how a state reads.
 
 use gpui::{
-    App, Context, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _,
-    Subscription, div, px,
+    App, Context, Entity, InteractiveElement as _, IntoElement as _, ParentElement as _, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, div, px,
 };
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::error::error_text;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_ui::controls::{AlertVariant, Tone, alert, badge, status_dot};
+use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use kira_ui::scale::HOST_BADGE_MAX_W;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
@@ -136,8 +137,9 @@ pub fn pane_notice(host_id: &str, cx: &mut App) -> gpui::AnyElement {
     mark("host-pane-notice", div().flex_none().child(notice)).into_any_element()
 }
 
-/// Where a task runs: Local, or a Docker host with its state.
-pub fn host_badge(key: &str, host_id: &str, cx: &mut App) -> gpui::AnyElement {
+/// Where a task runs: Local, or a Docker host with its state. `icon_only` keeps the name for the
+/// tooltip.
+pub fn host_badge(key: &str, host_id: &str, icon_only: bool, cx: &mut App) -> gpui::AnyElement {
     let list = HostList::shared(cx);
     let id = SharedString::from(format!("host-badge-{key}"));
     let (label, at, dot) = if host_id.is_empty() {
@@ -152,15 +154,34 @@ pub fn host_badge(key: &str, host_id: &str, cx: &mut App) -> gpui::AnyElement {
         let dot = host.map(|h| state_dot(&h.state, cx));
         (label, host_id.to_owned(), dot)
     };
-    let body = badge(id).child(
+    let words = div()
+        .flex()
+        .items_center()
+        .gap_by(Space::S2)
+        .max_w(px(HOST_BADGE_MAX_W))
+        .children(dot);
+    let body = if icon_only {
+        let glyph = if host_id.is_empty() {
+            "device-desktop"
+        } else {
+            "server"
+        };
+        let tip = tooltip_of(tooltip_card(label.clone()));
+        let chip = badge(SharedString::from(format!("{id}-pill")))
+            .icon(glyph)
+            .child(words);
         div()
-            .flex()
-            .items_center()
-            .gap_by(Space::S2)
-            .max_w(px(HOST_BADGE_MAX_W))
-            .children(dot)
-            .child(div().truncate().child(text(label))),
-    );
+            .id(id)
+            .role(Role::Image)
+            .aria_label(SharedString::from(label))
+            .delayed_tooltip(tip)
+            .child(chip)
+            .into_any_element()
+    } else {
+        badge(id)
+            .child(words.child(div().truncate().child(text(label))))
+            .into_any_element()
+    };
     mark("host-badge", div().flex_none().child(body))
         .data("host", at)
         .into_any_element()

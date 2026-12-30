@@ -160,11 +160,9 @@ impl PlanView {
                     .children(
                         (!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)),
                     )
-                    .children(
-                        (!card.host_id.is_empty()).then(|| {
-                            host_badge(&format!("card-{}", card.task_id), &card.host_id, cx)
-                        }),
-                    )
+                    .children((!card.host_id.is_empty()).then(|| {
+                        host_badge(&format!("card-{}", card.task_id), &card.host_id, false, cx)
+                    }))
                     .children(self.sandbox_chip(&card.task_id, cx))
                     .children(self.op_chip(&card.task_id, cx))
                     .children(self.automation_chip(&card.task_id, cx))

@@ -12,7 +12,7 @@ use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, tool_button};
+use kira_ui::controls::{icon_button, tool_button};
 use kira_ui::mark;
 use kira_ui::overlay::{TooltipCard, tooltip_card};
 use kira_ui::row;
@@ -67,12 +67,9 @@ impl PlanView {
         }
         let view = cx.entity();
         let task_id = task.id.clone();
+        let label = t(cx, common::ACTION_START_LABEL, &[]);
         Some(
-            action_button("ade-orchestrator-start")
-                .icon("play")
-                .label(t(cx, common::ACTION_START_LABEL, &[]))
-                .variant(ButtonVariant::Toolbar)
-                .size(ButtonSize::Kira)
+            icon_button("ade-orchestrator-start", "play", label)
                 .tooltip(tooltip_card(t(
                     cx,
                     space::ADE_ORCHESTRATOR_START_TOOLTIP,
@@ -90,12 +87,7 @@ impl PlanView {
         let label = t(cx, space::COMMON_ARCHIVE_LABEL, &[]);
         let view = cx.entity();
         let (task_id, title) = (card.task_id.clone(), card.title.clone());
-        action_button("ade-panel-archive")
-            .icon("archive")
-            .label(label.clone())
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .tooltip(tooltip_card(label))
+        tool_button("ade-panel-archive", "archive", label)
             .disabled(self.running(OpKind::Archive, &card.task_id))
             .on_press(move |window, cx| {
                 view.update(cx, |this, cx| {
@@ -127,11 +119,7 @@ impl PlanView {
         };
         let disabled = choices.iter().all(|c| c.disabled);
         let header = t(cx, space::ADE_BOARD_REVIEW_CHOICE_PICK_TOOLTIP, &[]);
-        let button = action_button("ade-panel-review")
-            .icon("git-compare")
-            .label(label)
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+        let button = icon_button("ade-panel-review", "git-compare", label)
             .tooltip(card_tip)
             .disabled(disabled);
         Some(pick_button(
@@ -164,12 +152,12 @@ impl PlanView {
                 card: None,
             })
             .collect();
-        let button = action_button("ade-panel-files")
-            .icon("list-tree")
-            .label(t(cx, common::MODULE_FILES_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
-            .tooltip(tooltip_card(t(cx, space::ADE_PANEL_FILES_TOOLTIP, &[])));
+        let label = t(cx, common::MODULE_FILES_LABEL, &[]);
+        let button = icon_button("ade-panel-files", "list-tree", label).tooltip(tooltip_card(t(
+            cx,
+            space::ADE_PANEL_FILES_TOOLTIP,
+            &[],
+        )));
         let header = t(cx, space::ADE_FILES_PICK_TOOLTIP, &[]);
         Some(pick_button(
             button,

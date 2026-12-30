@@ -4,6 +4,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::inked;
 use kira_ui::controls::{clipped_tip, inked_of, sized_of};
 use kira_ui::list::row_action;
+use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space, Width};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -117,6 +118,7 @@ impl PlanView {
         &self,
         task_id: &str,
         current: &str,
+        compact: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
@@ -137,7 +139,7 @@ impl PlanView {
                     div().child(activity_icon(ActivityKind::Input)),
                 ))
             })
-            .child(text(label.clone()))
+            .when(!compact, |row| row.child(text(label.clone())))
             .child(
                 badge("ade-sessions-menu-count")
                     .variant(BadgeVariant::Count)
@@ -149,7 +151,8 @@ impl PlanView {
         let trigger = action_button("ade-sessions-menu-trigger")
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
-            .name(label)
+            .name(label.clone())
+            .when(compact, |button| button.tooltip(tooltip_card(label)))
             .expanded(
                 self.panel
                     .sessions
