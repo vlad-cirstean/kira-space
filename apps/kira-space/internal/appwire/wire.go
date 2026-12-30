@@ -92,7 +92,8 @@ func wireTracker(
 	hooks := harness.NewHooks(agents.Registry, harness.HookOptions{
 		OnEvent: func(ev harness.AgentEvent) {
 			tracker.HandleEvent(ev)
-			// Only the store keeps the whole reply: windows, the phone and notifications get the excerpt.
+			// Only the store keeps the whole reply: windows, the phone and notifications get the
+			// excerpt.
 			ev.LastAssistantMessage = harness.TruncateMessage(ev.LastAssistantMessage)
 			bridge.EmitAgentEvent(emitter, ev)
 			notifier.HandleEvent(ev)
