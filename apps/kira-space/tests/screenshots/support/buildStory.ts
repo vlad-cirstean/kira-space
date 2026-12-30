@@ -78,6 +78,34 @@ function storyWorkflows() {
   };
 }
 
+const STORY_SCREEN = [
+  '\x1b[1;38;5;208m● Claude Code\x1b[0m  ~/kira-space-wts/acme-api/orders-csv-export',
+  '',
+  '\x1b[1m> Add the CSV export endpoint for paid orders.\x1b[0m',
+  '',
+  '● Read(src/orders/exportCsv.ts)',
+  '● Bash(bun test src/orders)',
+  '  ⎿  \x1b[32m12 pass\x1b[0m  0 fail',
+  '',
+  '● The endpoint streams one CSV file per month, newest orders first.',
+  '',
+  '> ',
+].join('\r\n');
+
+const storyScreen = () => ({
+  data: Buffer.from(STORY_SCREEN).toString('base64'),
+  end: Buffer.byteLength(STORY_SCREEN),
+  exited: false,
+  truncated: false,
+});
+
+function storySessions() {
+  const fx = adeFixture<{ sessions: { id: string; terminalId: string }[] }>('sessions');
+  return {
+    sessions: fx.sessions.map((s) => (s.id === 'b1c2' ? { ...s, terminalId: 'term-b1c2' } : s)),
+  };
+}
+
 export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const base: ControlSnapshot[] = [
     { channel: IPC.codeWorkspaceListRepos, response: STORY_REPOS },
@@ -92,8 +120,9 @@ export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnaps
         text: STORY_PLAYBOOK_TEXT,
       },
     },
-    // Opening the Sessions tab claims the board's running agent.
-    { channel: IPC.terminalClaim, response: contract('agent-claim', 'TerminalService.Claim') },
+    // The task's sessions show on open and claim the running agent's terminal.
+    { channel: IPC.adeTaskSessions, response: storySessions() },
+    { channel: IPC.terminalClaim, response: storyScreen() },
     { channel: IPC.terminalResize, response: null },
     // The capture popup's branch picker lists candidates on open.
     { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
