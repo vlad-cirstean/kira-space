@@ -949,16 +949,18 @@ type Session struct {
 	ID             string `json:"id"`
 	AgentSessionID string `json:"agentSessionId"`
 	Provider       string `json:"provider"`
-	Mode           string `json:"mode"`     // 'tui'
-	State          string `json:"state"`    // 'running' | 'stopped'
-	Activity       string `json:"activity"` // '' | 'input' | 'working' | 'waiting' | 'idle'
-	TerminalID     string `json:"terminalId"`
-	TaskID         string `json:"taskId"`
-	BranchID       string `json:"branchId"`
-	Resumes        string `json:"resumes"`
-	Cwd            string `json:"cwd"`
-	StartedAt      int64  `json:"startedAt"`
-	LastActiveAt   int64  `json:"lastActiveAt"`
+	// Name is what a spawned agent was spawned under; "" for every other session.
+	Name         string `json:"name,omitempty"`
+	Mode         string `json:"mode"`     // 'tui'
+	State        string `json:"state"`    // 'running' | 'stopped'
+	Activity     string `json:"activity"` // '' | 'input' | 'working' | 'waiting' | 'idle'
+	TerminalID   string `json:"terminalId"`
+	TaskID       string `json:"taskId"`
+	BranchID     string `json:"branchId"`
+	Resumes      string `json:"resumes"`
+	Cwd          string `json:"cwd"`
+	StartedAt    int64  `json:"startedAt"`
+	LastActiveAt int64  `json:"lastActiveAt"`
 	// Background is a running TUI session's live background task count.
 	Background int `json:"background"`
 	// LastTool is the last tool name the session ran.

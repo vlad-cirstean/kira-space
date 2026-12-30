@@ -1182,6 +1182,8 @@ pub struct Session {
     #[serde(rename = "agentSessionId")]
     pub agent_session_id: String,
     pub provider: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
     pub mode: String,
     pub state: String,
     pub activity: String,

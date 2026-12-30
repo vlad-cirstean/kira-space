@@ -217,7 +217,7 @@ func (b *TaskBoard) MarkSessionSeen(_ context.Context, sessionID string) (bool, 
 
 func toWireSession(s model.AdeSession) adewire.Session {
 	w := adewire.Session{
-		ID: s.ID, AgentSessionID: s.AgentSessionID, Provider: s.Provider, Mode: s.Mode, State: s.State, TerminalID: s.TerminalID,
+		ID: s.ID, AgentSessionID: s.AgentSessionID, Provider: s.Provider, Name: s.Name, Mode: s.Mode, State: s.State, TerminalID: s.TerminalID,
 		TaskID: s.TaskID, BranchID: s.BranchID, Resumes: s.Resumes,
 		Cwd: s.Cwd, StartedAt: s.StartedAt, LastActiveAt: s.LastActiveAt, Unseen: s.UnseenAt > 0,
 		LastTool:    s.LastTool,

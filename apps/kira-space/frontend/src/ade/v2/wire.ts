@@ -552,6 +552,7 @@ export interface Session {
   id: string;
   agentSessionId: string;
   provider: string;
+  name?: string /* spawned agent; absent for every other session */;
   mode: 'tui' | 'headless';
   state: 'running' | 'stopped';
   activity:
@@ -563,8 +564,6 @@ export interface Session {
   terminalId: string /* tui */;
   taskId: string;
   branchId: string /* '' = task-level */;
-  stepId: string;
-  runId: string /* headless */;
   resumes: string /* headless claude id */;
   cwd: string;
   sandbox: RunSandboxBadge | null /* tui manual step */;

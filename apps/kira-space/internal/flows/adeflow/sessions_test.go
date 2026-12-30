@@ -74,7 +74,7 @@ func TestInteractiveSessions(t *testing.T) {
 	first := f.start(t, "feat/api-work")
 	br := branchOf(t, board(t, app), task, f.repoID)
 	tui := waitSession(t, app, first.SessionID, "running")
-	if tui.Mode != "tui" || tui.TaskID != task || tui.TerminalID != first.TerminalID {
+	if tui.Mode != "tui" || tui.TaskID != task || tui.TerminalID != first.TerminalID || tui.Name != "" {
 		t.Fatalf("session = %+v", tui)
 	}
 	if _, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: tui.ID}); err == nil {
