@@ -8,7 +8,6 @@ import {
   lastSaidText,
   openPlan,
   openSessions,
-  selectTask,
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';

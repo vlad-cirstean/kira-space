@@ -51,7 +51,15 @@ test('ade task panel: Activity tab', async ({ relaunch }) => {
   await look(page, 'ade-panel-activity.png');
 });
 
-test('ade task panel: Sessions tab', async ({ relaunch }) => {
+test('ade task panel: side hidden', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  await page.locator(t('ade-side-toggle')).click();
+  await expect(page.locator(t('ade-task-side'))).toHaveCount(0);
+  await look(page, 'ade-panel-side-hidden.png');
+});
+
+test('ade task panel: sessions', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
   await look(page, 'ade-panel-sessions.png');

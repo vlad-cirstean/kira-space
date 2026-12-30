@@ -9,8 +9,8 @@
         "ade-card-title" {"box":[39,3,115,19.5],"bg":"#012926"}
           text "Search schema v2" {"x":39,"right":153.95,"cy":12.75,"runs":[[0,16,"#d4d4d8",13,500,"ui"]]}
       "ade-head-meta" {"box":[39,24,322,18],"bg":"#012926"}
-        "ade-card-meta" {"box":[125,26,161,14],"bg":"#012926"}
-          text "Wed 30 Sep" {"x":125,"right":188.56,"cy":33,"runs":[[0,10,"#8e8e97",11,400,"ui"]]}
+        "ade-card-meta" {"box":[205,26,81,14],"bg":"#012926"}
+          text "Wed 30 Sep" {"x":205,"right":268.56,"cy":33,"runs":[[0,10,"#8e8e97",11,400,"ui"]]}
         "ade-head-chips" {"box":[292,26.5,13,13],"bg":"#012926"}
           "ade-tag" {"attrs":{"data-icon":"eye"},"box":[292,26.5,13,13],"bg":"#012926","ink":"#8ebaf4"}
             "icon" {"attrs":{"data-icon":"eye"},"box":[292,26.5,13,13],"bg":"#012926","ink":"#8ebaf4"}

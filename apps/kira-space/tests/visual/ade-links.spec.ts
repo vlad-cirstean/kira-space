@@ -1,5 +1,5 @@
 import { expect, look, test } from '../ui/fixtures';
-import { openPlan, openTask } from '../ui/support/adeV2';
+import { openPlan, openTask, sideAt } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { openCard } from '../ui/support/links';
@@ -68,6 +68,7 @@ const sample = () =>
 test('the link sections of a realistic task, wide', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: { artifacts: sample(), gaps: [] } },
+    sideAt(480),
   ]);
   await openTask(page, 'T_alerts');
   const strip = page.locator('[data-testid="ade-links"]');

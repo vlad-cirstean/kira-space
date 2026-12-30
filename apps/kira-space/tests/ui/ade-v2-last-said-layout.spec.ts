@@ -1,4 +1,4 @@
-import { expect, style, test, type UiLocator, type UiPage } from './fixtures';
+import { expect, style, test } from './fixtures';
 import { emitSessions, openPlan, openSessions, sessionsWithReply } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
