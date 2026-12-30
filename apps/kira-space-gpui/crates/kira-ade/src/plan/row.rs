@@ -1231,11 +1231,18 @@ pub(super) fn draw_panel(
             .flex()
             .child(landed_row(row, false, false))
     });
+    let name_at = Rc::default();
+    let name = div()
+        .id(tip::part_id("panel-name", &row.id))
+        .delayed_tooltip(tip::builder(&row.tip, Rc::clone(&name_at)))
+        .relative()
+        .child(bounds_probe(name_at))
+        .child(name_line(row, colours::FG, true));
     let content = kira_ui::column(Space::S1)
         .flex_1()
         .min_w_0()
         .child(first)
-        .child(name_line(row, colours::FG, true))
+        .child(name)
         .children(landed);
     let lead = div().flex().items_center().tall(Height::ControlSm);
     let body = kira_ui::row(Space::S2)
