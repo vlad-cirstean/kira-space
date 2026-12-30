@@ -163,11 +163,11 @@
                         "tab-strip-wrapper" {"box":[272,134,1162,30],"bg":"#1b1b1e"}
                           "docker-exec-tabs" {"box":[272,134,1162,30],"bg":"#1b1b1e"}
                             "tab-strip-row" {"box":[272,134,78,30],"bg":"#1b1b1e"}
-                              "tab" {"box":[276,136,70,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
-                                "tab-activate" {"box":[283,140,36,18],"bg":"#212125"}
+                              "docker-exec-chip" {"box":[276,136,70,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+                                "docker-exec-select" {"box":[283,140,36,18],"bg":"#212125"}
                                   "tab-title" {"box":[283,140,36,18],"bg":"#212125"}
                                     text "Shell 1" {"x":283,"right":318.86,"cy":149,"runs":[[0,7,"#d4d4d8",12,400,"ui"]]}
-                                "tab-close" {"box":[323,141,16,16],"bg":"#212125"}
+                                "docker-exec-close" {"box":[323,141,16,16],"bg":"#212125"}
                                   "icon" {"attrs":{"data-icon":"close"},"box":[323,141,16,16],"bg":"#212125","ink":"#a1a1aa"}
                             "docker-exec-new" {"box":[350,138,119,22],"bg":"#1b1b1e"}
                               text "New session" {"x":382,"right":455,"cy":149,"runs":[[0,11,"#a1a1aa",12,500,"ui"]]}
