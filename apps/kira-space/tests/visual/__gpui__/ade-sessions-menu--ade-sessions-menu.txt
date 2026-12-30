@@ -50,6 +50,7 @@
           text "38m ago" {"x":345,"right":390.85,"cy":325.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
           text "Spec · rv01" {"x":59,"right":116.76,"cy":345.25,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
           "ade-activity" {"box":[9,323,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+            "status-dot" {"box":[9,323,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
           "ade-sessions-row-state" {"box":[9,337,44,16.5],"bg":"#212125"}
             text "Stopped" {"x":9,"right":52.76,"cy":345.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
         "ade-sessions-row" {"box":[1,355.5,478,40.5],"bg":"#27272c","painted":true}
@@ -57,6 +58,7 @@
           text "3d ago" {"x":354,"right":390.14,"cy":366.25,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
           text "Spec · sp11" {"x":59,"right":115.97,"cy":385.75,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
           "ade-activity" {"box":[9,363.5,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+            "status-dot" {"box":[9,363.5,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
           "ade-sessions-row-state" {"box":[9,377.5,44,16.5],"bg":"#27272c"}
             text "Stopped" {"x":9,"right":52.76,"cy":385.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
           "ade-sessions-row-hint" {"box":[340,377.5,51,16.5],"bg":"#27272c"}

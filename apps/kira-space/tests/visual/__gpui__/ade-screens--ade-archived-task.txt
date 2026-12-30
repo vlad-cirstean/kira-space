@@ -43,21 +43,23 @@
                   "ade-view" {"box":[6,34,1428,896],"bg":"#131315","painted":true}
                     "ade-shell" {"box":[6,34,1428,896],"bg":"#131315","painted":true}
                       "ade-shell-bar" {"box":[6,34,1428,34],"bg":"#131315","painted":true}
-                        "ade-tab-later" {"box":[10,38,53,26],"bg":"#131315"}
-                          text "Later" {"x":22,"right":50.85,"cy":51,"runs":[[0,5,"#a1a1aa",12,400,"ui"]]}
-                        "ade-tab-plan" {"box":[63,38,49,26],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
-                          text "Plan" {"x":75,"right":99.4,"cy":51,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
+                        "ade-views-start" {"box":[10,40,89,22],"bg":"#131315"}
+                          "ade-tab-later" {"box":[10,40,46,22],"bg":"#131315"}
+                            text "Later" {"x":18,"right":47.26,"cy":51,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
+                          "ade-tab-plan" {"box":[58,40,41,22],"bg":"#36363c","painted":true,"radius":[4,4,4,4]}
+                            text "Plan" {"x":66,"right":90.76,"cy":51,"runs":[[0,4,"#d4d4d8",12,500,"ui"]]}
                         "ade-capture" {"box":[524,38,288,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}
                           text "Type a task and press Enter" {"x":533,"right":690.47,"cy":51,"runs":[[0,27,"#a1a1aa",12,400,"ui"]]}
                         "ade-add" {"box":[820,40,96,22],"bg":"#131315"}
                           text "Add task" {"x":852,"right":902.58,"cy":51,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
                           "icon" {"attrs":{"data-icon":"add"},"box":[833,44.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
-                        "ade-tab-repos" {"box":[1153,38,95,26],"bg":"#131315"}
-                          text "Repositories" {"x":1165,"right":1235.27,"cy":51,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
-                        "ade-tab-agents" {"box":[1248,38,97,26],"bg":"#131315"}
-                          text "Agent config" {"x":1260,"right":1332.87,"cy":51,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
-                        "ade-tab-workflows" {"box":[1345,38,85,26],"bg":"#131315"}
-                          text "Workflows" {"x":1357,"right":1417.18,"cy":51,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+                        "ade-views-end" {"box":[1170,40,260,22],"bg":"#131315"}
+                          "ade-tab-repos" {"box":[1170,40,88,22],"bg":"#131315"}
+                            text "Repositories" {"x":1178,"right":1249.36,"cy":51,"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
+                          "ade-tab-agents" {"box":[1260,40,90,22],"bg":"#131315"}
+                            text "Agent config" {"x":1268,"right":1341.84,"cy":51,"runs":[[0,12,"#a1a1aa",12,500,"ui"]]}
+                          "ade-tab-workflows" {"box":[1352,40,78,22],"bg":"#131315"}
+                            text "Workflows" {"x":1360,"right":1421.25,"cy":51,"runs":[[0,9,"#a1a1aa",12,500,"ui"]]}
                       "ade-panel-split" {"box":[6,68,1428,862],"bg":"#131315"}
                         "ade-panel-split-pane-0" {"box":[6,68,394,862],"bg":"#131315","painted":true}
                           "ade-plan" {"box":[6,68,394,862],"cut":[6,134,394,796],"bg":"#131315","painted":true}
@@ -295,7 +297,7 @@
                                           "ade-links-section" {"box":[1126,212,296,100.5],"bg":"#1b1b1e"}
                                             "ade-links-box" {"box":[1126,212,296,100.5],"bg":"#1b1b1e"}
                                               "ade-links-section-title" {"box":[1126,212,296,18],"bg":"#1b1b1e"}
-                                                text "PULL REQUESTS" {"x":1148,"right":1236.86,"cy":221,"runs":[[0,13,"#8e8e97",11,400,"ui"]]}
+                                                text "PULL REQUESTS" {"x":1148,"right":1236.86,"cy":220.75,"runs":[[0,13,"#8e8e97",11,400,"ui"]]}
                                                 "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[1126,213,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
                                               "ade-links-main" {"box":[1126,234,296,56.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
                                                 "ade-links-row" {"box":[1133,241,282,42.5],"bg":"#1b1b1e"}
@@ -304,7 +306,7 @@
                                           "ade-links-section" {"box":[1126,312.5,296,100.5],"bg":"#1b1b1e"}
                                             "ade-links-box" {"box":[1126,312.5,296,100.5],"bg":"#1b1b1e"}
                                               "ade-links-section-title" {"box":[1126,312.5,296,18],"bg":"#1b1b1e"}
-                                                text "TICKETS" {"x":1148,"right":1194.25,"cy":321.5,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+                                                text "TICKETS" {"x":1148,"right":1194.25,"cy":321.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
                                                 "icon" {"attrs":{"data-icon":"issues"},"box":[1126,313.5,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
                                               "ade-links-main" {"box":[1126,334.5,296,56.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
                                                 "ade-links-row" {"box":[1133,341.5,282,42.5],"bg":"#1b1b1e"}
