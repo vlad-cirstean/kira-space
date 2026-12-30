@@ -1,9 +1,9 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
+use kira_ui::controls::data_text;
 use kira_ui::controls::{Tone, icon_button, inked_of, note, sized_of, subtle, tint, toned_of};
 use kira_ui::controls::{clipped_tip, measured};
 use kira_ui::forms::{field_error, section_heading};
-use kira_ui::mark::caps;
 use kira_ui::scale::{
     HAIRLINE, Height, LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width,
 };
@@ -923,14 +923,15 @@ impl PlanView {
     fn link_box(&self, id: &str, items: &[&LinkItem], cx: &mut Context<Self>) -> AnyElement {
         let (title, glyph) = category(id);
         let title = t(cx, title, &[]);
+        let heading = section_heading(title)
+            .flush()
+            .h(Leading::L18.px())
+            .min_w_0();
         let head = row(Space::S3)
             .mb(Space::S2.px())
             .whitespace_nowrap()
-            .text_scale(TextSize::Sm)
-            .line_height(Leading::L18.px())
-            .text_color(colours::FG_SUBTLE.hsla())
             .child(icon(glyph).ink(colours::FG_MUTED.hsla()))
-            .child(div().min_w_0().truncate().child(caps(title)));
+            .child(heading);
         let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
             let rows: Vec<AnyElement> = items
                 .iter()
@@ -998,15 +999,17 @@ impl PlanView {
             mark("ade-links-row-state", words).into_any_element()
         });
         let mono_host = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
-        let host = div()
-            .min_w_0()
-            .when(mono_host, |el| el.font_data())
-            .child(text(host));
+        let host = if mono_host {
+            data_text(host)
+        } else {
+            div().child(text(host))
+        }
+        .min_w_0();
         let host = mark("ade-links-row-host", host)
             .data("host-kind", item.face.host_kind.clone())
             .into_any_element();
         let secondary = (!item.face.secondary.is_empty()).then(|| {
-            let words = kira_ui::controls::data_text(item.face.secondary.clone()).flex_none();
+            let words = data_text(item.face.secondary.clone()).flex_none();
             mark("ade-links-row-secondary", words).into_any_element()
         });
         let bounds = links.bounds.clone();
@@ -1042,7 +1045,6 @@ impl PlanView {
             .focus_key(format!("ade-link:{}", item.key))
             .focus_handle(&handle)
             .look(RowLook {
-                hover: Some(colours::BG_ELEVATED.hsla()),
                 focus: Some(colours::BG_ELEVATED.hsla()),
                 radius: Some(Radius::Sm),
                 pad_y: Some(Space::S2),

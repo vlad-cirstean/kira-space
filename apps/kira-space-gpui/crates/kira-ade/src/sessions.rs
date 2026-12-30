@@ -2,9 +2,10 @@
 
 use kira_ui::column;
 use kira_ui::controls::colour_dot;
+use kira_ui::controls::{DotShape, Tone, shaped_dot};
 use kira_ui::controls::{clipped, data_of, muted};
 use kira_ui::controls::{filled_mark, ring_mark, sized};
-use kira_ui::scale::{Dot, Radius, Space, Width};
+use kira_ui::scale::{Dot, Space, Width};
 use kira_ui::{Ground, pane_root};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -119,17 +120,18 @@ pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
     let dot = |colour| colour_dot(f32::from(Dot::Md.px()), Some(colour));
     let letter = |letter: &str| sized(TextSize::Xs, letter.to_owned());
     let drawn = match kind {
-        ActivityKind::Input => filled_mark(Dot::Lg.px(), colours::WARN).child(letter("!")),
-        ActivityKind::Working => dot(colours::OK),
-        ActivityKind::Unseen => dot(colours::INFO)
-            .framed()
-            .border_color(colours::INFO.hsla()),
-        ActivityKind::Waiting => ring_mark(Dot::Lg.px(), colours::INFO, true).child(letter("z")),
-        ActivityKind::Idle => ring_mark(Dot::Md.px(), colours::FG_SUBTLE, true),
-        ActivityKind::Stopped => div()
-            .size(Dot::Sm.px())
-            .round(Radius::Sm)
-            .bg(colours::FG_SUBTLE.hsla()),
+        ActivityKind::Input => filled_mark(Dot::Lg.px(), colours::WARN)
+            .child(letter("!"))
+            .into_any_element(),
+        ActivityKind::Working => dot(colours::OK).into_any_element(),
+        ActivityKind::Unseen => dot(colours::INFO).into_any_element(),
+        ActivityKind::Waiting => ring_mark(Dot::Lg.px(), colours::INFO, true)
+            .child(letter("z"))
+            .into_any_element(),
+        ActivityKind::Idle => ring_mark(Dot::Md.px(), colours::FG_SUBTLE, true).into_any_element(),
+        ActivityKind::Stopped => {
+            shaped_dot(Tone::Muted, DotShape::Square, false, None).into_any_element()
+        }
     };
     mark("ade-activity", div().flex_none().child(drawn)).data("activity", kind.name())
 }

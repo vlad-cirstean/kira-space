@@ -1,6 +1,7 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
 use kira_ui::controls::{filled_mark, inked_of};
+use kira_ui::layout::backed;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::{
     CHIP_RULE_H, ELBOW_INSET, ELBOW_OUT, ELBOW_PANEL_W, ELBOW_W, GROUP_INDENT, HAIRLINE, Height,
@@ -759,9 +760,9 @@ fn actions(row: &BranchLine, focus: &FocusHandle, view: &Entity<PlanView>, cx: &
         .iter()
         .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
     let review = review_button(row, view, cx);
-    let cluster = kira_ui::row(Space::S0)
+    let buttons = kira_ui::row(Space::S0)
+        .h_full()
         .pl(Space::S6.px())
-        .bg(colours::BG_CHROME.hsla())
         .child(branch_menu_button(row, view, cx))
         .children(
             hovered
@@ -769,6 +770,7 @@ fn actions(row: &BranchLine, focus: &FocusHandle, view: &Entity<PlanView>, cx: &
                 .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
         )
         .children(review);
+    let cluster = backed(colours::BG_CHROME, buttons);
     let pinned = kira_ui::row(Space::S2).flex_none().children(
         pinned
             .iter()

@@ -3,7 +3,7 @@
 use super::entry_body;
 use kira_ui::controls::muted;
 use kira_ui::controls::{CardVariant, card};
-use kira_ui::scale::{IconSize, Radius, Space};
+use kira_ui::scale::{IconSize, Space};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row, selectable};
 use std::collections::HashMap;
@@ -26,7 +26,6 @@ use kira_query::key::Key;
 use kira_query::key::Prefix;
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{TaskProof, TaskProofStep};
 use kira_wire::bridge::{self, ProofOpenArgs, ProofSessionArgs, ProofStepArgs};
@@ -276,16 +275,11 @@ impl PlanView {
             let steps = proof.steps.iter().map(|step| {
                 let row = if step.view == "markdown" {
                     let body = self.panel.activity.proof_steps.body(proof, step, cx);
-                    mark(
-                        "ade-proof-markdown",
-                        div()
-                            .round(Radius::Sm)
-                            .framed()
-                            .border_color(colours::BORDER.hsla())
-                            .child(body),
-                    )
-                    .data("ordinal", step.ordinal.to_string())
-                    .into_any_element()
+                    card(CardVariant::Plain)
+                        .testid("ade-proof-markdown")
+                        .data("ordinal", step.ordinal.to_string())
+                        .child(body)
+                        .into_any_element()
                 } else {
                     self.proof_step(proof, step, task_id, cx)
                 };
