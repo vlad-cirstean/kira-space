@@ -121,7 +121,10 @@ impl PlanView {
         let cell = row(Space::S2)
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
             .flex_none()
-            .when(place == CellPlace::Card, |cell| cell.wide(Width::W20))
+            // Wider than the column when its chips are; a crowded line cuts them with an ellipsis.
+            .when(place == CellPlace::Card, |cell| {
+                cell.flex_shrink_1().min_wide(Width::W20)
+            })
             .overflow_hidden()
             .when(!card.step.is_empty(), |cell| {
                 // The web's `max-w-[20ch]`: cut with an ellipsis, never pushed under the chips.
@@ -197,6 +200,7 @@ impl PlanView {
                 .attr("kind", kind.name())
                 .attr("tone", tone)
                 .label(label)
+                .truncate(true)
                 .into_any_element();
         };
         let view = cx.entity();

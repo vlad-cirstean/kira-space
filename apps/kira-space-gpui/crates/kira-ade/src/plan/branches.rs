@@ -170,7 +170,9 @@ impl PlanView {
                 add_repo
                     .into_iter()
                     .fold(
-                        section_heading(t(cx, common::MODULE_BRANCHES_LABEL, &[])).flush(),
+                        section_heading(t(cx, common::MODULE_BRANCHES_LABEL, &[]))
+                            .flush()
+                            .wrapping(),
                         |heading, add| heading.action(add),
                     )
                     .action(add_branch),

@@ -8247,9 +8247,6 @@
         "archived": {
           "label": "Archived"
         },
-        "details": {
-          "label": "Details"
-        },
         "empty": "No tasks yet",
         "emptyHint": "Type one in the capture box above, or use the plus button.",
         "files": {
@@ -8936,7 +8933,7 @@
         },
         "noneYet": {
           "empty": "No sessions yet",
-          "hint": "Start an agent or a terminal on this task's worktree."
+          "hint": "Start an agent or a terminal on this task’s worktree."
         },
         "noReply": {
           "label": "No reply yet"

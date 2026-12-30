@@ -109,6 +109,11 @@ pub(crate) enum Side {
     Over,
 }
 
+/// A dragged pane's size as the whole pixels the layout stores.
+fn dragged_width(size: f32) -> f64 {
+    f64::from((size + 0.01).floor())
+}
+
 /// The task pane with the side beside its sessions, the divider included.
 const PANE_WITH_SIDE_MIN: f32 = PANEL_MIN_W + 1. + TASK_SIDE_MIN_W;
 
@@ -507,7 +512,7 @@ impl PlanView {
         let (pane, ..) = self.pane_width(side, window, cx);
         let stored = self.layout.read(cx).layout(cx).panel.ade.side_width as f32;
         let width = if stored > 0. { stored } else { TASK_SIDE_W };
-        let room = (pane - PANEL_MIN_W - 1.).max(TASK_SIDE_MIN_W);
+        let room = (pane - PANE_WITH_SIDE_MIN + TASK_SIDE_MIN_W).max(TASK_SIDE_MIN_W);
         let layout = self.layout.clone();
         let panes = vec![
             SplitPane::new(column(Space::S0).size_full().min_h_0().children(sessions))
@@ -523,7 +528,7 @@ impl PlanView {
         let split = split_panes("ade-task-split", gpui::Axis::Horizontal, panes).on_resize(
             move |sizes, _, cx| {
                 if let Some(&size) = sizes.get(1) {
-                    let width = f64::from((size + 0.01).floor());
+                    let width = dragged_width(size);
                     layout.update(cx, |store, cx| store.set_ade_side_width(width, cx));
                 }
             },
@@ -590,7 +595,7 @@ impl PlanView {
             .gutter(PANE_GAP)
             .on_resize(move |sizes, _, cx| {
                 if let Some(&size) = sizes.get(1) {
-                    let width = f64::from((size + 0.01).floor());
+                    let width = dragged_width(size);
                     layout.update(cx, |store, cx| store.set_ade_width(width, cx));
                 }
             });
@@ -659,7 +664,7 @@ impl PlanView {
                 SideTab::Details => self.main_tab(task, card, cx).into_any_element(),
                 SideTab::Activity => self.activity_tab(&task.id, window, cx),
             };
-            let details = TabSpec::new("main", t(cx, space::ADE_PANEL_DETAILS_LABEL, &[]))
+            let details = TabSpec::new("main", t(cx, common::DETAILS_TITLE, &[]))
                 .testid("ade-panel-tab-main");
             let specs = vec![details, Self::activity_spec(cx)];
             self.side_pane(&task.id, specs, tab, body, cx)

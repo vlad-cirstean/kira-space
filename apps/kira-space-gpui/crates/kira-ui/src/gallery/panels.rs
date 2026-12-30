@@ -243,6 +243,19 @@ fn headings() -> impl IntoElement {
                 .flush()
                 .action(tool_button("gallery-heading-add", "add", "Add")),
         )
+        .child(
+            div().w(Width::W20.px()).child(
+                section_heading("Branches")
+                    .flush()
+                    .wrapping()
+                    .action(tool_button(
+                        "gallery-heading-pick",
+                        "repo",
+                        "Add repository",
+                    ))
+                    .action(tool_button("gallery-heading-branch", "add", "Add branch")),
+            ),
+        )
 }
 
 fn list_boxes() -> impl IntoElement {

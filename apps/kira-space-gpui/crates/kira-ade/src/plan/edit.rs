@@ -4,7 +4,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, Div, Entity, Focusable as _,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, SharedString,
-    Subscription, Window, div,
+    Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::text::t;
@@ -362,9 +362,11 @@ impl PlanView {
             )
         });
         row(Space::S3)
+            .flex_wrap()
             .child(
                 div()
-                    .wide(Width::W24)
+                    .flex_none()
+                    .wide(Width::W16)
                     .child(form_input("ade-estimate-num", &open.input)),
             )
             // A press on a unit must not blur the number first, which would save the old unit.

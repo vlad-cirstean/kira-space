@@ -115,6 +115,13 @@ impl SectionHeading {
         self
     }
 
+    /// Actions that do not fit beside the label drop to a line of their own.
+    #[must_use]
+    pub fn wrapping(mut self) -> Self {
+        self.base = self.base.flex_wrap().h_auto().min_h(Height::ControlSm.px());
+        self
+    }
+
     /// On the chrome fill, the head of one group of a long list.
     #[must_use]
     pub fn banded(mut self) -> Self {
