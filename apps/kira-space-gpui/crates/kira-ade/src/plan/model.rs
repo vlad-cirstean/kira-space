@@ -8,7 +8,7 @@ use gpui::App;
 use kira_ade_state::activity::{ActivityKind, activity_kind};
 use kira_ade_state::board::calendar::{LATER, iso_to_days, offset_to_iso};
 use kira_ade_state::board::fold::{FOLD_CAP, FoldRow, fold_rows, keep_shown};
-use kira_ade_state::board::needs::{NeedsInput, NeedsItem, WaitKind, needs_you, status_kinds};
+use kira_ade_state::board::needs::{NeedsInput, NeedsItem, WaitKind, needs_you};
 use kira_ade_state::board::order::Entry;
 use kira_ade_state::board::order::is_work_kind;
 use kira_ade_state::board::shelf::{Shelf, shelf_ids};
@@ -52,9 +52,6 @@ pub(crate) fn task_hue(slot: i64) -> Hue {
     HUES[usize::try_from(slot.rem_euclid(10)).unwrap_or_default()]
 }
 
-/// Most wait chips a card shows; the rest fold into `+N`.
-const MAX_CHIPS: usize = 3;
-
 pub(crate) struct Card {
     pub(crate) task_id: String,
     pub(crate) title: String,
@@ -78,13 +75,13 @@ pub(crate) struct Card {
     pub(super) step: String,
     pub(super) parked: bool,
     pub(crate) hue: Hue,
-    pub(super) chips: Vec<WaitKind>,
+    /// The kind of the most urgent wait, the one chip a card shows.
+    pub(super) chip: Option<WaitKind>,
     /// Every wait of the task, most urgent first.
     pub(super) waits: Vec<NeedsItem>,
     pub(super) waiting_on: String,
     pub(super) tag: Option<TaskTag>,
     pub(super) owner: String,
-    pub(super) more_chips: usize,
     pub(crate) rows: Vec<BranchLine>,
     pub(super) hidden_rows: usize,
     /// Every branch of the task in stack order, folded ones included.
@@ -391,7 +388,6 @@ impl Cards<'_> {
                 rows.iter().map(|row| row.id.clone()).collect()
             });
         let waits = self.waits.get(task_id).map(Vec::as_slice);
-        let (chips, more_chips) = status_kinds(waits.unwrap_or_default(), MAX_CHIPS);
         let task = self.timeline.graph.by_task.get(task_id);
         let mut repos: Vec<String> = Vec::new();
         for row in &rows {
@@ -436,8 +432,7 @@ impl Cards<'_> {
             step: task.map_or_else(String::new, |task| task.step.clone()),
             parked: task.is_some_and(|task| task.kind == "parked"),
             hue: task.map_or(Hue::Grey, |task| task_hue(task.color)),
-            chips,
-            more_chips,
+            chip: waits.and_then(|waits| waits.first()).map(|wait| wait.kind),
             waits: waits.unwrap_or_default().to_vec(),
             waiting_on: task.map_or_else(String::new, |task| task.waiting_on.clone()),
             tag: task.and_then(|task| TaskTag::of(&task.kind, task.done)),
@@ -679,7 +674,6 @@ impl PlanModel {
         for item in needs_you(&NeedsInput {
             board: inputs.board,
             sessions: inputs.sessions,
-            change_requests: inputs.change_requests,
             approval_tasks: inputs.approval_tasks,
             now_ms: Clock::now(cx).as_millisecond(),
         }) {

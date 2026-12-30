@@ -10,7 +10,7 @@ use kira_ade_state::board::needs::{NeedsInput, needs_you};
 use kira_ade_state::board::shelf::{Shelf, shelf_ids, shelve};
 use kira_ade_state::board::tags::{TagInput, branch_tag};
 use kira_ade_state::task_sessions::{TaskSessionState, last_said_of, task_sessions_of};
-use kira_wire::adewire::{Board, Branch, ChangeRequest, Plan, Session, Task};
+use kira_wire::adewire::{Board, Branch, Plan, Session, Task};
 use serde_json::{Value, json};
 
 fn cases() -> Value {
@@ -106,12 +106,6 @@ fn waits_and_their_labels() {
             .iter()
             .map(|s| filled!(Session, s))
             .collect();
-        let change_requests: HashMap<String, ChangeRequest> = case["changeRequests"]
-            .as_object()
-            .unwrap()
-            .iter()
-            .map(|(id, request)| (id.clone(), filled!(ChangeRequest, request)))
-            .collect();
         let approval_tasks: HashSet<String> = list(&case["approvalTaskIds"])
             .iter()
             .map(|id| text(id).to_string())
@@ -119,7 +113,6 @@ fn waits_and_their_labels() {
         let items = needs_you(&NeedsInput {
             board: &board,
             sessions: &sessions,
-            change_requests: &change_requests,
             approval_tasks: &approval_tasks,
             now_ms: case["nowMs"].as_i64().unwrap(),
         });
@@ -128,8 +121,6 @@ fn waits_and_their_labels() {
             .map(|i| {
                 json!({
                     "id": i.id,
-                    "action": i.kind.action().name(),
-                    "branchId": i.branch_id,
                     "sessionId": i.session_id,
                     "ageMs": i.age_ms,
                 })

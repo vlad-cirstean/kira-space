@@ -47,7 +47,7 @@ use kira_wire::adewire::{Branch, ChangeRequest};
 use super::PlanView;
 use super::acts;
 use super::branches::branch_menu_button;
-use super::fit::{FitRow, FitWidth, Item};
+use super::fit::{FitRow, Item};
 use super::pr_tip::{self, PrTip};
 use super::tip::{self, BranchTip, TipInput};
 use crate::text::count;
@@ -837,18 +837,14 @@ fn landed_row(row: &BranchLine, ruled: bool, align_end: bool) -> FitRow {
         })
         .collect();
     FitRow {
-        width: FitWidth::Fill,
         height: Leading::L18.px(),
         gap: Space::S2.px(),
-        step: None,
         items,
-        left_out: 0,
         more: Box::new(|hidden| {
             badge("ade-landed-more")
                 .label(format!("+{hidden}"))
                 .into_any_element()
         }),
-        tail: None,
         align_end,
     }
 }
