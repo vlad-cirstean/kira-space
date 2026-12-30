@@ -2,8 +2,8 @@
 
 use kira_core::view::query_state::{QueryState, QueryVariant, query_failed, query_state};
 use kira_ui::ThumbsOf as _;
-use kira_ui::controls::muted;
 use kira_ui::controls::{MenuAt, Press};
+use kira_ui::controls::{medium_of, muted, muted_of, sized_of};
 use kira_ui::list::{ListHandle, ListRow, RowLook, list_row, roving};
 use kira_ui::scale::{PROOF_QUERY_LINE, PROOF_QUERY_MAX_H};
 use kira_ui::{Height, IconSize, Space, Width};
@@ -559,11 +559,9 @@ impl StepView {
                     ground: (selected == Some(at)).then(|| colours::SELECT.hsla()),
                     gap: Some(Space::S0),
                     pad_y: Some(Space::S2),
-                    ring: true,
                     rule: true,
                     rule_ink: Some(colours::GRID_LINE.hsla()),
                     option: true,
-                    plain_cursor: true,
                     ..RowLook::default()
                 })
                 .inset(Space::S0)
@@ -765,29 +763,26 @@ impl Render for StepView {
         match (&step, failed) {
             (Some(step), _) => {
                 let source = badge("proof-step-source").child(text(step.source.clone()));
+                let description = mark(
+                    "proof-step-description",
+                    div().child(selectable(
+                        "proof-description-text",
+                        step.description.clone(),
+                    )),
+                );
                 let title = row(Space::S0)
                     .flex_1()
                     .min_w_0()
                     .min_h(Height::ControlLg.px())
-                    .text_scale(TextSize::Lg)
-                    .medium()
-                    .child(mark(
-                        "proof-step-description",
-                        div().child(selectable(
-                            "proof-description-text",
-                            step.description.clone(),
-                        )),
-                    ));
+                    .child(medium_of(sized_of(TextSize::Lg, description)));
                 let line = || row(Space::S0).flex_none().tall(Height::ControlLg);
                 let header = row(Space::S4)
                     .items_start()
                     .pad_x(Space::S5)
                     .pad_y(Space::S4)
-                    .child(
-                        line()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(kira_ui::icon(step_icon(&step.view)).sized(IconSize::Md)),
-                    )
+                    .child(line().child(muted_of(
+                        kira_ui::icon(step_icon(&step.view)).sized(IconSize::Md),
+                    )))
                     .child(title)
                     .child(line().child(source));
                 column = column.child(mark("proof-step-header", header));

@@ -1,13 +1,13 @@
 //! The list of documents: a head line each, and the tree of the open ones. The documents view and
 //! the console's document results host it.
 
-use gpui::relative;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
-use kira_ui::controls::{MenuAt, RowMenu as _};
+use kira_ui::controls::{MenuAt, RowMenu as _, pointer_press};
 use kira_ui::controls::{clipped, inked};
-use kira_ui::controls::{muted, muted_sm_of};
-use kira_ui::scale::{BODY_LINE, DOCUMENT_BODY_H};
+use kira_ui::controls::{inked_of, muted, muted_sm_of};
+use kira_ui::layout::{backed, body_box};
+use kira_ui::scale::DOCUMENT_BODY_H;
 use kira_ui::{IconSize, Space, Width};
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -28,7 +28,7 @@ use kira_studio::page::DocumentPage;
 use kira_studio::search::Scan;
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, RowLook, list_row, row_press, virtual_list};
+use kira_ui::list::{ListHandle, ListRow, RowLook, list_row, virtual_list};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::{Colour, colours, lengths};
 use kira_ui::tree::twisty_button;
@@ -455,7 +455,6 @@ fn draw_row<V: DocList>(
     };
     let line = kira_ui::row(Space::S3)
         .w_full()
-        .when(current, |el| el.text_color(colours::BG.hsla()))
         .child(twisty(
             "document-toggle-expand",
             format!("document-twisty:{row}"),
@@ -482,6 +481,11 @@ fn draw_row<V: DocList>(
         }))
         .child(div().flex_1())
         .children(extras);
+    let line = if current {
+        inked_of(colours::BG, line).w_full().into_any_element()
+    } else {
+        line.into_any_element()
+    };
     let choose = {
         let (view, held) = (view_entity.clone(), held.clone());
         move |window: &mut Window, cx: &mut App| {
@@ -502,7 +506,6 @@ fn draw_row<V: DocList>(
             hover: (!open).then(|| colours::BG_INPUT.hsla()),
             edge: selected.then(|| colours::SELECT_EDGE.hsla()),
             option: true,
-            plain_cursor: true,
             ..RowLook::default()
         })
         .selected(selected)
@@ -510,7 +513,8 @@ fn draw_row<V: DocList>(
         .data("tabindex", if stop { "0" } else { "-1" })
         .body(line);
     // The row's keys are the list's; the press here is the pointer's alone.
-    let head = row_press(div().id(("document-head-press", row)), choose)
+    let press_head = move |_, window: &mut Window, cx: &mut App| choose(window, cx);
+    let head = pointer_press(div().id(("document-head-press", row)), press_head)
         .flex_none()
         .w_full()
         .child(head);
@@ -573,14 +577,12 @@ fn body<V: DocList>(view: &mut V, doc: &Doc, row: usize, cx: &mut Context<V>) ->
             .thumbs()
             .into_any_element(),
     };
-    let body = div()
+    let body = backed(colours::BG_ELEVATED, content)
         .flex_1()
         .min_h_0()
         .overflow_hidden()
-        .bg(colours::BG_ELEVATED.hsla())
         .font_data()
-        .text_scale(TextSize::Sm)
-        .child(content);
+        .text_scale(TextSize::Sm);
     mark("document-body", body).into_any_element()
 }
 
@@ -602,14 +604,13 @@ fn tree_line<V: DocList>(row: usize, line: &document::Line, cx: &mut Context<V>)
     let value = if node.kind == Kind::Scalar {
         mark(
             "document-tree-value",
-            div()
-                .flex_none()
-                .line_height(relative(BODY_LINE))
-                .text_color(token_colour(node.token).hsla())
-                .child(selectable(
+            body_box().flex_none().child(inked_of(
+                token_colour(node.token),
+                selectable(
                     SharedString::from(format!("doc-value:{}", node.path)),
                     node.text.clone(),
-                )),
+                ),
+            )),
         )
         .into_any_element()
     } else {

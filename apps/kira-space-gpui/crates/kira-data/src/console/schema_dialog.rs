@@ -3,8 +3,6 @@
 use kira_ui::Space;
 use kira_ui::controls::{hint_of, muted};
 use kira_ui::row;
-use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -29,6 +27,7 @@ use kira_studio::sql::{SqlDialect, parse_ddl};
 use kira_ui::controls::{AlertVariant, alert};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
+use kira_ui::panel::pane_frame;
 use kira_ui::timer::Debounce;
 use kira_wire::bridge::{SCHEMA_SERVICE_GET, SCHEMA_SERVICE_SET, SchemaGetArgs, SchemaSetArgs};
 use kira_wire::model::ConnectionDdl;
@@ -326,15 +325,7 @@ impl Render for SchemaDialog {
                 )
                 .data("slot", "field-description"),
             )
-            .body(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_hidden()
-                    .radius()
-                    .bg(colours::BG.hsla())
-                    .child(self.editor.clone()),
-            )
+            .body(pane_frame(self.editor.clone()).flex_1().min_h_0())
             .body(mark(
                 "schema-parse-summary",
                 alert(AlertVariant::Info).child(hint),
