@@ -178,12 +178,13 @@ fn row_element(
             "tree-node-twisty",
             format!("twisty-{}", row.key),
             row.label.clone(),
-            icon(name).into_any_element(),
+            icon(name).ink(colours::FG.hsla()).into_any_element(),
             move |window, cx| toggle(want, window, cx),
         );
         div()
             .flex()
             .flex_none()
+            .items_center()
             .justify_center()
             .size(px(lengths::ICON_BOX))
             .child(twisty)

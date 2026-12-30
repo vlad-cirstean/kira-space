@@ -706,17 +706,17 @@
                                   "ade-sessions-list" {"box":[406,134,667,1636],"bg":"#1b1b1e"}
                                     "ade-sessions-menu" {"box":[412,134,655,1636],"bg":"#1b1b1e"}
                                       "ade-sessions-menu-scroll" {"box":[412,134,655,1636],"bg":"#1b1b1e"}
-                                        "ade-sessions-row" {"box":[412,134,655,40.5],"bg":"#36363c","painted":true}
+                                        "ade-sessions-row" {"box":[412,134,655,40.5],"bg":"#27272c","painted":true}
                                           text "Claude c81a · web-app" {"x":432,"right":583.2,"cy":145,"runs":[[0,21,"#d4d4d8",12,400,"data"]]}
                                           text "2d ago" {"x":942,"right":978.06,"cy":144.75,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
                                           text "fix/cart-flaky · c81a" {"x":470,"right":570.26,"cy":164.25,"runs":[[0,21,"#a1a1aa",11,400,"ui"]]}
                                           "ade-activity" {"box":[420,142,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
-                                          "ade-sessions-row-state" {"box":[420,156,44,16.5],"bg":"#36363c"}
+                                          "ade-sessions-row-state" {"box":[420,156,44,16.5],"bg":"#27272c"}
                                             text "Stopped" {"x":420,"right":463.76,"cy":164.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
-                                          "ade-sessions-row-hint" {"box":[928,156,51,16.5],"bg":"#36363c"}
+                                          "ade-sessions-row-hint" {"box":[928,156,51,16.5],"bg":"#27272c"}
                                             text "Take over" {"x":928,"right":978.67,"cy":164.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
-                                          "ade-sessions-row-more" {"box":[1019,136,28,28],"bg":"#36363c"}
-                                            "icon" {"attrs":{"data-icon":"ellipsis"},"box":[1026.5,143.5,13,13],"bg":"#36363c","ink":"#a1a1aa"}
+                                          "ade-sessions-row-more" {"box":[1019,136,28,28],"bg":"#27272c"}
+                                            "icon" {"attrs":{"data-icon":"ellipsis"},"box":[1026.5,143.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
                               "ade-side-resize-handle" {"box":[1073,108,1,1662],"bg":"#1b1b1e"}
                               "ade-task-split-pane-1" {"box":[1074,108,320,1662],"bg":"#1b1b1e"}
                                 "ade-task-side" {"box":[1074,108,320,1662],"bg":"#1b1b1e"}

@@ -742,11 +742,10 @@ impl TabStrip {
             .border_color(gpui::transparent_black())
             .child(mark(
                 "tab-close",
-                div().flex_none().size(px(lengths::T_LG)).child(
-                    icon("close")
-                        .size(lengths::T_LG)
-                        .ink(colours::FG_MUTED.hsla()),
-                ),
+                div()
+                    .flex_none()
+                    .size(px(DENSE_BOX))
+                    .child(icon("close").size(DENSE_BOX).ink(colours::FG_MUTED.hsla())),
             ));
             // Only the active tab prints its close; another's shows under the pointer, or while
             // the keyboard is on the tab.
@@ -756,7 +755,9 @@ impl TabStrip {
                 body.child(button)
             } else {
                 let group = SharedString::from(format!("chip-{}", tab.id));
-                body.group(group.clone()).child(revealed(button, group))
+                // Wrapped, so the clear probe covers the button's border too.
+                let hidden = revealed(div().flex_none().child(button), group.clone());
+                body.group(group).child(hidden)
             };
         }
         let drag = Dragged {
