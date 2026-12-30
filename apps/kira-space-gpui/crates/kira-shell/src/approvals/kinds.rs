@@ -17,7 +17,7 @@ use kira_ui::controls::muted_sm;
 use kira_ui::controls::subtle;
 use kira_ui::controls::tint;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{Press, pressable};
+use kira_ui::controls::{Face, FaceKind, Press};
 use kira_ui::grow;
 use kira_ui::icon::engine_icon;
 use kira_ui::list::row_action;
@@ -70,7 +70,7 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::point_popover;
 use kira_ui::overlay::tooltip::{tooltip, tooltip_card, tooltip_of};
-use kira_ui::style::{FocusRing as _, faded, row_height};
+use kira_ui::style::{faded, row_height};
 use kira_ui::tokens::colours;
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{
@@ -2023,11 +2023,14 @@ impl Render for KeptRow {
         let name = div()
             .id("kept-name")
             .flex_none()
-            .rounded(Space::S1.px())
-            .bg(tint(colours::INFO, scale::KEPT_ALPHA))
-            .font_data()
             .delayed_tooltip(tooltip_of(card))
-            .child(text(name));
+            .child(
+                badge("kept-name")
+                    .variant(BadgeVariant::Chip)
+                    .fill(tint(colours::INFO, scale::KEPT_ALPHA))
+                    .data_font(true)
+                    .label(name),
+            );
         let (kind, variant, label) = if self.u.secret {
             ("kept-kind-secret", BadgeVariant::Warn, common::SECRET_LABEL)
         } else {
@@ -2040,7 +2043,7 @@ impl Render for KeptRow {
         let mut line = row(Space::S3)
             .min_w_0()
             .min_h(Height::Control.px())
-            .child(mark("kept-name", name))
+            .child(name)
             .child(badge(kind).variant(variant).label(t(cx, label, &[])))
             .child(mark("kept-value", self.value(cx).flex_1()));
         if let Some(expires) = instant(&self.u.expires_at, cx) {
@@ -3178,25 +3181,29 @@ impl Preview {
         let press: Press = Rc::new(move |_, cx| {
             pressed.update(cx, |this, cx| this.toggle_row(at, cx)).ok();
         });
-        let row = pressable(("db-mcp-preview-row", at), &state.focus, false, Some(press))
-            .flex()
-            .min_h(row_height())
-            .focus_ring()
-            .aria_expanded(open)
-            .when_some(state.height, |el, h| el.h(px(h)))
-            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
-                if !*over && this.hover.is_some_and(|(row, _)| row == at) && this.shown.is_none() {
-                    this.hover = None;
-                }
-                if *over {
-                    this.over = Some(at);
-                } else if this.over == Some(at) {
-                    this.over = None;
-                }
-                cx.notify();
-            }))
-            .child(first)
-            .children(expand_cells);
+        let face = Face::new(FaceKind::Row).hover(None);
+        let row =
+            kira_ui::controls::press(("db-mcp-preview-row", at), &state.focus, face, Some(press))
+                .flex()
+                .min_h(row_height())
+                .aria_expanded(open)
+                .when_some(state.height, |el, h| el.h(px(h)))
+                .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                    if !*over
+                        && this.hover.is_some_and(|(row, _)| row == at)
+                        && this.shown.is_none()
+                    {
+                        this.hover = None;
+                    }
+                    if *over {
+                        this.over = Some(at);
+                    } else if this.over == Some(at) {
+                        this.over = None;
+                    }
+                    cx.notify();
+                }))
+                .child(first)
+                .children(expand_cells);
         mark("db-mcp-preview-row", row)
             .focus(&state.focus)
             .into_any_element()
@@ -3282,7 +3289,6 @@ impl Preview {
         .on_copied(move |_, cx| announce(done.clone(), cx));
         let head = kira_ui::row(Space::S2)
             .justify_between()
-            .text_color(colours::FG_MUTED.hsla())
             .child(text(label))
             .child(
                 div()

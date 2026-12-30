@@ -20,7 +20,7 @@ use kira_ui::controls::data_text;
 use kira_ui::controls::failure_words;
 use kira_ui::controls::muted;
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, CopyButton, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
+    ButtonSize, ButtonVariant, CopyButton, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, copy_button, key_value_list, named_colour_chip, tint,
 };
 use kira_ui::controls::{clipped_tip, failure_words_of};
@@ -40,6 +40,7 @@ use kira_ui::spacer;
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
 use kira_ui::table::column_heads;
 use kira_ui::tokens::{colours, lengths};
+use kira_ui::{Ground, pane_root};
 use kira_wire::oplog::Record;
 
 use super::tree::{self, Column};
@@ -186,7 +187,7 @@ impl OpsPanel {
             )
             .into_any_element(),
         };
-        mark("op-command-cell", line.font_family(DATA_FONT).child(body))
+        mark("op-command-cell", data_of(line.child(body)))
             .font_data()
             .into_any_element()
     }
@@ -349,7 +350,6 @@ impl OpsPanel {
             .look(RowLook {
                 ground,
                 gap: Some(Space::S4),
-                plain_cursor: true,
                 ..RowLook::default()
             })
             .body(cells)
@@ -476,7 +476,6 @@ impl OpsPanel {
             let spent = words::millis(step.duration_ms).map(|ms| format::duration(&self.tr, ms));
             let line = row(Space::S3)
                 .child(icon(name).sized(IconSize::Xs).ink(tone))
-                .font_family(DATA_FONT)
                 .child(div().flex_1().min_w_0().child(clipped_tip(
                     format!("op-step-words:{index}"),
                     step.argv.clone(),
@@ -485,7 +484,7 @@ impl OpsPanel {
                 .children(spent.map(muted_value));
             let mut block = column(Space::S1)
                 .id(("op-step", index))
-                .child(mark("op-detail-line", line));
+                .child(mark("op-detail-line", data_of(line)));
             if step.status == "error"
                 && let Some(stderr) = step.stderr.clone().filter(|s| !s.is_empty())
             {
@@ -648,8 +647,7 @@ impl Render for OpsPanel {
         };
         let keys = self.roving(cx);
         let measured = cx.entity();
-        let panel = column(Space::S0)
-            .size_full()
+        let panel = pane_root(Ground::Base)
             .min_h_0()
             .text_scale(TextSize::Md)
             .on_children_prepainted(move |bounds, _, cx| {

@@ -236,7 +236,6 @@ impl ReviewWindow {
             .inset(Space::S0)
             .look(RowLook {
                 ring: true,
-                plain_cursor: true,
                 ..RowLook::default()
             })
             .body(lines)

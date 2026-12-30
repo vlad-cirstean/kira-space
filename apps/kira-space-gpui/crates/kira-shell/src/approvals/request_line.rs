@@ -3,6 +3,7 @@
 
 use kira_ui::controls::inked_semibold;
 use kira_ui::controls::tint;
+use kira_ui::controls::{data_of, sized_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::KEPT_ALPHA;
 use kira_ui::scale::Space;
@@ -263,13 +264,11 @@ pub(super) fn request_line(method: &str, url: &str, kept: &[Range<usize>]) -> gp
         mark("api-approval-query-pair", row)
     });
 
-    div()
+    let url_line = div()
         .flex()
         .flex_wrap()
         .items_baseline()
         .min_w_0()
-        .font_data()
-        .text_scale(TextSize::Md)
         .child(verb_el)
         .child(mark(
             "api-approval-url-origin",
@@ -281,5 +280,6 @@ pub(super) fn request_line(method: &str, url: &str, kept: &[Range<usize>]) -> gp
                 .map(|s| mark("api-approval-url-segment", run(url, s, kept, false))),
         )
         .children(pairs)
-        .children(line.hash.iter().map(|t| token(url, t, kept, false)))
+        .children(line.hash.iter().map(|t| token(url, t, kept, false)));
+    data_of(sized_of(TextSize::Md, url_line))
 }

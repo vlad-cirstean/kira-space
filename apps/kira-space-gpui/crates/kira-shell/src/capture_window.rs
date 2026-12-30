@@ -28,7 +28,7 @@ use kira_ui::scale;
 use kira_ui::scale::Space;
 use kira_ui::spacer;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
+use kira_ui::{Ground, pane_root};
 use kira_wire::bridge::{
     CAPTURE_SERVICE_CONFIRM, CAPTURE_SERVICE_DISMISS, CAPTURE_SERVICE_READY,
     CAPTURE_SERVICE_WINDOW_ITEM, CaptureConfirmArgs, CaptureItem, CaptureWindowArgs,
@@ -311,12 +311,7 @@ impl Render for CaptureWindow {
         let label = t(cx, space::CAPTURE_WINDOW_LABEL, &[]);
         mark(
             "capture-window",
-            column(Space::S0)
-                .size_full()
-                .pad(Space::S5)
-                .bg(colours::BG_CHROME.hsla())
-                .text_color(colours::FG.hsla())
-                .child(content),
+            pane_root(Ground::Chrome).pad(Space::S5).child(content),
         )
         .role(Role::Group, &label)
     }

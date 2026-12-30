@@ -3,6 +3,7 @@
 
 use kira_ui::column;
 use kira_ui::controls::inked_medium;
+use kira_ui::controls::sized_of;
 use kira_ui::row;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
@@ -347,10 +348,9 @@ impl Render for AgentUsageItem {
                 .children(windows),
         );
         let divider = mark("agent-usage-lead-divider", separator(Separator::Rule));
-        row(Space::S2)
-            .text_scale(TextSize::Xs)
-            .child(divider)
-            .child(
+        sized_of(
+            TextSize::Xs,
+            row(Space::S2).child(divider).child(
                 action_button("agent-usage-status")
                     .variant(ButtonVariant::Toolbar)
                     .size(ButtonSize::Status)
@@ -358,7 +358,8 @@ impl Render for AgentUsageItem {
                     .name(name)
                     .tooltip(card)
                     .content(content),
-            )
-            .into_any_element()
+            ),
+        )
+        .into_any_element()
     }
 }

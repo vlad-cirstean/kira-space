@@ -1,6 +1,9 @@
 //! The window's title bar: the app's name, the module switcher, the panel toggles, Settings and
 //! the window actions.
 
+use kira_ui::app_icon;
+use kira_ui::controls::clipped_medium;
+use kira_ui::list::row_action;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
@@ -9,8 +12,8 @@ use std::sync::Arc;
 
 use gpui::{
     App, AppContext as _, Context, Div, Entity, Image, ImageFormat, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, img, px,
+    IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::actions::{Actions, ShowProjectPanel};
 use kira_core::commands::{Commands, Registration};
@@ -149,12 +152,7 @@ impl TitleBar {
                     .on_press(move |_, cx| store.update(cx, |s, cx| s.set_mode(id, cx))),
             )
         });
-        mark(
-            "mode-switcher",
-            row(Space::S1)
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .children(tabs),
-        )
+        mark("mode-switcher", row_action(row(Space::S1).children(tabs)))
     }
 
     fn actions(&self, cx: &App) -> impl IntoElement {
@@ -236,14 +234,15 @@ impl TitleBar {
 
         mark(
             "titlebar-actions",
-            row(Space::S1)
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(self.hosts.clone())
-                .child(toggle_project)
-                .child(toggle_operations)
-                .child(settings)
-                .children(keep_awake(cx))
-                .child(new_window),
+            row_action(
+                row(Space::S1)
+                    .child(self.hosts.clone())
+                    .child(toggle_project)
+                    .child(toggle_operations)
+                    .child(settings)
+                    .children(keep_awake(cx))
+                    .child(new_window),
+            ),
         )
     }
 }
@@ -292,13 +291,9 @@ fn title_glyph(glyph: &'static str) -> Div {
 
 impl Render for TitleBar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let words = div()
+        let words = clipped_medium(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[]))
             .min_w_0()
-            .truncate()
-            .text_scale(TextSize::Md)
-            .line_height(px(scale::TITLE_LINE))
-            .medium()
-            .child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[])));
+            .text_scale(TextSize::Md);
         // Icon and words share the mark, as the web's.
         let title = mark(
             "titlebar-app-title",
@@ -307,12 +302,7 @@ impl Render for TitleBar {
                 .overflow_hidden()
                 .track_scroll(&self.title_scroll)
                 .min_w_0()
-                .child(
-                    img(self.icon.clone())
-                        .size(px(scale::APP_ICON))
-                        .flex_none()
-                        .rounded(px(scale::APP_ICON * scale::APP_ICON_CORNER)),
-                )
+                .child(app_icon(self.icon.clone()).flex_none())
                 .child(words),
         )
         .scroll(&self.title_scroll);
