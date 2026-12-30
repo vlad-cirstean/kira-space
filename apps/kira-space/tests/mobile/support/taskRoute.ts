@@ -17,16 +17,16 @@ export async function openTaskByRoute(page: Page, serverUrl: string, title: stri
 }
 
 type OrchestratorBoard = {
-  tasks: { id: string; orchestrator: { state: string; waiting: number } }[];
+  tasks: { id: string; orchestrator: { state: string } }[];
 };
 
-/** The task-detail board with one task's orchestrator state and waiting count set. */
-export function boardWith(title: string, state: string, waiting = 0): OrchestratorBoard {
+/** The task-detail board with one task's orchestrator state set. */
+export function boardWith(title: string, state: string): OrchestratorBoard {
   const b = structuredClone(
     contract<OrchestratorBoard>('mobile-task', 'http:GET /api/ade/board#task-detail'),
   );
   for (const task of b.tasks) {
-    if (task.id === idOf(title)) task.orchestrator = { ...task.orchestrator, state, waiting };
+    if (task.id === idOf(title)) task.orchestrator = { ...task.orchestrator, state };
   }
   return b;
 }

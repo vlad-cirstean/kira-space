@@ -27,6 +27,9 @@ const ASK = {
   background: 0,
 };
 
+/** The session row whose agent asks. */
+const asking = (page: Page) => page.locator(`${t('plan-session')}[data-kind="input"]`);
+
 const waitForQuestion = (server: MobileServer, item: Locator) =>
   expect(async () => {
     server.emit('kira:agent:event', ASK);
@@ -42,9 +45,9 @@ test('the reply sheet buttons are at least 44px tall', async ({ page, server, ap
   ];
   await app();
   await page.goto(`${server.url}task/T_auth`);
-  const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
+  const item = asking(page);
   await waitForQuestion(server, item);
-  await item.locator(t('needs-reply')).click();
+  await item.locator(t('plan-reply')).click();
   for (const id of ['reply-close', 'reply-send']) {
     const box = await page.locator(t(id)).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

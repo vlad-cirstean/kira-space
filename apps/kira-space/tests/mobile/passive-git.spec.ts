@@ -51,9 +51,9 @@ test('contract: Attach posts the args the flow test sends, once, with a key', as
   );
   await app();
   await openTask(page, server.url, b);
-  const need = page.locator(`${t('task-needs')}[data-kind="worktree unattached"]`);
-  await expect(need).toContainText('feat/found');
-  await need.locator(t('needs-worktree-attach')).click();
+  const row = page.locator(t('task-unattached'));
+  await expect(row).toContainText('feat/found');
+  await row.locator(t('task-unattached-attach')).click();
   await expect.poll(() => posts(server, '/api/ade/worktrees/attach').length).toBe(1);
   const [call] = posts(server, '/api/ade/worktrees/attach');
   expect(JSON.parse(call?.body ?? '{}')).toEqual({ ...want, taskId: taskId(b) });
@@ -66,8 +66,8 @@ test('without the write permission there is no Attach', async ({ page, server, a
   server.state.permissions = { write: false, agentInput: false };
   await app();
   await openTask(page, server.url, b);
-  await expect(page.locator(`${t('task-needs')}[data-kind="worktree unattached"]`)).toBeVisible();
-  await expect(page.locator(t('needs-worktree-attach'))).toHaveCount(0);
+  await expect(page.locator(t('task-unattached'))).toBeVisible();
+  await expect(page.locator(t('task-unattached-attach'))).toHaveCount(0);
 });
 
 test('a branch whose remote tip is its tip reads Pushed, an inferred base is marked', async ({

@@ -236,7 +236,6 @@ export async function startMobileServer(): Promise<MobileServer> {
           stepsText: '',
           current: '',
           waitingOn: '',
-          needsYou: false,
         },
       );
     } else if (path === '/api/computer' && method === 'GET') {

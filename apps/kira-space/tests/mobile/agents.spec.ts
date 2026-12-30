@@ -27,6 +27,9 @@ const ASK = {
   background: 0,
 };
 
+/** The session row whose agent asks. */
+const asking = (page: Page) => page.locator(`${t('plan-session')}[data-kind="input"]`);
+
 const waitForQuestion = (server: MobileServer, item: Locator) =>
   expect(async () => {
     server.emit('kira:agent:event', ASK);
@@ -49,9 +52,9 @@ test.describe('with agent input', () => {
   });
 
   test('Reply pastes the text into the waiting session', async ({ page, server }) => {
-    const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
+    const item = asking(page);
     await waitForQuestion(server, item);
-    await item.locator(t('needs-reply')).click();
+    await item.locator(t('plan-reply')).click();
     await page.locator(t('reply-input')).fill('yes, run it');
     await page.locator(t('reply-send')).click();
     await expect(page.locator(t('reply-sheet'))).toHaveCount(0);
@@ -59,10 +62,10 @@ test.describe('with agent input', () => {
     expect(sent).toHaveLength(1);
     expect(JSON.parse(sent[0]?.body ?? '{}')).toEqual({ message: 'yes, run it' });
     expect(sent[0]?.key).not.toBe('');
-    await expect(item.locator(t('needs-terminal'))).toBeVisible();
+    await expect(item.locator(t('plan-terminal'))).toBeVisible();
   });
 
-  test('the plan row keeps the question chip plain and the task screen keeps Reply', async ({
+  test('the plan row lights the sessions indicator and the task screen keeps Reply', async ({
     page,
     server,
   }) => {
@@ -70,24 +73,20 @@ test.describe('with agent input', () => {
     await page.locator(t('tab-plan')).click();
     await expect(async () => {
       server.emit('kira:agent:event', ASK);
-      await expect(row.locator(`${t('ade-task-status')}[data-kind="question"]`)).toBeVisible({
+      await expect(row.locator(t('plan-sessions'))).toHaveAttribute('data-state', 'input', {
         timeout: 500,
       });
     }).toPass();
-    await expect(row.locator(`${t('ade-task-status')}[data-kind="question"]`)).not.toHaveJSProperty(
-      'tagName',
-      'BUTTON',
-    );
     await row.locator(t('plan-task-link')).click();
-    const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
+    const item = asking(page);
     await waitForQuestion(server, item);
-    await expect(item.locator(t('needs-reply'))).toBeVisible();
+    await expect(item.locator(t('plan-reply'))).toBeVisible();
   });
 
   test('closing a reply with text asks before discarding it', async ({ page, server }) => {
-    const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
+    const item = asking(page);
     await waitForQuestion(server, item);
-    await item.locator(t('needs-reply')).click();
+    await item.locator(t('plan-reply')).click();
     await page.locator(t('reply-input')).fill('yes, run it');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Discard unsaved edits' })).toBeVisible();
@@ -107,16 +106,13 @@ test('without agent input a waiting agent shows the hint, not Reply', async ({
   ];
   await app();
   await openWaitingTask(page, server);
-  await waitForQuestion(
-    server,
-    page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' }),
-  );
+  await waitForQuestion(server, asking(page));
   await expect(
     page
       .locator(`${t('task-screen')} ${t('permission-hint')}`)
       .filter({ hasText: 'Replying to agents' }),
   ).toBeVisible();
-  await expect(page.locator(t('needs-reply'))).toHaveCount(0);
+  await expect(page.locator(t('plan-reply'))).toHaveCount(0);
 });
 
 // Contract ade-session-status, backend half: adeflow TestSessionStatusBackgroundAndUnseen. Finished

@@ -2,13 +2,13 @@ import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import { boardWith, idOf, openTaskByRoute } from './support/taskRoute';
 
-// The phone shows where a Kira request stands and what waits for the user; it never rebases or
-// opens a diff. Backend half: flows/adeflow TestKiraRequest*.
+// The phone offers Start for an orchestrator that is off and lists what was asked of the user; it
+// never rebases or opens a diff. Backend half: flows/adeflow TestKiraRequest*.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const FIX = 'Fix login';
 
-const board = (state: string, waiting: number) => boardWith(FIX, state, waiting);
+const board = (state: string) => boardWith(FIX, state);
 type Timeline = { events: Record<string, unknown>[] };
 
 const message = (id: string, text: string, extra: Record<string, unknown> = {}) => ({
@@ -28,54 +28,16 @@ test.beforeEach(async ({ server, app: _app }) => {
   server.state.permissions = { write: true, agentInput: false };
 });
 
-test('a queued Kira request is the task status chip', async ({ page, server, app }) => {
-  server.state.replies.board = board('off', 1);
-  await app();
-  await openTaskByRoute(page, server.url, FIX);
-  const chip = page.locator(t('ade-task-status'));
-  await expect(chip).toHaveAttribute('data-kind', 'request queued');
-  await expect(chip).toHaveText('Request queued');
-});
-
 test('an off orchestrator shows the Start hint when agent input is off', async ({
   page,
   server,
   app,
 }) => {
-  server.state.replies.board = board('off', 0);
+  server.state.replies.board = board('off');
   await app();
   await openTaskByRoute(page, server.url, FIX);
   await expect(page.locator(t('task-orchestrator-start'))).toHaveCount(0);
   await expect(page.locator(t('permission-hint'))).toContainText('Starting agents is off');
-});
-
-test('a given-up orchestrator shows one review requested chip', async ({ page, server, app }) => {
-  const gaveUp = contract<{ needsYou: boolean; orchestrator: { state: string } }>(
-    'ade-kira-requests',
-    'Board#gaveUp',
-  );
-  const b = board(gaveUp.orchestrator.state, 0);
-  Object.assign(b.tasks.find((x) => x.id === idOf(FIX)) ?? {}, { needsYou: gaveUp.needsYou });
-  server.state.replies.board = b;
-  await app();
-  await openTaskByRoute(page, server.url, FIX);
-  await expect(page.locator(t('ade-task-status'))).toHaveCount(1);
-  await expect(page.locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'review requested');
-});
-
-test('a standing stop reminder is the task status chip', async ({ page, server, app }) => {
-  const reminder = contract<{ kind: string; step: string; at: number }>(
-    'ade-stop-reminder',
-    'Task#reminder',
-  );
-  const b = board('live', 0);
-  Object.assign(b.tasks.find((x) => x.id === idOf(FIX)) ?? {}, {
-    reminder: { ...reminder, at: Date.now() },
-  });
-  server.state.replies.board = b;
-  await app();
-  await openTaskByRoute(page, server.url, FIX);
-  await expect(page.locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'stopped');
 });
 
 test('Kira give-up and review asks list under Asked of you, review opens on the computer', async ({
@@ -83,7 +45,7 @@ test('Kira give-up and review asks list under Asked of you, review opens on the 
   server,
   app,
 }) => {
-  server.state.replies.board = board('off', 0);
+  server.state.replies.board = board('off');
   const base = structuredClone(contract<Timeline>('ade-timeline', 'TaskTimeline'));
   base.events = [
     {
@@ -105,7 +67,7 @@ test('Kira give-up and review asks list under Asked of you, review opens on the 
 });
 
 test('a reply from the orchestrator or user clears the asks', async ({ page, server, app }) => {
-  server.state.replies.board = board('live', 0);
+  server.state.replies.board = board('live');
   const tl = structuredClone(contract<Timeline>('ade-timeline', 'TaskTimeline'));
   tl.events = [
     message('m1', 'Review feat/login.'),
