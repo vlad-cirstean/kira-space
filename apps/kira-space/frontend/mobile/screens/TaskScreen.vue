@@ -177,6 +177,7 @@ function back(): void {
               >
                 <AdeSessionHead
                   :kind="view.kind"
+                  :icon="view.agentIcon"
                   :name="view.tabName"
                   :ago="formatRelative(sessionAgoAt(view.session), nowMs)"
                   ><span class="shrink-0" :class="rowMeta">{{
