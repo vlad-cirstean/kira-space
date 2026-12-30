@@ -16,17 +16,17 @@ use kira_studio::beautify::{self, Mode};
 use kira_studio::environments::matrix::history_at;
 use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
-use kira_ui::Width;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::{
     AlertVariant, ButtonVariant, InlineKind, action_button, empty_state, inline_state,
 };
+use kira_ui::controls::{KeyValueColumns, KeyValueDensity, key_value_list};
 use kira_ui::controls::{hint, inked, muted, muted_sm};
 use kira_ui::forms::{ToggleVariant, search_field};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::toolbar;
 use kira_ui::spacer;
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_wire::httpclient::Response;
 use kira_wire::model::ResponseHistorySnapshot;
@@ -507,18 +507,15 @@ impl HttpView {
                 inked(colours::FG_SUBTLE, count).pad_x(Space::S3),
             ));
         }
-        let rows = shown.into_iter().map(|h| {
-            mark(
-                "response-header-row",
-                div()
-                    .flex()
-                    .gap_by(Space::S3)
-                    .text_scale(TextSize::Sm)
-                    .font_data()
-                    .child(muted(h.name.clone()).flex_none().min_wide(Width::W40))
-                    .child(div().flex_1().min_w_0().child(text(h.value.clone()))),
-            )
-        });
+        let rows = key_value_list(
+            KeyValueDensity::Compact,
+            KeyValueColumns::Auto,
+            shown.iter().map(|h| (h.name.clone(), h.value.clone())),
+        )
+        .data_keys()
+        .data_values()
+        .wrap_values()
+        .row_marks(shown.iter().map(|_| "response-header-row"));
         column = column.child(
             div()
                 .id("http-response-headers-scroll")
@@ -526,7 +523,7 @@ impl HttpView {
                 .min_h_0()
                 .overflow_y_scroll()
                 .pad(Space::S3)
-                .children(rows)
+                .child(rows)
                 .thumbs(),
         );
         mark("http-response-headers", column).into_any_element()

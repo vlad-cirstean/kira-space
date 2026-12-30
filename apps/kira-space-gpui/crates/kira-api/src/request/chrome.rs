@@ -7,9 +7,9 @@ use kira_ui::controls::clipped;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::measured;
 use kira_ui::controls::tool_button;
+use kira_ui::layout::{Ground, body_box, pane_root};
 use kira_ui::panel::Toolbar;
 use kira_ui::panel::toolbar;
-use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::{REQUEST_PANE_H, REQUEST_PANE_RANGE};
 use kira_ui::spacer;
 use std::cell::Cell;
@@ -18,7 +18,7 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, Axis, Bounds, Context, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, canvas, div, point,
-    px, relative,
+    px,
 };
 use kira_core::commands::Commands;
 use kira_core::dialogs::context_menu::{MenuItem, RadioRow};
@@ -482,16 +482,11 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .ok();
         });
         // A row measured at its narrowest would otherwise wrap a label letter by letter.
-        let mut root = div()
+        let mut root = pane_root(Ground::Base)
             .whitespace_nowrap()
-            .line_height(relative(BODY_LINE))
             // A form too: the request saves by its chord.
             .key_context("KiraView KiraForm")
-            .flex()
-            .flex_col()
-            .size_full()
             .min_h_0()
-            .bg(colours::BG.hsla())
             .child(parts.head)
             .child(parts.toolbar)
             .child(parts.pane_bar)
@@ -499,7 +494,7 @@ pub(crate) trait RequestChrome: RequestView + VarPopover + FindHost {
             .children(error_alert(parts.error, self.core().error.clone()))
             .child(div().flex_1().min_h_0().child(panes));
         root = root.children(self.variables_popover(window, cx));
-        mark(parts.testid, root).into_any_element()
+        mark(parts.testid, body_box().size_full().child(root)).into_any_element()
     }
 }
 

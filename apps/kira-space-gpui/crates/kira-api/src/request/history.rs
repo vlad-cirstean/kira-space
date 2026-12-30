@@ -7,7 +7,7 @@ use kira_ui::ScrollThumbs as _;
 use kira_ui::Space;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{hint, inked};
+use kira_ui::controls::{hint, inked, sized_of};
 use kira_ui::panel::toolbar;
 use kira_ui::spacer;
 use std::rc::Rc;
@@ -415,10 +415,10 @@ pub(crate) trait HistoryHost: RequestView {
             .focus_handle(&focus)
             .inset(Space::S0)
             .body(
-                body.w_full()
+                sized_of(TextSize::Sm, body.w_full())
+                    .w_full()
                     .pr(Space::S3.px())
-                    .pad_y(Space::S2)
-                    .text_scale(TextSize::Sm),
+                    .pad_y(Space::S2),
             )
             .selected(selected)
             .data("tabindex", stop)
