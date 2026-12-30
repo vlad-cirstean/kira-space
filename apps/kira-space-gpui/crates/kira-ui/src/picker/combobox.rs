@@ -112,6 +112,7 @@ pub struct Combobox {
     group_mark: Option<SharedString>,
     highlight: Option<SharedString>,
     first_active: bool,
+    rest: usize,
     on_row_menu: Option<OnRowMenu>,
     max_height: Option<f32>,
     /// Set by the popup this list sits in; a pick runs it.
@@ -154,6 +155,7 @@ pub fn combobox(
         group_mark: None,
         highlight: None,
         first_active: false,
+        rest: 0,
         on_row_menu: None,
         max_height: None,
         closes: None,
@@ -302,6 +304,15 @@ impl Combobox {
         self
     }
 
+    /// `rows` leading options are actions beside the list: the highlight opens and returns on
+    /// the row after them, and only a key or the pointer reaches them. Alone, they do not hide
+    /// the empty line.
+    #[must_use]
+    pub fn rest_from(mut self, rows: usize) -> Self {
+        self.rest = rows;
+        self
+    }
+
     /// A row's menu: right click, `Shift+F10` or the menu key.
     #[must_use]
     pub fn on_row_menu(
@@ -382,11 +393,12 @@ impl RenderOnce for Combobox {
             let query = query.clone();
             window.defer(cx, move |window, cx| f(&query, window, cx));
         }
+        let rest = self.rest;
         let ranked = state.update(cx, |s, _| {
             if s.query != query {
                 s.query = query.clone();
                 s.cap.reset();
-                s.active = (!query.trim().is_empty()).then_some(0);
+                s.active = (rest > 0 || !query.trim().is_empty()).then_some(rest);
             }
             if let Some(kept) = &s.ranked
                 && Rc::ptr_eq(&kept.options, &self.options)
@@ -419,7 +431,9 @@ impl RenderOnce for Combobox {
             });
             state.update(cx, |s, _| {
                 s.fresh = false;
-                s.active = at.or(s.active).or_else(|| self.first_active.then_some(0));
+                s.active = at
+                    .or(s.active)
+                    .or_else(|| self.first_active.then_some(rest));
                 if let Some(at) = at {
                     s.scroll.scroll_to_item(at);
                 }
@@ -557,7 +571,8 @@ impl RenderOnce for Combobox {
                                 }
                             })
                             .child(content);
-                        let mut marked = mark(rows.testid.clone(), row)
+                        let testid = option.testid.clone().unwrap_or_else(|| rows.testid.clone());
+                        let mut marked = mark(testid, row)
                             .data(&rows.attr, option.value.clone())
                             .highlighted(on)
                             .widget(Widget {
@@ -700,7 +715,7 @@ impl RenderOnce for Combobox {
         };
         if let Some(message) = &self.error {
             frame = frame.child(status("failed", message.clone(), colours::ERROR.hsla()));
-        } else if rows == 0 {
+        } else if rows <= self.rest {
             if let Some(loading) = &self.loading {
                 frame = frame.child(status("loading", loading.clone(), colours::FG_MUTED.hsla()));
             } else if !self.empty.is_empty() {

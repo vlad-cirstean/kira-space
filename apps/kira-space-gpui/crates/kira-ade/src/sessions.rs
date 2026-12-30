@@ -18,7 +18,8 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Task, WeakEntity, Window, WindowId, div,
     prelude::FluentBuilder as _, px,
 };
-use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
+use kira_ade_state::activity::{ActivityKind, activity_kind};
+use kira_ade_state::sessions::{SessionName, SessionTitle, session_title};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -38,7 +39,7 @@ use kira_terminal::TerminalView;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, MenuAt, RowMenu as _, action_button, empty_state, focus_for,
 };
-use kira_ui::overlay::tooltip::tooltip_card;
+use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -121,6 +122,18 @@ pub(crate) fn by_recent(sessions: &mut [Session]) {
     });
 }
 
+/// A title as words: the name, and its number when a running twin came first.
+pub(crate) fn title_words(title: SessionTitle<'_>, cx: &App) -> String {
+    let name = match title.name {
+        SessionName::Orchestrator => t(cx, space::ADE_ORCHESTRATOR_BADGE_LABEL, &[]),
+        SessionName::Named(name) => name.to_string(),
+    };
+    match title.nth {
+        Some(nth) => format!("{name} {nth}"),
+        None => name,
+    }
+}
+
 pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
     let dot = |colour| colour_dot(f32::from(Dot::Md.px()), Some(colour));
     let letter = |letter: &str| sized(TextSize::Xs, letter.to_owned());
@@ -141,16 +154,24 @@ pub(crate) fn activity_icon(kind: ActivityKind) -> impl IntoElement {
     mark("ade-activity", div().flex_none().child(drawn)).data("activity", kind.name())
 }
 
+/// The codicon of the agent that runs a session. Codicons has no `OpenCode` mark.
+pub(crate) fn agent_glyph(provider: &str) -> &'static str {
+    match provider {
+        "claude" => "claude",
+        _ => "robot",
+    }
+}
+
 impl PlanView {
     /// The task's sessions, running ones first by recency.
-    fn running_sessions(&self, task_id: &str, cx: &App) -> Vec<Session> {
+    pub(crate) fn running_sessions(&self, task_id: &str, cx: &App) -> Vec<Session> {
         let mut sessions = self.sessions(cx);
         sessions.retain(|s| s.task_id == task_id && s.state == "running");
         by_recent(&mut sessions);
         sessions
     }
 
-    fn picked_session(&self, task_id: &str, running: &[Session]) -> Option<Session> {
+    pub(crate) fn picked_session(&self, task_id: &str, running: &[Session]) -> Option<Session> {
         let picked = self.panel.sessions.picked.get(task_id);
         running
             .iter()
@@ -267,30 +288,66 @@ impl PlanView {
         self.panel.sessions.seen = Some((session.id.clone(), task));
     }
 
-    /// Strip tab name: the agent, then the repo or the task-level scope.
-    pub(crate) fn tab_name(&self, session: &Session, cx: &Context<Self>) -> String {
-        let repo = self
-            .board(cx)
-            .and_then(|board| {
-                board
-                    .branches
-                    .iter()
-                    .find(|b| b.id == session.branch_id)
-                    .map(|b| b.code_repo_id.clone())
-            })
-            .map(|code_repo_id| self.repo_name(&code_repo_id, cx));
-        let first = format!("{} {}", self.agent_label(cx), short_id(&session.id));
-        let scope = repo.unwrap_or_else(|| t(cx, space::ADE_NEEDS_SCOPE_SPEC_LABEL, &[]));
-        let name = format!("{first} · {scope}");
-        if session.resumes.is_empty() {
-            name
-        } else {
-            t(
-                cx,
-                space::ADE_SESSION_LIST_RESUMED_LABEL,
-                &[("name", Arg::Text(name))],
+    /// The session's short name among `all`: its spawn name or the orchestrator's.
+    pub(crate) fn tab_name(
+        &self,
+        session: &Session,
+        all: &[Session],
+        cx: &Context<Self>,
+    ) -> String {
+        title_words(session_title(session, all), cx)
+    }
+
+    /// The product name of the agent a provider id stands for.
+    pub(crate) fn agent_product(&self, provider: &str, cx: &App) -> String {
+        self.providers(cx)
+            .into_iter()
+            .find(|(id, _)| id == provider)
+            .map_or_else(|| self.product_label(cx), |(_, product)| product)
+    }
+
+    fn tab_card(&self, session: &Session, name: String, cx: &Context<Self>) -> TooltipCard {
+        let activity = keyed(activity_kind(session).label_key(), cx);
+        let state = t(
+            cx,
+            space::ADE_SESSION_LIST_TIP_STATE_VALUE,
+            &[
+                ("activity", Arg::Text(activity)),
+                ("ago", Arg::Text(relative(session.last_active_at, cx))),
+            ],
+        );
+        let mut card = tooltip_card(name)
+            .titled()
+            .row(
+                t(cx, common::ORIGIN_AGENT_LABEL, &[]),
+                self.agent_product(&session.provider, cx),
             )
+            .row(t(cx, space::ADE_SESSION_LIST_TIP_STATE_LABEL, &[]), state);
+        let branch = self.board(cx).and_then(|board| {
+            board
+                .branches
+                .iter()
+                .find(|b| b.id == session.branch_id)
+                .map(|b| (b.code_repo_id.clone(), b.name.clone()))
+        });
+        if let Some((code_repo_id, branch)) = branch {
+            let place = t(
+                cx,
+                common::DOT_PAIR_LABEL,
+                &[
+                    ("first", Arg::Text(self.repo_name(&code_repo_id, cx))),
+                    ("second", Arg::Text(branch)),
+                ],
+            );
+            card = card.row(t(cx, common::FIELD_BRANCH_LABEL, &[]), place);
         }
+        if !session.resumes.is_empty() {
+            card = card.row(
+                t(cx, space::ADE_SESSION_LIST_TIP_RESUMED_LABEL, &[]),
+                t(cx, space::ADE_SESSION_LIST_TIP_YES_LABEL, &[]),
+            );
+        }
+        card.testid("ade-session-tip")
     }
 
     fn strip(
@@ -328,31 +385,16 @@ impl PlanView {
         for session in running {
             let kind = activity_kind(session);
             let selected = session.id == current;
-            let activity = keyed(kind.label_key(), cx);
-            let tip = t(
-                cx,
-                space::ADE_TUI_STATUS_LABEL,
-                &[
-                    ("activity", Arg::Text(activity)),
-                    ("ago", Arg::Text(relative(session.last_active_at, cx))),
-                ],
-            );
             let view = cx.weak_entity();
             let (task, id) = (task_id.to_string(), session.id.clone());
-            let name = self.tab_name(session, cx);
+            let name = self.tab_name(session, running, cx);
             let testid = SharedString::from(format!("ade-session-tab-{}", session.id));
             let focus = focus_for(&testid, window, cx);
-            // A narrow bar names only the picked tab in full.
-            let short = compact && !selected;
-            let words = if short {
-                short_id(&session.id).to_string()
+            // A narrow bar clips the tabs not picked sooner.
+            let widest = if compact && !selected {
+                Width::W24
             } else {
-                name.clone()
-            };
-            let card = if short {
-                tooltip_card(name.clone()).titled().hint(tip)
-            } else {
-                tooltip_card(tip)
+                Width::W40
             };
             let mut tab = action_button(testid.clone())
                 .focus_handle(&focus)
@@ -362,12 +404,18 @@ impl PlanView {
                 .name(name.clone())
                 .data("mode", session.mode.clone())
                 .data("class", "font-data")
-                .tooltip(card.testid("ade-session-tip"))
+                .tooltip(self.tab_card(session, name.clone(), cx))
                 .content(
                     kira_ui::row(Space::S2)
-                        .max_wide(if compact { Width::W40 } else { Width::W48 })
+                        .max_wide(widest)
                         .child(activity_icon(kind))
-                        .child(data_of(clipped(words)))
+                        .child(mark(
+                            "ade-session-agent",
+                            div()
+                                .flex_none()
+                                .child(icon(agent_glyph(&session.provider))),
+                        ))
+                        .child(data_of(clipped(name)))
                         .children(phones.contains(&session.terminal_id).then(|| {
                             mark(
                                 "ade-session-phone",
@@ -429,20 +477,16 @@ impl PlanView {
         }
         let id = current.as_ref().map_or("", |s| s.id.as_str());
         let width = px(self.sessions_width(task_id, window, cx));
-        let compact = width < px(SESSION_BAR_COMPACT_W);
-        let menu = self.sessions_menu_trigger(task_id, id, compact, window, cx);
-        let strip = menu
-            .is_some()
-            .then(|| self.strip(task_id, &running, id, width, window, cx));
-        let launch = self.launch_button(task_id, cx);
+        let strip =
+            (!running.is_empty()).then(|| self.strip(task_id, &running, id, width, window, cx));
+        let menu = self.sessions_menu_trigger(task_id, id, window, cx);
         tab = tab.child(mark(
             "ade-session-bar-row",
             kira_ui::row(Space::S2)
                 .pr(Space::S3.px())
                 .pad_y(Space::S1)
                 .children(strip)
-                .children(menu)
-                .child(div().ml_auto().flex_none().child(launch)),
+                .child(div().ml_auto().flex_none().child(menu)),
         ));
         match current {
             Some(session) => tab = tab.child(self.tui_pane(&session, cx)),

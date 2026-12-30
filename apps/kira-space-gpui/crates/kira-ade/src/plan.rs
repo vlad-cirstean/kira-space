@@ -662,6 +662,12 @@ impl PlanView {
             .map_or_else(|| self.agent_label(cx), |info| info.product_label.clone())
     }
 
+    /// The provider id of the configured coding agent; "" before it is read.
+    pub(crate) fn agent_provider(&self, cx: &App) -> String {
+        let info = self.queries.as_ref().and_then(|q| q.agent.state(cx).data);
+        info.map_or_else(String::new, |info| info.id.clone())
+    }
+
     /// The installed coding agents, as id and product name.
     pub(crate) fn providers(&self, cx: &App) -> Vec<(String, String)> {
         let found = self.queries.as_ref().and_then(|q| q.agents.state(cx).data);

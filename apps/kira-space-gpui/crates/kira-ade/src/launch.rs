@@ -1,4 +1,4 @@
-//! The task's plus on the session bar: a terminal, an agent session, or the task's sandbox.
+//! The task's launch menu: a terminal, an agent session, or the task's sandbox.
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
@@ -18,7 +18,6 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, CallError};
 use kira_query::error::error_text;
 use kira_ui::column;
-use kira_ui::controls::tool_button;
 use kira_ui::forms::{field_error, form_input, tags_input};
 use kira_ui::overlay::DialogSize;
 use kira_ui::scale::Space;
@@ -30,7 +29,7 @@ use kira_wire::bridge;
 use crate::ops::OpKind;
 use crate::plan::{PlanView, open_agent_terminal};
 use crate::services::ensure_services;
-use crate::sessions::refused;
+use crate::sessions::{agent_glyph, refused};
 use kira_core::view::agent_start::when_prepared;
 
 const HOSTS_SHOWN: usize = 3;
@@ -61,6 +60,26 @@ struct Target {
 struct Launcher {
     view: gpui::WeakEntity<PlanView>,
     task_id: String,
+}
+
+/// The task's launch menu under `bounds`.
+pub(crate) fn open_launch_menu(
+    view: &gpui::WeakEntity<PlanView>,
+    task_id: &str,
+    bounds: Bounds<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let launcher = Launcher {
+        view: view.clone(),
+        task_id: task_id.to_string(),
+    };
+    let items = view
+        .update(cx, |this, cx| this.task_launch_items(&launcher, cx))
+        .unwrap_or_default();
+    if !items.is_empty() {
+        open_menu(window, bounds.bottom_left(), items, cx);
+    }
 }
 
 impl PlanView {
@@ -120,34 +139,9 @@ impl PlanView {
         task_id: &str,
         cx: &mut Context<Self>,
     ) -> impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static {
-        let launcher = Launcher {
-            view: cx.weak_entity(),
-            task_id: task_id.to_string(),
-        };
-        move |bounds, window, cx| {
-            let items = launcher
-                .view
-                .update(cx, |this, cx| this.task_launch_items(&launcher, cx))
-                .unwrap_or_default();
-            if !items.is_empty() {
-                open_menu(window, bounds.bottom_left(), items, cx);
-            }
-        }
-    }
-
-    /// The plus of the session bar; disabled when the task has no branch.
-    pub(crate) fn launch_button(&self, task_id: &str, cx: &mut Context<Self>) -> AnyElement {
-        let usable = self.launch_usable(task_id, cx);
-        let label = if usable {
-            t(cx, space::ADE_TASK_LAUNCH_TRIGGER_TOOLTIP, &[])
-        } else {
-            t(cx, space::ADE_TASK_LAUNCH_REASON_NO_WORKTREE_LABEL, &[])
-        };
-        tool_button("ade-task-launch", "add", label)
-            .disabled(!usable)
-            .data("haspopup", "menu")
-            .on_press_at(self.launch_menu_press(task_id, cx))
-            .into_any_element()
+        let view = cx.weak_entity();
+        let task_id = task_id.to_string();
+        move |bounds, window, cx| open_launch_menu(&view, &task_id, bounds, window, cx)
     }
 
     fn task_launch_items(&self, launcher: &Launcher, cx: &mut Context<Self>) -> Vec<MenuItem> {
@@ -157,6 +151,7 @@ impl PlanView {
         let targets = self.launch_targets(&launcher.task_id, &board, cx);
         let providers = self.providers(cx);
         let product = self.product_label(cx);
+        let configured = self.agent_provider(cx);
         let agent_label = |cx: &App, product: &str| {
             t(
                 cx,
@@ -171,10 +166,10 @@ impl PlanView {
             items.push(launcher.terminal(only, label));
             if choose {
                 for (id, name) in &providers {
-                    items.push(launcher.agent(only, agent_label(cx, name), id));
+                    items.push(launcher.agent(only, agent_label(cx, name), id, &configured));
                 }
             } else {
-                items.push(launcher.agent(only, agent_label(cx, &product), ""));
+                items.push(launcher.agent(only, agent_label(cx, &product), "", &configured));
             }
         } else if !targets.is_empty() {
             let place = |cx: &App, target: &Target| {
@@ -205,18 +200,20 @@ impl PlanView {
                         entry: Entry::new(
                             format!("ade-task-launch-provider-{id}"),
                             agent_label(cx, name),
-                            "robot",
+                            agent_glyph(id),
                         ),
                         items: targets
                             .iter()
-                            .map(|target| launcher.agent(target, place(cx, target), id))
+                            .map(|target| {
+                                launcher.agent(target, place(cx, target), id, &configured)
+                            })
                             .collect(),
                     });
                 }
             } else {
                 items.push(MenuItem::Label(agent_label(cx, &product).into()));
                 for target in &targets {
-                    items.push(launcher.agent(target, place(cx, target), ""));
+                    items.push(launcher.agent(target, place(cx, target), "", &configured));
                 }
             }
         }
@@ -591,13 +588,19 @@ impl Launcher {
         })
     }
 
-    fn agent(&self, target: &Target, label: String, provider: &str) -> MenuItem {
+    /// `provider` is "" for the one installed agent, which is the `configured` one.
+    fn agent(&self, target: &Target, label: String, provider: &str, configured: &str) -> MenuItem {
         let id = if provider.is_empty() {
             format!("ade-task-launch-agent-{}", target.branch_id)
         } else {
             format!("ade-task-launch-agent-{provider}-{}", target.branch_id)
         };
-        let entry = Entry::new(id, label, "robot")
+        let glyph = if provider.is_empty() {
+            agent_glyph(configured)
+        } else {
+            agent_glyph(provider)
+        };
+        let entry = Entry::new(id, label, glyph)
             .disabled(target.agent.is_some())
             .when_some(target.agent.clone(), Entry::hint);
         let launcher = self.clone();

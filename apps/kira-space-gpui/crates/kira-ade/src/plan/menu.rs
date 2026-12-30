@@ -28,6 +28,7 @@ use kira_wire::bridge::{self, AdeTaskFileArgs};
 
 use super::PlanView;
 use super::model::{self, Card};
+use crate::sessions::agent_glyph;
 use kira_ade_state::board::rebase::RowAction;
 
 type Run = Box<dyn Fn(&mut PlanView, WindowId, &mut Context<PlanView>)>;
@@ -308,17 +309,21 @@ impl PlanView {
 
     /// The running agents to jump to, then the task's sessions.
     fn session_entries(&self, to: &Target, cx: &mut Context<Self>) -> Vec<MenuItem> {
-        let running: Vec<MenuItem> = self
-            .sessions(cx)
+        let sessions = self.sessions(cx);
+        let running: Vec<MenuItem> = sessions
             .iter()
             .filter(|s| s.task_id == to.task.id && s.state == "running" && s.mode == "tui")
             .map(|session| {
                 let (task_id, session_id) = (to.task.id.clone(), session.id.clone());
-                let label = self.tab_name(session, cx);
+                let label = self.tab_name(session, &sessions, cx);
                 item(
                     to.view,
                     to.window,
-                    Entry::plain(format!("ade-task-open-session-{session_id}"), label),
+                    Entry::new(
+                        format!("ade-task-open-session-{session_id}"),
+                        label,
+                        agent_glyph(&session.provider),
+                    ),
                     move |this, _, cx| {
                         this.open_sessions(&task_id, cx);
                         this.panel.show_session(&task_id, &session_id);

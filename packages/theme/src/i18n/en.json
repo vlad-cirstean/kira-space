@@ -8022,6 +8022,31 @@
           },
           "title": "Found in"
         },
+        "glyph": {
+          "main": {
+            "label": "{category}, main"
+          },
+          "related": {
+            "label": "{category}, related"
+          }
+        },
+        "one": {
+          "branch": {
+            "label": "Branch"
+          },
+          "changeRequest": {
+            "label": "Pull request"
+          },
+          "deployment": {
+            "label": "Deployment"
+          },
+          "docs": {
+            "label": "Doc"
+          },
+          "issue": {
+            "label": "Ticket"
+          }
+        },
         "row": {
           "hint": "Enter opens the link in the browser. Space shows its details."
         },
@@ -8838,15 +8863,15 @@
         "lastTool": {
           "label": "Last tool {tool}"
         },
+        "new": {
+          "label": "New session…"
+        },
         "noneYet": {
           "empty": "No sessions yet",
           "hint": "Start an agent or a terminal on this task’s worktree."
         },
         "noReply": {
           "label": "No reply yet"
-        },
-        "resumed": {
-          "label": "{name} (resumed)"
         },
         "runningCount": {
           "label": "Running {count}"
@@ -8856,6 +8881,21 @@
         },
         "stoppedCount": {
           "label": "Stopped {count}"
+        },
+        "tip": {
+          "resumed": {
+            "label": "Resumed"
+          },
+          "state": {
+            "label": "State",
+            "value": "{activity}, {ago}"
+          },
+          "yes": {
+            "label": "yes"
+          }
+        },
+        "trigger": {
+          "label": "Open or start a session"
         },
         "waitingId": {
           "status": "Waiting for session ID"
@@ -8956,9 +8996,6 @@
           "write": {
             "label": "Write access"
           }
-        },
-        "trigger": {
-          "tooltip": "New terminal or agent session"
         }
       },
       "taskPanel": {
@@ -9239,9 +9276,6 @@
         },
         "reconnect": {
           "label": "Reconnect here"
-        },
-        "status": {
-          "label": "Interactive · {activity} · {ago}"
         }
       },
       "view": {

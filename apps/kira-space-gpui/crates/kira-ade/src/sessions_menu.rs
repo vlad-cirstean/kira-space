@@ -1,5 +1,6 @@
 //! The Sessions dropdown of a task: every session in scope, Running then Stopped, and Take over.
 
+use crate::launch::open_launch_menu;
 use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::inked;
 use kira_ui::controls::{clipped_tip, inked_of, sized_of};
@@ -15,16 +16,15 @@ use gpui::{
     ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, div, point,
     prelude::FluentBuilder as _, px,
 };
-use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
+use kira_ade_state::activity::{ActivityKind, activity_kind};
 use kira_core::behaviour::query::matches_query;
 use kira_core::text::t;
 use kira_core::view::agent_start::when_prepared;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, error::error_text};
-use kira_ui::controls::{
-    BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, clipped, data_of,
-};
+use kira_ui::controls::hint;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, clipped, data_of};
 use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::point_popover;
 use kira_ui::picker::{Combobox, ComboboxLabels, PickerGroup, PickerOption, combobox};
@@ -39,11 +39,13 @@ use crate::archived::restore_call;
 use crate::ops::OpKind;
 use crate::plan::{PlanView, open_agent_terminal};
 use crate::services::ensure_services;
-use crate::sessions::{activity_icon, by_recent, session_menu};
+use crate::sessions::{activity_icon, agent_glyph, by_recent, session_menu};
 use crate::text::keyed;
 
 /// Rows from which the list offers a filter.
 const FILTER_FROM: usize = 6;
+/// The list's leading row, beside the sessions.
+const NEW_SESSION_ROW: &str = "ade-sessions-new";
 type Close = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(Default)]
@@ -77,11 +79,19 @@ impl Menu {
     }
 }
 
+/// The "New session" row; `reason` says why the task can launch nothing.
+struct NewRow {
+    label: String,
+    reason: Option<String>,
+}
+
 /// One row's words, read before the list draws.
 struct Row {
     session: Session,
     kind: ActivityKind,
     name: String,
+    /// The agent's product name: what the filter matches.
+    product: String,
     place: String,
     state: String,
     ago: String,
@@ -113,25 +123,26 @@ impl PlanView {
         cx.notify();
     }
 
-    /// The button that opens the list; none without a session in scope.
+    /// The session bar's one button: it opens the list, or the launch menu while the task has
+    /// no session to list.
     pub(crate) fn sessions_menu_trigger(
         &self,
         task_id: &str,
         current: &str,
-        compact: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
+    ) -> AnyElement {
         let sessions = self.task_sessions(task_id, cx);
-        if sessions.is_empty() {
-            return None;
-        }
+        let listed = !sessions.is_empty();
+        let usable = listed || self.launch_usable(task_id, cx);
         let attention = sessions.iter().any(|s| {
             s.state == "running" && s.id != current && activity_kind(s) == ActivityKind::Input
         });
-        let focus = self.panel.sessions.menu.trigger.clone()?;
-        let label = t(cx, space::COMMON_SESSIONS_LABEL, &[]);
-        let count = sessions.len().to_string();
+        let label = if usable {
+            t(cx, space::ADE_SESSION_LIST_TRIGGER_LABEL, &[])
+        } else {
+            t(cx, space::ADE_TASK_LAUNCH_REASON_NO_WORKTREE_LABEL, &[])
+        };
         let content = kira_ui::row(Space::S2)
             .when(attention, |row| {
                 row.child(mark(
@@ -139,20 +150,17 @@ impl PlanView {
                     div().child(activity_icon(ActivityKind::Input)),
                 ))
             })
-            .when(!compact, |row| row.child(text(label.clone())))
-            .child(
-                badge("ade-sessions-menu-count")
-                    .variant(BadgeVariant::Count)
-                    .label(count),
-            )
+            .child(icon("add"))
             .child(icon("chevron-down").sized(IconSize::Sm));
         let view = cx.weak_entity();
         let task = task_id.to_string();
-        let trigger = action_button("ade-sessions-menu-trigger")
+        let mut trigger = action_button("ade-sessions-menu-trigger")
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::Kira)
             .name(label.clone())
-            .when(compact, |button| button.tooltip(tooltip_card(label)))
+            .tooltip(tooltip_card(label))
+            .disabled(!usable)
+            .data("haspopup", "menu")
             .expanded(
                 self.panel
                     .sessions
@@ -162,8 +170,11 @@ impl PlanView {
                     .is_some_and(|open| open.task == task_id),
             )
             .content(content)
-            .focus_handle(&focus)
-            .on_press(move |_, cx| {
+            .on_press_at(move |bounds, window, cx| {
+                if !listed {
+                    open_launch_menu(&view, &task, bounds, window, cx);
+                    return;
+                }
                 view.update(cx, |this, cx| {
                     let open = &mut this.panel.sessions.menu.open;
                     if open.take().is_none() {
@@ -173,22 +184,23 @@ impl PlanView {
                 })
                 .ok();
             });
+        if let Some(focus) = &self.panel.sessions.menu.trigger {
+            trigger = trigger.focus_handle(focus);
+        }
         let at = self.panel.sessions.menu.at.clone();
         // A reveal opens before the trigger was ever drawn: draw again where it landed.
         if self.panel.sessions.menu.open.is_some() && at.get() == Bounds::default() {
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
-        Some(
-            div()
-                .flex_none()
-                .on_children_prepainted(move |bounds, _, _| {
-                    if let Some(bounds) = bounds.first() {
-                        at.set(*bounds);
-                    }
-                })
-                .child(trigger)
-                .into_any_element(),
-        )
+        div()
+            .flex_none()
+            .on_children_prepainted(move |bounds, _, _| {
+                if let Some(bounds) = bounds.first() {
+                    at.set(*bounds);
+                }
+            })
+            .child(trigger)
+            .into_any_element()
     }
 
     pub(crate) fn sessions_menu_popover(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -200,6 +212,14 @@ impl PlanView {
             self.panel.sessions.menu.open = None;
             return None;
         }
+        let new_row = NewRow {
+            label: t(cx, space::ADE_SESSION_LIST_NEW_LABEL, &[]),
+            reason: (!self.launch_usable(&task, cx))
+                .then(|| t(cx, space::ADE_TASK_LAUNCH_REASON_NO_WORKTREE_LABEL, &[])),
+        };
+        let on_screen = self
+            .picked_session(&task, &self.running_sessions(&task, cx))
+            .map(|s| s.id);
         let view = cx.weak_entity();
         let (typed, closed) = (view.clone(), view);
         let task_of_pick = task.clone();
@@ -214,7 +234,7 @@ impl PlanView {
                 .ok();
         });
         let mut list = self
-            .session_list(task_of_pick, &sessions, &query, cx)
+            .session_list(task_of_pick, &sessions, &query, Some(new_row), cx)
             .max_height(SESSIONS_MENU_MAX_H)
             .on_query(move |query, _, cx| {
                 let query = query.to_string();
@@ -231,7 +251,7 @@ impl PlanView {
                 let close = close.clone();
                 move |window, cx| close(window, cx)
             });
-        if let Some(reveal) = reveal {
+        if let Some(reveal) = reveal.or(on_screen) {
             list = list.highlight(reveal);
         }
         let trigger = self.panel.sessions.menu.at.get();
@@ -265,7 +285,7 @@ impl PlanView {
         let view = cx.weak_entity();
         let task = task_id.to_string();
         let mut list = self
-            .session_list(task.clone(), sessions, &query, cx)
+            .session_list(task.clone(), sessions, &query, None, cx)
             .first_active()
             .on_query(move |query, _, cx| {
                 let inline = (task.clone(), query.to_string());
@@ -294,16 +314,21 @@ impl PlanView {
         task: String,
         sessions: &[Session],
         query: &str,
+        new_row: Option<NewRow>,
         cx: &mut Context<Self>,
     ) -> Combobox {
         let total = sessions.len();
         let needle = query.trim().to_lowercase();
-        let mut rows: Vec<Row> = sessions.iter().map(|s| self.session_row(s, cx)).collect();
+        let mut rows: Vec<Row> = sessions
+            .iter()
+            .map(|s| self.session_row(s, sessions, cx))
+            .collect();
         rows.retain(|row| {
             needle.is_empty()
                 || [
                     row.name.as_str(),
                     row.place.as_str(),
+                    row.product.as_str(),
                     &row.session.agent_session_id,
                 ]
                 .iter()
@@ -335,23 +360,29 @@ impl PlanView {
         } else {
             Vec::new()
         };
-        let options: Vec<PickerOption> = rows
+        let lead = usize::from(new_row.is_some());
+        let mut options: Vec<PickerOption> = new_row
             .iter()
-            .map(|row| {
-                let option = PickerOption::new(row.session.id.clone(), row.name.clone());
-                if !both {
-                    return option;
-                }
-                option.group(if row.session.state == "running" {
-                    "running"
-                } else {
-                    "stopped"
-                })
+            .map(|new_row| {
+                PickerOption::new(NEW_SESSION_ROW, new_row.label.clone())
+                    .testid(NEW_SESSION_ROW)
+                    .disabled(new_row.reason.is_some())
             })
             .collect();
+        options.extend(rows.iter().map(|row| {
+            let option = PickerOption::new(row.session.id.clone(), row.name.clone());
+            if !both {
+                return option;
+            }
+            option.group(if row.session.state == "running" {
+                "running"
+            } else {
+                "stopped"
+            })
+        }));
         let view = cx.weak_entity();
         let (picked, menued) = (view.clone(), view);
-        let drawn = view_rows(rows, &picked);
+        let drawn = view_rows(rows, new_row, &picked);
         combobox("ade-sessions-menu", options, ComboboxLabels::new("", ""))
             .unranked()
             .groups(groups)
@@ -359,12 +390,17 @@ impl PlanView {
             .searchable(total >= FILTER_FROM)
             .search_id("ade-sessions-menu-filter")
             .first_active()
+            .rest_from(lead)
             .placeholder(t(cx, space::ADE_SESSION_LIST_FILTER_PLACEHOLDER, &[]))
             .empty(t(cx, common::STATE_NO_MATCHES_EMPTY, &[]))
-            .step(total)
+            .step(total + lead)
             .rows("ade-sessions-row", "session-id", drawn)
             .on_select(move |id, window, cx| {
                 let id = id.to_string();
+                if id == NEW_SESSION_ROW {
+                    new_session(&picked, task.clone(), window, cx);
+                    return;
+                }
                 picked
                     .update(cx, |this, cx| {
                         this.pick_session_row(&task, &id, window, cx);
@@ -372,11 +408,13 @@ impl PlanView {
                     .ok();
             })
             .on_row_menu(move |id, at, window, cx| {
-                session_menu(&menued, id, at, window, cx);
+                if id != NEW_SESSION_ROW {
+                    session_menu(&menued, id, at, window, cx);
+                }
             })
     }
 
-    fn session_row(&self, session: &Session, cx: &Context<Self>) -> Row {
+    fn session_row(&self, session: &Session, all: &[Session], cx: &Context<Self>) -> Row {
         let branch = self
             .archived_branches(&session.task_id, cx)
             .into_iter()
@@ -418,8 +456,9 @@ impl PlanView {
             .find(|kind| self.running(*kind, &session.id));
         Row {
             kind,
-            name: self.tab_name(session, cx),
-            place: format!("{branch} · {}", short_id(&session.id)),
+            name: self.tab_name(session, all, cx),
+            product: self.agent_product(&session.provider, cx),
+            place: branch,
             state: keyed(kind.label_key(), cx),
             ago: relative(at, cx),
             hint: t(cx, hint, &[]),
@@ -535,13 +574,47 @@ impl PlanView {
     }
 }
 
+/// Closes the list and opens the launch menu under its button, once the list's keys are done.
+fn new_session(view: &WeakEntity<PlanView>, task: String, window: &mut Window, cx: &mut App) {
+    let Ok(bounds) = view.update(cx, |this, cx| {
+        if let Some(trigger) = &this.panel.sessions.menu.trigger {
+            window.focus(&trigger.clone(), cx);
+        }
+        this.close_sessions_menu(cx);
+        this.panel.sessions.menu.at.get()
+    }) else {
+        return;
+    };
+    let view = view.clone();
+    window.defer(cx, move |window, cx| {
+        open_launch_menu(&view, &task, bounds, window, cx);
+    });
+}
+
+fn draw_new_row(new_row: &NewRow) -> AnyElement {
+    let head = kira_ui::row(Space::S3)
+        .child(icon("add").sized(IconSize::Sm))
+        .child(text(new_row.label.clone()))
+        .children(
+            new_row
+                .reason
+                .clone()
+                .map(|reason| hint(reason).flex_none()),
+        );
+    head.into_any_element()
+}
+
 /// Draws each row from the words read for it.
 fn view_rows(
     rows: Vec<Row>,
+    new_row: Option<NewRow>,
     view: &WeakEntity<PlanView>,
 ) -> impl Fn(&PickerOption, bool, &mut Window, &mut App) -> AnyElement + 'static {
     let view = view.clone();
     move |option, active, _, cx| {
+        if let Some(new_row) = new_row.as_ref().filter(|_| option.value == NEW_SESSION_ROW) {
+            return draw_new_row(new_row);
+        }
         let Some(row) = rows.iter().find(|r| r.session.id == option.value.as_ref()) else {
             return div().into_any_element();
         };
@@ -555,6 +628,12 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     let warn = session.state == "running" && row.kind == ActivityKind::Input;
     let head = kira_ui::row(Space::S3)
         .child(activity_icon(row.kind))
+        .child(mark(
+            "ade-session-agent",
+            div()
+                .flex_none()
+                .child(icon(agent_glyph(&session.provider)).sized(IconSize::Sm)),
+        ))
         .child(data_of(clipped(row.name.clone())).flex_1())
         .child(kira_ui::controls::hint(row.ago.clone()).flex_none());
     let more_view = view.clone();

@@ -9,17 +9,18 @@ use kira_ui::{column, row};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use crate::sessions::{agent_glyph, title_words};
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
     SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::input::{InputEvent, TextareaState};
-use kira_ade_state::activity::short_id;
 use kira_ade_state::board::graph::BranchGraph;
 use kira_ade_state::board::rebase::{Act, base_name};
 use kira_ade_state::dialog::{
     self as rules, Answers, Kind, NEW_SESSION, Prompts, RepoFacts, Spec, blockers, busy, no_op,
 };
+use kira_ade_state::sessions::session_title;
 use kira_core::dialogs::confirm::Tone as SubmitTone;
 use kira_core::text::t;
 use kira_core::view::dialog_host::{framed, guarded, submit_footer_without_chip, submits};
@@ -31,6 +32,7 @@ use kira_ui::forms::{ToggleItem, field, form_textarea, single_pick};
 use kira_ui::overlay::{DialogSize, tooltip_card};
 use kira_ui::picker::{PickerGroup, PickerOption, branch_popover, combobox};
 use kira_ui::{mark, text};
+use kira_wire::adewire::Session;
 use kira_wire::adewire::{
     BaseChoice, Board, BranchRisk, OntoArgs, RebasePreview, RepoBranches, RepoBranchesArgs,
 };
@@ -351,7 +353,6 @@ impl PlanView {
         let facts = self.facts(cx)?;
         let template = self.template(&facts, cx);
         let sessions = self.sessions(cx);
-        let agent = self.agent_label(cx);
         let names = self.agent_args(cx);
         let graph = BranchGraph::new(&facts.board);
         let asking = self.asking.as_mut()?;
@@ -378,10 +379,10 @@ impl PlanView {
             .iter()
             .map(|b| {
                 format!(
-                    "{} · {} · {agent} {} · {}",
+                    "{} · {} · {} · {}",
                     repo_label(&facts.repos, &b.branch.code_repo_id),
                     b.branch.name,
-                    b.session,
+                    title_words(b.session, cx),
                     crate::text::keyed(b.kind.label_key(), cx),
                 )
             })
@@ -447,7 +448,7 @@ impl PlanView {
             ));
         }
         for (index, target) in spec.targets.iter().enumerate() {
-            body = body.child(self.target_row(index, target, &facts, &sessions, &agent, cx));
+            body = body.child(self.target_row(index, target, &facts, &sessions, cx));
         }
         let merge = matches!(spec.kind, Kind::Merge { .. });
         if merge || (spec.kind.is_rebase() && !draft && !noop) {
@@ -615,7 +616,6 @@ impl PlanView {
         target: &rules::Target,
         facts: &Facts,
         sessions: &[kira_wire::adewire::Session],
-        agent: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let branch = facts
@@ -625,10 +625,9 @@ impl PlanView {
             .find(|b| b.id == target.branch_id);
         let repo = branch.map_or_else(String::new, |b| repo_label(&facts.repos, &b.code_repo_id));
         let name = branch.map_or_else(|| target.branch_id.clone(), |b| b.name.clone());
-        let running: Vec<String> = rules::running_tui(sessions, &target.branch_id)
-            .map(|s| s.id.clone())
-            .collect();
-        let session = |id: &str| format!("{agent} {}", short_id(id));
+        let running: Vec<&Session> = rules::running_tui(sessions, &target.branch_id).collect();
+        let session = |s: &Session| title_words(session_title(s, sessions), cx);
+        let agent_icon = |s: &Session| Some(agent_glyph(&s.provider).into());
         let items: Vec<ToggleItem> = match running.as_slice() {
             [] => vec![ToggleItem {
                 value: NEW_SESSION.into(),
@@ -636,21 +635,21 @@ impl PlanView {
                 icon: None,
             }],
             [only] => vec![ToggleItem {
-                value: only.clone().into(),
+                value: only.id.clone().into(),
                 label: t(
                     cx,
                     space::ADE_AGENT_DIALOG_ONLY_AGENT_LABEL,
                     &[("session", Arg::Text(session(only)))],
                 )
                 .into(),
-                icon: None,
+                icon: agent_icon(only),
             }],
             many => many
                 .iter()
-                .map(|id| ToggleItem {
-                    value: id.clone().into(),
-                    label: session(id).into(),
-                    icon: None,
+                .map(|s| ToggleItem {
+                    value: s.id.clone().into(),
+                    label: session(s).into(),
+                    icon: agent_icon(s),
                 })
                 .collect(),
         };

@@ -104,21 +104,3 @@ pub fn with_held(sessions: &mut [Session], queue: &[Item]) {
         }
     }
 }
-
-/// The last four characters of a UUID (a v7 head is a timestamp), else the first four of a
-/// prefixed id's body.
-pub fn short_id(id: &str) -> &str {
-    let uuid = id.len() == 36
-        && id.bytes().enumerate().all(|(i, b)| match i {
-            8 | 13 | 18 | 23 => b == b'-',
-            _ => b.is_ascii_hexdigit(),
-        });
-    if uuid {
-        &id[32..]
-    } else {
-        let body = id.split_once('_').map_or(id, |(_, body)| body);
-        body.char_indices()
-            .nth(4)
-            .map_or(body, |(end, _)| &body[..end])
-    }
-}
