@@ -127,13 +127,18 @@ test('the header Start calls StartTask once and opens the agent in the sessions 
 test('Start shows in the panel while the orchestrator is off, never for a running orchestrator', async ({
   relaunch,
 }) => {
-  for (const [state, shown] of [
-    ['off', 1],
-    ['live', 0],
-    ['busy', 0],
+  const fx = adeFixture<{ sessions: Record<string, unknown>[] }>('sessions');
+  const ended = { ...fx.sessions[0], taskId: 'T_fresh', branchId: '', state: 'stopped' };
+  // Running is what the backend derives the state from; a stopped session leaves it off.
+  for (const [state, sessions, shown] of [
+    ['off', [], 1],
+    ['off', [ended], 1],
+    ['live', [], 0],
+    ['busy', [], 0],
   ] as const) {
     const { window: page } = await openPlan(relaunch, [
       { channel: IPC.adeTaskBoard, response: freshBoard(state) },
+      { channel: IPC.adeTaskSessions, response: { sessions } },
     ]);
     await selectTask(page, 'T_fresh');
     await expect(page.locator(t('ade-panel'))).toBeVisible();

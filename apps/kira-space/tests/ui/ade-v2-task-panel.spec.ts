@@ -13,7 +13,7 @@ import {
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
-import { expectAtRowHeight } from './support/drawn';
+import { token } from './support/drawn';
 import { IPC } from './support/ipcChannels';
 import { openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
@@ -221,9 +221,7 @@ for (const sideWidth of [300, 480]) {
     await page.setViewportSize({ width: 2200, height: 960 });
     await openTask(page, 'T_bill');
     await expect(page.locator(t('ade-main-tab'))).toBeVisible();
-    const fields = page.locator(
-      `${t('ade-main-fields')} [data-slot="field"][data-orientation="responsive"]`,
-    );
+    const fields = page.locator(`${t('ade-main-fields')} [data-slot="field"]`);
     expect(await fields.count()).toBeGreaterThanOrEqual(3);
     const boxes = await Promise.all(
       (await fields.all()).map(async (el) => {
@@ -265,14 +263,20 @@ for (const sideWidth of [300, 480]) {
   });
 }
 
-test('a Details row is as tall as its minimum height', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [...panel(), sideAt(480)]);
+test('a Details branch keeps to its lines and never wraps', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [...panel(), sideAt(300)]);
   await page.setViewportSize({ width: 2200, height: 960 });
   await openTask(page, 'T_bill');
-  const rows = page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`);
-  await expect(rows.first()).toBeVisible();
-  await expect(rows.and(page.locator(t('ade-task-branch-pr'))).first()).toBeVisible();
-  for (const row of await rows.all()) {
-    await expectAtRowHeight(row);
+  const branches = page.locator(`${t('ade-main-tab')} ${t('ade-task-branch')}`);
+  const requests = page.locator(`${t('ade-main-tab')} ${t('ade-task-branch-pr')}`);
+  await expect(branches.first()).toBeVisible();
+  await expect(requests.first()).toBeVisible();
+  // Facts with actions, name, landed marks: at most four control lines.
+  const line = Number.parseFloat(token('--kira-h-sm'));
+  for (const branch of await branches.all()) {
+    expect((await branch.boundingBox())?.height ?? Number.NaN).toBeLessThanOrEqual(4 * line);
+  }
+  for (const request of await requests.all()) {
+    expect((await request.boundingBox())?.height ?? Number.NaN).toBeLessThanOrEqual(line);
   }
 });

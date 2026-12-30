@@ -29,14 +29,15 @@ test('contract: the header icon opens the task Files window once', async ({ rela
   const icon = page.locator(t('ade-panel-files'));
   await expect(icon.locator(`${codicon('list-tree')}`)).toBeVisible();
   await expect(icon.locator(`${codicon('files')}`)).toHaveCount(0);
-  await expect(icon).toHaveText('Files');
+  await expect(icon).toHaveText('');
+  await expect(icon).toHaveAccessibleName('Files');
   await expect(icon).toBeEnabled();
   const actions = page.locator(
     `${t('ade-panel-review')}, ${t('ade-panel-files')}, ${t('ade-panel-more')}`,
   );
   const order = await Promise.all((await actions.all()).map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['ade-panel-review', 'ade-panel-files', 'ade-panel-more']);
-  // The labelled toolbar buttons share one component, variant and size.
+  // The toolbar buttons share one component, variant and size.
   const review = page.locator(t('ade-panel-review'));
   for (const name of ['data-slot', 'data-variant', 'data-size']) {
     const value = await icon.getAttribute(name);
@@ -46,7 +47,8 @@ test('contract: the header icon opens the task Files window once', async ({ rela
   for (const button of [review, icon]) {
     expect((await button.boundingBox())?.height).toBeCloseTo(CONTROL_H, 0);
   }
-  await expect(review).toHaveText('Review code');
+  await expect(review).toHaveText('');
+  await expect(review).toHaveAccessibleName('Review code');
   await icon.click();
   await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
   const sent = calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args;

@@ -135,8 +135,8 @@ test('several waits show whole chips in rank order, then +N, and the tooltip lis
   const { window: page } = await openPlan(relaunch, fourWaits(''));
   const group = chips(page, TASK);
   await expect(group.locator(t('ade-task-status'))).toHaveText('Review requested');
-  await expect(group.locator(t('ade-task-status-extra'))).toHaveText([]);
-  await expect(group.locator(t('ade-task-status-more'))).toHaveText('+3');
+  await expect(group.locator(t('ade-task-status-extra'))).toHaveText(['Uncommitted work']);
+  await expect(group.locator(t('ade-task-status-more'))).toHaveText('+2');
   await expectWholeBadges(group);
   await group.locator(t('ade-task-status-more')).hover();
   const tip = page.locator(t('tooltip-details'));

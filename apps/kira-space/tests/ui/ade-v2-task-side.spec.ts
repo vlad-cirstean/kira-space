@@ -1,5 +1,5 @@
 import { defaultLayout } from '@shared/domain/layout';
-import { expect, part, settle, test, type UiLocator, type UiPage } from './fixtures';
+import { expect, part, scroll, settle, test, type UiLocator, type UiPage } from './fixtures';
 import {
   adeBoardSnapshot,
   adeFixture,
@@ -12,6 +12,7 @@ import {
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
+import { token } from './support/drawn';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -35,7 +36,9 @@ const layoutWith = (ade: Partial<typeof defaultLayout.panel.ade>) => ({
 const adeWrites = (control: Parameters<typeof calls>[0]) =>
   calls(control, IPC.layoutSet).filter((e) => JSON.stringify(e.args).includes('"ade"'));
 
-async function box(el: UiLocator): Promise<{ x: number; y: number; width: number }> {
+async function box(
+  el: UiLocator,
+): Promise<{ x: number; y: number; width: number; height: number }> {
   const found = await el.boundingBox();
   if (!found) throw new Error('no box');
   return found;
@@ -272,7 +275,7 @@ const STATE_MARKS = [
   'ade-base-marker',
   'ade-branch-pushed',
   'ade-branch-merged',
-  'ade-branch-deployed',
+  'ade-landed-more',
   'ade-task-branch-menu',
   'ade-task-branch-pr',
   'ade-task-branch-pr-base',
@@ -303,6 +306,70 @@ for (const width of [300, 320, 480]) {
           out.push(`${id} ${Math.round(at.x - frame.x)}+${Math.round(at.width)}`);
       }
     }
+    // Deployed chips give way to the count at narrow widths; any drawn one lies inside.
+    const deployed = await side(page).locator(t('ade-branch-deployed')).all();
+    if (width === 480) expect(deployed.length).toBeGreaterThan(0);
+    for (const mark of deployed) {
+      const at = await box(mark);
+      if (at.x < frame.x - 1 || at.x + at.width > frame.x + frame.width + 1)
+        out.push(`ade-branch-deployed ${Math.round(at.x - frame.x)}+${Math.round(at.width)}`);
+    }
     expect(out).toEqual([]);
   });
 }
+
+const middle = (at: { y: number; height: number }) => at.y + at.height / 2;
+
+test('at 1024 with the side open the task keeps one header line and whole rows', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, crowdedDetails());
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await selectTask(page, 'T_bill');
+  await expect(side(page)).toBeVisible();
+  const control = Number.parseFloat(token('--kira-h-sm'));
+
+  const [list, sessions, aside, head, title, actions] = await Promise.all(
+    [
+      page.locator(t('ade-plan')),
+      sessionsBody(page),
+      side(page),
+      page.locator(t('ade-panel-head')),
+      page.locator(t('ade-panel-title')),
+      page.locator(t('ade-panel-actions')),
+    ].map(box),
+  );
+  expect(list.width).toBeGreaterThanOrEqual(360);
+  expect(sessions.width).toBeGreaterThanOrEqual(340);
+  expect(Math.round(aside.width)).toBe(300);
+  expect(Math.abs(middle(title) - middle(actions))).toBeLessThanOrEqual(2);
+  expect(head.height).toBeLessThanOrEqual(2.5 * control);
+  expect(title.width).toBeGreaterThanOrEqual(160);
+
+  const strip = await box(page.locator(t('ade-session-strip')));
+  const tabs = await page
+    .locator(`${t('ade-session-strip')} [data-testid^="ade-session-tab-"]`)
+    .all();
+  let whole = 0;
+  for (const tab of tabs) {
+    const at = await box(tab);
+    if (at.x >= strip.x - 1 && at.x + at.width <= strip.x + strip.width + 1) whole++;
+  }
+  expect(whole).toBeGreaterThanOrEqual(2);
+
+  for (const link of await side(page).locator(t('ade-links-row')).all())
+    expect((await box(link)).height).toBeLessThanOrEqual(control);
+
+  const sameLine = async (ids: string[]) => {
+    const found = await Promise.all(ids.map((id) => box(side(page).locator(t(id)))));
+    const ys = found.map(middle);
+    expect(Math.max(...ys) - Math.min(...ys), ids.join()).toBeLessThanOrEqual(2);
+  };
+  await sameLine(['ade-estimate-num', 'ade-estimate-unit', 'ade-estimate-clear']);
+  await sameLine(['ade-add-repo', 'ade-add-branch']);
+
+  // Two days long, so the card words its schedule.
+  const meta = page.locator(`${t('ade-card')}[data-task-id="T_bill"] ${t('ade-card-meta')}`);
+  const { width, clientWidth } = await scroll(meta).read();
+  expect(width).toBeLessThanOrEqual(clientWidth + 1);
+});

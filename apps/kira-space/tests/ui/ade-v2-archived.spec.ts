@@ -147,6 +147,7 @@ test('an archived task opens on Activity, read-only', async ({ relaunch }) => {
 test('Restore sends the task id and opens it in the Plan', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await pickArchived(page, 'H_1');
+  await expect(page.locator(t('ade-archived-restore'))).toHaveAccessibleName('Restore');
   await page.locator(t('ade-archived-restore')).click();
   await expect.poll(() => calls(control, IPC.adeTaskRestoreTask)).toHaveLength(1);
   const sent = calls(control, IPC.adeTaskRestoreTask)[0]?.args as Record<string, unknown>;
