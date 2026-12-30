@@ -16,7 +16,7 @@ use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::row;
-use kira_ui::scale::{IconSize, Leading, Space};
+use kira_ui::scale::{IconSize, Leading, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -187,7 +187,8 @@ impl PlanView {
                 })
                 .collect();
             let cell = match width {
-                FitWidth::Fill => cell.flex_1().min_w_0(),
+                // Room for one chip and the count however many head chips share the line.
+                FitWidth::Fill => cell.flex_1().min_w(Width::W28.px()).overflow_hidden(),
                 FitWidth::Hug { .. } => cell,
             };
             cell.child(FitRow {

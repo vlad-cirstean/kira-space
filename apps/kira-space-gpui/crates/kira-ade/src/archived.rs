@@ -13,7 +13,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::muted;
 use kira_ui::controls::sized;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, error_alert};
+use kira_ui::controls::{badge, error_alert, tool_button};
 use kira_ui::scale::{Radius, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{column, row};
@@ -191,11 +191,8 @@ impl PlanView {
         );
         let view = cx.weak_entity();
         let id = SharedString::from(task.id.clone());
-        let restore = action_button("ade-archived-restore")
-            .icon("discard")
-            .label(t(cx, common::ACTION_RESTORE_LABEL, &[]))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Kira)
+        let label = t(cx, common::ACTION_RESTORE_LABEL, &[]);
+        let restore = tool_button("ade-archived-restore", "discard", label)
             .pending(self.panel.archived.restoring.pending())
             .on_press(move |_, cx| restore(&view, id.clone(), cx));
         let lead = chips.flex_1().min_w(Width::W56.px()).child(
@@ -213,7 +210,7 @@ impl PlanView {
         let head = column(Space::S2)
             .pad_x(Space::S5)
             .pad_y(Space::S4)
-            .child(row(Space::S3).flex_wrap().child(lead).child(trail))
+            .child(row(Space::S3).child(lead).child(trail))
             .child(mark("ade-panel-facts", muted(facts).truncate()))
             .child(muted(t(cx, space::ADE_ARCHIVED_RESTORE_HINT, &[])))
             .children(error)

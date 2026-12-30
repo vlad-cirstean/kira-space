@@ -886,8 +886,8 @@ impl PlanView {
             clipped_tip(id("primary"), item.face.primary.clone()).into_any_element()
         };
         let primary = div()
-            .flex_1()
-            .min_w_0()
+            .flex_auto()
+            .min_w(Width::W24.px())
             .when(item.face.mono, |el| el.font_family(DATA_FONT))
             .child(primary);
         let primary = mark("ade-links-row-primary", primary);
@@ -904,9 +904,10 @@ impl PlanView {
             state.map(|(words, tone)| mark("ade-links-row-state", note(tone, words).flex_none()));
         let host_words = host_shown.then(|| {
             let mono = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
+            // The host takes what the name leaves, and gives way with it.
             let words = div()
-                .flex_none()
-                .max_w(Width::W24.px())
+                .min_w_0()
+                .max_w(Width::W48.px())
                 .when(mono, |el| el.font_data())
                 .text_color(colours::FG_SUBTLE.hsla())
                 .child(clipped_tip(id("host"), host.clone()));

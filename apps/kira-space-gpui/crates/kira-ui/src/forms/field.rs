@@ -173,9 +173,13 @@ impl RenderOnce for SectionHeading {
             None => base.child(label),
         };
         if let Some(count) = self.count {
-            base = base
-                .child(spacer())
-                .child(div().child(text(count.to_string())));
+            // Beside actions the count stays with its label; alone it takes the far end.
+            let count = div().child(text(count.to_string()));
+            base = if self.actions.is_empty() {
+                base.child(spacer()).child(count)
+            } else {
+                base.child(count.pl(Space::S3.px()))
+            };
         }
         if !self.actions.is_empty() {
             base = base

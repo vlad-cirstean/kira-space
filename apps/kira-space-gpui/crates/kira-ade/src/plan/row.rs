@@ -928,6 +928,8 @@ fn marks(row: &BranchLine, cx: &App) -> Vec<AnyElement> {
     let mut out = Vec::new();
     if let Some(owner) = row.owner.clone() {
         let pill = badge("ade-owner-pill").truncate(true).label(owner);
+        // A short name stays whole; the branch name is cut first.
+        let pill = div().flex().flex_none().max_w(Width::W24.px()).child(pill);
         out.push(pill.into_any_element());
     }
     if row.agent {
