@@ -93,16 +93,13 @@ test('contract: a long reply ends with an ellipsis and stays out of the row name
   expect((await menuRow(page).getAttribute('aria-label')) ?? '').not.toContain('word');
 });
 
-test('a running session with no reply says so, a stopped one shows no box', async ({
-  relaunch,
-}) => {
+test('a session with no reply shows no box, running or stopped', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: sessionsAt('first') },
   ]);
   await openMenu(page);
-  await expect(menuRow(page, 'b1c2').locator(t('ade-session-last-said'))).toHaveText(
-    'No reply yet',
-  );
+  await expect(menuRow(page, 'b1c2')).toBeVisible();
+  await expect(menuRow(page, 'b1c2').locator(t('ade-session-last-said'))).toHaveCount(0);
   await expect(menuRow(page, 'rv01')).toBeVisible();
   await expect(menuRow(page, 'rv01').locator(t('ade-session-last-said'))).toHaveCount(0);
 });

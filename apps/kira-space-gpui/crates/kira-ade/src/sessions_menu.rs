@@ -695,9 +695,6 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         sr_only(row.state.clone()).into_any_element()
     };
     let said = crate::plan::said::LastSaid::of(session);
-    // A running agent with no reply says so at the end of the line; a stopped one gets nothing.
-    let waiting = (running && said.text.is_empty())
-        .then(|| crate::plan::said::said_box("ade-session-last-said", &said, true, cx));
     let meta = kira_ui::row(Space::S3)
         .child(inked(meta_ink, row.place.clone()).min_w_0().truncate())
         .children((!row.repo.is_empty()).then(|| subtle(row.repo.clone()).flex_none()))
@@ -714,7 +711,6 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
             div().flex_none().child(state),
         ))
         .child(div().flex_1())
-        .children(waiting.map(|w| div().flex_none().child(w)))
         .children(row.pending.then(|| {
             icon("loading")
                 .sized(IconSize::Sm)
@@ -727,7 +723,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
             )
         }));
     let reply = (!said.text.is_empty())
-        .then(|| crate::plan::said::said_box("ade-session-last-said", &said, running, cx));
+        .then(|| crate::plan::said::said_box("ade-session-last-said", &said, cx));
     // The lines under the name start where it does.
     let indent = Space::S6.px() + Space::S3.px() * 2.0 + IconSize::Sm.px();
     kira_ui::column(Space::S0)

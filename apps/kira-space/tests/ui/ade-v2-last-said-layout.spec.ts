@@ -4,7 +4,7 @@ import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 
 // The last-said box, a label over two lines of reply, keeps its height for short and long text, so
-// no row resizes when the reply changes. A row still waiting for its first reply takes one line.
+// no row resizes when the reply changes. A menu row with no reply draws no box.
 
 const TASK = 'T_bill';
 const SESSION = 'tk01';
@@ -43,9 +43,8 @@ test('the menu row box keeps its height as the reply changes', async ({ relaunch
   await expect
     .poll(() => style(said().locator(t('ade-session-last-said-text')), 'text-overflow'))
     .toBe('ellipsis');
-  const waiting = said('b1c2');
-  await expect(waiting).toHaveText('No reply yet');
-  expect(await height(waiting)).toBeLessThan(baseSaid);
+  await expect(row('b1c2')).toBeVisible();
+  await expect(said('b1c2')).toHaveCount(0);
 });
 
 test('the plan card clamps the reply at two lines and keeps its height', async ({ relaunch }) => {

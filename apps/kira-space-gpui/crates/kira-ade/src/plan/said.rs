@@ -1,7 +1,6 @@
 //! What a task's agents are doing and said last, as its card shows it.
 
 use crate::sessions::activity_icon;
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
@@ -161,12 +160,10 @@ impl LastSaid {
 }
 
 /// The newest reply under its label, in a box three lines tall, so no row moves as the text
-/// changes. A running agent with no reply yet says so, in one line. The whole reply shows on
-/// hover.
+/// changes. The whole reply shows on hover.
 pub(crate) fn said_box(
     testid: &'static str,
     said: &LastSaid,
-    waiting: bool,
     cx: &App,
 ) -> impl IntoElement + use<> {
     let id = SharedString::from(format!("{testid}-{}", said.session_id));
@@ -175,9 +172,9 @@ pub(crate) fn said_box(
         .min_w_0()
         .text_scale(TextSize::Sm)
         .line_height(Leading::L16.px())
-        .when(!said.text.is_empty() || !waiting, |el| el.min_h(px(SAID_H)));
-    let empty = said.text.is_empty() && !waiting;
-    if !said.text.is_empty() {
+        .min_h(px(SAID_H));
+    let empty = said.text.is_empty();
+    if !empty {
         let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
         // Two lines hold words, not the reply's blank paragraph gaps.
         let words = said.text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -187,9 +184,6 @@ pub(crate) fn said_box(
             .child(mark(format!("{testid}-text"), reply).data("line-clamp", "2"));
         let said = said.clone();
         body = body.delayed_card(move |window, cx| open_card(&said, window, cx));
-    } else if waiting {
-        let none = t(cx, space::ADE_SESSION_LIST_NO_REPLY_LABEL, &[]);
-        body = body.child(inked(colours::FG_MUTED, none));
     }
     let marked = mark(testid, body).data("line-clamp", "2");
     if empty {
@@ -287,5 +281,5 @@ pub(super) fn last_said(said: &LastSaid, cx: &App) -> impl IntoElement + use<> {
     div()
         .pad_x(Space::S4)
         .pb(Space::S2.px())
-        .child(said_box("ade-card-last-said", said, false, cx))
+        .child(said_box("ade-card-last-said", said, cx))
 }

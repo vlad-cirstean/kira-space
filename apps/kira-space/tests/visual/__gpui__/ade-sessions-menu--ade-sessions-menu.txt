@@ -19,8 +19,6 @@
           "ade-activity" {"box":[13,91.5,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
           "ade-session-agent" {"box":[31,89,13,13],"bg":"#212125"}
             "icon" {"attrs":{"data-icon":"claude"},"box":[31,89,13,13],"bg":"#212125","ink":"#d4d4d8"}
-          "ade-session-last-said" {"box":[267,104.5,64,16],"bg":"#212125"}
-            text "No reply yet" {"x":267,"right":330.06,"cy":112.5,"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
         "ade-sessions-row" {"box":[1,123,338,38.5],"bg":"#212125"}
           text "reviewer 2" {"x":50,"right":122,"cy":134,"runs":[[0,10,"#d4d4d8",12,400,"data"]]}
           text "40m ago" {"x":280,"right":330.5,"cy":134,"runs":[[0,7,"#8e8e97",12,400,"ui"]]}
@@ -30,8 +28,6 @@
           "ade-activity" {"box":[13,130,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
           "ade-session-agent" {"box":[31,127.5,13,13],"bg":"#212125"}
             "icon" {"attrs":{"data-icon":"claude"},"box":[31,127.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
-          "ade-session-last-said" {"box":[267,143,64,16],"bg":"#212125"}
-            text "No reply yet" {"x":267,"right":330.06,"cy":151,"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
         "ade-sessions-row" {"box":[1,161.5,338,38.5],"bg":"#212125"}
           text "writer-meter" {"x":50,"right":136.4,"cy":172.5,"runs":[[0,12,"#d4d4d8",12,400,"data"]]}
           text "42m ago" {"x":280,"right":330.25,"cy":172.5,"runs":[[0,7,"#8e8e97",12,400,"ui"]]}
@@ -41,8 +37,6 @@
           "ade-activity" {"box":[13,168.5,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
           "ade-session-agent" {"box":[31,166,13,13],"bg":"#212125"}
             "icon" {"attrs":{"data-icon":"claude"},"box":[31,166,13,13],"bg":"#212125","ink":"#d4d4d8"}
-          "ade-session-last-said" {"box":[267,181.5,64,16],"bg":"#212125"}
-            text "No reply yet" {"x":267,"right":330.06,"cy":189.5,"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
         "ade-sessions-row" {"box":[1,200,338,38.5],"bg":"#212125"}
           text "reviewer" {"x":50,"right":107.6,"cy":211,"runs":[[0,8,"#d4d4d8",12,400,"data"]]}
           text "44m ago" {"x":280,"right":330.68,"cy":211,"runs":[[0,7,"#8e8e97",12,400,"ui"]]}
@@ -52,8 +46,6 @@
           "ade-activity" {"box":[13,207,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
           "ade-session-agent" {"box":[31,204.5,13,13],"bg":"#212125"}
             "icon" {"attrs":{"data-icon":"claude"},"box":[31,204.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
-          "ade-session-last-said" {"box":[267,220,64,16],"bg":"#212125"}
-            text "No reply yet" {"x":267,"right":330.06,"cy":228,"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
         "ade-sessions-group" {"box":[1,238.5,338,20.5],"bg":"#212125"}
           text "Stopped 2" {"x":9,"right":62.57,"cy":250.75,"runs":[[0,9,"#8e8e97",11,400,"ui"]]}
         "ade-sessions-row" {"box":[1,259,338,38.5],"bg":"#212125"}
