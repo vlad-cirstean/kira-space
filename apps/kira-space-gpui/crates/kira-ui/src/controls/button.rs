@@ -27,6 +27,7 @@ use crate::mark::{Widget, mark, text};
 use crate::overlay::TooltipCard;
 use crate::overlay::tooltip::{DelayedTooltip as _, tooltip_of};
 use crate::overlay::tooltip::{focus_tipped, tip_column};
+use crate::scale;
 use crate::scale::{IconSize, Space};
 use crate::style::{KiraStyle as _, TextSize, faded, sr_only};
 use crate::tokens::{Colour, colours, lengths};
@@ -76,6 +77,8 @@ impl ButtonVariant {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ButtonSize {
     IconSm,
+    /// An icon button as small as its glyph, inside a tab or a line of text.
+    IconDense,
     #[default]
     Kira,
     /// `Kira` with the web's `px-1.5`, for a narrow pane's header.
@@ -102,6 +105,7 @@ impl ButtonSize {
     pub fn name(self) -> &'static str {
         match self {
             Self::IconSm => "icon-sm",
+            Self::IconDense => "icon-dense",
             Self::Kira | Self::KiraSnug | Self::KiraRow => "kira",
             Self::KiraLg => "kira-lg",
             Self::KiraIcon => "kira-icon",
@@ -578,6 +582,7 @@ impl RenderOnce for ActionButton {
             });
         el = match size {
             ButtonSize::IconSm => el.size(px(lengths::ROW_HEIGHT)),
+            ButtonSize::IconDense => el.size(px(scale::DENSE_BOX)),
             ButtonSize::Kira => el
                 .h(px(lengths::CONTROL_H))
                 .gap(px(lengths::S_3))
@@ -642,6 +647,7 @@ impl RenderOnce for ActionButton {
             && matches!(
                 size,
                 ButtonSize::IconSm
+                    | ButtonSize::IconDense
                     | ButtonSize::KiraIcon
                     | ButtonSize::TouchIcon
                     | ButtonSize::Title
@@ -649,6 +655,8 @@ impl RenderOnce for ActionButton {
         // The status bar draws its glyphs one smaller.
         let glyph_size = if self.size == ButtonSize::Status && self.icon_size == GLYPH {
             f32::from(IconSize::Xs.px())
+        } else if self.size == ButtonSize::IconDense && self.icon_size == GLYPH {
+            lengths::T_LG
         } else {
             self.icon_size
         };

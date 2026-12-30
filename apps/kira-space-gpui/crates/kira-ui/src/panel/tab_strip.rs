@@ -6,7 +6,6 @@
 //! rail colour, badge nor a pinned slot, so the strip is written here; drag and drop and the
 //! scroll handle are gpui's.
 
-use crate::controls::is_menu_key;
 use crate::overlay::DelayedTooltip as _;
 use crate::overlay::pointed_tip;
 use std::cell::Cell;
@@ -20,13 +19,15 @@ use gpui::{
     Subscription, Window, canvas, div, px,
 };
 
-use crate::controls::chip;
+use crate::controls::{
+    Face, FaceKind, Faced as _, Press, chip, is_menu_key, pointer_press, press, split_press,
+};
 use crate::icon::{file_icon, icon};
 use crate::list::drag_ghost;
 use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::{TooltipCard, tooltip_card};
-use crate::scale::IconSize;
+use crate::scale::{DENSE_BOX, IconSize};
 use crate::style::sr_only;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, revealed};
 use crate::tokens::{Colour, colours, lengths};
@@ -172,7 +173,6 @@ const TAB_MAX_W: f32 = 208.0;
 /// Glyph sizes of a chip: its own icon, a file's, and the close button's box.
 const TAB_GLYPH: f32 = 13.0;
 const TAB_FILE_GLYPH: f32 = 14.0;
-const TAB_CLOSE_BOX: f32 = 16.0;
 
 type TearHint = Rc<dyn Fn(&str, &App) -> Option<SharedString>>;
 type OnTear = Rc<dyn Fn(&str, TornOff, &mut Window, &mut App)>;
@@ -212,6 +212,8 @@ struct StripState {
 #[derive(Clone)]
 struct Held {
     focus: FocusHandle,
+    /// The close button's stop: a tab stop on the active tab only.
+    close: FocusHandle,
     at: Rc<Cell<Point<Pixels>>>,
 }
 
@@ -229,8 +231,18 @@ impl Render for Ghost {
     }
 }
 
+/// Which strip: the one of a window, or the small one above a pane.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum StripSize {
+    #[default]
+    Window,
+    /// No ground of its own, and no drag out of the window, tint or pinned tab.
+    Compact,
+}
+
 #[derive(IntoElement)]
 pub struct TabStrip {
+    size: StripSize,
     testid: SharedString,
     tabs: Vec<TabItem>,
     on_activate: Option<OnId>,
@@ -248,6 +260,7 @@ pub struct TabStrip {
 /// and `tab-close`, as the web's.
 pub fn tab_strip(testid: impl Into<SharedString>, tabs: Vec<TabItem>) -> TabStrip {
     TabStrip {
+        size: StripSize::default(),
         testid: testid.into(),
         tabs,
         on_activate: None,
@@ -315,6 +328,12 @@ impl TabStrip {
     #[must_use]
     pub fn actions(mut self, actions: impl IntoElement) -> Self {
         self.actions = Some(actions.into_any_element());
+        self
+    }
+
+    #[must_use]
+    pub fn size(mut self, size: StripSize) -> Self {
+        self.size = size;
         self
     }
 
@@ -387,6 +406,7 @@ impl RenderOnce for TabStrip {
                 let own = window
                     .use_keyed_state(key, cx, |_, cx| Held {
                         focus: cx.focus_handle().tab_stop(true),
+                        close: cx.focus_handle(),
                         at: Rc::default(),
                     })
                     .read(cx)
@@ -399,15 +419,23 @@ impl RenderOnce for TabStrip {
             self.tab(tab, &focus, own, &tearing, dragging, window)
         };
         let owned = || self.tabs.iter().zip(&held_by);
-        let pinned: Vec<_> = owned().filter(|(t, _)| t.pinned).map(&mut make).collect();
-        let loose: Vec<_> = owned().filter(|(t, _)| !t.pinned).map(make).collect();
+        let compact = self.size == StripSize::Compact;
+        let apart = |t: &TabItem| t.pinned && !compact;
+        let pinned: Vec<_> = owned().filter(|(t, _)| apart(t)).map(&mut make).collect();
+        let loose: Vec<_> = owned().filter(|(t, _)| !apart(t)).map(make).collect();
         let row = div()
             .id(ElementId::Name(format!("{}-row", self.testid).into()))
             .flex()
             .items_center()
-            .h_full()
             .gap(px(lengths::S_1))
             .px(px(lengths::S_2))
+            .map(|el| {
+                if compact {
+                    el.py(px(lengths::S_1))
+                } else {
+                    el.h_full()
+                }
+            })
             .min_w_0()
             .overflow_x_scroll()
             .track_scroll(&scroll)
@@ -473,7 +501,7 @@ impl RenderOnce for TabStrip {
             }
         };
         let mut root = div().relative();
-        if let Some((hint, drop)) = self.tear.clone() {
+        if let Some((hint, drop)) = self.tear.clone().filter(|_| !compact) {
             let held = tearing.clone();
             root = root.on_drag_move::<Dragged>(move |event, window, cx| {
                 let at = event.event.position;
@@ -519,8 +547,9 @@ impl RenderOnce for TabStrip {
                 .on_key_down(keys)
                 .flex()
                 .items_center()
-                .h(px(lengths::TABBAR_H))
-                .bg(colours::BG_CHROME.hsla())
+                .when(!compact, |el| {
+                    el.h(px(lengths::TABBAR_H)).bg(colours::BG_CHROME.hsla())
+                })
                 .child(mark(
                     "tab-strip-pinned",
                     div()
@@ -561,7 +590,10 @@ impl TabStrip {
         );
         let promote = self.on_promote.clone();
         let id = tab.id.clone();
-        let closable = !tab.pinned && close.is_some();
+        let window_strip = self.size == StripSize::Window;
+        let pinned = tab.pinned && window_strip;
+        let tint = tab.tint.as_ref().filter(|_| window_strip);
+        let closable = !pinned && close.is_some();
         let ink = if tab.active {
             colours::FG.hsla()
         } else {
@@ -575,15 +607,14 @@ impl TabStrip {
             .h(px(lengths::CONTROL_H_LG))
             .flex_none()
             .max_w(px(TAB_MAX_W))
-            .px(px(if tab.pinned {
-                lengths::S_2
-            } else {
-                lengths::S_3
-            }))
+            .px(px(if pinned { lengths::S_2 } else { lengths::S_3 }))
             .text_scale(TextSize::Md);
-        if !tab.active && tab.selected.is_none() && tab.tint.is_none() {
-            body = body.hover(|style| style.bg(colours::BG_INPUT.hsla()));
-        }
+        let hover = match tint {
+            _ if tab.active || tab.selected.is_some() => None,
+            Some(tint) => Some(tint.hover.hsla()),
+            None => Some(colours::BG_INPUT.hsla()),
+        };
+        body = body.face(Face::new(FaceKind::Tab).hover(hover));
         let at = own.at.clone();
         body = body.relative().child(
             canvas(move |tab, _, _| at.set(tab.bottom_left()), |_, (), _, _| {})
@@ -593,20 +624,15 @@ impl TabStrip {
         if tab.active {
             body = body.bg(colours::BG_ELEVATED.hsla());
         }
-        if let Some(tint) = &tab.tint {
-            let over = tint.hover;
-            body = if tab.active {
-                body.bg(over.hsla())
-            } else {
-                body.bg(tint.rest.hsla())
-                    .hover(move |style| style.bg(over.hsla()))
-            };
+        if let Some(tint) = tint {
+            let fill = if tab.active { tint.hover } else { tint.rest };
+            body = body.bg(fill.hsla());
         }
         if dragging {
             body = body.text_color(colours::FG_SUBTLE.hsla());
         }
         // A tinted chip is filled with its hue; the rail stands in only without a fill.
-        if let Some(rail) = tab.rail.filter(|_| tab.tint.is_none()) {
+        if let Some(rail) = tab.rail.filter(|_| tint.is_none()) {
             body = body.relative().child(
                 div()
                     .absolute()
@@ -627,7 +653,7 @@ impl TabStrip {
             (None, None) => None,
         };
         // A pinned tab is its icon alone; the title is its name and tooltip.
-        let activate_body = if tab.pinned {
+        let activate_body = if pinned {
             body = body.delayed_tooltip(tooltip_of(tooltip_card(tab.title.clone())));
             div().children(glyph)
         } else {
@@ -656,11 +682,17 @@ impl TabStrip {
             .track_focus(&own.focus)
             .min_w_0()
             .focus_ring()
-            .on_click(move |event, window, cx| match &by_key {
-                Some(f) if event.is_keyboard() => f(&key_id, window, cx),
-                _ => window.focus(&strip_focus, cx),
-            })
             .child(activate_body);
+        let activate_body = split_press(
+            activate_body,
+            &own.focus,
+            Rc::new(move |window, cx| window.focus(&strip_focus, cx)),
+            Rc::new(move |window, cx| {
+                if let Some(f) = &by_key {
+                    f(&key_id, window, cx);
+                }
+            }),
+        );
         body = body.child(
             mark("tab-activate", activate_body)
                 .focus(&own.focus)
@@ -687,31 +719,41 @@ impl TabStrip {
         if closable {
             let (close, id) = (close.clone(), id.clone());
             let tip = tab.close_tip.clone();
-            let button = div()
-                .id(ElementId::Name(format!("close-{id}").into()))
-                .when_some(tip, |el, card| el.delayed_tooltip(tooltip_of(card)))
-                .on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    if let Some(f) = &close {
-                        f(&id, window, cx);
-                    }
-                })
-                .child(mark(
-                    "tab-close",
-                    div()
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .size(px(TAB_CLOSE_BOX))
-                        .child(
-                            icon("close")
-                                .size(TAB_CLOSE_BOX)
-                                .ink(colours::FG_MUTED.hsla()),
-                        ),
-                ));
+            let stop = own.close.clone().tab_stop(tab.active);
+            let shut: Press = Rc::new(move |window, cx| {
+                cx.stop_propagation();
+                if let Some(f) = &close {
+                    f(&id, window, cx);
+                }
+            });
+            let face = Face::new(FaceKind::Control);
+            let button = press(
+                ElementId::Name(format!("close-{}", tab.id).into()),
+                &stop,
+                face,
+                Some(shut),
+            )
+            .when_some(tip, |el, card| el.delayed_tooltip(tooltip_of(card)))
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(DENSE_BOX))
+            .radius_sm()
+            .border_1()
+            .border_color(gpui::transparent_black())
+            .child(mark(
+                "tab-close",
+                div().flex_none().size(px(lengths::T_LG)).child(
+                    icon("close")
+                        .size(lengths::T_LG)
+                        .ink(colours::FG_MUTED.hsla()),
+                ),
+            ));
             // Only the active tab prints its close; another's shows under the pointer, or while
             // the keyboard is on the tab.
-            let keyed = window.last_input_was_keyboard() && own.focus.is_focused(window);
+            let keyed = window.last_input_was_keyboard()
+                && (own.focus.is_focused(window) || own.close.is_focused(window));
             body = if tab.active || keyed {
                 body.child(button)
             } else {
@@ -725,21 +767,21 @@ impl TabStrip {
         };
         let (click_id, drop_id, middle_id) = (id.clone(), id.clone(), id.clone());
         let menu_id = id.clone();
+        let body = pointer_press(body, move |count, window, cx| {
+            if let Some(f) = &activate {
+                f(&click_id, window, cx);
+            }
+            if count == 2
+                && let Some(f) = &promote
+            {
+                f(&click_id, window, cx);
+            }
+        });
         let body = body
             .on_mouse_down(MouseButton::Right, move |event, window, cx| {
                 if let Some(f) = &menu {
                     f(&menu_id, event.position, window, cx);
                     cx.stop_propagation();
-                }
-            })
-            .on_click(move |event, window, cx| {
-                if let Some(f) = &activate {
-                    f(&click_id, window, cx);
-                }
-                if event.click_count() == 2
-                    && let Some(f) = &promote
-                {
-                    f(&click_id, window, cx);
                 }
             })
             // Fires only when the press and the release both landed on this tab.
@@ -751,7 +793,7 @@ impl TabStrip {
                     f(&middle_id, window, cx);
                 }
             });
-        let body = if tab.pinned {
+        let body = if pinned {
             body
         } else {
             let tearing = tearing.clone();
@@ -770,7 +812,7 @@ impl TabStrip {
             })
         };
         let mut marked = mark("tab", body).data("tab-id", tab.id.clone());
-        if let Some(tint) = &tab.tint {
+        if let Some(tint) = tint {
             marked = marked
                 .data("color", tint.colour.clone())
                 .data("hue", tint.hue.clone());
@@ -782,7 +824,7 @@ impl TabStrip {
         marked
             .active(tab.active)
             .flag("preview", tab.preview)
-            .flag("pinned", tab.pinned)
+            .flag("pinned", pinned)
             .flag("selected", tab.selected.is_some())
             .dragging(dragging)
             .flag("dirty", tab.dirty)

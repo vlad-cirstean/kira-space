@@ -21,6 +21,6 @@ pub use frames::{
 };
 pub use grip::{GripKey, GripPaint, drag_fill, on_reset, resize_grip};
 pub use split::{SplitPane, SplitPanes, split_panes};
-pub use tab_strip::{TabItem, TabStrip, TabTint, TornOff, step_tab, tab_strip};
+pub use tab_strip::{StripSize, TabItem, TabStrip, TabTint, TornOff, step_tab, tab_strip};
 pub use tabs::{TabSpec, Tabs, tab_chip, tabs};
 pub use toolbar::{Toolbar, ToolbarKind, toolbar};

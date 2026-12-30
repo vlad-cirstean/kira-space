@@ -551,6 +551,9 @@ pub const SWATCH_RING_INSET: f32 = -4.0;
 /// A colour swatch of a picker.
 pub const SWATCH: f32 = 16.0;
 
+/// The box of a button inside a tab or a line of text.
+pub const DENSE_BOX: f32 = 16.0;
+
 /// The placeholder of a window title still loading.
 pub const TITLE_SKELETON_W: f32 = 160.0;
 pub const TITLE_SKELETON_H: f32 = 14.0;
