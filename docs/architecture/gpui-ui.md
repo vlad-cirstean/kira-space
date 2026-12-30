@@ -121,6 +121,23 @@ open before such a dialog draws under it.
 above a layer, so `patches/gpui-base/0006-deferred-popover-query.patch` makes `gpui-base`'s query public; the date field
 and the editor hold `popup_token` while theirs is open.
 
+## Pressed things
+
+`kira-ui/src/controls/press.rs` owns press, hover, focus, cursor, disabled fade and role: a `Face` of a `FaceKind`.
+Screens and widgets take it through a control or `press`, never by hand.
+
+| State | Rule |
+|---|---|
+| Hover fill | `BG_INPUT`. A filled button keeps its variant's hover fill |
+| Selected | chosen: `SELECT`; keyboard row of a popup list: `BG_INPUT`; active tab: `BG_ELEVATED` |
+| Focus ring | always `FOCUS`, on every focusable control. A resize grip fills instead |
+| Disabled | half alpha, no hover, no press |
+| Cursor | arrow. Hand only on links, text cursor on editable values, resize and grab on grips |
+| Keyboard | Enter and Space on key down, only when the element itself has focus |
+
+Presses that stay outside the core, each a named entry of `scripts/checks/gpuiExceptions.ts`: grid and log selection on
+press down, thumb and column drags, the window drag, and focus forwarding.
+
 ## Dependencies
 
 Versions and features: [`Cargo.toml`](../../apps/kira-space-gpui/Cargo.toml). Every dependency is fully open source;
