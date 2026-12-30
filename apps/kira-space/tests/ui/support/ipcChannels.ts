@@ -297,6 +297,7 @@ export const IPC = {
   adeTaskRetrySetup: 'kira:adetask:retrySetup',
   adeTaskReadLog: 'kira:adetask:readLog',
   adeTaskSessions: 'kira:adetask:sessions:call',
+  adeTaskSessionLastMessage: 'kira:adetask:sessionLastMessage',
   adeTaskMarkSessionSeen: 'kira:adetask:markSessionSeen',
   adeTaskTakeOver: 'kira:adetask:takeOver',
   adeTaskRestartSession: 'kira:adetask:restartSession',

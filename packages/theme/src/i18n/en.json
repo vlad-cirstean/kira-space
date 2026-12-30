@@ -8917,6 +8917,9 @@
         "lastSaid": {
           "label": "Last said"
         },
+        "lastSaidCut": {
+          "hint": "Shortened. Open the session for the rest."
+        },
         "lastTool": {
           "label": "Last tool {tool}"
         },

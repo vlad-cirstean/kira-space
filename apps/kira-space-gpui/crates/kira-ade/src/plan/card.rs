@@ -35,7 +35,7 @@ impl PlanView {
         let selected = self.selected.as_deref() == Some(&task_id);
         let open = self.unfolded.contains(&task_id);
         let head = self.card_head(card, cx);
-        let said = card.last_said.as_deref().map(|m| said::last_said(m, cx));
+        let said = card.last_said.as_ref().map(|s| said::last_said(s, cx));
         let rows = card
             .rows
             .iter()

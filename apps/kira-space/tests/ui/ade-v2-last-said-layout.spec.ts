@@ -9,12 +9,14 @@ import {
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 
-// The last-said box is three lines tall for short, long and empty text, so no row resizes when the
-// reply changes.
+// The last-said box, a label over two lines of reply, keeps its height for short, long and empty
+// text, so no row resizes when the reply changes.
 
 const TASK = 'T_bill';
 const SESSION = 'tk01';
 const LONG = 'word '.repeat(60);
+// Past two lines even in the wide Main tab.
+const LONGER = 'word '.repeat(300);
 const LINES = 'a\nb\nc\nd\ne';
 
 const height = async (el: UiLocator) => (await el.boundingBox())?.height ?? Number.NaN;
@@ -41,9 +43,11 @@ test('the Main tab box is three lines for short, long, empty and placeholder tex
     expect(Math.abs(next - short)).toBeLessThan(0.5);
   }
   // Cut with an ellipsis, not clipped under the fixed height.
-  control.respond(IPC.adeTaskSessions, sessionsWithReply(LINES));
+  control.respond(IPC.adeTaskSessions, sessionsWithReply(LONGER));
   await emitSessions(page);
-  await expect.poll(() => style(main(page), 'text-overflow')).toBe('ellipsis');
+  await expect
+    .poll(() => style(main(page).locator(t('ade-main-last-said-text')), 'text-overflow'))
+    .toBe('ellipsis');
   const waiting = main(page, 'b1c2');
   await expect(waiting).toHaveText('No reply yet');
   expect(Math.abs((await height(waiting)) - short)).toBeLessThan(0.5);
@@ -73,7 +77,7 @@ test('the Sessions row keeps its height as the reply changes', async ({ relaunch
   }
 });
 
-test('the plan card clamps at three lines and keeps its height', async ({ relaunch }) => {
+test('the plan card clamps the reply at two lines and keeps its height', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: sessionsWithReply('ok') },
   ]);
@@ -92,6 +96,9 @@ test('the plan card clamps at three lines and keeps its height', async ({ relaun
   await emitSessions(page);
   expect(Math.abs((await height(said)) - short)).toBeLessThan(0.5);
   expect(Math.abs(((await card.boundingBox())?.height ?? 0) - cardH)).toBeLessThan(0.5);
-  expect(await style(said, 'text-overflow')).toBe('ellipsis');
-  expect(await style(said, '-webkit-line-clamp')).toBe('3');
+  control.respond(IPC.adeTaskSessions, sessionsWithReply(LONG));
+  await emitSessions(page);
+  const reply = card.locator(t('ade-card-last-said-text'));
+  expect(await style(reply, 'text-overflow')).toBe('ellipsis');
+  expect(await style(reply, '-webkit-line-clamp')).toBe('2');
 });

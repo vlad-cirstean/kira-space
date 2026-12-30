@@ -2,6 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::said::LastSaid;
 use super::status::TaskTag;
 use gpui::App;
 use kira_ade_state::activity::{ActivityKind, activity_kind};
@@ -71,8 +72,8 @@ pub(crate) struct Card {
     pub(crate) host_id: String,
     pub(super) created: i64,
     pub(super) sessions: TaskSessions,
-    /// The newest reply of the task's agents: the session state and the text.
-    pub(super) last_said: Option<String>,
+    /// The newest reply of the task's agents.
+    pub(super) last_said: Option<LastSaid>,
     /// The step the agent is on, empty when it named none.
     pub(super) step: String,
     pub(super) parked: bool,
@@ -415,7 +416,7 @@ impl Cards<'_> {
             children: self.child_lines(task_id, cx),
             archived_children: self.archived_child_lines(task_id),
             sessions: task_sessions_of(own()),
-            last_said: last_said_of(own()).map(|s| s.last_message.clone()),
+            last_said: last_said_of(own()).map(LastSaid::of),
             task_id: task_id.to_string(),
             title,
             default_title: self.default_title(task_id, cx),

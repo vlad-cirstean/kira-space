@@ -606,8 +606,12 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     } else {
         revealed(kept, "ade-sessions-row").into_any_element()
     };
-    let said =
-        crate::plan::said::said_box("ade-session-last-said", &session.last_message, false, cx);
+    let said = crate::plan::said::said_box(
+        "ade-session-last-said",
+        &crate::plan::said::LastSaid::of(session),
+        false,
+        cx,
+    );
     // The trailing column is kept free for the menu button, as the web's `pr-16` and check mark.
     kira_ui::column(Space::S1)
         .group("ade-sessions-row")

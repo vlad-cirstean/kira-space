@@ -14,7 +14,7 @@ use kira_wire::adewire::Session;
 use crate::activity::relative;
 use crate::panel::section;
 use crate::plan::PlanView;
-use crate::plan::said::said_box;
+use crate::plan::said::{LastSaid, said_box};
 use crate::sessions::{activity_icon, by_recent};
 use kira_ade_state::activity::activity_kind;
 
@@ -94,7 +94,7 @@ impl PlanView {
             )
             .child(said_box(
                 "ade-main-last-said",
-                &session.last_message,
+                &LastSaid::of(session),
                 waiting,
                 cx,
             ));

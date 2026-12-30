@@ -58,6 +58,8 @@ scale!(
         ListMd = 224.0,
         ListTall = 256.0,
         ListLg = 420.0,
+        /// A hover card holding a long text.
+        HoverCard = 360.0,
         /// The refs popover: the web's `max-h-[min(520px,…)]`.
         ListXl = 520.0,
     }
