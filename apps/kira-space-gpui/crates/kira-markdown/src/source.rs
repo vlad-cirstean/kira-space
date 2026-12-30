@@ -175,6 +175,52 @@ pub(crate) fn lines(node: &Node, out: &mut String) {
     }
 }
 
+/// What a text view shapes apart from the lines of [`plain`]: the runs on each side of an inline
+/// code, which it boxes on its own, and the language a code block is labelled with.
+pub(crate) fn apart(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Ok(tree) = to_mdast(text, &ParseOptions::gfm()) {
+        runs(&tree, &mut out);
+    }
+    out
+}
+
+fn runs(node: &Node, out: &mut Vec<String>) {
+    match node {
+        Node::Code(code) => out.extend(code.lang.clone()),
+        Node::Paragraph(_) | Node::Heading(_) | Node::TableCell(_) => {
+            let mut line = vec![String::new()];
+            split_at_code(node, &mut line);
+            if line.len() > 1 {
+                out.extend(line);
+            }
+        }
+        _ => {
+            for child in node.children().into_iter().flatten() {
+                runs(child, out);
+            }
+        }
+    }
+}
+
+/// The text of `node`, cut before and after each inline code.
+fn split_at_code(node: &Node, out: &mut Vec<String>) {
+    match node {
+        Node::InlineCode(code) => out.extend([code.value.clone(), String::new()]),
+        Node::Text(t) => {
+            if let Some(last) = out.last_mut() {
+                last.push_str(&t.value.replace('\n', " "));
+            }
+        }
+        Node::Break(_) => out.push(String::new()),
+        _ => {
+            for child in node.children().into_iter().flatten() {
+                split_at_code(child, out);
+            }
+        }
+    }
+}
+
 fn headings(node: &Node, seen: &mut HashMap<String, usize>, out: &mut Vec<(String, Range<usize>)>) {
     if let (Node::Heading(_), Some(position)) = (node, node.position()) {
         let range = position.start.offset..position.end.offset;

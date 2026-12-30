@@ -189,6 +189,17 @@ test('contract: hovering a shortened reply reads the whole one once', async ({ r
   await expect(hoverCard(page)).toHaveCount(0);
 });
 
+test('the card draws inline code and a code block with its language', async ({ relaunch }) => {
+  const reply = 'Run `make check` first:\n\n```sh\nmake check\n```\n';
+  const { window: page } = await openReplyPlan(relaunch, 'long', {
+    response: { ...LONG_REPLY, text: reply },
+  });
+  await cardSaid(page).hover();
+  const body = hoverCard(page).locator(t('ade-last-said-body'));
+  await expect(body).toContainText('Run make check first:');
+  await expect(body).toContainText('make check');
+});
+
 test('a reply that fits shows in the card without a read; leaving or pressing hides it', async ({
   relaunch,
 }) => {
