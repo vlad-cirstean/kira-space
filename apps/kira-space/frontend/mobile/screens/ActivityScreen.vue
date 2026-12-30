@@ -71,15 +71,11 @@ const fetchedText = (at: number | null): string =>
             t('mobile.activity.runs.loadError.error')
           }}</Alert>
         </template>
-        <InlineState
-          v-if="!runs.length"
-          kind="empty"
-          class="px-3"
-          data-testid="activity-runs-empty"
-          >{{
+        <div v-if="!runs.length" class="px-1.5">
+          <InlineState kind="empty" data-testid="activity-runs-empty">{{
             t('mobile.activity.runs.empty')
-          }}</InlineState
-        >
+          }}</InlineState>
+        </div>
         <ul v-else class="m-0 flex list-none flex-col p-0" data-testid="activity-runs">
           <PhoneRunRow v-for="run in runs" :key="run.id" :run="run" />
         </ul>
