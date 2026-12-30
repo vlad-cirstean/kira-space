@@ -52,6 +52,13 @@ describe('gpui block guard', () => {
       ['hand-press'],
     ],
     [
+      'a hover, a cursor and a role by hand',
+      'fn a() { x.hover(|s| s.bg(c)).group_hover(g.clone(), move |s| s.bg(c)).cursor_pointer().role(Role::Button); }',
+      ['hand-cursor', 'hand-role', 'hand-state', 'hand-state'],
+    ],
+    ['a mark that records a role', 'fn a() { mark("x", b).role(Role::Button, name); }', []],
+    ['methods that share a state name', 'fn a() { s.active(cx); h.focus(window, cx); }', []],
+    [
       'a library list',
       'use gpui::{list, uniform_list};\nfn a() { list(s); uniform_list(id); }',
       ['raw-list', 'raw-list'],
@@ -228,5 +235,22 @@ describe('gpui block guard', () => {
     );
     expect(sites.map((s) => s.line)).toEqual([2]);
     expect(except.stale(() => true)).toEqual(['hand-press kira-x/src/view.rs#gone']);
+  });
+});
+
+describe('a widget crate', () => {
+  const widget = (files: Record<string, string>) =>
+    blockSites([crate(files, 'kira-ui', 'widget')], exceptions([]))
+      .map((s) => s.kind)
+      .sort();
+
+  test('counts a press or hover wired on an element, not its bases', () => {
+    expect(widget({ 'a.rs': 'fn a() { pressable(id); x.on_click(f).hover(|s| s); }' })).toEqual([
+      'hand-press',
+      'hand-state',
+    ]);
+    expect(widget({ 'controls/press.rs': 'fn a() { x.on_click(f).cursor_pointer(); }' })).toEqual(
+      [],
+    );
   });
 });

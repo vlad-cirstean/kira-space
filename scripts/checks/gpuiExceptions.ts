@@ -20,11 +20,6 @@ export const EXCEPTIONS: readonly Exception[] = [
   },
   {
     id: 'hand-press',
-    at: 'kira-git/src/search_box.rs#option',
-    why: 'an option of the search list, drawn by pick_row, whose keys the box reads',
-  },
-  {
-    id: 'hand-press',
     at: 'kira-git/src/list.rs#commit_row',
     why: 'graph rows align with the canvas',
   },
@@ -63,16 +58,6 @@ export const EXCEPTIONS: readonly Exception[] = [
     id: 'hand-press',
     at: 'kira-core/src/view/window_drag.rs#window_drag',
     why: 'a window drag, not a press',
-  },
-  {
-    id: 'hand-press',
-    at: 'kira-ade/src/plan/day.rs#band_label',
-    why: 'a focus stop for a context menu, no press',
-  },
-  {
-    id: 'hand-press',
-    at: 'kira-git/src/review_commits.rs#commit_row',
-    why: 'the pointer half of a list row head',
   },
   {
     id: 'hand-overlay',
@@ -154,11 +139,6 @@ export const EXCEPTIONS: readonly Exception[] = [
     at: 'kira-data/src/celleditor/timestamp.rs#timestamp_pane',
     why: 'a lone box: the pane title labels it',
   },
-  {
-    id: 'hand-press',
-    at: 'kira-ops/src/automations/side.rs#group_row',
-    why: 'the pointer half of a virtual_list row head',
-  },
   { id: 'gpui-row-menu', at: 'kira-git/src/list.rs#commit_row', why: 'graph rows, graph keys' },
   {
     id: 'gpui-row-menu',
@@ -184,6 +164,176 @@ export const EXCEPTIONS: readonly Exception[] = [
     id: 'gpui-query-state',
     at: 'kira-review/src/diff_view.rs#notice',
     why: 'an alert over a diff that stays drawn, with a link retry',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-grid/src/header.rs#header',
+    why: 'a header press down starts a range selection; a click would be late',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-grid/src/header.rs#header_cell',
+    why: 'a header press down starts a range selection',
+  },
+  { id: 'hand-press', at: 'kira-grid/src/header.rs#grip', why: 'a column edge drag, not a press' },
+  {
+    id: 'hand-press',
+    at: 'kira-grid/src/rows.rs#cell',
+    why: 'a cell press down starts a range selection',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-grid/src/rows.rs#row',
+    why: 'a gutter press down starts a range selection',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-grid/src/scrollbar.rs#thumb_element',
+    why: 'a thumb drag, not a press',
+  },
+  { id: 'hand-press', at: 'kira-ui/src/scroll.rs#bars', why: 'a thumb drag, not a press' },
+  { id: 'hand-press', at: 'kira-ui/src/log/lines.rs#row', why: 'a press selects a line range' },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/list/virtual_list.rs#render',
+    why: 'the list base: focus, select and double press',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-editor/src/diff/marks.rs#number',
+    why: 'must not take focus from the editor',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-terminal/src/view.rs#render',
+    why: 'the terminal reads the pointer for its selection',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/forms/input.rs#render',
+    why: 'a press on an addon focuses the input',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/forms/suggest.rs#list',
+    why: 'keeps the input focused under a press on the list',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/layout.rs#focus_cell',
+    why: 'the host reads the click and keys of a grid cell',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/overlay/modes.rs#handle',
+    why: 'a dialog edge drag, not a press',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/overlay/tooltip.rs#delayed_card',
+    why: 'closes the hover card on a press',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/overlay/tooltip.rs#focus_tipped',
+    why: 'holds the focus tip back after a press',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/panel/grip.rs#on_reset',
+    why: 'a double press resets the size of a grip',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/table/sizes.rs#element',
+    why: 'a double press resets a column width',
+  },
+  {
+    id: 'hand-press',
+    at: 'kira-ui/src/picker/popover.rs#render',
+    why: 'the trigger is a library button',
+  },
+  { id: 'hand-state', at: 'kira-ui/src/style.rs#focus_ring', why: 'the focus ring face applies' },
+  {
+    id: 'hand-state',
+    at: 'kira-ui/src/style.rs#revealed',
+    why: 'shows an element under its group',
+  },
+  { id: 'hand-state', at: 'kira-ui/src/style.rs#render', why: 'HoverActions' },
+  {
+    id: 'hand-state',
+    at: 'kira-ui/src/mark/probe.rs#off_group',
+    why: 'records a box only while the pointer is off its group',
+  },
+  {
+    id: 'hand-state',
+    at: 'kira-ui/src/scroll.rs#thumb_bar',
+    why: 'the scrollbar thumb, which takes no press',
+  },
+  {
+    id: 'hand-state',
+    at: 'kira-ui/src/table.rs#row_fill',
+    why: 'a table row that no press base draws',
+  },
+  {
+    id: 'hand-state',
+    at: 'kira-ui/src/list/row.rs#render',
+    why: 'the focus fill a card row asks for',
+  },
+  {
+    id: 'hand-state',
+    at: 'kira-ui/src/forms/input.rs#step_button',
+    why: 'a library button of the number stepper',
+  },
+  {
+    id: 'hand-state',
+    at: 'kira-grid/src/rows.rs#cell',
+    why: 'a grid row is its cells: the hover spans them',
+  },
+  {
+    id: 'hand-role',
+    at: 'kira-data/src/browse/list.rs#row',
+    why: 'a row of its own list: the core leaves the role of a row to its caller',
+  },
+  {
+    id: 'hand-role',
+    at: 'kira-data/src/console/view/keyvalue.rs#kv_row',
+    why: 'a row of its own list: the core leaves the role of a row to its caller',
+  },
+  {
+    id: 'hand-role',
+    at: 'kira-data/src/keyvalue/rows.rs#row',
+    why: 'a row of its own list: the core leaves the role of a row to its caller',
+  },
+  {
+    id: 'hand-role',
+    at: 'kira-data/src/stream/rows.rs#row',
+    why: 'a row of its own list: the core leaves the role of a row to its caller',
+  },
+  {
+    id: 'hand-role',
+    at: 'kira-git/src/repo_rows.rs#repo_row',
+    why: 'a row of its own list: the core leaves the role of a row to its caller',
+  },
+  {
+    id: 'hand-role',
+    at: 'kira-git/src/repo_rows.rs#worktree_row',
+    why: 'a row of its own list: the core leaves the role of a row to its caller',
+  },
+  {
+    id: 'hand-role',
+    at: 'kira-review/src/tree.rs#row',
+    why: 'a row of its own list: the core leaves the role of a row to its caller',
+  },
+  {
+    id: 'gpui-hand-press',
+    at: 'kira-editor/src/diff/marks.rs#number',
+    why: 'must not take focus from the editor',
+  },
+  {
+    id: 'gpui-row-menu',
+    at: 'kira-editor/src/diff/mod.rs#render',
+    why: 'the diff editor hit-tests its own menu, no row',
   },
 ];
 

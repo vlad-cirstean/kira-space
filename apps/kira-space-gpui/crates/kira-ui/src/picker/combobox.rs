@@ -524,20 +524,20 @@ impl RenderOnce for Combobox {
                     child += 1;
                     let on = active == Some(index);
                     let pick = pick.clone();
+                    let shown = OptionState {
+                        active: on,
+                        disabled: option.disabled,
+                        ..OptionState::default()
+                    };
+                    let press: Press = Rc::new(move |window, cx| pick(index, window, cx));
                     if let Some(rows) = &self.rows {
                         let element =
                             ElementId::Name(format!("{}-opt-{}", self.testid, r.index).into());
                         let content = (rows.draw)(option, on, window, cx);
                         let (hover, menu) = (state.clone(), self.on_row_menu.clone());
                         let value = option.value.clone();
-                        let state = OptionState {
-                            active: on,
-                            disabled: option.disabled,
-                            ..OptionState::default()
-                        };
-                        let press: Press = Rc::new(move |window, cx| pick(index, window, cx));
                         // `block`: the drawn content sizes itself, not as a flex item.
-                        let row = option_row(element, state, Some(press))
+                        let row = option_row(element, shown, Some(press))
                             .block()
                             .flex_none()
                             .px(px(lengths::S_4))
@@ -570,15 +570,9 @@ impl RenderOnce for Combobox {
                         list = list.child(marked);
                         continue;
                     }
-                    let state = OptionState {
-                        active: on,
-                        disabled: option.disabled,
-                        ..OptionState::default()
-                    };
-                    let press: Press = Rc::new(move |window, cx| pick(index, window, cx));
                     let mut row = row_frame(
                         ElementId::Name(format!("{}-opt-{}", self.testid, r.index).into()),
-                        state,
+                        shown,
                         press,
                     )
                     .text_color(colours::FG.hsla());

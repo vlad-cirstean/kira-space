@@ -1,12 +1,14 @@
 //! The body rows in view: gutter and cells.
 
 use kira_ui::scale::{CHANGED_BAR_W, HAIRLINE, ICON_BOX};
+use std::cell::Cell;
 use std::ops::Range;
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, Div, ElementId, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, MouseMoveEvent, ParentElement as _, SharedString, Stateful, Styled as _, div,
-    prelude::FluentBuilder as _, px,
+    MouseDownEvent, MouseMoveEvent, ParentElement as _, Point, SharedString, Stateful, Styled as _,
+    canvas, div, prelude::FluentBuilder as _, px,
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
@@ -99,15 +101,18 @@ impl GridView {
             };
             let focus = self.nav_focus.get_or_init(|| cx.focus_handle()).clone();
             let grid = cx.weak_entity();
+            // Where the button was drawn: a key press follows from there, as a click does.
+            let drawn_at = Rc::new(Cell::new(Point::default()));
+            let held = drawn_at.clone();
             let button = icon_button("cell-nav-button", glyph, t(cx, label, &[]))
                 .size(ButtonSize::IconDense)
                 .data("nav-kind", name)
                 .focus_handle(&focus)
-                .on_press(move |window, cx| {
+                .on_press(move |_, cx| {
                     let event = GridEvent::Nav {
                         row: at.row,
                         column: at.column,
-                        at: window.mouse_position(),
+                        at: held.get(),
                     };
                     grid.update(cx, |_, cx| cx.emit(event)).ok();
                 });
@@ -117,6 +122,14 @@ impl GridView {
                 .left(px(lengths::S_2))
                 .top(px((row_height() as f32 - HAIRLINE - NAV_SIZE) / 2.0))
                 .capture_any_mouse_down(|_, window, _| window.prevent_default())
+                .child(
+                    canvas(
+                        move |bounds, _, _| drawn_at.set(bounds.center()),
+                        |_, (), _, _| {},
+                    )
+                    .absolute()
+                    .size_full(),
+                )
         });
         let body = div()
             .flex_1()

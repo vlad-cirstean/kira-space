@@ -848,6 +848,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // `tabs` and `tab_strip` own the tab list, and the close and middle press of a tab.
+    id: 'gpui-hand-tabs',
+    rs: {
+      body: /\bRole::TabList\b|^(?=[\s\S]*(?:MouseButton::Middle|\bis_middle_click\b))(?=[\s\S]*(?:\bicon\(\s*"close"|_button\([^;]*"close"))/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/panel\//,
+    },
+    lib: { rs: /\b(?:tabs|tab_strip)\(/ },
+  },
+  {
     id: 'gpui-list-keys',
     // `NavRow` only, not `navigate(`: git review has an unrelated one.
     rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },

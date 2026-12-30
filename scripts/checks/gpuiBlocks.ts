@@ -18,7 +18,12 @@
  * - `error-words`: words coloured as an error by hand. `failure-words`: the sanctioned form,
  *   counted so it does not become the way round.
  * - `loading-words`: a `*_LOADING` message set as quiet text.
- * - `hand-press`: a press wired by hand.
+ * - `hand-press`: a press wired by hand. It and the three below also read the pressing widget
+ *   crates; `controls/press.rs` owns them.
+ * - `hand-state`: a hover, focus or pressed style set by hand. `panel/grip.rs` and `HoverActions`
+ *   own their own.
+ * - `hand-cursor`: a pointer cursor set by hand.
+ * - `hand-role`: the role of a pressed thing stated by hand, outside `kira-ui`'s bases.
  * - `raw-list`: a list drawn by the library.
  * - `key-const`: a list key name held in a const.
  */
@@ -39,6 +44,9 @@ export type BlockKind =
   | 'failure-words'
   | 'loading-words'
   | 'hand-press'
+  | 'hand-state'
+  | 'hand-cursor'
+  | 'hand-role'
   | 'raw-list'
   | 'key-const';
 
@@ -56,6 +64,10 @@ const WIDGET_CRATES = new Set([
   'kira-graph',
   'kira-markdown',
 ]);
+/** Widget crates that take presses; the others only draw. */
+const PRESSING_CRATES = new Set(['kira-ui', 'kira-grid', 'kira-editor', 'kira-terminal']);
+const PRESS_BASE = /\/kira-ui\/src\/controls\/press\.rs$/;
+const GRIP_BASE = /\/kira-ui\/src\/panel\/grip\.rs$/;
 const FLOAT_BASE = /\/kira-ui\/src\/overlay\/float\.rs$/;
 
 interface Fn {
@@ -545,7 +557,8 @@ function libraryCalls(file: SourceFile, names: string): number[] {
 
 const STOPS_ONLY = /^\s*(?:move\s+)?\|[^|]*\|\s*\{?\s*cx\.stop_propagation\(\);?\s*\}?\s*,?\s*$/;
 
-function pressHits(file: SourceFile): Hit[] {
+/** A widget crate's bases call `pressable`; only a press wired on an element counts there. */
+function pressHits(file: SourceFile, bases = false): Hit[] {
   const { code } = file;
   const hint = 'list_row, virtual_list or a kira-ui control';
   const at: number[] = [];
@@ -557,9 +570,31 @@ function pressHits(file: SourceFile): Hit[] {
     if (m[0].startsWith('.on_mouse_down')) args = args.slice(args.indexOf(',') + 1);
     if (!STOPS_ONLY.test(args)) at.push(m.index);
   }
-  for (const m of code.matchAll(/(?<![\w.]|fn )(?:pressable|row_press|row_focus_fill)\(/g))
-    at.push(m.index);
+  if (!bases) for (const m of code.matchAll(/(?<![\w.]|fn )pressable\(/g)) at.push(m.index);
   return at.map((i) => ({ kind: 'hand-press', file, at: i, hint }));
+}
+
+const STATE_STYLE =
+  /\.(?:hover|focus|focus_visible|active)\(\s*(?:move\s+)?\||\.group_hover\(\s*(?:[^,()|]|\([^()]*\))+,\s*(?:move\s+)?\|/g;
+const POINTER = /\.cursor_pointer\(\)/g;
+// `Role::X, label` is a mark's record for specs, not a role of the element.
+const ROLE = /\bRole::(?:Button|Tab|Link|RadioButton|CheckBox|ListBoxOption)\b(?!\s*,)/g;
+
+/** `hand-state`, `hand-cursor` and `hand-role`. */
+function faceHits(crate: Crate, file: SourceFile): Hit[] {
+  if (PRESS_BASE.test(file.path)) return [];
+  const found = (kind: BlockKind, re: RegExp, hint: string): Hit[] =>
+    [...file.code.matchAll(re)].map((m) => ({ kind, file, at: m.index, hint }));
+  return [
+    ...(GRIP_BASE.test(file.path)
+      ? []
+      : found('hand-state', STATE_STYLE, 'face(..) from kira-ui, or HoverActions')),
+    ...found('hand-cursor', POINTER, 'face(..): only a link takes the hand'),
+    // `kira-ui`'s bases state their own roles.
+    ...(crate.name === 'kira-ui'
+      ? []
+      : found('hand-role', ROLE, 'face(..) or a kira-ui control, which states it')),
+  ];
 }
 
 /** A layer placed, ordered or dismissed by hand. */
@@ -589,10 +624,13 @@ function overlayHits(file: SourceFile): Hit[] {
 function widgetHits(crate: Crate): Hit[] {
   return crate.files.flatMap((file) => {
     if (FLOAT_BASE.test(file.path)) return [];
+    const pressing = PRESSING_CRATES.has(crate.name)
+      ? [...(PRESS_BASE.test(file.path) ? [] : pressHits(file, true)), ...faceHits(crate, file)]
+      : [];
     const layering = layeringHits(file).map(
       (at): Hit => ({ kind: 'hand-overlay', file, at, hint: 'float, the base of every layer' }),
     );
-    if (crate.name !== 'kira-ui') return layering;
+    if (crate.name !== 'kira-ui') return [...layering, ...pressing];
     const popups = /\bgpui_component::(?:\{[^}]*?)?\b(?:popover|hover_card|PopupMenu)\b/g;
     const library = [...file.code.matchAll(popups)].map(
       (m): Hit => ({
@@ -602,7 +640,7 @@ function widgetHits(crate: Crate): Hit[] {
         hint: 'point_popover, menu, delayed_card',
       }),
     );
-    return [...layering, ...library];
+    return [...layering, ...library, ...pressing];
   });
 }
 
@@ -655,6 +693,7 @@ export function blockSites(
       ...crate.files.flatMap((file) => [
         ...libraryHits(file),
         ...pressHits(file),
+        ...faceHits(crate, file),
         ...overlayHits(file),
         ...wordHits(file),
         ...listHits(file),

@@ -14,16 +14,16 @@ use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::muted;
 use kira_ui::controls::sized;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, error_alert};
-use kira_ui::scale::{IconSize, Radius, Space, Width};
+use kira_ui::scale::{Radius, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_ui::{column, row};
-use kira_ui::{icon, mark, text};
+use kira_ui::{mark, text};
 use kira_wire::adewire::{ArchivedBranch, ArchivedTask, TaskArgs};
 use kira_wire::bridge;
 
 use crate::panel::{Side, SideTab};
 use crate::plan::model::{ParentLine, task_hue};
+use crate::plan::status::waiting_mark;
 use crate::plan::{PlanView, Tab, watched};
 
 #[derive(Default)]
@@ -174,16 +174,7 @@ impl PlanView {
                 (!task.step.is_empty())
                     .then(|| mark("ade-task-step", div().child(text(task.step.clone())))),
             )
-            .children((!task.waiting_on.is_empty()).then(|| {
-                mark(
-                    "ade-task-waiting-on",
-                    div().child(
-                        icon("watch")
-                            .sized(IconSize::Sm)
-                            .ink(colours::FG_MUTED.hsla()),
-                    ),
-                )
-            }));
+            .children((!task.waiting_on.is_empty()).then(waiting_mark));
         let parent = (!task.parent_id.is_empty()).then(|| ParentLine {
             id: task.parent_id.clone(),
             title: task.parent_title.clone(),

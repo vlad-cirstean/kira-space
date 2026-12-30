@@ -25,7 +25,7 @@ mod rowact;
 pub(crate) mod said;
 mod sandbox;
 pub(crate) mod shell;
-mod status;
+pub(crate) mod status;
 pub(crate) use status::CellPlace;
 pub(crate) mod tip;
 

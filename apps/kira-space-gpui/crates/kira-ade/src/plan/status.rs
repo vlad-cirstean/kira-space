@@ -37,6 +37,18 @@ pub(super) enum TaskTag {
     Done,
 }
 
+/// The mark of a task that waits on something.
+pub(crate) fn waiting_mark() -> impl IntoElement {
+    mark(
+        "ade-task-waiting-on",
+        div().child(
+            icon("watch")
+                .sized(IconSize::Sm)
+                .ink(colours::FG_MUTED.hsla()),
+        ),
+    )
+}
+
 impl TaskTag {
     pub(super) fn of(kind: &str, done: bool) -> Option<Self> {
         match kind {
@@ -144,17 +156,7 @@ impl PlanView {
                 mark("ade-task-step", step).into_any_element()
             }
         });
-        let waiting = (!card.waiting_on.is_empty()).then(|| {
-            mark(
-                "ade-task-waiting-on",
-                div().child(
-                    icon("watch")
-                        .sized(IconSize::Sm)
-                        .ink(colours::FG_MUTED.hsla()),
-                ),
-            )
-            .into_any_element()
-        });
+        let waiting = (!card.waiting_on.is_empty()).then(|| waiting_mark().into_any_element());
         let more = |hidden: usize| {
             badge("ade-task-status-more")
                 .label(format!("+{hidden}"))

@@ -25,7 +25,7 @@ use crate::controls::{
 use crate::icon::app_icon;
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
-use crate::style::{KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize, row_height};
 use crate::table::{
     Cell, ColumnWidth, column_heads, table, table_column, table_head, table_line, table_row,
 };
@@ -802,7 +802,7 @@ fn shapes() -> Vec<AnyElement> {
         vec![1.0, 4.0, 2.0, 6.0, 3.0],
         None,
         colours::INFO.hsla(),
-        px(lengths::ROW_HEIGHT),
+        row_height(),
     );
     let icon = Image::from_bytes(ImageFormat::Svg, APP_ICON_SVG.to_vec());
     dots.chain([

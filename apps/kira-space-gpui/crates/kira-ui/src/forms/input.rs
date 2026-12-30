@@ -1281,7 +1281,7 @@ fn step_button(button: Button, testid: &'static str, glyph: &'static str) -> But
     button
         .w(px(STEP_W))
         .text_color(colours::FG_MUTED.hsla())
-        .hover(|style| style.bg(colours::BG_ELEVATED.hsla()))
+        .hover(|style| style.bg(colours::BG_INPUT.hsla()))
         .child(mark(testid, glyph))
 }
 
