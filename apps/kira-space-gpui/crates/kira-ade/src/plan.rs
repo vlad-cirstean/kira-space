@@ -1019,14 +1019,12 @@ impl PlanView {
                     .button()
                     .look(RowLook {
                         ground: selected.then(|| colours::SELECT.hsla()),
-                        hover: (!selected).then(|| colours::BG_INPUT.hsla()),
                         radius: Some(Radius::Sm),
                         edge: Some(if selected {
                             colours::FG.hsla()
                         } else {
                             span.hue.bands().0.hsla()
                         }),
-                        ring: true,
                         ..RowLook::default()
                     })
                     .height_px(row_height(cx))

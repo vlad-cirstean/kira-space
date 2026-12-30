@@ -3,6 +3,7 @@
 use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::inked;
 use kira_ui::controls::{clipped_tip, inked_of};
+use kira_ui::list::row_action;
 use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space, Width};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -10,8 +11,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Bounds, Context, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, div,
-    point, prelude::FluentBuilder as _, px,
+    ParentElement as _, Pixels, SharedString, Styled as _, WeakEntity, Window, div, point,
+    prelude::FluentBuilder as _, px,
 };
 use kira_ade_state::activity::{ActivityKind, activity_kind, short_id};
 use kira_core::behaviour::query::matches_query;
@@ -28,7 +29,7 @@ use kira_ui::overlay::point_popover;
 use kira_ui::picker::{Combobox, ComboboxLabels, PickerGroup, PickerOption, combobox};
 use kira_ui::style::revealed;
 use kira_ui::tokens::colours;
-use kira_ui::{KiraStyle as _, TextSize, icon, mark, text};
+use kira_ui::{KiraStyle as _, icon, mark, text};
 use kira_wire::adewire::{Session, TakeOverArgs};
 use kira_wire::bridge;
 
@@ -566,14 +567,9 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
             let at = bounds.bottom_left();
             session_menu(&more_view, &id, at, window, cx);
         });
-    let kept = div()
-        .id(ElementId::Name(format!("more-{}", session.id).into()))
-        .flex_none()
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(more);
+    let kept = row_action(more).id(ElementId::Name(format!("more-{}", session.id).into()));
     let state_ink = if warn { colours::WARN } else { muted };
     let meta = kira_ui::row(Space::S3)
-        .text_scale(TextSize::Sm)
         .child(mark(
             "ade-sessions-row-state",
             inked(state_ink, row.state.clone()).flex_none(),

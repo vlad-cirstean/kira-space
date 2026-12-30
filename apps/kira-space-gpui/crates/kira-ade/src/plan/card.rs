@@ -199,7 +199,6 @@ impl PlanView {
             .look(RowLook {
                 ground: Some(ground.hsla()),
                 hover: Some(lifted.hsla()),
-                ring: true,
                 ..RowLook::default()
             })
             .height(Height::BoardRow)

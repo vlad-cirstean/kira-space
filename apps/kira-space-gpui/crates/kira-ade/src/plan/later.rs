@@ -270,8 +270,6 @@ impl PlanView {
                 hover: Some(lifted.hsla()),
                 pad_y: Some(Space::S2),
                 edge: Some(edge),
-                ring: true,
-                plain_cursor: true,
                 ..RowLook::default()
             })
             .group(super::card::HEAD_GROUP)

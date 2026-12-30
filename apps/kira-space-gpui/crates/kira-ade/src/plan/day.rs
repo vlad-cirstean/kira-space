@@ -24,7 +24,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{
-    ButtonVariant, MenuAt, RowMenu as _, action_button, inked, pressable, tint,
+    ButtonVariant, Face, FaceKind, MenuAt, RowMenu as _, action_button, inked, press, tint,
 };
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
@@ -186,7 +186,8 @@ impl PlanView {
     fn band_label(&self, band: &BandModel, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let focus = self.stop(format!("day:{}", band.key), cx);
         let open = self.day_menu_opener(band, cx);
-        let body = pressable(("ade-band-label", band.key as u64), &focus, false, None)
+        let face = Face::new(FaceKind::Row).hover(None);
+        let body = press(("ade-band-label", band.key as u64), &focus, face, None)
             .row_menu(&focus, open)
             .child(text(band.label.clone()));
         mark("ade-band-label", body)
