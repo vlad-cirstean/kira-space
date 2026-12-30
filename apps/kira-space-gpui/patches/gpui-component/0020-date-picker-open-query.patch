@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Wed, 30 Dec 2026 06:41:33 +0000
+Subject: date-picker-open-query
+
+
+diff --git a/src/time/date_picker.rs b/src/time/date_picker.rs
+index 32ceaa1cb9f887b023f48b4c3eb5ae67c6936b96..8958cb68b256aa500ab329f742e1100399aa74bd 100644
+--- a/src/time/date_picker.rs
++++ b/src/time/date_picker.rs
+@@ -464,6 +464,11 @@ impl DatePickerState {
+         }
+     }
+ 
++    /// Whether the calendar popup is shown.
++    pub fn is_open(&self) -> bool {
++        self.open
++    }
++
+     fn set_open(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+         if !open {
+             self.focus_back_if_need(window, cx);
