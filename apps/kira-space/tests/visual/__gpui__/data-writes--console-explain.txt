@@ -215,38 +215,41 @@
                           "editor-line-numbers" {"box":[272,144,36,18],"bg":"#1b1b1e"}
                             text "1" {"x":300,"right":307.2,"cy":153,"runs":[[0,1,"#d4d4d8",12,400,"data"]]}
                     "console-results" {"box":[272,453.5,1162,476.5],"bg":"#1b1b1e"}
-                      "console-result-strip" {"box":[272,453.5,1162,34],"bg":"#1b1b1e"}
-                        "console-result-tab" {"box":[280,457.5,92,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
-                          "console-result-name" {"box":[286,461.5,61,18],"bg":"#212125"}
-                            text "Result 1" {"x":303,"right":346.24,"cy":470.5,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
-                            "icon" {"attrs":{"data-icon":"list-tree"},"box":[286,464,13,13],"bg":"#212125","ink":"#d4d4d8"}
-                          "console-result-close" {"box":[351,463,15,15],"bg":"#212125"}
-                            "icon" {"attrs":{"data-icon":"close"},"box":[352,464,13,13],"bg":"#212125","ink":"#a1a1aa"}
-                        "console-status" {"box":[1385,461.5,41,18],"bg":"#1b1b1e"}
-                          text "1 result" {"x":1385,"right":1425.01,"cy":470.5,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
-                      "explain-result-view" {"box":[272,487.5,1162,442.5],"bg":"#1b1b1e"}
-                        text "Raw" {"x":306,"right":330.22,"cy":639,"runs":[[0,3,"#d4d4d8",12,400,"ui"]]}
-                        "explain-verdict" {"box":[280,495.5,400,18],"bg":"#1b1b1e"}
-                          text "Estimated to read 999 rows, at or above the 100,000-row threshold" {"x":300,"right":679.66,"cy":504.5,"runs":[[0,65,"#d5b449",12,400,"ui"]]}
-                          "icon" {"attrs":{"data-icon":"warning"},"box":[280,495.5,16,16],"bg":"#1b1b1e","ink":"#d5b449"}
-                        "explain-native-cost" {"box":[688,496.5,154,16.5],"bg":"#1b1b1e"}
-                          text "PostgreSQL planner cost 18.5" {"x":688,"right":841.09,"cy":504.75,"runs":[[0,28,"#a1a1aa",11,400,"ui"]]}
-                        "explain-statement" {"box":[280,521.5,1146,16.5],"bg":"#1b1b1e"}
-                          text "SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3" {"x":280,"right":676,"cy":529.75,"runs":[[0,60,"#a1a1aa",11,400,"data"]]}
-                        "explain-issues" {"box":[280,546,1146,40],"bg":"#1b1b1e"}
-                          text "Full table scan on “explain_rows” with a filter. No index was used." {"x":300,"right":669.73,"cy":555,"runs":[[0,67,"#d5b449",12,400,"ui"]]}
-                          text "Seq Scan on explain_rows is estimated to read 999 rows." {"x":300,"right":623.36,"cy":577,"runs":[[0,55,"#d5b449",12,400,"ui"]]}
-                          "icon" {"attrs":{"data-icon":"warning"},"box":[280,546,16,16],"bg":"#1b1b1e","ink":"#d5b449"}
-                          "icon" {"attrs":{"data-icon":"warning"},"box":[280,568,16,16],"bg":"#1b1b1e","ink":"#d5b449"}
-                        "explain-tree" {"box":[280,594,1146,26],"bg":"#212125","painted":true,"radius":[6,6,6,6]}
-                          "explain-plan-node" {"box":[284,598,1138,18],"bg":"#212125"}
-                            text "Seq Scan on explain_rows" {"x":312,"right":484.8,"cy":607,"runs":[[0,24,"#d4d4d8",12,400,"data"]]}
-                            text "~999 rows" {"x":491,"right":547,"cy":607.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
-                            text "Cost 18.5" {"x":553,"right":600.86,"cy":607.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
-                            text "(label <> 'x'::text)" {"x":607,"right":739,"cy":607.25,"runs":[[0,20,"#a1a1aa",11,400,"data"]]}
-                            text "Alias: explain_rows · Async Capable: false · Parallel Aware: false · Plan Width: 11" {"x":745,"right":1157.22,"cy":607.25,"runs":[[0,83,"#a1a1aa",11,400,"ui"]]}
-                        "explain-raw-toggle" {"box":[280,628,22,22],"bg":"#1b1b1e"}
-                          "icon" {"attrs":{"data-icon":"code"},"box":[284.5,632.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+                      "tab-strip-wrapper" {"box":[272,453.5,1162,30],"bg":"#1b1b1e"}
+                        "console-result-strip" {"box":[272,453.5,1162,30],"bg":"#1b1b1e"}
+                          "tab-strip-row" {"box":[272,453.5,103,30],"bg":"#1b1b1e"}
+                            "tab" {"box":[276,455.5,95,26],"bg":"#212125","painted":true,"radius":[4,4,4,4]}
+                              "icon" {"attrs":{"data-icon":"list-tree"},"box":[283,462,13,13],"bg":"#212125","ink":"#d4d4d8"}
+                              "tab-activate" {"box":[300,459.5,44,18],"bg":"#212125"}
+                                "tab-title" {"box":[300,459.5,44,18],"bg":"#212125"}
+                                  text "Result 1" {"x":300,"right":343.24,"cy":468.5,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
+                              "tab-close" {"box":[348,460.5,16,16],"bg":"#212125"}
+                                "icon" {"attrs":{"data-icon":"close"},"box":[348,460.5,16,16],"bg":"#212125","ink":"#a1a1aa"}
+                          "console-status" {"box":[1385,459.5,41,18],"bg":"#1b1b1e"}
+                            text "1 result" {"x":1385,"right":1425.01,"cy":468.5,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
+                      "explain-result-view" {"box":[272,483.5,1162,446.5],"bg":"#1b1b1e"}
+                        text "Raw" {"x":306,"right":330.22,"cy":635,"runs":[[0,3,"#d4d4d8",12,400,"ui"]]}
+                        "explain-verdict" {"box":[280,491.5,400,18],"bg":"#1b1b1e"}
+                          text "Estimated to read 999 rows, at or above the 100,000-row threshold" {"x":300,"right":679.66,"cy":500.5,"runs":[[0,65,"#d5b449",12,400,"ui"]]}
+                          "icon" {"attrs":{"data-icon":"warning"},"box":[280,491.5,16,16],"bg":"#1b1b1e","ink":"#d5b449"}
+                        "explain-native-cost" {"box":[688,492.5,154,16.5],"bg":"#1b1b1e"}
+                          text "PostgreSQL planner cost 18.5" {"x":688,"right":841.09,"cy":500.75,"runs":[[0,28,"#a1a1aa",11,400,"ui"]]}
+                        "explain-statement" {"box":[280,517.5,1146,16.5],"bg":"#1b1b1e"}
+                          text "SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3" {"x":280,"right":676,"cy":525.75,"runs":[[0,60,"#a1a1aa",11,400,"data"]]}
+                        "explain-issues" {"box":[280,542,1146,40],"bg":"#1b1b1e"}
+                          text "Full table scan on “explain_rows” with a filter. No index was used." {"x":300,"right":669.73,"cy":551,"runs":[[0,67,"#d5b449",12,400,"ui"]]}
+                          text "Seq Scan on explain_rows is estimated to read 999 rows." {"x":300,"right":623.36,"cy":573,"runs":[[0,55,"#d5b449",12,400,"ui"]]}
+                          "icon" {"attrs":{"data-icon":"warning"},"box":[280,542,16,16],"bg":"#1b1b1e","ink":"#d5b449"}
+                          "icon" {"attrs":{"data-icon":"warning"},"box":[280,564,16,16],"bg":"#1b1b1e","ink":"#d5b449"}
+                        "explain-tree" {"box":[280,590,1146,26],"bg":"#212125","painted":true,"radius":[6,6,6,6]}
+                          "explain-plan-node" {"box":[284,594,1138,18],"bg":"#212125"}
+                            text "Seq Scan on explain_rows" {"x":312,"right":484.8,"cy":603,"runs":[[0,24,"#d4d4d8",12,400,"data"]]}
+                            text "~999 rows" {"x":491,"right":547,"cy":603.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
+                            text "Cost 18.5" {"x":553,"right":600.86,"cy":603.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
+                            text "(label <> 'x'::text)" {"x":607,"right":739,"cy":603.25,"runs":[[0,20,"#a1a1aa",11,400,"data"]]}
+                            text "Alias: explain_rows · Async Capable: false · Parallel Aware: false · Plan Width: 11" {"x":745,"right":1157.22,"cy":603.25,"runs":[[0,83,"#a1a1aa",11,400,"ui"]]}
+                        "explain-raw-toggle" {"box":[280,624,22,22],"bg":"#1b1b1e"}
+                          "icon" {"attrs":{"data-icon":"code"},"box":[284.5,628.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
       "status-bar" {"box":[6,936,1428,22],"bg":"#131315","painted":true}
         "status-bar-left" {"box":[14,938,30,18],"bg":"#131315"}
           "status-environment" {"box":[14,938,26,18],"bg":"#131315"}
