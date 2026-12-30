@@ -12,6 +12,7 @@ mod quiet;
 mod row_error;
 mod save_error;
 mod script_progress;
+mod segment;
 mod spinner;
 mod split_button;
 mod status;
@@ -45,12 +46,14 @@ pub use quiet::{
 pub use row_error::{ErrorChip, ROW_CONTROL, error_chip, full_error, row_error};
 pub use save_error::{SaveError, save_error};
 pub use script_progress::{ScriptProgress, ScriptState, script_progress};
+pub(crate) use segment::segment;
 pub use spinner::{SPINNER_DELAY, SpinnerIcon, delayed, spinner, spinner_line};
 pub use split_button::{SplitButton, split_button, split_button_at};
 pub use status::{
     colour_dot, filled_mark, meter, progress, progress_toned, ring_mark, skeleton, status_dot,
     swatch,
 };
+pub(crate) use surface::fold_head;
 pub use surface::{
     Alert, AlertVariant, Card, CardVariant, Disclosure, EmptyState, ErrorAlert, InlineKind,
     InlineState, KeyValueColumns, KeyValueDensity, KeyValueRow, alert, card, detail_section,

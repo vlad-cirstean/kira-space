@@ -19,7 +19,8 @@ use gpui_component::IconName;
 use gpui_component::select::{Select, SelectState};
 
 use crate::controls::{
-    BadgeVariant, DISABLED_ALPHA, Press, badge, chip, focus_for, pressable, tint,
+    BadgeVariant, DISABLED_ALPHA, Face, FaceKind, Faced as _, Press, badge, chip, focus_for,
+    pressable, radio_press, segment, tint,
 };
 use crate::forms::framed;
 use crate::forms::input::frame;
@@ -29,7 +30,7 @@ use crate::mark::{Widget, mark, selectable, text};
 use crate::overlay::{tooltip_card, tooltip_of};
 use crate::scale::{HAIRLINE, IconSize, SWITCH_RING, Space};
 use crate::setters::{Fit, fit_method, fitted};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
+use crate::style::{KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
 
 /// Runs with the new state of a control.
@@ -260,9 +261,9 @@ impl gpui::RenderOnce for FormCheckbox {
             let dash = div().absolute().top_0().left_0().size_full();
             mark("checkbox-mixed-mark", dash)
         };
-        let el = pressable(self.testid.clone(), &focus, self.disabled, press)
-            .cursor_default()
-            .focus_ring();
+        // Its box and label carry the fade, so the face takes no disabled state.
+        let face = Face::new(FaceKind::Control).hover(None);
+        let el = pressable(self.testid.clone(), &focus, self.disabled, press).face(face);
         // A bare box is the control itself: a frame would take room the web's ring has not.
         if self.bare {
             let el = boxed(el, on, edge, glyph)
@@ -426,19 +427,14 @@ impl gpui::RenderOnce for FormRadioGroup {
                     focuses[next].focus(w, c);
                 }
             });
-            let el = pressable(ids[index].clone(), &focuses[index], self.disabled, press)
-                .role(Role::RadioButton)
+            let face = Face::new(FaceKind::Control)
+                .hover(None)
+                .disabled(self.disabled);
+            let el = radio_press(ids[index].clone(), &focuses[index], checked, face, press)
                 .aria_label(label.clone())
-                .aria_toggled(if checked {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                })
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_4))
-                .cursor_default()
-                .focus_ring()
                 .text_scale(TextSize::Md)
                 .font_weight(FontWeight::MEDIUM)
                 .when_some(step, |el, step| el.on_key_down(step))
@@ -545,15 +541,18 @@ impl gpui::RenderOnce for FormRadio {
         } else {
             Toggled::False
         };
-        let el = pressable(self.testid.clone(), &focus, false, self.on_press)
-            .role(Role::RadioButton)
-            .aria_label(self.label.clone())
-            .aria_toggled(toggled)
-            .flex_none()
-            .rounded_full()
-            .cursor_default()
-            .focus_ring()
-            .child(radio_circle(self.checked));
+        let face = Face::new(FaceKind::Control).hover(None);
+        let el = radio_press(
+            self.testid.clone(),
+            &focus,
+            self.checked,
+            face,
+            self.on_press,
+        )
+        .aria_label(self.label.clone())
+        .flex_none()
+        .rounded_full()
+        .child(radio_circle(self.checked));
         mark(self.testid, el).focus(&focus).widget(Widget {
             role: Some(Role::RadioButton),
             label: Some(self.label),
@@ -813,7 +812,6 @@ fn joined_toggle(
         None => label.clone(),
     };
     let el = pressable(testid.clone(), &focus, disabled, on_press)
-        .role(Role::Button)
         .aria_label(name.clone())
         .flex()
         .items_center()
@@ -822,15 +820,32 @@ fn joined_toggle(
         .h(px(extent))
         .min_w(px(extent))
         .px(px(lengths::S_4))
-        .radius_sm()
         // Only the outline variant has a border, as the web's: a clear one would still take room.
         .when(variant == ToggleVariant::Outline, |el| {
             el.border_1().border_color(colours::BORDER.hsla())
         })
-        .text_scale(TextSize::Md)
-        .font_weight(FontWeight::MEDIUM)
-        .cursor_default()
-        .focus_ring()
+        .map(|el| match variant {
+            // A toggle in a line of text takes no fill: the chosen one is underlined.
+            ToggleVariant::Text => {
+                let ink = if pressed {
+                    colours::FG
+                } else {
+                    colours::FG_SUBTLE
+                };
+                let face = Face::new(FaceKind::Control)
+                    .hover(None)
+                    .hover_ink(colours::FG.hsla())
+                    .disabled(disabled);
+                el.text_color(ink.hsla()).face(face).when(pressed, |el| {
+                    el.underline()
+                        .text_decoration_color(colours::SELECT_EDGE.hsla())
+                })
+            }
+            ToggleVariant::Default | ToggleVariant::Outline => {
+                segment(el, FaceKind::Control, pressed, disabled, colours::FG_MUTED)
+            }
+        })
+        .role(Role::Button)
         .when_some(tooltip, |el, line| {
             el.delayed_tooltip(tooltip_of(tooltip_card(line)))
         })
@@ -845,24 +860,6 @@ fn joined_toggle(
         // An outline group shares one edge per pair and rounds only its ends.
         .when(joined.0, |el| el.rounded_l_none().border_l_0())
         .when(joined.1, |el| el.rounded_r_none())
-        .when(pressed && variant != ToggleVariant::Text, |el| {
-            el.bg(colours::SELECT.hsla()).text_color(colours::FG.hsla())
-        })
-        .when(pressed && variant == ToggleVariant::Text, |el| {
-            el.text_color(colours::FG.hsla())
-                .underline()
-                .text_decoration_color(colours::SELECT_EDGE.hsla())
-        })
-        .when(!pressed, |el| {
-            el.text_color(if variant == ToggleVariant::Text {
-                colours::FG_SUBTLE.hsla()
-            } else {
-                colours::FG_MUTED.hsla()
-            })
-            .when(!disabled, |el| {
-                el.hover(|style| style.text_color(colours::FG.hsla()))
-            })
-        })
         .when_some(glyph, |el, glyph| el.child(icon(glyph).size(lengths::T_LG)))
         .map(|el| {
             if icon_only {

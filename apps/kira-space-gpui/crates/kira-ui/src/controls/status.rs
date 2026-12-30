@@ -3,15 +3,17 @@
 //! gpui-component's `Progress` and `Skeleton` take the theme's colours and have no `data-*`
 //! values or the 4 px track of the web; they are drawn here from tokens.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, App, Div, ElementId, InteractiveElement as _,
-    IntoElement, ParentElement as _, PathBuilder, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Toggled, Window, canvas, div, px, relative,
+    Animation, AnimationExt as _, AnyElement, App, Div, InteractiveElement as _, IntoElement,
+    ParentElement as _, PathBuilder, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px, relative,
 };
 
+use super::press::{Face, FaceKind, Press, focus_for, radio_press};
 use super::tone::{Tone, tint};
 use crate::mark::{Mark, Widget, mark};
 use crate::overlay::{DelayedTooltip as _, tooltip};
@@ -191,40 +193,58 @@ pub fn colour_dot(size: f32, fill: Option<Colour>) -> Div {
     }
 }
 
+#[derive(IntoElement)]
+pub struct Swatch {
+    id: SharedString,
+    fill: Option<Colour>,
+    checked: bool,
+    label: SharedString,
+    press: Press,
+}
+
 /// One radio of a row of record colours: the dot, ringed while chosen, named by its tooltip.
+/// `id` is unique in the window: it also keys the focus handle.
 pub fn swatch(
-    id: impl Into<ElementId>,
+    id: impl Into<SharedString>,
     fill: Option<Colour>,
     checked: bool,
     label: impl Into<SharedString>,
     press: impl Fn(&mut Window, &mut App) + 'static,
-) -> Stateful<Div> {
-    let label = label.into();
-    let ring = checked.then(|| {
-        div()
-            .absolute()
-            .inset(px(SWATCH_RING_INSET))
+) -> Swatch {
+    Swatch {
+        id: id.into(),
+        fill,
+        checked,
+        label: label.into(),
+        press: Rc::new(press),
+    }
+}
+
+impl RenderOnce for Swatch {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = focus_for(&self.id, window, cx);
+        let ring = self.checked.then(|| {
+            div()
+                .absolute()
+                .inset(px(SWATCH_RING_INSET))
+                .rounded_full()
+                .framed_thick()
+                .border_color(colours::FG.hsla())
+        });
+        let dot = colour_dot(SWATCH, self.fill)
+            .relative()
+            .when(self.fill.is_some(), |el| {
+                el.framed().border_color(colours::BORDER.hsla())
+            })
+            .children(ring);
+        // The dot is its own fill: no hover.
+        let face = Face::new(FaceKind::Control).hover(None);
+        radio_press(self.id, &focus, self.checked, face, Some(self.press))
             .rounded_full()
-            .framed_thick()
-            .border_color(colours::FG.hsla())
-    });
-    colour_dot(SWATCH, fill)
-        .relative()
-        .when(fill.is_some(), |el| {
-            el.framed().border_color(colours::BORDER.hsla())
-        })
-        .children(ring)
-        .id(id.into())
-        .role(Role::RadioButton)
-        .aria_toggled(if checked {
-            Toggled::True
-        } else {
-            Toggled::False
-        })
-        .aria_label(label.clone())
-        .tab_index(0)
-        .delayed_tooltip(tooltip(label, None))
-        .on_click(move |_, window, cx| press(window, cx))
+            .aria_label(self.label.clone())
+            .delayed_tooltip(tooltip(self.label, None))
+            .child(dot)
+    }
 }
 
 #[cfg(test)]

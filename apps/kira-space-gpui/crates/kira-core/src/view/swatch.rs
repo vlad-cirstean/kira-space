@@ -22,7 +22,7 @@ pub fn swatch_row(
         let label = t(cx, hue::label(name), &[]);
         let pick = pick.clone();
         let face = swatch(
-            name,
+            format!("{testid}-{name}"),
             hue::dot(name),
             chosen == name,
             label,

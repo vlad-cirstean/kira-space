@@ -6,18 +6,18 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Axis, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, div, px,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
 use super::split::{SplitPane, split_panes};
 use super::toolbar::{ToolbarKind, toolbar};
-use crate::controls::{ActionButton, tool_button};
+use crate::controls::{ActionButton, Face, FaceKind, Press, press, tool_button};
 use crate::forms::{search_field, sync_placeholder};
 use crate::mark::{caps, mark, text};
 use crate::scale::FIND_FIELD_W;
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
 /// A titled region: a heading row with action slots, then the body.
@@ -248,34 +248,33 @@ impl RenderOnce for SettingsFrame {
                 .read(cx)
                 .clone();
             let (id, on_select) = (entry.id.clone(), self.on_select.clone());
-            let mut item = div()
-                .id(ElementId::Name(format!("settings-{}", entry.id).into()))
-                // Enter and Space click a focused element.
-                .track_focus(&focus)
-                .focus_ring()
-                .flex()
-                .items_center()
-                .h(px(lengths::CONTROL_H_LG))
-                // A list longer than the dialog squeezes its rows before it scrolls.
-                .min_h(px(lengths::CONTROL_H))
-                .radius_sm()
-                .pl(px(lengths::S_4 * (entry.depth + 1) as f32))
-                .pr(px(lengths::S_4))
-                .text_scale(TextSize::Md)
-                .text_color(if on {
-                    colours::FG.hsla()
-                } else {
-                    colours::FG_MUTED.hsla()
-                })
-                .child(text(entry.label.clone()))
-                .on_click(move |_, window, cx| {
-                    if let Some(f) = &on_select {
-                        f(&id, window, cx);
-                    }
-                });
-            if on {
-                item = item.bg(colours::SELECT.hsla());
-            }
+            let pick: Press = Rc::new(move |window, cx| {
+                if let Some(f) = &on_select {
+                    f(&id, window, cx);
+                }
+            });
+            let item = press(
+                ElementId::Name(format!("settings-{}", entry.id).into()),
+                &focus,
+                Face::new(FaceKind::Row).selected(on),
+                Some(pick),
+            )
+            .role(Role::Button)
+            .flex()
+            .items_center()
+            .h(px(lengths::CONTROL_H_LG))
+            // A list longer than the dialog squeezes its rows before it scrolls.
+            .min_h(px(lengths::CONTROL_H))
+            .radius_sm()
+            .pl(px(lengths::S_4 * (entry.depth + 1) as f32))
+            .pr(px(lengths::S_4))
+            .text_scale(TextSize::Md)
+            .text_color(if on {
+                colours::FG.hsla()
+            } else {
+                colours::FG_MUTED.hsla()
+            })
+            .child(text(entry.label.clone()));
             nav = nav.child(
                 mark(format!("{}-section-{}", self.testid, entry.id), item)
                     .focus(&focus)

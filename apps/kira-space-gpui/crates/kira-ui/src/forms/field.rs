@@ -6,19 +6,18 @@ use crate::overlay::DelayedTooltip as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
-    relative,
+    SharedString, StyleRefinement, Styled, Window, div, px, relative,
 };
 
 use super::input::error_text;
-use crate::controls::{Tone, focus_for, pressable, status_dot, text_with_data};
+use crate::controls::{Tone, focus_for, fold_head, status_dot, text_with_data};
 use crate::icon::icon;
 use crate::layout::{row, spacer};
 use crate::mark::{caps, mark, text};
 use crate::overlay::{tooltip_card, tooltip_of};
 use crate::scale::{Height, IconSize, Space};
 use crate::setters::{Fit, fit_method, fitted};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -188,11 +187,7 @@ impl RenderOnce for SectionHeading {
             return base.into_any_element();
         };
         let focus = focus_for(&testid, window, cx);
-        let pressed = pressable(testid.clone(), &focus, false, Some(on_toggle))
-            .role(gpui::Role::Button)
-            .aria_expanded(expanded)
-            .focus_ring()
-            .child(base);
+        let pressed = fold_head(testid.clone(), &focus, expanded, Some(on_toggle)).child(base);
         mark(testid, pressed).focus(&focus).into_any_element()
     }
 }
