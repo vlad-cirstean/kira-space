@@ -4,14 +4,54 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Anchor, AnyElement, App, Bounds, IntoElement, Pixels, Point, RenderOnce, SharedString, Window,
-    px,
+    Anchor, AnyElement, App, Bounds, Div, ElementId, InteractiveElement as _, IntoElement, Pixels,
+    Point, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
 };
 
+use crate::controls::{DISABLED_ALPHA, Press, pointer_press};
 use crate::overlay::Callback;
 use crate::overlay::float::{Order, Place, float};
-use crate::tokens::lengths;
+use crate::tokens::{colours, lengths};
+
+/// How one row of a popup list stands.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OptionState {
+    /// The row the keys are on.
+    pub active: bool,
+    /// The chosen one.
+    pub checked: bool,
+    pub disabled: bool,
+}
+
+/// One row of any popup list: the fill of the keyboard row and of the chosen one, the fade of a
+/// disabled one, and the pointer press. It takes no hover fill: a list moves `active` to the row
+/// under the pointer. A list whose text box keeps the focus passes its rows no focus handle. The
+/// caller lays out its cells and may give it another role.
+pub fn option_row(
+    id: impl Into<ElementId>,
+    state: OptionState,
+    on_pick: Option<Press>,
+) -> Stateful<Div> {
+    let row = div()
+        .id(id.into())
+        .flex()
+        .items_center()
+        .role(Role::ListBoxOption)
+        .aria_selected(state.active && !state.disabled)
+        .map(|el| match state {
+            OptionState { disabled: true, .. } => el.opacity(DISABLED_ALPHA),
+            OptionState { active: true, .. } => el.bg(colours::BG_INPUT.hsla()),
+            OptionState { checked: true, .. } => el.bg(colours::SELECT.hsla()),
+            _ => el,
+        });
+    match on_pick.filter(|_| !state.disabled) {
+        Some(pick) => pointer_press(row, move |_, window, cx| pick(window, cx)),
+        None => row,
+    }
+}
 
 #[derive(IntoElement)]
 pub struct ListPanel {

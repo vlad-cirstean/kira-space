@@ -43,7 +43,7 @@ pub use dialog::{Dialog, DialogSize, dialog};
 pub use escape::{WindowEscape, window_escape};
 pub use float::{Draft, Float, Order, Place, Press, float, popup_token, raised};
 pub use layers::{FocusReturn, LayerId, LayerStack, Layers};
-pub use list_panel::{ListPanel, list_panel};
+pub use list_panel::{ListPanel, OptionState, list_panel, option_row};
 pub use menu::{ContextMenu, Menu, MenuEntry, MenuState, NoteLine, context_menu, menu};
 pub use palette::{Palette, PaletteItem, PaletteQuery, palette};
 pub use popover::{PointPopover, point_popover};

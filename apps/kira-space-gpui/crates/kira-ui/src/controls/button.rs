@@ -11,13 +11,15 @@ use std::rc::Rc;
 use gpui::Toggled;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Bounds, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, px,
+    AnyElement, App, Bounds, FocusHandle, FontWeight, Hsla, IntoElement, ParentElement as _,
+    Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    px,
 };
 
 use super::kbd::{Chord, chip};
-use super::press::{Press, bounds_probe, focus_for, press_at, pressable};
+use super::press::{
+    Face, FaceKind, Faced as _, Press, bounds_probe, focus_for, press_at, pressable,
+};
 use super::status::status_dot;
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
@@ -26,7 +28,7 @@ use crate::overlay::TooltipCard;
 use crate::overlay::tooltip::{DelayedTooltip as _, tooltip_of};
 use crate::overlay::tooltip::{focus_tipped, tip_column};
 use crate::scale::{IconSize, Space};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only};
+use crate::style::{KiraStyle as _, TextSize, faded, sr_only};
 use crate::tokens::{Colour, colours, lengths};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -569,7 +571,6 @@ impl RenderOnce for ActionButton {
                 (_, ButtonSize::Touch | ButtonSize::TouchIcon) => TextSize::Lg,
                 _ => TextSize::Md,
             })
-            .focus_ring()
             .when(self.align_start, |el| el.justify_start())
             .when(self.bare, |el| el.border_0())
             .when(self.ring && focus.is_focused(window), |el| {
@@ -625,23 +626,17 @@ impl RenderOnce for ActionButton {
         if self.variant == ButtonVariant::LinkMeta {
             el = el.underline().text_decoration_color(colours::BORDER.hsla());
         }
-        let (hover_text, hover_fill, link) =
-            (look.hover_text, look.hover_fill, self.variant.is_link());
-        // Only a link takes the pointing hand: a desktop control keeps the arrow.
-        if !disabled && link {
-            el = el.cursor_pointer();
-        }
-        if !disabled {
-            el = el.hover(move |style| {
-                let style = style.text_color(hover_text);
-                let style = if let Some(fill) = hover_fill {
-                    style.bg(fill)
-                } else {
-                    style
-                };
-                if link { style.underline() } else { style }
-            });
-        }
+        let face = if self.variant.is_link() {
+            Face::new(FaceKind::Link)
+        } else {
+            Face::new(FaceKind::Control)
+        };
+        // A pressed or open button keeps the fill its variant gave it, so `selected` stays unset.
+        el = el.face(
+            face.disabled(disabled)
+                .hover(look.hover_fill)
+                .hover_ink(look.hover_text),
+        );
         // A square button with an icon draws no words; `label` still names it.
         let icon_only = self.icon.is_some()
             && matches!(

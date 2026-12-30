@@ -30,9 +30,9 @@ pub use clamped::{Clamped, clamped};
 pub use code_block::{CodeBlock, code_block, op_log_code_block};
 pub use kbd::{Chord, kbd};
 pub use press::{
-    LinkLook, MenuAt, Press, RowMenu, bounds_probe, double_press, focus_for, inner_press,
-    is_menu_key, is_popup_key, link_words, measured, pointer_menu, press_at, press_face, pressable,
-    reorder_step, value_button,
+    Face, FaceKind, Faced, LinkLook, MenuAt, Press, RowMenu, bounds_probe, double_press, focus_for,
+    inner_press, is_menu_key, is_popup_key, link_words, measured, pointer_menu, pointer_press,
+    press, press_at, press_face, pressable, radio_press, reorder_step, split_press, value_button,
 };
 pub use query::{QueryLabels, QueryState, QueryVariant, QueryView, query_view};
 pub use quiet::{

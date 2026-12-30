@@ -15,9 +15,11 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 
+use crate::controls::Press;
 use crate::forms::{InputAppearance, form_input, pair_wrapping};
 use crate::mark::{Widget, mark, text};
 use crate::overlay::dialog::dialog;
+use crate::overlay::list_panel::{OptionState, option_row};
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
 use crate::setters::setters;
@@ -241,19 +243,21 @@ impl RenderOnce for Palette {
                         },
                     )
                 });
-                let el = div()
-                    .id(SharedString::from(format!("{ID}:{at}")))
-                    .flex()
-                    .items_center()
+                let state = OptionState {
+                    active: at == row,
+                    ..OptionState::default()
+                };
+                let pick: Press = Rc::new(move |window, cx| {
+                    if let Some(run) = &run {
+                        run(&id, window, cx);
+                    }
+                });
+                let el = option_row(SharedString::from(format!("{ID}:{at}")), state, Some(pick))
                     .radius_sm()
                     .px(px(lengths::S_4))
                     .py(px(lengths::S_3))
-                    .cursor_pointer()
                     .text_color(colours::FG_MUTED.hsla())
-                    .when(at == row, |el| {
-                        el.bg(colours::BG_INPUT.hsla())
-                            .text_color(colours::FG.hsla())
-                    })
+                    .when(at == row, |el| el.text_color(colours::FG.hsla()))
                     .child(
                         div()
                             .truncated(Truncate::End)
@@ -266,14 +270,7 @@ impl RenderOnce for Palette {
                                 cx.notify();
                             });
                         }
-                    })
-                    .on_click(move |_, window, cx| {
-                        if let Some(run) = &run {
-                            run(&id, window, cx);
-                        }
-                    })
-                    .role(Role::ListBoxOption)
-                    .aria_selected(at == row);
+                    });
                 mark(format!("{ID}-item"), el)
                     .data("command-id", item.id)
                     .widget(Widget {

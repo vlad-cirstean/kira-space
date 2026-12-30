@@ -12,7 +12,7 @@ use gpui::{
     Styled as _, Window, div, px,
 };
 
-use super::press::{Press, focus_for, pressable};
+use super::press::{Face, FaceKind, Press, focus_for};
 use super::quiet::clipped_tip;
 use super::tone::{DATA_FONT, TINT, Tone, tint};
 use crate::{
@@ -21,7 +21,7 @@ use crate::{
     mark::{Widget, mark, text},
     overlay::{tooltip_card, tooltip_of},
     scale::{Radius, Space},
-    style::{FocusRing as _, KiraStyle as _, TextSize, Truncate},
+    style::{KiraStyle as _, TextSize, Truncate},
     tokens::{Colour, colours, lengths},
 };
 
@@ -283,12 +283,9 @@ fn remove_control(
     let testid = SharedString::from(format!("{owner}-remove"));
     let id = SharedString::from(format!("{key}-remove"));
     let focus = focus_for(&id, window, cx);
-    let control = pressable(id, &focus, false, Some(press))
-        .role(Role::Button)
+    let control = super::press(id, &focus, Face::new(FaceKind::Control), Some(press))
         .aria_label(label.clone())
         .flex_none()
-        .cursor_default()
-        .focus_ring()
         .child(icon("close").size(lengths::T_MD))
         .delayed_tooltip(tooltip_of(tooltip_card(label.clone())));
     mark(testid, control).focus(&focus).widget(Widget {

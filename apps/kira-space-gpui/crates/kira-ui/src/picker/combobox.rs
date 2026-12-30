@@ -19,11 +19,13 @@ use gpui_component::input::{InputState, MoveEnd, MoveHome};
 use super::rank::{
     Capped, PickerGroup, PickerOption, Ranked, RankedOptions, rank_options, sectionize,
 };
-use crate::controls::{ButtonSize, ButtonVariant, action_button, is_menu_key};
+use crate::controls::{
+    ButtonSize, ButtonVariant, DISABLED_ALPHA, Press, action_button, is_menu_key,
+};
 use crate::forms::{InputAppearance, form_input};
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
-use crate::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
+use crate::overlay::{DelayedTooltip as _, OptionState, option_row, tooltip_card, tooltip_of};
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
@@ -336,11 +338,8 @@ fn label_text(option: &PickerOption, ranked: &Ranked) -> impl IntoElement {
 }
 
 /// The frame of one suggestion row.
-fn row_frame(id: ElementId) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
-        .flex()
-        .items_center()
+fn row_frame(id: ElementId, state: OptionState, pick: Press) -> gpui::Stateful<gpui::Div> {
+    option_row(id, state, Some(pick))
         .gap(px(lengths::S_3))
         .h(px(lengths::ROW_HEIGHT))
         .px(px(lengths::S_4))
@@ -531,14 +530,18 @@ impl RenderOnce for Combobox {
                         let content = (rows.draw)(option, on, window, cx);
                         let (hover, menu) = (state.clone(), self.on_row_menu.clone());
                         let value = option.value.clone();
-                        let row = div()
-                            .id(element)
+                        let state = OptionState {
+                            active: on,
+                            disabled: option.disabled,
+                            ..OptionState::default()
+                        };
+                        let press: Press = Rc::new(move |window, cx| pick(index, window, cx));
+                        // `block`: the drawn content sizes itself, not as a flex item.
+                        let row = option_row(element, state, Some(press))
+                            .block()
                             .flex_none()
                             .px(px(lengths::S_4))
                             .py(px(lengths::S_1))
-                            .role(gpui::Role::ListBoxOption)
-                            .aria_selected(on)
-                            .when(on, |row| row.bg(colours::SELECT.hsla()))
                             .on_hover(move |over, _, cx| {
                                 if *over {
                                     hover.update(cx, |s, cx| {
@@ -553,7 +556,6 @@ impl RenderOnce for Combobox {
                                     f(&value, event.position, window, cx);
                                 }
                             })
-                            .on_click(move |_, window, cx| pick(index, window, cx))
                             .child(content);
                         let mut marked = mark(rows.testid.clone(), row)
                             .data(&rows.attr, option.value.clone())
@@ -568,16 +570,18 @@ impl RenderOnce for Combobox {
                         list = list.child(marked);
                         continue;
                     }
-                    let mut row = row_frame(ElementId::Name(
-                        format!("{}-opt-{}", self.testid, r.index).into(),
-                    ))
-                    .role(gpui::Role::ListBoxOption)
-                    .aria_selected(on)
-                    .text_color(if option.disabled {
-                        colours::FG_SUBTLE.hsla()
-                    } else {
-                        colours::FG.hsla()
-                    });
+                    let state = OptionState {
+                        active: on,
+                        disabled: option.disabled,
+                        ..OptionState::default()
+                    };
+                    let press: Press = Rc::new(move |window, cx| pick(index, window, cx));
+                    let mut row = row_frame(
+                        ElementId::Name(format!("{}-opt-{}", self.testid, r.index).into()),
+                        state,
+                        press,
+                    )
+                    .text_color(colours::FG.hsla());
                     let mut head = vec![
                         mark(
                             format!("{}-name", self.testid),
@@ -627,28 +631,22 @@ impl RenderOnce for Combobox {
                         }
                         None => row.children(head),
                     };
-                    if on {
-                        row = row.bg(colours::SELECT.hsla());
-                    }
                     if let Some(tip) = &option.tip {
                         row = row.delayed_tooltip(tooltip_of(tooltip_card(tip.clone())));
                     }
-                    let mut row = mark(
-                        format!("{}-option-{}", self.testid, option.value),
-                        row.on_click(move |_, window, cx| pick(index, window, cx)),
-                    )
-                    .data("value", option.value.clone())
-                    .highlighted(on)
-                    .selected(on)
-                    .flag("current", option.current)
-                    .widget(Widget {
-                        disabled: option.disabled,
-                        role: Some(gpui::Role::ListBoxOption),
-                        ..Widget::default()
-                    });
+                    let mut row = mark(format!("{}-option-{}", self.testid, option.value), row)
+                        .data("value", option.value.clone())
+                        .highlighted(on)
+                        .selected(on)
+                        .flag("current", option.current)
+                        .widget(Widget {
+                            disabled: option.disabled,
+                            role: Some(gpui::Role::ListBoxOption),
+                            ..Widget::default()
+                        });
                     // The web states `data-disabled` only on a disabled row.
                     if option.disabled {
-                        row = row.flag("disabled", true);
+                        row = row.alpha(DISABLED_ALPHA).flag("disabled", true);
                     }
                     list = list.child(row);
                 }
@@ -659,23 +657,19 @@ impl RenderOnce for Combobox {
                 let pick = pick.clone();
                 let index = at;
                 let label = self.custom_label.clone().unwrap_or_default();
-                let mut row = row_frame(ElementId::Name(format!("{}-custom", self.testid).into()))
-                    .child(text(format!("{label} “{typed}”")));
-                if on {
-                    row = row.bg(colours::SELECT.hsla());
-                }
+                let state = OptionState {
+                    active: on,
+                    ..OptionState::default()
+                };
+                let press: Press = Rc::new(move |window, cx| pick(index, window, cx));
+                let id = ElementId::Name(format!("{}-custom", self.testid).into());
+                let mut row = row_frame(id, state, press).child(text(format!("{label} “{typed}”")));
                 if let Some(error) = &custom_error {
                     row = row
                         .text_color(colours::ERROR.hsla())
                         .child(mark(format!("{}-error", self.testid), text(error.clone())));
                 }
-                list = list.child(
-                    mark(
-                        format!("{}-custom", self.testid),
-                        row.on_click(move |_, window, cx| pick(index, window, cx)),
-                    )
-                    .selected(on),
-                );
+                list = list.child(mark(format!("{}-custom", self.testid), row).selected(on));
             }
             mark(format!("{}-scroll", self.testid), list.thumbs_of(&scroll)).scroll(&scroll)
         };

@@ -12,7 +12,7 @@
 //! A submenu opens to the right of its row, or to the left when only that side has room.
 
 use crate::ThumbsOf as _;
-use crate::controls::colour_dot;
+use crate::controls::{DISABLED_ALPHA, Press as RowPress, colour_dot};
 use crate::layout::column;
 use crate::overlay::DelayedTooltip as _;
 use crate::{Space, Width};
@@ -22,7 +22,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Anchor, AnyElement, App, ClickEvent, Entity, FocusHandle, InteractiveElement as _, IntoElement,
+    Anchor, AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled, Toggled, Window, canvas, div, point, px,
 };
@@ -32,6 +32,7 @@ use crate::mark::{Widget, caps, mark, text};
 use crate::overlay::Callback;
 use crate::overlay::chrome::open_focus;
 use crate::overlay::float::{Hosting, Layer, Order, Place, Press, beside, float, raised_above};
+use crate::overlay::list_panel::{OptionState, option_row};
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
@@ -940,7 +941,7 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         .when_some(row.icon.clone(), |el, name| {
             let glyph = icon(name).size(lengths::T_LG);
             // Muted beside its label, except where the row's own ink says more.
-            el.child(if danger || disabled {
+            el.child(if danger {
                 glyph
             } else {
                 glyph.ink(colours::FG_MUTED.hsla())
@@ -1002,18 +1003,27 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         )
     });
 
-    let mut el = div()
-        .id(id)
-        .flex()
-        .items_center()
+    let pick: RowPress = {
+        let ctx = click_ctx.clone();
+        Rc::new(move |window, cx| {
+            if closes {
+                ctx.close(window, cx);
+            }
+            if let Some(run) = &run {
+                run(window, cx);
+            }
+        })
+    };
+    let state = OptionState {
+        active: highlighted,
+        disabled,
+        ..OptionState::default()
+    };
+    let mut el = option_row(id, state, Some(pick).filter(|_| !opens))
         .list_row()
         .px(px(lengths::S_3))
         .gap(px(lengths::S_3))
-        .when(highlighted && !disabled, |el| {
-            el.bg(colours::BG_INPUT.hsla())
-        })
         .when(danger, |el| el.text_color(colours::ERROR.hsla()))
-        .when(disabled, |el| el.text_color(colours::FG_SUBTLE.hsla()))
         .when(row.detail.is_some(), |el| el.h_auto().py(px(lengths::S_1)))
         .child(leading)
         .child(label)
@@ -1042,20 +1052,6 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
             });
         }
     });
-    if !disabled && !opens {
-        el = el.on_click(move |event, window, cx| {
-            // GPUI also clicks on the key's release; the menu's key handler already ran the row.
-            if matches!(event, ClickEvent::Keyboard(_)) {
-                return;
-            }
-            if closes {
-                click_ctx.close(window, cx);
-            }
-            if let Some(run) = &run {
-                run(window, cx);
-            }
-        });
-    }
     if let Some(card) = row.card.clone() {
         el = el.delayed_tooltip(tooltip_of(card));
     } else if let Some(hint) = row.hint.clone() {
@@ -1093,7 +1089,7 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         marked = marked.variant("danger");
     }
     if disabled {
-        marked = marked.data("disabled", "");
+        marked = marked.alpha(DISABLED_ALPHA).data("disabled", "");
     }
     if opens {
         marked = marked.data("haspopup", "menu");

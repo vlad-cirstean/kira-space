@@ -11,7 +11,9 @@ use gpui::{
     Window, div, px,
 };
 
+use super::row::twisty_button;
 use super::rows::{TreeNode, TreeRow, flatten, reveal};
+use crate::controls::{Face, FaceKind, Faced as _};
 use crate::icon::{file_icon, icon};
 use crate::list::{ListHandle, ListRow, virtual_list};
 use crate::mark::{mark, text};
@@ -172,17 +174,21 @@ fn row_element(
             "chevron-right"
         };
         let want = !row.expanded;
+        let twisty = twisty_button(
+            "tree-node-twisty",
+            format!("twisty-{}", row.key),
+            row.label.clone(),
+            icon(name).into_any_element(),
+            move |window, cx| toggle(want, window, cx),
+        );
         div()
-            .id(ElementId::Name(format!("twisty-{}", row.key).into()))
-            .on_click(move |_, window, cx| {
-                cx.stop_propagation();
-                toggle(want, window, cx);
-            })
-            .child(icon(name))
-    } else {
-        div()
-            .id(ElementId::Name(format!("twisty-{}", row.key).into()))
+            .flex()
+            .flex_none()
+            .justify_center()
             .size(px(lengths::ICON_BOX))
+            .child(twisty)
+    } else {
+        div().flex_none().size(px(lengths::ICON_BOX))
     };
     let mut body = div()
         .id(ElementId::Name(format!("node-{}", row.key).into()))
@@ -196,12 +202,10 @@ fn row_element(
         .pl(px(lengths::S_3 + lengths::ICON_BOX * row.depth as f32))
         .text_scale(TextSize::Md)
         .text_color(colours::FG.hsla())
-        .child(chevron);
+        .child(chevron)
+        .face(Face::new(FaceKind::Row).selected(selected));
     if row.has_children {
         body = body.aria_expanded(row.expanded);
-    }
-    if selected {
-        body = body.bg(colours::SELECT.hsla());
     }
     if let Some(focus) = &focus {
         body = body.track_focus(focus);
