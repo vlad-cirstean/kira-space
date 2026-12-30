@@ -958,10 +958,11 @@ impl RepoGraphView {
 
     /// A click opens the detail pane on a commit; a second one on the selected commit closes it.
     fn row_clicked(&mut self, row: u32, window: &mut Window, cx: &mut Context<Self>) {
-        let was = self.selected_display(cx) == Some(row);
+        // Read before the selection moves, which opens a closed pane itself.
+        let shown = self.view.detail_open && self.selected_display(cx) == Some(row);
         self.select_row(row, window, cx);
         if self.selected_display(cx) == Some(row) {
-            let open = !(was && self.view.detail_open);
+            let open = !shown;
             self.set_detail_open(open, cx);
         }
     }
