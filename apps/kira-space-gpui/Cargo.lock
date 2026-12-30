@@ -4103,6 +4103,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "gpui",
+ "gpui-base",
  "gpui-component",
  "kira-core",
  "kira-i18n",
