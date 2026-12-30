@@ -19,6 +19,7 @@ use kira_ui::controls::badge;
 use kira_ui::controls::data_text;
 use kira_ui::controls::failure_words;
 use kira_ui::controls::muted;
+use kira_ui::controls::sized_of;
 use kira_ui::controls::{
     ButtonSize, ButtonVariant, CopyButton, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, copy_button, key_value_list, named_colour_chip, tint,
@@ -649,7 +650,6 @@ impl Render for OpsPanel {
         let panel = column(Space::S0)
             .size_full()
             .min_h_0()
-            .text_scale(TextSize::Md)
             .on_children_prepainted(move |bounds, _, cx| {
                 let width = bounds
                     .iter()
@@ -683,6 +683,7 @@ impl Render for OpsPanel {
                     .on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
                     .child(body),
             );
-        mark("operations-panel", panel)
+        let sized = sized_of(TextSize::Md, panel).size_full().min_h_0();
+        mark("operations-panel", sized)
     }
 }
