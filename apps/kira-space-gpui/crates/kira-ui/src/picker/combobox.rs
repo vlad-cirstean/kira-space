@@ -105,6 +105,7 @@ pub struct Combobox {
     rows: Option<Rows>,
     unranked: bool,
     searchable: bool,
+    autofocus: bool,
     search_id: Option<SharedString>,
     group_mark: Option<SharedString>,
     highlight: Option<SharedString>,
@@ -146,6 +147,7 @@ pub fn combobox(
         rows: None,
         unranked: false,
         searchable: true,
+        autofocus: true,
         search_id: None,
         group_mark: None,
         highlight: None,
@@ -263,6 +265,13 @@ impl Combobox {
         self
     }
 
+    /// Leaves the keyboard where it is when first drawn.
+    #[must_use]
+    pub fn without_autofocus(mut self) -> Self {
+        self.autofocus = false;
+        self
+    }
+
     /// The search's test id, instead of `<id>-search`.
     #[must_use]
     pub fn search_id(mut self, testid: impl Into<SharedString>) -> Self {
@@ -344,12 +353,13 @@ impl RenderOnce for Combobox {
         let placeholder = self.placeholder.clone();
         let step = self.step;
         let searchable = self.searchable;
+        let autofocus = self.autofocus;
         let state = window.use_keyed_state(id.clone(), cx, move |window, cx| {
             let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
             let focus = cx.focus_handle();
-            if searchable {
+            if autofocus && searchable {
                 input.update(cx, |input, cx| input.focus(window, cx));
-            } else {
+            } else if autofocus {
                 window.focus(&focus, cx);
             }
             ComboState {

@@ -271,7 +271,8 @@ impl RenderOnce for Lists {
                 "Combobox, empty",
                 combobox("gallery-combobox-empty", Vec::new(), labels())
                     .placeholder("Search")
-                    .empty("No options"),
+                    .empty("No options")
+                    .without_autofocus(),
             ))
             .child(section(
                 "Combobox, custom entry",

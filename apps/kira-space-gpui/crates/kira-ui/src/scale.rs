@@ -255,6 +255,10 @@ pub const TIME_COL_W: f32 = 96.0;
 pub const PANEL_MIN_W: f32 = 340.0;
 pub const PANEL_MIN_PAGE_W: f32 = 360.0;
 pub const PANEL_LIST_W: f32 = 400.0;
+/// The task details beside the sessions: default width and drag range.
+pub const TASK_SIDE_W: f32 = 320.0;
+pub const TASK_SIDE_MIN_W: f32 = 300.0;
+pub const TASK_SIDE_MAX_W: f32 = 480.0;
 
 /// A jump to today: the room left below, the slack at the top and the room opened above.
 pub const JUMP_BELOW: f32 = 30.0;
