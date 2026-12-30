@@ -1,25 +1,21 @@
-"(root)" {"box":[0,0,988,40],"bg":"#232600","painted":true,"radius":[6,6,0,0]}
-  "ade-task-band" {"box":[0,0,988,40],"bg":"#232600","painted":true,"radius":[6,6,0,0]}
+"(root)" {"box":[0,0,982,40],"bg":"#232600","painted":true,"radius":[6,6,0,0]}
+  "ade-task-band" {"box":[0,0,982,40],"bg":"#232600","painted":true,"radius":[6,6,0,0]}
     "host-badge" {"box":[18,12,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
       "host-badge-panel" {"box":[18,12,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
         text "Local" {"x":22,"right":50.05,"cy":20.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
-    "ade-panel-title" {"box":[61,8,493,26],"bg":"#232600"}
+    "ade-panel-title" {"box":[61,8,751,26],"bg":"#232600"}
       text "Usage alerts by email" {"x":70,"right":193.08,"cy":21,"runs":[[0,21,"#d4d4d8",12,500,"ui"]]}
-    "ade-panel-actions" {"box":[560,10,390,22],"bg":"#232600"}
-      "ade-orchestrator-start" {"box":[560,10,73,22],"bg":"#232600"}
-        text "Start" {"x":592,"right":619.64,"cy":21,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
-        "icon" {"attrs":{"data-icon":"play"},"box":[573,14.5,13,13],"bg":"#232600","ink":"#a1a1aa"}
-      "ade-panel-archive" {"box":[637,10,89,22],"bg":"#232600"}
-        text "Archive" {"x":669,"right":712.8,"cy":21,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
-        "icon" {"attrs":{"data-icon":"archive"},"box":[650,14.5,13,13],"bg":"#232600","ink":"#a1a1aa"}
-      "tooltip-trigger" {"box":[730,10,118,22],"bg":"#232600"}
-        "ade-panel-review" {"box":[730,10,118,22],"bg":"#232600","opacity":0.5}
-          text "Review code" {"x":762,"right":834.99,"cy":21,"runs":[[0,11,"#626455~",12,500,"ui"]]}
-          "icon" {"attrs":{"data-icon":"git-compare"},"box":[743,14.5,13,13],"bg":"#232600","opacity":0.5,"ink":"#626455~"}
-      "ade-panel-files" {"box":[852,10,72,22],"bg":"#232600"}
-        text "Files" {"x":884,"right":910.63,"cy":21,"runs":[[0,5,"#a1a1aa",12,500,"ui"]]}
-        "icon" {"attrs":{"data-icon":"list-tree"},"box":[865,14.5,13,13],"bg":"#232600","ink":"#a1a1aa"}
-      "ade-panel-more" {"box":[928,10,22,22],"bg":"#232600"}
-        "icon" {"attrs":{"data-icon":"ellipsis"},"box":[932.5,14.5,13,13],"bg":"#232600","ink":"#a1a1aa"}
-    "ade-side-toggle" {"box":[954,10,22,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
-      "icon" {"attrs":{"data-icon":"layout-sidebar-right"},"box":[958.5,14.5,13,13],"bg":"#27272c","ink":"#d4d4d8"}
+    "ade-panel-actions" {"box":[818,10,126,22],"bg":"#232600"}
+      "ade-orchestrator-start" {"box":[818,10,22,22],"bg":"#232600"}
+        "icon" {"attrs":{"data-icon":"play"},"box":[822.5,14.5,13,13],"bg":"#232600","ink":"#a1a1aa"}
+      "ade-panel-archive" {"box":[844,10,22,22],"bg":"#232600"}
+        "icon" {"attrs":{"data-icon":"archive"},"box":[848.5,14.5,13,13],"bg":"#232600","ink":"#a1a1aa"}
+      "tooltip-trigger" {"box":[870,10,22,22],"bg":"#232600"}
+        "ade-panel-review" {"box":[870,10,22,22],"bg":"#232600","opacity":0.5}
+          "icon" {"attrs":{"data-icon":"git-compare"},"box":[874.5,14.5,13,13],"bg":"#232600","opacity":0.5,"ink":"#626455~"}
+      "ade-panel-files" {"box":[896,10,22,22],"bg":"#232600"}
+        "icon" {"attrs":{"data-icon":"list-tree"},"box":[900.5,14.5,13,13],"bg":"#232600","ink":"#a1a1aa"}
+      "ade-panel-more" {"box":[922,10,22,22],"bg":"#232600"}
+        "icon" {"attrs":{"data-icon":"ellipsis"},"box":[926.5,14.5,13,13],"bg":"#232600","ink":"#a1a1aa"}
+    "ade-side-toggle" {"box":[948,10,22,22],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+      "icon" {"attrs":{"data-icon":"layout-sidebar-right"},"box":[952.5,14.5,13,13],"bg":"#27272c","ink":"#d4d4d8"}

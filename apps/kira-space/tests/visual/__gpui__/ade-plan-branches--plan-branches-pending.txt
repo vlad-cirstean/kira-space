@@ -1,22 +1,22 @@
-"(root)" {"box":[0,0,368,44],"bg":"#131315","painted":true}
+"(root)" {"box":[0,0,374,44],"bg":"#131315","painted":true}
   "ade-branch-indent" {"box":[8,0,16,44],"bg":"#131315"}
-  "ade-branch-grid" {"box":[30,1,330,42],"bg":"#131315"}
+  "ade-branch-grid" {"box":[30,1,336,42],"bg":"#131315"}
     "ade-branch-repo" {"box":[30,3,55,18],"bg":"#071f3a","painted":true,"radius":[4,4,4,4]}
       text "web-app" {"x":34,"right":80.66,"cy":11.75,"runs":[[0,7,"#d4d4d8",11,400,"ui"]]}
-    "ade-branch-cell" {"box":[116,1,182,22],"bg":"#131315"}
-      "ade-branch-name" {"box":[116,3,116,18],"bg":"#131315"}
-        text "feat/oauth-login" {"x":116,"right":231.2,"cy":12,"runs":[[0,16,"#a1a1aa",12,400,"data"]]}
-      "ade-base-marker" {"box":[238,3.5,41,16.5],"bg":"#131315"}
-        text "main" {"x":252,"right":278.4,"cy":11.75,"runs":[[0,4,"#dbaf71",11,400,"data"]]}
-        "icon" {"attrs":{"data-icon":"git-branch"},"box":[238,6,12,12],"bg":"#131315","ink":"#dbaf71"}
-    "ade-branch-pr-slot" {"box":[310,3,22,18],"bg":"#131315"}
-      "ade-branch-pr" {"box":[312,3,18,18],"bg":"#131315"}
-        "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[314.5,5.5,13,13],"bg":"#131315","ink":"#8ebaf4"}
-    "ade-branch-tag-slot" {"box":[338,2,22,20],"bg":"#131315"}
-      "ade-tag" {"attrs":{"data-icon":"history"},"box":[339,2,20,20],"bg":"#d5b449","painted":true,"radius":[10,10,10,10],"ink":"#131315"}
-        "icon" {"attrs":{"data-icon":"history"},"box":[342.5,5.5,13,13],"bg":"#d5b449","ink":"#131315"}
-    "ade-branch-line2" {"box":[116,25,244,18],"bg":"#131315"}
-      "ade-branch-merged" {"box":[250,25.5,34,16.5],"bg":"#131315"}
-        text "dev ⚠" {"x":250,"right":283.49,"cy":33.75,"runs":[[0,5,"#dbaf71",11,400,"ui"]]}
-      "ade-branch-deployed" {"box":[293,25.5,67,16.5],"bg":"#131315"}
-        text "▲preview ⚠" {"x":293,"right":359.45,"cy":33.75,"runs":[[0,10,"#dbaf71",11,400,"ui"]]}
+    "ade-branch-cell" {"box":[100,1,210,22],"bg":"#131315"}
+      "ade-branch-name" {"box":[100,3,116,18],"bg":"#131315"}
+        text "feat/oauth-login" {"x":100,"right":215.2,"cy":12,"runs":[[0,16,"#a1a1aa",12,400,"data"]]}
+      "ade-base-marker" {"box":[222,3.5,41,16.5],"bg":"#131315"}
+        text "main" {"x":236,"right":262.4,"cy":11.75,"runs":[[0,4,"#dbaf71",11,400,"data"]]}
+        "icon" {"attrs":{"data-icon":"git-branch"},"box":[222,6,12,12],"bg":"#131315","ink":"#dbaf71"}
+    "ade-branch-pr-slot" {"box":[316,3,22,18],"bg":"#131315"}
+      "ade-branch-pr" {"box":[318,3,18,18],"bg":"#131315"}
+        "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[320.5,5.5,13,13],"bg":"#131315","ink":"#8ebaf4"}
+    "ade-branch-tag-slot" {"box":[344,2,22,20],"bg":"#131315"}
+      "ade-tag" {"attrs":{"data-icon":"history"},"box":[345,2,20,20],"bg":"#d5b449","painted":true,"radius":[10,10,10,10],"ink":"#131315"}
+        "icon" {"attrs":{"data-icon":"history"},"box":[348.5,5.5,13,13],"bg":"#d5b449","ink":"#131315"}
+    "ade-branch-line2" {"box":[116,25,250,18],"bg":"#131315"}
+      "ade-branch-merged" {"box":[256,25.5,34,16.5],"bg":"#131315"}
+        text "dev ⚠" {"x":256,"right":289.49,"cy":33.75,"runs":[[0,5,"#dbaf71",11,400,"ui"]]}
+      "ade-branch-deployed" {"box":[299,25.5,67,16.5],"bg":"#131315"}
+        text "▲preview ⚠" {"x":299,"right":365.45,"cy":33.75,"runs":[[0,10,"#dbaf71",11,400,"ui"]]}
