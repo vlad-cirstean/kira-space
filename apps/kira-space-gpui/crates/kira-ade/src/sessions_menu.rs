@@ -249,6 +249,7 @@ impl PlanView {
         &self,
         task_id: &str,
         sessions: &[Session],
+        focus: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (of, query) = &self.panel.sessions.menu.inline;
@@ -259,7 +260,7 @@ impl PlanView {
         };
         let view = cx.weak_entity();
         let task = task_id.to_string();
-        let list = self
+        let mut list = self
             .session_list(task.clone(), sessions, &query, cx)
             .first_active()
             .on_query(move |query, _, cx| {
@@ -270,6 +271,9 @@ impl PlanView {
                 })
                 .ok();
             });
+        if !focus {
+            list = list.without_autofocus();
+        }
         mark("ade-sessions-list", div().pad_x(Space::S3).child(list)).into_any_element()
     }
 
@@ -429,8 +433,7 @@ impl PlanView {
             .iter()
             .any(|s| s.id == session_id && s.state == "running");
         if running {
-            self.panel.sessions.pick(task_id, session_id);
-            self.panel.sessions.request_focus(task_id);
+            self.panel.show_session(task_id, session_id);
         } else {
             let window = window.window_handle().window_id();
             self.take_over(task_id.to_string(), session_id.to_string(), window, cx);
@@ -605,12 +608,16 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
     } else {
         revealed(kept, "ade-sessions-row").into_any_element()
     };
-    let said = crate::plan::said::said_box(
-        "ade-session-last-said",
-        &crate::plan::said::LastSaid::of(session),
-        false,
-        cx,
-    );
+    // A stopped session with no reply gets no box: nothing will arrive to fill it.
+    let running = session.state == "running";
+    let said = (running || !session.last_message.is_empty()).then(|| {
+        crate::plan::said::said_box(
+            "ade-session-last-said",
+            &crate::plan::said::LastSaid::of(session),
+            running,
+            cx,
+        )
+    });
     // The trailing column is kept free for the menu button, as the web's `pr-16` and check mark.
     kira_ui::column(Space::S1)
         .group("ade-sessions-row")
@@ -618,7 +625,7 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
         .pr(Width::W20.px())
         .child(head)
         .child(meta)
-        .child(said)
+        .children(said)
         .child(div().absolute().top_0().right(Space::S5.px()).child(kept))
         .into_any_element()
 }

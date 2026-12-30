@@ -28,7 +28,6 @@ use kira_wire::bridge::{self, AdeTaskFileArgs};
 
 use super::PlanView;
 use super::model::{self, Card};
-use crate::panel::PanelTab;
 use kira_ade_state::board::rebase::RowAction;
 
 type Run = Box<dyn Fn(&mut PlanView, WindowId, &mut Context<PlanView>)>;
@@ -307,7 +306,7 @@ impl PlanView {
         out
     }
 
-    /// The running agents to jump to, then the task's Sessions tab.
+    /// The running agents to jump to, then the task's sessions.
     fn session_entries(&self, to: &Target, cx: &mut Context<Self>) -> Vec<MenuItem> {
         let running: Vec<MenuItem> = self
             .sessions(cx)
@@ -343,10 +342,11 @@ impl PlanView {
         out
     }
 
-    /// Selects the task on its Sessions tab.
+    /// Selects the task and hands its sessions the keyboard.
     pub(crate) fn open_sessions(&mut self, task_id: &str, cx: &mut Context<Self>) {
         self.selected = Some(task_id.to_string());
-        self.pick_tab(task_id, PanelTab::Sessions, cx);
+        self.panel.take_sessions(task_id);
+        cx.notify();
     }
 
     /// Reveal and Open in VS Code per branch worktree; one with none targets the repo main.

@@ -1,9 +1,9 @@
-//! The task's plus on the Sessions tab bar: a terminal, an agent session, or the task's sandbox.
+//! The task's plus on the session bar: a terminal, an agent session, or the task's sandbox.
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, IntoElement as _, ParentElement as _,
-    SharedString, Subscription, Window, WindowId,
+    AnyElement, App, AppContext as _, Bounds, Context, Entity, IntoElement as _,
+    ParentElement as _, Pixels, SharedString, Subscription, Window, WindowId,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::Tone as SubmitTone;
@@ -108,32 +108,45 @@ impl PlanView {
             .collect()
     }
 
+    /// A task with no branch has nowhere to launch into.
+    pub(crate) fn launch_usable(&self, task_id: &str, cx: &Context<Self>) -> bool {
+        self.board(cx)
+            .is_some_and(|board| board.branches.iter().any(|b| b.task_id == task_id))
+    }
+
+    /// Opens the launch menu under the pressed control.
+    pub(crate) fn launch_menu_press(
+        &self,
+        task_id: &str,
+        cx: &mut Context<Self>,
+    ) -> impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static {
+        let launcher = Launcher {
+            view: cx.weak_entity(),
+            task_id: task_id.to_string(),
+        };
+        move |bounds, window, cx| {
+            let items = launcher
+                .view
+                .update(cx, |this, cx| this.task_launch_items(&launcher, cx))
+                .unwrap_or_default();
+            if !items.is_empty() {
+                open_menu(window, bounds.bottom_left(), items, cx);
+            }
+        }
+    }
+
     /// The plus of the session bar; disabled when the task has no branch.
     pub(crate) fn launch_button(&self, task_id: &str, cx: &mut Context<Self>) -> AnyElement {
-        let usable = self
-            .board(cx)
-            .is_some_and(|board| board.branches.iter().any(|b| b.task_id == task_id));
+        let usable = self.launch_usable(task_id, cx);
         let label = if usable {
             t(cx, space::ADE_TASK_LAUNCH_TRIGGER_TOOLTIP, &[])
         } else {
             t(cx, space::ADE_TASK_LAUNCH_REASON_NO_WORKTREE_LABEL, &[])
         };
-        let launcher = Launcher {
-            view: cx.weak_entity(),
-            task_id: task_id.to_string(),
-        };
         tool_button("ade-task-launch", "add", label)
             .disabled(!usable)
             .data("haspopup", "menu")
-            .on_press_at(move |bounds, window, cx| {
-                let items = launcher
-                    .view
-                    .update(cx, |this, cx| this.task_launch_items(&launcher, cx))
-                    .unwrap_or_default();
-                if !items.is_empty() {
-                    open_menu(window, bounds.bottom_left(), items, cx);
-                }
-            })
+            .on_press_at(self.launch_menu_press(task_id, cx))
             .into_any_element()
     }
 

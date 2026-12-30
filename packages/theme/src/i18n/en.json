@@ -8247,6 +8247,9 @@
         "archived": {
           "label": "Archived"
         },
+        "details": {
+          "label": "Details"
+        },
         "empty": "No tasks yet",
         "emptyHint": "Type one in the capture box above, or use the plus button.",
         "files": {
@@ -8254,6 +8257,17 @@
         },
         "resize": {
           "label": "Resize panel"
+        },
+        "side": {
+          "hide": {
+            "tooltip": "Hide task details"
+          },
+          "resize": {
+            "label": "Resize task details"
+          },
+          "show": {
+            "tooltip": "Show task details"
+          }
         }
       },
       "panelFacts": {},
@@ -8908,9 +8922,6 @@
         }
       },
       "sessionList": {
-        "empty": {
-          "empty": "Nothing running"
-        },
         "filter": {
           "placeholder": "Filter sessions"
         },
@@ -8923,6 +8934,10 @@
         "lastTool": {
           "label": "Last tool {tool}"
         },
+        "noneYet": {
+          "empty": "No sessions yet",
+          "hint": "Start an agent or a terminal on this task's worktree."
+        },
         "noReply": {
           "label": "No reply yet"
         },
@@ -8932,8 +8947,8 @@
         "runningCount": {
           "label": "Running {count}"
         },
-        "showAll": {
-          "label": "Show all {count} sessions"
+        "start": {
+          "label": "Start a session"
         },
         "stoppedCount": {
           "label": "Stopped {count}"

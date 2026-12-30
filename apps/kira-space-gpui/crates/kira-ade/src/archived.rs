@@ -1,4 +1,4 @@
-//! The panel of an archived task: read-only Activity and Sessions, with Restore.
+//! The panel of an archived task: its sessions, read-only Activity beside them, and Restore.
 
 use gpui::{
     AnyElement, App, Context, IntoElement, ParentElement as _, SharedString, Styled as _,
@@ -14,8 +14,7 @@ use kira_query::{client, client::Keep, key::Key, key::Prefix, query::Query};
 use kira_ui::controls::muted;
 use kira_ui::controls::sized;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge, error_alert};
-use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::scale::{IconSize, Radius, Space};
+use kira_ui::scale::{IconSize, Radius, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{column, row};
@@ -23,7 +22,7 @@ use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{ArchivedBranch, ArchivedTask, TaskArgs};
 use kira_wire::bridge;
 
-use crate::panel::PanelTab;
+use crate::panel::{Side, SideTab};
 use crate::plan::model::{ParentLine, task_hue};
 use crate::plan::{PlanView, Tab, watched};
 
@@ -69,14 +68,6 @@ impl PlanView {
             .then(|| id.clone())
     }
 
-    /// The tab an archived panel shows: it has no Main.
-    fn archived_tab(&self, task_id: &str) -> PanelTab {
-        match self.panel_tab(task_id) {
-            PanelTab::Main => PanelTab::Activity,
-            tab => tab,
-        }
-    }
-
     pub(crate) fn ensure_archived(
         &mut self,
         task_id: &str,
@@ -96,14 +87,16 @@ impl PlanView {
         let Some(task) = self.archived_task(task_id, cx).map(|a| a.task.clone()) else {
             return;
         };
-        self.ensure_links(&task, true, window, cx);
-        match self.archived_tab(task_id) {
-            PanelTab::Activity => {
-                self.keep_activity_scroll(task_id);
-                self.ensure_activity(task_id, window, cx);
-            }
-            PanelTab::Sessions => self.ensure_sessions(task_id, window, cx),
-            PanelTab::Main => {}
+        let side = self.side_state(task_id, window, cx);
+        if side == Side::Hidden {
+            self.panel.links = Default::default();
+        } else {
+            self.ensure_links(&task, true, window, cx);
+            self.keep_activity_scroll(task_id);
+            self.ensure_activity(task_id, window, cx);
+        }
+        if matches!(self.tab, Tab::Plan | Tab::Later) {
+            self.ensure_sessions(task_id, side != Side::Over, window, cx);
         }
     }
 
@@ -126,27 +119,30 @@ impl PlanView {
                 .loading_label(t(cx, space::ADE_PLAN_VIEW_LOADING_LOADING, &[]))
                 .element();
         };
-        let tab = self.archived_tab(task_id);
-        let body = match tab {
-            PanelTab::Sessions => self.sessions_tab(task_id, window, cx).into_any_element(),
-            _ => self.activity_tab(task_id, window, cx),
-        };
+        let side = self.side_state(task_id, window, cx);
+        let aside = (side != Side::Hidden).then(|| {
+            let body = self.activity_tab(task_id, window, cx);
+            let specs = vec![Self::activity_spec(cx)];
+            self.side_pane(task_id, specs, SideTab::Activity, body, cx)
+        });
+        let sessions =
+            (side != Side::Over).then(|| self.sessions_tab(task_id, window, cx).into_any_element());
         kira_ui::column(Space::S0)
             .size_full()
             .child(
                 div()
                     .bg(task_hue(archived.task.color).bands().0.hsla())
                     .rounded_t(Radius::Md.px())
-                    .child(self.archived_header(&archived, cx))
-                    .child(self.archived_tab_row(task_id, tab, cx)),
+                    .child(self.archived_header(&archived, side, cx)),
             )
-            .child(body)
+            .child(self.task_split(side, sessions, aside, window, cx))
             .into_any_element()
     }
 
     fn archived_header(
         &self,
         archived: &ArchivedTask,
+        side: Side,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let task = &archived.task;
@@ -202,61 +198,8 @@ impl PlanView {
             "ade-archived-restore-error",
             self.panel.archived.restoring.error().map(|e| e.to_string()),
         );
-        let head = column(Space::S2)
-            .pad_x(Space::S5)
-            .pad_y(Space::S4)
-            .child(
-                chips.child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .pl(Space::S3.px())
-                        .child(mark("ade-panel-title", sized(TextSize::Lg, title))),
-                ),
-            )
-            .child(mark("ade-panel-facts", muted(facts).truncate()))
-            .child(muted(t(cx, space::ADE_ARCHIVED_RESTORE_HINT, &[])))
-            .children(error)
-            .children(self.action_error(&task.id));
-        mark("ade-panel-head", head)
-    }
-
-    fn archived_tab_row(
-        &self,
-        task_id: &str,
-        tab: PanelTab,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let count = self
-            .sessions(cx)
-            .iter()
-            .filter(|s| s.task_id == task_id)
-            .count();
-        let specs = vec![
-            TabSpec::new("activity", t(cx, common::ACTIVITY_LABEL, &[]))
-                .testid("ade-panel-tab-activity"),
-            TabSpec::new("sessions", t(cx, space::COMMON_SESSIONS_LABEL, &[]))
-                .testid("ade-panel-tab-sessions")
-                .count(count),
-        ];
-        let selected = if tab == PanelTab::Sessions {
-            "sessions"
-        } else {
-            "activity"
-        };
         let view = cx.weak_entity();
-        let picked = task_id.to_string();
-        let row = tabs("ade-panel-tabs", specs, selected).on_select(move |id, _, cx| {
-            let tab = if id == "sessions" {
-                PanelTab::Sessions
-            } else {
-                PanelTab::Activity
-            };
-            view.update(cx, |this, cx| this.pick_tab(&picked, tab, cx))
-                .ok();
-        });
-        let view = cx.weak_entity();
-        let id = SharedString::from(task_id);
+        let id = SharedString::from(task.id.clone());
         let restore = action_button("ade-archived-restore")
             .icon("discard")
             .label(t(cx, common::ACTION_RESTORE_LABEL, &[]))
@@ -264,10 +207,27 @@ impl PlanView {
             .size(ButtonSize::Kira)
             .pending(self.panel.archived.restoring.pending())
             .on_press(move |_, cx| restore(&view, id.clone(), cx));
-        kira_ui::row(Space::S0)
-            .pad_x(Space::S5)
-            .child(div().flex_1().child(row))
+        let lead = chips.flex_1().min_w(Width::W56.px()).child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .pl(Space::S3.px())
+                .child(mark("ade-panel-title", sized(TextSize::Lg, title))),
+        );
+        let trail = row(Space::S2)
+            .flex_none()
+            .ml_auto()
             .child(restore)
+            .child(self.side_toggle(side, cx));
+        let head = column(Space::S2)
+            .pad_x(Space::S5)
+            .pad_y(Space::S4)
+            .child(row(Space::S3).flex_wrap().child(lead).child(trail))
+            .child(mark("ade-panel-facts", muted(facts).truncate()))
+            .child(muted(t(cx, space::ADE_ARCHIVED_RESTORE_HINT, &[])))
+            .children(error)
+            .children(self.action_error(&task.id));
+        mark("ade-panel-head", head)
     }
 }
 

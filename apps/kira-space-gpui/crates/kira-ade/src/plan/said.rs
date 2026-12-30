@@ -1,6 +1,7 @@
 //! What a task's agents are doing and said last, as its card shows it.
 
 use crate::sessions::activity_icon;
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _,
     IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
@@ -160,7 +161,8 @@ impl LastSaid {
 }
 
 /// The newest reply under its label, in a box three lines tall, so no row moves as the text
-/// changes. A running agent with no reply yet says so. The whole reply shows on hover.
+/// changes. A running agent with no reply yet says so, in one line. The whole reply shows on
+/// hover.
 pub(crate) fn said_box(
     testid: &'static str,
     said: &LastSaid,
@@ -173,7 +175,7 @@ pub(crate) fn said_box(
         .min_w_0()
         .text_scale(TextSize::Sm)
         .line_height(Leading::L16.px())
-        .min_h(px(SAID_H));
+        .when(!said.text.is_empty() || !waiting, |el| el.min_h(px(SAID_H)));
     let empty = said.text.is_empty() && !waiting;
     if !said.text.is_empty() {
         let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);

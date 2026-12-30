@@ -1,4 +1,4 @@
-//! The Sessions tab: the strip of running sessions and the picked one's terminal.
+//! A task's sessions: the strip of running ones and the picked one's terminal.
 
 use kira_ui::column;
 use kira_ui::controls::colour_dot;
@@ -65,6 +65,8 @@ pub(crate) struct Sessions {
     claimed: String,
     /// The task whose terminal takes the keyboard once shown.
     focus_wanted: Option<String>,
+    /// The task whose list of stopped sessions takes the keyboard as it is drawn.
+    focus_list: Option<String>,
     showing: AsyncAction,
     /// The session whose terminal no window holds, after a Show.
     missing: String,
@@ -154,6 +156,7 @@ impl PlanView {
     pub(crate) fn ensure_sessions(
         &mut self,
         task_id: &str,
+        shown: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -161,6 +164,7 @@ impl PlanView {
         self.reveal_stopped(task_id, cx);
         let running = self.running_sessions(task_id, cx);
         let current = self.picked_session(task_id, &running);
+        self.wants_list(task_id, current.is_none(), cx);
         let Some(current) = current.filter(|s| !s.terminal_id.is_empty()) else {
             self.panel.sessions.view = None;
             self.panel.sessions.seen = None;
@@ -191,15 +195,32 @@ impl PlanView {
         }
         let phone_held = Shared::<MobileTerminals>::try_get(cx)
             .is_some_and(|phones| phones.read(cx).hold_of(&terminal, cx).is_some());
-        if self.panel.sessions.focus_wanted.as_deref() == Some(task_id) {
+        if shown && self.panel.sessions.focus_wanted.as_deref() == Some(task_id) {
             self.panel.sessions.focus_wanted = None;
             if let Some((_, view)) = self.panel.sessions.view.as_ref().filter(|_| !phone_held) {
                 let focus = view.read(cx).focus_handle().clone();
                 window.focus(&focus, cx);
             }
         }
-        let present = held && window.is_window_active() && window.is_visible();
+        let present = shown && held && window.is_window_active() && window.is_visible();
         self.mark_seen(&current, present, cx);
+    }
+
+    /// An act on a task with stopped sessions only hands the keyboard to their list. A pick the
+    /// list of sessions does not hold yet is a launch, whose terminal takes it.
+    fn wants_list(&mut self, task_id: &str, none_running: bool, cx: &App) {
+        self.panel.sessions.focus_list = None;
+        if !none_running || self.panel.sessions.focus_wanted.as_deref() != Some(task_id) {
+            return;
+        }
+        let mut own = self.sessions(cx);
+        own.retain(|s| s.task_id == task_id);
+        let picked = self.panel.sessions.picked.get(task_id);
+        if own.is_empty() || picked.is_some_and(|id| !own.iter().any(|s| s.id == *id)) {
+            return;
+        }
+        self.panel.sessions.focus_wanted = None;
+        self.panel.sessions.focus_list = Some(task_id.to_string());
     }
 
     /// A stopped session asked for from outside is checked in the list.
@@ -331,8 +352,7 @@ impl PlanView {
                 )
                 .on_press(move |_, cx| {
                     view.update(cx, |this, cx| {
-                        this.panel.sessions.pick(&task, &id);
-                        this.panel.sessions.request_focus(&task);
+                        this.panel.show_session(&task, &id);
                         cx.notify();
                     })
                     .ok();
@@ -359,6 +379,8 @@ impl PlanView {
         )
     }
 
+    /// The task pane's body: the session bar over the terminal, the stopped ones, or the offer
+    /// to start.
     pub(crate) fn sessions_tab(
         &self,
         task_id: &str,
@@ -384,6 +406,7 @@ impl PlanView {
             "ade-session-bar-row",
             kira_ui::row(Space::S2)
                 .pr(Space::S3.px())
+                .pad_y(Space::S1)
                 .children(strip)
                 .children(menu)
                 .child(div().ml_auto().flex_none().child(launch)),
@@ -391,14 +414,62 @@ impl PlanView {
         match current {
             Some(session) => tab = tab.child(self.tui_pane(&session, cx)),
             None => {
-                let label = t(cx, space::ADE_SESSION_LIST_EMPTY_EMPTY, &[]);
-                tab = tab.child(mark(
-                    "ade-sessions-empty",
-                    div().flex_1().pad(Space::S5).child(empty_state(label)),
-                ));
+                let stopped = self.stopped_sessions(task_id, cx);
+                if stopped.is_empty() {
+                    tab = tab.child(self.no_sessions(task_id, true, cx));
+                } else {
+                    let focus = self.panel.sessions.focus_list.as_deref() == Some(task_id);
+                    tab = tab.child(
+                        kira_ui::column(Space::S0)
+                            .flex_1()
+                            .min_h_0()
+                            .child(self.inline_sessions(task_id, &stopped, focus, cx)),
+                    );
+                }
             }
         }
         mark("ade-sessions-tab", tab)
+    }
+
+    /// Every session of a task that runs none, newest first.
+    fn stopped_sessions(&self, task_id: &str, cx: &App) -> Vec<Session> {
+        let mut stopped = self.sessions(cx);
+        stopped.retain(|s| s.task_id == task_id);
+        by_recent(&mut stopped);
+        stopped
+    }
+
+    /// The empty body; a task still on the board offers the launch menu.
+    fn no_sessions(&self, task_id: &str, startable: bool, cx: &mut Context<Self>) -> AnyElement {
+        let mut state = empty_state(t(cx, space::ADE_SESSION_LIST_NONE_YET_EMPTY, &[]))
+            .icon("terminal")
+            .fill(true);
+        if startable {
+            let usable = self.launch_usable(task_id, cx);
+            let hint = if usable {
+                space::ADE_SESSION_LIST_NONE_YET_HINT
+            } else {
+                space::ADE_TASK_LAUNCH_REASON_NO_WORKTREE_LABEL
+            };
+            let start = action_button("ade-sessions-empty-start")
+                .icon("add")
+                .label(t(cx, space::ADE_SESSION_LIST_START_LABEL, &[]))
+                .variant(ButtonVariant::DialogPrimary)
+                .size(ButtonSize::Kira)
+                .disabled(!usable)
+                .data("haspopup", "menu")
+                .on_press_at(self.launch_menu_press(task_id, cx));
+            state = state.description(t(cx, hint, &[])).child(start);
+        }
+        mark(
+            "ade-sessions-empty",
+            kira_ui::column(Space::S0)
+                .flex_1()
+                .min_h_0()
+                .pad(Space::S5)
+                .child(state),
+        )
+        .into_any_element()
     }
 
     /// An archived task starts nothing: a live session's terminal, else the list to resume from.
@@ -411,18 +482,11 @@ impl PlanView {
         if let Some(session) = current {
             return self.tui_pane(&session, cx).into_any_element();
         }
-        let mut stopped = self.sessions(cx);
-        stopped.retain(|s| s.task_id == task_id);
-        by_recent(&mut stopped);
+        let stopped = self.stopped_sessions(task_id, cx);
         if stopped.is_empty() {
-            let label = t(cx, space::ADE_SESSION_LIST_EMPTY_EMPTY, &[]);
-            return mark(
-                "ade-sessions-empty",
-                div().flex_1().pad(Space::S5).child(empty_state(label)),
-            )
-            .into_any_element();
+            return self.no_sessions(task_id, false, cx);
         }
-        self.inline_sessions(task_id, &stopped, cx)
+        self.inline_sessions(task_id, &stopped, true, cx)
     }
 
     fn tui_pane(&self, session: &Session, cx: &mut Context<Self>) -> impl IntoElement + use<> {

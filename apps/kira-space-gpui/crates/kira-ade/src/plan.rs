@@ -250,6 +250,7 @@ pub(crate) struct PlanView {
     /// `app.new`, held while Agents is the active module.
     new_chord: Option<Registration>,
     review_chord: Option<Registration>,
+    side_chord: Option<Registration>,
     view: WeakEntity<PlanView>,
     _subscriptions: Vec<Subscription>,
 }
@@ -299,6 +300,7 @@ impl PlanView {
         if !ade {
             self.new_chord = None;
             self.review_chord = None;
+            self.side_chord = None;
         } else if self.new_chord.is_none() {
             let view = cx.weak_entity();
             self.review_chord = Some(Commands::register(
@@ -306,6 +308,16 @@ impl PlanView {
                 ShortcutId::AdeReviewCode,
                 move |window, cx| {
                     view.update(cx, |this, cx| this.review_code(window, cx))
+                        .ok();
+                },
+                cx,
+            ));
+            let view = cx.weak_entity();
+            self.side_chord = Some(Commands::register(
+                window,
+                ShortcutId::AdeToggleTaskPanel,
+                move |window, cx| {
+                    view.update(cx, |this, cx| this.toggle_side(window, cx))
                         .ok();
                 },
                 cx,
@@ -395,6 +407,7 @@ impl PlanView {
         let mut view = Self {
             new_chord: None,
             review_chord: None,
+            side_chord: None,
             expanded_run: None,
             tab: Tab::Plan,
             focus_marks: RefCell::new(HashMap::new()),

@@ -57,6 +57,7 @@ export const SHORTCUTS = {
   'review.previousUnreviewed': { scope: 'view', chord: { key: 'F8', alt: true, shift: true } },
 
   'ade.reviewCode': { scope: 'global', chord: { key: 'R', cmdOrCtrl: true, shift: true } },
+  'ade.toggleTaskPanel': { scope: 'global', chord: { key: 'B', cmdOrCtrl: true, alt: true } },
 
   'grid.copy': { scope: 'grid', chord: { key: 'C', cmdOrCtrl: true } },
   'grid.paste': { scope: 'grid', chord: { key: 'V', cmdOrCtrl: true } },
