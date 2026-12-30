@@ -24,7 +24,7 @@ use kira_wire::adewire::FocusSessionArgs;
 use kira_wire::bridge;
 
 use super::PlanView;
-use super::fit::FitRow;
+use super::fit::{FitRow, FitWidth, Item};
 use super::model::Card;
 use super::row::tone_colour;
 use crate::text::keyed;
@@ -105,12 +105,12 @@ impl TaskTag {
     }
 }
 
-/// Where a status cell stands: a card holds a column for it; a shelf row does not say that a
-/// parked task has no tracking.
+/// Where a status cell stands. The panel caps it at `max`; a shelf row does not say that a parked
+/// task has no tracking.
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(crate) enum CellPlace {
     Card,
-    Panel,
+    Panel { max: Pixels },
     Shelf,
 }
 
@@ -162,20 +162,44 @@ impl PlanView {
                 .label(format!("+{hidden}"))
                 .into_any_element()
         };
-        let cell = row(Space::S2)
-            .id(SharedString::from(format!("ade-status-{}", card.task_id)))
-            .flex_none();
-        // A card holds a column of fixed width; elsewhere the cell is as wide as its words.
+        let cell = row(Space::S2).id(SharedString::from(format!("ade-status-{}", card.task_id)));
         let cell = if place == CellPlace::Card {
+            cell
+        } else {
+            cell.flex_none()
+        };
+        // A card gives the cell its line's free room and the panel a share; a shelf row is as
+        // wide as its words.
+        let width = match place {
+            CellPlace::Card => Some(FitWidth::Fixed(Width::W40.px())),
+            CellPlace::Panel { max } => Some(FitWidth::Hug { max }),
+            CellPlace::Shelf => None,
+        };
+        let cell = if let Some(width) = width {
+            let count = badges.len();
+            let items = badges
+                .into_iter()
+                .enumerate()
+                .map(|(at, element)| Item {
+                    // Most urgent first.
+                    rank: count - at,
+                    element,
+                })
+                .collect();
+            let cell = match width {
+                FitWidth::Fill => cell.flex_1().min_w_0(),
+                FitWidth::Fixed(_) | FitWidth::Hug { .. } => cell,
+            };
             cell.child(FitRow {
-                width: Width::W40.px(),
+                width,
                 height: Leading::L18.px(),
                 gap: Space::S2.px(),
                 step: step.map(|step| Box::new(step) as _),
-                badges,
+                items,
                 left_out: card.more_chips,
                 more: Box::new(more),
                 tail: waiting,
+                align_end: false,
             })
         } else {
             cell.children(step.map(|step| step(None, cx)))

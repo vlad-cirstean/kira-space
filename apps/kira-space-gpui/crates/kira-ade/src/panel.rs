@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Point, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    ParentElement as _, Pixels, Point, ScrollHandle, SharedString, StatefulInteractiveElement as _,
     Styled as _, Task, WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
@@ -718,7 +718,7 @@ impl PlanView {
             .flex_1()
             .min_w(Width::W56.px())
             .tall(Height::ControlLg)
-            .child(self.status_cell(card, CellPlace::Panel, cx))
+            .child(self.status_cell(card, CellPlace::Panel { max: Pixels::MAX }, cx))
             .child(host_badge("panel", &card.host_id, cx))
             .children((!card.children.is_empty()).then(|| orchestrator_badge("panel", false, cx)))
             .children(title.map(|field| sized_of(TextSize::Lg, field).flex().flex_1().min_w_0()));
