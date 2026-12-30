@@ -41,7 +41,7 @@ interface TimelineFx {
   stepsText: string;
   closed?: number;
   total?: number;
-  waitingOn: string;
+  status: string;
 }
 
 const fx = () => contract<TimelineFx>('ade-timeline', 'TaskTimeline');

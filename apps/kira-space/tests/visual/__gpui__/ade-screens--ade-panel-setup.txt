@@ -452,9 +452,9 @@
                                         "ade-main-step" {"box":[1212,152,31,18],"bg":"#1b1b1e"}
                                           text "None" {"x":1212,"right":1242.32,"cy":161,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
                                       "field" {"box":[1126,176,296,22],"bg":"#1b1b1e"}
-                                        text "Waiting on" {"x":1126,"right":1186.66,"cy":187,"runs":[[0,10,"#a1a1aa",12,500,"ui"]]}
-                                        "ade-waiting-on-input" {"box":[1212,176,210,22],"bg":"#1b1b1e"}
-                                          text "None" {"x":1221,"right":1251.32,"cy":186.5,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
+                                        text "Status" {"x":1126,"right":1162.47,"cy":187,"runs":[[0,6,"#a1a1aa",12,500,"ui"]]}
+                                        "ade-status-input" {"box":[1212,176,210,22],"bg":"#1b1b1e"}
+                                          text "None" {"x":1221,"right":1251.32,"cy":187,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
                                       "field" {"box":[1126,202,296,26],"bg":"#1b1b1e"}
                                         text "Estimate" {"x":1126,"right":1175.29,"cy":215,"runs":[[0,8,"#a1a1aa",12,500,"ui"]]}
                                         "ade-estimate-num" {"box":[1212,202,44,26],"bg":"#27272c","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[4,4,4,4]}

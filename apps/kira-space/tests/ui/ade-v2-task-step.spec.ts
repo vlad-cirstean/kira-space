@@ -5,8 +5,8 @@ import { expectCutAt20ch } from './support/drawn';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The status cell shows the step the agent is on and a waiting mark; the owner edits only what
-// the task waits on. Backend half: adeflow TestTaskStepCell. Contract ade-task-step.
+// The status cell shows the step the agent is on and the task's status in plain words; the owner
+// edits only the status. Backend half: adeflow TestTaskStepCell. Contract ade-task-step.
 
 const SCENARIO = 'ade-task-step';
 const TASK = 'T_alerts';
@@ -16,58 +16,88 @@ const cell = (id: string) => `${card(id)} ${t('ade-status-cell')}`;
 
 interface TaskFx {
   step: string;
-  waitingOn: string;
+  status: string;
 }
 
 const board = (line: TaskFx, edit: (task: Record<string, unknown>) => void = () => {}) => ({
   channel: IPC.adeTaskBoard,
   response: adeBoard((b) => {
-    for (const x of b.tasks) Object.assign(x, { step: line.step, waitingOn: line.waitingOn });
+    for (const x of b.tasks) Object.assign(x, { step: line.step, status: line.status });
     edit(b.tasks.find((x) => x.id === TASK) ?? {});
   }),
 });
 
 const plan = () => contract<TaskFx>(SCENARIO, 'AdeTaskService.Board#plan');
-const waiting = () => contract<TaskFx>(SCENARIO, 'AdeTaskService.UpdateTask#waiting');
+const set = () => contract<TaskFx>(SCENARIO, 'AdeTaskService.Board#status');
+const statusText = (id: string) => `${cell(id)} ${t('ade-task-status-text')}`;
+const LONG_STEP = 'Reconcile the ledger exports with the bank statements';
 
-test('contract: the step leads the cell, the waiting mark follows and the tooltip holds both', async ({
+test('contract: the cell reads the step then the status, and the tooltip holds both', async ({
   relaunch,
 }) => {
-  const line = waiting();
+  const line = set();
   const { window: page } = await openPlan(relaunch, [board(line)]);
-  const step = page.locator(`${cell(TASK)} ${t('ade-task-step')}`);
-  await expect(step).toHaveText(line.step);
-  const ids = await Promise.all(
-    (await page.locator(cell(TASK)).locator('[data-testid]').all()).map((e) =>
-      e.getAttribute('data-testid'),
-    ),
-  );
-  const order = {
-    step: ids.indexOf('ade-task-step'),
-    mark: ids.indexOf('ade-task-waiting-on'),
-  };
-  expect(order.step).toBeGreaterThanOrEqual(0);
-  expect(order.step).toBeLessThan(order.mark);
-  await step.hover();
+  await expect(page.locator(cell(TASK))).toHaveText(`${line.step}·${line.status}`);
+  await expect(page.locator(`${cell(TASK)} ${t('ade-task-status-text')}`)).toHaveText(line.status);
+  await expect(page.locator(t('ade-task-waiting-on'))).toHaveCount(0);
+  await page.locator(`${cell(TASK)} ${t('ade-task-step')}`).hover();
   const tip = page.locator(t('tooltip-details'));
   await expect(tip).toContainText(line.step);
-  await expect(tip).toContainText(`Waiting on ${line.waitingOn}`);
+  await expect(tip.locator(t('tooltip-details-row'))).toHaveText(`Status${line.status}`);
+  await expect(page.getByText('Waiting on')).toHaveCount(0);
+});
+
+test('a status with no step stands alone, its tooltip the row alone', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [board({ step: '', status: 'question' })]);
+  await expect(page.locator(cell(TASK))).toHaveText('question');
+  await page.locator(statusText(TASK)).hover();
+  const tip = page.locator(t('tooltip-details'));
+  await expect(tip.locator(t('tooltip-details-row'))).toHaveText('Statusquestion');
+  await expect(tip.locator(t('tooltip-details-title'))).toHaveCount(0);
+});
+
+test('twenty characters of status stay whole while a long step is cut', async ({ relaunch }) => {
+  const status = 'ready to merge, yes!';
+  const { window: page } = await openPlan(relaunch, [board({ step: LONG_STEP, status })]);
+  const shown = page.locator(statusText(TASK));
+  await shown.hover();
+  await expect(shown).toHaveText(status);
+  await expect(shown).toHaveCSS('text-overflow', 'clip');
+  await expect(page.locator(`${cell(TASK)} ${t('ade-task-step')}`)).toHaveCSS(
+    'text-overflow',
+    'ellipsis',
+  );
+  const [text, box] = [await shown.boundingBox(), await page.locator(cell(TASK)).boundingBox()];
+  expect((text?.x ?? 0) + (text?.width ?? 0)).toBeLessThanOrEqual(
+    (box?.x ?? 0) + (box?.width ?? 0),
+  );
+});
+
+test('a stored status over the limit is cut and its tooltip holds it whole', async ({
+  relaunch,
+}) => {
+  const status = 'the payments team to confirm the rounding rules';
+  const { window: page } = await openPlan(relaunch, [board({ step: '', status })]);
+  const shown = page.locator(statusText(TASK));
+  await shown.hover();
+  await expect(shown).toHaveCSS('text-overflow', 'ellipsis');
+  await expect(page.locator(t('tooltip-details'))).toContainText(status);
 });
 
 test('clicking the cell opens no editor', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [board(plan())]);
   await page.locator(cell(TASK)).click();
-  await expect(page.locator(t('ade-status-input'))).toHaveCount(0);
+  await expect(page.locator(cell(TASK)).getByRole('textbox')).toHaveCount(0);
   expect(calls(control, IPC.adeTaskUpdateTask)).toHaveLength(0);
 });
 
 test('a long step is cut to 20 characters and its tooltip holds the full name', async ({
   relaunch,
 }) => {
-  const name = 'Reconcile the ledger exports with the bank statements';
+  const name = LONG_STEP;
   const digits = '0000000000';
   const { window: page } = await openPlan(relaunch, [
-    board({ step: digits, waitingOn: '' }, (task) => {
+    board({ step: digits, status: '' }, (task) => {
       task.step = name;
     }),
   ]);
@@ -103,43 +133,57 @@ test('contract: the Main tab shows the step and the card header and Later shelf 
   );
 });
 
-test('contract: the waiting field sends the backend patch on Enter, Escape cancels', async ({
+test('contract: the status field sends the backend patch on Enter, Escape cancels', async ({
   relaunch,
 }) => {
-  const args = contract<{ taskId: string; patch: { waitingOn: string } }>(
+  const args = contract<{ taskId: string; patch: { status: string } }>(
     SCENARIO,
     'args:AdeTaskService.UpdateTask',
   );
   const { window: page, control } = await openPlan(relaunch, [board(plan())]);
   await openTask(page, TASK);
-  const input = page.locator(t('ade-waiting-on-input'));
+  const input = page.locator(t('ade-status-input'));
   await input.fill('something else');
   await page.keyboard.press('Escape');
   expect(calls(control, IPC.adeTaskUpdateTask)).toHaveLength(0);
-  await input.fill(args.patch.waitingOn);
+  await input.fill(args.patch.status);
   await page.keyboard.press('Enter');
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
   const sent = calls(control, IPC.adeTaskUpdateTask)[0]?.args as {
     taskId: string;
-    patch: { waitingOn: string };
+    patch: { status: string };
   };
   expect(sent.taskId).toBe(TASK);
-  expect(sent.patch.waitingOn).toBe(args.patch.waitingOn);
+  expect(sent.patch.status).toBe(args.patch.status);
 });
 
-test('contract: the timeline shows the waiting line', async ({ relaunch }) => {
+test('contract: a refused status keeps the text and shows the refusal', async ({ relaunch }) => {
+  const message = contract<string>(SCENARIO, 'State#tooLong');
+  const { window: page } = await openPlan(relaunch, [
+    board(plan()),
+    { channel: IPC.adeTaskUpdateTask, error: { code: 'E_BAD_REQUEST', message } },
+  ]);
+  await openTask(page, TASK);
+  const input = page.locator(t('ade-status-input'));
+  await input.fill('twenty one characters');
+  await page.keyboard.press('Enter');
+  await expect(page.locator(t('ade-main-tab'))).toContainText(message);
+  await expect(input).toHaveValue('twenty one characters');
+});
+
+test('contract: the timeline says what the status was set to and cleared', async ({ relaunch }) => {
   const tl = structuredClone(
-    contract<{ events: Record<string, unknown>[] }>(SCENARIO, 'Timeline#legacy'),
+    contract<{ events: Record<string, unknown>[] }>('ade-timeline', 'TaskTimeline'),
   );
   tl.events = tl.events.map((e, i) => ({ ...e, id: `e_${i}`, taskId: TASK }));
+  const last = tl.events.filter((e) => e.kind === 'status.set').at(-1) ?? {};
+  tl.events.push({ ...last, id: 'e_cleared', text: '' });
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskTimeline, response: tl },
   ]);
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
-  await expect(
-    page
-      .locator(`${t('ade-details-timeline-entry')}[data-event="waiting.set"]`)
-      .filter({ hasText: 'Waiting on legal sign-off' }),
-  ).toHaveCount(1);
+  const entries = page.locator(`${t('ade-details-timeline-entry')}[data-event="status.set"]`);
+  await expect(entries.filter({ hasText: `Status set to ${last.text}` })).toHaveCount(1);
+  await expect(entries.filter({ hasText: 'Status cleared' })).toHaveCount(1);
 });
