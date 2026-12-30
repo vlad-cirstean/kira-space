@@ -71,11 +71,6 @@ export const EXCEPTIONS: readonly Exception[] = [
   },
   {
     id: 'hand-press',
-    at: 'kira-data/src/doc_list.rs#draw_row',
-    why: 'the pointer half of a virtual_list row head',
-  },
-  {
-    id: 'hand-press',
     at: 'kira-git/src/review_commits.rs#commit_row',
     why: 'the pointer half of a list row head',
   },
