@@ -9,23 +9,9 @@
     { "session": { "state": "stopped", "activity": "idle", "unseen": true }, "kind": "unseen" }
   ],
   "waitKinds": {
-    "request queued": "space.ade.needs.kind.requestQueued.label",
-    "setup failed": "space.ade.needs.kind.setupFailed.label",
     "approval": "space.ade.needs.kind.approval.label",
     "question": "common.kind.question.label",
-    "sandbox blocked": "space.ade.needs.kind.sandboxBlocked.label",
-    "review requested": "space.ade.needs.kind.reviewRequested.label",
-    "CI failed": "space.ade.needs.kind.ciFailed.label",
-    "rebase pending": "space.ade.needs.kind.rebasePending.label",
-    "uncommitted": "space.ade.needs.kind.uncommitted.label",
-    "push pending": "space.ade.needs.kind.pushPending.label",
-    "idle long": "space.ade.needs.kind.idleLong.label",
-    "finished": "space.ade.needs.kind.finished.label",
-    "worktree unattached": "space.ade.needs.kind.worktreeUnattached.label",
-    "CI running": "space.ade.needs.kind.ciRunning.label",
-    "PR awaiting merge": "space.ade.needs.kind.prAwaitingMerge.label",
-    "stale merge": "space.ade.needs.kind.staleMerge.label",
-    "stopped": "space.ade.needs.kind.stopped.label"
+    "review requested": "space.ade.needs.kind.reviewRequested.label"
   },
   "activityKinds": {
     "input": "space.ade.activity.input.status",
@@ -112,7 +98,7 @@
   ],
   "needsYou": [
     {
-      "name": "task waits rank above branch waits, ties oldest first",
+      "name": "only what an agent raised waits, ties oldest first",
       "nowMs": 10000000,
       "tasks": [
         {
@@ -206,6 +192,15 @@
           "state": "stopped",
           "unseen": true,
           "lastActiveAt": 7000000
+        },
+        {
+          "id": "s5",
+          "taskId": "t1",
+          "branchId": "b2",
+          "mode": "tui",
+          "state": "running",
+          "activity": "input",
+          "lastActiveAt": 6000000
         }
       ],
       "changeRequests": {
@@ -214,76 +209,10 @@
       },
       "approvalTaskIds": ["t1"],
       "expect": [
-        { "id": "requests:t1", "action": "Open", "branchId": "", "sessionId": "", "ageMs": null },
-        {
-          "id": "setup:b2",
-          "action": "See error",
-          "branchId": "b2",
-          "sessionId": "",
-          "ageMs": 9995900
-        },
-        {
-          "id": "approval:t1",
-          "action": "Approve",
-          "branchId": "",
-          "sessionId": "",
-          "ageMs": null
-        },
-        {
-          "id": "question:s2",
-          "action": "Open",
-          "branchId": "b3",
-          "sessionId": "s2",
-          "ageMs": 2000000
-        },
-        {
-          "id": "sandbox:t2",
-          "action": "Acknowledge",
-          "branchId": "",
-          "sessionId": "s9",
-          "ageMs": 9999000
-        },
-        { "id": "review:t1", "action": "Open", "branchId": "", "sessionId": "", "ageMs": null },
-        { "id": "ci:b1", "action": "Open", "branchId": "b1", "sessionId": "", "ageMs": null },
-        { "id": "rebase:b1", "action": "Open", "branchId": "b1", "sessionId": "", "ageMs": null },
-        {
-          "id": "uncommitted:b2",
-          "action": "Open",
-          "branchId": "b2",
-          "sessionId": "s1",
-          "ageMs": 5000000
-        },
-        { "id": "push:b1", "action": "Open", "branchId": "b1", "sessionId": "", "ageMs": null },
-        {
-          "id": "idle:s3",
-          "action": "Open",
-          "branchId": "b3",
-          "sessionId": "s3",
-          "ageMs": 9999900
-        },
-        {
-          "id": "finished:s4",
-          "action": "Open",
-          "branchId": "b3",
-          "sessionId": "s4",
-          "ageMs": 3000000
-        },
-        {
-          "id": "unattached:t2:/w/x",
-          "action": "Attach",
-          "branchId": "",
-          "sessionId": "",
-          "ageMs": 9998000
-        },
-        { "id": "pr:b3", "action": "Open", "branchId": "b3", "sessionId": "", "ageMs": null },
-        {
-          "id": "stale:b1:dev",
-          "action": "Re-merge",
-          "branchId": "b1",
-          "sessionId": "",
-          "ageMs": null
-        },
-        { "id": "stopped:t1", "action": "Open", "branchId": "", "sessionId": "", "ageMs": 1000000 }
+        { "id": "approval:t1", "sessionId": "", "ageMs": null },
+        { "id": "question:s5", "sessionId": "s5", "ageMs": 4000000 },
+        { "id": "question:s2", "sessionId": "s2", "ageMs": 2000000 },
+        { "id": "review:t1", "sessionId": "", "ageMs": null }
       ]
     }
   ],
