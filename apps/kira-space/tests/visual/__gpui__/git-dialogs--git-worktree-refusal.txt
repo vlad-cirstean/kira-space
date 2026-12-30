@@ -110,6 +110,7 @@
                                     "message-subject" {"box":[320,141,54,18],"bg":"#1b1b1e"}
                                       text "A commit" {"x":320,"right":373.56,"cy":150,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
                             "grid-resize-handle" {"box":[308,136,8,794],"bg":"#1b1b1e"}
+                              "grid-resize-line" {"box":[311,136,2,794],"bg":"#1b1b1e"}
                       "repo-graph-split-handle-0" {"box":[1053,136,1,794],"bg":"#1b1b1e"}
                       "repo-graph-split-pane-1" {"box":[1054,136,380,794],"bg":"#1b1b1e"}
                         "detail-region" {"box":[1054,136,380,794],"bg":"#1b1b1e"}
@@ -162,7 +163,7 @@
                 "worktree-main" {"box":[305,221.5,10,16.5],"bg":"#212125"}
                   text "M" {"x":305,"right":314.94,"cy":229.75,"runs":[[0,1,"#8e8e97",11,400,"ui"]]}
             "branch-row" {"box":[281,241,384,22],"bg":"#212125"}
-              "branch-row-main" {"box":[285,241,376,22],"bg":"#212125","painted":true}
+              "branch-row-main" {"box":[285,241,376,22],"bg":"#212125"}
                 text "wt" {"x":291,"right":304.75,"cy":252,"runs":[[0,2,"#d4d4d8",12,400,"ui"]]}
                 text "/tmp/port-repo-wt" {"x":311,"right":423.2,"cy":251.75,"runs":[[0,17,"#a1a1aa",11,400,"data"]]}
                 "worktree-switch" {"box":[605,241,22,22],"bg":"#212125"}
