@@ -36,7 +36,11 @@ pub fn default_layout() -> Layout {
     Layout {
         panel: LayoutPanel {
             project: PanelProject { visible: true },
-            ade: PanelAde { width: 0.0 },
+            ade: PanelAde {
+                width: 0.0,
+                side_open: true,
+                side_width: 0.0,
+            },
             cell_editor: PanelCellEditor {
                 height: f64::from(CELL_EDITOR_PANEL_H),
             },
@@ -59,6 +63,8 @@ fn apply(layout: &mut Layout, patch: &LayoutPatch) {
         }
         if let Some(ade) = &panel.ade {
             set(&mut layout.panel.ade.width, ade.width.as_ref());
+            set(&mut layout.panel.ade.side_open, ade.side_open.as_ref());
+            set(&mut layout.panel.ade.side_width, ade.side_width.as_ref());
         }
         if let Some(cell) = &panel.cell_editor {
             set(&mut layout.panel.cell_editor.height, cell.height.as_ref());
@@ -127,9 +133,14 @@ fn merge(older: LayoutPatch, newer: &LayoutPatch) -> LayoutPatch {
                     (None, o) => o,
                 },
                 ade: match (&new.ade, old.ade) {
-                    (Some(n), o) => Some(PanelAdePatch {
-                        width: or(n.width, o.and_then(|o| o.width)),
-                    }),
+                    (Some(n), o) => {
+                        let o = o.unwrap_or_default();
+                        Some(PanelAdePatch {
+                            width: or(n.width, o.width),
+                            side_open: or(n.side_open, o.side_open),
+                            side_width: or(n.side_width, o.side_width),
+                        })
+                    }
                     (None, o) => o,
                 },
                 cell_editor: match (&new.cell_editor, old.cell_editor) {
@@ -327,10 +338,48 @@ impl LayoutStore {
 
     /// The width of the ADE panel; 0 lists at 400px.
     pub fn set_ade_width(&mut self, width: f64, cx: &mut Context<Self>) {
+        self.patch_ade(
+            PanelAdePatch {
+                width: Some(width),
+                ..PanelAdePatch::default()
+            },
+            cx,
+        );
+    }
+
+    pub fn show_ade_side(&mut self, cx: &mut Context<Self>) {
+        if !self.layout(cx).panel.ade.side_open {
+            self.toggle_ade_side(cx);
+        }
+    }
+
+    pub fn toggle_ade_side(&mut self, cx: &mut Context<Self>) {
+        let open = self.layout(cx).panel.ade.side_open;
+        self.patch_ade(
+            PanelAdePatch {
+                side_open: Some(!open),
+                ..PanelAdePatch::default()
+            },
+            cx,
+        );
+    }
+
+    /// The width of the details side of the ADE panel; 0 is its default.
+    pub fn set_ade_side_width(&mut self, width: f64, cx: &mut Context<Self>) {
+        self.patch_ade(
+            PanelAdePatch {
+                side_width: Some(width),
+                ..PanelAdePatch::default()
+            },
+            cx,
+        );
+    }
+
+    fn patch_ade(&mut self, ade: PanelAdePatch, cx: &mut Context<Self>) {
         self.patch(
             LayoutPatch {
                 panel: Some(PanelsPatch {
-                    ade: Some(PanelAdePatch { width: Some(width) }),
+                    ade: Some(ade),
                     ..PanelsPatch::default()
                 }),
                 ..LayoutPatch::default()

@@ -1202,6 +1202,8 @@
       },
       "panel": {
         "ade": {
+          "sideOpen": true,
+          "sideWidth": 0,
           "width": 480
         },
         "cellEditor": {

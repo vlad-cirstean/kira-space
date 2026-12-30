@@ -45,6 +45,8 @@ func decodeLayout(stored map[string]json.RawMessage) model.Layout {
 		result.Modes[mode] = sizes
 	}
 	appsettings.LeafValid(stored, "panel.ade.width", &result.Panel.Ade.Width, model.ValidAdePanelWidth)
+	appsettings.Leaf(stored, "panel.ade.sideOpen", &result.Panel.Ade.SideOpen)
+	appsettings.LeafValid(stored, "panel.ade.sideWidth", &result.Panel.Ade.SideWidth, model.ValidAdeSideWidth)
 	appsettings.LeafValid(stored, "panel.cellEditor.height", &result.Panel.CellEditor.Height, model.ValidCellEditorHeight)
 	return result
 }
@@ -69,6 +71,18 @@ func applyModesPatch(merged *model.Layout, modes map[string]model.PanelSizesPatc
 	}
 }
 
+func applyAdePatch(merged *model.PanelAde, patch model.PanelAdePatch) {
+	if patch.Width != nil {
+		merged.Width = *patch.Width
+	}
+	if patch.SideOpen != nil {
+		merged.SideOpen = *patch.SideOpen
+	}
+	if patch.SideWidth != nil {
+		merged.SideWidth = *patch.SideWidth
+	}
+}
+
 func (r *LayoutRepo) GetAll() (model.Layout, error) {
 	stored, err := sqlb.QueryLeaves(r.DB, r.Dialect, r.selectAll, layoutLeaves)
 	if err != nil {
@@ -88,18 +102,20 @@ func (r *LayoutRepo) Set(patch model.LayoutPatch) (model.Layout, error) {
 			if p.Project != nil && p.Project.Visible != nil {
 				merged.Panel.Project.Visible = *p.Project.Visible
 			}
-			if p.Ade != nil && p.Ade.Width != nil {
-				merged.Panel.Ade.Width = *p.Ade.Width
+			if p.Ade != nil {
+				applyAdePatch(&merged.Panel.Ade, *p.Ade)
 			}
 			if p.CellEditor != nil && p.CellEditor.Height != nil {
 				merged.Panel.CellEditor.Height = *p.CellEditor.Height
 			}
 		}
 
-		leaves := make([]sqlb.Leaf, 0, 3+3*len(merged.Modes))
+		leaves := make([]sqlb.Leaf, 0, 5+3*len(merged.Modes))
 		leaves = append(leaves,
 			sqlb.Leaf{Key: "panel.project.visible", Value: merged.Panel.Project.Visible},
 			sqlb.Leaf{Key: "panel.ade.width", Value: merged.Panel.Ade.Width},
+			sqlb.Leaf{Key: "panel.ade.sideOpen", Value: merged.Panel.Ade.SideOpen},
+			sqlb.Leaf{Key: "panel.ade.sideWidth", Value: merged.Panel.Ade.SideWidth},
 			sqlb.Leaf{Key: "panel.cellEditor.height", Value: merged.Panel.CellEditor.Height},
 		)
 		for mode, sizes := range merged.Modes {
