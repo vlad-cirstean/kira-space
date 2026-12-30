@@ -13,8 +13,8 @@ use std::collections::HashMap;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Point, SharedString, StatefulInteractiveElement as _, Styled as _, Task,
-    WeakEntity, Window, div,
+    ParentElement as _, Point, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Task, WeakEntity, Window, div,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::hosts::host_badge;
@@ -31,7 +31,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{InlineEdit, Orientation, field};
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::panel::{PANE_GAP, SplitPane, TabSpec, pane_frame, split_panes, tabs};
-use kira_ui::scroll::ScrollThumbs as _;
+use kira_ui::scroll::ThumbsOf as _;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::{mark, text};
 use kira_wire::adewire::{
@@ -134,6 +134,7 @@ pub(crate) struct Panel {
     side_over: Option<String>,
     /// Whether the window last drawn holds the side beside the sessions.
     side_fits: bool,
+    details_scroll: ScrollHandle,
     pub(crate) activity: Activity,
     /// The title and waiting fields, with the task they were built for.
     title: Option<(String, Entity<InlineEdit>)>,
@@ -174,6 +175,8 @@ impl Panel {
     pub(crate) fn reveal_session(&mut self, task_id: &str, session_id: &str) {
         self.show_session(task_id, session_id);
         self.sessions.reveal(task_id, session_id);
+        // The sessions show beside an open link card, which would stay over them.
+        self.links.drop_card(task_id);
     }
 }
 
@@ -442,6 +445,7 @@ impl PlanView {
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
+                .track_scroll(&self.panel.details_scroll)
                 .pad_x(Space::S5)
                 .pad_y(Space::S5)
                 .children(rail.map(|rail| div().pb(Space::S5.px()).child(rail)))
@@ -449,8 +453,9 @@ impl PlanView {
                 .children(children)
                 .child(div().pt(Space::S5.px()).child(self.main_branches(card, cx)))
                 .child(div().pt(Space::S5.px()).child(self.link_strip(cx)))
-                .thumbs(),
+                .thumbs_of(&self.panel.details_scroll),
         )
+        .scroll(&self.panel.details_scroll)
     }
 
     /// The side's head and the tab picked in it.
