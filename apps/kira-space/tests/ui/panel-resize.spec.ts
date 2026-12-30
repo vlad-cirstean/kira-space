@@ -71,22 +71,24 @@ for (const { name, release } of releases) {
   });
 }
 
-test.describe('ade panel handle', () => {
-  for (const { name, release } of releases) {
-    test(name, async ({ relaunch }) => {
-      const { window: page } = await openPlan(relaunch);
-      await selectTask(page, 'T_bill');
-      const handle = page.locator('[data-testid="ade-panel-resize-handle"]');
-      await expect(handle).toBeVisible();
-      await release(page, await center(handle), 'x');
-      const before = await handle.getAttribute('aria-valuenow');
-      const at = await center(handle);
-      await page.mouse.move(at.x - 100, at.y, { steps: 4 });
-      await page.mouse.move(at.x + 60, at.y, { steps: 4 });
-      expect(await handle.getAttribute('aria-valuenow')).toBe(before);
-    });
-  }
-});
+for (const id of ['ade-panel-resize-handle', 'ade-side-resize-handle']) {
+  test.describe(id, () => {
+    for (const { name, release } of releases) {
+      test(name, async ({ relaunch }) => {
+        const { window: page } = await openPlan(relaunch);
+        await selectTask(page, 'T_bill');
+        const handle = page.locator(`[data-testid="${id}"]`);
+        await expect(handle).toBeVisible();
+        await release(page, await center(handle), 'x');
+        const before = await handle.getAttribute('aria-valuenow');
+        const at = await center(handle);
+        await page.mouse.move(at.x - 100, at.y, { steps: 4 });
+        await page.mouse.move(at.x + 60, at.y, { steps: 4 });
+        expect(await handle.getAttribute('aria-valuenow')).toBe(before);
+      });
+    }
+  });
+}
 
 // The left panel width is per module; appflow covers the same scenario in Go.
 test('project panel width is per module', async ({ relaunch }) => {

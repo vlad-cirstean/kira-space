@@ -18,7 +18,9 @@ const cardOf = (scope: UiPage | UiLocator): UiLocator =>
 
 /** Right-clicks the row (a plain click opens the link) and returns the open card. */
 export async function openCard(scope: UiPage | UiLocator, target: string): Promise<UiLocator> {
-  await row(scope, target).click({ button: 'right' });
+  const at = row(scope, target);
+  await at.scrollIntoViewIfNeeded();
+  await at.click({ button: 'right' });
   const card = cardOf(scope);
   await card.waitFor();
   return card;
@@ -26,7 +28,9 @@ export async function openCard(scope: UiPage | UiLocator, target: string): Promi
 
 /** Clicks the row: opens the link in the browser. */
 export async function openIn(scope: UiPage | UiLocator, target: string): Promise<void> {
-  await row(scope, target).click();
+  const at = row(scope, target);
+  await at.scrollIntoViewIfNeeded();
+  await at.click();
 }
 
 /** Opens the add popover with `+`, types the text and presses Enter. */

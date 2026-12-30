@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { defaultLayout } from '@shared/domain/layout';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
@@ -465,13 +466,28 @@ export async function selectTask(page: UiPage, id: string): Promise<void> {
 
 export async function openSessions(page: UiPage, taskId: string): Promise<void> {
   await selectTask(page, taskId);
-  await page.locator('[data-testid="ade-panel-tab-sessions"]').click();
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
+}
+
+/** A stored layout with the side panel this wide. */
+export const sideAt = (sideWidth: number): ControlSnapshot => ({
+  channel: IPC.layoutGetAll,
+  response: {
+    ...defaultLayout,
+    panel: { ...defaultLayout.panel, ade: { ...defaultLayout.panel.ade, sideWidth } },
+  },
+});
+
+/** Shows the side panel when hidden, then its Details or Activity tab. */
+export async function showSide(page: UiPage, tab: 'main' | 'activity'): Promise<void> {
+  const strip = page.locator(`[data-testid="ade-panel-tab-${tab}"]`);
+  if ((await strip.count()) === 0) await page.locator('[data-testid="ade-side-toggle"]').click();
+  await strip.click();
 }
 
 type CallLog = Parameters<typeof calls>[0];
 
-/** The launch opened one agent terminal running `command`, and the Sessions tab shows. */
+/** The launch opened one agent terminal running `command`, and the task's sessions show. */
 export async function expectAgentLaunched(page: UiPage, control: CallLog, command: unknown) {
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
   expect(calls(control, IPC.terminalOpen)[0]?.args).toMatchObject({
@@ -488,7 +504,7 @@ export async function expectLaunchRefused(page: UiPage, control: CallLog, text: 
   expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
 }
 
-/** The plan with `sessions` on the task's Sessions tab and its sessions menu open. */
+/** The plan with `sessions` on the task and its sessions menu open. */
 export async function openSessionsMenu(
   relaunch: Parameters<typeof openPlan>[0],
   sessions: unknown[],
@@ -640,7 +656,7 @@ export async function openTask(page: UiPage, id: string): Promise<void> {
   await page.locator('[data-testid="ade-main-tab"]').waitFor();
 }
 
-/** Opens the task and returns the branch's Main tab row. */
+/** Opens the task and returns the branch's Details row. */
 export async function openBranchRow(
   page: UiPage,
   taskId: string,
@@ -650,7 +666,7 @@ export async function openBranchRow(
   return page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`);
 }
 
-/** Opens the task and hovers the branch's Main tab row; resolves its tooltip. */
+/** Opens the task and hovers the branch's Details row; resolves its tooltip. */
 export async function openBranchTip(
   page: UiPage,
   taskId: string,
@@ -673,7 +689,7 @@ export async function openActivity(page: UiPage, id = 'T_alerts'): Promise<void>
   await expect(page.locator('[data-testid="ade-activity-tab"]')).toBeVisible();
 }
 
-/** Finds archived task `H_1` and opens its Activity tab. */
+/** Finds archived task `H_1` and opens its Activity. */
 export async function openArchivedActivity(page: UiPage): Promise<void> {
   await page.locator('[data-testid="ade-archived-find"]').click();
   await page.locator('[data-testid="ade-archived-find-option-H_1"]').click();

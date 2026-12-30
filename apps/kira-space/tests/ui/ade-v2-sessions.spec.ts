@@ -195,7 +195,7 @@ test('a refused Show toasts the error', async ({ relaunch }) => {
   await expect(page.locator(t('ade-tui-missing'))).toHaveCount(0);
 });
 
-test('opening the Sessions tab gives the keyboard to the agent terminal; reselecting does not', async ({
+test('a launched agent takes the keyboard; selecting a task does not, a strip pick does', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -213,10 +213,10 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   await selectTask(page, 'T_bill');
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(input).not.toBeFocused();
-  await page.locator(t('ade-panel-tab-main')).click();
-  await expect(page.locator(t('repo-terminal-host'))).toHaveCount(0);
-  await page.locator(t('ade-panel-tab-sessions')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
+  await page.locator(`${t('ade-session-strip')} [data-selected="true"]`).click();
   await expect(input).toBeFocused();
 
   const head = (id: string) =>

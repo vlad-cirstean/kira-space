@@ -134,7 +134,6 @@ test('contract: an offline host shows a banner over the agent and turns its term
 }) => {
   const { window: page } = await openHostTask(relaunch, listIn('connected'));
   await selectTask(page, 'T_bill');
-  await page.locator(t('ade-panel-tab-sessions')).click();
   await openAgent(page);
   const terminal = page.locator(t('repo-terminal-host'));
   await expect(page.locator(t('host-offline-banner'))).toHaveCount(0);

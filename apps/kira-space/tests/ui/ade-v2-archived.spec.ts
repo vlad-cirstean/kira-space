@@ -141,7 +141,6 @@ test('an archived task opens on Activity, read-only', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-files'))).toHaveCount(0);
   await expect(page.locator(t('ade-panel-more'))).toHaveCount(0);
 
-  await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('ade-sessions-row')).first()).toContainText('feat/api-keep');
 });
 
@@ -188,7 +187,6 @@ test('a Plan history item opens the same full panel beside the Plan', async ({ r
 
 async function openArchivedSessions(page: UiPage): Promise<void> {
   await pickArchived(page, 'H_1');
-  await page.locator(t('ade-panel-tab-sessions')).click();
 }
 
 test('Resume restores the task, then takes the session over', async ({ relaunch }) => {

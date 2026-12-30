@@ -1,6 +1,6 @@
 import { defaultSettings } from '../support/appConstants';
 import { expect, style, test, type UiPage } from './fixtures';
-import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
+import { adeBoardSnapshot, openPlan, selectTask, showSide } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 import { emitEvent } from './support/mockRuntime';
@@ -11,16 +11,20 @@ import { emitEvent } from './support/mockRuntime';
 const LONG = 'Gypsy hypergraph typography query pyramid '.repeat(8).trim();
 
 async function expectClear(page: UiPage): Promise<void> {
-  const [band, title, tab] = await Promise.all([
+  const [band, title, actions] = await Promise.all([
     page.locator(`${t('ade-panel-head')} ${t('ade-task-band')}`).boundingBox(),
     page.locator(t('ade-panel-title')).boundingBox(),
-    page.locator('[data-testid^="ade-panel-tab-"]').first().boundingBox(),
+    page.locator(t('ade-panel-actions')).boundingBox(),
   ]);
-  if (!band || !title || !tab) throw new Error('panel header boxes missing');
+  if (!band || !title || !actions) throw new Error('panel header boxes missing');
   expect(title.x + title.width).toBeLessThanOrEqual(band.x + band.width + 1);
   expect(title.y).toBeGreaterThanOrEqual(band.y);
   expect(title.y + title.height).toBeLessThanOrEqual(band.y + band.height + 1);
-  expect(tab.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
+  // Actions share the title's row when it fits, else wrap under it; never over it.
+  expect(actions.x >= title.x + title.width - 1 || actions.y >= title.y + title.height - 1).toBe(
+    true,
+  );
+  expect(actions.y + actions.height).toBeLessThanOrEqual(band.y + band.height + 1);
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
   const lineHeight = await style(page.locator(t('ade-panel-title')), 'line-height').then(
     Number.parseFloat,
@@ -49,7 +53,7 @@ test('a long task title stays inside the colour band at every width and font siz
     await page.setViewportSize({ width, height: 900 });
     for (const font of [12, 20]) {
       await setFont(page, font);
-      await openTask(page, 'T_alerts');
+      await selectTask(page, 'T_alerts');
       const title = page.locator(t('ade-panel-title'));
       await expect(title).toHaveValue(LONG);
       await expectClear(page);
@@ -60,7 +64,7 @@ test('a long task title stays inside the colour band at every width and font siz
   }
 });
 
-test('a long branch name stays inside its Main tab row and the panel', async ({ relaunch }) => {
+test('a long branch name stays inside its Details row and the panel', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     adeBoardSnapshot((b) => {
       const branch = b.branches.find((x) => x.id === 'b_cart');
@@ -68,7 +72,8 @@ test('a long branch name stays inside its Main tab row and the panel', async ({ 
     }),
   ]);
   await page.setViewportSize({ width: 900, height: 900 });
-  await openTask(page, 'T_cart');
+  await selectTask(page, 'T_cart');
+  await showSide(page, 'main');
   const row = page.locator(`${t('ade-task-branch')}[data-branch-id="b_cart"]`);
   await expect(row.locator(t('ade-branch-name'))).toContainText('feature/Gypsy');
   const [rowBox, nameBox, panelBox] = await Promise.all([

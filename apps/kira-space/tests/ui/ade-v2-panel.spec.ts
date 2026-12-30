@@ -254,7 +254,7 @@ test('a branch row tip lists merged and deployed targets with the failed check e
   await expect(tip).toContainText('script exited 1');
 });
 
-test("the panel has no toolbar; actions sit at the tab row's right end", async ({ relaunch }) => {
+test("the panel has no toolbar; actions sit at the header's right end", async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openTask(page, 'T_auth');
   const panel = page.locator('[data-testid="ade-panel"]');
@@ -263,21 +263,18 @@ test("the panel has no toolbar; actions sit at the tab row's right end", async (
   await expect(actions.locator('[data-testid="ade-panel-more"]')).toBeVisible();
   const box = await actions.boundingBox();
   const panelBox = await panel.boundingBox();
-  const tab = await panel.locator('[data-testid="ade-panel-tab-main"]').boundingBox();
-  if (!box || !panelBox || !tab) {
+  const toggle = await panel.locator('[data-testid="ade-side-toggle"]').boundingBox();
+  if (!box || !panelBox || !toggle) {
     throw new Error('missing bounding box');
   }
-  expect(panelBox.x + panelBox.width - (box.x + box.width)).toBeLessThanOrEqual(8);
-  expect(box.y + box.height).toBeGreaterThan(tab.y);
-  expect(box.y).toBeLessThan(tab.y + tab.height);
+  expect(box.x + box.width).toBeLessThanOrEqual(toggle.x + 1);
+  expect(panelBox.x + panelBox.width - (toggle.x + toggle.width)).toBeLessThanOrEqual(12);
   await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_cart"]').first().click();
   await expect(page.locator('[data-testid="ade-main-tab"]')).toBeVisible();
   await expect(panel.locator('[data-slot="panel-header"]')).toHaveCount(0);
 });
 
-test('a branch row on the Plan opens its task on the Main tab, no branch view', async ({
-  relaunch,
-}) => {
+test('a branch row on the Plan opens its task on Details, no branch view', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_cart"]').first().click();
   await expect(page.locator('[data-testid="ade-main-tab"]')).toBeVisible();

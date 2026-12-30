@@ -145,20 +145,20 @@ test('contract: an AddNote push refetches this task handovers and artifacts, not
   expect([handovers(), artifacts()]).toEqual([h1, a1]);
 });
 
-test('a hidden Activity tab skips the push and refetches the artifacts when shown again', async ({
+test('a hidden side skips the push and refetches the artifacts when shown again', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
   await openActivity(page, TASK);
   await expect.poll(() => calls(control, IPC.adeTaskArtifacts).length).toBeGreaterThan(0);
-  await page.locator(t('ade-panel-tab-sessions')).click();
+  await page.locator(t('ade-side-toggle')).click();
   const artifacts = () => calls(control, IPC.adeTaskArtifacts).length;
   const hidden = artifacts();
 
   await emitEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#scopedPush'));
-  await settle(page, 'a hidden Activity tab must not refetch on a push', 500);
+  await settle(page, 'a hidden side must not refetch on a push', 500);
   expect(artifacts()).toBe(hidden);
 
-  await page.locator(t('ade-panel-tab-activity')).click();
+  await page.locator(t('ade-side-toggle')).click();
   await expect.poll(artifacts).toBeGreaterThan(hidden);
 });

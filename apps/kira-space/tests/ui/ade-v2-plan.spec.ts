@@ -208,7 +208,10 @@ async function openLongTitlePlan(relaunch: Parameters<typeof openPlan>[0]) {
     },
     {
       channel: IPC.layoutGetAll,
-      response: { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } },
+      response: {
+        ...defaultLayout,
+        panel: { ...defaultLayout.panel, ade: { width: 340, sideOpen: false, sideWidth: 0 } },
+      },
     },
   ]);
   await app.window.setViewportSize({ width: 900, height: 900 });

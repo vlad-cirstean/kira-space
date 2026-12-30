@@ -22,10 +22,9 @@ import { IPC } from './support/ipcChannels';
 const item = (id: string) => t(`menu-item-ade-task-launch-${id}`);
 const bar = (): string => `${t('ade-session-bar-row')} ${t('ade-task-launch')}`;
 
-/** Opens the task panel's Sessions tab and returns its plus. */
+/** Selects the task and returns the session bar's plus. */
 async function plusOf(page: UiPage, id: string): Promise<UiLocator> {
   await selectTask(page, id);
-  await page.locator(t('ade-panel-tab-sessions')).click();
   return page.locator(bar());
 }
 
@@ -171,7 +170,7 @@ test('no card in the plan has a plus', async ({ relaunch }) => {
   await expect(page.locator(`${t('ade-card')} ${t('ade-task-launch')}`)).toHaveCount(0);
 });
 
-test('the Sessions tab bar has a plus even with no session, scoped to its branch', async ({
+test('the session bar has a plus even with no session, scoped to its branch', async ({
   relaunch,
 }) => {
   const fx = adeFixture<{ sessions: { taskId: string }[] }>('sessions');
@@ -194,7 +193,6 @@ test('an archived task panel has no plus', async ({ relaunch }) => {
   ]);
   await page.locator(t('ade-archived-find')).click();
   await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(`${t('ade-sessions-tab')} ${t('ade-task-launch')}`)).toHaveCount(0);
 });

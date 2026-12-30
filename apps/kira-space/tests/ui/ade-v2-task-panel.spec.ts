@@ -9,6 +9,7 @@ import {
   openArchivedActivity,
   openPlan,
   openTask,
+  sideAt,
 } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -101,31 +102,30 @@ async function expectBandUnderTitle(
   expect((titleBox?.y ?? 0) + (titleBox?.height ?? 0)).toBeLessThanOrEqual(
     (bandBox?.y ?? 0) + (bandBox?.height ?? 0) + 1,
   );
-  expect((tabBox?.y ?? 0) - ((bandBox?.y ?? 0) + (bandBox?.height ?? 0))).toBeLessThanOrEqual(5);
+  expect(tabBox?.y ?? 0).toBeGreaterThanOrEqual((bandBox?.y ?? 0) + (bandBox?.height ?? 0));
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
   const bg = await style(band, 'background-color');
   expect(BAND_RGB).toContain(bg);
-  // The tab and actions row under the header carries the same band.
-  const barBg = await style(
-    page.locator(':has(> [data-slot="panel-bar"]:has([data-testid^="ade-panel-tab-"]))'),
-    'background-color',
-  );
-  expect(barBg).toBe(bg);
   return bg;
 }
 
-test('the tabs are Main, Activity and Sessions, Main first, and Files is an icon', async ({
+test('sessions sit beside a side panel of Details and Activity, and Files is an icon', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, panel());
   await openTask(page, 'T_alerts');
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
-  await expect(page.locator(t('ade-panel-tab-main'))).toHaveText(/Main/);
+  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
+  await expect(page.locator(t('ade-panel-tab-main'))).toHaveText(/Details/);
   await expect(page.locator(t('ade-panel-tab-activity'))).toBeVisible();
-  await expect(page.locator(t('ade-panel-tab-sessions'))).toBeVisible();
-  await expect(page.locator('[data-testid^="ade-panel-tab-"]')).toHaveCount(3);
+  await expect(page.locator('[data-testid^="ade-panel-tab-"]')).toHaveCount(2);
   await expect(page.locator(t('ade-panel-tab-files'))).toHaveCount(0);
   await expect(page.locator(t('ade-panel-title'))).toBeVisible();
+  const [sessions, side] = await Promise.all([
+    page.locator(t('ade-sessions-tab')).boundingBox(),
+    page.locator(t('ade-task-side')).boundingBox(),
+  ]);
+  expect((side?.x ?? 0) + 1).toBeGreaterThanOrEqual((sessions?.x ?? 0) + (sessions?.width ?? 0));
   expect(await expectBandUnderTitle(page)).toBe(bandOfTask('T_alerts').rest);
 });
 
@@ -178,21 +178,17 @@ test('Main groups links under Tickets, Pull requests and Other', async ({ relaun
   expect(await card.locator(t('ade-links-card-title')).getAttribute('href')).toBeTruthy();
 });
 
-test('session links open the Sessions tab on that session', async ({ relaunch }) => {
+test('session links pick that session in the strip', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, panel());
   await openActivity(page);
   await page.locator(t('ade-handover-draft')).locator(t('ade-origin-session')).click();
-  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-tab-sp22'))).toHaveAttribute('data-selected', 'true');
 
   await page.locator(t('ade-panel-tab-main')).click();
   const runbook = await openCard(page, 'Runbook');
   await runbook.locator(t('ade-origin-session')).click();
-  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
-
-  await page.locator(t('ade-panel-tab-main')).click();
-  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
-  await settle(page, 'a card left open would draw again with the tab');
+  await expect(page.locator(t('ade-session-tab-sp22'))).toHaveAttribute('data-selected', 'true');
+  await settle(page, 'a card must not stay open after its session link');
   await expect(page.locator(t('ade-links-card'))).toHaveCount(0);
   const other = await openCard(page, 'Other docs');
   await expect(other.locator(t('ade-origin-session'))).toHaveCount(0);
@@ -212,62 +208,65 @@ test('an archived task opens Activity read-only', async ({ relaunch }) => {
 });
 
 // Layout only, no IPC: the backend half has nothing to assert.
-test('Main tab rows share one grid', async ({ relaunch }) => {
-  const withParent = adeBoard((b) => {
-    Object.assign(b.tasks.find((x) => x.id === 'T_bill') ?? {}, { parentId: 'T_alerts' });
+for (const sideWidth of [300, 480]) {
+  test(`Details rows share one grid at side width ${sideWidth}`, async ({ relaunch }) => {
+    const withParent = adeBoard((b) => {
+      Object.assign(b.tasks.find((x) => x.id === 'T_bill') ?? {}, { parentId: 'T_alerts' });
+    });
+    const { window: page } = await openPlan(relaunch, [
+      ...panel(),
+      { channel: IPC.adeTaskBoard, response: withParent },
+      sideAt(sideWidth),
+    ]);
+    await page.setViewportSize({ width: 2200, height: 960 });
+    await openTask(page, 'T_bill');
+    await expect(page.locator(t('ade-main-tab'))).toBeVisible();
+    const fields = page.locator(
+      `${t('ade-main-fields')} [data-slot="field"][data-orientation="responsive"]`,
+    );
+    expect(await fields.count()).toBeGreaterThanOrEqual(3);
+    const boxes = await Promise.all(
+      (await fields.all()).map(async (el) => {
+        const label = el.locator(':scope > [data-slot="field-label"]');
+        const control = el.locator(':scope > :not([data-slot="field-label"])').first();
+        const lb = (await label.count()) > 0 ? await label.boundingBox() : null;
+        const cb = (await control.count()) > 0 ? await control.boundingBox() : null;
+        return {
+          labelX: lb?.x ?? null,
+          controlX: cb?.x ?? null,
+          labelY: lb?.y ?? 0,
+          controlY: cb?.y ?? 99,
+        };
+      }),
+    );
+    const uniq = (xs: (number | null)[]) => [...new Set(xs.map((v) => Math.round(v ?? -1)))];
+    expect(uniq(boxes.map((b) => b.labelX))).toHaveLength(1);
+    expect(uniq(boxes.map((b) => b.controlX))).toHaveLength(1);
+    for (const b of boxes) {
+      expect(b.labelX ?? 99).toBeLessThan(b.controlX ?? 0);
+      expect(Math.abs(b.labelY - b.controlY)).toBeLessThan(8);
+    }
+    const rows = await Promise.all(
+      (await page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`).all()).map(async (el) => {
+        const lead = el.locator(':scope > [data-slot="ade-row-lead"]');
+        return {
+          depth: Number(await el.getAttribute('data-depth')),
+          lead: (await lead.count()) > 0 ? ((await lead.boundingBox())?.x ?? null) : null,
+          height: (await el.boundingBox())?.height ?? 0,
+        };
+      }),
+    );
+    const leadAt = (d: number) => uniq(rows.filter((r) => r.depth === d).map((r) => r.lead));
+    const depths = [...new Set(rows.map((r) => r.depth))].sort();
+    for (const d of depths) expect(leadAt(d)).toHaveLength(1);
+    for (const d of depths.slice(1)) {
+      expect((leadAt(d)[0] ?? 0) - (leadAt(d - 1)[0] ?? 0)).toBe(14);
+    }
   });
-  const { window: page } = await openPlan(relaunch, [
-    ...panel(),
-    { channel: IPC.adeTaskBoard, response: withParent },
-  ]);
-  await page.setViewportSize({ width: 2200, height: 960 });
-  await openTask(page, 'T_bill');
-  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
-  const fields = page.locator(
-    `${t('ade-main-fields')} [data-slot="field"][data-orientation="responsive"]`,
-  );
-  expect(await fields.count()).toBeGreaterThanOrEqual(3);
-  const boxes = await Promise.all(
-    (await fields.all()).map(async (el) => {
-      const label = el.locator(':scope > [data-slot="field-label"]');
-      const control = el.locator(':scope > :not([data-slot="field-label"])').first();
-      const lb = (await label.count()) > 0 ? await label.boundingBox() : null;
-      const cb = (await control.count()) > 0 ? await control.boundingBox() : null;
-      return {
-        labelX: lb?.x ?? null,
-        controlX: cb?.x ?? null,
-        labelY: lb?.y ?? 0,
-        controlY: cb?.y ?? 99,
-      };
-    }),
-  );
-  const uniq = (xs: (number | null)[]) => [...new Set(xs.map((v) => Math.round(v ?? -1)))];
-  expect(uniq(boxes.map((b) => b.labelX))).toHaveLength(1);
-  expect(uniq(boxes.map((b) => b.controlX))).toHaveLength(1);
-  for (const b of boxes) {
-    expect(b.labelX ?? 99).toBeLessThan(b.controlX ?? 0);
-    expect(Math.abs(b.labelY - b.controlY)).toBeLessThan(8);
-  }
-  const rows = await Promise.all(
-    (await page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`).all()).map(async (el) => {
-      const lead = el.locator(':scope > [data-slot="ade-row-lead"]');
-      return {
-        depth: Number(await el.getAttribute('data-depth')),
-        lead: (await lead.count()) > 0 ? ((await lead.boundingBox())?.x ?? null) : null,
-        height: (await el.boundingBox())?.height ?? 0,
-      };
-    }),
-  );
-  const leadAt = (d: number) => uniq(rows.filter((r) => r.depth === d).map((r) => r.lead));
-  const depths = [...new Set(rows.map((r) => r.depth))].sort();
-  for (const d of depths) expect(leadAt(d)).toHaveLength(1);
-  for (const d of depths.slice(1)) {
-    expect((leadAt(d)[0] ?? 0) - (leadAt(d - 1)[0] ?? 0)).toBe(14);
-  }
-});
+}
 
-test('a Main tab row is as tall as its minimum height', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, panel());
+test('a Details row is as tall as its minimum height', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [...panel(), sideAt(480)]);
   await page.setViewportSize({ width: 2200, height: 960 });
   await openTask(page, 'T_bill');
   const rows = page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`);

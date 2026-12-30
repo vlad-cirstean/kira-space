@@ -386,7 +386,10 @@ async function openColumns(
   height: number,
   open: string,
 ): Promise<UiPage> {
-  const widened = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } };
+  const widened = {
+    ...defaultLayout,
+    panel: { ...defaultLayout.panel, ade: { width: 340, sideOpen: false, sideWidth: 0 } },
+  };
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: gridBoard },
     ...(open ? [] : [{ channel: IPC.layoutGetAll, response: widened }]),

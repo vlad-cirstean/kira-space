@@ -129,8 +129,10 @@ test('a narrow window keeps the toast under the title bar and inside the viewpor
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, holdControl);
-  await page.setViewportSize({ width: 520, height: 800 });
+  // Below the window's minimum width the task pane is cut off, so the toast is raised first.
   await holdToast(page);
+  await page.setViewportSize({ width: 520, height: 800 });
+  await page.locator('[data-sonner-toast]').hover();
   const min = (await titlebarBottom(page)) + GAP - 1;
   await expect
     .poll(async () => (await box(page, '[data-sonner-toast]')).y)

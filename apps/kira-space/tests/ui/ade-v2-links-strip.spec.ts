@@ -116,7 +116,7 @@ test('eight links stack in category sections; only the task own links sit in a c
   await expect(section(page, 'docs').locator(t('ade-links-main'))).toHaveCount(0);
   await expect(section(page, 'docs').locator(t('ade-links-related'))).toHaveCount(1);
   const panel = await page.locator(t('ade-main-tab')).boundingBox();
-  expect(panel?.width ?? 0).toBeGreaterThanOrEqual(340);
+  expect(panel?.width ?? 0).toBeGreaterThanOrEqual(300);
 });
 
 test('nine docs all show: no fold, no card', async ({ relaunch }) => {

@@ -68,7 +68,7 @@ function startedMocks() {
   ];
 }
 
-test('a fresh task shows Start in the panel action bar, not the card; the Sessions plus offers an agent on the new branch', async ({
+test('a fresh task shows Start in the panel action bar, not the card; the sessions plus offers an agent on the new branch', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -78,7 +78,6 @@ test('a fresh task shows Start in the panel action bar, not the card; the Sessio
   await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(0);
   await selectTask(page, 'T_fresh');
   await expect(page.locator(`${t('ade-panel')} ${start}`)).toBeEnabled();
-  await page.locator(t('ade-panel-tab-sessions')).click();
   const plus = page.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`);
   await expect(plus).toBeEnabled();
   await plus.click();
@@ -106,7 +105,7 @@ test('Start sits before Archive, Files and the more menu in the action bar', asy
   expect(xs).toEqual([...xs].sort((x, y) => x - y));
 });
 
-test('the header Start calls StartTask once and opens the agent in the Sessions tab', async ({
+test('the header Start calls StartTask once and opens the agent in the sessions tab', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, startedMocks());

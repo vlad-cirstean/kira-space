@@ -12,10 +12,9 @@ const head = (id: string) =>
   `[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
-test('each task reopens on the tab it was left on', async ({ relaunch }) => {
+test('each task reopens on the side tab and session it was left on', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await page.locator(head('T_bill')).click();
-  await page.locator(t('ade-panel-tab-sessions')).click();
   await page.locator(t('ade-session-tab-b1c2')).click();
   await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveAttribute('data-selected', 'true');
   const boards = calls(control, IPC.adeTaskBoard).length;
@@ -27,7 +26,7 @@ test('each task reopens on the tab it was left on', async ({ relaunch }) => {
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 
   await page.locator(head('T_bill')).click();
-  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
+  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveAttribute('data-selected', 'true');
 
   await page.locator(head('T_notif')).click();
@@ -37,7 +36,7 @@ test('each task reopens on the tab it was left on', async ({ relaunch }) => {
   expect(calls(control, IPC.adeTaskSessions)).toHaveLength(sessions);
 });
 
-test('contract: Main holds the links, Activity holds notes, proof and timeline', async ({
+test('contract: Details holds the links, Activity holds notes, proof and timeline', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -56,27 +55,26 @@ test('contract: Main holds the links, Activity holds notes, proof and timeline',
   await expect(page.locator(`${t('ade-activity-tab')} ${t('ade-links')}`)).toHaveCount(0);
 });
 
-test('a board branch row opens its task on the Main tab at that row', async ({ relaunch }) => {
+test('a board branch row opens its task on Details at that row', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(row('b_billdash')).click();
-  await page.locator(t('ade-panel-tab-sessions')).click();
-  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
+  await page.locator(t('ade-panel-tab-activity')).click();
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 
   await page.locator(row('b_billdash')).click();
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
-  await expect(page.locator(t('ade-sessions-tab'))).toHaveCount(0);
+  await expect(page.locator(t('ade-activity-tab'))).toHaveCount(0);
 
   await page.locator(row('b_search')).click();
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('ade-worktree-setup'))).toBeVisible();
 });
 
-test('tab counts show in a grey circle badge', async ({ relaunch }) => {
+test('the session count shows in a grey circle badge', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  const badge = (id: string) => page.locator(`${t(id)} [data-slot="badge"][data-variant="count"]`);
   await page.locator(head('T_bill')).click();
-  const sessions = badge('ade-panel-tab-sessions');
-  await expect(sessions).toHaveText('4');
-  const box = await sessions.boundingBox();
+  const count = page.locator(t('ade-sessions-menu-count'));
+  await expect(count).toHaveText('6');
+  const box = await count.boundingBox();
   expect(Math.abs((box?.width ?? 0) - (box?.height ?? 1))).toBeLessThanOrEqual(1);
 });

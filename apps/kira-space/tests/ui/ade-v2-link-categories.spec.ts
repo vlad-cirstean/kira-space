@@ -1,5 +1,5 @@
 import { expect, test, type UiLocator, type UiPage } from './fixtures';
-import { openPlan, openTask } from './support/adeV2';
+import { openPlan, openTask, selectTask, showSide, sideAt } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { linkSnapshots, row, section } from './support/links';
@@ -146,21 +146,28 @@ const columnsOf = async (page: UiPage, scope = t('ade-links')) => {
   return new Set(boxes.map((r) => Math.round(r?.x ?? 0))).size;
 };
 
-const columnsAt = async (relaunch: Parameters<typeof openPlan>[0], width: number) => {
-  const { window: page } = await openPlan(
-    (options) => relaunch({ ...options, viewport: { width, height: 1000 } }),
-    linkSnapshots({ jira: taskJira }, artifacts as never),
-  );
+const columnsAt = async (relaunch: Parameters<typeof openPlan>[0], sideWidth: number) => {
+  const { window: page } = await openPlan(relaunch, [
+    ...linkSnapshots({ jira: taskJira }, artifacts as never),
+    sideAt(sideWidth),
+  ]);
   await openTask(page, 'T_alerts');
   return columnsOf(page);
 };
 
-test('sections flow into more columns as the window widens', async ({ relaunch }) => {
-  const narrow = await columnsAt(relaunch, 700);
-  const wide = await columnsAt(relaunch, 1500);
-  expect(narrow).toBeGreaterThanOrEqual(1);
-  expect(wide).toBeGreaterThan(narrow);
-  expect(wide).toBeGreaterThanOrEqual(3);
+test('sections flow into more columns as the side widens', async ({ relaunch }) => {
+  expect(await columnsAt(relaunch, 320)).toBe(1);
+  expect(await columnsAt(relaunch, 480)).toBeGreaterThan(1);
+});
+
+test('a side over the body in a narrow window flows into columns', async ({ relaunch }) => {
+  const { window: page } = await openPlan(
+    (options) => relaunch({ ...options, viewport: { width: 1000, height: 1000 } }),
+    linkSnapshots({ jira: taskJira }, artifacts as never),
+  );
+  await selectTask(page, 'T_alerts');
+  await showSide(page, 'main');
+  await expect.poll(() => columnsOf(page)).toBeGreaterThan(1);
 });
 
 test('ten pull requests make two whole boxes and stretch nothing', async ({ relaunch }) => {
@@ -177,10 +184,10 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
     createdAt: 1_000,
   }));
   const others = artifacts.filter((a) => a.category !== 'changeRequest');
-  const { window: page } = await openPlan(
-    (options) => relaunch({ ...options, viewport: { width: 1500, height: 1000 } }),
-    linkSnapshots({ jira: taskJira }, [...prs, ...others] as never),
-  );
+  const { window: page } = await openPlan(relaunch, [
+    ...linkSnapshots({ jira: taskJira }, [...prs, ...others] as never),
+    sideAt(480),
+  ]);
   await openTask(page, 'T_alerts');
   await expect(section(page, 'changeRequest').locator(t('ade-links-row'))).toHaveCount(10);
   const prBoxes = section(page, 'changeRequest').locator(t('ade-links-box'));
