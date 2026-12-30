@@ -97,6 +97,30 @@ Seams and their owners: `primitives.md`.
 - Backend reads: `kira-query`. A view never sees `Backend` or the cache library.
 - Writes that must keep order per id: `OrderedWrites`.
 
+## Layers
+
+Everything over the page is a `float` (`kira-ui/src/overlay/float.rs`): drawing order, place, backdrop, outside press,
+Escape and its place in the window's `LayerStack`. Rules every kind follows:
+
+1. One press or one Escape dismisses the top layer only. A window has one stack.
+2. Escape and an outside press do the same thing.
+3. Left, right and middle presses dismiss.
+4. Typed text is never lost silently: a popover states its `Draft` (`Asks` puts the discard question first).
+5. Focus goes back to what opened the layer, unless the press or the host put it elsewhere.
+6. A press on the button that opened a popover closes it and does not reopen it.
+7. Opening a layer hides tooltips and hover cards under it.
+
+Two press policies. A popover, picker or list lets the press through (`Press::Through`): one click closes it and acts on
+what is under it. A menu, dialog or sheet swallows it (`Press::Swallow`). A dialog with unsaved input stays on a press
+on its scrim.
+
+A dialog, prompt included, that no host holds a slot for joins the stack by itself. A popover, menu or list that was
+open before such a dialog draws under it.
+
+`gpui-component` draws the popups of its select, date picker, input and editor lists. `float` must know when one is open
+above a layer, so `patches/gpui-base/0006-deferred-popover-query.patch` makes `gpui-base`'s query public; the date field
+and the editor hold `popup_token` while theirs is open.
+
 ## Dependencies
 
 Versions and features: [`Cargo.toml`](../../apps/kira-space-gpui/Cargo.toml). Every dependency is fully open source;
