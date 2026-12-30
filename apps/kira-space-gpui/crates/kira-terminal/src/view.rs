@@ -27,11 +27,15 @@ use kira_core::view::overlays;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::{client, error::error_text};
+use kira_ui::controls::Tone;
 use kira_ui::mark::Mark;
 use kira_ui::overlay::{pointed_tip, tooltip_card};
-use kira_ui::style::{resolve_font, unpainted};
+use kira_ui::panel::status_line;
+use kira_ui::scale::{HAIRLINE, Space};
+use kira_ui::style::{KiraStyle as _, resolve_font, unpainted};
 use kira_ui::timer::{Debounce, Interval};
 use kira_ui::tokens::{colours, lengths};
+use kira_ui::{Ground, pane_root};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
     OPENED_FILES_SERVICE_TERMINAL_OPEN, OPENED_FILES_SERVICE_TERMINAL_RESOLVE,
@@ -1049,10 +1053,10 @@ impl TerminalView {
             .read(cx)
             .session(&self.tab_id)
             .map(|s| (s.status, s.error.clone(), s.exit_code))?;
-        let (said, colour) = match session {
+        let (said, tone) = match session {
             (Status::Failed, error, _) => (
                 error.unwrap_or_else(|| t(cx, workbench::TERMINAL_START_FAILED_ERROR, &[])),
-                colours::ERROR,
+                Tone::Error,
             ),
             (Status::Exited, _, code) => (
                 t(
@@ -1060,16 +1064,11 @@ impl TerminalView {
                     workbench::TERMINAL_EXITED_STATUS,
                     &[("code", Arg::from(code.unwrap_or(0)))],
                 ),
-                colours::FG_MUTED,
+                Tone::Muted,
             ),
             _ => return None,
         };
-        let footer = div()
-            .flex_none()
-            .px_1()
-            .py_0p5()
-            .text_color(colour.hsla())
-            .child(text(said));
+        let footer = status_line(tone).child(text(said));
         Some(mark("repo-terminal-footer", footer).into_any_element())
     }
 }
@@ -1098,12 +1097,12 @@ impl Pen<'_> {
             color: style.color.into(),
             background_color: None,
             underline: style.underline.then(|| UnderlineStyle {
-                thickness: px(1.0),
+                thickness: px(HAIRLINE),
                 color: Some(style.color.into()),
                 wavy: false,
             }),
             strikethrough: style.strike.then(|| StrikethroughStyle {
-                thickness: px(1.0),
+                thickness: px(HAIRLINE),
                 color: Some(style.color.into()),
             }),
         };
@@ -1286,7 +1285,7 @@ impl Render for TerminalView {
             .child(
                 mark(
                     "terminal-input",
-                    div().absolute().top_0().left_0().size(px(1.)),
+                    div().absolute().top_0().left_0().size(px(HAIRLINE)),
                 )
                 .text_input("")
                 .focus(&self.focus),
@@ -1316,13 +1315,9 @@ impl Render for TerminalView {
             // The web's xterm root, for a spec.
             .child(mark("terminal", mark("terminal-screen", screen)));
         let footer = self.footer(cx);
-        div()
-            .flex()
-            .flex_col()
+        pane_root(Ground::Chrome)
             .relative()
-            .size_full()
-            .p_1()
-            .bg(colours::BG_CHROME.hsla())
+            .pad(Space::S2)
             .key_context("Terminal")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key_down))
