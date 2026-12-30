@@ -93,8 +93,8 @@ func TestTaskStepCell(t *testing.T) {
 		t.Fatalf("an empty hand edit clears the status: %v", err)
 	}
 
-	// Limit 20 code points and one line, for the agent and the user; a refusal gives the length, the
-	// limit and the text and stores nothing.
+	// Limit 20 code points and one line, for the agent and the user; a refusal gives the length,
+	// the limit and the text and stores nothing.
 	long := func(n int) string { return strings.Repeat("é", n) }
 	if _, err := edit(long(20)); err != nil {
 		t.Fatalf("limit exactly: %v", err)

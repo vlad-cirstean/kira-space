@@ -11,8 +11,8 @@ import { useAuthStore } from '../state/auth';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import type { PhoneTask } from '../state/usePhoneBoard';
 
-// Step, status, schedule, estimate, workflow, parent and repos as a definition list. A standing sandbox
-// denial shows under Sandbox, with Acknowledge for a writer.
+// Step, status, schedule, estimate, workflow, parent and repos as a definition list. A standing
+// sandbox denial shows under Sandbox, with Acknowledge for a writer.
 const props = defineProps<{
   task: PhoneTask;
   parent: { id: string; title: string } | null;
