@@ -2,7 +2,7 @@
 
 use kira_ui::controls::muted;
 use kira_ui::layout::backed;
-use kira_ui::panel::tab_chip;
+use kira_ui::panel::{TabSpec, Tabs, tabs};
 use kira_ui::row;
 use kira_ui::scale::{Height, Space, Width};
 use kira_ui::style::KiraStyle as _;
@@ -15,6 +15,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::shortcuts::{ShortcutId, chord};
 use kira_core::{behaviour::action::AsyncAction, text::t};
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_ui::overlay::tooltip_card;
@@ -40,6 +41,28 @@ pub(crate) enum Tab {
     Repos,
     Agents,
     Workflows,
+}
+
+impl Tab {
+    fn testid(self) -> &'static str {
+        match self {
+            Self::Later => "ade-tab-later",
+            Self::Plan => "ade-tab-plan",
+            Self::Repos => "ade-tab-repos",
+            Self::Agents => "ade-tab-agents",
+            Self::Workflows => "ade-tab-workflows",
+        }
+    }
+
+    fn label(self) -> Message {
+        match self {
+            Self::Later => common::LATER_LABEL,
+            Self::Plan => space::COMMON_PLAN_LABEL,
+            Self::Repos => common::MODULE_REPOSITORIES_LABEL,
+            Self::Agents => space::ADE_AGENTS_TAB_LABEL,
+            Self::Workflows => space::COMMON_WORKFLOWS_LABEL,
+        }
+    }
 }
 
 pub(super) struct Capture {
@@ -119,29 +142,22 @@ impl PlanView {
         });
     }
 
-    fn view_tab(&self, tab: Tab, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let (testid, label) = match tab {
-            Tab::Later => ("ade-tab-later", t(cx, common::LATER_LABEL, &[])),
-            Tab::Plan => ("ade-tab-plan", t(cx, space::COMMON_PLAN_LABEL, &[])),
-            Tab::Repos => (
-                "ade-tab-repos",
-                t(cx, common::MODULE_REPOSITORIES_LABEL, &[]),
-            ),
-            Tab::Agents => ("ade-tab-agents", t(cx, space::ADE_AGENTS_TAB_LABEL, &[])),
-            Tab::Workflows => (
-                "ade-tab-workflows",
-                t(cx, space::COMMON_WORKFLOWS_LABEL, &[]),
-            ),
-        };
-        tab_button(
-            testid,
-            label,
-            self.tab == tab,
-            cx,
-            move |this, window, cx| {
-                this.switch_tab(tab, window, cx);
-            },
-        )
+    fn view_tabs(&self, testid: &'static str, shown: &[Tab], cx: &mut Context<Self>) -> Tabs {
+        let specs = shown
+            .iter()
+            .map(|tab| {
+                let label = t(cx, tab.label(), &[]);
+                TabSpec::new(tab.testid(), label).testid(tab.testid())
+            })
+            .collect();
+        let view = cx.weak_entity();
+        let shown = shown.to_vec();
+        tabs(testid, specs, self.tab.testid()).on_select(move |id, window, cx| {
+            if let Some(&tab) = shown.iter().find(|tab| tab.testid() == id) {
+                view.update(cx, |this, cx| this.switch_tab(tab, window, cx))
+                    .ok();
+            }
+        })
     }
 
     pub(super) fn shell_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -180,14 +196,11 @@ impl PlanView {
             .pad_x(Space::S2)
             .pad_y(Space::S1)
             // Equal side columns keep the capture box in the middle, as the web's grid does.
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .flex_1()
-                    .child(self.view_tab(Tab::Later, cx))
-                    .child(self.view_tab(Tab::Plan, cx)),
-            )
+            .child(div().flex().flex_row().flex_1().child(self.view_tabs(
+                "ade-views-start",
+                &[Tab::Later, Tab::Plan],
+                cx,
+            )))
             .child(
                 kira_ui::row(Space::S4)
                     .flex_none()
@@ -201,9 +214,11 @@ impl PlanView {
                     .flex_row()
                     .flex_1()
                     .justify_end()
-                    .child(self.view_tab(Tab::Repos, cx))
-                    .child(self.view_tab(Tab::Agents, cx))
-                    .child(self.view_tab(Tab::Workflows, cx)),
+                    .child(self.view_tabs(
+                        "ade-views-end",
+                        &[Tab::Repos, Tab::Agents, Tab::Workflows],
+                        cx,
+                    )),
             );
         mark("ade-shell-bar", backed(colours::BG_CHROME, bar))
     }
@@ -225,21 +240,4 @@ impl PlanView {
         // The popover hangs from this button, whatever asked for it.
         measured(anchor, button)
     }
-}
-
-/// One tab of a row of tabs, the chosen one marked.
-pub(crate) fn tab_button<V: 'static, F>(
-    testid: &'static str,
-    label: String,
-    on: bool,
-    cx: &mut Context<V>,
-    pick: F,
-) -> impl IntoElement + use<V, F>
-where
-    F: Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
-{
-    let view = cx.weak_entity();
-    tab_chip(testid, label, on, move |window, cx| {
-        view.update(cx, |this, cx| pick(this, window, cx)).ok();
-    })
 }
