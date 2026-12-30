@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { coverageText } from '@ade/board/sandboxChip';
 import KeyValueList from '@theme/components/KeyValueList.vue';
+import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { PhoneTask } from '../state/usePhoneBoard';
@@ -58,13 +59,20 @@ const schedule = computed(() => {
       <template v-if="parent">
         <dt class="text-muted-foreground">{{ t('mobile.task.facts.parent.label') }}</dt>
         <dd class="m-0">
-          <RouterLink
-            :to="{ name: 'task', params: { taskId: parent.id } }"
-            data-testid="task-parent"
-            >{{
-              parent.title
-            }}</RouterLink
+          <Button
+            as-child
+            variant="link"
+            size="inline"
+            class="justify-start whitespace-normal text-left"
           >
+            <RouterLink
+              :to="{ name: 'task', params: { taskId: parent.id } }"
+              data-testid="task-parent"
+              >{{
+                parent.title
+              }}</RouterLink
+            >
+          </Button>
         </dd>
       </template>
       <template v-if="task.repos.length">

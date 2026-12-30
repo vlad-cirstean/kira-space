@@ -55,7 +55,7 @@ async function send(): Promise<void> {
           :aria-label="t('common.message.label')"
           :model-value="message"
           rows="4"
-          class="text-kira-touch"
+          size="touch"
           data-testid="reply-input"
           @update:model-value="(v) => (message = String(v))"
         />

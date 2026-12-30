@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
 import { TooltipProvider } from '@theme/components/ui/tooltip';
@@ -13,6 +12,8 @@ import { storeToRefs } from 'pinia';
 import { computed, watch } from 'vue';
 import { useAuthStore } from '../state/auth';
 import PermissionHint from './PermissionHint.vue';
+import PhoneListRow from './PhoneListRow.vue';
+import PhoneSection from './PhoneSection.vue';
 
 // The footer is touch sized; answering shares the desktop's store and actions.
 const store = useApprovalsStore();
@@ -41,22 +42,21 @@ const footers = computed(() =>
 
 <template>
   <TooltipProvider>
-    <section
+    <PhoneSection
       v-if="items.length > 0"
-      class="flex flex-col border-b border-border"
+      class="border-b border-border"
       data-testid="phone-approvals"
+      :label="t('mobile.approvals.heading.title')"
     >
-      <div class="px-1.5 pt-3">
-        <SectionHeading :label="t('mobile.approvals.heading.title')">
-          <Badge variant="count" data-testid="phone-approvals-count">{{ items.length }}</Badge>
-        </SectionHeading>
-      </div>
+      <template #actions>
+        <Badge variant="count" data-testid="phone-approvals-count">{{ items.length }}</Badge>
+      </template>
       <PermissionHint v-if="!permissions.agentInput" :what="t('mobile.approvals.answerOff.hint')" />
       <ul class="m-0 flex list-none flex-col p-0">
-        <li
+        <PhoneListRow
           v-for="{ item, requester, labels, unreadable } in footers"
           :key="item.id"
-          class="flex flex-col gap-2 border-b border-border px-3 last:border-b-0"
+          class="gap-2 py-0 last:border-b-0"
           data-testid="phone-approval"
         >
           <ApprovalItemCard :item="item" />
@@ -88,8 +88,8 @@ const footers = computed(() =>
               </Button>
             </div>
           </div>
-        </li>
+        </PhoneListRow>
       </ul>
-    </section>
+    </PhoneSection>
   </TooltipProvider>
 </template>

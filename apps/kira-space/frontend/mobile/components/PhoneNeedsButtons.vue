@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
@@ -58,7 +59,7 @@ function attach(): void {
       >
         {{ t('space.common.reply.label') }}
       </Button>
-      <Button v-if="terminal" size="touch" as-child variant="dialog" class="no-underline">
+      <Button v-if="terminal" size="touch" as-child variant="dialog">
         <RouterLink :to="{ name: 'terminal', params: { sessionId } }" data-testid="needs-terminal">
           {{ t('common.module.terminal.label') }}
         </RouterLink>
@@ -84,8 +85,8 @@ function attach(): void {
         {{ t('common.action.attach.label') }}
       </Button>
     </span>
-    <span v-if="surface.error.value" class="text-kira-sm text-error">{{
-      surface.error.value
-    }}</span>
+    <Alert v-if="surface.error.value" variant="error" strip data-testid="needs-error">
+      <AlertDescription>{{ surface.error.value }}</AlertDescription>
+    </Alert>
   </span>
 </template>

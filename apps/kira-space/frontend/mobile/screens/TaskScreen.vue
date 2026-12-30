@@ -8,10 +8,9 @@ import { TASK_KEY } from '@ade/plan/taskGrid';
 import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import AdeSessionHead from '@ade/sessions/AdeSessionHead.vue';
 import { sessionAgoAt } from '@ade/sessions/sessionView';
-import CodiconIcon from '@theme/CodiconIcon.vue';
 import DetailHeader from '@theme/components/DetailHeader.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-import SectionHeading from '@theme/components/SectionHeading.vue';
+import InlineState from '@theme/components/InlineState.vue';
 import { Alert } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { formatRelative } from '@theme/format';
@@ -23,12 +22,15 @@ import { storeToRefs } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PermissionHint from '../components/PermissionHint.vue';
+import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneBranchRow from '../components/PhoneBranchRow.vue';
 import PhoneKiraAsks from '../components/PhoneKiraAsks.vue';
+import PhoneListRow from '../components/PhoneListRow.vue';
 import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
 import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
 import PhoneOrchestratorStart from '../components/PhoneOrchestratorStart.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
+import PhoneSection from '../components/PhoneSection.vue';
 import PhoneTaskActions from '../components/PhoneTaskActions.vue';
 import PhoneTaskChips from '../components/PhoneTaskChips.vue';
 import PhoneTaskFacts from '../components/PhoneTaskFacts.vue';
@@ -98,7 +100,7 @@ function back(): void {
         :title="t('mobile.task.gone.title')"
         :description="t('mobile.task.gone.body')"
       >
-        <Button size="touch" as-child variant="dialog" class="no-underline">
+        <Button size="touch" as-child variant="dialog">
           <RouterLink to="/plan">{{ t('mobile.task.gone.link.label') }}</RouterLink>
         </Button>
       </EmptyState>
@@ -108,15 +110,7 @@ function back(): void {
             class="flex items-start gap-2 border-b border-border px-3 py-3"
             data-testid="task-head"
           >
-            <Button
-              size="touch"
-              variant="dialog"
-              :aria-label="t('common.action.back.label')"
-              data-testid="task-back"
-              @click="back"
-            >
-              <CodiconIcon name="arrow-left" :size="16" />
-            </Button>
+            <PhoneBackButton data-testid="task-back" @click="back" />
             <DetailHeader
               flush
               wrap
@@ -129,16 +123,17 @@ function back(): void {
               </template>
               <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
                 <PhoneTaskChips :task="card" />
-                <a
-                  v-if="hostUrl"
-                  :href="hostUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="task-host-link"
-                  >{{
-                    t('common.action.open.label')
-                  }}</a
-                >
+                <Button v-if="hostUrl" as-child variant="link" size="inline" class="text-kira-sm">
+                  <a
+                    :href="hostUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="task-host-link"
+                    >{{
+                      t('common.action.open.label')
+                    }}</a
+                  >
+                </Button>
               </span>
               <PhoneOrchestratorStart :task="card" />
             </DetailHeader>
@@ -149,13 +144,12 @@ function back(): void {
         <PhoneTaskFacts :task="card" :parent="parent" />
         <PhoneTaskActions :task="card" />
 
-        <template v-if="needs.length">
-          <div class="px-1.5 pt-3"><SectionHeading :label="t('common.needsYou.status')" /></div>
+        <PhoneSection v-if="needs.length" :label="t('common.needsYou.status')">
           <PermissionHint v-if="needsAgentInput" :what="t('mobile.needs.replyOff.hint')" />
-          <div
+          <PhoneListRow
             v-for="item in needs"
             :key="item.id"
-            class="flex flex-col gap-1 border-b border-border px-3 py-3"
+            as="div"
             data-testid="task-needs"
             :data-kind="item.kind"
           >
@@ -177,16 +171,13 @@ function back(): void {
                 needsActions.replying.value = { sessionId: item.sessionId, context: item.what }
               "
             />
-          </div>
+          </PhoneListRow>
           <PhoneNeedsPrompts :actions="needsActions" />
-        </template>
+        </PhoneSection>
 
         <PhoneKiraAsks :task-id="taskId" />
 
-        <template v-if="card.sessionViews.length">
-          <div class="px-1.5 pt-3"
-            ><SectionHeading :label="t('space.common.sessions.label')" /></div
-          >
+        <PhoneSection v-if="card.sessionViews.length" :label="t('space.common.sessions.label')">
           <ul class="m-0 flex list-none flex-col gap-1 px-3 py-2" data-testid="plan-session-list">
             <li
               v-for="view in card.sessionViews"
@@ -233,11 +224,10 @@ function back(): void {
                 size="touch"
                 as-child
                 variant="dialog"
-                class="no-underline"
+                class="gap-2"
               >
                 <RouterLink
                   :to="{ name: 'terminal', params: { sessionId: view.session.id } }"
-                  class="inline-flex items-center gap-2"
                   data-testid="plan-terminal"
                   :data-activity="activityKind(view.session)"
                 >
@@ -247,12 +237,9 @@ function back(): void {
               </Button>
             </li>
           </ul>
-        </template>
+        </PhoneSection>
 
-        <template v-if="card.branches.length">
-          <div class="px-1.5 pt-3"
-            ><SectionHeading :label="t('common.module.branches.label')" /></div
-          >
+        <PhoneSection v-if="card.branches.length" :label="t('common.module.branches.label')">
           <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="plan-branches">
             <PhoneBranchRow
               v-for="branch in foldOpen ? card.branches : card.foldBranches"
@@ -267,10 +254,9 @@ function back(): void {
             class="mx-3 min-h-touch"
             @toggle="foldOpen = !foldOpen"
           />
-        </template>
+        </PhoneSection>
 
-        <template v-if="subtasks.length">
-          <div class="px-1.5 pt-3"><SectionHeading :label="t('mobile.task.children.title')" /></div>
+        <PhoneSection v-if="subtasks.length" :label="t('mobile.task.children.title')">
           <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="task-children">
             <PhoneTaskRow
               v-for="child in subtasks"
@@ -279,33 +265,33 @@ function back(): void {
               :now-ms="nowMs"
             />
           </ul>
-        </template>
+        </PhoneSection>
 
-        <template v-if="taskRuns.length">
-          <div class="px-1.5 pt-3"><SectionHeading :label="t('common.scriptRuns.label')" /></div>
+        <PhoneSection v-if="taskRuns.length" :label="t('common.scriptRuns.label')">
           <ul class="m-0 flex list-none flex-col p-0" data-testid="plan-runs">
             <PhoneRunRow v-for="run in taskRuns" :key="run.id" :run="run" />
           </ul>
-        </template>
+        </PhoneSection>
 
-        <section class="flex flex-col" data-testid="task-activity">
-          <div class="px-1.5 pt-3"
-            ><SectionHeading
-              :label="t('common.activity.label')"
-              data-testid="task-activity-title"
-            /></div
-          >
+        <PhoneSection
+          :label="t('common.activity.label')"
+          heading-testid="task-activity-title"
+          data-testid="task-activity"
+        >
           <p
-            class="m-0 whitespace-pre-wrap px-3 py-2 text-kira-md"
-            :class="notes ? 'text-fg' : 'text-subtle'"
+            v-if="notes"
+            class="m-0 whitespace-pre-wrap px-3 py-2 text-kira-md text-fg"
             data-testid="task-notes"
             >{{
-              notes || t('mobile.task.notes.empty')
+              notes
             }}</p
           >
+          <div v-else class="px-1.5 py-1" data-testid="task-notes">
+            <InlineState kind="empty">{{ t('mobile.task.notes.empty') }}</InlineState>
+          </div>
 
           <PhoneTimeline :task-id="taskId" />
-        </section>
+        </PhoneSection>
       </template>
     </QueryState>
   </section>

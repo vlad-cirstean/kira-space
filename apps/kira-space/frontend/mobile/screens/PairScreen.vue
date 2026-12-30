@@ -72,7 +72,7 @@ const notice = computed(() => {
       </Card>
       <Button
         variant="dialog"
-        size="kira-lg"
+        size="touch"
         data-testid="pair-cancel"
         @click="auth.cancelRequest()"
         >{{
@@ -96,7 +96,7 @@ const notice = computed(() => {
       </Field>
       <Button
         variant="dialog-primary"
-        size="kira-lg"
+        size="touch"
         :disabled="!label.trim()"
         data-testid="pair-request"
         @click="auth.requestAccess(label.trim())"

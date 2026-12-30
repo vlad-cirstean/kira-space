@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useTaskTimeline } from '@ade/readQueries';
-import SectionHeading from '@theme/components/SectionHeading.vue';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
+import PhoneListRow from './PhoneListRow.vue';
+import PhoneSection from './PhoneSection.vue';
 
 // Messages to the user the orchestrator or user has not answered yet: Kira's give-up note and
 // review asks. The review itself, with its diff, opens on the computer.
@@ -20,12 +21,11 @@ const asks = computed(() => {
 </script>
 
 <template>
-  <template v-if="asks.length">
-    <div class="px-1.5 pt-3"><SectionHeading :label="t('mobile.task.asks.title')" /></div>
-    <div
+  <PhoneSection v-if="asks.length" :label="t('mobile.task.asks.title')">
+    <PhoneListRow
       v-for="e in asks"
       :key="e.id"
-      class="flex flex-col gap-1 border-b border-border px-3 py-3"
+      as="div"
       data-testid="task-ask"
       :data-from="e.actor.role"
     >
@@ -38,6 +38,6 @@ const asks = computed(() => {
           t('mobile.task.asks.openOnComputer.hint', { branch: e.branch })
         }}</span
       >
-    </div>
-  </template>
+    </PhoneListRow>
+  </PhoneSection>
 </template>

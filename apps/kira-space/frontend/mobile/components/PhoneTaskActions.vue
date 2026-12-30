@@ -71,7 +71,7 @@ function shelve(shelf: 'later' | 'backlog'): void {
     <form class="flex flex-col gap-2 text-kira-md" @submit.prevent="saveWaiting">
       <Input
         v-model="waitingText"
-        class="min-h-touch"
+        size="touch"
         :maxlength="AdeWaitingOnMax"
         :aria-label="t('space.ade.waitingOn.label')"
         data-testid="task-waiting-on-input"
