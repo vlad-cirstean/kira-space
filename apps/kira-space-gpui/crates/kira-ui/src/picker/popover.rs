@@ -1,23 +1,24 @@
-//! The popup around a picker body: gpui-component's popover with a button trigger, opened and
-//! closed by the trigger, by Escape on an empty search and, over an option list, by a pick.
+//! The popup around a picker body: a `point_popover` under a button trigger, opened and closed by
+//! the trigger, by an outside press, by Escape on an empty search and, over an option list, by a
+//! pick.
 
 use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Anchor, AnyElement, App, Bounds, ElementId, IntoElement, ParentElement as _, Pixels,
-    RenderOnce, SharedString, Styled as _, Window, div, px,
+    AnyElement, App, Bounds, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
+    Pixels, RenderOnce, SharedString, Styled as _, Window, div, px,
 };
 use gpui_component::Disableable as _;
 use gpui_component::button::{Button, ButtonVariants as _};
-use gpui_component::popover::Popover;
 
 use super::combobox::Combobox;
 use crate::controls::measured;
 use crate::forms::InputSize;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
+use crate::overlay::point_popover;
 use crate::scale::{Extent, Height, POPOVER_EDGE, POPOVER_PAD, Space};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
@@ -199,22 +200,24 @@ impl RenderOnce for PickerPopover {
             })
         };
         let body = self.body;
+        let align_end = self.align_end;
         let width = self.width;
         let pad = if self.flush { 0.0 } else { POPOVER_PAD };
-        let flush = self.flush;
         let max_height = self.max_height;
         let body_height = self.body_height;
-        // The trigger's box as last drawn: the room under it bounds a `max_height` popup.
+        // The trigger's box as last drawn: the popup hangs from it, and the room under it bounds
+        // a `max_height` popup.
         let anchored = window.use_keyed_state(
             ElementId::Name(format!("{}-anchor", self.testid).into()),
             cx,
             |_, _| Rc::new(Cell::new(Bounds::<Pixels>::default())),
         );
         let anchored = anchored.read(cx).clone();
-        let held = anchored.clone();
+        let toggled = set.clone();
         let close = set.clone();
         let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
             .ghost()
+            .on_click(move |_, window, cx| toggled(!open, window, cx))
             .disabled(self.disabled)
             .map(|button| match self.size {
                 InputSize::KiraLg => button.control_height_lg(),
@@ -251,55 +254,62 @@ impl RenderOnce for PickerPopover {
                     .child(icon("chevron-down").size(12.0)),
             );
         trigger = trigger.child(face);
-        let content = SharedString::from(format!("{}-content", self.testid));
-        let popover = Popover::new(SharedString::from(format!("{}-popover", self.testid)))
-            .anchor(if self.align_end {
-                Anchor::TopRight
+        // A popup the host opened before the trigger was ever drawn waits one frame for its box.
+        let drawn = anchored.get();
+        if open && drawn.size.width == px(0.0) {
+            window.request_animation_frame();
+        }
+        let popover = (open && drawn.size.width > px(0.0)).then(|| {
+            // Never past the window: the popup keeps `POPOVER_EDGE` off each side.
+            let viewport = window.viewport_size();
+            let gap = window.rem_size() * 0.5;
+            let room = viewport.width - px((POPOVER_EDGE + pad) * 2.0);
+            let width = px(width).min(room);
+            let popup = div()
+                .w(width)
+                .map(|popup| match max_height {
+                    Some(height) => {
+                        let above = drawn.bottom() + gap;
+                        let below = viewport.height - above - px(POPOVER_EDGE + pad * 2.0);
+                        popup.flex().flex_col().max_h(height.px().min(below))
+                    }
+                    None => popup.h(px(lengths::ROW_HEIGHT * 10.0)),
+                })
+                .child(match &body {
+                    Body::Options(body) => {
+                        let mut picker = body(window, cx);
+                        let close = close.clone();
+                        picker.closes = Some(Rc::new(move |window, cx| {
+                            close(false, window, cx);
+                        }));
+                        match body_height {
+                            Some(height) => div().h(height.px()).child(picker).into_any_element(),
+                            None => picker.into_any_element(),
+                        }
+                    }
+                    Body::Panel(body) => body(window, cx),
+                });
+            let content = SharedString::from(format!("{}-content", self.testid));
+            let at = if align_end {
+                drawn.bottom_right()
             } else {
-                Anchor::TopLeft
-            })
-            .trigger(trigger)
-            .when(flush, |popover| popover.p_0())
-            .open(open)
-            .on_open_change(move |open, window, cx| set(*open, window, cx))
-            .content(move |_, window, cx| {
-                // Never past the window: the popover keeps `POPOVER_EDGE` off each side and
-                // pads its surface by `POPOVER_PAD`.
-                let viewport = window.viewport_size();
-                let room = viewport.width - px((POPOVER_EDGE + pad) * 2.0);
-                let popup = div()
-                    .w(px(width).min(room))
-                    .map(|popup| match max_height {
-                        Some(height) => {
-                            let above = anchored.get().bottom() + window.rem_size() * 0.25;
-                            let below = viewport.height - above - px(POPOVER_EDGE + pad * 2.0);
-                            popup.flex().flex_col().max_h(height.px().min(below))
-                        }
-                        None => popup.h(px(lengths::ROW_HEIGHT * 10.0)),
-                    })
-                    .child(match &body {
-                        Body::Options(body) => {
-                            let mut picker = body(window, cx);
-                            let close = close.clone();
-                            picker.closes = Some(Rc::new(move |window, cx| {
-                                close(false, window, cx);
-                            }));
-                            match body_height {
-                                Some(height) => {
-                                    div().h(height.px()).child(picker).into_any_element()
-                                }
-                                None => picker.into_any_element(),
-                            }
-                        }
-                        Body::Panel(body) => body(window, cx),
-                    });
-                mark(content.clone(), popup)
-            });
-        let popover = match max_height {
-            Some(_) => measured(held, popover).into_any_element(),
-            None => popover.into_any_element(),
-        };
-        mark(self.testid.clone(), popover)
+                drawn.bottom_left()
+            };
+            let shut = close.clone();
+            let mut popover = point_popover(format!("{}-popover", self.testid), at)
+                .flush(true)
+                .body_focus(true)
+                .align_end(align_end)
+                .width(f32::from(width) + (pad + lengths::BORDER_WIDTH) * 2.0)
+                .toggle(anchored.clone())
+                .on_close(move |window, cx| shut(false, window, cx))
+                .child(div().tab_group().p(px(pad)).child(mark(content, popup)));
+            popover.gap = gap;
+            popover.margin = px(POPOVER_EDGE);
+            popover
+        });
+        let trigger = measured(anchored, trigger).children(popover);
+        mark(self.testid.clone(), trigger)
             .data("haspopup", "listbox")
             .widget(Widget {
                 disabled: self.disabled,

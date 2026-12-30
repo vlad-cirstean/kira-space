@@ -543,3 +543,181 @@ impl RenderOnce for Float {
         }
     }
 }
+
+#[cfg(all(test, feature = "record"))]
+mod tests {
+    use gpui::{AppContext as _, Render, TestAppContext, VisualTestContext, point};
+    use gpui_component::select::{Select, SelectState};
+
+    use super::*;
+    use crate::mark::{mark, record};
+    use crate::overlay::point_popover;
+    use crate::testing::{click, drawn};
+
+    struct Host {
+        /// The popovers shown, lowest first.
+        open: Vec<&'static str>,
+        /// Off: the view that draws the popovers is gone, with no close.
+        shown: bool,
+        field: FocusHandle,
+        other: FocusHandle,
+        select: Entity<SelectState<Vec<SharedString>>>,
+    }
+
+    fn field(id: &'static str, focus: &FocusHandle) -> gpui::Stateful<gpui::Div> {
+        div().id(id).track_focus(focus).w(px(80.0)).h(px(24.0))
+    }
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let open = self.open.clone().into_iter().filter(|_| self.shown);
+            let popovers = open.enumerate().map(|(at, id)| {
+                let host = cx.entity();
+                let x = 200.0 + 200.0 * at as f32;
+                let body = if id == "p" {
+                    div()
+                        .w(px(100.0))
+                        .child(mark("body", div().child(Select::new(&self.select))))
+                } else {
+                    div().h(px(24.0))
+                };
+                point_popover(id, point(px(x), px(100.0)))
+                    .width(160.0)
+                    .on_close(move |_, cx| {
+                        host.update(cx, |this, cx| {
+                            this.open.retain(|open| *open != id);
+                            cx.notify();
+                        });
+                    })
+                    .child(body)
+            });
+            record::frame(
+                div()
+                    .size_full()
+                    .child(mark("field", field("field", &self.field)))
+                    .children(popovers)
+                    .child(
+                        div()
+                            .mt(px(400.0))
+                            .child(mark("other", field("other", &self.other))),
+                    ),
+            )
+        }
+    }
+
+    fn open(cx: &mut TestAppContext) -> (VisualTestContext, Entity<Host>) {
+        cx.update(|app| {
+            gpui_component::init(app);
+            app.set_reduce_motion(true);
+        });
+        record::reset();
+        let window = cx.add_window(|window, cx| {
+            let items: Vec<SharedString> = vec!["a".into(), "b".into()];
+            Host {
+                open: Vec::new(),
+                shown: true,
+                field: cx.focus_handle(),
+                other: cx.focus_handle(),
+                select: cx.new(|cx| SelectState::new(items, None, window, cx)),
+            }
+        });
+        let Ok(host) = window.root(cx) else {
+            panic!("a root view");
+        };
+        let mut cx = VisualTestContext::from_window(window.into(), cx);
+        click(&mut cx, "field");
+        (cx, host)
+    }
+
+    fn show(cx: &mut VisualTestContext, host: &Entity<Host>, open: &[&'static str]) {
+        host.update(cx, |this, cx| {
+            this.open = open.to_vec();
+            cx.notify();
+        });
+        for id in open {
+            assert!(drawn(cx, id).is_some(), "{id}");
+        }
+        cx.run_until_parked();
+    }
+
+    fn open_now(cx: &mut VisualTestContext, host: &Entity<Host>) -> Vec<&'static str> {
+        drawn(cx, "field");
+        host.read_with(cx, |host, _| host.open.clone())
+    }
+
+    fn focus_is(
+        cx: &mut VisualTestContext,
+        handle: impl Fn(&Host) -> &FocusHandle,
+        host: &Entity<Host>,
+    ) -> bool {
+        drawn(cx, "field");
+        cx.update(|window, cx| handle(host.read(cx)).is_focused(window))
+    }
+
+    #[gpui::test]
+    fn one_press_or_escape_closes_the_top_layer_only(cx: &mut TestAppContext) {
+        let (mut cx, host) = open(cx);
+
+        show(&mut cx, &host, &["p"]);
+        show(&mut cx, &host, &["p", "q"]);
+        click(&mut cx, "other");
+        assert_eq!(open_now(&mut cx, &host), ["p"]);
+        click(&mut cx, "other");
+        assert!(open_now(&mut cx, &host).is_empty());
+
+        click(&mut cx, "field");
+        show(&mut cx, &host, &["p"]);
+        show(&mut cx, &host, &["p", "q"]);
+        cx.simulate_keystrokes("escape");
+        assert_eq!(open_now(&mut cx, &host), ["p"]);
+        cx.simulate_keystrokes("escape");
+        assert!(open_now(&mut cx, &host).is_empty());
+        assert!(
+            focus_is(&mut cx, |host| &host.field, &host),
+            "focus goes back to what opened them"
+        );
+    }
+
+    #[gpui::test]
+    fn a_press_that_moved_the_focus_keeps_it(cx: &mut TestAppContext) {
+        let (mut cx, host) = open(cx);
+        show(&mut cx, &host, &["q"]);
+        click(&mut cx, "other");
+        assert!(open_now(&mut cx, &host).is_empty());
+        assert!(focus_is(&mut cx, |host| &host.other, &host));
+    }
+
+    #[gpui::test]
+    fn a_select_open_in_a_popover_closes_alone(cx: &mut TestAppContext) {
+        let (mut cx, host) = open(cx);
+        show(&mut cx, &host, &["p"]);
+
+        click(&mut cx, "body");
+        click(&mut cx, "other");
+        assert_eq!(open_now(&mut cx, &host), ["p"], "the select took the press");
+        click(&mut cx, "other");
+        assert!(open_now(&mut cx, &host).is_empty());
+
+        show(&mut cx, &host, &["p"]);
+        click(&mut cx, "body");
+        cx.simulate_keystrokes("escape");
+        assert_eq!(open_now(&mut cx, &host), ["p"], "the select took the key");
+    }
+
+    #[gpui::test]
+    fn a_layer_leaves_the_stack_with_the_view_that_drew_it(cx: &mut TestAppContext) {
+        let (mut cx, host) = open(cx);
+        show(&mut cx, &host, &["p", "q"]);
+        let held = |cx: &mut VisualTestContext| {
+            cx.update(|window, cx| LayerStack::of(window, cx).read(cx).len())
+        };
+        assert_eq!(held(&mut cx), 2);
+        host.update(&mut cx, |this, cx| {
+            this.shown = false;
+            cx.notify();
+        });
+        drawn(&mut cx, "field");
+        assert_eq!(held(&mut cx), 0);
+        assert!(focus_is(&mut cx, |host| &host.field, &host));
+    }
+}

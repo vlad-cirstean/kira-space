@@ -837,13 +837,14 @@ impl Keys {
                 }
             }
             "escape" => {
-                if self.query {
-                    if let Some(close) = &self.on_close {
-                        close(window, cx);
-                    }
-                } else {
+                if !self.query {
                     self.input
                         .update(cx, |input, cx| input.set_value("", window, cx));
+                } else if let Some(close) = &self.on_close {
+                    close(window, cx);
+                } else {
+                    // With nothing to clear, the popup around it takes the key.
+                    return;
                 }
                 cx.stop_propagation();
             }

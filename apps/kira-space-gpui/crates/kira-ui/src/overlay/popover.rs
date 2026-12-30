@@ -16,7 +16,7 @@ use gpui::{
 
 use crate::mark::mark;
 use crate::overlay::Callback;
-use crate::overlay::chrome::open_focus;
+use crate::overlay::chrome::{open_focus, open_focus_if_empty};
 use crate::overlay::float::{Draft, Order, Place, float};
 use crate::overlay::surface::Surface as _;
 use crate::scale::SURFACE_PAD;
@@ -40,6 +40,10 @@ pub struct PointPopover {
     above: bool,
     inline: bool,
     holds_draft: bool,
+    /// The space between `at` and the surface.
+    pub(crate) gap: Pixels,
+    /// How far inside the window the surface stays.
+    pub(crate) margin: Pixels,
     draft: Draft,
     initial_focus: Option<FocusHandle>,
     toggles: Vec<Rc<Cell<Bounds<Pixels>>>>,
@@ -59,6 +63,8 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
         above: false,
         inline: false,
         holds_draft: false,
+        gap: px(GAP),
+        margin: px(lengths::S_1),
         draft: Draft::None,
         initial_focus: None,
         toggles: Vec::new(),
@@ -118,8 +124,12 @@ impl PointPopover {
 
 impl RenderOnce for PointPopover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let take = !self.inline && !self.body_focus && self.initial_focus.is_none();
-        let focus = open_focus(&self.testid, take, window, cx);
+        let focus = if self.body_focus && !self.inline {
+            open_focus_if_empty(&self.testid, window, cx)
+        } else {
+            let take = !self.inline && self.initial_focus.is_none();
+            open_focus(&self.testid, take, window, cx)
+        };
         let surface = div()
             .id(SharedString::from(format!("{}:surface", self.testid)))
             .track_focus(&focus)
@@ -145,8 +155,8 @@ impl RenderOnce for PointPopover {
                 (true, false) => Anchor::BottomLeft,
                 (true, true) => Anchor::BottomRight,
             },
-            gap: px(if self.above { -GAP } else { GAP }),
-            margin: Some(px(lengths::S_1)),
+            gap: if self.above { -self.gap } else { self.gap },
+            margin: Some(self.margin),
         };
         let mut floating = float(id, Order::Popover, place)
             .draft(self.draft)
