@@ -306,11 +306,11 @@ impl PlanView {
         // A new pick or a resized bar brings the picked tab back into view.
         let scroll = &self.panel.sessions.strip_scroll;
         let shown = (current.to_string(), width);
-        if *self.panel.sessions.strip_shown.borrow() != shown {
-            if let Some(at) = running.iter().position(|s| s.id == current) {
-                scroll.scroll_to_item(at);
-                *self.panel.sessions.strip_shown.borrow_mut() = shown;
-            }
+        if *self.panel.sessions.strip_shown.borrow() != shown
+            && let Some(at) = running.iter().position(|s| s.id == current)
+        {
+            scroll.scroll_to_item(at);
+            *self.panel.sessions.strip_shown.borrow_mut() = shown;
         }
         let phones: Vec<String> =
             Shared::<MobileTerminals>::try_get(cx).map_or_else(Vec::new, |p| {
