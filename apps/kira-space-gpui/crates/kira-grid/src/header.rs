@@ -130,8 +130,8 @@ impl GridView {
         )
         .on_mouse_down(
             MouseButton::Left,
+            // Propagating, so the grip still takes the focus and starts its drag.
             cx.listener(move |grid, event: &MouseDownEvent, _, cx| {
-                cx.stop_propagation();
                 grid.resize = Some(Resize {
                     column,
                     from: event.position.x,
