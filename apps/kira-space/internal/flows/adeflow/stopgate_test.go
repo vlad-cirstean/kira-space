@@ -365,8 +365,8 @@ func stopReminders(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
 	return out
 }
 
-// With the stop gate off the stop passes and the timeline carries one reminder; on, the stop gets the
-// gate text once and the next stop passes.
+// With the stop gate off the stop passes and the timeline carries one reminder; on, the stop gets
+// the gate text once and the next stop passes.
 func TestStopGateSetting(t *testing.T) {
 	f, _, step := stopGateFixture(t)
 	b := f.app.W.AdeBoard

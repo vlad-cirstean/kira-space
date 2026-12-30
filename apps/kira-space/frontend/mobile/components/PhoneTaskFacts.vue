@@ -71,9 +71,9 @@ const schedule = computed(() => {
             t('space.ade.sandbox.execNote.body')
           }}</span>
           <template v-if="task.task.sandboxDenial">
-            <span class="text-warn" data-testid="task-sandbox-denial">{{
-              denialText(task.task.sandboxDenial)
-            }}</span>
+            <Alert variant="warn" data-testid="task-sandbox-denial">
+              <AlertDescription>{{ denialText(task.task.sandboxDenial) }}</AlertDescription>
+            </Alert>
             <Button
               v-if="permissions.write"
               size="touch"

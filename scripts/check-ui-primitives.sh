@@ -40,10 +40,8 @@ U36 packages/workbench/src/approvals/ApprovalBox.vue # outlined focus box: Card 
 # apps/kira-space
 U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks pending approvals, not a tab count
 U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks agent requests awaiting the person
-U221 apps/kira-space/frontend/mobile/screens/TaskScreen.vue # the needs row's headline, amber by design, not an error message
 U221 apps/kira-space/frontend/mobile/components/PhoneKiraAsks.vue # the ask row's headline, amber by design, not an error message
 U221 apps/kira-space/frontend/mobile/components/PhonePlanBand.vue # the overdue count in a day head, not a message
-U221 apps/kira-space/frontend/mobile/components/PhoneTaskRow.vue # the card's attention line, amber by design, not an error message
 PERMANENT
 
 # `(?&t)` = the inside of one tag, quote-aware so `=>` or `a > b` inside an attribute value does not
