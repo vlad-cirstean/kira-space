@@ -137,12 +137,12 @@
                                             text "PAY-102" {"x":57,"right":108.48,"cy":264.75,"runs":[[0,7,"#d4d4d8",13,500,"ui"]]}
                                         "ade-head-meta" {"box":[57,276,322,18],"bg":"#042d2a"}
                                           "ade-status-cell" {"box":[57,276,160,18],"bg":"#042d2a"}
-                                            "ade-task-status" {"box":[57,276,40.5,18],"bg":"#263733~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI failed" {"x":61,"right":88.04,"cy":284.75,"truncated":true,"runs":[[0,9,"#e66e68",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[101.5,276,62.5,18],"bg":"#23412f~","painted":true,"radius":[4,4,4,4]}
-                                              text "Push pending" {"x":105.5,"right":157.09,"cy":284.75,"truncated":true,"runs":[[0,12,"#d5b449",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[168,276,49,18],"bg":"#133e46~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI running" {"x":172,"right":212.73,"cy":284.75,"truncated":true,"runs":[[0,10,"#69a1e8",11,400,"ui"]]}
+                                            "ade-task-status" {"box":[57,276,51,18],"bg":"#263733~","painted":true,"radius":[4,4,4,4]}
+                                              text "CI failed" {"x":61,"right":103.64,"cy":284.75,"runs":[[0,9,"#e66e68",11,400,"ui"]]}
+                                            "ade-task-status-extra" {"box":[112,276,56.5,18],"bg":"#23412f~","painted":true,"radius":[4,4,4,4]}
+                                              text "Push pending" {"x":116,"right":161.18,"cy":284.75,"truncated":true,"runs":[[0,12,"#d5b449",11,400,"ui"]]}
+                                            "ade-task-status-extra" {"box":[172.5,276,44.5,18],"bg":"#133e46~","painted":true,"radius":[4,4,4,4]}
+                                              text "CI running" {"x":176.5,"right":210.74,"cy":284.75,"truncated":true,"runs":[[0,10,"#69a1e8",11,400,"ui"]]}
                                           "ade-card-meta" {"box":[223,278,94,14],"bg":"#042d2a"}
                                             text "2d → Wed 23" {"x":223,"right":293.15,"cy":285,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[329,276,50,18],"bg":"#042d2a"}
@@ -218,12 +218,12 @@
                                             text "AUTH-212" {"x":57,"right":120.79,"cy":474.75,"runs":[[0,8,"#d4d4d8",13,500,"ui"]]}
                                         "ade-head-meta" {"box":[57,486,322,18],"bg":"#271c02"}
                                           "ade-status-cell" {"box":[57,486,160,18],"bg":"#271c02"}
-                                            "ade-task-status" {"box":[57,486,30.5,18],"bg":"#432811~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI failed" {"x":61,"right":81.5,"cy":494.75,"truncated":true,"runs":[[0,9,"#e66e68",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[91.5,486,59.5,18],"bg":"#41330d~","painted":true,"radius":[4,4,4,4]}
-                                              text "Uncommitted work" {"x":95.5,"right":142.21,"cy":494.75,"truncated":true,"runs":[[0,16,"#d5b449",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[155,486,36,18],"bg":"#313024~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI running" {"x":159,"right":186.04,"cy":494.75,"truncated":true,"runs":[[0,10,"#69a1e8",11,400,"ui"]]}
+                                            "ade-task-status" {"box":[57,486,51,18],"bg":"#432811~","painted":true,"radius":[4,4,4,4]}
+                                              text "CI failed" {"x":61,"right":103.64,"cy":494.75,"runs":[[0,9,"#e66e68",11,400,"ui"]]}
+                                            "ade-task-status-extra" {"box":[112,486,46,18],"bg":"#41330d~","painted":true,"radius":[4,4,4,4]}
+                                              text "Uncommitted work" {"x":116,"right":153.07,"cy":494.75,"truncated":true,"runs":[[0,16,"#d5b449",11,400,"ui"]]}
+                                            "ade-task-status-extra" {"box":[162,486,29,18],"bg":"#313024~","painted":true,"radius":[4,4,4,4]}
+                                              text "CI running" {"x":166,"right":186.5,"cy":494.75,"truncated":true,"runs":[[0,10,"#69a1e8",11,400,"ui"]]}
                                             "ade-task-status-more" {"box":[195,486,22,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
                                               text "+2" {"x":199,"right":212.62,"cy":494.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
                                           "ade-card-meta" {"box":[223,488,94,14],"bg":"#271c02"}
@@ -386,10 +386,10 @@
                                             text "SRCH-41" {"x":332,"right":378.2,"cy":870.75,"runs":[[0,7,"#8e8e97",11,400,"data"]]}
                                         "ade-head-meta" {"box":[57,882,322,18],"bg":"#071f3a"}
                                           "ade-status-cell" {"box":[57,882,160,18],"bg":"#071f3a"}
-                                            "ade-task-status" {"box":[57,882,62.5,18],"bg":"#282b41~","painted":true,"radius":[4,4,4,4]}
-                                              text "Setup failed" {"x":61,"right":113.99,"cy":890.75,"truncated":true,"runs":[[0,12,"#e66e68",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[123.5,882,93.5,18],"bg":"#163254~","painted":true,"radius":[4,4,4,4]}
-                                              text "PR awaiting merge" {"x":127.5,"right":210.46,"cy":890.75,"truncated":true,"runs":[[0,17,"#69a1e8",11,400,"ui"]]}
+                                            "ade-task-status" {"box":[57,882,70,18],"bg":"#282b41~","painted":true,"radius":[4,4,4,4]}
+                                              text "Setup failed" {"x":61,"right":122.96,"cy":890.75,"runs":[[0,12,"#e66e68",11,400,"ui"]]}
+                                            "ade-task-status-extra" {"box":[131,882,86,18],"bg":"#163254~","painted":true,"radius":[4,4,4,4]}
+                                              text "PR awaiting merge" {"x":135,"right":205.23,"cy":890.75,"truncated":true,"runs":[[0,17,"#69a1e8",11,400,"ui"]]}
                                           "ade-card-meta" {"box":[223,884,94,14],"bg":"#071f3a"}
                                             text "3d → Mon 28" {"x":223,"right":292.85,"cy":891,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[329,882,50,18],"bg":"#071f3a"}

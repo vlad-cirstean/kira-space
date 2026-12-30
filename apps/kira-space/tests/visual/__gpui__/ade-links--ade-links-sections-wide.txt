@@ -1,11 +1,11 @@
-"(root)" {"box":[0,0,456,695],"bg":"#131315"}
+"(root)" {"box":[0,0,456,713],"bg":"#131315"}
   "ade-links-title" {"box":[0,0,456,18],"bg":"#131315"}
     text "LINKS" {"x":0,"right":31.8,"cy":8.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
     "ade-links-add" {"box":[434,-2,22,22],"bg":"#131315"}
       "icon" {"attrs":{"data-icon":"add"},"box":[438.5,2.5,13,13],"bg":"#131315","ink":"#a1a1aa"}
   "ade-links-hint" {"box":[0,0,1,1],"bg":"#131315"}
     text "Enter opens the link in the browser. Space shows its details." {"x":0,"right":1,"cy":9,"cut":[0,0,1,1],"runs":[[0,61,"#131315~",12,400,"ui"]]}
-  "ade-links-flow" {"box":[0,24,456,671],"bg":"#131315"}
+  "ade-links-flow" {"box":[0,24,456,689],"bg":"#131315"}
     "ade-links-section" {"box":[0,24,214,100.5],"bg":"#131315"}
       "ade-links-box" {"box":[0,24,214,100.5],"bg":"#131315"}
         "ade-links-section-title" {"box":[0,24,214,18],"bg":"#131315"}
@@ -50,37 +50,37 @@
               text "feat/x" {"x":15,"right":58.2,"cy":366,"runs":[[0,6,"#a1a1aa",12,400,"data"]]}
             "ade-links-row-host" {"box":[15,375,126,16.5],"bg":"#131315"}
               text "github.com/acme/api" {"x":15,"right":140.4,"cy":383.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[0,424.5,214,270.5],"bg":"#131315"}
-      "ade-links-box" {"box":[0,424.5,214,270.5],"bg":"#131315"}
+    "ade-links-section" {"box":[0,424.5,214,288.5],"bg":"#131315"}
+      "ade-links-box" {"box":[0,424.5,214,288.5],"bg":"#131315"}
         "ade-links-section-title" {"box":[0,424.5,214,18],"bg":"#131315"}
           text "DOCS" {"x":22,"right":53.44,"cy":433.5,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
           "icon" {"attrs":{"data-icon":"book"},"box":[0,425.5,16,16],"bg":"#131315","ink":"#a1a1aa"}
-        "ade-links-related" {"box":[0,446.5,214,226.5],"bg":"#131315"}
+        "ade-links-related" {"box":[0,446.5,214,244.5],"bg":"#131315"}
           "ade-links-row" {"box":[7,453.5,200,42.5],"bg":"#131315"}
             "ade-links-row-primary" {"box":[15,457.5,25,18],"bg":"#131315"}
               text "Plan" {"x":15,"right":39.4,"cy":466.5,"runs":[[0,4,"#a1a1aa",12,400,"ui"]]}
             "ade-links-row-host" {"box":[15,475.5,60,16.5],"bg":"#131315"}
               text "notion.so" {"x":15,"right":74.4,"cy":483.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[7,496,200,42.5],"bg":"#131315"}
-            "ade-links-row-primary" {"box":[15,500,184,18],"bg":"#131315"}
-              text "wiki/spaces/PAY/pages/88213/Retry+policy" {"x":15,"right":195,"cy":509,"truncated":true,"runs":[[0,40,"#a1a1aa",12,400,"data"]]}
-            "ade-links-row-host" {"box":[15,518,119,16.5],"bg":"#131315"}
-              text "acme.atlassian.net" {"x":15,"right":133.8,"cy":526.25,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[7,538.5,200,42.5],"bg":"#131315"}
-            "ade-links-row-primary" {"box":[15,542.5,137,18],"bg":"#131315"}
-              text "document/d/abc/edit" {"x":15,"right":151.8,"cy":551.5,"runs":[[0,19,"#a1a1aa",12,400,"data"]]}
-            "ade-links-row-host" {"box":[15,560.5,99,16.5],"bg":"#131315"}
-              text "docs.google.com" {"x":15,"right":114,"cy":568.75,"runs":[[0,15,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[7,581,200,42.5],"bg":"#131315"}
-            "ade-links-row-primary" {"box":[15,585,53,18],"bg":"#131315"}
-              text "Checklist" {"x":15,"right":67.37,"cy":594,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
-            "ade-links-row-secondary" {"box":[93,603,106,16.5],"bg":"#131315"}
-              text "ops/checklist.md" {"x":93,"right":198.6,"cy":611.25,"runs":[[0,16,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[7,623.5,200,42.5],"bg":"#131315"}
-            "ade-links-row-primary" {"box":[15,627.5,66,18],"bg":"#131315"}
-              text "Spec board" {"x":15,"right":80.34,"cy":636.5,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
-            "ade-links-row-host" {"box":[15,645.5,60,16.5],"bg":"#131315"}
-              text "figma.com" {"x":15,"right":74.4,"cy":653.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[7,496,200,60.5],"bg":"#131315"}
+            "ade-links-row-primary" {"box":[15,500,184,36],"bg":"#131315"}
+              text "wiki/spaces/PAY/pages/88213/Retry+policy" {"x":15,"right":199,"cy":518,"runs":[[0,40,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[15,536,119,16.5],"bg":"#131315"}
+              text "acme.atlassian.net" {"x":15,"right":133.8,"cy":544.25,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[7,556.5,200,42.5],"bg":"#131315"}
+            "ade-links-row-primary" {"box":[15,560.5,137,18],"bg":"#131315"}
+              text "document/d/abc/edit" {"x":15,"right":151.8,"cy":569.5,"runs":[[0,19,"#a1a1aa",12,400,"data"]]}
+            "ade-links-row-host" {"box":[15,578.5,99,16.5],"bg":"#131315"}
+              text "docs.google.com" {"x":15,"right":114,"cy":586.75,"runs":[[0,15,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[7,599,200,42.5],"bg":"#131315"}
+            "ade-links-row-primary" {"box":[15,603,53,18],"bg":"#131315"}
+              text "Checklist" {"x":15,"right":67.37,"cy":612,"runs":[[0,9,"#a1a1aa",12,400,"ui"]]}
+            "ade-links-row-secondary" {"box":[93,621,106,16.5],"bg":"#131315"}
+              text "ops/checklist.md" {"x":93,"right":198.6,"cy":629.25,"runs":[[0,16,"#8e8e97",11,400,"data"]]}
+          "ade-links-row" {"box":[7,641.5,200,42.5],"bg":"#131315"}
+            "ade-links-row-primary" {"box":[15,645.5,66,18],"bg":"#131315"}
+              text "Spec board" {"x":15,"right":80.34,"cy":654.5,"runs":[[0,10,"#a1a1aa",12,400,"ui"]]}
+            "ade-links-row-host" {"box":[15,663.5,60,16.5],"bg":"#131315"}
+              text "figma.com" {"x":15,"right":74.4,"cy":671.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
     "ade-links-section" {"box":[242,24,214,228],"bg":"#131315"}
       "ade-links-box" {"box":[242,24,214,228],"bg":"#131315"}
         "ade-links-section-title" {"box":[242,24,214,18],"bg":"#131315"}
