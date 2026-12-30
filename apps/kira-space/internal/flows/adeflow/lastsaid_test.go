@@ -119,7 +119,7 @@ func TestSessionLastSaid(t *testing.T) {
 	// A reply past 200 bytes: the list carries an excerpt, the read the whole text.
 	var lines []string
 	for i := 1; i < 40; i++ {
-		lines = append(lines, fmt.Sprintf("Line %d: the café build passes, naïvely €%d.", i, i))
+		lines = append(lines, fmt.Sprintf("Line %d: the café build passes, word for word €%d.", i, i))
 	}
 	long := strings.Join(append(lines, "Line 40: done."), "\n")
 	s, res = say(long)
