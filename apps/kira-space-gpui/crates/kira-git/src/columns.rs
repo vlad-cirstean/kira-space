@@ -2,17 +2,16 @@
 
 use gpui::Axis;
 use gpui::{
-    AnyElement, App, Context, DragMoveEvent, FocusHandle, InteractiveElement as _,
-    IntoElement as _, ParentElement as _, Styled as _, div, px,
+    AnyElement, App, Context, DragMoveEvent, FocusHandle, IntoElement as _, ParentElement as _,
+    Styled as _, div, px,
 };
 use kira_core::text::t;
 use kira_i18n::messages::catalog::git;
 use kira_ui::mark::mark;
-use kira_ui::panel::{GripKey, GripPaint, drag_fill, resize_grip};
+use kira_ui::panel::{GripKey, GripPaint, resize_grip};
 use kira_ui::scale::{
     GRAPH_KEY_STEP, GRAPH_MAX_COLUMN, GRAPH_MIN_COLUMN, GRAPH_MIN_MESSAGE, Space,
 };
-use kira_ui::tokens::colours;
 
 use crate::list::{Fit, graph_width};
 use crate::view::RepoGraphView;
@@ -145,7 +144,10 @@ impl RepoGraphView {
         let hit = Space::S4.px();
         let view = cx.weak_entity();
         let handle = resize_grip(
-            (Axis::Horizontal, GripPaint::Line),
+            (
+                Axis::Horizontal,
+                GripPaint::Centred(Space::S1.px(), "grid-resize-line"),
+            ),
             ("column-resize", column.index()),
             t(app, label, &[]),
             focus,
@@ -164,18 +166,7 @@ impl RepoGraphView {
         )
         .right_auto()
         .left(px(column.boundary(self.fit)) - hit / 2.0)
-        .w(hit)
-        .flex()
-        .justify_center()
-        .child(
-            div()
-                .w(Space::S1.px())
-                .h_full()
-                .group_hover("column-resize", |s| s.bg(colours::RESIZE_HOVER.hsla()))
-                .relative()
-                .child(drag_fill(focus)),
-        )
-        .group("column-resize");
+        .w(hit);
         let (floor, limit) = self.column_range(column, app);
         mark("grid-resize-handle", handle)
             .data("valuenow", drawn.round().to_string())

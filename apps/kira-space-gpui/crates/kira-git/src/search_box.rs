@@ -19,6 +19,7 @@ use kira_git_state::session::GitSession;
 use kira_i18n::messages::catalog::{common, git, workbench};
 use kira_i18n::{Arg, Translator, format};
 use kira_ui::ScrollThumbs as _;
+use kira_ui::controls::Press;
 use kira_ui::controls::clipped;
 use kira_ui::controls::muted;
 use kira_ui::controls::{ButtonSize, ButtonVariant, InlineKind, action_button, inline_state};
@@ -28,12 +29,12 @@ use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::autocomplete::{AutocompleteState, Reply};
 use kira_ui::overlay::surface::drop_panel;
+use kira_ui::overlay::{OptionState, option_row};
 use kira_ui::scale::Height;
 use kira_ui::scale::LIST_MAX_H;
 use kira_ui::scale::Space;
 use kira_ui::scale::Width;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tree::pick_row;
 
 /// Rows a section draws; the rest is counted.
 const SECTION_CAP: usize = 50;
@@ -448,12 +449,27 @@ impl SearchBox {
         if let Some(label) = self.field_label(fields, cx) {
             body.push(muted(label).into_any_element());
         }
-        let row = pick_row(("search-option", at), 0, on, false)
+        let state = OptionState {
+            active: on,
+            ..OptionState::default()
+        };
+        let weak = cx.weak_entity();
+        let pick: Press = Rc::new(move |_, cx| {
+            weak.update(cx, |this, cx| this.select(&hit, cx)).ok();
+        });
+        let row = option_row(("search-option", at), state, Some(pick))
+            .gap_by(Space::S2)
+            .w_full()
             .tall(Height::Row)
-            .role(Role::ListBoxOption)
-            .aria_selected(on)
+            .pad_x(Space::S4)
             .children(body)
-            .on_click(cx.listener(move |this, _, _, cx| this.select(&hit, cx)));
+            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                // Enter picks the row under the pointer, as in every popup list.
+                if *over && this.cursor.selected != Some(at) {
+                    this.cursor.selected = Some(at);
+                    cx.notify();
+                }
+            }));
         mark("search-option", row)
             .selected(on)
             .role(Role::ListBoxOption, name)

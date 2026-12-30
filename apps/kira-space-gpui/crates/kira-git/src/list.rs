@@ -3,7 +3,8 @@
 use gpui_component::v_flex;
 use kira_ui::ThumbsOf as _;
 use kira_ui::controls::clipped;
-use kira_ui::controls::inner_press;
+use kira_ui::controls::{Badge, Face, FaceKind, Faced as _, pointer_press};
+use kira_ui::list::row_action;
 use kira_ui::scale::Space;
 use std::ops::Range;
 use std::rc::Rc;
@@ -319,7 +320,10 @@ impl RepoGraphView {
             Cursor::Commit(store.sha(entry.store_row))
         };
         let (pressed, menued) = (painted.clone(), painted.clone());
-        let mut body = div()
+        let pointed = cx.listener(move |this, _: &(), window, cx| {
+            this.pointer_click(&painted, window, cx);
+        });
+        let body = div()
             .id(("commit-row", row as usize))
             .role(Role::Row)
             .aria_selected(selected)
@@ -328,14 +332,11 @@ impl RepoGraphView {
             .text_size(px(metrics.font))
             .w_full()
             .h(px(height))
-            .cursor_pointer()
+            .face(Face::new(FaceKind::Row).selected(selected))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, _, _, _| this.pressed = Some(pressed.clone())),
             )
-            .on_click(cx.listener(move |this, _, window, cx| {
-                this.pointer_click(&painted, window, cx);
-            }))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
@@ -348,11 +349,7 @@ impl RepoGraphView {
                 el.child(cell("author", fit.author)(muted(author)))
                     .child(cell("date", fit.date)(inner_cell(muted(date))))
             });
-        body = if selected {
-            body.bg(colours::SELECT.hsla())
-        } else {
-            body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
-        };
+        let body = pointer_press(body, move |_, window, cx| pointed(&(), window, cx));
         mark("grid-row", body)
             .data("row", row.to_string())
             .data(
@@ -369,16 +366,14 @@ impl RepoGraphView {
     }
 
     /// The change request badge opens the request and leaves the row unselected.
-    fn request_slot(&self, number: i64, badge: AnyElement, cx: &Context<Self>) -> AnyElement {
+    fn request_slot(&self, number: i64, badge: Badge, cx: &Context<Self>) -> AnyElement {
         let view = cx.weak_entity();
-        inner_press("change-request-slot", move |_, cx| {
+        let badge = badge.on_press(move |_, cx| {
+            cx.stop_propagation();
             view.update(cx, |this, cx| this.open_change_request(number, cx))
                 .ok();
-        })
-        .flex()
-        .min_w_0()
-        .child(badge)
-        .into_any_element()
+        });
+        row_action(badge).into_any_element()
     }
 
     /// A branch badge carries its own menu in place of the row's.

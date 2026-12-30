@@ -259,7 +259,6 @@ impl RepoGraphView {
                     hover: Some(fill),
                     gap: Some(Space::S2),
                     ring: true,
-                    plain_cursor: true,
                     ..RowLook::default()
                 })
                 .inset(Space::S0)

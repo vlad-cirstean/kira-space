@@ -191,14 +191,14 @@ test('one click opens the detail pane, a second on the same row closes it', asyn
 });
 
 // Also the browser's roving tabindex, which outlives its row scrolling out of view.
-test('every cell shows a pointer cursor', async ({ relaunch }) => {
+test('every cell shows the default cursor, as any list row', async ({ relaunch }) => {
   const page = await bootGrid(relaunch, manyRows(300), { tip: manyRowShas(0) });
-  expect(await uiStyle(row(page, 0), 'cursor')).toBe('pointer');
+  expect(await uiStyle(row(page, 0), 'cursor')).toBe('default');
   expect(await uiStyle(row(page, 0).locator(part('grid-cell-message')).first(), 'cursor')).toBe(
-    'pointer',
+    'default',
   );
   expect(await uiStyle(row(page, 0).locator(part('grid-cell-date')).first(), 'cursor')).toBe(
-    'pointer',
+    'default',
   );
 
   const viewport = page.locator(`${grid} ${part('grid-viewport-top')}`).first();

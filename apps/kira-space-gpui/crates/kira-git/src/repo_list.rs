@@ -49,6 +49,7 @@ use kira_ui::list::{ListHandle, ListRow};
 use kira_ui::mark::mark;
 use kira_ui::overlay::text_prompt;
 use kira_ui::panel::{Toolbar, ToolbarKind, toolbar};
+use kira_ui::{Ground, pane_root};
 use kira_wire::bridge::{
     ADE_TASK_SERVICE_REPOS, CODE_WORKSPACE_SERVICE_IMPORT_REPO, CODE_WORKSPACE_SERVICE_LIST_REPOS,
     CODE_WORKSPACE_SERVICE_RENAME_REPO, CodeWorkspaceImportArgs, CodeWorkspaceRenameArgs,
@@ -946,10 +947,7 @@ impl RepoList {
     fn content(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let shown = self.shown(cx);
         let records = self.repos.read(cx).records.is_empty();
-        let mut panel = div()
-            .flex()
-            .flex_col()
-            .size_full()
+        let mut panel = pane_root(Ground::Base)
             .text_scale(TextSize::Md)
             .child(self.header(cx));
         if records {
