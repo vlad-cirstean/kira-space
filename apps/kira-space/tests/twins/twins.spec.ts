@@ -9,7 +9,7 @@ import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { buildNeedsYou, needsKindLabel, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
 import { shelfIds, withShelved } from '../../frontend/src/ade/v2/board/shelf';
 import { lastSaidOf, taskSessionsOf } from '../../frontend/src/ade/v2/board/taskSessions';
-import type { ChangeRequest, Session } from '../../frontend/src/ade/v2/wire';
+import type { Session } from '../../frontend/src/ade/v2/wire';
 import { mkBranch, mkPlan, mkTask } from '../unit/support/adeV2Fixtures';
 import cases from './cases.json';
 
@@ -61,18 +61,14 @@ describe('needs you', () => {
         board: {
           tasks: c.tasks.map((task) => mkTask(task as never)),
           branches: c.branches.map((b) => mkBranch(b as never)),
-          unattached: c.unattached,
         },
         sessions: c.sessions.map(session),
-        changeRequests: c.changeRequests as unknown as Record<string, ChangeRequest>,
         approvalTaskIds: new Set(c.approvalTaskIds),
         nowMs: c.nowMs,
       });
       expect(
-        items.map(({ id, action, branchId, sessionId, ageMs }) => ({
+        items.map(({ id, sessionId, ageMs }) => ({
           id,
-          action,
-          branchId,
           sessionId,
           ageMs,
         })),

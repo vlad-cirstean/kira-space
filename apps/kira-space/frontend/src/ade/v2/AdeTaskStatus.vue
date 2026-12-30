@@ -5,17 +5,16 @@ import { Badge } from '@theme/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
-import { type NeedsItem, needsKindLabel, statusChips } from './board/needsYou';
+import { type NeedsItem, needsKindLabel } from './board/needsYou';
 import type { StepLine } from './board/stepLine';
 
-// A task's status cell: the step it is on, then up to three distinct wait chips, most urgent
-// first, then `+N`. With no step and no wait a parked task reads "No git tracking". A watch icon
+// A task's status cell: the step it is on, then one chip, the most urgent wait an agent raised;
+// the tooltip lists every wait. With no step and no wait a parked task reads "No git tracking". A watch icon
 // marks a typed waiting line; its text sits in the tooltip with every wait. `waits` arrive most
 // urgent first. Read-only: the step follows the agent and the waiting line is edited in the panel.
 const props = defineProps<{ line: StepLine; waits: readonly NeedsItem[]; parked?: boolean }>();
 
-const shown = computed(() => statusChips(props.waits));
-const first = computed(() => shown.value.chips[0]);
+const first = computed(() => props.waits[0]?.kind);
 const parkedLabel = computed(() =>
   props.parked && !props.line.step && !first.value ? t('space.ade.board.noTracking.label') : '',
 );
@@ -49,15 +48,14 @@ const hasTip = computed(() => !!(props.line.step || rows.value.length || hint.va
             }}</span
           >
           <Badge
-            v-for="(c, i) in shown.chips"
-            :key="c.kind"
-            :variant="c.tone"
-            class="min-w-0 truncate"
-            :data-testid="i === 0 ? 'ade-task-status' : 'ade-task-status-extra'"
-            :data-kind="c.kind"
-            :data-tone="c.tone"
+            v-if="first"
+            variant="warn"
+            class="shrink-0"
+            data-testid="ade-task-status"
+            :data-kind="first"
+            data-tone="warn"
             >{{
-              c.label
+              needsKindLabel(first)
             }}</Badge
           >
           <Badge
@@ -69,9 +67,6 @@ const hasTip = computed(() => !!(props.line.step || rows.value.length || hint.va
             >{{
               parkedLabel
             }}</Badge
-          >
-          <Badge v-if="shown.more" class="shrink-0" data-testid="ade-task-status-more"
-            >+{{ shown.more }}</Badge
           >
           <CodiconIcon
             v-if="line.waitingOn"

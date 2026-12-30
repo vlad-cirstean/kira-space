@@ -19,7 +19,7 @@ import {
   type SessionView,
   sessionView,
 } from '@ade/sessions/sessionView';
-import type { Branch, ChangeRequest, RepoState, Session, Task } from '@ade/wire';
+import type { Board, Branch, ChangeRequest, RepoState, Session, Task } from '@ade/wire';
 import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
@@ -63,6 +63,8 @@ export interface PhoneTask {
   attention: string;
   /** Every wait of the task, most urgent first. */
   waits: NeedsItem[];
+  /** Worktrees no task holds yet that may be this task's. */
+  unattached: NonNullable<Board['unattached']>;
   repos: string[];
   sessions: TaskSessions | null;
   /** The own session that spoke last; null when none has. */
@@ -142,7 +144,6 @@ export const usePhoneBoard = createSharedComposable(() => {
     const needs = buildNeedsYou({
       board: b,
       sessions: sessions.value,
-      changeRequests: prs,
       approvalTaskIds: new Set((approvals.data.value ?? []).map((x) => x.origin.task)),
       nowMs: nowMs.value,
     });
@@ -209,6 +210,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         line,
         attention: needs.find((n) => n.taskId === task.id && isAsk(n))?.what ?? '',
         waits: needs.filter((n) => n.taskId === task.id),
+        unattached: (b.unattached ?? []).filter((w) => w.candidates.includes(task.id)),
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],
         sessions: taskSessionsOf(taskSessions),
         lastSaid: lastSaidOf(taskSessions),

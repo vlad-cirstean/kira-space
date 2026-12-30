@@ -11,11 +11,12 @@ import { sessionAgoAt } from '@ade/sessions/sessionView';
 import DetailHeader from '@theme/components/DetailHeader.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
 import InlineState from '@theme/components/InlineState.vue';
-import { Alert } from '@theme/components/ui/alert';
+import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { formatRelative } from '@theme/format';
 import { t } from '@theme/i18n';
 import { rowMeta } from '@theme/lib/rowVariants';
+import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import ColourBand from '@workbench/components/ColourBand.vue';
 import QueryState from '@workbench/components/QueryState.vue';
 import { storeToRefs } from 'pinia';
@@ -37,6 +38,7 @@ import PhoneTaskFacts from '../components/PhoneTaskFacts.vue';
 import PhoneTaskRow from '../components/PhoneTaskRow.vue';
 import PhoneTimeline from '../components/PhoneTimeline.vue';
 import { useAuthStore } from '../state/auth';
+import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import { useNeedsActions } from '../state/useNeedsActions';
 import { usePhoneBoard } from '../state/usePhoneBoard';
 import { usePhoneRuns } from '../state/usePhoneStatus';
@@ -48,6 +50,8 @@ const router = useRouter();
 const { model, boardQuery, nowMs } = usePhoneBoard();
 const { permissions } = storeToRefs(useAuthStore());
 const needsActions = useNeedsActions();
+const writes = useAdeWrites();
+const attaching = useTaskAction();
 const runsQuery = usePhoneRuns();
 
 const taskId = computed(() => String(route.params.taskId ?? ''));
@@ -77,6 +81,17 @@ const foldOpen = ref(false);
 watch(taskId, () => {
   foldOpen.value = false;
 });
+
+function attach(codeRepoId: string, path: string): void {
+  void attaching.run(() =>
+    writes.attachWorktree.mutateAsync({
+      taskId: taskId.value,
+      codeRepoId,
+      path,
+      key: newIntentKey(),
+    }),
+  );
+}
 
 function back(): void {
   if (window.history.state?.back) router.back();
@@ -154,19 +169,10 @@ function back(): void {
             :data-kind="item.kind"
           >
             <span class="text-kira-md text-warn">{{ item.what }}</span>
-            <span v-if="item.detail" class="text-kira-sm text-muted-foreground">{{
-              item.detail
-            }}</span>
             <PhoneNeedsButtons
-              v-if="
-                item.kind === 'sandbox blocked' || item.kind === 'worktree unattached'
-                  ? permissions.write
-                  : permissions.agentInput && item.sessionId
-              "
+              v-if="permissions.agentInput && item.sessionId"
               :kind="item.kind"
               :session-id="item.sessionId"
-              :task-id="item.taskId"
-              :worktree="item.worktree"
               @reply="
                 needsActions.replying.value = { sessionId: item.sessionId, context: item.what }
               "
@@ -239,7 +245,37 @@ function back(): void {
           </ul>
         </PhoneSection>
 
-        <PhoneSection v-if="card.branches.length" :label="t('common.module.branches.label')">
+        <PhoneSection
+          v-if="card.branches.length || card.unattached.length"
+          :label="t('common.module.branches.label')"
+        >
+          <PhoneListRow
+            v-for="worktree in card.unattached"
+            :key="worktree.path"
+            as="div"
+            data-testid="task-unattached"
+          >
+            <span class="text-kira-md text-fg">{{
+              t('space.ade.needs.what.worktreeUnattached.label', {
+                path: worktree.path,
+                branch: worktree.branch,
+              })
+            }}</span>
+            <Button
+              v-if="permissions.write"
+              size="touch"
+              variant="dialog"
+              class="self-start"
+              :pending="attaching.pending.value"
+              data-testid="task-unattached-attach"
+              @click="attach(worktree.codeRepoId, worktree.path)"
+            >
+              {{ t('common.action.attach.label') }}
+            </Button>
+          </PhoneListRow>
+          <Alert v-if="attaching.error.value" variant="error" strip data-testid="needs-error">
+            <AlertDescription>{{ attaching.error.value }}</AlertDescription>
+          </Alert>
           <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="plan-branches">
             <PhoneBranchRow
               v-for="branch in foldOpen ? card.branches : card.foldBranches"

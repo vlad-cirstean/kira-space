@@ -4,18 +4,15 @@ import { branchTag, taskCell } from '../../frontend/src/ade/v2/board/actions';
 import { baseMarker } from '../../frontend/src/ade/v2/board/baseMarker';
 import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { branchLine2 } from '../../frontend/src/ade/v2/board/labels';
-import { buildNeedsYou, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
 import { shelfOf } from '../../frontend/src/ade/v2/board/shelf';
 import { buildTimeline, type TimelineView } from '../../frontend/src/ade/v2/board/timeline';
 import type {
   Board,
   Branch,
-  ChangeRequest,
   ChangeRequestsResult,
   Pair,
   ReposResult,
   SessionsResult,
-  Task,
 } from '../../frontend/src/ade/v2/wire';
 import { loadFixture, mkBranch, mkPlan, mkTask } from './support/adeV2Fixtures';
 import { type MockupComponent, runMockupV2 } from './support/mockupV2Oracle';
@@ -315,121 +312,6 @@ describe('branch second line', () => {
         expect([b.id, line.deployed.map(pick)]).toEqual([b.id, row.deploys.map(pick)]);
       }
     }
-  });
-});
-
-describe('Task waits', () => {
-  const NOW_MS = 10_000;
-  const waits = (over: {
-    task?: Partial<Task>;
-    branch?: Partial<Branch>;
-    cr?: Partial<ChangeRequest>;
-    approvals?: string[];
-  }) => {
-    const t = mkTask({ id: 't', branchIds: ['b'], ...over.task });
-    const b = mkBranch({
-      id: 'b',
-      taskId: 't',
-      name: 'feat',
-      setup: null,
-      upstream: 'origin/feat',
-      upstreamAhead: 0,
-      ahead: 0,
-      basePendingFrom: '',
-      ...over.branch,
-    });
-    return buildNeedsYou({
-      board: { tasks: [t], branches: [b] },
-      sessions: [],
-      changeRequests: over.cr
-        ? {
-            b: {
-              number: 7,
-              title: '',
-              url: '',
-              baseRef: 'main',
-              state: 'open',
-              checksState: '',
-              ...over.cr,
-            },
-          }
-        : {},
-      approvalTaskIds: new Set(over.approvals ?? []),
-      nowMs: NOW_MS,
-    }).map((n) => n.kind);
-  };
-
-  test('a task with nothing pending waits on nothing', () => {
-    expect(waits({})).toEqual([]);
-  });
-
-  test('a pull request is CI failed, CI running or awaiting merge by its checks', () => {
-    expect(waits({ cr: { checksState: 'FAILURE' } })).toEqual(['CI failed']);
-    expect(waits({ cr: { checksState: 'PENDING' } })).toEqual(['CI running']);
-    expect(waits({ cr: { checksState: 'SUCCESS' } })).toEqual(['PR awaiting merge']);
-    expect(waits({ cr: { checksState: '' } })).toEqual(['PR awaiting merge']);
-    expect(waits({ cr: { state: 'draft', checksState: 'SUCCESS' } })).toEqual([]);
-    expect(waits({ cr: { state: 'merged' } })).toEqual([]);
-  });
-
-  test('waits sort by rank, the task level ones first', () => {
-    const kinds = waits({
-      task: { needsYou: true, orchestrator: { state: 'off', waiting: 1 } },
-      branch: { upstreamAhead: 2, basePendingFrom: 'old' },
-      cr: { checksState: 'FAILURE' },
-      approvals: ['t'],
-    });
-    expect(kinds).toEqual([
-      'request queued',
-      'approval',
-      'review requested',
-      'CI failed',
-      'rebase pending',
-      'push pending',
-    ]);
-    expect(kinds.map((k) => WAIT_RANK.indexOf(k))).toEqual(
-      [...kinds.map((k) => WAIT_RANK.indexOf(k))].sort((x, y) => x - y),
-    );
-  });
-
-  test('queued requests wait only while the orchestrator is off', () => {
-    expect(waits({ task: { orchestrator: { state: 'busy', waiting: 2 } } })).toEqual([]);
-    expect(waits({ task: { orchestrator: { state: 'off', waiting: 0 } } })).toEqual([]);
-  });
-
-  test('a branch with no upstream pushes when it has commits ahead', () => {
-    expect(waits({ branch: { upstream: '', ahead: 1 } })).toEqual(['push pending']);
-    expect(waits({ branch: { upstream: '', ahead: 0 } })).toEqual([]);
-    expect(waits({ branch: { upstream: 'origin/feat', upstreamAhead: 0, ahead: 3 } })).toEqual([]);
-  });
-
-  test('a pushed branch with no upstream is not waiting to push', () => {
-    const tip = 'abc123';
-    expect(waits({ branch: { upstream: '', ahead: 1, tip, remoteTip: tip } })).toEqual([]);
-    expect(waits({ branch: { upstream: '', ahead: 1, tip, remoteTip: 'older' } })).toEqual([
-      'push pending',
-    ]);
-  });
-
-  test('an unattached worktree waits on each candidate task', () => {
-    const mk = (id: string) => mkTask({ id, branchIds: [] });
-    const items = buildNeedsYou({
-      board: {
-        tasks: [mk('t1'), mk('t2'), mk('t3')],
-        branches: [],
-        unattached: [
-          { codeRepoId: 'r', path: '/w/a', branch: 'feat/a', candidates: ['t1', 't2'], seenAt: 0 },
-        ],
-      },
-      sessions: [],
-      changeRequests: {},
-      approvalTaskIds: new Set<string>(),
-      nowMs: NOW_MS,
-    });
-    expect(items.map((n) => [n.taskId, n.kind, n.action, n.worktree])).toEqual([
-      ['t1', 'worktree unattached', 'Attach', { codeRepoId: 'r', path: '/w/a' }],
-      ['t2', 'worktree unattached', 'Attach', { codeRepoId: 'r', path: '/w/a' }],
-    ]);
   });
 });
 
