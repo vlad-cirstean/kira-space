@@ -10,9 +10,9 @@ use kira_core::log;
 use kira_core::persisted::Persisted;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::space;
-use kira_ui::Space;
 use kira_ui::controls::empty_state;
 use kira_ui::mark::mark;
+use kira_ui::panel::pane_well;
 use kira_ui::panel::{PANE_GAP, SplitPane, pane_frame, split_panes};
 use kira_ui::scale::FILES_SHARE;
 use kira_ui::scale::REVIEW_LEFT_MIN_W;
@@ -21,7 +21,6 @@ use kira_ui::scale::REVIEW_PANE_CHROME;
 use kira_ui::scale::REVIEW_RIGHT_MIN_W;
 use kira_ui::scale::REVIEW_RIGHT_W;
 use kira_ui::scale::Width;
-use kira_ui::tokens::colours;
 
 const LEFT_KEY: &str = "kira.ade.review.leftWidth";
 const RIGHT_KEY: &str = "kira.ade.review.rightWidth";
@@ -122,13 +121,9 @@ pub(super) fn panes(
                 keep(RIGHT_KEY, new_right, right, cx);
             }
         });
-    div()
+    pane_well(split)
         .flex_1()
         .min_h_0()
         .h(px(0.0))
-        .px(px(PANE_GAP))
-        .pb(Space::S1.px())
-        .bg(colours::BG_CHROME.hsla())
-        .child(split)
         .into_any_element()
 }

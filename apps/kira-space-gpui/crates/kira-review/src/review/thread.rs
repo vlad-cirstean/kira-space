@@ -1,7 +1,9 @@
 //! One comment thread or composer, drawn under its line.
 
 use kira_ui::column;
+use kira_ui::controls::{sized_of, ui_of};
 use kira_ui::scale::Space;
+use kira_ui::{Ground, pane_root};
 use std::rc::Rc;
 
 use gpui::{
@@ -24,7 +26,6 @@ use kira_ui::controls::{
 use kira_ui::forms::{ToggleItem, form_textarea, single_pick};
 use kira_ui::mark::{mark, text};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_wire::gitreview::{CommentAnchor, LineRange};
 use kira_wire::gitsession::CommentEntry;
 
@@ -540,7 +541,8 @@ impl Render for Thread {
             (_, Some((number, short)), _) => self.posted(number, &short, cx),
             _ => self.compose(cx),
         };
-        let thread = div()
+        let thread = pane_root(Ground::Elevated)
+            .h_auto()
             .id("review-thread")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::keys))
@@ -551,16 +553,16 @@ impl Render for Thread {
             .track_scroll(&self.scroll)
             .max_h((self.cap)())
             .w_full()
-            .font_ui()
-            .text_scale(TextSize::Md)
-            .bg(colours::BG_ELEVATED.hsla())
             // The content keeps its height, so that the thread scrolls instead of squeezing it.
             .child(
-                column(Space::S2)
-                    .flex_shrink_0()
-                    .pad_y(Space::S4)
-                    .pad_x(Space::S5)
-                    .children(children),
+                ui_of(sized_of(
+                    TextSize::Md,
+                    column(Space::S2)
+                        .pad_y(Space::S4)
+                        .pad_x(Space::S5)
+                        .children(children),
+                ))
+                .flex_shrink_0(),
             );
         mark("review-thread", thread).scroll(&self.scroll)
     }

@@ -14,9 +14,9 @@ mod working;
 
 use gpui_component::v_flex;
 use kira_review::review::{WindowReview, clear_window_review, set_window_review};
-use kira_ui::controls::{clipped_tip, failure_words, failure_words_of};
+use kira_ui::controls::{InlineKind, clipped_tip, inline_state};
+use kira_ui::mark::text;
 use kira_ui::scale::HEADER_PICKER_MAX_W;
-use kira_ui::style::{KiraStyle as _, TextSize};
 use std::rc::Rc;
 
 use crate::queries;
@@ -50,18 +50,20 @@ use kira_wire::channels::ADETASK_BOARD;
 
 /// A failed action's message, cut to one short line.
 fn error_line(error: &str) -> Div {
-    failure_words(error.to_owned())
-        .text_scale(TextSize::Sm)
+    let words = div().min_w_0().truncate().child(text(error.to_owned()));
+    div()
         .max_w(px(HEADER_PICKER_MAX_W))
-        .truncate()
+        .min_w_0()
+        .child(inline_state(InlineKind::Error).flush().child(words))
 }
 
 /// [`error_line`] that offers the whole message on hover while cut.
 fn tipped_error_line(id: &'static str, error: &str) -> Div {
-    failure_words_of(clipped_tip(id, error.to_owned()))
-        .text_scale(TextSize::Sm)
+    let words = div().min_w_0().child(clipped_tip(id, error.to_owned()));
+    div()
         .max_w(px(HEADER_PICKER_MAX_W))
         .min_w_0()
+        .child(inline_state(InlineKind::Error).flush().child(words))
 }
 
 /// The left pane and the tab strip of one target.
