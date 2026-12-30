@@ -14,15 +14,21 @@ use crate::mark::{mark, text};
 use crate::overlay::autocomplete::{Completion, autocomplete};
 use crate::overlay::confirm::{Tone, confirm};
 use crate::overlay::dialog::{DialogSize, dialog};
+use crate::overlay::float::{Draft, Order, Place, Press, float};
 use crate::overlay::layers::FocusReturn;
+use crate::overlay::list_panel::list_panel;
 use crate::overlay::menu::{MenuEntry, RadioRow, Row, context_menu, menu};
 use crate::overlay::palette::{PaletteItem, PaletteQuery, palette};
 use crate::overlay::popover::point_popover;
 use crate::overlay::prompt::text_prompt;
+use crate::overlay::surface::{Surface as _, side_sheet};
 use crate::overlay::toast::{ToastData, ToastKind, toast};
-use crate::overlay::tooltip::{focus_carded, tooltip_card};
+use crate::overlay::tooltip::{
+    DelayedCard as _, focus_carded, hover_card, pointed_tip, tooltip_card,
+};
 use crate::overlay::{Callback, window_escape};
 use crate::panel::{ToolbarKind, toolbar};
+use crate::scale::{Height, Width};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -32,10 +38,13 @@ pub const WIDGETS: &[&str] = &[
     "Confirm",
     "ContextMenu",
     "Dialog",
+    "Float",
     "FocusCarded",
+    "ListPanel",
     "Menu",
     "Palette",
     "PointPopover",
+    "SideSheet",
     "TextPrompt",
     "Toast",
     "TooltipCard",
@@ -51,12 +60,18 @@ enum Open {
     Context,
     Menu,
     LongMenu,
+    /// A popover of each [`Draft`].
+    Draft(usize),
+    PointedTip,
 }
 
 impl Open {
     /// A modal makes the rest of the page inert, as on the web: it leaves the accessibility tree.
     fn modal(self) -> bool {
-        !matches!(self, Self::Context | Self::Menu | Self::LongMenu)
+        !matches!(
+            self,
+            Self::Context | Self::Menu | Self::LongMenu | Self::Draft(_) | Self::PointedTip
+        )
     }
 }
 
@@ -463,6 +478,117 @@ impl Render for OverlayGallery {
             PaletteItem::new("quit", "Quit"),
         ];
 
+        let drafts = row(["Nothing typed", "Kept", "Commits", "Asks"]
+            .into_iter()
+            .enumerate()
+            .map(|(at, label)| {
+                opener(format!("gallery-draft-open-{at}"), label)
+                    .on_press(Self::opens(&this, Open::Draft(at)))
+                    .into_any_element()
+            })
+            .collect());
+        let drafted = match open {
+            Some(Open::Draft(at)) => {
+                let shut = close.clone();
+                let draft = match at {
+                    0 => Draft::None,
+                    1 => Draft::Kept,
+                    2 => Draft::Commits,
+                    _ => Draft::Asks {
+                        dirty: true,
+                        on_discard: close.clone(),
+                    },
+                };
+                Some(
+                    point_popover("gallery-draft", point(px(80.0), px(120.0)))
+                        .draft(draft)
+                        .on_close(move |window, cx| shut(window, cx))
+                        .child(div().child(text("Escape or a press outside dismisses it."))),
+                )
+            }
+            _ => None,
+        };
+
+        let floating = float(
+            "gallery-float",
+            Order::Popover,
+            Place::Under { inset: px(0.0) },
+        )
+        .press(Press::Through)
+        .inline(true)
+        .child(
+            div()
+                .p(px(lengths::S_3))
+                .floating_surface()
+                .child(text("A surface drawn in place.")),
+        )
+        .into_any_element();
+
+        let listed = div()
+            .relative()
+            .w(px(240.0))
+            .h(px(lengths::ROW_HEIGHT * 3.0))
+            .child(
+                list_panel(
+                    div()
+                        .occlude()
+                        .p(px(lengths::S_3))
+                        .floating_surface()
+                        .child(text("Results under their field.")),
+                )
+                .inline(),
+            )
+            .into_any_element();
+
+        let sheet = div()
+            .relative()
+            .w(px(360.0))
+            .h(px(lengths::ROW_HEIGHT * 4.0))
+            .child(
+                side_sheet(
+                    200.0,
+                    360.0,
+                    div().p(px(lengths::S_3)).child(text("A side sheet.")),
+                    |_, _| {},
+                )
+                .inline(),
+            )
+            .into_any_element();
+
+        let trigger = window.use_keyed_state("gallery-hover-card-box", cx, |_, _| {
+            std::rc::Rc::new(std::cell::Cell::new(gpui::Bounds::default()))
+        });
+        let trigger = trigger.read(cx).clone();
+        let hovering = crate::controls::measured(
+            trigger,
+            div()
+                .id("gallery-hover-card")
+                .delayed_card(hover_card(
+                    "gallery-hover-card-body",
+                    Width::W80,
+                    Height::ListSm,
+                    |_, _| {
+                        div()
+                            .children((1..30).map(|at| div().child(text(format!("Line {at}")))))
+                            .into_any_element()
+                    },
+                ))
+                .child(text("Hover for a card that stays under the pointer")),
+        )
+        .into_any_element();
+        let pointed = div()
+            .child(
+                opener("gallery-pointed-open", "Show a tip at a point")
+                    .on_press(Self::opens(&this, Open::PointedTip)),
+            )
+            .when(open == Some(Open::PointedTip), |el| {
+                el.child(pointed_tip(
+                    tooltip_card("At a point of the window"),
+                    point(px(120.0), px(160.0)),
+                ))
+            })
+            .into_any_element();
+
         let left = div()
             .flex()
             .flex_col()
@@ -472,7 +598,11 @@ impl Render for OverlayGallery {
             .child(section("TextPrompt", vec![prompt]))
             .child(section("ContextMenu", vec![menus]))
             .child(page(!inert, section("TooltipCard", vec![tooltips])))
-            .child(page(!inert, section("FocusCarded", vec![carded])));
+            .child(page(!inert, section("FocusCarded", vec![carded])))
+            .child(page(!inert, section("HoverCard", vec![hovering, pointed])))
+            .child(page(!inert, section("Float", vec![floating])))
+            .child(page(!inert, section("ListPanel", vec![listed])))
+            .child(page(!inert, section("SideSheet", vec![sheet])));
         let right = div()
             .flex()
             .flex_col()
@@ -482,22 +612,28 @@ impl Render for OverlayGallery {
                 !inert,
                 section(
                     "PointPopover",
-                    vec![row(vec![
-                        point_popover("gallery-popover", point(px(0.0), px(0.0)))
-                            .inline(true)
-                            .child(div().child(text("A popover opens at a point.")))
-                            .into_any_element(),
-                        point_popover("gallery-popover-flush", point(px(0.0), px(0.0)))
-                            .flush(true)
-                            .inline(true)
-                            .child(div().p(px(lengths::S_2)).child(text("Flush list popover.")))
-                            .child(
-                                toolbar()
-                                    .kind(ToolbarKind::Footer)
-                                    .child(action_button("gallery-popover-action").label("Close")),
-                            )
-                            .into_any_element(),
-                    ])],
+                    vec![
+                        row(vec![
+                            point_popover("gallery-popover", point(px(0.0), px(0.0)))
+                                .inline(true)
+                                .child(div().child(text("A popover opens at a point.")))
+                                .into_any_element(),
+                            point_popover("gallery-popover-flush", point(px(0.0), px(0.0)))
+                                .flush(true)
+                                .inline(true)
+                                .child(div().p(px(lengths::S_2)).child(text("Flush list popover.")))
+                                .child(
+                                    toolbar().kind(ToolbarKind::Footer).child(
+                                        action_button("gallery-popover-action").label("Close"),
+                                    ),
+                                )
+                                .into_any_element(),
+                        ]),
+                        drafts,
+                    ]
+                    .into_iter()
+                    .chain(drafted.map(IntoElement::into_any_element))
+                    .collect(),
                 ),
             ))
             .child(page(
@@ -606,6 +742,9 @@ mod tests {
             include_str!("../overlay/autocomplete.rs"),
             include_str!("../overlay/confirm.rs"),
             include_str!("../overlay/dialog.rs"),
+            include_str!("../overlay/float.rs"),
+            include_str!("../overlay/list_panel.rs"),
+            include_str!("../overlay/surface.rs"),
             include_str!("../overlay/menu.rs"),
             include_str!("../overlay/palette.rs"),
             include_str!("../overlay/popover.rs"),

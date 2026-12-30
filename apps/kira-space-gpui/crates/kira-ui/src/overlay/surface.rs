@@ -73,6 +73,7 @@ pub fn side_sheet(
         width: width.min(within * SHEET_SHARE),
         pane: pane.into_any_element(),
         close: Rc::new(close),
+        inline: false,
     }
 }
 
@@ -81,12 +82,27 @@ pub struct SideSheet {
     width: f32,
     pane: AnyElement,
     close: Callback,
+    inline: bool,
+}
+
+impl SideSheet {
+    /// Stays out of the window's stack: the gallery.
+    #[must_use]
+    pub fn inline(mut self) -> Self {
+        self.inline = true;
+        self
+    }
 }
 
 impl RenderOnce for SideSheet {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let key = SharedString::new_static("side-sheet");
-        let layer = Layer::hold(&key, Hosting::Own, false, None, window, cx);
+        let hosting = if self.inline {
+            Hosting::Bare
+        } else {
+            Hosting::Own
+        };
+        let layer = Layer::hold(&key, hosting, false, None, window, cx);
         let pane = div()
             .h_full()
             .flex_none()

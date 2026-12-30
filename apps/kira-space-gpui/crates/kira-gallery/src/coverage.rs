@@ -26,7 +26,12 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 49] = [
+const NOT_WIDGETS: [(&str, &str); 51] = [
+    (
+        "popup_token",
+        "token a popup the library does not register holds",
+    ),
+    ("raised", "draws a child in its order over the page"),
     (
         "press_at",
         "press behaviour handed the pressed box's bounds",

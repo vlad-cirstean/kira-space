@@ -19,6 +19,7 @@ pub struct ListPanel {
     place: Place,
     keeps: Vec<Rc<Cell<Bounds<Pixels>>>>,
     on_close: Option<Callback>,
+    inline: bool,
 }
 
 /// `content` brings its own surface and must `occlude`. It hangs under the `relative` box the
@@ -29,6 +30,7 @@ pub fn list_panel(content: impl IntoElement) -> ListPanel {
         place: Place::Under { inset: px(0.0) },
         keeps: Vec::new(),
         on_close: None,
+        inline: false,
     }
 }
 
@@ -58,6 +60,13 @@ impl ListPanel {
         self
     }
 
+    /// Draws the content where it stands: the gallery.
+    #[must_use]
+    pub fn inline(mut self) -> Self {
+        self.inline = true;
+        self
+    }
+
     /// Escape in the list and an outside press; the host draws it no more.
     #[must_use]
     pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
@@ -71,6 +80,7 @@ impl RenderOnce for ListPanel {
         let id = SharedString::new_static("list-panel");
         let mut floating = float(id, Order::List, self.place)
             .closes(self.on_close)
+            .inline(self.inline)
             .child(self.content);
         floating.outside.keeps = self.keeps;
         floating.takes_focus = false;
