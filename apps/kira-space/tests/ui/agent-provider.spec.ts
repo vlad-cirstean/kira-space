@@ -1,5 +1,5 @@
 import { expect, test, type UiPage } from './fixtures';
-import { adeFixture, openPlan, openTask } from './support/adeV2';
+import { adeFixture, openLaunchMenu, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -101,7 +101,7 @@ test('the plus menu offers each installed agent and sends the provider', async (
     { channel: IPC.adeTaskStartAdHoc, response: launch },
   ]);
   await openTask(page, 'T_cart');
-  await page.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`).click();
+  await openLaunchMenu(page);
   await expect(page.locator(t('menu-item-ade-task-launch-agent-claude-b_cart'))).toBeInViewport();
   await page.locator(t('menu-item-ade-task-launch-agent-opencode-b_cart')).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(1);

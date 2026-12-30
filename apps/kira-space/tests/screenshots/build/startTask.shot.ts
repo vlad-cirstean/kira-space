@@ -1,5 +1,6 @@
 import { defaultLayout } from '@shared/domain/layout';
 import { expect, test } from '../../ui/fixtures';
+import { openLaunchMenu } from '../../ui/support/adeV2';
 import { IPC } from '../../ui/support/ipcChannels';
 import { STORY, STORY_LAUNCH, storyBoard } from '../support/buildStory';
 import { shoot } from '../support/shoot';
@@ -49,7 +50,7 @@ test('build start task: launch menu', async ({ relaunch, consoleErrors }) => {
   await win
     .locator(`${t('ade-card')}[data-task-id="${STORY.taskId}"] ${t('ade-card-head')}`)
     .click();
-  await win.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`).click();
+  await openLaunchMenu(win);
   await expect(win.locator(t('context-menu'))).toBeInViewport();
   await shoot(win, 'build-start-launch', consoleErrors);
 });

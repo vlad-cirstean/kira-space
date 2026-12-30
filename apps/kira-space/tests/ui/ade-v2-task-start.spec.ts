@@ -5,6 +5,7 @@ import {
   adeCard as card,
   expectAgentLaunched,
   expectLaunchRefused,
+  openLaunchMenu,
   openPlan,
   selectTask,
 } from './support/adeV2';
@@ -68,7 +69,7 @@ function startedMocks() {
   ];
 }
 
-test('a fresh task shows Start in the panel action bar, not the card; the sessions plus offers an agent on the new branch', async ({
+test('a fresh task shows Start in the panel action bar, not the card; the session button offers an agent on the new branch', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -78,9 +79,8 @@ test('a fresh task shows Start in the panel action bar, not the card; the sessio
   await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(0);
   await selectTask(page, 'T_fresh');
   await expect(page.locator(`${t('ade-panel')} ${start}`)).toBeEnabled();
-  const plus = page.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`);
-  await expect(plus).toBeEnabled();
-  await plus.click();
+  await expect(page.locator(t('ade-sessions-menu-trigger'))).toBeEnabled();
+  await openLaunchMenu(page);
   await expect(
     page.locator('[data-testid^="menu-item-ade-task-launch-agent-"]').first(),
   ).not.toHaveAttribute('data-disabled', '');

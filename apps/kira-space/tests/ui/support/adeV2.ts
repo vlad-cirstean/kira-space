@@ -503,6 +503,15 @@ export async function expectLaunchRefused(page: UiPage, control: CallLog, text: 
   expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
 }
 
+/** Opens the launch menu from the session button: through New session when the task has a list. */
+export async function openLaunchMenu(page: UiPage): Promise<void> {
+  await page.locator('[data-testid="ade-sessions-menu-trigger"]').click();
+  const row = page.locator('[data-testid="ade-sessions-new"]');
+  const menu = page.locator('[data-testid="context-menu"]');
+  await expect.poll(async () => (await row.count()) + (await menu.count())).toBeGreaterThan(0);
+  if ((await row.count()) > 0) await row.click();
+}
+
 /** The plan with `sessions` on the task and its sessions menu open. */
 export async function openSessionsMenu(
   relaunch: Parameters<typeof openPlan>[0],

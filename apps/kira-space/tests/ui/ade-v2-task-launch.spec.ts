@@ -1,4 +1,4 @@
-import { expect, test, type UiLocator, type UiPage } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import {
   adeBoard,
   adeFixture,
@@ -6,6 +6,7 @@ import {
   adeCard as card,
   expectAgentLaunched,
   expectLaunchRefused,
+  openLaunchMenu,
   openPlan,
   selectTask,
 } from './support/adeV2';
@@ -14,22 +15,17 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The task plus on the Sessions tab bar: a terminal or an agent session. Contract ade-adhoc.
+// New session on the session button's list: a terminal or an agent session. Contract ade-adhoc.
 // Backend half: adeflow TestAdHocSession, TestOneOrchestratorPerTask. The Sandbox submenu is the
 // owner's one setting per task (contract ade-task-sandbox, backend half: adeflow
 // TestAgentSpawnTaskSandbox); the phone has none.
 
 const item = (id: string) => t(`menu-item-ade-task-launch-${id}`);
-const bar = (): string => `${t('ade-session-bar-row')} ${t('ade-task-launch')}`;
-
-/** Selects the task and returns the session bar's plus. */
-async function plusOf(page: UiPage, id: string): Promise<UiLocator> {
-  await selectTask(page, id);
-  return page.locator(bar());
-}
-
+/** Selects the task and opens its launch menu through the session button: New session on the list,
+ * or at once on a task without sessions. */
 async function openMenu(page: UiPage, id: string): Promise<void> {
-  await (await plusOf(page, id)).click();
+  await selectTask(page, id);
+  await openLaunchMenu(page);
   await expect(page.locator(t('context-menu'))).toBeInViewport();
 }
 
@@ -140,7 +136,6 @@ test('a running orchestrator disables the agent item on the other branches', asy
 test('a disabled item explains itself on hover, like the Runs menu', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openMenu(page, 'T_auth');
-  await expect(page.locator(bar())).toHaveAttribute('aria-haspopup', 'menu');
   await page.locator(item('agent-b_auth')).hover();
   await expect(page.getByRole('tooltip')).toContainText('Session open');
 });
@@ -164,13 +159,13 @@ test('a refusal lands in the panel action error', async ({ relaunch }) => {
   await expectLaunchRefused(page, control, text);
 });
 
-test('no card in the plan has a plus', async ({ relaunch }) => {
+test('no card in the plan has a session button', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await expect(page.locator(card('T_cart'))).toBeVisible();
-  await expect(page.locator(`${t('ade-card')} ${t('ade-task-launch')}`)).toHaveCount(0);
+  await expect(page.locator(`${t('ade-card')} ${t('ade-sessions-menu-trigger')}`)).toHaveCount(0);
 });
 
-test('the session bar has a plus even with no session, scoped to its branch', async ({
+test('the session button opens the launch menu at once with no session, scoped to its branch', async ({
   relaunch,
 }) => {
   const fx = adeFixture<{ sessions: { taskId: string }[] }>('sessions');
@@ -180,21 +175,21 @@ test('the session bar has a plus even with no session, scoped to its branch', as
       response: { ...fx, sessions: fx.sessions.filter((s) => s.taskId !== 'T_cart') },
     },
   ]);
-  const plus = await plusOf(page, 'T_cart');
-  await expect(plus).toBeVisible();
-  await plus.click();
+  await openMenu(page, 'T_cart');
   await page.locator(item('agent-b_cart')).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(1);
 });
 
-test('an archived task panel has no plus', async ({ relaunch }) => {
+test('an archived task panel has no session button', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
   ]);
   await page.locator(t('ade-archived-find')).click();
   await page.locator(t('ade-archived-find-option-H_1')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
-  await expect(page.locator(`${t('ade-sessions-tab')} ${t('ade-task-launch')}`)).toHaveCount(0);
+  await expect(
+    page.locator(`${t('ade-sessions-tab')} ${t('ade-sessions-menu-trigger')}`),
+  ).toHaveCount(0);
 });
 
 /** Moves the pointer to the centre of `id` in steps, as a hand does. */

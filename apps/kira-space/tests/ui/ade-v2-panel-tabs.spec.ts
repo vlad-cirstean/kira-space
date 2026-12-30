@@ -69,12 +69,3 @@ test('a board branch row opens its task on Details at that row', async ({ relaun
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('ade-worktree-setup'))).toBeVisible();
 });
-
-test('the session count shows in a grey circle badge', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.locator(head('T_bill')).click();
-  const count = page.locator(t('ade-sessions-menu-count'));
-  await expect(count).toHaveText('6');
-  const box = await count.boundingBox();
-  expect(Math.abs((box?.width ?? 0) - (box?.height ?? 1))).toBeLessThanOrEqual(1);
-});

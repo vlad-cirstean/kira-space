@@ -25,17 +25,20 @@ test('the task strip lists sessions by recency', async ({ relaunch }) => {
     ),
   );
   expect(ids).toEqual(['b1c2', 'tk01', 'm111', '9d10']);
-  await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('(resumed)');
   await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveAttribute('data-selected', 'true');
 });
 
-test('tabs are named after the agent session; the tab menu copies the full Claude session id', async ({
+test('a tab reads its name alone, numbered when two running share it; the menu copies the id', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('Claude ');
-  await expect(page.locator(t('ade-session-tab-b1c2'))).toContainText('Claude ');
+  await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveText('writer-api');
+  await expect(page.locator(t('ade-session-tab-9d10'))).toHaveText('reviewer');
+  await expect(page.locator(t('ade-session-tab-tk01'))).toHaveText('reviewer 2');
+  await expect(page.locator(`${t('ade-session-tab-tk01')} ${t('ade-session-agent')}`)).toHaveCount(
+    1,
+  );
   await expect(page.locator(t('ade-session-id'))).toHaveCount(0);
 
   const written = await stubClipboard(page);
@@ -44,11 +47,17 @@ test('tabs are named after the agent session; the tab menu copies the full Claud
   await expect.poll(written).toEqual(['claude-tk01']);
 });
 
-test('a TUI tab shows its state and age on hover', async ({ relaunch }) => {
+test('a tab tooltip carries what the name leaves out', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
   await page.locator(t('ade-session-tab-tk01')).hover();
-  await expect(page.locator(t('ade-session-tip'))).toContainText('Interactive · ');
+  const tip = page.locator(t('ade-session-tip'));
+  await expect(tip).toContainText('reviewer 2');
+  await expect(tip).toContainText('Agent');
+  await expect(tip).toContainText('Claude');
+  await expect(tip).toContainText('State');
+  await expect(tip).toContainText('Branch');
+  await expect(tip).toContainText('Resumed');
   await expect(page.locator(`${t('ade-tui-pane')} ${t('ade-tui-label')}`)).toHaveCount(0);
 });
 

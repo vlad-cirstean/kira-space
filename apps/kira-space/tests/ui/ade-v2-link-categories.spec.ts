@@ -96,6 +96,49 @@ test('contract: the Jira slot is a main link and related categories are muted', 
   ).toHaveCount(0);
 });
 
+test('a main link fills its glyph, a related one does not, and the glyph says which', async ({
+  relaunch,
+}) => {
+  const page = await open(relaunch);
+  const main = row(section(page, 'issue'), taskJira.url).locator(t('ade-links-row-glyph'));
+  await expect(main).toHaveAttribute('data-filled', 'true');
+  await expect(main).toContainText('Ticket, main');
+  const related = section(page, 'design').locator(t('ade-links-row-glyph')).first();
+  await expect(related).toHaveAttribute('data-filled', 'false');
+  await expect(related).toContainText('related');
+});
+
+test('sections are told apart by a gap, not a heading', async ({ relaunch }) => {
+  const page = await open(relaunch);
+  const sections = await page.locator(t('ade-links-section')).all();
+  const boxes = await Promise.all(sections.map((e) => e.boundingBox()));
+  let widest = 0;
+  for (let i = 0; i < sections.length; i++) {
+    const rows = await sections[i]!.locator(t('ade-links-row')).all();
+    const height = (await Promise.all(rows.map((r) => r.boundingBox()))).reduce(
+      (sum, b) => sum + (b?.height ?? 0),
+      0,
+    );
+    expect(Math.round(boxes[i]!.height), 'no heading in a section').toBe(Math.round(height));
+    if (i > 0) widest = Math.max(widest, boxes[i]!.y - boxes[i - 1]!.y - boxes[i - 1]!.height);
+  }
+  expect(widest).toBeGreaterThan(2);
+});
+
+test('links given in any order still draw grouped', async ({ relaunch }) => {
+  const mixed = [...artifacts].reverse();
+  const { window: page } = await openPlan(
+    relaunch,
+    linkSnapshots({ jira: taskJira }, mixed as never),
+  );
+  await openTask(page, 'T_alerts');
+  const present = await Promise.all(
+    (await page.locator(t('ade-links-section')).all()).map((e) => e.getAttribute('data-category')),
+  );
+  expect(present).toEqual(CATEGORIES.filter((c) => present.includes(c)));
+  expect(new Set(present).size).toBe(present.length);
+});
+
 /** Every row starts at one x and is one line high. */
 async function expectOneColumn(page: UiPage, atLeast: number): Promise<void> {
   const rows = page.locator(`${t('ade-links')} ${t('ade-links-row')}`);

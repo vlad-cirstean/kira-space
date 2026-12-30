@@ -36,7 +36,7 @@ test('contract: the task shows the sandbox chip, its facts and the denial', asyn
   await expect(facts).toContainText('Enforced');
   await expect(facts.locator(t('task-fact-sandbox-exec'))).toContainText('outside the sandbox');
   await expect(page.locator(t('task-sandbox-denial'))).toContainText('evil.test:443');
-  await expect(page.locator(t('ade-task-launch'))).toHaveCount(0);
+  await expect(page.locator(t('ade-sessions-menu-trigger'))).toHaveCount(0);
 });
 
 test('contract: Acknowledge posts the args the flow test sends, once, with a key', async ({
