@@ -294,16 +294,16 @@
                                         "ade-links-flow" {"box":[1126,212,296,52],"bg":"#1b1b1e"}
                                           "ade-links-section" {"box":[1126,212,296,22],"bg":"#1b1b1e"}
                                             "ade-links-row" {"box":[1126,212,296,22],"bg":"#1b1b1e"}
-                                              "ade-links-row-glyph" {"box":[1130,215,16,16],"bg":"#3b6ed1","painted":true,"radius":[8,8,8,8]}
-                                                text "Pull request, main" {"x":1130,"right":1131,"cy":239.25,"cut":[1130,231,1,1],"runs":[[0,18,"#3b6ed1~",11,400,"ui"]]}
-                                                "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[1132,217,12,12],"bg":"#3b6ed1","ink":"#ffffff"}
+                                              "ade-links-row-glyph" {"box":[1130,215,16,16],"bg":"#1b1b1e"}
+                                                text "Pull request, main" {"x":1130,"right":1131,"cy":239.25,"cut":[1130,231,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+                                                "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[1132,217,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
                                               "ade-links-row-primary" {"box":[1152,214.5,266,16.5],"bg":"#1b1b1e"}
                                                 text "api!9" {"x":1152,"right":1185,"cy":222.75,"runs":[[0,5,"#d4d4d8",11,400,"data"]]}
                                           "ade-links-section" {"box":[1126,242,296,22],"bg":"#1b1b1e"}
                                             "ade-links-row" {"box":[1126,242,296,22],"bg":"#1b1b1e"}
-                                              "ade-links-row-glyph" {"box":[1130,245,16,16],"bg":"#3b6ed1","painted":true,"radius":[8,8,8,8]}
-                                                text "Ticket, main" {"x":1130,"right":1131,"cy":269.25,"cut":[1130,261,1,1],"runs":[[0,12,"#3b6ed1~",11,400,"ui"]]}
-                                                "icon" {"attrs":{"data-icon":"issues"},"box":[1132,247,12,12],"bg":"#3b6ed1","ink":"#ffffff"}
+                                              "ade-links-row-glyph" {"box":[1130,245,16,16],"bg":"#1b1b1e"}
+                                                text "Ticket, main" {"x":1130,"right":1131,"cy":269.25,"cut":[1130,261,1,1],"runs":[[0,12,"#1b1b1e~",11,400,"ui"]]}
+                                                "icon" {"attrs":{"data-icon":"issues"},"box":[1132,247,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
                                               "ade-links-row-primary" {"box":[1152,244.5,200,16.5],"bg":"#1b1b1e"}
                                                 text "KIRA-12" {"x":1152,"right":1198.2,"cy":252.75,"runs":[[0,7,"#d4d4d8",11,400,"data"]]}
                                               "ade-links-row-host" {"box":[1358,244.5,60,16.5],"bg":"#1b1b1e"}

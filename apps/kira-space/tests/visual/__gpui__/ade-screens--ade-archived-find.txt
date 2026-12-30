@@ -423,20 +423,20 @@
                                   "ade-sessions-list" {"box":[412,134,701,796],"bg":"#1b1b1e"}
                                     "ade-sessions-menu" {"box":[418,134,689,796],"bg":"#1b1b1e"}
                                       "ade-sessions-menu-scroll" {"box":[418,134,689,796],"bg":"#1b1b1e"}
-                                        "ade-sessions-row" {"box":[418,134,689,40.5],"bg":"#27272c","painted":true}
-                                          text "Orchestrator" {"x":457,"right":543.4,"cy":145,"runs":[[0,12,"#d4d4d8",12,400,"data"]]}
-                                          text "2d ago" {"x":982,"right":1018.06,"cy":144.75,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
-                                          text "fix/cart-flaky" {"x":476,"right":543.16,"cy":164.25,"runs":[[0,14,"#a1a1aa",11,400,"ui"]]}
-                                          "ade-activity" {"box":[426,142,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
-                                            "status-dot" {"box":[426,142,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
-                                          "ade-session-agent" {"box":[438,138.5,13,13],"bg":"#27272c"}
-                                            "icon" {"attrs":{"data-icon":"claude"},"box":[438,138.5,13,13],"bg":"#27272c","ink":"#d4d4d8"}
-                                          "ade-sessions-row-state" {"box":[426,156,44,16.5],"bg":"#27272c"}
-                                            text "Stopped" {"x":426,"right":469.76,"cy":164.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
-                                          "ade-sessions-row-hint" {"box":[968,156,51,16.5],"bg":"#27272c"}
-                                            text "Take over" {"x":968,"right":1018.67,"cy":164.25,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
-                                          "ade-sessions-row-more" {"box":[1059,136,28,28],"bg":"#27272c"}
-                                            "icon" {"attrs":{"data-icon":"ellipsis"},"box":[1066.5,143.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+                                        "ade-sessions-row" {"box":[418,134,689,38.5],"bg":"#27272c","painted":true}
+                                          text "Orchestrator" {"x":467,"right":553.4,"cy":145,"runs":[[0,12,"#a1a1aa",12,400,"data"]]}
+                                          text "2d ago" {"x":1059,"right":1098.33,"cy":145,"runs":[[0,6,"#8e8e97",12,400,"ui"]]}
+                                          text "fix/cart-flaky" {"x":467,"right":534.16,"cy":162.25,"runs":[[0,14,"#8e8e97",11,400,"ui"]]}
+                                          text "web-app" {"x":541,"right":587.66,"cy":162.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+                                          text "Stopped" {"x":594,"right":595,"cy":170.25,"cut":[594,162,1,1],"runs":[[0,7,"#27272c~",11,400,"ui"]]}
+                                          "ade-activity" {"box":[431,142,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+                                            "status-dot" {"box":[431,142,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+                                          "ade-session-agent" {"box":[448,138.5,13,13],"bg":"#27272c"}
+                                            "icon" {"attrs":{"data-icon":"claude"},"box":[448,138.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+                                          "ade-sessions-row-more" {"box":[1037,137,16,16],"bg":"#27272c"}
+                                            "icon" {"attrs":{"data-icon":"ellipsis"},"box":[1038.5,138.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+                                          "ade-sessions-row-hint" {"box":[1048,154,51,16.5],"bg":"#27272c"}
+                                            text "Take over" {"x":1048,"right":1098.67,"cy":162.25,"runs":[[0,9,"#3b6ed1",11,400,"ui"]]}
                               "ade-side-resize-handle" {"box":[1113,108,1,822],"bg":"#1b1b1e"}
                               "ade-task-split-pane-1" {"box":[1114,108,320,822],"bg":"#1b1b1e"}
                                 "ade-task-side" {"box":[1114,108,320,822],"bg":"#1b1b1e"}
@@ -476,30 +476,30 @@
                                       "icon" {"attrs":{"data-icon":"add"},"box":[1407.5,238.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
                                     "ade-task-branch-item" {"box":[1126,254,296,86],"bg":"#1b1b1e"}
                                       "ade-task-branch" {"box":[1126,254,296,66],"bg":"#1b1b1e"}
-                                        "ade-row-lead" {"box":[1146,256,20,18],"bg":"#1b1b1e"}
-                                          "ade-tag" {"attrs":{"data-icon":"git-merge"},"box":[1146,258.5,13,13],"bg":"#1b1b1e","ink":"#bbacee"}
-                                            "icon" {"attrs":{"data-icon":"git-merge"},"box":[1146,258.5,13,13],"bg":"#1b1b1e","ink":"#bbacee"}
-                                        "ade-branch-repo" {"box":[1170,258,55,18],"bg":"#071f3a","painted":true,"radius":[4,4,4,4]}
-                                          text "web-app" {"x":1174,"right":1220.66,"cy":266.75,"runs":[[0,7,"#d4d4d8",11,400,"ui"]]}
+                                        "ade-row-lead" {"box":[1126,256,20,18],"bg":"#1b1b1e"}
+                                          "ade-tag" {"attrs":{"data-icon":"git-merge"},"box":[1126,258.5,13,13],"bg":"#1b1b1e","ink":"#bbacee"}
+                                            "icon" {"attrs":{"data-icon":"git-merge"},"box":[1126,258.5,13,13],"bg":"#1b1b1e","ink":"#bbacee"}
+                                        "ade-branch-repo" {"box":[1150,258,55,18],"bg":"#071f3a","painted":true,"radius":[4,4,4,4]}
+                                          text "web-app" {"x":1154,"right":1200.66,"cy":266.75,"runs":[[0,7,"#d4d4d8",11,400,"ui"]]}
                                         "ade-branch-review" {"box":[1370,256,22,22],"bg":"#1b1b1e"}
                                           "icon" {"attrs":{"data-icon":"git-compare"},"box":[1374.5,260.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
                                         "ade-task-branch-menu" {"box":[1396,256,22,22],"bg":"#1b1b1e"}
                                           "ade-task-branch-edit-b_cart" {"box":[1396,256,22,22],"bg":"#1b1b1e"}
                                             "icon" {"attrs":{"data-icon":"edit"},"box":[1400.5,260.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                                        "ade-branch-name" {"box":[1170,280,248,18],"bg":"#1b1b1e"}
-                                          text "fix/cart-flaky" {"x":1170,"right":1270.8,"cy":289,"runs":[[0,14,"#d4d4d8",12,400,"data"]]}
-                                        "ade-branch-merged" {"box":[1170,300.5,32,16.5],"bg":"#1b1b1e"}
-                                          text "dev ✓" {"x":1170,"right":1201.94,"cy":308.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
-                                        "ade-branch-deployed" {"box":[1206,300.5,63,16.5],"bg":"#1b1b1e"}
-                                          text "▲staging ✓" {"x":1206,"right":1268.23,"cy":308.75,"runs":[[0,10,"#a1a1aa",11,400,"ui"]]}
-                                        "ade-branch-deployed" {"box":[1273,300.5,48,16.5],"bg":"#1b1b1e"}
-                                          text "▲prod ✓" {"x":1273,"right":1320.96,"cy":308.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
+                                        "ade-branch-name" {"box":[1150,280,268,18],"bg":"#1b1b1e"}
+                                          text "fix/cart-flaky" {"x":1150,"right":1250.8,"cy":289,"runs":[[0,14,"#d4d4d8",12,400,"data"]]}
+                                        "ade-branch-merged" {"box":[1150,300.5,32,16.5],"bg":"#1b1b1e"}
+                                          text "dev ✓" {"x":1150,"right":1181.94,"cy":308.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+                                        "ade-branch-deployed" {"box":[1186,300.5,63,16.5],"bg":"#1b1b1e"}
+                                          text "▲staging ✓" {"x":1186,"right":1248.23,"cy":308.75,"runs":[[0,10,"#a1a1aa",11,400,"ui"]]}
+                                        "ade-branch-deployed" {"box":[1253,300.5,48,16.5],"bg":"#1b1b1e"}
+                                          text "▲prod ✓" {"x":1253,"right":1300.96,"cy":308.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
                                       "ade-task-branch-pr" {"box":[1126,322,296,18],"bg":"#1b1b1e"}
-                                        "ade-row-lead" {"box":[1160,322,20,18],"bg":"#1b1b1e"}
-                                          "ade-task-branch-pr-state" {"box":[1160,322,18,18],"bg":"#1b1b1e"}
-                                            "icon" {"attrs":{"data-icon":"git-merge"},"box":[1162.5,324.5,13,13],"bg":"#1b1b1e","ink":"#bbacee"}
-                                        "ade-task-branch-pr-link" {"box":[1188,322,183,18],"bg":"#1b1b1e"}
-                                          text "Stabilise cart total test" {"x":1188,"right":1313.98,"cy":331,"runs":[[0,25,"#3b6ed1",12,400,"ui"]]}
+                                        "ade-row-lead" {"box":[1126,322,20,18],"bg":"#1b1b1e"}
+                                          "ade-task-branch-pr-state" {"box":[1126,322,18,18],"bg":"#1b1b1e"}
+                                            "icon" {"attrs":{"data-icon":"git-merge"},"box":[1128.5,324.5,13,13],"bg":"#1b1b1e","ink":"#bbacee"}
+                                        "ade-task-branch-pr-link" {"box":[1150,322,221,18],"bg":"#1b1b1e"}
+                                          text "Stabilise cart total test" {"x":1150,"right":1275.98,"cy":331,"runs":[[0,25,"#3b6ed1",12,400,"ui"]]}
                                         "ade-task-branch-pr-base" {"box":[1379,322,43,18],"bg":"#1b1b1e"}
                                           text "→ main" {"x":1379,"right":1421.07,"cy":331,"runs":[[0,6,"#8e8e97",12,400,"ui"]]}
                                     "ade-links" {"box":[1126,348,296,46],"bg":"#1b1b1e"}
@@ -513,9 +513,9 @@
                                       "ade-links-flow" {"box":[1126,372,296,22],"bg":"#1b1b1e"}
                                         "ade-links-section" {"box":[1126,372,296,22],"bg":"#1b1b1e"}
                                           "ade-links-row" {"box":[1126,372,296,22],"bg":"#1b1b1e"}
-                                            "ade-links-row-glyph" {"box":[1130,375,16,16],"bg":"#3b6ed1","painted":true,"radius":[8,8,8,8]}
-                                              text "Ticket, main" {"x":1130,"right":1131,"cy":399.25,"cut":[1130,391,1,1],"runs":[[0,12,"#3b6ed1~",11,400,"ui"]]}
-                                              "icon" {"attrs":{"data-icon":"issues"},"box":[1132,377,12,12],"bg":"#3b6ed1","ink":"#ffffff"}
+                                            "ade-links-row-glyph" {"box":[1130,375,16,16],"bg":"#1b1b1e"}
+                                              text "Ticket, main" {"x":1130,"right":1131,"cy":399.25,"cut":[1130,391,1,1],"runs":[[0,12,"#1b1b1e~",11,400,"ui"]]}
+                                              "icon" {"attrs":{"data-icon":"issues"},"box":[1132,377,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
                                             "ade-links-row-primary" {"box":[1152,374.5,141,16.5],"bg":"#1b1b1e"}
                                               text "WEB-311" {"x":1152,"right":1198.2,"cy":382.75,"runs":[[0,7,"#d4d4d8",11,400,"data"]]}
                                             "ade-links-row-host" {"box":[1299,374.5,119,16.5],"bg":"#1b1b1e"}
