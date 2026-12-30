@@ -124,10 +124,6 @@
                                             text "SRCH-41" {"x":338,"right":384.2,"cy":191.75,"runs":[[0,7,"#8e8e97",11,400,"data"]]}
                                         "ade-head-meta" {"box":[57,203,328,18],"bg":"#071f3a"}
                                           "ade-status-cell" {"box":[57,203,196,18],"bg":"#071f3a"}
-                                            "ade-task-status" {"box":[57,203,70,18],"bg":"#282b41~","painted":true,"radius":[4,4,4,4]}
-                                              text "Setup failed" {"x":61,"right":122.96,"cy":211.75,"runs":[[0,12,"#e66e68",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[131,203,105,18],"bg":"#163254~","painted":true,"radius":[4,4,4,4]}
-                                              text "PR awaiting merge" {"x":135,"right":231.99,"cy":211.75,"runs":[[0,17,"#69a1e8",11,400,"ui"]]}
                                           "ade-card-meta" {"box":[259,205,70,14],"bg":"#071f3a"}
                                             text "3d → Mon 28" {"x":259,"right":328.85,"cy":212,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[335,203,50,18],"bg":"#071f3a"}
@@ -182,8 +178,6 @@
                                             text "Monthly dependency updates" {"x":57,"right":242.17,"cy":327.75,"runs":[[0,26,"#d4d4d8",13,500,"ui"]]}
                                         "ade-head-meta" {"box":[57,339,328,18],"bg":"#311125"}
                                           "ade-status-cell" {"box":[57,339,266,18],"bg":"#311125"}
-                                            "ade-task-status" {"box":[57,339,62,18],"bg":"#392642~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI running" {"x":61,"right":114.64,"cy":347.75,"runs":[[0,10,"#69a1e8",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[335,339,50,18],"bg":"#311125"}
                                             "ade-card-est" {"box":[364,339,21,18],"bg":"#311125"}
                                               text "1h" {"x":369,"right":379.98,"cy":347.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
@@ -217,10 +211,6 @@
                                             text "MOB-17" {"x":57,"right":106.2,"cy":409.75,"runs":[[0,6,"#d4d4d8",13,500,"ui"]]}
                                         "ade-head-meta" {"box":[57,421,328,18],"bg":"#092a11"}
                                           "ade-status-cell" {"box":[57,421,266,18],"bg":"#092a11"}
-                                            "ade-task-status" {"box":[57,421,80,18],"bg":"#273f19~","painted":true,"radius":[4,4,4,4]}
-                                              text "Push pending" {"x":61,"right":132.23,"cy":429.75,"runs":[[0,12,"#d5b449",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[141,421,105,18],"bg":"#173c31~","painted":true,"radius":[4,4,4,4]}
-                                              text "PR awaiting merge" {"x":145,"right":241.99,"cy":429.75,"runs":[[0,17,"#69a1e8",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[335,421,50,18],"bg":"#092a11"}
                                             "ade-card-est" {"box":[361,421,24,18],"bg":"#092a11"}
                                               text "2h" {"x":366,"right":379.21,"cy":429.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
@@ -297,12 +287,6 @@
                                             text "API-51" {"x":57,"right":97.54,"cy":709.75,"runs":[[0,6,"#d4d4d8",13,500,"ui"]]}
                                         "ade-head-meta" {"box":[57,721,328,18],"bg":"#271d3f"}
                                           "ade-status-cell" {"box":[57,721,266,18],"bg":"#271d3f"}
-                                            "ade-task-status" {"box":[57,721,80,18],"bg":"#413440~","painted":true,"radius":[4,4,4,4]}
-                                              text "Push pending" {"x":61,"right":132.23,"cy":729.75,"runs":[[0,12,"#d5b449",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[141,721,105,18],"bg":"#313158~","painted":true,"radius":[4,4,4,4]}
-                                              text "PR awaiting merge" {"x":145,"right":241.99,"cy":729.75,"runs":[[0,17,"#69a1e8",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[250,721,71,18],"bg":"#413440~","painted":true,"radius":[4,4,4,4]}
-                                              text "Stale merge" {"x":254,"right":316.22,"cy":729.75,"runs":[[0,11,"#d5b449",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[335,721,50,18],"bg":"#271d3f"}
                                             "ade-card-est" {"box":[361,721,24,18],"bg":"#271d3f"}
                                               text "3h" {"x":366,"right":379.3,"cy":729.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}

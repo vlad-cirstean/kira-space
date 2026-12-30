@@ -12,10 +12,6 @@
           text "SRCH-41" {"x":320,"right":366.2,"cy":12.75,"runs":[[0,7,"#8e8e97",11,400,"data"]]}
       "ade-head-meta" {"box":[39,24,328,18],"bg":"#0a223e"}
         "ade-status-cell" {"box":[39,24,196,18],"bg":"#0a223e"}
-          "ade-task-status" {"box":[39,24,70,18],"bg":"#2b2d44~","painted":true,"radius":[4,4,4,4]}
-            text "Setup failed" {"x":43,"right":104.96,"cy":32.75,"runs":[[0,12,"#e66e68",11,400,"ui"]]}
-          "ade-task-status-extra" {"box":[113,24,105,18],"bg":"#183557~","painted":true,"radius":[4,4,4,4]}
-            text "PR awaiting merge" {"x":117,"right":213.99,"cy":32.75,"runs":[[0,17,"#69a1e8",11,400,"ui"]]}
         "ade-card-meta" {"box":[241,26,70,14],"bg":"#0a223e"}
           text "3d → Mon 28" {"x":241,"right":310.85,"cy":33,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
         "ade-time-cell" {"box":[317,24,50,18],"bg":"#0a223e"}

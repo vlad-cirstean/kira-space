@@ -138,12 +138,6 @@
                                             text "PAY-102" {"x":57,"right":108.48,"cy":264.75,"runs":[[0,7,"#d4d4d8",13,500,"ui"]]}
                                         "ade-head-meta" {"box":[57,276,328,18],"bg":"#042d2a"}
                                           "ade-status-cell" {"box":[57,276,195,18],"bg":"#042d2a"}
-                                            "ade-task-status" {"box":[57,276,51,18],"bg":"#263733~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI failed" {"x":61,"right":103.64,"cy":284.75,"runs":[[0,9,"#e66e68",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[112,276,80,18],"bg":"#23412f~","painted":true,"radius":[4,4,4,4]}
-                                              text "Push pending" {"x":116,"right":187.23,"cy":284.75,"runs":[[0,12,"#d5b449",11,400,"ui"]]}
-                                            "ade-task-status-more" {"box":[196,276,20,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
-                                              text "+1" {"x":200,"right":211.75,"cy":284.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
                                           "ade-card-meta" {"box":[258,278,71,14],"bg":"#042d2a"}
                                             text "2d → Wed 23" {"x":258,"right":328.15,"cy":285,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[335,276,50,18],"bg":"#042d2a"}
@@ -219,14 +213,6 @@
                                             text "AUTH-212" {"x":57,"right":120.79,"cy":474.75,"runs":[[0,8,"#d4d4d8",13,500,"ui"]]}
                                         "ade-head-meta" {"box":[57,486,328,18],"bg":"#271c02"}
                                           "ade-status-cell" {"box":[57,486,266,18],"bg":"#271c02"}
-                                            "ade-task-status" {"box":[57,486,51,18],"bg":"#432811~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI failed" {"x":61,"right":103.64,"cy":494.75,"runs":[[0,9,"#e66e68",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[112,486,107,18],"bg":"#41330d~","painted":true,"radius":[4,4,4,4]}
-                                              text "Uncommitted work" {"x":116,"right":214.31,"cy":494.75,"runs":[[0,16,"#d5b449",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[223,486,62,18],"bg":"#313024~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI running" {"x":227,"right":280.64,"cy":494.75,"runs":[[0,10,"#69a1e8",11,400,"ui"]]}
-                                            "ade-task-status-more" {"box":[289,486,22,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
-                                              text "+2" {"x":293,"right":306.62,"cy":494.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[335,486,50,18],"bg":"#271c02"}
                                             "ade-card-est" {"box":[361,486,24,18],"bg":"#271c02"}
                                               text "5h" {"x":366,"right":379.19,"cy":494.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
@@ -314,8 +300,6 @@
                                             text "In-app notifications" {"x":57,"right":178.3,"cy":706.75,"runs":[[0,20,"#d4d4d8",13,500,"ui"]]}
                                         "ade-head-meta" {"box":[57,718,328,18],"bg":"#3b1d04"}
                                           "ade-status-cell" {"box":[57,718,266,18],"bg":"#3b1d04"}
-                                            "ade-task-status" {"box":[57,718,51,18],"bg":"#542913~","painted":true,"radius":[4,4,4,4]}
-                                              text "CI failed" {"x":61,"right":103.64,"cy":726.75,"runs":[[0,9,"#e66e68",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[335,718,50,18],"bg":"#3b1d04"}
                                             "ade-card-est" {"box":[361,718,24,18],"bg":"#3b1d04"}
                                               text "2h" {"x":366,"right":379.21,"cy":726.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
@@ -384,10 +368,6 @@
                                             text "SRCH-41" {"x":338,"right":384.2,"cy":870.75,"runs":[[0,7,"#8e8e97",11,400,"data"]]}
                                         "ade-head-meta" {"box":[57,882,328,18],"bg":"#071f3a"}
                                           "ade-status-cell" {"box":[57,882,196,18],"bg":"#071f3a"}
-                                            "ade-task-status" {"box":[57,882,70,18],"bg":"#282b41~","painted":true,"radius":[4,4,4,4]}
-                                              text "Setup failed" {"x":61,"right":122.96,"cy":890.75,"runs":[[0,12,"#e66e68",11,400,"ui"]]}
-                                            "ade-task-status-extra" {"box":[131,882,105,18],"bg":"#163254~","painted":true,"radius":[4,4,4,4]}
-                                              text "PR awaiting merge" {"x":135,"right":231.99,"cy":890.75,"runs":[[0,17,"#69a1e8",11,400,"ui"]]}
                                           "ade-card-meta" {"box":[259,884,70,14],"bg":"#071f3a"}
                                             text "3d → Mon 28" {"x":259,"right":328.85,"cy":891,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
                                           "ade-time-cell" {"box":[335,882,50,18],"bg":"#071f3a"}
@@ -415,18 +395,11 @@
                           "ade-panel" {"box":[412,68,1022,862],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
                             "ade-panel-head" {"box":[412,68,1022,40],"bg":"#012926","painted":true,"radius":[6,6,0,0]}
                               "ade-task-band" {"box":[412,68,1022,40],"bg":"#012926","painted":true,"radius":[6,6,0,0]}
-                                "ade-status-cell" {"box":[424,80,201,18],"bg":"#012926"}
-                                  "ade-task-status" {"box":[424,80,51,18],"bg":"#233330~","painted":true,"radius":[4,4,4,4]}
-                                    text "CI failed" {"x":428,"right":470.64,"cy":88.75,"runs":[[0,9,"#e66e68",11,400,"ui"]]}
-                                  "ade-task-status-extra" {"box":[479,80,80,18],"bg":"#213e2b~","painted":true,"radius":[4,4,4,4]}
-                                    text "Push pending" {"x":483,"right":554.23,"cy":88.75,"runs":[[0,12,"#d5b449",11,400,"ui"]]}
-                                  "ade-task-status-extra" {"box":[563,80,62,18],"bg":"#103b43~","painted":true,"radius":[4,4,4,4]}
-                                    text "CI running" {"x":567,"right":620.64,"cy":88.75,"runs":[[0,10,"#69a1e8",11,400,"ui"]]}
-                                "host-badge" {"box":[631,80,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
-                                  "host-badge-panel" {"box":[631,80,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
-                                    text "Local" {"x":635,"right":663.05,"cy":88.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
-                                "ade-panel-title" {"box":[674,76,590,26],"bg":"#012926"}
-                                  text "PAY-102" {"x":683,"right":730.52,"cy":89,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
+                                "host-badge" {"box":[430,80,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+                                  "host-badge-panel" {"box":[430,80,37,18],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+                                    text "Local" {"x":434,"right":462.05,"cy":88.75,"runs":[[0,5,"#a1a1aa",11,400,"ui"]]}
+                                "ade-panel-title" {"box":[473,76,791,26],"bg":"#012926"}
+                                  text "PAY-102" {"x":482,"right":529.52,"cy":89,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
                                 "ade-panel-actions" {"box":[1270,78,126,22],"bg":"#012926"}
                                   "ade-orchestrator-start" {"box":[1270,78,22,22],"bg":"#012926"}
                                     "icon" {"attrs":{"data-icon":"play"},"box":[1274.5,82.5,13,13],"bg":"#012926","ink":"#a1a1aa"}
