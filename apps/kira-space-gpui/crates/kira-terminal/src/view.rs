@@ -19,18 +19,19 @@ use gpui::{
     canvas, div, fill, font, outline, point, px, size,
 };
 use gpui_component::input::{Copy, Paste};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::settings::SettingsStore;
 use kira_core::terminals::{Launch, Status, TerminalStore};
 use kira_core::text::t;
+use kira_core::view::overlays;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::{client, error::error_text};
 use kira_ui::mark::Mark;
-use kira_ui::overlay::context_menu;
-use kira_ui::overlay::menu::{MenuEntry, Row};
+use kira_ui::overlay::{pointed_tip, tooltip_card};
 use kira_ui::style::{resolve_font, unpainted};
 use kira_ui::timer::{Debounce, Interval};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{colours, lengths};
 use kira_ui::{mark, text};
 use kira_wire::bridge::{
     OPENED_FILES_SERVICE_TERMINAL_OPEN, OPENED_FILES_SERVICE_TERMINAL_RESOLVE,
@@ -136,7 +137,7 @@ impl Link {
 
 struct Hover {
     cell: GridPoint,
-    /// Relative to the first cell's corner.
+    /// The pointer, in the window.
     at: Point<Pixels>,
 }
 
@@ -186,7 +187,6 @@ pub struct TerminalView {
     fitting: Option<(usize, usize)>,
     /// Window position of the first cell, from the last layout.
     origin: Point<Pixels>,
-    height: Pixels,
     resize: Debounce<Self>,
     selecting: bool,
     scrolled: f32,
@@ -200,7 +200,6 @@ pub struct TerminalView {
     /// The focus last seen, to report only changes of it.
     focused: bool,
     blink: Option<Blink>,
-    menu: Option<(Point<Pixels>, Link)>,
     watching: Vec<Subscription>,
 }
 
@@ -225,7 +224,6 @@ impl TerminalView {
                 grid: (0, 0),
                 fitting: None,
                 origin: Point::default(),
-                height: px(0.),
                 resize: Debounce::new(RESIZE_DELAY),
                 selecting: false,
                 scrolled: 0.0,
@@ -236,7 +234,6 @@ impl TerminalView {
                 moved: None,
                 focused: false,
                 blink: None,
-                menu: None,
                 watching,
             }
         })
@@ -309,7 +306,6 @@ impl TerminalView {
     /// Fits the model and the process to the area the canvas got.
     fn layout(&mut self, bounds: Bounds<Pixels>, cx: &mut Context<Self>) {
         self.origin = bounds.origin;
-        self.height = bounds.size.height;
         let (cw, ch) = self.cell_size();
         let columns = (f32::from(bounds.size.width) / f32::from(cw)) as usize;
         let lines = (f32::from(bounds.size.height) / f32::from(ch)) as usize;
@@ -703,9 +699,8 @@ impl TerminalView {
         let Some((cell, _)) = self.grid_at(position, cx) else {
             return;
         };
-        let at = position - self.origin;
         let same = self.hover.as_ref().is_some_and(|h| h.cell == cell);
-        self.hover = Some(Hover { cell, at });
+        self.hover = Some(Hover { cell, at: position });
         self.resolve_files(cell, cx);
         if !same {
             cx.notify();
@@ -856,12 +851,13 @@ impl TerminalView {
         self.press(1, event.position, event.modifiers, cx);
     }
 
-    fn right_down(&mut self, event: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+    fn right_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let Some((at, _)) = self.grid_at(event.position, cx) else {
             return;
         };
         if let Some((link, _)) = self.link_under(at, cx) {
-            self.menu = Some((event.position, link));
+            let items = self.menu_items(&link, cx);
+            overlays::open_menu(window, event.position, items, cx);
             self.hover = None;
             cx.notify();
             return;
@@ -892,7 +888,7 @@ impl TerminalView {
             return;
         }
         if !self.selecting || event.pressed_button != Some(MouseButton::Left) {
-            if event.pressed_button.is_none() && self.menu.is_none() {
+            if event.pressed_button.is_none() {
                 self.hover_at(event.position, cx);
             }
             return;
@@ -1007,42 +1003,17 @@ impl TerminalView {
             workbench::TERMINAL_LINK_TOOLTIP,
             &[("modifier", Arg::from(modifier))],
         );
-        let (_, ch) = self.cell_size();
-        // Two lines and the padding; links sit near the bottom, so flip above the pointer there.
-        let tall = ch * 2.0 + px(10.);
-        let below = hover.at.y + px(16.);
-        let top = if below + tall > self.height {
-            (hover.at.y - tall - px(8.)).max(px(0.))
-        } else {
-            below
-        };
-        let panel = div()
-            .flex_none()
-            .flex()
-            .flex_col()
-            .px_2()
-            .py_1()
-            .rounded_sm()
-            .border_1()
-            .border_color(colours::BORDER.hsla())
-            .bg(colours::BG_CHROME.hsla())
-            .text_color(colours::FG.hsla())
-            .whitespace_nowrap()
-            .child(text(link.label().to_owned()))
-            .child(text(line));
-        // The spacer gives way first, so the panel stays inside the right edge.
-        let row = div()
-            .absolute()
-            .top(top)
-            .left_0()
-            .right_0()
-            .flex()
-            .child(div().w(hover.at.x.max(px(0.))).min_w_0())
-            .child(mark("terminal-link-hint", panel));
-        Some(row.into_any_element())
+        let card = tooltip_card(link.label().to_owned())
+            .hint(line)
+            .testid("terminal-link-hint");
+        // Above the pointer, as links sit near the bottom.
+        Some(pointed_tip(
+            card,
+            point(hover.at.x, hover.at.y - px(lengths::S_3)),
+        ))
     }
 
-    fn menu_items(&self, link: &Link, cx: &mut Context<Self>) -> Vec<MenuEntry> {
+    fn menu_items(&self, link: &Link, cx: &mut Context<Self>) -> Vec<MenuItem> {
         let say = |message| SharedString::from(t(cx, message, &[]));
         let (open, copy, copied, open_id, copy_id, icon) = match link {
             Link::Web(uri) => (
@@ -1064,10 +1035,10 @@ impl TerminalView {
         };
         let (view, link) = (cx.entity(), link.clone());
         vec![
-            MenuEntry::item(Row::new(open_id, open).icon(icon), move |_, cx| {
+            MenuItem::item(Entry::new(open_id, open, icon), move |cx| {
                 view.update(cx, |this, cx| this.open_link(&link, cx));
             }),
-            MenuEntry::item(Row::new(copy_id, copy).icon("copy"), move |_, cx| {
+            MenuItem::item(Entry::new(copy_id, copy, "copy"), move |cx| {
                 cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
             }),
         ]
@@ -1345,17 +1316,6 @@ impl Render for TerminalView {
             // The web's xterm root, for a spec.
             .child(mark("terminal", mark("terminal-screen", screen)));
         let footer = self.footer(cx);
-        let menu = self.menu.clone().map(|(at, link)| {
-            let view = cx.entity();
-            context_menu(at, self.menu_items(&link, cx))
-                .top(true)
-                .on_close(move |_, cx| {
-                    view.update(cx, |this, cx| {
-                        this.menu = None;
-                        cx.notify();
-                    });
-                })
-        });
         div()
             .flex()
             .flex_col()
@@ -1371,7 +1331,6 @@ impl Render for TerminalView {
             .on_action(cx.listener(|this, _: &Paste, _, cx| this.paste(cx)))
             .child(mark("repo-terminal-host", host).focus(&self.focus))
             .children(footer)
-            .children(menu)
     }
 }
 

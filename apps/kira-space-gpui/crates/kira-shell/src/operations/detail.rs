@@ -30,7 +30,6 @@ use kira_ui::icon::icon;
 use kira_ui::list::{RowLook, list_row, measured_list};
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::menu::context_menu;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Height;
@@ -230,7 +229,7 @@ impl OpsPanel {
             menued
                 .update(cx, |this: &mut Self, cx| {
                     this.select(&secondary, window, cx);
-                    this.open_menu(Some(secondary.clone()), at, cx);
+                    this.open_menu(Some(secondary.clone()), at, window, cx);
                 })
                 .ok();
         };
@@ -607,20 +606,6 @@ impl OpsPanel {
         }
         mark(testid, body).into_any_element()
     }
-
-    fn menu_layer(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let menu = self.menu.clone()?;
-        let entries = match &menu.row {
-            Some(id) => self.row_entries(id, cx),
-            None => self.facet_entries(cx),
-        };
-        let close = cx.listener(|this: &mut Self, (), window, cx| this.close_menu(window, cx));
-        Some(
-            context_menu(menu.at, entries)
-                .on_close(move |w, cx| close(&(), w, cx))
-                .into_any_element(),
-        )
-    }
 }
 
 impl Render for OpsPanel {
@@ -699,8 +684,7 @@ impl Render for OpsPanel {
                     .min_h_0()
                     .on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
                     .child(body),
-            )
-            .children(self.menu_layer(cx));
+            );
         mark("operations-panel", panel)
     }
 }

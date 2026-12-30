@@ -20,6 +20,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::actions::{Actions, OpenRun, RerunStatements, RunAction, RunVerb};
 use kira_core::announce;
 use kira_core::clock::Clock;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::mode::ModeStore;
 use kira_core::oplog::{self, OpLog, OpView};
 use kira_core::persisted::Persisted;
@@ -28,11 +29,11 @@ use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::text::t;
+use kira_core::view::overlays;
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog::{automations, common, studio, workbench};
 use kira_studio::Connections;
 use kira_ui::list::{ListHandle, ListRow, Roving, roving};
-use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
 use kira_ui::timer::Interval;
 use kira_wire::oplog::Record;
 
@@ -46,14 +47,6 @@ struct Item {
     id: String,
     row: TreeRow,
     detail: bool,
-}
-
-/// The open menu; its entries are built at each draw, so a checkbox shows its state.
-#[derive(Clone)]
-struct Menu {
-    at: Point<Pixels>,
-    /// The row's id; `None` is the facet menu.
-    row: Option<String>,
 }
 
 pub(crate) struct OpsPanel {
@@ -85,7 +78,6 @@ pub(crate) struct OpsPanel {
     width: f32,
     /// The rows overflow, so they leave the scrollbar its room.
     gutter: bool,
-    menu: Option<Menu>,
     tr: Translator,
     tick: Option<Interval>,
     _subscriptions: Vec<Subscription>,
@@ -135,7 +127,6 @@ impl OpsPanel {
             facet_bounds: Rc::default(),
             width: 0.0,
             gutter: false,
-            menu: None,
             tr: Translator::new(Clock::locale(cx).clone()),
             tick: None,
             _subscriptions: subscriptions,
@@ -380,15 +371,15 @@ impl OpsPanel {
     }
 
     /// The row menu of `id`: its enabled items are also the expanded row's buttons.
-    fn actions(&self, id: &str, cx: &mut Context<Self>) -> Vec<(MenuRow, Action)> {
+    fn actions(&self, id: &str, cx: &mut Context<Self>) -> Vec<(Entry, Action)> {
         let Some(record) = self.record(id) else {
             return Vec::new();
         };
         let mut out = Vec::new();
         let mut push = |name: &str, label: String, icon: &str, action: Action, enabled: bool| {
-            let mut row = MenuRow::new(name.to_owned(), label).disabled(!enabled);
-            row.icon = (!icon.is_empty()).then(|| icon.to_owned().into());
-            out.push((row, action));
+            let mut entry = Entry::plain(name.to_owned(), label).disabled(!enabled);
+            entry.icon = (!icon.is_empty()).then(|| icon.to_owned().into());
+            out.push((entry, action));
         };
         let command = record.command.clone().unwrap_or_default();
         let error = record.error.clone().unwrap_or_default();
@@ -534,35 +525,44 @@ impl OpsPanel {
         Actions::run(OpenRun { run_id, label }, window, cx);
     }
 
-    fn open_menu(&mut self, row: Option<String>, at: Point<Pixels>, cx: &mut Context<Self>) {
-        self.menu = Some(Menu { at, row });
-        cx.notify();
+    /// The row menu of `row`, else the facet menu.
+    fn open_menu(
+        &mut self,
+        row: Option<String>,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let handle = window.window_handle();
+        let items = match &row {
+            Some(id) => self.row_items(id, handle, cx),
+            None => self.facet_items(at, handle, cx),
+        };
+        overlays::open_menu(window, at, items, cx);
     }
 
-    fn row_entries(&self, id: &str, cx: &mut Context<Self>) -> Vec<MenuEntry> {
-        let mut entries = Vec::new();
-        for (row, action) in self.actions(id, cx) {
-            if matches!(row.id.as_ref(), "cancel" | "copy-command") {
-                entries.push(MenuEntry::Separator);
+    fn row_items(
+        &self,
+        id: &str,
+        handle: AnyWindowHandle,
+        cx: &mut Context<Self>,
+    ) -> Vec<MenuItem> {
+        let mut items = Vec::new();
+        for (entry, action) in self.actions(id, cx) {
+            if matches!(entry.id.as_ref(), "cancel" | "copy-command") {
+                items.push(MenuItem::Separator);
             }
-            let run = cx.listener(move |this: &mut Self, (), window, cx| {
-                this.run(action.clone(), window.window_handle(), cx);
-            });
-            entries.push(MenuEntry::item(row, move |window, cx| run(&(), window, cx)));
+            let view = cx.weak_entity();
+            items.push(MenuItem::on_view(
+                entry,
+                view,
+                handle,
+                move |this: &mut Self, window, cx| {
+                    this.run(action.clone(), window.window_handle(), cx);
+                },
+            ));
         }
-        entries
-    }
-
-    fn close_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(menu) = self.menu.take() {
-            if menu.row.is_none() {
-                window.focus(&self.facet_focus, cx);
-            } else if let Some(active) = &self.active {
-                let focus = self.stops.row_focus(active, true, cx);
-                window.focus(&focus, cx);
-            }
-            cx.notify();
-        }
+        items
     }
 }
 
