@@ -113,7 +113,7 @@ impl AgentsItem {
             return Vec::new();
         };
         let queue = self.approvals.as_ref().and_then(|q| q.state(cx).data);
-        let queue = queue.as_deref().map_or(&[][..], Vec::as_slice);
+        let queue = queue.map_or(&[][..], Vec::as_slice);
         let mut sessions = crate::plan::live_sessions(&data.sessions, self.hooks.read(cx), queue);
         sessions.retain(|s| s.state == "running");
         sessions

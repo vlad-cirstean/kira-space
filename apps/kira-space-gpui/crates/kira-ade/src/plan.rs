@@ -632,7 +632,7 @@ impl PlanView {
             .queries
             .as_ref()
             .and_then(|q| q.approvals.state(cx).data);
-        let queue = queue.as_deref().map_or(&[][..], Vec::as_slice);
+        let queue = queue.map_or(&[][..], Vec::as_slice);
         live_sessions(&data.sessions, self.hooks.read(cx), queue)
     }
 

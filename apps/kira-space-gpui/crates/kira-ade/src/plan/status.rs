@@ -132,7 +132,7 @@ impl PlanView {
                 .child(text(card.step.clone()));
             mark("ade-task-step", step)
         });
-        let waiting = (!card.waiting_on.is_empty()).then(|| waiting_mark());
+        let waiting = (!card.waiting_on.is_empty()).then(waiting_mark);
         let cell = row(Space::S2)
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
             .h(Leading::L18.px());
