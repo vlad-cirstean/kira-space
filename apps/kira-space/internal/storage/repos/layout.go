@@ -71,7 +71,7 @@ func applyModesPatch(merged *model.Layout, modes map[string]model.PanelSizesPatc
 	}
 }
 
-func applyAdePatch(merged *model.PanelAde, patch model.PanelAdePatch) {
+func mergeAde(merged *model.PanelAde, patch model.PanelAdePatch) {
 	if patch.Width != nil {
 		merged.Width = *patch.Width
 	}
@@ -103,7 +103,7 @@ func (r *LayoutRepo) Set(patch model.LayoutPatch) (model.Layout, error) {
 				merged.Panel.Project.Visible = *p.Project.Visible
 			}
 			if p.Ade != nil {
-				applyAdePatch(&merged.Panel.Ade, *p.Ade)
+				mergeAde(&merged.Panel.Ade, *p.Ade)
 			}
 			if p.CellEditor != nil && p.CellEditor.Height != nil {
 				merged.Panel.CellEditor.Height = *p.CellEditor.Height
