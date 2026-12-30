@@ -36,6 +36,11 @@ export function taskSessionsOf(sessions: readonly Session[]): TaskSessions {
   return { state, count: state === 'running' ? working.length : live.length };
 }
 
+/** A request held for approval asks for the user, whichever session made it. */
+export function heldSessions(sessions: TaskSessions, held: boolean): TaskSessions {
+  return held ? { ...sessions, state: 'input' } : sessions;
+}
+
 /** The session that spoke last: newest `lastMessageAt` with text, ties by recent activity;
  * null when none has. */
 export function lastSaidOf(sessions: readonly Session[]): Session | null {

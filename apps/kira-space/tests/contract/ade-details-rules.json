@@ -66,7 +66,6 @@
     "closed": 0,
     "current": "",
     "events": [],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [],

@@ -60,7 +60,6 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	b.applyHandovers(&out, bh)
 	one := []adewire.Task{out}
 	b.applyParents(one)
-	b.applyNeedsYou(one)
 	b.applySandboxDenial(one)
 	b.applyStepLine(one)
 	b.applyOrchestrator(one)

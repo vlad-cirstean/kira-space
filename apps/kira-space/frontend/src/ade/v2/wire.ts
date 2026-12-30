@@ -273,8 +273,6 @@ export interface Task {
   sandbox: LaunchSandbox;
   /** The standing sandbox refusal; null when none. */
   sandboxDenial: SandboxDenial | null;
-  /** Derived: an agent's latest message to the user has no later orchestrator or user event. */
-  needsYou?: boolean;
   /** Derived: whether an orchestrator can take a Kira request now. */
   orchestrator: OrchestratorInfo;
 }
@@ -455,7 +453,6 @@ export interface TaskTimeline {
   total: number;
   current: string;
   waitingOn: string;
-  needsYou: boolean;
   /** The latest workflow.pick value; playbookFound says it names a playbook file. */
   playbook?: string;
   playbookFound?: boolean;

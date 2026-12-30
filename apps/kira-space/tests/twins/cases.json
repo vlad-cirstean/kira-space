@@ -8,11 +8,6 @@
     { "session": { "state": "stopped", "activity": "working" }, "kind": "stopped" },
     { "session": { "state": "stopped", "activity": "idle", "unseen": true }, "kind": "unseen" }
   ],
-  "waitKinds": {
-    "approval": "space.ade.needs.kind.approval.label",
-    "question": "common.kind.question.label",
-    "review requested": "space.ade.needs.kind.reviewRequested.label"
-  },
   "activityKinds": {
     "input": "space.ade.activity.input.status",
     "unseen": "space.ade.activity.unseen.status",
@@ -94,126 +89,6 @@
       "hasPr": false,
       "sessionLive": false,
       "keep": true
-    }
-  ],
-  "needsYou": [
-    {
-      "name": "only what an agent raised waits, ties oldest first",
-      "nowMs": 10000000,
-      "tasks": [
-        {
-          "id": "t1",
-          "branchIds": ["b1", "b2"],
-          "needsYou": true,
-          "orchestrator": { "state": "off", "waiting": 2 },
-          "reminder": { "kind": "step", "step": "build", "at": 9000000 }
-        },
-        {
-          "id": "t2",
-          "branchIds": ["b3"],
-          "sandboxDenial": { "sessionId": "s9", "op": "write", "target": "/etc", "at": 1000 }
-        }
-      ],
-      "branches": [
-        {
-          "id": "b1",
-          "taskId": "t1",
-          "kind": "mine",
-          "name": "feat/b1",
-          "basePendingFrom": "main",
-          "upstreamAhead": 1,
-          "integration": [{ "target": "dev", "status": "stale", "note": "", "recorded": true }]
-        },
-        {
-          "id": "b2",
-          "taskId": "t1",
-          "kind": "mine",
-          "name": "feat/b2",
-          "dirty": [{ "code": " M", "path": "a" }],
-          "upstream": "refs/remotes/origin/b2",
-          "setup": {
-            "state": "failed",
-            "startedAt": 100,
-            "finishedAt": 4100,
-            "exitCode": 1,
-            "note": ""
-          }
-        },
-        {
-          "id": "b3",
-          "taskId": "t2",
-          "kind": "mine",
-          "name": "feat/b3",
-          "tip": "aaaaaaa",
-          "ahead": 0
-        }
-      ],
-      "unattached": [
-        {
-          "codeRepoId": "r",
-          "path": "/w/x",
-          "branch": "feat/x",
-          "candidates": ["t2"],
-          "seenAt": 2000
-        }
-      ],
-      "sessions": [
-        {
-          "id": "s1",
-          "taskId": "t1",
-          "branchId": "b2",
-          "mode": "headless",
-          "state": "stopped",
-          "lastActiveAt": 5000000
-        },
-        {
-          "id": "s2",
-          "taskId": "t2",
-          "branchId": "b3",
-          "mode": "tui",
-          "state": "running",
-          "activity": "input",
-          "lastActiveAt": 8000000
-        },
-        {
-          "id": "s3",
-          "taskId": "t2",
-          "branchId": "b3",
-          "mode": "tui",
-          "state": "running",
-          "activity": "working",
-          "lastActiveAt": 100
-        },
-        {
-          "id": "s4",
-          "taskId": "t2",
-          "branchId": "b3",
-          "mode": "headless",
-          "state": "stopped",
-          "unseen": true,
-          "lastActiveAt": 7000000
-        },
-        {
-          "id": "s5",
-          "taskId": "t1",
-          "branchId": "b2",
-          "mode": "tui",
-          "state": "running",
-          "activity": "input",
-          "lastActiveAt": 6000000
-        }
-      ],
-      "changeRequests": {
-        "b1": { "number": 7, "state": "open", "checksState": "failure" },
-        "b3": { "number": 8, "state": "open", "checksState": "success" }
-      },
-      "approvalTaskIds": ["t1"],
-      "expect": [
-        { "id": "approval:t1", "sessionId": "", "ageMs": null },
-        { "id": "question:s5", "sessionId": "s5", "ageMs": 4000000 },
-        { "id": "question:s2", "sessionId": "s2", "ageMs": 2000000 },
-        { "id": "review:t1", "sessionId": "", "ageMs": null }
-      ]
     }
   ],
   "branchTags": [

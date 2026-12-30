@@ -7,7 +7,7 @@ import AdeBranchFoldToggle from '@ade/plan/AdeBranchFoldToggle.vue';
 import { TASK_KEY } from '@ade/plan/taskGrid';
 import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import AdeSessionHead from '@ade/sessions/AdeSessionHead.vue';
-import { sessionAgoAt } from '@ade/sessions/sessionView';
+import { type SessionView, sessionAgoAt } from '@ade/sessions/sessionView';
 import DetailHeader from '@theme/components/DetailHeader.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
 import InlineState from '@theme/components/InlineState.vue';
@@ -27,8 +27,6 @@ import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneBranchRow from '../components/PhoneBranchRow.vue';
 import PhoneKiraAsks from '../components/PhoneKiraAsks.vue';
 import PhoneListRow from '../components/PhoneListRow.vue';
-import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
-import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
 import PhoneOrchestratorStart from '../components/PhoneOrchestratorStart.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
 import PhoneSection from '../components/PhoneSection.vue';
@@ -37,9 +35,9 @@ import PhoneTaskChips from '../components/PhoneTaskChips.vue';
 import PhoneTaskFacts from '../components/PhoneTaskFacts.vue';
 import PhoneTaskRow from '../components/PhoneTaskRow.vue';
 import PhoneTimeline from '../components/PhoneTimeline.vue';
+import ReplySheet from '../components/ReplySheet.vue';
 import { useAuthStore } from '../state/auth';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
-import { useNeedsActions } from '../state/useNeedsActions';
 import { usePhoneBoard } from '../state/usePhoneBoard';
 import { usePhoneRuns } from '../state/usePhoneStatus';
 
@@ -47,9 +45,9 @@ import { usePhoneRuns } from '../state/usePhoneStatus';
 // Activity: notes and task events, as on the desktop Activity tab.
 const route = useRoute();
 const router = useRouter();
-const { model, boardQuery, nowMs } = usePhoneBoard();
+const { model, held, boardQuery, nowMs } = usePhoneBoard();
 const { permissions } = storeToRefs(useAuthStore());
-const needsActions = useNeedsActions();
+const replying = ref<{ sessionId: string; context: string } | null>(null);
 const writes = useAdeWrites();
 const attaching = useTaskAction();
 const runsQuery = usePhoneRuns();
@@ -64,10 +62,12 @@ const parent = computed(() => {
 const subtasks = computed(() =>
   [...(model.value?.cards.values() ?? [])].filter((c) => c.task.parentId === taskId.value),
 );
-const needs = computed(() => model.value?.needs.filter((n) => n.taskId === taskId.value) ?? []);
-const needsAgentInput = computed(
-  () =>
-    !permissions.value.agentInput && needs.value.some((n) => n.sessionId && n.kind === 'question'),
+/** A session asking a question in its terminal; a held approval is answered on Approvals. */
+function asks(view: SessionView): boolean {
+  return view.session.mode === 'tui' && view.kind === 'input' && !held.value.has(view.session.id);
+}
+const replyOff = computed(
+  () => !permissions.value.agentInput && (card.value?.sessionViews.some(asks) ?? false),
 );
 const hostUrl = computed(() => {
   const url = card.value?.task.hostUrl ?? '';
@@ -159,31 +159,10 @@ function back(): void {
         <PhoneTaskFacts :task="card" :parent="parent" />
         <PhoneTaskActions :task="card" />
 
-        <PhoneSection v-if="needs.length" :label="t('common.needsYou.status')">
-          <PermissionHint v-if="needsAgentInput" :what="t('mobile.needs.replyOff.hint')" />
-          <PhoneListRow
-            v-for="item in needs"
-            :key="item.id"
-            as="div"
-            data-testid="task-needs"
-            :data-kind="item.kind"
-          >
-            <span class="text-kira-md text-warn">{{ item.what }}</span>
-            <PhoneNeedsButtons
-              v-if="permissions.agentInput && item.sessionId"
-              :kind="item.kind"
-              :session-id="item.sessionId"
-              @reply="
-                needsActions.replying.value = { sessionId: item.sessionId, context: item.what }
-              "
-            />
-          </PhoneListRow>
-          <PhoneNeedsPrompts :actions="needsActions" />
-        </PhoneSection>
-
         <PhoneKiraAsks :task-id="taskId" />
 
         <PhoneSection v-if="card.sessionViews.length" :label="t('space.common.sessions.label')">
+          <PermissionHint v-if="replyOff" :what="t('mobile.needs.replyOff.hint')" />
           <ul class="m-0 flex list-none flex-col gap-1 px-3 py-2" data-testid="plan-session-list">
             <li
               v-for="view in card.sessionViews"
@@ -222,6 +201,15 @@ function back(): void {
                 <AdeLastSaid :session="view.session" empty testid="plan-session-last-said" />
               </span>
               <Button
+                v-if="permissions.agentInput && asks(view)"
+                size="touch"
+                variant="dialog-primary"
+                data-testid="plan-reply"
+                @click="replying = { sessionId: view.session.id, context: view.tabName }"
+              >
+                {{ t('space.common.reply.label') }}
+              </Button>
+              <Button
                 v-if="
                   permissions.agentInput &&
                   view.session.mode === 'tui' &&
@@ -243,6 +231,12 @@ function back(): void {
               </Button>
             </li>
           </ul>
+          <ReplySheet
+            :open="replying !== null"
+            :session-id="replying?.sessionId ?? ''"
+            :context="replying?.context ?? ''"
+            @close="replying = null"
+          />
         </PhoneSection>
 
         <PhoneSection

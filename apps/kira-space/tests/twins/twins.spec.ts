@@ -6,7 +6,6 @@ import { activityKind, activityLabel, withTuiActivity } from '../../frontend/src
 import { branchTag } from '../../frontend/src/ade/v2/board/actions';
 import { foldBranchRows, keepShown } from '../../frontend/src/ade/v2/board/branchFold';
 import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
-import { buildNeedsYou, needsKindLabel, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
 import { shelfIds, withShelved } from '../../frontend/src/ade/v2/board/shelf';
 import { lastSaidOf, taskSessionsOf } from '../../frontend/src/ade/v2/board/taskSessions';
 import type { Session } from '../../frontend/src/ade/v2/wire';
@@ -31,9 +30,6 @@ test('session state', () => {
 });
 
 test('labels', () => {
-  expect(Object.keys(cases.waitKinds)).toEqual([...WAIT_RANK]);
-  for (const [kind, key] of Object.entries(cases.waitKinds))
-    expect(needsKindLabel(kind as never)).toBe(t(key as never));
   for (const [kind, key] of Object.entries(cases.activityKinds))
     expect(activityLabel(kind as never)).toBe(t(key as never));
 });
@@ -52,29 +48,6 @@ describe('branch fold', () => {
       expect(keepShown(branch, c.hasPr, c.sessionLive)).toBe(c.keep);
     }
   });
-});
-
-describe('needs you', () => {
-  for (const c of cases.needsYou) {
-    test(c.name, () => {
-      const items = buildNeedsYou({
-        board: {
-          tasks: c.tasks.map((task) => mkTask(task as never)),
-          branches: c.branches.map((b) => mkBranch(b as never)),
-        },
-        sessions: c.sessions.map(session),
-        approvalTaskIds: new Set(c.approvalTaskIds),
-        nowMs: c.nowMs,
-      });
-      expect(
-        items.map(({ id, sessionId, ageMs }) => ({
-          id,
-          sessionId,
-          ageMs,
-        })),
-      ).toEqual(c.expect as never);
-    });
-  }
 });
 
 describe('branch tags', () => {

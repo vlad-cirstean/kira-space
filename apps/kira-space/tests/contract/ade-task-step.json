@@ -224,7 +224,6 @@
         "waitingOn": "vendor"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [

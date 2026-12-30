@@ -106,7 +106,6 @@
         "taskId": "<masked>"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [],
@@ -253,7 +252,6 @@
         "to": "user"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [],
@@ -303,7 +301,6 @@
         "taskId": "<masked>"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [],

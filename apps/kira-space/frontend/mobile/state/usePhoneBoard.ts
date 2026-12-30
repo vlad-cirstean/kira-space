@@ -1,15 +1,19 @@
-import { withTuiActivity } from '@ade/activity';
+import { withHeld, withTuiActivity } from '@ade/activity';
 import { type BranchTag, branchTag, tagLabel } from '@ade/board/actions';
 import { foldBranchRows, keepShown } from '@ade/board/branchFold';
 import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
 import { changeSizeText, pushState, remoteAheadText } from '@ade/board/branchState';
 import { buildCalendar, type Calendar } from '@ade/board/calendar';
 import { taskTitle } from '@ade/board/labels';
-import { buildNeedsYou, isAsk, type NeedsItem } from '@ade/board/needsYou';
 import { type SandboxChipModel, sandboxChip } from '@ade/board/sandboxChip';
 import { shelfOf, type TaskShelf } from '@ade/board/shelf';
 import { type StepLine, stepLineOf } from '@ade/board/stepLine';
-import { lastSaidOf, type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
+import {
+  heldSessions,
+  lastSaidOf,
+  type TaskSessions,
+  taskSessionsOf,
+} from '@ade/board/taskSessions';
 import { buildTimeline, entryMeta, type TimelineEntry } from '@ade/board/timeline';
 import { localIso, localIsoOfMs } from '@ade/localDay';
 import { useBoard, useChangeRequests, useRepoNames, useSessions } from '@ade/readQueries';
@@ -60,9 +64,6 @@ export interface PhoneTask {
   title: string;
   hue: Hue;
   line: StepLine;
-  attention: string;
-  /** Every wait of the task, most urgent first. */
-  waits: NeedsItem[];
   /** Worktrees no task holds yet that may be this task's. */
   unattached: NonNullable<Board['unattached']>;
   repos: string[];
@@ -103,8 +104,12 @@ export const usePhoneBoard = createSharedComposable(() => {
     nowMs.value = Date.now();
   }, TIMING.pollSlow);
 
+  /** Ids of the sessions with a request held for approval. */
+  const held = computed(
+    () => new Set((approvals.data.value ?? []).map((x) => x.origin.session).filter(Boolean)),
+  );
   const sessions = computed(() =>
-    withTuiActivity(sessionsQuery.data.value?.sessions ?? [], agent.activity),
+    withHeld(withTuiActivity(sessionsQuery.data.value?.sessions ?? [], agent.activity), held.value),
   );
 
   function repoLabel(codeRepoId: string): string {
@@ -141,12 +146,7 @@ export const usePhoneBoard = createSharedComposable(() => {
     };
     const mainName = new Map(b.repos.map((r) => [r.codeRepoId, r.mainName]));
     const prs = changeRequests.data.value?.branches ?? {};
-    const needs = buildNeedsYou({
-      board: b,
-      sessions: sessions.value,
-      approvalTaskIds: new Set((approvals.data.value ?? []).map((x) => x.origin.task)),
-      nowMs: nowMs.value,
-    });
+    const heldTasks = new Set((approvals.data.value ?? []).map((x) => x.origin.task));
 
     const cards = new Map<string, PhoneTask>();
     const parents = new Set(b.tasks.map((x) => x.parentId).filter(Boolean));
@@ -208,11 +208,9 @@ export const usePhoneBoard = createSharedComposable(() => {
         title,
         hue: hueOfSlot(task.color),
         line,
-        attention: needs.find((n) => n.taskId === task.id && isAsk(n))?.what ?? '',
-        waits: needs.filter((n) => n.taskId === task.id),
         unattached: (b.unattached ?? []).filter((w) => w.candidates.includes(task.id)),
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],
-        sessions: taskSessionsOf(taskSessions),
+        sessions: heldSessions(taskSessionsOf(taskSessions), heldTasks.has(task.id)),
         lastSaid: lastSaidOf(taskSessions),
         sessionViews: [...taskSessions].sort(byRecent).map((s) => sessionView(s, lookup)),
         jira: key && key !== title ? key : '',
@@ -233,11 +231,12 @@ export const usePhoneBoard = createSharedComposable(() => {
     }));
     const repoStates: RepoState[] = b.repos;
 
-    return { needs, cards, groups, today, repoStates, view };
+    return { cards, groups, today, repoStates, view };
   });
 
   return {
     model,
+    held,
     repoLabel,
     boardQuery: board,
     settingsQuery: planSettings.query,

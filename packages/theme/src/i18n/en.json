@@ -8043,12 +8043,6 @@
           }
         },
         "kind": {
-          "approval": {
-            "label": "Approval"
-          },
-          "reviewRequested": {
-            "label": "Review requested"
-          },
           "setupFailed": {
             "label": "Setup failed"
           }
@@ -8059,18 +8053,6 @@
           }
         },
         "what": {
-          "approval": {
-            "label": "An agent is waiting for your approval"
-          },
-          "question": {
-            "label": "{product} is waiting for your answer on {branch}"
-          },
-          "questionSpec": {
-            "label": "{product} is waiting for your answer (spec)"
-          },
-          "reviewRequested": {
-            "label": "The orchestrator asked for your review"
-          },
           "worktreeUnattached": {
             "label": "Worktree {path} ({branch}) may belong to this task"
           }

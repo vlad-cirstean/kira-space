@@ -129,14 +129,9 @@ func TestTaskTimeline(t *testing.T) {
 	}
 	f.app.Contract(t, tlScenario, "Mail#queued", res)
 
-	// Messages to the user make the task need the user until the orchestrator or user acts.
 	if _, err := b.SendMessage(ctx, f.orch, "user", "Which login flow do you want?", ""); err != nil {
 		t.Fatalf("SendMessage to user: %v", err)
 	}
-	if !f.timeline(t).NeedsYou {
-		t.Fatal("needsYou = false after a message to the user")
-	}
-	f.app.Contract(t, tlScenario, "Task#needsYou", taskByID(t, f.app, f.task.ID).NeedsYou)
 
 	if _, err := b.SendMessage(ctx, f.orch, "nobody-here", "hi", ""); err == nil || !strings.Contains(err.Error(), "Recipients:") {
 		t.Fatalf("SendMessage unknown = %v, want a ToolError naming recipients", err)

@@ -112,8 +112,7 @@ func (f *supFixture) openedCount() int {
 	return len(f.opened)
 }
 
-// Four crashes in a row: three restarts, each logged, then Kira tells the user. Its own message raises
-// no chip: only an agent's does.
+// Four crashes in a row: three restarts, each logged, then Kira tells the user.
 func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
@@ -129,9 +128,6 @@ func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 	}
 	if n := f.openedCount(); n != 3 {
 		t.Fatalf("window opened %d restarts, want 3", n)
-	}
-	if taskByID(t, f.app, f.task.ID).NeedsYou || f.timeline(t).NeedsYou {
-		t.Fatal("needsYou after Kira gave up, want none")
 	}
 	f.app.Contract(t, krScenario, "Timeline#restarts", f.timeline(t), krMask)
 	f.app.Contract(t, krScenario, "Board#gaveUp", taskByID(t, f.app, f.task.ID), krMask)

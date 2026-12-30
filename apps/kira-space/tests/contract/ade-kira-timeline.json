@@ -177,7 +177,6 @@
         "tool": "Bash"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [],

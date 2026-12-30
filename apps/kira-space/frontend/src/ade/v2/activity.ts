@@ -53,6 +53,14 @@ export function withTuiActivity(
   });
 }
 
+/** A tool call held for approval reads `working` to the agent's hooks; its session asks for the
+ * user. */
+export function withHeld(sessions: readonly Session[], held: ReadonlySet<string>): Session[] {
+  return sessions.map((s) =>
+    s.state === 'running' && held.has(s.id) ? { ...s, activity: 'input' } : s,
+  );
+}
+
 /** Display precedence: a busy running session shows that; else unseen; else idle or stopped. */
 export function activityKind(s: Session): ActivityKind {
   if (

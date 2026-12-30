@@ -149,7 +149,6 @@
         "to": "ship"
       }
     ],
-    "needsYou": false,
     "playbook": "ship-book",
     "playbookFound": true,
     "steps": [
@@ -378,7 +377,6 @@
         "taskId": "<masked>"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [
@@ -433,7 +431,6 @@
     "total": 4,
     "waitingOn": ""
   },
-  "Task#needsYou": true,
   "TaskTimeline": {
     "closed": 0,
     "current": "",
@@ -619,7 +616,6 @@
         "waitingOn": "the customer"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
     "steps": [

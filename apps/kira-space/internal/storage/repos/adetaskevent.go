@@ -127,31 +127,6 @@ func (r *AdeTaskRepo) MarkUndelivered(ids []string) error {
 	return nil
 }
 
-// NeedsYou returns the subset of taskIDs whose latest message an agent sent the user has no later
-// event by the orchestrator or the user. Kira's own messages to the user raise nothing.
-func (r *AdeTaskRepo) NeedsYou(taskIDs []string) (map[string]bool, error) {
-	out := map[string]bool{}
-	if len(taskIDs) == 0 {
-		return out, nil
-	}
-	c := kiraschema.AdeTaskEvents
-	sb := r.Dialect.Select(eventCols...).From(c.Table + " m")
-	sb.Where(sb.In("m."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("m."+c.Kind, model.AdeEventMessage),
-		sb.NotEqual("m."+c.ActorRole, model.AdeActorKira),
-		"json_extract(m."+c.Data+", '$.to') = 'user'",
-		"NOT EXISTS (SELECT 1 FROM "+c.Table+" e WHERE e."+c.TaskID+" = m."+c.TaskID+" AND e."+sqlb.RowID+" > m."+sqlb.RowID+
-			" AND e."+c.ActorRole+" IN ('"+model.AdeActorOrchestrator+"', '"+model.AdeActorUser+"'))")
-	sb.OrderBy("m."+c.At, "m."+sqlb.RowID)
-	evs, err := r.queryEvents(sb)
-	if err != nil {
-		return nil, fmt.Errorf("repos: needs you: %w", err)
-	}
-	for _, e := range evs {
-		out[e.TaskID] = true
-	}
-	return out, nil
-}
-
 // LatestWaits returns, per task, its newest waiting line by an orchestrator or the user; a task
 // with none is absent. A status.set event from before waiting.set counts, its waitingOn only.
 func (r *AdeTaskRepo) LatestWaits(taskIDs []string) (map[string]model.AdeWaiting, error) {

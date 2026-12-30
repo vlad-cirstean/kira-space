@@ -34,6 +34,16 @@ pub struct TaskSessions {
     pub count: usize,
 }
 
+impl TaskSessions {
+    /// A request held for approval asks for the user, whichever session made it.
+    pub fn held(mut self, held: bool) -> Self {
+        if held {
+            self.state = TaskSessionState::Input;
+        }
+        self
+    }
+}
+
 /// Input, running and unseen win in that order; else open while an agent is.
 pub fn task_sessions_of<'a>(sessions: impl IntoIterator<Item = &'a Session>) -> TaskSessions {
     let (mut live, mut working, mut input, mut unseen) = (0, 0, false, false);

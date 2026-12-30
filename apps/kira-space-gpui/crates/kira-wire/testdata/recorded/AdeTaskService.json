@@ -2914,7 +2914,6 @@
           "taskId": "<id:2>"
         }
       ],
-      "needsYou": false,
       "playbook": "",
       "playbookFound": false,
       "steps": [

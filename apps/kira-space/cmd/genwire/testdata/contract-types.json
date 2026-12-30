@@ -225,7 +225,6 @@
     "Task#allowlist": { "type": "adewire.Task" },
     "Task#denied": { "type": "adewire.Task" },
     "Task#links": { "partial": "adewire.Task", "from": "AdeTaskService.Board/tasks/0" },
-    "Task#needsYou": { "type": "bool" },
     "TaskTimeline": { "type": "adewire.TaskTimeline" },
     "TerminalService.Adopt:error": { "type": "*ipcerr.Error" },
     "TerminalService.Hold:exited": { "type": "terminal.HoldResult" },

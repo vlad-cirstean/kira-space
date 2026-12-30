@@ -37,7 +37,7 @@ function freshBoard(state = 'off') {
       id: 'T_fresh',
       branchIds: ['b_fresh'],
       createdAt: 1_789_808_400_000,
-      orchestrator: { state, waiting: 0 },
+      orchestrator: { state },
     };
     const row = {
       ...fresh.branches[0],

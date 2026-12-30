@@ -125,7 +125,7 @@ test('a running orchestrator disables the agent item on the other branches', asy
 }) => {
   const board = adeBoard((b) => {
     const task = b.tasks.find((x) => x.id === 'T_auth');
-    if (task) task.orchestrator = { state: 'live', waiting: 0 };
+    if (task) task.orchestrator = { state: 'live' };
   });
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },

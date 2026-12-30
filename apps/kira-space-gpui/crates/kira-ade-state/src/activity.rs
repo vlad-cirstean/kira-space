@@ -1,6 +1,7 @@
 //! What a session is doing, and the order its states are urgent in.
 
 use kira_wire::adewire::Session;
+use kira_wire::approvals::Item;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ActivityKind {
@@ -91,6 +92,16 @@ pub fn with_tui_activity(session: &mut Session, hook: Option<&HookState>) {
     session.activity = activity.to_string();
     if let Some(at) = hook.and_then(|h| h.at) {
         session.last_active_at = session.last_active_at.max(at);
+    }
+}
+
+/// A tool call held for approval reads `working` to the agent's hooks; its session asks for the
+/// user.
+pub fn with_held(sessions: &mut [Session], queue: &[Item]) {
+    for session in sessions {
+        if session.state == "running" && queue.iter().any(|i| i.origin.session == session.id) {
+            session.activity = "input".to_string();
+        }
     }
 }
 

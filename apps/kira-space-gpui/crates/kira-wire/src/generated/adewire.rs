@@ -547,12 +547,6 @@ pub struct Task {
     pub sandbox: LaunchSandbox,
     #[serde(rename = "sandboxDenial", deserialize_with = "crate::required")]
     pub sandbox_denial: Option<SandboxDenial>,
-    #[serde(
-        rename = "needsYou",
-        default,
-        skip_serializing_if = "std::ops::Not::not"
-    )]
-    pub needs_you: bool,
     pub orchestrator: OrchestratorInfo,
 }
 
@@ -741,8 +735,6 @@ pub struct TaskTimeline {
     pub current: String,
     #[serde(rename = "waitingOn")]
     pub waiting_on: String,
-    #[serde(rename = "needsYou")]
-    pub needs_you: bool,
     pub playbook: String,
     #[serde(rename = "playbookFound")]
     pub playbook_found: bool,

@@ -84,11 +84,7 @@ useSortableReorder(
           :muted="card.task.kind === 'parked'"
         >
           <template #meta>
-            <AdeTaskStatus
-              :line="card.line"
-              :waits="card.waits"
-              :parked="card.task.kind === 'parked'"
-            />
+            <AdeTaskStatus :line="card.line" :parked="card.task.kind === 'parked'" />
             <span v-if="facts(card)" class="text-subtle">{{ facts(card) }}</span>
             <span :class="rowMeta"><RelativeTime :at="card.task.createdAt" /></span>
           </template>

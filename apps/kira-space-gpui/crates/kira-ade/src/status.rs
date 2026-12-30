@@ -23,9 +23,10 @@ use kira_ui::mark::text;
 use kira_ui::overlay::tooltip_card;
 use kira_wire::NoArgs;
 use kira_wire::adewire::{FocusSessionArgs, Session, SessionsResult};
+use kira_wire::approvals::Item;
 use kira_wire::bridge::{
-    ADE_TASK_SERVICE_FOCUS_SESSION, ADE_TASK_SERVICE_SESSIONS, MOBILE_ACCESS_SERVICE_LAUNCH_OPENED,
-    MobileLaunchOpenedArgs, WindowOpenLaunchEvent,
+    ADE_TASK_SERVICE_FOCUS_SESSION, ADE_TASK_SERVICE_SESSIONS, APPROVALS_SERVICE_LIST,
+    MOBILE_ACCESS_SERVICE_LAUNCH_OPENED, MobileLaunchOpenedArgs, WindowOpenLaunchEvent,
 };
 use kira_wire::channels::{ADETASK_OPEN_SESSION, MOBILE_OPEN_LAUNCH};
 
@@ -35,6 +36,7 @@ use crate::text::keyed;
 
 pub(crate) struct AgentsItem {
     sessions: Option<Query<SessionsResult>>,
+    approvals: Option<Query<Vec<Item>>>,
     hooks: Entity<AgentSessions>,
     mode: Entity<ModeStore>,
     window_key: String,
@@ -45,6 +47,8 @@ impl AgentsItem {
     pub(crate) fn new(win: &SliceWindow, cx: &mut Context<Self>) -> Self {
         let method: kira_wire::Method<NoArgs, SessionsResult> = ADE_TASK_SERVICE_SESSIONS;
         let sessions = Query::open(method, &[(); 0], Keep::Idle, cx);
+        let method: kira_wire::Method<NoArgs, Vec<Item>> = APPROVALS_SERVICE_LIST;
+        let approvals = Query::open(method, &[(); 0], Keep::Idle, cx);
         let hooks = cx.new(|cx| {
             let mut hooks = AgentSessions::default();
             hooks.follow(cx);
@@ -71,8 +75,10 @@ impl AgentsItem {
             }
         }));
         subscriptions.extend(sessions.as_ref().map(|query| query.observe(cx)));
+        subscriptions.extend(approvals.as_ref().map(|query| query.observe(cx)));
         Self {
             sessions,
+            approvals,
             hooks,
             mode: win.stores.mode.clone(),
             window_key: win.key.clone(),
@@ -106,7 +112,9 @@ impl AgentsItem {
         let Some(data) = self.sessions.data(cx) else {
             return Vec::new();
         };
-        let mut sessions = crate::plan::with_hooks(&data.sessions, self.hooks.read(cx));
+        let queue = self.approvals.as_ref().and_then(|q| q.state(cx).data);
+        let queue = queue.as_deref().map_or(&[][..], Vec::as_slice);
+        let mut sessions = crate::plan::live_sessions(&data.sessions, self.hooks.read(cx), queue);
         sessions.retain(|s| s.state == "running");
         sessions
     }

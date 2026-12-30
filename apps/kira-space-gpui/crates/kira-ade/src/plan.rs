@@ -72,7 +72,7 @@ use gpui::{
     ParentElement as _, Render, ScrollHandle, StatefulInteractiveElement as _, Styled as _,
     Subscription, WeakEntity, Window, WindowId, div, px,
 };
-use kira_ade_state::activity::{HookState, with_tui_activity};
+use kira_ade_state::activity::{HookState, with_held, with_tui_activity};
 use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::drop::DropTarget;
 use kira_core::agents::{AgentSessions, Phase};
@@ -211,8 +211,6 @@ pub(crate) struct PlanView {
     /// The bottom right of the Add button, which the Add popover hangs from.
     add_anchor: std::rc::Rc<std::cell::Cell<Bounds<Pixels>>>,
     sandbox_ack: AsyncAction,
-    /// The session a question chip is opening.
-    opening: AsyncAction,
     /// Branches whose review window is being asked for.
     pub(crate) reviewing: HashMap<String, AsyncAction>,
     /// The send of each dialog by instance; it outlives its dialog.
@@ -256,8 +254,13 @@ pub(crate) struct PlanView {
     _subscriptions: Vec<Subscription>,
 }
 
-/// The listed sessions, a terminal agent's activity taken from its hooks.
-pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Session> {
+/// The listed sessions as they stand: a terminal agent's activity taken from its hooks, and a
+/// session with a request held for approval asking for the user.
+pub(crate) fn live_sessions(
+    listed: &[Session],
+    hooks: &AgentSessions,
+    queue: &[Item],
+) -> Vec<Session> {
     let mut sessions = listed.to_vec();
     for session in &mut sessions {
         let hook = hooks.activity_for(&session.terminal_id).map(|a| HookState {
@@ -273,6 +276,7 @@ pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Sessi
         });
         with_tui_activity(session, hook.as_ref());
     }
+    with_held(&mut sessions, queue);
     sessions
 }
 
@@ -452,7 +456,6 @@ impl PlanView {
             sandbox_popover_at: None,
             add_anchor: std::rc::Rc::default(),
             sandbox_ack: AsyncAction::default(),
-            opening: AsyncAction::default(),
             reviewing: HashMap::new(),
             sends: HashMap::new(),
             pending_estimate: None,
@@ -625,7 +628,12 @@ impl PlanView {
         else {
             return Vec::new();
         };
-        with_hooks(&data.sessions, self.hooks.read(cx))
+        let queue = self
+            .queries
+            .as_ref()
+            .and_then(|q| q.approvals.state(cx).data);
+        let queue = queue.as_deref().map_or(&[][..], Vec::as_slice);
+        live_sessions(&data.sessions, self.hooks.read(cx), queue)
     }
 
     pub(crate) fn repo_name(&self, code_repo_id: &str, cx: &App) -> String {

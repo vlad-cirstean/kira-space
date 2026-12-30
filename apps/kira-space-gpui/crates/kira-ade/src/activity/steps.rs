@@ -7,7 +7,7 @@ use gpui::{
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::messages::catalog::space;
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
@@ -112,11 +112,11 @@ impl PlanView {
         self.panel.activity.rail.0 = Some((task_id.to_string(), query));
     }
 
-    /// Nothing while the task has no steps and waits on no one.
+    /// Nothing while the task has no steps.
     pub(crate) fn step_rail(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (_, query) = self.panel.activity.rail.0.as_ref()?;
         let data = query.as_ref()?.0.state(cx).data?.clone();
-        if data.steps.is_empty() && !data.needs_you {
+        if data.steps.is_empty() {
             return None;
         }
         let mut head = row(Space::S3)
@@ -136,13 +136,6 @@ impl PlanView {
                 ))
                 // The bar gives way before any word does.
                 .child(div().w(Width::W12.px()).min_w_0().child(progress(done)));
-        }
-        if data.needs_you {
-            let words = t(cx, common::NEEDS_YOU_STATUS, &[]);
-            let chip = badge("ade-needs-you-badge")
-                .variant(BadgeVariant::Warn)
-                .label(words);
-            head = head.child(mark("ade-needs-you", div().flex_none().child(chip)));
         }
         let top = Level {
             depth: 0,

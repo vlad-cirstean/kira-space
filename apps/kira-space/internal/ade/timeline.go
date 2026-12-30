@@ -542,10 +542,6 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	if err != nil {
 		return adewire.TaskTimeline{}, err
 	}
-	needs, err := b.deps.Tasks.NeedsYou([]string{taskID})
-	if err != nil {
-		return adewire.TaskTimeline{}, err
-	}
 	events := v.events
 	if len(events) > maxTimelineEvents {
 		events = events[len(events)-maxTimelineEvents:]
@@ -559,27 +555,8 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	}
 	return adewire.TaskTimeline{
 		Events: events, Steps: v.steps, StepsText: FormatSteps(v.steps), Closed: v.closed, Total: v.total, Current: v.current,
-		WaitingOn: v.waitingOn, NeedsYou: needs[taskID], Playbook: v.picked, PlaybookFound: found,
+		WaitingOn: v.waitingOn, Playbook: v.picked, PlaybookFound: found,
 	}, nil
-}
-
-// applyNeedsYou sets the needs-you flag of each task with one grouped query.
-func (b *TaskBoard) applyNeedsYou(tasks []adewire.Task) {
-	if len(tasks) == 0 {
-		return
-	}
-	taskIDs := make([]string, len(tasks))
-	for i, t := range tasks {
-		taskIDs[i] = t.ID
-	}
-	needs, err := b.deps.Tasks.NeedsYou(taskIDs)
-	if err != nil {
-		slog.Warn("ade board: needs you", "scope", "ade", "err", err)
-		return
-	}
-	for i := range tasks {
-		tasks[i].NeedsYou = needs[tasks[i].ID]
-	}
 }
 
 // applyOrchestrator sets each task's orchestrator state.

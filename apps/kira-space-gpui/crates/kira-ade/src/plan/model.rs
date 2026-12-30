@@ -8,7 +8,6 @@ use gpui::App;
 use kira_ade_state::activity::{ActivityKind, activity_kind};
 use kira_ade_state::board::calendar::{LATER, iso_to_days, offset_to_iso};
 use kira_ade_state::board::fold::{FOLD_CAP, FoldRow, fold_rows, keep_shown};
-use kira_ade_state::board::needs::{NeedsInput, NeedsItem, WaitKind, needs_you};
 use kira_ade_state::board::order::Entry;
 use kira_ade_state::board::order::is_work_kind;
 use kira_ade_state::board::shelf::{Shelf, shelf_ids};
@@ -75,10 +74,6 @@ pub(crate) struct Card {
     pub(super) step: String,
     pub(super) parked: bool,
     pub(crate) hue: Hue,
-    /// The kind of the most urgent wait, the one chip a card shows.
-    pub(super) chip: Option<WaitKind>,
-    /// Every wait of the task, most urgent first.
-    pub(super) waits: Vec<NeedsItem>,
     pub(super) waiting_on: String,
     pub(super) tag: Option<TaskTag>,
     pub(super) owner: String,
@@ -231,7 +226,6 @@ fn meta_of(timeline: &Timeline, entry: &Entry, cx: &App) -> String {
 struct Cards<'a> {
     inputs: &'a Inputs<'a>,
     timeline: &'a Timeline<'a>,
-    waits: HashMap<String, Vec<kira_ade_state::board::needs::NeedsItem>>,
     live: HashSet<&'a str>,
 }
 
@@ -387,7 +381,6 @@ impl Cards<'_> {
             .map_or_else(Vec::new, |rows| {
                 rows.iter().map(|row| row.id.clone()).collect()
             });
-        let waits = self.waits.get(task_id).map(Vec::as_slice);
         let task = self.timeline.graph.by_task.get(task_id);
         let mut repos: Vec<String> = Vec::new();
         for row in &rows {
@@ -411,7 +404,7 @@ impl Cards<'_> {
             parent: task.and_then(|task| self.parent_line(task, cx)),
             children: self.child_lines(task_id, cx),
             archived_children: self.archived_child_lines(task_id),
-            sessions: task_sessions_of(own()),
+            sessions: task_sessions_of(own()).held(self.inputs.approval_tasks.contains(task_id)),
             last_said: last_said_of(own()).map(LastSaid::of),
             task_id: task_id.to_string(),
             title,
@@ -432,8 +425,6 @@ impl Cards<'_> {
             step: task.map_or_else(String::new, |task| task.step.clone()),
             parked: task.is_some_and(|task| task.kind == "parked"),
             hue: task.map_or(Hue::Grey, |task| task_hue(task.color)),
-            chip: waits.and_then(|waits| waits.first()).map(|wait| wait.kind),
-            waits: waits.unwrap_or_default().to_vec(),
             waiting_on: task.map_or_else(String::new, |task| task.waiting_on.clone()),
             tag: task.and_then(|task| TaskTag::of(&task.kind, task.done)),
             owner: task.map_or_else(String::new, |task| task.owner.clone()),
@@ -670,15 +661,6 @@ impl PlanModel {
             show_all: inputs.show_all,
             show_history: inputs.show_history,
         });
-        let mut waits: HashMap<String, Vec<_>> = HashMap::new();
-        for item in needs_you(&NeedsInput {
-            board: inputs.board,
-            sessions: inputs.sessions,
-            approval_tasks: inputs.approval_tasks,
-            now_ms: Clock::now(cx).as_millisecond(),
-        }) {
-            waits.entry(item.task_id.clone()).or_default().push(item);
-        }
         let live = inputs
             .sessions
             .iter()
@@ -688,7 +670,6 @@ impl PlanModel {
         let cards = Cards {
             inputs,
             timeline: &timeline,
-            waits,
             live,
         };
         Self {

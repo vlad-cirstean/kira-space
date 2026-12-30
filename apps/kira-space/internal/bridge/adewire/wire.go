@@ -379,9 +379,6 @@ type Task struct {
 	Sandbox LaunchSandbox `json:"sandbox"`
 	// SandboxDenial is the standing sandbox refusal; nil when none.
 	SandboxDenial *SandboxDenial `json:"sandboxDenial"`
-	// NeedsYou is derived: an agent's latest message to the user has no later orchestrator or user
-	// event.
-	NeedsYou bool `json:"needsYou,omitempty"`
 	// Orchestrator is derived: whether an orchestrator can take a Kira request now.
 	Orchestrator OrchestratorInfo `json:"orchestrator"`
 }
@@ -637,7 +634,6 @@ type TaskTimeline struct {
 	Total     int             `json:"total"`
 	Current   string          `json:"current"`
 	WaitingOn string          `json:"waitingOn"`
-	NeedsYou  bool            `json:"needsYou"`
 	// Playbook is the latest workflow.pick value; PlaybookFound says it names a playbook file
 	// (off-playbook marks need it).
 	Playbook      string `json:"playbook"`

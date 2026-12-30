@@ -653,7 +653,6 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 		tasks = append(tasks, wt)
 	}
 	b.applyParents(tasks)
-	b.applyNeedsYou(tasks)
 	b.applySandboxDenial(tasks)
 	b.applyStepLine(tasks)
 	b.applyOrchestrator(tasks)

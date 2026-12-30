@@ -35,9 +35,6 @@ defineProps<{ task: PhoneTask; nowMs: number }>();
       </template>
       <PhoneTaskPrs :branch-ids="task.task.branchIds" />
       <AdeLastSaid v-if="task.lastSaid" :session="task.lastSaid" testid="plan-last-said" />
-      <span v-if="task.attention" class="text-kira-sm text-warn" data-testid="plan-attention">{{
-        task.attention
-      }}</span>
     </PhoneTaskCard>
   </li>
 </template>
