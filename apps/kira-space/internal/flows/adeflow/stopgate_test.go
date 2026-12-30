@@ -388,7 +388,7 @@ func TestStopGateSetting(t *testing.T) {
 	f.app.Contract(t, reminderScenario, "Event#reminder", rems[0], tlMask)
 
 	// After a write by the orchestrator, the next stop writes a new reminder.
-	if err := b.SetWaiting(ctx, f.orch, "CI on api", ""); err != nil {
+	if err := b.SetStatus(ctx, f.orch, "CI on api", ""); err != nil {
 		t.Fatal(err)
 	}
 	b.StopAnswer(step)

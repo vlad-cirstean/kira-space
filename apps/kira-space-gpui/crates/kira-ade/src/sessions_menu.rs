@@ -3,7 +3,7 @@
 use crate::launch::open_launch_menu;
 use kira_core::behaviour::action::AsyncAction;
 use kira_ui::controls::inked;
-use kira_ui::controls::{clipped_tip, inked_of, sized_of};
+use kira_ui::controls::sized_of;
 use kira_ui::list::row_action;
 use kira_ui::overlay::tooltip::tooltip_card;
 use kira_ui::scale::{IconSize, SESSIONS_MENU_MAX_H, SESSIONS_MENU_W, Space, Width};
@@ -96,7 +96,6 @@ struct Row {
     state: String,
     ago: String,
     hint: String,
-    waiting: String,
     tool: String,
     pending: bool,
     chip: Option<OpKind>,
@@ -439,12 +438,6 @@ impl PlanView {
         } else {
             common::ACTION_TAKE_OVER_LABEL
         };
-        let waiting = if session.waiting_on.is_empty() {
-            String::new()
-        } else {
-            let what = [("what", Arg::Text(session.waiting_on.clone()))];
-            t(cx, space::ADE_WAITING_ON_WHAT_LABEL, &what)
-        };
         let tool = if session.last_tool.is_empty() {
             String::new()
         } else {
@@ -462,7 +455,6 @@ impl PlanView {
             state: keyed(kind.label_key(), cx),
             ago: relative(at, cx),
             hint: t(cx, hint, &[]),
-            waiting,
             tool,
             pending: self.panel.sessions.menu.taking(&session.id),
             chip,
@@ -657,19 +649,6 @@ fn draw_row(row: &Row, active: bool, view: &WeakEntity<PlanView>, cx: &App) -> A
             inked(state_ink, row.state.clone()).flex_none(),
         ))
         .child(inked(muted, row.place.clone()).min_w_0().truncate())
-        .children((!row.waiting.is_empty()).then(|| {
-            mark(
-                "ade-session-status",
-                inked_of(
-                    colours::FG,
-                    clipped_tip(
-                        format!("ade-session-waiting-{}", session.id),
-                        row.waiting.clone(),
-                    ),
-                )
-                .min_w_0(),
-            )
-        }))
         .children((!row.tool.is_empty()).then(|| {
             mark(
                 "ade-session-last-tool",

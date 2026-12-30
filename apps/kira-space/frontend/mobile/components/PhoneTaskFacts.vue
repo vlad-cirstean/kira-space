@@ -11,7 +11,7 @@ import { useAuthStore } from '../state/auth';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import type { PhoneTask } from '../state/usePhoneBoard';
 
-// Status, schedule, estimate, workflow, parent and repos as a definition list. A standing sandbox
+// Step, status, schedule, estimate, workflow, parent and repos as a definition list. A standing sandbox
 // denial shows under Sandbox, with Acknowledge for a writer.
 const props = defineProps<{
   task: PhoneTask;
@@ -40,15 +40,11 @@ const schedule = computed(() => {
     <KeyValueList data-testid="task-facts">
       <dt class="text-muted-foreground">{{ t('common.field.step.label') }}</dt>
       <dd class="m-0" data-testid="task-fact-step">
-        {{ task.line.step || t('common.state.none.option')
-        }}<span
-          v-if="task.line.waitingOn"
-          class="block text-kira-sm text-subtle"
-          data-testid="task-fact-waiting-on"
-          >{{
-            task.line.waitingOn
-          }}</span
-        >
+        {{ task.line.step || t('common.state.none.option') }}
+      </dd>
+      <dt class="text-muted-foreground">{{ t('common.field.status.label') }}</dt>
+      <dd class="m-0" data-testid="task-fact-status">
+        {{ task.line.status || t('common.state.none.option') }}
       </dd>
       <dt class="text-muted-foreground">{{ t('automations.schedule.title.label') }}</dt>
       <dd class="m-0" data-testid="task-fact-schedule">

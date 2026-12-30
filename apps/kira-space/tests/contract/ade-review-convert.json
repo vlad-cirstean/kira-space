@@ -26,9 +26,9 @@
       "network": "on"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "",
-    "waitingOn": ""
+    "title": ""
   },
   "args:AdeTaskService.UpdateTask": {
     "patch": {
@@ -40,8 +40,8 @@
       "jira": null,
       "kind": "task",
       "sandbox": null,
-      "title": null,
-      "waitingOn": null
+      "status": null,
+      "title": null
     },
     "taskId": "<id:1>"
   }

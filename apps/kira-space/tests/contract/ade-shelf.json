@@ -92,9 +92,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "planned",
-        "waitingOn": ""
+        "title": "planned"
       },
       {
         "branchIds": [],
@@ -120,9 +120,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "one",
-        "waitingOn": ""
+        "title": "one"
       },
       {
         "branchIds": [],
@@ -148,9 +148,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "two",
-        "waitingOn": ""
+        "title": "two"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

@@ -60,9 +60,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Ship login",
-        "waitingOn": ""
+        "title": "Ship login"
       },
       {
         "branchIds": [],
@@ -88,9 +88,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Fix cart",
-        "waitingOn": ""
+        "title": "Fix cart"
       },
       {
         "branchIds": [],
@@ -116,9 +116,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Write docs",
-        "waitingOn": ""
+        "title": "Write docs"
       },
       {
         "branchIds": [],
@@ -144,9 +144,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Plan the sprint",
-        "waitingOn": ""
+        "title": "Plan the sprint"
       },
       {
         "branchIds": [],
@@ -172,9 +172,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Old bug",
-        "waitingOn": ""
+        "title": "Old bug"
       },
       {
         "branchIds": [],
@@ -200,9 +200,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Spike",
-        "waitingOn": ""
+        "title": "Spike"
       },
       {
         "branchIds": [],
@@ -228,9 +228,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Triage",
-        "waitingOn": ""
+        "title": "Triage"
       },
       {
         "branchIds": [],
@@ -256,9 +256,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Someday",
-        "waitingOn": ""
+        "title": "Someday"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

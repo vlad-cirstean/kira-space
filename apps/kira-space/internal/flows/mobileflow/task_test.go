@@ -55,10 +55,9 @@ func TestPhoneTaskDetail(t *testing.T) {
 	app.Contract(t, taskScenario, "http:GET /api/ade/sessions#task-detail", sess.raw(t), taskMasks)
 }
 
-// A phone sets a task's waiting line by hand with the write flag alone: a waiting line is a label,
-// not an agent command. Contract mobile-task: tests/mobile/task-waiting.spec.ts posts the same
-// args.
-func TestPhoneTaskWaiting(t *testing.T) {
+// A phone sets a task's status by hand with the write flag alone: a status is a label, not an
+// agent command. Contract mobile-task: tests/mobile/task-status.spec.ts posts the same args.
+func TestPhoneTaskStatus(t *testing.T) {
 	f := newFixture(t)
 	app := f.app
 	p, deviceID := pairedPhone(t, f)
@@ -68,66 +67,66 @@ func TestPhoneTaskWaiting(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	args := map[string]string{"taskId": f.task.ID, "waitingOn": "a reply"}
+	args := map[string]string{"taskId": f.task.ID, "status": "a reply"}
 
 	setWrite(false)
-	if r := p.post("/api/ade/tasks/waiting", args); r.Status != http.StatusForbidden || r.code(t) != "E_WRITE_OFF" {
-		t.Fatalf("waiting without write = %d %s", r.Status, r.Body)
+	if r := p.post("/api/ade/tasks/status", args); r.Status != http.StatusForbidden || r.code(t) != "E_WRITE_OFF" {
+		t.Fatalf("status without write = %d %s", r.Status, r.Body)
 	}
-	if got := f.taskNow(t).WaitingOn; got != "" {
+	if got := f.taskNow(t).Status; got != "" {
 		t.Fatalf("a refused change reached the board: %q", got)
 	}
 
 	setWrite(true)
 	for name, body := range map[string]map[string]string{
-		"long line":     {"taskId": f.task.ID, "waitingOn": "a waiting line that is well over forty runes long"},
-		"missing line":  {"taskId": f.task.ID},
-		"missing task":  {"waitingOn": "a reply"},
-		"extra field":   {"taskId": f.task.ID, "waitingOn": "a reply", "title": "renamed"},
-		"old status":    {"taskId": f.task.ID, "waitingOn": "a reply", "status": "done"},
-		"line two rows": {"taskId": f.task.ID, "waitingOn": "a\nb"},
+		"long text":     {"taskId": f.task.ID, "status": "21 characters of text"},
+		"missing text":  {"taskId": f.task.ID},
+		"missing task":  {"status": "a reply"},
+		"extra field":   {"taskId": f.task.ID, "status": "a reply", "title": "renamed"},
+		"old field":     {"taskId": f.task.ID, "status": "a reply", "waitingOn": "done"},
+		"line two rows": {"taskId": f.task.ID, "status": "a\nb"},
 	} {
-		if r := p.post("/api/ade/tasks/waiting", body); r.Status != http.StatusBadRequest {
+		if r := p.post("/api/ade/tasks/status", body); r.Status != http.StatusBadRequest {
 			t.Fatalf("%s = %d %s, want 400", name, r.Status, r.Body)
 		}
 	}
-	if tk := f.taskNow(t); tk.Title != "Fix login" || tk.WaitingOn != "" {
+	if tk := f.taskNow(t); tk.Title != "Fix login" || tk.Status != "" {
 		t.Fatalf("a refused change touched the task: %+v", tk)
 	}
 
 	key := "0198a3b4-0000-7000-8000-000000000001"
-	r := p.send(http.MethodPost, "/api/ade/tasks/waiting", args, key)
+	r := p.send(http.MethodPost, "/api/ade/tasks/status", args, key)
 	if r.Status != http.StatusOK {
-		t.Fatalf("waiting = %d %s", r.Status, r.Body)
+		t.Fatalf("status = %d %s", r.Status, r.Body)
 	}
-	if tk := f.taskNow(t); tk.WaitingOn != "a reply" {
-		t.Fatalf("task after the change = waiting on %q, want a reply", tk.WaitingOn)
+	if tk := f.taskNow(t); tk.Status != "a reply" {
+		t.Fatalf("task status after the change = %q, want a reply", tk.Status)
 	}
-	app.Contract(t, taskScenario, "args:POST /api/ade/tasks/waiting", args)
-	app.Contract(t, taskScenario, "http:POST /api/ade/tasks/waiting", r.raw(t))
+	app.Contract(t, taskScenario, "args:POST /api/ade/tasks/status", args)
+	app.Contract(t, taskScenario, "http:POST /api/ade/tasks/status", r.raw(t))
 
-	other := map[string]string{"taskId": f.task.ID, "waitingOn": "legal"}
-	if r := p.send(http.MethodPost, "/api/ade/tasks/waiting", other, "0198a3b4-0000-7000-8000-000000000002"); r.Status != http.StatusOK {
+	other := map[string]string{"taskId": f.task.ID, "status": "legal"}
+	if r := p.send(http.MethodPost, "/api/ade/tasks/status", other, "0198a3b4-0000-7000-8000-000000000002"); r.Status != http.StatusOK {
 		t.Fatalf("second change = %d %s", r.Status, r.Body)
 	}
-	replay := p.send(http.MethodPost, "/api/ade/tasks/waiting", args, key)
+	replay := p.send(http.MethodPost, "/api/ade/tasks/status", args, key)
 	if replay.Header.Get("Idempotent-Replay") != "true" {
 		t.Fatalf("replay = %d, want the first answer again", replay.Status)
 	}
-	if got := f.taskNow(t).WaitingOn; got != "legal" {
-		t.Fatalf("a replayed key ran again: waiting on %q, want legal", got)
+	if got := f.taskNow(t).Status; got != "legal" {
+		t.Fatalf("a replayed key ran again: status %q, want legal", got)
 	}
-	empty := map[string]string{"taskId": f.task.ID, "waitingOn": ""}
-	if r := p.send(http.MethodPost, "/api/ade/tasks/waiting", empty, "0198a3b4-0000-7000-8000-000000000003"); r.Status != http.StatusOK {
+	empty := map[string]string{"taskId": f.task.ID, "status": ""}
+	if r := p.send(http.MethodPost, "/api/ade/tasks/status", empty, "0198a3b4-0000-7000-8000-000000000003"); r.Status != http.StatusOK {
 		t.Fatalf("clearing = %d %s", r.Status, r.Body)
 	}
-	if got := f.taskNow(t).WaitingOn; got != "" {
-		t.Fatalf("waiting on %q after clearing, want none", got)
+	if got := f.taskNow(t).Status; got != "" {
+		t.Fatalf("status %q after clearing, want none", got)
 	}
 }
 
 // A phone marks a task done and reopens it with the write flag alone. Contract mobile-task:
-// tests/mobile/task-waiting.spec.ts posts the same args.
+// tests/mobile/task-status.spec.ts posts the same args.
 func TestPhoneTaskDone(t *testing.T) {
 	f := newFixture(t)
 	app := f.app

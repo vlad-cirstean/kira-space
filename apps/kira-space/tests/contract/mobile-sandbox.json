@@ -108,9 +108,9 @@
           "sessionId": "<masked>",
           "target": "evil.test:443"
         },
+        "status": "",
         "step": "",
-        "title": "Fix login",
-        "waitingOn": ""
+        "title": "Fix login"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

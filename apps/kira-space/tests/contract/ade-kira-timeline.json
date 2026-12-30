@@ -179,9 +179,9 @@
     ],
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   }
 }

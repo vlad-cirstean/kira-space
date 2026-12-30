@@ -35,14 +35,14 @@ type stateStep struct {
 }
 
 type stateTaskInfo struct {
-	ID        string    `yaml:"id"`
-	Kind      string    `yaml:"kind"`
-	Archived  bool      `yaml:"archived,omitempty"`
-	WaitingOn string    `yaml:"waitingOn,omitempty"`
-	Step      stateStep `yaml:"step"`
-	Workflow  string    `yaml:"workflow,omitempty"`
-	Steps     string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
-	Note      string    `yaml:"note,omitempty"`  // the review or no-git-tracking note
+	ID       string    `yaml:"id"`
+	Kind     string    `yaml:"kind"`
+	Archived bool      `yaml:"archived,omitempty"`
+	Status   string    `yaml:"status,omitempty"`
+	Step     stateStep `yaml:"step"`
+	Workflow string    `yaml:"workflow,omitempty"`
+	Steps    string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
+	Note     string    `yaml:"note,omitempty"`  // the review or no-git-tracking note
 }
 
 type stateRepo struct {
@@ -462,12 +462,12 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	if err != nil {
 		return stateDoc{}, err
 	}
-	waits, err := b.deps.Tasks.LatestWaits([]string{taskID})
+	statuses, err := b.deps.Tasks.LatestStatuses([]string{taskID})
 	if err != nil {
 		return stateDoc{}, err
 	}
 	doc := stateDoc{
-		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, WaitingOn: waits[taskID].WaitingOn, Note: b.kindNoteText(tc.task)},
+		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: statuses[taskID], Note: b.kindNoteText(tc.task)},
 		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
 		Operations: []stateOp{},
 	}

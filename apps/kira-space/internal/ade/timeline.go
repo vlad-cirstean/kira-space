@@ -23,37 +23,36 @@ const maxTimelineEvents = 1000
 
 // eventData is the JSON object stored in ade_task_events.data; each kind uses a few fields.
 type eventData struct {
-	Steps     []adewire.StepListEntry `json:"steps,omitempty"`
-	Step      string                  `json:"step,omitempty"`
-	From      string                  `json:"from,omitempty"`
-	To        string                  `json:"to,omitempty"`
-	Outcome   string                  `json:"outcome,omitempty"`
-	Reason    string                  `json:"reason,omitempty"`
-	Workflow  string                  `json:"workflow,omitempty"`
-	Status    string                  `json:"status,omitempty"`
-	WaitingOn string                  `json:"waitingOn,omitempty"`
-	Text      string                  `json:"text,omitempty"`
-	Decision  string                  `json:"decision,omitempty"`
-	FinishOf  string                  `json:"finishOf,omitempty"`
-	Spawn     *adewire.Spawned        `json:"spawn,omitempty"`
-	Request   string                  `json:"request,omitempty"`
-	BranchID  string                  `json:"branchId,omitempty"`
-	Branch    string                  `json:"branch,omitempty"`
-	Attempt   int                     `json:"attempt,omitempty"`
-	Count     int                     `json:"count,omitempty"`
-	Reminder  string                  `json:"reminder,omitempty"`
-	Cause     string                  `json:"cause,omitempty"`
-	ChildID   string                  `json:"childId,omitempty"`
-	Title     string                  `json:"title,omitempty"`
-	Agent     string                  `json:"agent,omitempty"`
-	Tool      string                  `json:"tool,omitempty"`
-	Resumed   bool                    `json:"resumed,omitempty"`
-	Ended     string                  `json:"ended,omitempty"`
-	Code      int                     `json:"code,omitempty"`
-	Number    int                     `json:"number,omitempty"`
-	Op        string                  `json:"op,omitempty"`
-	Target    string                  `json:"target,omitempty"`
-	Sandbox   *adewire.LaunchSandbox  `json:"sandbox,omitempty"`
+	Steps    []adewire.StepListEntry `json:"steps,omitempty"`
+	Step     string                  `json:"step,omitempty"`
+	From     string                  `json:"from,omitempty"`
+	To       string                  `json:"to,omitempty"`
+	Outcome  string                  `json:"outcome,omitempty"`
+	Reason   string                  `json:"reason,omitempty"`
+	Workflow string                  `json:"workflow,omitempty"`
+	Status   string                  `json:"status,omitempty"`
+	Text     string                  `json:"text,omitempty"`
+	Decision string                  `json:"decision,omitempty"`
+	FinishOf string                  `json:"finishOf,omitempty"`
+	Spawn    *adewire.Spawned        `json:"spawn,omitempty"`
+	Request  string                  `json:"request,omitempty"`
+	BranchID string                  `json:"branchId,omitempty"`
+	Branch   string                  `json:"branch,omitempty"`
+	Attempt  int                     `json:"attempt,omitempty"`
+	Count    int                     `json:"count,omitempty"`
+	Reminder string                  `json:"reminder,omitempty"`
+	Cause    string                  `json:"cause,omitempty"`
+	ChildID  string                  `json:"childId,omitempty"`
+	Title    string                  `json:"title,omitempty"`
+	Agent    string                  `json:"agent,omitempty"`
+	Tool     string                  `json:"tool,omitempty"`
+	Resumed  bool                    `json:"resumed,omitempty"`
+	Ended    string                  `json:"ended,omitempty"`
+	Code     int                     `json:"code,omitempty"`
+	Number   int                     `json:"number,omitempty"`
+	Op       string                  `json:"op,omitempty"`
+	Target   string                  `json:"target,omitempty"`
+	Sandbox  *adewire.LaunchSandbox  `json:"sandbox,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -89,7 +88,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		ID: e.ID, TaskID: e.TaskID, At: e.At, Kind: e.Kind,
 		Actor: adewire.TimelineActor{Role: e.ActorRole, SessionID: e.ActorSession, Name: e.ActorName},
 		Steps: d.Steps, Step: d.Step, From: d.From, To: d.To, Outcome: d.Outcome, Reason: d.Reason,
-		Workflow: d.Workflow, Status: d.Status, WaitingOn: d.WaitingOn, Text: d.Text, DeliveredAt: e.DeliveredAt,
+		Workflow: d.Workflow, Status: d.Status, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
 		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title,
@@ -105,8 +104,8 @@ type timelineView struct {
 	current string
 	// listed names the entries of the orchestrator's latest list, the ones a replacement must keep.
 	listed []string
-	// waitingOn is the line of the latest waiting.set (or legacy status.set).
-	waitingOn    string
+	// status is the text of the latest status.set.
+	status       string
 	enters       int
 	hasStepsList bool
 	// closed and total count the substeps of every step; closed is done or skipped.
@@ -345,14 +344,15 @@ func (f *timelineFold) apply(ev *adewire.TimelineEvent, i int) {
 		f.rs.outcomes[ev.Step] = model.AdeOutcomeDone
 	case adewire.EventWorkflowPick:
 		f.v.picked = ev.Workflow
-	case adewire.EventWaitingSet, adewire.EventStatusSet:
-		if ev.Actor.Role != model.AdeActorStep { // a step agent's wait is its session's
-			f.v.waitingOn = ev.WaitingOn
+	case adewire.EventStatusSet:
+		// A step agent's old line is no task status. Drop at v0.5.
+		if ev.Actor.Role != model.AdeActorStep {
+			f.v.status = ev.Text
 		}
 	}
 }
 
-// deriveTimeline folds the events into the rail, the current step and the waiting line.
+// deriveTimeline folds the events into the rail, the current step and the status.
 func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 	f := &timelineFold{
 		rs:         routeState{outcomes: map[string]string{}},
@@ -555,7 +555,7 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	}
 	return adewire.TaskTimeline{
 		Events: events, Steps: v.steps, StepsText: FormatSteps(v.steps), Closed: v.closed, Total: v.total, Current: v.current,
-		WaitingOn: v.waitingOn, Playbook: v.picked, PlaybookFound: found,
+		Status: v.status, Playbook: v.picked, PlaybookFound: found,
 	}, nil
 }
 

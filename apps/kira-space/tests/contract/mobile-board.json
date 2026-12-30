@@ -31,8 +31,8 @@
       "network": "on"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "first",
-    "waitingOn": ""
+    "title": "first"
   }
 }

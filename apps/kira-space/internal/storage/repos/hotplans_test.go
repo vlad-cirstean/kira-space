@@ -8,7 +8,6 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
-	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 )
 
@@ -60,7 +59,7 @@ func TestHotQueryPlans(t *testing.T) {
 		{"script_runs recent", (&scriptruns.Repo{DB: db}).ListQuery(10), "SCAN script_runs USING INDEX script_runs_created", true},
 		{"saved queries list", saved.listByKindQuery("c", "p", "filter"), "USING INDEX connection_saved_queries_path (connection_id=? AND path=? AND kind=?)", true},
 		{"ade task latest event", tasks.latestEventQuery("t"), "USING INDEX ade_task_events_task (task_id=?)", true},
-		{"ade session waits", tasks.latestWaitsQuery(kiraschema.AdeTaskEvents.ActorSession, []string{"s1", "s2"}, true), "USING INDEX ade_task_events_session (actor_session=?", false},
+		{"ade task statuses", tasks.latestStatusesQuery([]string{"t1", "t2"}), "USING INDEX ade_task_events_task (task_id=?", false},
 		{"change requests by head", crs.byHeadQuery("r", "o", "h"), "USING INDEX git_host_change_requests_head (repo_key=? AND head_owner=? AND head_ref=?)", false},
 		{"change requests open", crs.openQuery("r"), "USING INDEX git_host_change_requests_open (repo_key=?)", false},
 	}

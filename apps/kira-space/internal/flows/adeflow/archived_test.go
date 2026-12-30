@@ -93,7 +93,7 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	}
 	wt := got.Task
 	if wt.Notes != notes || wt.Est != est || wt.Jira == nil || wt.Jira.Key != jira.Key || wt.Jira.URL != jira.URL || wt.HostLink == nil || *wt.HostLink != *before.HostLink ||
-		wt.WaitingOn != before.WaitingOn || wt.Title != before.Title {
+		wt.Status != before.Status || wt.Title != before.Title {
 		t.Fatalf("archived task = %+v, want the pre-archive notes, jira, link, estimate and waiting line of %+v", wt, before)
 	}
 	if len(got.Branches) != 1 {

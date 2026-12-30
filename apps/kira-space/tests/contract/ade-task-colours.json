@@ -45,9 +45,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "B",
-        "waitingOn": ""
+        "title": "B"
       },
       {
         "branchIds": [],
@@ -73,9 +73,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "A",
-        "waitingOn": ""
+        "title": "A"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"
@@ -137,9 +137,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "T0",
-        "waitingOn": ""
+        "title": "T0"
       },
       {
         "branchIds": [],
@@ -165,9 +165,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 0",
-        "waitingOn": ""
+        "title": "Live 0"
       },
       {
         "branchIds": [],
@@ -193,9 +193,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 1",
-        "waitingOn": ""
+        "title": "Live 1"
       },
       {
         "branchIds": [],
@@ -221,9 +221,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 2",
-        "waitingOn": ""
+        "title": "Live 2"
       },
       {
         "branchIds": [],
@@ -249,9 +249,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 3",
-        "waitingOn": ""
+        "title": "Live 3"
       },
       {
         "branchIds": [],
@@ -277,9 +277,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 4",
-        "waitingOn": ""
+        "title": "Live 4"
       },
       {
         "branchIds": [],
@@ -305,9 +305,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 5",
-        "waitingOn": ""
+        "title": "Live 5"
       },
       {
         "branchIds": [],
@@ -333,9 +333,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 6",
-        "waitingOn": ""
+        "title": "Live 6"
       },
       {
         "branchIds": [],
@@ -361,9 +361,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 7",
-        "waitingOn": ""
+        "title": "Live 7"
       },
       {
         "branchIds": [],
@@ -389,9 +389,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 8",
-        "waitingOn": ""
+        "title": "Live 8"
       },
       {
         "branchIds": [],
@@ -417,9 +417,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 9",
-        "waitingOn": ""
+        "title": "Live 9"
       },
       {
         "branchIds": [],
@@ -445,9 +445,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 10",
-        "waitingOn": ""
+        "title": "Live 10"
       },
       {
         "branchIds": [],
@@ -473,9 +473,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Live 11",
-        "waitingOn": ""
+        "title": "Live 11"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

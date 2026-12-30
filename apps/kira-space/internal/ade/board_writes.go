@@ -248,8 +248,8 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			prevTask = &t
 		}
 	}
-	if p.WaitingOn != nil {
-		if err := b.setWaitingByHand(args.TaskID, *p.WaitingOn); err != nil {
+	if p.Status != nil {
+		if err := b.setStatusByHand(args.TaskID, *p.Status); err != nil {
 			return adewire.Task{}, err
 		}
 	}

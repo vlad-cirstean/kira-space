@@ -81,7 +81,7 @@
         "sandboxDenial": null,
         "step": "",
         "title": "Ship login",
-        "waitingOn": ""
+        "status": ""
       }
     }
   },
@@ -181,7 +181,7 @@
         "sandboxDenial": null,
         "step": "",
         "title": "Fix login",
-        "waitingOn": ""
+        "status": ""
       }
     }
   },
@@ -401,7 +401,7 @@
         "sandboxDenial": null,
         "step": "",
         "title": "Fix login",
-        "waitingOn": ""
+        "status": ""
       }
     }
   },
@@ -718,7 +718,7 @@
           "sandboxDenial": null,
           "step": "",
           "title": "",
-          "waitingOn": ""
+          "status": ""
         },
         {
           "branchIds": ["<id:2>"],
@@ -746,7 +746,7 @@
           "sandboxDenial": null,
           "step": "",
           "title": "",
-          "waitingOn": ""
+          "status": ""
         },
         {
           "branchIds": ["<id:4>"],
@@ -774,7 +774,7 @@
           "sandboxDenial": null,
           "step": "",
           "title": "",
-          "waitingOn": ""
+          "status": ""
         }
       ],
       "worktreeBasePath": "<home>/kira-space-wts"
@@ -865,7 +865,7 @@
       "sandboxDenial": null,
       "step": "",
       "title": "Export fails on empty rows",
-      "waitingOn": ""
+      "status": ""
     }
   },
   "AdeTaskService.ChangeRequests": {
@@ -998,7 +998,7 @@
       "sandboxDenial": null,
       "step": "",
       "title": "From link",
-      "waitingOn": ""
+      "status": ""
     }
   },
   "AdeTaskService.DbAudit": {
@@ -1845,7 +1845,7 @@
       "sandboxDenial": null,
       "step": "",
       "title": "Fix login",
-      "waitingOn": ""
+      "status": ""
     }
   },
   "AdeTaskService.RetrySetup": {
@@ -2963,7 +2963,7 @@
       ],
       "stepsText": "[>] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[ ] 3 Review\nSubsteps: 2/4",
       "total": 4,
-      "waitingOn": ""
+      "status": ""
     }
   },
   "AdeTaskService.UpdateHandover": {
@@ -2991,7 +2991,7 @@
           "kind": null,
           "sandbox": null,
           "title": null,
-          "waitingOn": null
+          "status": null
         },
         "taskId": "<id:1>"
       }
@@ -3036,7 +3036,7 @@
       "sandboxDenial": null,
       "step": "",
       "title": "Fix login",
-      "waitingOn": ""
+      "status": ""
     }
   },
   "AdeTaskService.UpdateTaskRepo": {

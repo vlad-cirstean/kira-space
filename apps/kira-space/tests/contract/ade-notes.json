@@ -106,9 +106,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Login form",
-        "waitingOn": ""
+        "title": "Login form"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

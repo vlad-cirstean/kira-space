@@ -86,7 +86,7 @@ func TestTaskTimeline(t *testing.T) {
 		t.Fatalf("step.enter reply = %q", replies[1])
 	}
 	// Entering a step sets no wait: Kira applies none by itself.
-	if got := f.timeline(t).WaitingOn; got != "" {
+	if got := f.timeline(t).Status; got != "" {
 		t.Fatalf("waiting on after first enter = %q, want none", got)
 	}
 
@@ -173,11 +173,11 @@ func TestTaskTimeline(t *testing.T) {
 		t.Fatalf("finish reply = %q, want review done", last)
 	}
 
-	if err := b.SetWaiting(ctx, f.orch, "the customer", "by name"); err != nil {
-		t.Fatalf("SetWaiting = %v", err)
+	if err := b.SetStatus(ctx, f.orch, "the customer", "by name"); err != nil {
+		t.Fatalf("SetStatus = %v", err)
 	}
-	if got := f.timeline(t).WaitingOn; got != "the customer" {
-		t.Fatalf("waitingOn = %q, want the customer", got)
+	if got := f.timeline(t).Status; got != "the customer" {
+		t.Fatalf("status = %q, want the customer", got)
 	}
 	for i, r := range replies {
 		f.app.Contract(t, tlScenario, "State#reply["+strconv.Itoa(i)+"]", r)

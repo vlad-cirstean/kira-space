@@ -360,10 +360,10 @@ type Task struct {
 	Color     int      `json:"color"`
 	BranchIDs []string `json:"branchIds"`
 	CreatedAt int64    `json:"createdAt"`
-	// Step is the name of the step the task is on, "" when none; WaitingOn is the newest waiting
-	// line by an orchestrator or the user, "" before any.
-	Step      string `json:"step"`
-	WaitingOn string `json:"waitingOn"`
+	// Step is the name of the step the task is on, "" when none; Status is the newest status by
+	// the orchestrator or the user, "" before any.
+	Step   string `json:"step"`
+	Status string `json:"status"`
 	// Done is set when the orchestrator finished the task or the user marked it done.
 	Done bool `json:"done"`
 	// HandoverDrafts are open drafts, never nil.
@@ -454,8 +454,7 @@ const (
 	EventStepGoto     = "step.goto"
 	EventStepFinish   = "step.finish"
 	EventWorkflowPick = "workflow.pick"
-	EventStatusSet    = "status.set" // legacy; read for its waitingOn
-	EventWaitingSet   = "waiting.set"
+	EventStatusSet    = "status.set"
 	EventMessage      = "message"
 	EventDivergence   = "divergence"
 	EventSpawn        = "spawn"
@@ -555,7 +554,6 @@ type TimelineEvent struct {
 	Reason      string          `json:"reason,omitempty"`
 	Workflow    string          `json:"workflow,omitempty"`
 	Status      string          `json:"status,omitempty"`
-	WaitingOn   string          `json:"waitingOn,omitempty"`
 	Text        string          `json:"text,omitempty"`
 	DeliveredAt int64           `json:"deliveredAt,omitempty"`
 	OffRoute    bool            `json:"offRoute,omitempty"`
@@ -633,7 +631,7 @@ type TaskTimeline struct {
 	Closed    int             `json:"closed"`
 	Total     int             `json:"total"`
 	Current   string          `json:"current"`
-	WaitingOn string          `json:"waitingOn"`
+	Status    string          `json:"status"`
 	// Playbook is the latest workflow.pick value; PlaybookFound says it names a playbook file
 	// (off-playbook marks need it).
 	Playbook      string `json:"playbook"`
@@ -970,8 +968,6 @@ type Session struct {
 	LastMessageAt int64  `json:"lastMessageAt,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
-	// WaitingOn is the session's own newest waiting line; "" before any.
-	WaitingOn string `json:"waitingOn,omitempty"`
 	// Sandbox is the badge of the session's sandbox; null if none.
 	Sandbox *RunSandboxBadge `json:"sandbox"`
 }
@@ -1058,8 +1054,8 @@ type TaskPatch struct {
 	Est       *string `json:"est"`
 	Color     *int    `json:"color"`
 	Kind      *string `json:"kind"` // 'task' | 'review' | 'parked'
-	// WaitingOn appends a waiting line by hand; "" clears it.
-	WaitingOn *string `json:"waitingOn"`
+	// Status appends the task's status by hand; "" clears it.
+	Status *string `json:"status"`
 	// Done marks the task done or open again by hand.
 	Done *bool `json:"done"`
 	// Sandbox sets the task's sandbox, for the sessions started after it.

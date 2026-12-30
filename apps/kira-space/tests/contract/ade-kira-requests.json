@@ -71,9 +71,9 @@
       "network": "on"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "Supervised",
-    "waitingOn": ""
+    "title": "Supervised"
   },
   "Timeline#requests": {
     "closed": 0,
@@ -108,10 +108,10 @@
     ],
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   },
   "Timeline#restarts": {
     "closed": 0,
@@ -254,10 +254,10 @@
     ],
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   },
   "Timeline#spawn": {
     "closed": 0,
@@ -303,9 +303,9 @@
     ],
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   }
 }

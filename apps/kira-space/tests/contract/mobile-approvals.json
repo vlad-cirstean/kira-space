@@ -45,9 +45,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Ship login",
-        "waitingOn": ""
+        "title": "Ship login"
       },
       {
         "branchIds": [],
@@ -75,9 +75,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "API login",
-        "waitingOn": ""
+        "title": "API login"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

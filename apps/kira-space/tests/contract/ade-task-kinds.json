@@ -9,8 +9,8 @@
       "jira": null,
       "kind": "parked",
       "sandbox": null,
-      "title": null,
-      "waitingOn": null
+      "status": null,
+      "title": null
     },
     "taskId": "<masked>"
   },
@@ -24,8 +24,8 @@
       "jira": null,
       "kind": "review",
       "sandbox": null,
-      "title": null,
-      "waitingOn": null
+      "status": null,
+      "title": null
     },
     "taskId": "<masked>"
   }

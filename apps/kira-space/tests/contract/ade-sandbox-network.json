@@ -31,9 +31,9 @@
       "network": "allowlist"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "Supervised",
-    "waitingOn": ""
+    "title": "Supervised"
   },
   "Task#allowlist": {
     "branchIds": [],
@@ -62,9 +62,9 @@
       "network": "allowlist"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "Supervised",
-    "waitingOn": ""
+    "title": "Supervised"
   },
   "Task#denied": {
     "branchIds": [],
@@ -98,9 +98,9 @@
       "sessionId": "<masked>",
       "target": "evil.test:443"
     },
+    "status": "",
     "step": "",
-    "title": "Supervised",
-    "waitingOn": ""
+    "title": "Supervised"
   },
   "Timeline#denied": {
     "closed": 0,
@@ -174,10 +174,10 @@
     ],
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   },
   "args:AdeTaskService.AckSandboxDenial": {
     "taskId": "<id:1>"
@@ -200,8 +200,8 @@
         ],
         "network": "allowlist"
       },
-      "title": null,
-      "waitingOn": null
+      "status": null,
+      "title": null
     },
     "taskId": "<id:1>"
   }

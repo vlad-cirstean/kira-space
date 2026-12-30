@@ -23,7 +23,7 @@ use kira_wire::bridge;
 
 use crate::panel::{Side, SideTab};
 use crate::plan::model::{ParentLine, task_hue};
-use crate::plan::status::waiting_mark;
+use crate::plan::status::status_text;
 use crate::plan::{PlanView, Tab, watched};
 
 #[derive(Default)]
@@ -174,7 +174,7 @@ impl PlanView {
                 (!task.step.is_empty())
                     .then(|| mark("ade-task-step", div().child(text(task.step.clone())))),
             )
-            .children((!task.waiting_on.is_empty()).then(waiting_mark));
+            .children((!task.status.is_empty()).then(|| status_text(&task.status, cx)));
         let parent = (!task.parent_id.is_empty()).then(|| ParentLine {
             id: task.parent_id.clone(),
             title: task.parent_title.clone(),

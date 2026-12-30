@@ -185,14 +185,6 @@ function back(): void {
                   }}</span></AdeSessionHead
                 >
                 <span
-                  v-if="view.session.waitingOn"
-                  class="truncate"
-                  data-testid="plan-session-status"
-                  >{{
-                    t('space.ade.waitingOn.what.label', { what: view.session.waitingOn })
-                  }}</span
-                >
-                <span
                   v-if="view.session.lastTool"
                   class="truncate text-muted-foreground"
                   data-testid="plan-session-last-tool"

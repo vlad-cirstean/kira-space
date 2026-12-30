@@ -52,7 +52,7 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     branchIds: [],
     createdAt: 0,
     step: '',
-    waitingOn: '',
+    status: '',
     done: false,
     handoverDrafts: [],
     sandbox: { access: 'off', harden: false, network: 'on', hosts: [] },

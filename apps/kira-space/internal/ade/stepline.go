@@ -8,19 +8,21 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// checkWaitingText trims a waiting line and refuses text over the limit (the error gives the limit,
-// the length and the text) or on several lines. "" clears the wait.
-func checkWaitingText(waitingOn string) (string, error) {
-	waitingOn = strings.TrimSpace(waitingOn)
-	if n := utf8.RuneCountInString(waitingOn); n > model.AdeWaitingOnMax {
-		return "", fmt.Errorf("waitingOn is %d characters, at most %d: %q", n, model.AdeWaitingOnMax, waitingOn)
+// checkStatusText is the one check for the agent's and the owner's status: it trims, and refuses
+// text over the limit (the error gives the length, the limit and the text) or on several lines. ""
+// clears the status.
+func checkStatusText(text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if strings.ContainsAny(text, "\r\n") {
+		return "", fmt.Errorf("text is one line")
 	}
-	if strings.ContainsAny(waitingOn, "\r\n") {
-		return "", fmt.Errorf("waitingOn is one line")
+	if n := utf8.RuneCountInString(text); n > agentmcp.MaxStatusRunes {
+		return "", fmt.Errorf("text is %d characters, at most %d: %q", n, agentmcp.MaxStatusRunes, text)
 	}
-	return waitingOn, nil
+	return text, nil
 }
 
 // currentStepKinds are the only events that move a task's current step.
@@ -41,7 +43,7 @@ func (b *TaskBoard) currentSteps(taskIDs []string) (map[string]string, error) {
 	return out, nil
 }
 
-// applyStepLine sets each task's current step and its newest waiting line.
+// applyStepLine sets each task's current step and status.
 func (b *TaskBoard) applyStepLine(tasks []adewire.Task) {
 	if len(tasks) == 0 {
 		return
@@ -54,43 +56,25 @@ func (b *TaskBoard) applyStepLine(tasks []adewire.Task) {
 	if err != nil {
 		slog.Warn("ade board: task steps", "scope", "ade", "err", err)
 	}
-	waits, err := b.deps.Tasks.LatestWaits(taskIDs)
+	statuses, err := b.deps.Tasks.LatestStatuses(taskIDs)
 	if err != nil {
-		slog.Warn("ade board: task waits", "scope", "ade", "err", err)
+		slog.Warn("ade board: task statuses", "scope", "ade", "err", err)
 	}
 	for i := range tasks {
-		tasks[i].Step, tasks[i].WaitingOn = steps[tasks[i].ID], waits[tasks[i].ID].WaitingOn
+		tasks[i].Step, tasks[i].Status = steps[tasks[i].ID], statuses[tasks[i].ID]
 	}
 }
 
-// sessionWaits sets each session's own waiting line from its newest step-actor event.
-func (b *TaskBoard) sessionWaits(out []adewire.Session) {
-	ids := make([]string, len(out))
-	for i, s := range out {
-		ids[i] = s.ID
-	}
-	latest, err := b.deps.Tasks.LatestSessionWaits(ids)
-	if err != nil {
-		slog.Warn("ade: session waits", "scope", "ade", "err", err)
-		return
-	}
-	for i := range out {
-		if w, ok := latest[out[i].ID]; ok {
-			out[i].WaitingOn = w.WaitingOn
-		}
-	}
-}
-
-// setWaitingByHand appends the user's waiting line; "" clears it.
-func (b *TaskBoard) setWaitingByHand(taskID, waitingOn string) error {
-	waitingOn, err := checkWaitingText(waitingOn)
+// setStatusByHand appends the user's status; "" clears it.
+func (b *TaskBoard) setStatusByHand(taskID, text string) error {
+	text, err := checkStatusText(text)
 	if err != nil {
 		return invalid("%s", err.Error())
 	}
 	mu := b.taskMu(taskID)
 	mu.Lock()
 	defer mu.Unlock()
-	return b.appendEvent(taskID, model.AdeEventWaitingSet, eventActor{role: model.AdeActorUser}, eventData{WaitingOn: waitingOn})
+	return b.appendEvent(taskID, model.AdeEventStatusSet, eventActor{role: model.AdeActorUser}, eventData{Text: text})
 }
 
 // setDone sets or clears the done flag; a child going done tells its parent. The task mutex is

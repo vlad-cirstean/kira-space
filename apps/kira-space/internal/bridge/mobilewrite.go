@@ -24,9 +24,9 @@ func (w *MobileWriter) ShelveTask(ctx context.Context, args adewire.ShelveTaskAr
 	return w.Svc.ShelveTask(ctx, args)
 }
 
-// SetTaskWaiting builds the patch itself: the phone sets a waiting line only.
-func (w *MobileWriter) SetTaskWaiting(ctx context.Context, taskID, waitingOn string) (adewire.Task, error) {
-	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{WaitingOn: &waitingOn}})
+// SetTaskStatus builds the patch itself: the phone sets a waiting line only.
+func (w *MobileWriter) SetTaskStatus(ctx context.Context, taskID, status string) (adewire.Task, error) {
+	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Status: &status}})
 }
 
 // SetTaskDone builds the patch itself: Mark done and Reopen change the flag and nothing else.

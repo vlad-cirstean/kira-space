@@ -186,28 +186,28 @@ func writeRoute[Req, Res any](s *Server, call func(ctx context.Context, wr Write
 
 type empty struct{}
 
-var errWaitingFields = errors.New("taskId and waitingOn are required")
+var errStatusFields = errors.New("taskId and status are required")
 
-// taskWaitingRequest is a hand waiting line, empty to clear it: a label only, so it needs the write
-// flag alone. waitingOn is a pointer so a body without it is refused.
-type taskWaitingRequest struct {
-	TaskID    string  `json:"taskId"`
-	WaitingOn *string `json:"waitingOn"`
+// taskStatusRequest is a status set by hand, empty to clear it: a label only, so it needs the write
+// flag alone. status is a pointer so a body without it is refused.
+type taskStatusRequest struct {
+	TaskID string  `json:"taskId"`
+	Status *string `json:"status"`
 }
 
-type taskWaitingResult struct {
-	TaskID    string `json:"taskId"`
-	WaitingOn string `json:"waitingOn"`
+type taskStatusResult struct {
+	TaskID string `json:"taskId"`
+	Status string `json:"status"`
 }
 
-func (s *Server) handleTaskWaiting(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
-	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req taskWaitingRequest) (taskWaitingResult, error) {
-		if req.TaskID == "" || req.WaitingOn == nil {
-			return taskWaitingResult{}, badRequest(errWaitingFields)
+func (s *Server) handleTaskStatus(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req taskStatusRequest) (taskStatusResult, error) {
+		if req.TaskID == "" || req.Status == nil {
+			return taskStatusResult{}, badRequest(errStatusFields)
 		}
-		auditAdd(r, "task", req.TaskID, "waiting", *req.WaitingOn)
-		t, err := wr.SetTaskWaiting(ctx, req.TaskID, *req.WaitingOn)
-		return taskWaitingResult{TaskID: t.ID, WaitingOn: t.WaitingOn}, err
+		auditAdd(r, "task", req.TaskID, "status", *req.Status)
+		t, err := wr.SetTaskStatus(ctx, req.TaskID, *req.Status)
+		return taskStatusResult{TaskID: t.ID, Status: t.Status}, err
 	})(w, r, d)
 }
 

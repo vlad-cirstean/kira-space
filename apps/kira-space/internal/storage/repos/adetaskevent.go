@@ -127,58 +127,37 @@ func (r *AdeTaskRepo) MarkUndelivered(ids []string) error {
 	return nil
 }
 
-// LatestWaits returns, per task, its newest waiting line by an orchestrator or the user; a task
-// with none is absent. A status.set event from before waiting.set counts, its waitingOn only.
-func (r *AdeTaskRepo) LatestWaits(taskIDs []string) (map[string]model.AdeWaiting, error) {
-	return r.latestWaits(kiraschema.AdeTaskEvents.TaskID, taskIDs, false)
-}
-
-// LatestSessionWaits returns, per session, the newest waiting line of its step agent.
-func (r *AdeTaskRepo) LatestSessionWaits(sessionIDs []string) (map[string]model.AdeWaiting, error) {
-	return r.latestWaits(kiraschema.AdeTaskEvents.ActorSession, sessionIDs, true)
-}
-
-// latestWaits returns the newest waiting event per value of keyCol; stepOnly picks step actors,
-// otherwise every other actor.
-func (r *AdeTaskRepo) latestWaits(keyCol string, keys []string, stepOnly bool) (map[string]model.AdeWaiting, error) {
-	out := map[string]model.AdeWaiting{}
-	if len(keys) == 0 {
+// LatestStatuses returns, per task, the text of its newest status.set by an orchestrator or the
+// user; a task with none is absent.
+func (r *AdeTaskRepo) LatestStatuses(taskIDs []string) (map[string]string, error) {
+	out := map[string]string{}
+	if len(taskIDs) == 0 {
 		return out, nil
 	}
-	sb := r.latestWaitsQuery(keyCol, keys, stepOnly)
-	rows, err := sqlb.Query(r.DB, sb)
+	rows, err := sqlb.Query(r.DB, r.latestStatusesQuery(taskIDs))
 	if err != nil {
-		return nil, fmt.Errorf("repos: latest waits: %w", err)
+		return nil, fmt.Errorf("repos: latest statuses: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var key string
-		var w model.AdeWaiting
-		if err := rows.Scan(&key, &w.WaitingOn, &w.ByRole, &w.BySession, &w.ByName); err != nil {
-			return nil, fmt.Errorf("repos: latest waits: %w", err)
+		var taskID, text string
+		if err := rows.Scan(&taskID, &text); err != nil {
+			return nil, fmt.Errorf("repos: latest statuses: %w", err)
 		}
-		out[key] = w
+		out[taskID] = text
 	}
 	return out, rows.Err()
 }
 
-func (r *AdeTaskRepo) latestWaitsQuery(keyCol string, keys []string, stepOnly bool) *sqlbuilder.SelectBuilder {
+func (r *AdeTaskRepo) latestStatusesQuery(taskIDs []string) *sqlbuilder.SelectBuilder {
 	c := kiraschema.AdeTaskEvents
-	role := func(alias string) string {
-		op := " <> "
-		if stepOnly {
-			op = " = "
-		}
-		return alias + "." + c.ActorRole + op + "'" + model.AdeActorStep + "'"
+	// A step agent's old line is no task status. Drop the role condition at v0.5.
+	statusOf := func(alias string) string {
+		return alias + "." + c.Kind + " = '" + model.AdeEventStatusSet + "' AND " + alias + "." + c.ActorRole + " <> '" + model.AdeActorStep + "'"
 	}
-	// Legacy status.set events stay readable until the v0.5 minor bump.
-	kinds := func(alias string) string {
-		return alias + "." + c.Kind + " IN ('" + model.AdeEventWaitingSet + "', '" + model.AdeEventStatusSet + "')"
-	}
-	sb := r.Dialect.Select("e."+keyCol, "COALESCE(json_extract(e."+c.Data+", '$.waitingOn'), '')",
-		"e."+c.ActorRole, "e."+c.ActorSession, "e."+c.ActorName).From(c.Table + " e")
-	sb.Where(sb.In("e."+keyCol, sqlb.Args(keys)...), kinds("e"), role("e"),
-		"e."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+keyCol+" = e."+keyCol+" AND "+kinds("x")+" AND "+role("x")+")")
+	sb := r.Dialect.Select("e."+c.TaskID, "COALESCE(json_extract(e."+c.Data+", '$.text'), '')").From(c.Table + " e")
+	sb.Where(sb.In("e."+c.TaskID, sqlb.Args(taskIDs)...), statusOf("e"),
+		"e."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+c.TaskID+" = e."+c.TaskID+" AND "+statusOf("x")+")")
 	return sb
 }
 

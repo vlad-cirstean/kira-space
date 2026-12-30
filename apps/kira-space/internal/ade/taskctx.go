@@ -187,7 +187,6 @@ func (b *TaskBoard) Sessions(_ context.Context) (adewire.SessionsResult, error) 
 		}
 	}
 	b.badgeSessions(out.Sessions)
-	b.sessionWaits(out.Sessions)
 	return out, nil
 }
 

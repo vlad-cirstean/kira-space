@@ -2643,7 +2643,6 @@ pub(super) const TYPES: &[(&str, Decoder)] = &[
     ("adewire.RepoRefresh", rt::<adewire::RepoRefresh>),
     ("adewire.RepoState", rt::<adewire::RepoState>),
     ("adewire.SandboxCoverage", rt::<adewire::SandboxCoverage>),
-    ("adewire.Session", rt::<adewire::Session>),
     (
         "adewire.SessionLastMessageResult",
         rt::<adewire::SessionLastMessageResult>,
@@ -2753,8 +2752,8 @@ pub(super) const TYPES: &[(&str, Decoder)] = &[
     ),
     ("mobileweb.taskDoneResult", rt::<mobileweb::TaskDoneResult>),
     (
-        "mobileweb.taskWaitingResult",
-        rt::<mobileweb::TaskWaitingResult>,
+        "mobileweb.taskStatusResult",
+        rt::<mobileweb::TaskStatusResult>,
     ),
     ("model.ConnectionState", rt::<model::ConnectionState>),
     ("model.ConnectionSummary", rt::<model::ConnectionSummary>),

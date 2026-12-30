@@ -523,8 +523,7 @@ pub struct Task {
     #[serde(rename = "createdAt")]
     pub created_at: i64,
     pub step: String,
-    #[serde(rename = "waitingOn")]
-    pub waiting_on: String,
+    pub status: String,
     pub done: bool,
     #[serde(rename = "handoverDrafts", deserialize_with = "crate::null_default")]
     pub handover_drafts: Vec<Handover>,
@@ -628,12 +627,6 @@ pub struct TimelineEvent {
     pub workflow: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub status: String,
-    #[serde(
-        rename = "waitingOn",
-        default,
-        skip_serializing_if = "String::is_empty"
-    )]
-    pub waiting_on: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub text: String,
     #[serde(
@@ -733,8 +726,7 @@ pub struct TaskTimeline {
     pub closed: i64,
     pub total: i64,
     pub current: String,
-    #[serde(rename = "waitingOn")]
-    pub waiting_on: String,
+    pub status: String,
     pub playbook: String,
     #[serde(rename = "playbookFound")]
     pub playbook_found: bool,
@@ -1215,12 +1207,6 @@ pub struct Session {
     )]
     pub last_message_at: i64,
     pub unseen: bool,
-    #[serde(
-        rename = "waitingOn",
-        default,
-        skip_serializing_if = "String::is_empty"
-    )]
-    pub waiting_on: String,
     #[serde(deserialize_with = "crate::required")]
     pub sandbox: Option<RunSandboxBadge>,
 }
@@ -1335,8 +1321,7 @@ pub struct TaskPatch {
     pub est: Option<String>,
     pub color: Option<i64>,
     pub kind: Option<String>,
-    #[serde(rename = "waitingOn")]
-    pub waiting_on: Option<String>,
+    pub status: Option<String>,
     pub done: Option<bool>,
     pub sandbox: Option<LaunchSandbox>,
 }

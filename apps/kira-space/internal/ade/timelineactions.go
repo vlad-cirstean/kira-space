@@ -243,9 +243,9 @@ func (b *TaskBoard) PickWorkflow(_ context.Context, call agentmcp.SpaceCall, wor
 	return b.appendEvent(call.TaskID, adewire.EventWorkflowPick, b.actorOf(call), eventData{Workflow: workflow, Reason: reason})
 }
 
-// SetWaiting implements agentmcp.SpaceTools: a line over its limit is a ToolError; "" clears it.
-func (b *TaskBoard) SetWaiting(_ context.Context, call agentmcp.SpaceCall, waitingOn, reason string) error {
-	waitingOn, err := checkWaitingText(waitingOn)
+// SetStatus implements agentmcp.SpaceTools: the orchestrator's one status of the task.
+func (b *TaskBoard) SetStatus(_ context.Context, call agentmcp.SpaceCall, text, reason string) error {
+	text, err := checkStatusText(text)
 	if err != nil {
 		return agentmcp.ToolError(err.Error() + ".")
 	}
@@ -256,16 +256,10 @@ func (b *TaskBoard) SetWaiting(_ context.Context, call agentmcp.SpaceCall, waiti
 		return err
 	}
 	actor := b.actorOf(call)
-	if actor.role == model.AdeActorStep && actor.session == "" {
-		return agentmcp.ToolError("waiting.set needs an agent session: no session shows this wait.")
+	if actor.role != model.AdeActorOrchestrator {
+		return agentmcp.ToolError("status.set is for the orchestrator. Ask it with message.send.")
 	}
-	if err := b.appendEvent(call.TaskID, model.AdeEventWaitingSet, actor, eventData{WaitingOn: waitingOn, Reason: reason}); err != nil {
-		return err
-	}
-	if actor.role == model.AdeActorStep {
-		b.notifySessions() // the session list shows a step agent's wait
-	}
-	return nil
+	return b.appendEvent(call.TaskID, model.AdeEventStatusSet, actor, eventData{Text: text, Reason: reason})
 }
 
 // RecordNote implements agentmcp.SpaceTools: the note is a task file written as the caller, the

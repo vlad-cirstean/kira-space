@@ -104,6 +104,9 @@ func LaunchMessageFits(text string) bool {
 // MaxNoteBytes caps a note.add text, the size of a notes file (taskfiles.MaxNoteBytes).
 const MaxNoteBytes = 1 << 20
 
+// MaxStatusRunes is the limit of a task's status, for the agent and the owner.
+const MaxStatusRunes = 20
+
 // SpaceTools is what the state tool calls (*ade.TaskBoard implements it); every method acts on one
 // task only.
 type SpaceTools interface {
@@ -119,9 +122,9 @@ type SpaceTools interface {
 	DecideStep(ctx context.Context, call SpaceCall, name, decision, reason string) (string, error)
 	// PickWorkflow records the workflow name as given; there is no lookup.
 	PickWorkflow(ctx context.Context, call SpaceCall, workflow, reason string) error
-	// SetWaiting appends a waiting line for the caller, "" clears it; a text over its limit is a
-	// ToolError.
-	SetWaiting(ctx context.Context, call SpaceCall, waitingOn, reason string) error
+	// SetStatus appends the task's status for the orchestrator, "" clears it; a text over
+	// MaxStatusRunes is a ToolError.
+	SetStatus(ctx context.Context, call SpaceCall, text, reason string) error
 	// RecordNote writes a task note file as the caller.
 	RecordNote(ctx context.Context, call SpaceCall, text string) error
 	// SendMessage logs a message and delivers it to an idle recipient now, a busy one at its turn

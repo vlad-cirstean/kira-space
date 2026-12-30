@@ -151,6 +151,7 @@
     ],
     "playbook": "ship-book",
     "playbookFound": true,
+    "status": "",
     "steps": [
       {
         "closed": 0,
@@ -178,8 +179,7 @@
       }
     ],
     "stepsText": "[>] 1 Ship  x2  (matches the goal)\n[x] 2 Extra  (the user asked for it)\n[-] 3 Docs  (no docs change)",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   },
   "Mail#queued": {
     "Delivered": null,
@@ -379,6 +379,7 @@
     ],
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [
       {
         "closed": 3,
@@ -428,8 +429,7 @@
       }
     ],
     "stepsText": "[x] 1 Build  (3/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [x] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 3/4",
-    "total": 4,
-    "waitingOn": ""
+    "total": 4
   },
   "TaskTimeline": {
     "closed": 0,
@@ -610,14 +610,15 @@
         },
         "at": 0,
         "id": "<masked>",
-        "kind": "waiting.set",
+        "kind": "status.set",
         "reason": "by name",
         "taskId": "<masked>",
-        "waitingOn": "the customer"
+        "text": "the customer"
       }
     ],
     "playbook": "",
     "playbookFound": false,
+    "status": "the customer",
     "steps": [
       {
         "closed": 0,
@@ -648,7 +649,6 @@
       }
     ],
     "stepsText": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[x] 3 review\n[-] 4 docs  (no docs change)",
-    "total": 0,
-    "waitingOn": "the customer"
+    "total": 0
   }
 }

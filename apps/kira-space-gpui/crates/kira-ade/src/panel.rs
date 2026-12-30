@@ -139,9 +139,9 @@ pub(crate) struct Panel {
     side_fits: bool,
     details_scroll: ScrollHandle,
     pub(crate) activity: Activity,
-    /// The title and waiting fields, with the task they were built for.
+    /// The title and status fields, with the task they were built for.
     title: Option<(String, Entity<InlineEdit>)>,
-    waiting: Option<Entity<InlineEdit>>,
+    status: Option<Entity<InlineEdit>>,
     pub(crate) estimate: Option<Estimating>,
     pub(crate) estimating: AsyncAction,
     attach: AsyncAction,
@@ -335,22 +335,19 @@ impl PlanView {
             }
             .field(window, cx);
             self.panel.title = Some((task_id.clone(), title));
-            let label = t(cx, space::ADE_WAITING_ON_LABEL, &[]);
-            let waiting = StoredText {
-                testid: "ade-waiting-on-input",
-                label,
-                value: &task.waiting_on,
+            let status = StoredText {
+                testid: "ade-status-input",
+                label: t(cx, common::FIELD_STATUS_LABEL, &[]),
+                value: &task.status,
                 task_id: task_id.clone(),
                 patch: |value| TaskPatch {
-                    waiting_on: Some(value),
+                    status: Some(value),
                     ..TaskPatch::default()
                 },
                 allow_empty: true,
                 strong: false,
             };
-            let waiting = waiting.field(window, cx);
-            waiting.update(cx, |field, cx| field.wrapping(window, cx));
-            self.panel.waiting = Some(waiting);
+            self.panel.status = Some(status.field(window, cx));
             self.panel.estimating.reset();
             self.panel.estimate = Some(edit::estimating(
                 EstSlot::Panel,
@@ -367,10 +364,10 @@ impl PlanView {
                 field.sync(&task.title, placeholder, window, cx);
             });
         }
-        if let Some(field) = &self.panel.waiting {
+        if let Some(field) = &self.panel.status {
             let none = t(cx, common::STATE_NONE_OPTION, &[]);
             field.update(cx, |field, cx| {
-                field.sync(&task.waiting_on, none.into(), window, cx);
+                field.sync(&task.status, none.into(), window, cx);
             });
         }
         if let Some(estimate) = &mut self.panel.estimate {
@@ -430,10 +427,10 @@ impl PlanView {
                         .child(mark("ade-main-step", div().min_w_0().child(text(step)))),
                 ),
             )
-            .children(self.panel.waiting.clone().map(|waiting| {
-                row(t(cx, space::ADE_WAITING_ON_LABEL, &[]))
+            .children(self.panel.status.clone().map(|status| {
+                row(t(cx, common::FIELD_STATUS_LABEL, &[]))
                     .label_top()
-                    .child(div().flex().min_w_0().child(waiting))
+                    .child(div().flex().min_w_0().child(status))
             }))
             .children(estimate)
             .children(card.parent.as_ref().map(|parent| {

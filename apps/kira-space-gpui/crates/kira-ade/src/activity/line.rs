@@ -176,17 +176,15 @@ pub(super) fn event(e: &TimelineEvent, cx: &App) -> String {
             &[("workflow", &e.workflow)],
             cx,
         ),
-        "status.set" => line(
-            "space.ade.timeline.kind.statusSet.label",
-            &[("status", &e.status)],
-            cx,
-        ),
-        "waiting.set" if !e.waiting_on.is_empty() => line(
-            "space.ade.waitingOn.what.label",
-            &[("what", &e.waiting_on)],
-            cx,
-        ),
-        "waiting.set" => keyed("space.ade.timeline.kind.waitingCleared.label", cx),
+        // Events from before the text field keep their words in `status`.
+        "status.set" => match [&e.text, &e.status].into_iter().find(|s| !s.is_empty()) {
+            Some(status) => line(
+                "space.ade.timeline.kind.statusSet.label",
+                &[("status", status)],
+                cx,
+            ),
+            None => keyed("space.ade.timeline.kind.statusCleared.label", cx),
+        },
         "spawn" => {
             let spawn = e.spawn.as_ref();
             let name = spawn.map_or("", |s| s.name.as_str());
@@ -288,7 +286,6 @@ pub(super) fn icon(kind: &str, record: Option<&TimelineEvent>) -> &'static str {
         "step.finish" | "sandbox.ack" => "check",
         "workflow.pick" => "type-hierarchy",
         "status.set" => "tag",
-        "waiting.set" => "watch",
         "divergence" => "git-compare",
         "spawn" => "rocket",
         "restart" => "refresh",

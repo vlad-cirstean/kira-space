@@ -372,7 +372,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
         steps: [],
         stepsText: '',
         current: '',
-        waitingOn: '',
+        status: '',
         closed: 0,
         total: 0,
         playbook: '',
@@ -956,7 +956,7 @@ export function crowdedDetails(taskId = 'T_bill'): ControlSnapshot[] {
     });
     Object.assign(task, {
       parentId: parent.id,
-      waitingOn: 'the payments team to confirm the invoice line rounding rules',
+      status: 'ready to merge',
     });
     Object.assign(child, {
       parentId: task.id,
@@ -1041,7 +1041,7 @@ export function crowdedDetails(taskId = 'T_bill'): ControlSnapshot[] {
         ],
         stepsText: '',
         current: 'Implement',
-        waitingOn: '',
+        status: '',
         closed: 1,
         total: 3,
         playbook: 'ship',

@@ -257,9 +257,9 @@ export interface Task {
   color: number;
   branchIds: string[];
   createdAt: number;
-  /** The step the task is on, '' when none; waitingOn is the newest orchestrator or user wait. */
+  /** The step the task is on, '' when none; status is the newest by the orchestrator or user. */
   step: string;
-  waitingOn: string;
+  status: string;
   /** The orchestrator finished the task, or the user marked it done. */
   done: boolean;
   handoverDrafts: Handover[];
@@ -322,7 +322,6 @@ type TimelineEventKind =
   | 'step.finish'
   | 'workflow.pick'
   | 'status.set'
-  | 'waiting.set'
   | 'message'
   | 'divergence'
   | 'spawn'
@@ -380,7 +379,6 @@ export interface TimelineEvent {
   workflow?: string;
   /** `ci.change`: passed | failed. `pr.change`: closed | approved | changesRequested. */
   status?: string;
-  waitingOn?: string;
   text?: string;
   deliveredAt?: number;
   offRoute?: boolean;
@@ -452,7 +450,7 @@ export interface TaskTimeline {
   closed: number;
   total: number;
   current: string;
-  waitingOn: string;
+  status: string;
   /** The latest workflow.pick value; playbookFound says it names a playbook file. */
   playbook?: string;
   playbookFound?: boolean;
@@ -575,8 +573,6 @@ export interface Session {
   lastMessage?: string;
   lastMessageAt?: number;
   unseen: boolean /* finished, not viewed since */;
-  /** The session's own newest wait; absent before any. */
-  waitingOn?: string;
 }
 export interface SessionsResult {
   sessions: Session[];

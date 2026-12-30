@@ -104,12 +104,12 @@ headless.tool.state	147
 headless.tool.state.arg.action	12
 headless.tool.state.arg.args	14
 headless.tool.state.action.operation.cancel	58
+headless.tool.state.action.status.set	437
 headless.tool.state.action.step.finish	96
 headless.tool.state.action.steps.set	152
 headless.tool.state.action.step.enter	45
 headless.tool.state.action.step.goto	61
 headless.tool.state.action.workflow.pick	75
-headless.tool.state.action.waiting.set	71
 headless.tool.state.action.note.add	48
 headless.tool.state.action.message.send	106
 headless.tool.state.action.worktree.prepare	131

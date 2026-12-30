@@ -392,8 +392,8 @@
       "network": "on"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "Categories",
-    "waitingOn": ""
+    "title": "Categories"
   }
 }

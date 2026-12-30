@@ -22,7 +22,7 @@
   "branchIds": ["d_csv_api", "d_csv_web"],
   "createdAt": 1789030800000,
   "step": "",
-  "waitingOn": "",
+  "status": "",
   "done": false,
   "handoverDrafts": [],
   "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
