@@ -15,7 +15,7 @@ use kira_ui::controls::{clipped_tip, hint_of};
 use kira_ui::list::{RowLook, list_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip;
-use kira_ui::scale::{CARD_GRIP_W, Height, Leading, Space};
+use kira_ui::scale::{CARD_GRIP_W, Height, Leading, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize, hover_actions};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -137,41 +137,47 @@ impl PlanView {
                     .font_data(),
                 )
             });
+        let head_chips: Vec<AnyElement> = [
+            card.tag.map(|tag| tag.draw(card, cx)),
+            (!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)),
+            (!card.host_id.is_empty())
+                .then(|| host_badge(&format!("card-{}", card.task_id), &card.host_id, false, cx)),
+            self.sandbox_chip(&card.task_id, cx)
+                .map(IntoElement::into_any_element),
+            self.op_chip(&card.task_id, cx)
+                .map(IntoElement::into_any_element),
+            self.automation_chip(&card.task_id, cx)
+                .map(IntoElement::into_any_element),
+            card.parent
+                .as_ref()
+                .map(|parent| self.parent_chip(&task_id, parent, false, cx)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
         let second = kira_ui::row(Space::S3)
             .h(Leading::L18.px())
             .child(self.status_cell(card, CellPlace::Card, cx))
             .child(mark(
                 "ade-card-meta",
                 kira_ui::column(Space::S0)
-                    .flex_1()
-                    .min_w_0()
+                    .flex_none()
+                    .max_w(Width::W24.px())
                     .line_height(Leading::L14.px())
                     .child(hint_of(clipped_tip(
                         format!("ade-card-meta-{}", card.task_id),
                         card.meta.clone(),
                     ))),
             ))
-            .child(mark(
-                "ade-head-chips",
-                kira_ui::row(Space::S2)
-                    .min_w_0()
-                    .overflow_hidden()
-                    .children(card.tag.map(|tag| tag.draw(card, cx)))
-                    .children(
-                        (!card.children.is_empty()).then(|| orchestrator_badge(&task_id, true, cx)),
-                    )
-                    .children((!card.host_id.is_empty()).then(|| {
-                        host_badge(&format!("card-{}", card.task_id), &card.host_id, false, cx)
-                    }))
-                    .children(self.sandbox_chip(&card.task_id, cx))
-                    .children(self.op_chip(&card.task_id, cx))
-                    .children(self.automation_chip(&card.task_id, cx))
-                    .children(
-                        card.parent
-                            .as_ref()
-                            .map(|parent| self.parent_chip(&task_id, parent, false, cx)),
-                    ),
-            ))
+            .when(!head_chips.is_empty(), |line| {
+                line.child(mark(
+                    "ade-head-chips",
+                    kira_ui::row(Space::S2)
+                        .min_w_0()
+                        .overflow_hidden()
+                        .children(head_chips),
+                ))
+            })
             .child(mark(
                 "ade-time-cell",
                 div()

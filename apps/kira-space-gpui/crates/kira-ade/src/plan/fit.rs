@@ -13,13 +13,10 @@ pub(super) type Step = Box<dyn Fn(Option<Pixels>, &App) -> AnyElement>;
 
 #[derive(Clone, Copy)]
 pub(super) enum FitWidth {
-    Fixed(Pixels),
     /// The free room of its flex line.
     Fill,
     /// As wide as all it holds, and no wider than `max`.
-    Hug {
-        max: Pixels,
-    },
+    Hug { max: Pixels },
 }
 
 /// One item and how long it stays: the lowest rank leaves first, the draw order stays.
@@ -111,11 +108,6 @@ impl Element for FitRow {
         let mut style = Style::default();
         style.size.height = self.height.into();
         let parts = match self.width {
-            FitWidth::Fixed(width) => {
-                style.size.width = width.into();
-                style.flex_shrink = 0.;
-                None
-            }
             FitWidth::Fill => {
                 style.flex_grow = 1.;
                 style.min_size.width = px(0.).into();

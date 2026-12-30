@@ -24,8 +24,9 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{
-    ButtonVariant, Face, FaceKind, MenuAt, RowMenu as _, action_button, inked, press, tint,
+    ButtonVariant, Face, FaceKind, MenuAt, RowMenu as _, action_button, clipped, inked, press, tint,
 };
+use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -150,12 +151,14 @@ impl PlanView {
         if let Some(over) = &band.overflow {
             let (view, ids, to) = (cx.entity(), over.ids.clone(), over.to);
             let button = action_button("ade-band-overflow-move")
-                .label(over.label.clone())
+                .content(clipped(over.label.clone()))
+                .name(over.label.clone())
+                .tooltip(tooltip_card(over.label.clone()))
                 .variant(ButtonVariant::DialogDanger)
                 .on_press(move |_, cx| {
                     view.update(cx, |this, cx| this.shift_tasks(&ids, Some(to), cx));
                 });
-            let body = line(colours::STATUS_RED, &over.note).child(button);
+            let body = line(colours::STATUS_RED, &over.note).child(div().min_w_0().child(button));
             lines.push(body.into_any_element());
         }
         lines

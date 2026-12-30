@@ -749,7 +749,7 @@ fn review_button(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> Option<
 }
 
 struct Actions {
-    pinned: gpui::Div,
+    pinned: Option<gpui::Div>,
     hovered: gpui::Div,
 }
 
@@ -772,11 +772,13 @@ fn actions(row: &BranchLine, focus: &FocusHandle, view: &Entity<PlanView>, cx: &
         )
         .children(review);
     let cluster = backed(colours::BG_CHROME, buttons);
-    let pinned = kira_ui::row(Space::S2).flex_none().children(
-        pinned
-            .iter()
-            .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
-    );
+    let pinned = (!pinned.is_empty()).then(|| {
+        kira_ui::row(Space::S2).flex_none().children(
+            pinned
+                .iter()
+                .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
+        )
+    });
     Actions {
         pinned,
         hovered: div()
@@ -1044,11 +1046,12 @@ pub(super) fn draw(
     // A merged request's glyph already says so.
     let redundant = tag_redundant(row);
     let cluster = actions(row, &focus, view, cx);
-    // Fixed columns, so heads, branches and spans line up: repo, name, danger, request, tag.
+    // Fixed columns, so heads, branches and spans line up: repo, name, request, tag. A pinned
+    // warning takes the end of the name.
     let repo = div()
         .flex()
         .flex_none()
-        .wide(Width::W20)
+        .wide(Width::W16)
         .overflow_hidden()
         .child(repo_chip(row));
     // The row's card opens from the name and its marks only, clear of the actions at the end.
@@ -1080,7 +1083,11 @@ pub(super) fn draw(
     let main = kira_ui::row(Space::S3)
         .child(repo)
         .child(mark("ade-branch-cell", named))
-        .child(mark("ade-branch-danger", cluster.pinned))
+        .children(
+            cluster
+                .pinned
+                .map(|pinned| mark("ade-branch-danger", pinned)),
+        )
         .child(slot(
             "ade-branch-pr-slot",
             row.pr

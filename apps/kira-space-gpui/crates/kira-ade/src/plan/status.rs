@@ -16,7 +16,7 @@ use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, 
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::row;
-use kira_ui::scale::{IconSize, Leading, Space, Width};
+use kira_ui::scale::{IconSize, Leading, Space};
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -171,7 +171,7 @@ impl PlanView {
         // A card gives the cell its line's free room and the panel a share; a shelf row is as
         // wide as its words.
         let width = match place {
-            CellPlace::Card => Some(FitWidth::Fixed(Width::W40.px())),
+            CellPlace::Card => Some(FitWidth::Fill),
             CellPlace::Panel { max } => Some(FitWidth::Hug { max }),
             CellPlace::Shelf => None,
         };
@@ -188,7 +188,7 @@ impl PlanView {
                 .collect();
             let cell = match width {
                 FitWidth::Fill => cell.flex_1().min_w_0(),
-                FitWidth::Fixed(_) | FitWidth::Hug { .. } => cell,
+                FitWidth::Hug { .. } => cell,
             };
             cell.child(FitRow {
                 width,
