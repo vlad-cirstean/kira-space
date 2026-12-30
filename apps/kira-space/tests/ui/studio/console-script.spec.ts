@@ -78,10 +78,12 @@ test('a typed SQLite script runs as the contract statement list and renders its 
   const view = page.locator('[data-testid="console-view"]');
   await typeInto(view, page, script, { paste: true });
   await page.click('[data-testid="console-run-all"]');
-  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(statements.length);
+  await expect(
+    view.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
+  ).toHaveCount(statements.length);
   await expect(view.locator('[data-testid="console-error"]')).toHaveCount(0);
   const last = pages[pages.length - 1];
-  await view.locator('[data-testid="console-result-tab"]').last().click();
+  await view.locator('[data-testid="console-result-strip"] [data-testid="tab"]').last().click();
   await expect(view.locator('[data-testid="console-result-grid"]').first()).toContainText(
     last.rows[last.rows.length - 1][0],
   );
@@ -90,10 +92,10 @@ test('a typed SQLite script runs as the contract statement list and renders its 
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText(dup.statement);
   await page.click('[data-testid="console-run-all"]');
-  await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(
-    statements.length + 1,
-  );
-  await view.locator('[data-testid="console-result-tab"]').last().click();
+  await expect(
+    view.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
+  ).toHaveCount(statements.length + 1);
+  await view.locator('[data-testid="console-result-strip"] [data-testid="tab"]').last().click();
   const grid = view.locator('[data-testid="console-result-grid"]').first();
   await expect(grid.locator('[data-testid="console-result-header-cell"]')).toHaveCount(2);
   const cell = (c: number) =>
@@ -148,7 +150,7 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
   await view.locator(part('editor-lines')).click();
   await pasteIntoEditor(page, delimiterScript);
   await page.click('[data-testid="console-run-all"]');
-  const tabs = view.locator('[data-testid="console-result-tab"]');
+  const tabs = view.locator('[data-testid="console-result-strip"] [data-testid="tab"]');
   await expect(tabs).toHaveCount(delimiterStatements.length);
   await expect(view.locator('[data-testid="console-error"]')).toHaveCount(0);
   const grid = view.locator('[data-testid="console-result-grid"]').first();

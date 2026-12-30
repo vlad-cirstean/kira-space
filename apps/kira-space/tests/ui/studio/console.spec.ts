@@ -152,7 +152,9 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   await typeInto(consoleView1, page, 'SELECT 10 AS a;');
   await page.click('[data-testid="console-run-statement"]');
   const results1 = consoleView1.locator('[data-testid="console-result-grid"]');
-  const resultTabs1 = consoleView1.locator('[data-testid="console-result-tab"]');
+  const resultTabs1 = consoleView1.locator(
+    '[data-testid="console-result-strip"] [data-testid="tab"]',
+  );
   await expect(results1).toHaveCount(1);
   await expect(results1.first()).toContainText('10');
 
@@ -261,7 +263,9 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
 
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const consoleView = page.locator('[data-testid="console-view"]');
-  const resultTabs = consoleView.locator('[data-testid="console-result-tab"]');
+  const resultTabs = consoleView.locator(
+    '[data-testid="console-result-strip"] [data-testid="tab"]',
+  );
   const results = consoleView.locator('[data-testid="console-result-grid"]');
 
   const newResultToggle = consoleView.locator('[data-testid="console-new-result-toggle"]');
@@ -282,7 +286,7 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(results).toHaveCount(1);
   await expect(results).toContainText('1');
 
-  await resultTabs.nth(0).locator('[data-testid="console-result-close"]').click();
+  await resultTabs.nth(0).locator('[data-testid="tab-close"]').click();
   await expect(resultTabs).toHaveCount(1);
   await expect(resultTabs.first()).toContainText('Result 1');
   await expect(results).toContainText('2');
@@ -495,7 +499,9 @@ test('Query console — result-tab right-click: close, close others, close to th
 
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const consoleView = page.locator('[data-testid="console-view"]');
-  const resultTabs = consoleView.locator('[data-testid="console-result-tab"]');
+  const resultTabs = consoleView.locator(
+    '[data-testid="console-result-strip"] [data-testid="tab"]',
+  );
   const results = consoleView.locator('[data-testid="console-result-grid"]');
 
   await typeInto(consoleView, page, 'SELECT 1 AS n;');

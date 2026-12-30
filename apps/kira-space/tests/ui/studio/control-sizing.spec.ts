@@ -382,11 +382,15 @@ async function openTwoResultTabs(relaunch: Parameters<Parameters<typeof test>[2]
   const consoleView = page.locator('[data-testid="console-view"]');
   await typeInto(consoleView, page, 'SELECT 1 AS n;');
   await page.click('[data-testid="console-run-statement"]');
-  await expect(consoleView.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
+  await expect(
+    consoleView.locator('[data-testid="console-result-strip"] [data-testid="tab"]'),
+  ).toHaveCount(1);
 
   await typeInto(consoleView, page, '\nSELECT 2 AS n;');
   await page.click('[data-testid="console-run-statement"]');
-  const resultTabs = consoleView.locator('[data-testid="console-result-tab"]');
+  const resultTabs = consoleView.locator(
+    '[data-testid="console-result-strip"] [data-testid="tab"]',
+  );
   await expect(resultTabs).toHaveCount(2);
 
   return resultTabs;

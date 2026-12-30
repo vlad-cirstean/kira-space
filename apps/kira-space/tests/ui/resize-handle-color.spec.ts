@@ -88,9 +88,13 @@ apiTest('line handle: grey idle divider, grey hover, grey drag', async ({ relaun
   await expectHoverAndDrag(page, handle, bg, 'y');
 });
 
-// The line is a mark inside the handle.
+// The line is a mark inside the handle, and a drag paints over it.
 async function lineColour(handle: UiLocator): Promise<string> {
   return style(handle.locator('[data-testid="grid-resize-line"]'), 'background-color');
+}
+
+async function dragColour(handle: UiLocator): Promise<string> {
+  return style(handle.locator('[data-testid="resize-grip-drag"]'), 'background-color');
 }
 
 studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }) => {
@@ -118,7 +122,7 @@ studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }
   const at = await center(handle);
   await page.mouse.down();
   await page.mouse.move(at.x + 30, at.y, { steps: 4 });
-  await expect.poll(() => lineColour(handle)).toBe(DRAG);
-  expectNeutral(await lineColour(handle));
+  await expect.poll(() => dragColour(handle)).toBe(DRAG);
+  expectNeutral(await dragColour(handle));
   await page.mouse.up();
 });
