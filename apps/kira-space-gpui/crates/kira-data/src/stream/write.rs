@@ -34,6 +34,8 @@ pub(super) struct Compose {
     body: Entity<TextareaState>,
     headers: Entity<TextareaState>,
     error: Option<String>,
+    /// Sent and not answered.
+    in_flight: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -90,14 +92,20 @@ impl StreamView {
             body,
             headers,
             error: None,
+            in_flight: false,
             _subscriptions: subscriptions,
         });
         cx.notify();
     }
 
-    /// Closes the popover. The text is kept for the next opening.
+    /// Closes the popover. The text is kept for the next opening; a message on its way out is set
+    /// aside, so the next opening starts a new one.
     fn close_compose(&mut self, cx: &mut Context<Self>) {
-        self.kept_compose = self.compose.take().or(self.kept_compose.take());
+        match self.compose.take() {
+            Some(compose) if compose.in_flight => self.sent_compose = Some(compose),
+            Some(compose) => self.kept_compose = Some(compose),
+            None => {}
+        }
         cx.notify();
     }
 
@@ -132,6 +140,7 @@ impl StreamView {
             values: Some(RowValues(values.into_iter().collect())),
             ..MutationRowOp::default()
         };
+        compose.in_flight = true;
         // The form may be closed and opened again before the answer.
         let form = compose.body.entity_id();
         self.commit(
@@ -143,11 +152,25 @@ impl StreamView {
                 match sent {
                     Ok(()) => {
                         view.compose.take_if(|c| is_form(c));
-                        view.kept_compose.take_if(|c| is_form(c));
+                        view.sent_compose.take_if(|c| is_form(c));
                     }
                     Err(error) => match &mut view.compose {
-                        Some(compose) if is_form(compose) => compose.error = Some(error.message),
-                        _ => view.action_error = Some(error.message),
+                        Some(compose) if is_form(compose) => {
+                            compose.in_flight = false;
+                            compose.error = Some(error.message);
+                        }
+                        other => {
+                            // A refused message comes back unless a newer one was typed.
+                            let back = view.sent_compose.take_if(|c| is_form(c));
+                            if other.is_none() && view.kept_compose.is_none() {
+                                view.kept_compose = back.map(|mut compose| {
+                                    compose.in_flight = false;
+                                    compose.error = Some(error.message.clone());
+                                    compose
+                                });
+                            }
+                            view.action_error = Some(error.message);
+                        }
                     },
                 }
             },

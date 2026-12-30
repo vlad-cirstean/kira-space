@@ -107,6 +107,8 @@ pub(crate) struct StreamView {
     compose: Option<write::Compose>,
     /// A message typed and not sent, for the next opening.
     kept_compose: Option<write::Compose>,
+    /// A message closed before its send was answered.
+    sent_compose: Option<write::Compose>,
     /// The live box of the button that toggles the compose popover.
     compose_button: Rc<Cell<Bounds<Pixels>>>,
     /// A mutation is on its way.
@@ -189,6 +191,7 @@ impl StreamView {
             kafka,
             compose: None,
             kept_compose: None,
+            sent_compose: None,
             compose_button: Rc::default(),
             writing: AsyncAction::default(),
             removing: AsyncAction::default(),
