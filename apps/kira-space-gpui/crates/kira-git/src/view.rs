@@ -14,6 +14,7 @@ use kira_ui::{Ground, pane_root};
 use std::rc::Rc;
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Axis, Bounds, Context, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render,
@@ -1652,22 +1653,27 @@ impl RepoGraphView {
                 .update(cx, |this, cx| this.set_detail_open(false, cx))
                 .ok();
         });
+        let pane = if self.shows_local(cx) {
+            self.local_pane.clone().into_any_element()
+        } else {
+            self.pane.clone().into_any_element()
+        };
+        // Laid over the graph, the sheet takes Escape itself.
+        let beside = self.overlaid.is_none();
         let region = mark(
             "detail-region",
             div()
                 .size_full()
-                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
-                    if event.keystroke.key == "escape" {
-                        this.set_detail_open(false, cx);
-                        window.focus(&this.focus, cx);
-                        cx.stop_propagation();
-                    }
-                }))
-                .child(if self.shows_local(cx) {
-                    self.local_pane.clone().into_any_element()
-                } else {
-                    self.pane.clone().into_any_element()
-                }),
+                .when(beside, |el| {
+                    el.on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                        if event.keystroke.key == "escape" {
+                            this.set_detail_open(false, cx);
+                            window.focus(&this.focus, cx);
+                            cx.stop_propagation();
+                        }
+                    }))
+                })
+                .child(pane),
         );
         if let Some(width) = self.overlaid {
             return self.overlaid_detail(width, graph, region, escape, cx);

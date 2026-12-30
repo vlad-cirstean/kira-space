@@ -1,9 +1,12 @@
 //! The commit search row: an input, its options and the results under it.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, Render, Role, StatefulInteractiveElement as _,
-    Styled as _, Subscription, Window, div, px,
+    AnyElement, App, AppContext as _, Bounds, Context, Entity, EventEmitter,
+    InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Render, Role,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use gpui_component::v_flex;
@@ -86,6 +89,8 @@ pub(crate) struct SearchBox {
     /// The dropdown was closed; a new query reopens it.
     dismissed: bool,
     translator: Translator,
+    /// Where the row was last drawn: a press in it is not one outside the results.
+    row_bounds: Rc<Cell<Bounds<Pixels>>>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -113,6 +118,7 @@ impl SearchBox {
             cursor: AutocompleteState::default(),
             dismissed: false,
             translator: Translator::new(Clock::locale(cx).clone()),
+            row_bounds: Rc::default(),
             _subscriptions: [changed, published],
         }
     }
@@ -591,9 +597,31 @@ impl SearchBox {
 impl Render for SearchBox {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let row = self.row(cx);
-        let panel = self
-            .panel(cx)
-            .map(|panel| drop_panel(Space::S4, Width::W120, panel));
+        let shown = self.visible(cx);
+        let close = cx.weak_entity();
+        let panel = self.panel(cx).map(|panel| {
+            let panel = drop_panel(Space::S4, Width::W120, panel);
+            // The error line stays while its query does.
+            if !shown {
+                return panel;
+            }
+            panel.keep(self.row_bounds.clone()).on_close(move |_, cx| {
+                close
+                    .update(cx, |this, cx| {
+                        this.dismissed = true;
+                        cx.notify();
+                    })
+                    .ok();
+            })
+        });
+        let held = self.row_bounds.clone();
+        let row = div()
+            .on_children_prepainted(move |drawn, _, _| {
+                if let Some(bounds) = drawn.first() {
+                    held.set(*bounds);
+                }
+            })
+            .child(row);
         div()
             .id("search-row")
             .relative()

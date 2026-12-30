@@ -147,10 +147,6 @@ impl RepoGraphView {
         .max_height(Height::ListXl)
         .open(self.refs_open)
         .on_open_change(move |open, window, cx| {
-            // A row's menu lies outside the popup; the popup stays under it.
-            if !open && overlays::menu_open(window, cx) {
-                return;
-            }
             this.update(cx, |this, cx| this.set_refs_open(open, window, cx))
                 .ok();
         });
