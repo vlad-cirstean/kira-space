@@ -1,7 +1,7 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
 use kira_ui::controls::{Tone, icon_button, inked_of, muted_of, note, sized_of, subtle, toned_of};
-use kira_ui::controls::{clipped, clipped_tip, measured};
+use kira_ui::controls::{clipped, clipped_tip, filled_mark, measured};
 use kira_ui::forms::{field_error, section_heading};
 use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
 use kira_ui::scale::{Height, IconSize, Radius, Space, Width};
@@ -163,6 +163,52 @@ fn category(id: &str) -> (Message, &'static str) {
         "design" => (space::ADE_LINKS_CATEGORY_DESIGN_LABEL, "symbol-color"),
         _ => (space::ADE_LINKS_CATEGORY_OTHER_LABEL, "link"),
     }
+}
+
+/// The category's name for one link of it.
+fn category_one(id: &str) -> Message {
+    match id {
+        "changeRequest" => space::ADE_LINKS_ONE_CHANGE_REQUEST_LABEL,
+        "issue" => space::ADE_LINKS_ONE_ISSUE_LABEL,
+        "branch" => space::ADE_LINKS_ONE_BRANCH_LABEL,
+        "deployment" => space::ADE_LINKS_ONE_DEPLOYMENT_LABEL,
+        "docs" => space::ADE_LINKS_ONE_DOCS_LABEL,
+        _ => category(id).0,
+    }
+}
+
+/// A row's glyph, which alone says the category and main or related: a main link's sits on a
+/// filled disc. The tooltip and the spoken text say both.
+fn category_glyph(section: &str, tier: Tier, id: SharedString, cx: &App) -> AnyElement {
+    let main = tier == Tier::Main;
+    let name = [("category", Arg::Text(t(cx, category_one(section), &[])))];
+    let said = if main {
+        t(cx, space::ADE_LINKS_GLYPH_MAIN_LABEL, &name)
+    } else {
+        t(cx, space::ADE_LINKS_GLYPH_RELATED_LABEL, &name)
+    };
+    let glyph = icon(category(section).1).sized(IconSize::Xs);
+    let drawn = if main {
+        filled_mark(Space::S6.px(), colours::ACCENT).child(glyph.ink(colours::ACCENT_FG.hsla()))
+    } else {
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(Space::S6.px())
+            .child(glyph.ink(colours::FG_SUBTLE.hsla()))
+    };
+    let glyph = div()
+        .id(id)
+        .flex_none()
+        .delayed_tooltip(tooltip_of(tooltip_card(said.clone())))
+        .child(drawn)
+        .child(sr_only(said));
+    mark("ade-links-row-glyph", glyph)
+        .data("tier", if main { "main" } else { "related" })
+        .data("filled", if main { "true" } else { "false" })
+        .into_any_element()
 }
 
 fn kind_glyph(kind: &str) -> &'static str {
@@ -842,13 +888,15 @@ impl PlanView {
             .relative()
             .flex()
             .flex_col()
+            // One category from the next; the rows of one sit together.
+            .gap(Space::S4.px())
             .w_full()
             .capture_key_down(cx.listener(Self::link_key))
             .child(probe)
             .children(sections)
     }
 
-    /// One line: the category's glyph, the link's name, and at the right end its state or host.
+    /// One line: the category's glyph, filled for a main link, the link's name, and at the right end its state or host.
     /// `wide` has room for both; otherwise the row's tooltip says the host.
     fn link_row(
         &self,
@@ -869,16 +917,7 @@ impl PlanView {
         let host_shown = !host.is_empty() && (wide || state.is_none());
         let host_hidden = !host.is_empty() && !host_shown;
         let id = |part: &str| SharedString::from(format!("ade-link-{part}-{}", item.key));
-        let (category_title, glyph) = category(section);
-        let category_title = t(cx, category_title, &[]);
-        let tip = tooltip_of(tooltip_card(category_title.clone()));
-        let glyph = div()
-            .id(id("glyph"))
-            .flex_none()
-            .text_color(colours::FG_MUTED.hsla())
-            .delayed_tooltip(tip)
-            .child(icon(glyph).sized(IconSize::Sm))
-            .child(sr_only(category_title));
+        let glyph = category_glyph(section, item.tier, id("glyph"), cx);
         // A row that keeps the host to its tooltip names itself there whole.
         let primary = if host_hidden {
             clipped(item.face.primary.clone()).into_any_element()
@@ -915,7 +954,6 @@ impl PlanView {
             .id(id("line"))
             .w_full()
             .text_scale(TextSize::Sm)
-            .when(!main, |el| el.text_color(colours::FG_MUTED.hsla()))
             .child(glyph)
             .child(primary)
             .children(secondary)
