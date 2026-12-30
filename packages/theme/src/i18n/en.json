@@ -1501,6 +1501,9 @@
       "toggleProjectPanel": {
         "label": "Toggle Project Panel"
       },
+      "toggleTaskDetails": {
+        "label": "Toggle Task Details"
+      },
       "undo": {
         "label": "Undo"
       },

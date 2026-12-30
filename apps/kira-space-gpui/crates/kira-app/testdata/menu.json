@@ -141,6 +141,9 @@
         "channel": "kira:menu:reviewCode"
       },
       {
+        "label": "backend.menu.toggleTaskDetails.label"
+      },
+      {
         "label": "backend.menu.refresh.label",
         "channel": "kira:menu:viewRefresh"
       },
