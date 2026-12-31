@@ -143,9 +143,10 @@ func (r *flowReport) walkTyped(p *packages.Package, f *ast.File, file string, wi
 		stack = append(stack, n)
 		switch x := n.(type) {
 		case *ast.Ident:
-			if fn, ok := p.TypesInfo.Uses[x].(*types.Func); ok && fn.Pkg() != nil && fn.Pkg().Path() == harnessPath &&
-				strings.HasPrefix(fn.Name(), "With") && fn.Signature().Recv() == nil {
-				r.pkg(file).Options[fn.Name()]++
+			// Package level only: a func, or an alias variable of one in another package.
+			if o := p.TypesInfo.Uses[x]; o != nil && o.Pkg() != nil && o.Pkg().Path() == harnessPath &&
+				o.Parent() == o.Pkg().Scope() && strings.HasPrefix(o.Name(), "With") {
+				r.pkg(file).Options[o.Name()]++
 			}
 		case *ast.SelectorExpr:
 			if !isWiredField(p.TypesInfo, x) {
