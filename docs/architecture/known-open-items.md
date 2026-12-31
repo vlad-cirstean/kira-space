@@ -324,6 +324,9 @@ Performance:
 - **`main` has never saved the Linux `release` Rust set (v0.4.7).** The warm failed on its first run; `dev` is on
   `main`, saved by the Pages run. Check: `warm rust release` passes on `main`, then the next PR's first run logs
   `Cache hit for: rust-target-Linux-…-release-` in `app-stage (Linux)`. Delete then.
+- **The Go cache trim has not deleted a real entry (v0.4.9).** `scripts/trim-go-caches.sh` deletes only on `main`;
+  branch runs dry-run. Check: once an OS holds a third entry, the `trim-go-caches` job on `main` deletes the oldest
+  with no warning. Delete then.
 - **A PR does not compile optimised macOS code (v0.4.7).** `app (macOS)` builds with the unoptimised `ci` profile. An
   error that shows only when macOS-only code is optimised appears first in `release.yml`, after the merge.
 - **`state.yaml` can lag the host on a repo without a change request index (P997).** A stale cache refreshes in the
