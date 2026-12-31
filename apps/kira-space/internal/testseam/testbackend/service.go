@@ -394,7 +394,7 @@ func (t *Test) FollowChecks(ctx context.Context, a testseam.FollowChecksArgs) (t
 }
 
 func (t *Test) CloseGitWindow(_ context.Context, a testseam.CloseGitWindowArgs) error {
-	t.w().GitWindows.Close(a.Key)
+	t.w().GitWindows.Reset(a.Key)
 	return nil
 }
 
