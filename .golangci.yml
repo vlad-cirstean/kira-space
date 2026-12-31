@@ -53,6 +53,16 @@ linters:
           deny:
             - pkg: github.com/kirathecat/kira-studio/apps/
               desc: gitprepare must not import app packages.
+        # The Go block's doors are leaves: message types and interfaces, nothing that links the app.
+        door-leaf:
+          list-mode: strict
+          files:
+            - "**/apps/kira-space/internal/door/**"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/kirathecat/kira-studio/apps/kira-space/internal/door
+            - github.com/kirathecat/kira-studio/internal/appevent
         # runner.md: the daemon is lean and reusable; it knows no terminal, harness or app package.
         # runnertest is test support and may reach further.
         runner-lean:

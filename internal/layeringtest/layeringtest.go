@@ -1,6 +1,7 @@
 // Package layeringtest holds the dependency checks: no internal/* package of a module, except an
 // exempt set, depends on internal/bridge (the IPC transport layer), and a package that must stay
-// free of the app depends only on what it names.
+// free of the app depends only on what it names. Block guards a part of a module that must be able
+// to leave it.
 package layeringtest
 
 import (
@@ -42,14 +43,19 @@ func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allo
 }
 
 // RunOnly asserts that every dependency of pkg under modulePrefix, pkg itself apart, is in allowed.
-// Entries are package patterns relative to modulePrefix, as `go list` reads them.
+// Entries are package patterns relative to modulePrefix, as `go list` reads them. An empty list
+// allows none.
 func RunOnly(t *testing.T, modulePrefix, pkg string, allowed []string) {
 	t.Helper()
 	patterns := make([]string, len(allowed))
 	for i, a := range allowed {
 		patterns[i] = modulePrefix + a
 	}
-	named := goList(t, patterns...)
+	var named []string
+	// `go list` without a pattern lists the current folder.
+	if len(patterns) > 0 {
+		named = goList(t, patterns...)
+	}
 	checked := 0
 	for _, dep := range goList(t, "-deps", modulePrefix+pkg) {
 		short, ours := strings.CutPrefix(dep, modulePrefix)
@@ -61,7 +67,7 @@ func RunOnly(t *testing.T, modulePrefix, pkg string, allowed []string) {
 			t.Errorf("%s depends on %s, which is not in its allowed list", pkg, short)
 		}
 	}
-	if checked == 0 {
+	if checked == 0 && len(allowed) > 0 {
 		t.Fatalf("go list -deps %s listed no dependency of this module", pkg)
 	}
 }

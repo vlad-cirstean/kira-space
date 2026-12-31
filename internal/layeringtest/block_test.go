@@ -1,0 +1,53 @@
+package layeringtest_test
+
+import (
+	"path"
+	"slices"
+	"testing"
+
+	"github.com/kirathecat/kira-studio/internal/layeringtest"
+)
+
+var fixture = layeringtest.BlockRules{
+	Root:        "testdata/block",
+	Module:      "example/",
+	Dirs:        []string{"."},
+	Skip:        func(string) bool { return false },
+	InBlock:     func(file string) bool { return path.Dir(file) == "block" || file == "bridge/inside.go" },
+	Allowed:     func(dir string) bool { return dir == "block" || dir == "help" || dir == "doors" },
+	Helper:      func(dir string) bool { return dir == "help" },
+	Mixed:       func(dir string) bool { return dir == "bridge" },
+	Tables:      map[string]string{"Own": "own", "Theirs": "theirs", "Both": "both"},
+	BlockTables: []string{"own"},
+	SplitTables: []string{"both"},
+	RustDir:     "rust",
+}
+
+// A mixed folder names its files, a helper imports only helpers, and a table counts in a string
+// literal as much as through its Go name.
+func TestViolations(t *testing.T) {
+	got, err := layeringtest.Violations(fixture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"block -> core", "block/block.go -> theirs", "bridge/inside.go -> core", "bridge/outside.go -> own",
+		"help -> block", "rust/core.rs -> own",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("violations = %q, want %q", got, want)
+	}
+}
+
+func TestCompare(t *testing.T) {
+	added, stale, err := layeringtest.Compare([]string{"a -> b", "c -> d"}, "# kept\na -> b: P1\ne -> f: P1\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(added, []string{"c -> d"}) || !slices.Equal(stale, []string{"e -> f"}) {
+		t.Errorf("added %q, stale %q", added, stale)
+	}
+	if _, _, err := layeringtest.Compare(nil, "a -> b\n"); err == nil {
+		t.Error("a line without a phase passed")
+	}
+}

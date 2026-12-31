@@ -1,0 +1,59 @@
+package internal_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
+	"github.com/kirathecat/kira-studio/internal/layeringtest"
+)
+
+const repoRoot = "../../.."
+
+func blockRules(t *testing.T) layeringtest.BlockRules {
+	t.Helper()
+	tables, err := layeringtest.SchemaTables(repoRoot + "/internal/kiraschema/kiraschema_gen.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	of := areas.New()
+	helper := func(dir string) bool { return areas.Helpers[dir] != "" }
+	return layeringtest.BlockRules{
+		Root:   repoRoot,
+		Module: areas.ModulePath,
+		Dirs:   []string{"apps/kira-space/internal", "apps/kira-space/cmd", "internal", "packages/theme/src/i18n"},
+		Trim:   areas.AppPrefix,
+		// The table names themselves, and test support.
+		Skip: func(file string) bool {
+			return of.File(file) == areas.Testing || file == "internal/kiraschema/kiraschema_gen.go"
+		},
+		InBlock: func(file string) bool { return areas.IsBlock(of.File(file)) },
+		Allowed: func(dir string) bool {
+			if areas.Mixed(dir) {
+				return dir != areas.AppPrefix+"bridge"
+			}
+			return areas.IsBlock(of.Pkg(dir)) || helper(dir) || slices.Contains(areas.Doors, dir)
+		},
+		Helper:      helper,
+		Mixed:       areas.Mixed,
+		Tables:      tables,
+		BlockTables: areas.BlockTables,
+		SplitTables: areas.SplitTables,
+		RustDir:     "apps/kira-space-gpui/crates",
+	}
+}
+
+// The Go block (database tools and the API client) reaches the rest only through its two doors, and
+// each side names only its own tables.
+func TestBlockKeepsToItsDoors(t *testing.T) {
+	layeringtest.Block(t, blockRules(t), "testdata/block-known.txt")
+}
+
+func TestDoorsImportNothingElse(t *testing.T) {
+	const door = "apps/kira-space/internal/door"
+	for pkg, allowed := range map[string][]string{
+		door: nil, door + "/in": {door}, door + "/out": {door, "internal/appevent"},
+	} {
+		layeringtest.RunOnly(t, areas.ModulePath, pkg, allowed)
+	}
+}

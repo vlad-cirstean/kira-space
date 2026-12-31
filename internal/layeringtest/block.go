@@ -1,0 +1,292 @@
+package layeringtest
+
+import (
+	"errors"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// BlockRules describe a block of a module: what it may import and which tables are its own. Paths
+// are relative to Root and use slashes; a folder is a package.
+type BlockRules struct {
+	Root, Module string
+	// Dirs are walked for Go files.
+	Dirs []string
+	// Trim is cut off the paths a violation names.
+	Trim string
+	// Skip drops a file from every check. Test files are always dropped.
+	Skip    func(file string) bool
+	InBlock func(file string) bool
+	// Allowed reports a folder a block file may import.
+	Allowed func(dir string) bool
+	// Helper reports a folder outside the block that may import only helpers.
+	Helper func(dir string) bool
+	// Mixed reports a folder of several areas, whose files are named one by one.
+	Mixed func(dir string) bool
+	// Tables maps the Go name of a table's variable in package kiraschema to the table.
+	Tables map[string]string
+	// BlockTables belong to the block, SplitTables to both sides, every other table to the rest.
+	BlockTables, SplitTables []string
+	// RustDir is searched for BlockTables; empty for none.
+	RustDir string
+}
+
+// Block asserts that the violations of rules are exactly those listed in the known file, one
+// `subject -> target: phase` line each.
+func Block(t *testing.T, rules BlockRules, known string) {
+	t.Helper()
+	found, err := Violations(rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed, err := os.ReadFile(known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	added, stale, err := Compare(found, string(listed))
+	if err != nil {
+		t.Fatalf("%s: %v", known, err)
+	}
+	for _, v := range added {
+		t.Errorf("new violation: %s. The block reaches the rest only through its doors; do not add it to %s", v, known)
+	}
+	for _, v := range stale {
+		t.Errorf("%s lists %q, which is gone: remove the line", known, v)
+	}
+}
+
+// Compare returns the violations the list does not name and the listed ones that are not found.
+func Compare(found []string, list string) (added, stale []string, err error) {
+	listed := map[string]bool{}
+	for line := range strings.Lines(list) {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		v, phase, ok := strings.Cut(line, ": ")
+		if !ok || phase == "" || listed[v] {
+			return nil, nil, fmt.Errorf("bad or repeated line %q, want `subject -> target: phase`", line)
+		}
+		listed[v] = true
+	}
+	for _, v := range found {
+		if !listed[v] {
+			added = append(added, v)
+		}
+		delete(listed, v)
+	}
+	for v := range listed {
+		stale = append(stale, v)
+	}
+	slices.Sort(stale)
+	return added, stale, nil
+}
+
+// tableUse finds a table named after an SQL keyword.
+var tableUse = regexp.MustCompile("\\b(?:FROM|JOIN|INTO|UPDATE|TABLE|REFERENCES)\\s+[\"`]?([a-z][a-z0-9_]*)")
+
+// Violations lists what breaks rules, sorted.
+func Violations(r BlockRules) ([]string, error) {
+	c := &checker{BlockRules: r, found: map[string]bool{}}
+	for _, dir := range r.Dirs {
+		if err := c.walk(dir, ".go", c.goFile); err != nil {
+			return nil, err
+		}
+	}
+	if c.blockFiles == 0 {
+		return nil, errors.New("found no file of the block")
+	}
+	if r.RustDir != "" {
+		if err := c.walk(r.RustDir, ".rs", c.rustFile); err != nil {
+			return nil, err
+		}
+	}
+	out := make([]string, 0, len(c.found))
+	for v := range c.found {
+		out = append(out, v)
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+type checker struct {
+	BlockRules
+	found      map[string]bool
+	blockFiles int
+}
+
+func (c *checker) add(subject, target string) {
+	c.found[strings.TrimPrefix(subject, c.Trim)+" -> "+strings.TrimPrefix(target, c.Trim)] = true
+}
+
+func (c *checker) walk(dir, ext string, visit func(file string) error) error {
+	return filepath.WalkDir(filepath.Join(c.Root, dir), func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if d.Name() == "testdata" || d.Name() == "node_modules" || d.Name() == "target" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(p, ext) || strings.HasSuffix(p, "_test.go") {
+			return nil
+		}
+		rel, err := filepath.Rel(c.Root, p)
+		if err != nil {
+			return err
+		}
+		return visit(filepath.ToSlash(rel))
+	})
+}
+
+func (c *checker) goFile(file string) error {
+	if c.Skip(file) {
+		return nil
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(c.Root, file), nil, parser.SkipObjectResolution)
+	if err != nil {
+		return err
+	}
+	inBlock := c.InBlock(file)
+	if inBlock {
+		c.blockFiles++
+	}
+	if err := c.imports(file, f, inBlock); err != nil {
+		return err
+	}
+	return c.data(file, f, inBlock)
+}
+
+func (c *checker) imports(file string, f *ast.File, inBlock bool) error {
+	dir := path.Dir(file)
+	allowed := c.Allowed
+	if !inBlock {
+		if !c.Helper(dir) {
+			return nil
+		}
+		allowed = c.Helper
+	}
+	subject := dir
+	if c.Mixed(dir) {
+		subject = file
+	}
+	for _, spec := range f.Imports {
+		full, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			return err
+		}
+		if dep, ours := strings.CutPrefix(full, c.Module); ours && dep != dir && !allowed(dep) {
+			c.add(subject, dep)
+		}
+	}
+	return nil
+}
+
+// data reads the tables a file names, through package kiraschema or in an SQL string.
+func (c *checker) data(file string, f *ast.File, inBlock bool) error {
+	var failed error
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch x := n.(type) {
+		case *ast.SelectorExpr:
+			if pkg, ok := x.X.(*ast.Ident); ok && pkg.Name == "kiraschema" {
+				if table := c.Tables[x.Sel.Name]; table != "" {
+					c.table(file, table, inBlock)
+				}
+			}
+		case *ast.BasicLit:
+			if x.Kind != token.STRING {
+				return true
+			}
+			text, err := strconv.Unquote(x.Value)
+			if err != nil {
+				failed = err
+				return false
+			}
+			for _, m := range tableUse.FindAllStringSubmatch(text, -1) {
+				if c.knownTable(m[1]) {
+					c.table(file, m[1], inBlock)
+				}
+			}
+		}
+		return true
+	})
+	return failed
+}
+
+func (c *checker) knownTable(name string) bool {
+	for _, t := range c.Tables {
+		if t == name {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *checker) table(file, table string, inBlock bool) {
+	if !slices.Contains(c.SplitTables, table) && slices.Contains(c.BlockTables, table) != inBlock {
+		c.add(file, table)
+	}
+}
+
+func (c *checker) rustFile(file string) error {
+	text, err := os.ReadFile(filepath.Join(c.Root, file))
+	if err != nil {
+		return err
+	}
+	for _, m := range tableUse.FindAllStringSubmatch(string(text), -1) {
+		if slices.Contains(c.BlockTables, m[1]) {
+			c.add(file, m[1])
+		}
+	}
+	return nil
+}
+
+// SchemaTables reads the generated file of package kiraschema: each variable's table.
+func SchemaTables(file string) (map[string]string, error) {
+	f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, decl := range f.Decls {
+		g, ok := decl.(*ast.GenDecl)
+		if !ok || g.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range g.Specs {
+			v := spec.(*ast.ValueSpec)
+			lit, ok := v.Values[0].(*ast.CompositeLit)
+			if !ok {
+				continue
+			}
+			for _, e := range lit.Elts {
+				kv, ok := e.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Table" {
+					if out[v.Names[0].Name], err = strconv.Unquote(kv.Value.(*ast.BasicLit).Value); err != nil {
+						return nil, err
+					}
+				}
+			}
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("%s declares no table", file)
+	}
+	return out, nil
+}
