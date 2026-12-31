@@ -199,6 +199,8 @@ func (w *crWatcher) pass(ctx context.Context) error {
 		return err
 	}
 	b.recordCRTransitions(created, transitions)
+	// A pass fills the change request cache of a repo without an index; nothing else says so.
+	b.markAllStateDirty()
 	return nil
 }
 

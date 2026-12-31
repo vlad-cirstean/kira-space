@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -53,6 +54,7 @@ type stateRepo struct {
 	Prepare  string                     `yaml:"prepare"` // ready, none, running, failed or approval
 	Note     string                     `yaml:"note,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
+	Facts    stateRepoFacts             `yaml:",inline"`
 }
 
 type stateRegistered struct {
@@ -123,6 +125,8 @@ type stateWriter struct {
 	rev    int
 	loaded bool
 	last   []byte // the last written body, rev line as 0
+	// facts are the rows' last known facts by branch id, for what a later gather cannot tell.
+	facts map[string]rowFacts
 	// archived is set under mu by the final archive write; later renders write nothing.
 	archived bool
 }
@@ -234,7 +238,8 @@ func (b *TaskBoard) runStateWriter(taskID string, w *stateWriter) {
 			case <-w.dirty:
 			default:
 			}
-			b.writeState(taskID, w)
+			// Gathered before the writer lock: an archive waits for that lock, not for git.
+			b.writeState(taskID, w, b.stateFacts(b.ctx, taskID, true))
 		case <-idle.C:
 			s.mu.Lock()
 			if s.writers[taskID] != w { // archived: the writer was dropped
@@ -276,7 +281,7 @@ func (b *TaskBoard) writeStateNow(taskID string) {
 	if w == nil {
 		return
 	}
-	b.writeState(taskID, w)
+	b.writeState(taskID, w, b.stateFacts(b.ctx, taskID, false))
 }
 
 func (b *TaskBoard) stateWriterOf(taskID string) *stateWriter {
@@ -287,23 +292,31 @@ func (b *TaskBoard) stateWriterOf(taskID string) *stateWriter {
 }
 
 // writeState renders and writes the file when its body changed; one task's calls are serialized.
-func (b *TaskBoard) writeState(taskID string, w *stateWriter) {
+func (b *TaskBoard) writeState(taskID string, w *stateWriter, gathered map[string]rowFacts) {
 	df := b.files
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if err := b.writeStateLocked(df, taskID, w); err != nil && !errors.Is(err, context.Canceled) {
+	if err := b.writeStateLocked(df, taskID, w, gathered); err != nil && !errors.Is(err, context.Canceled) {
 		slog.Warn("ade: write state.yaml", "scope", "ade", "task", taskID, "err", err)
 	}
 }
 
-func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWriter) error {
+func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWriter, gathered map[string]rowFacts) error {
 	if w.archived {
 		return nil
 	}
-	doc, err := b.renderState(b.ctx, taskID)
+	facts := maps.Clone(w.facts)
+	if facts == nil {
+		facts = make(map[string]rowFacts, len(gathered))
+	}
+	for id, next := range gathered {
+		facts[id] = holdFacts(facts[id], next)
+	}
+	doc, err := b.renderState(b.ctx, taskID, facts)
 	if err != nil {
 		return nil // archived or gone: the final write at archive stands
 	}
+	w.facts = facts
 	doc.FileErrors = df.fileErrorsOf(taskID)
 	body, err := yaml.Marshal(doc)
 	if err != nil {
@@ -323,6 +336,11 @@ func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWr
 	}
 	w.rev++
 	doc.Rev = w.rev
+	for _, r := range doc.Repos {
+		if pr := r.Facts.PR; pr != nil && !pr.at.IsZero() {
+			pr.CheckedAt = kiratime.MsToISO(pr.at.UnixMilli())
+		}
+	}
 	full, err := yaml.Marshal(doc)
 	if err != nil {
 		return err
@@ -453,7 +471,7 @@ func (b *TaskBoard) sharedAttach() *attachCache {
 	return s.attach
 }
 
-func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, error) {
+func (b *TaskBoard) renderState(ctx context.Context, taskID string, facts map[string]rowFacts) (stateDoc, error) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
 		return stateDoc{}, err
@@ -482,10 +500,25 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 		if r.Branch != nil {
 			sr.Branch = *r.Branch
 		}
-		if i < len(tc.branches) {
-			sr.Base = tc.branches[i].Base
-		}
 		sr.Prepare, sr.Note = prepareOfInfo(r.Setup)
+		if i < len(tc.branches) {
+			br := tc.branches[i]
+			sr.Base = br.Base
+			if f, ok := facts[br.ID]; ok && f.branch == br.Name {
+				sr.Facts = f.facts
+				if f.facts.PR != nil {
+					pr := *f.facts.PR // the write stamps its copy
+					sr.Facts.PR = &pr
+				}
+			}
+			if failed := b.withWorktreeOp(adewire.Branch{ID: br.ID}).WorktreeError; failed != "" {
+				note := "worktree: " + taskfiles.OneLine(failed, maxStateText)
+				if sr.Note != "" {
+					note += "; " + sr.Note
+				}
+				sr.Note = note
+			}
+		}
 		doc.Repos = append(doc.Repos, sr)
 	}
 	for _, r := range info.Registered {

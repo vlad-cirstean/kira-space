@@ -63,6 +63,9 @@ func (b *TaskBoard) ReposChanged() {
 	b.invalidateBoard()
 }
 
+// ScriptRunsChanged rewrites the live state files: they show each required service's state.
+func (b *TaskBoard) ScriptRunsChanged() { b.markAllStateDirty() }
+
 func (b *TaskBoard) notifyRepos() {
 	b.dropRepoConfigs()
 	if b.deps.OnRepos != nil {
