@@ -65,15 +65,20 @@ func TestAdeOrchestrator(t *testing.T) {
 	}
 
 	done, told := true, f.Events.Mark()
-	// A child made after this session started is not in its readable folders: reading the handover
-	// asks the user.
-	pressed := f.approvePrompts(t, told, launch.TerminalID)
 	if _, err := f.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: children[0].ID, Patch: adewire.TaskPatch{Done: &done}}); err != nil {
 		t.Fatalf("UpdateTask: %v", err)
 	}
 	f.waitTurns(t, told, launch.TerminalID, 1)
 	f.waitDelivered(t, orch.ID)
-	t.Logf("permission prompts approved: %d", pressed())
+	// The child was made after this session started: Kira answers the read of its folder.
+	for _, e := range f.agentEvents(t, told, launch.TerminalID) {
+		if e.Event == "PreToolUse" {
+			t.Logf("woken parent used %s", e.ToolName)
+		}
+		if e.Event == "Notification" && e.NotificationType == "permission_prompt" {
+			t.Fatalf("the woken parent asked the user: %s", e.Message)
+		}
+	}
 	f.requireCostUnder(t)
 }
 

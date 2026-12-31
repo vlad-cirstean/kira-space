@@ -215,15 +215,15 @@ func (w *crWatcher) pass(ctx context.Context) error {
 	if err := b.dropEndedNotices(snaps); err != nil {
 		slog.Warn("ade crwatch: drop ended notices", "scope", "ade", "err", err)
 	}
-	w.watchChecks(ctx, created, snaps)
+	w.followChecks(ctx, created, snaps)
 	// A pass fills the change request cache of a repo without an index; nothing else says so.
 	b.markAllStateDirty()
 	return nil
 }
 
-// watchChecks has each repo read pending checks fast while a running agent's change request has
+// followChecks has each repo read pending checks fast while a running agent's change request has
 // them, and stops it otherwise, a repo that left the board included.
-func (w *crWatcher) watchChecks(ctx context.Context, created []model.AdeTaskBranch, snaps map[model.AdeTrackedKey]string) {
+func (w *crWatcher) followChecks(ctx context.Context, created []model.AdeTaskBranch, snaps map[model.AdeTrackedKey]string) {
 	want := map[string]bool{}
 	for _, br := range created {
 		var snap crsnap.CRSnap
@@ -240,7 +240,7 @@ func (w *crWatcher) watchChecks(ctx context.Context, created []model.AdeTaskBran
 			slog.Warn("ade crwatch: watch checks", "scope", "ade", "repo", id, "err", err)
 			continue
 		}
-		entry.WatchChecks(want[id])
+		entry.FollowChecks(want[id])
 	}
 	w.watching = want
 }

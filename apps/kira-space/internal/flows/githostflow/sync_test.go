@@ -257,7 +257,7 @@ func TestChangeRequestIndexWatchedChecks(t *testing.T) {
 		seen := forge.Count("Checks:2")
 		testx.WaitUntil(t, waitFor, func() bool { return forge.Count("Checks:2") >= seen+want })
 	}
-	entry.WatchChecks(true)
+	entry.FollowChecks(true)
 	reads(2)
 	focus(true)
 	focus(false)

@@ -154,9 +154,9 @@ func (s *crSyncer) interval() time.Duration {
 	return s.cfg.BlurredInterval
 }
 
-// watch records whether an agent waits on the pending checks and rearms the timer on a change. It
+// follow records whether an agent waits on the pending checks and rearms the timer on a change. It
 // starts no run; a run in flight, not yet started or with pages left keeps its own schedule.
-func (s *crSyncer) watch(on bool) {
+func (s *crSyncer) follow(on bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.watched == on {
@@ -789,10 +789,10 @@ func (e *RepoEntry) SyncChangeRequests(ctx context.Context, focused *bool, wait 
 	}
 }
 
-// WatchChecks reads pending checks on the checks interval while on, whatever the focus.
-func (e *RepoEntry) WatchChecks(on bool) {
+// FollowChecks reads pending checks on the checks interval while on, whatever the focus.
+func (e *RepoEntry) FollowChecks(on bool) {
 	if e.crSync != nil {
-		e.crSync.watch(on)
+		e.crSync.follow(on)
 	}
 }
 
