@@ -2,12 +2,16 @@
 # needs: `package.Test: Pnn what is missing`. Read by `bun run flows:compare pending <package>...`,
 # which fails on a listed test that passes. The list only shrinks.
 wireapp.TestEffectAz: P1027 no window opens, so no app boots
+wireapp.TestEffectBootProbe: P1027 no window opens, so no app boots
 wireapp.TestEffectChangeRequestSync: P1027 no window opens, so no app boots
 wireapp.TestEffectClocks: P1027 no window opens, so no app boots
 wireapp.TestEffectDbMcp: P1027 no window opens, so no app boots
+wireapp.TestEffectFakeDocker: P1027 no window opens, so no app boots
 wireapp.TestEffectGhAbsent: P1027 no window opens, so no app boots
+wireapp.TestEffectGitGate: P1027 no window opens, so no app boots
 wireapp.TestEffectHostSeams: P1027 no window opens, so no app boots
 wireapp.TestEffectLoginEnvironment: P1027 no window opens, so no app boots
+wireapp.TestEffectOpenCode: P1027 no window opens, so no app boots
 wireapp.TestEffectPhonePageOnLoopback: P1027 no window opens, so no app boots
 wireapp.TestEffectProviders: P1027 no window opens, so no app boots
 wireapp.TestEffectRunnerAndStandInHost: P1027 no window opens, so no app boots
@@ -18,6 +22,7 @@ wireapp.TestEffectSessionRestoreWindow: P1027 no window opens, so no app boots
 wireapp.TestEffectSmartTimeout: P1027 no window opens, so no app boots
 wireapp.TestEffectTaskRequestWait: P1027 no window opens, so no app boots
 wireapp.TestEffectTrackerGrace: P1027 no window opens, so no app boots
+wireapp.TestEffectUpdateChecker: P1027 no window opens, so no app boots
 wireapp.TestEffectUpdateOffer: P1027 no window opens, so no app boots
 wireapp.TestEffectWayland: P1027 no window opens, so no app boots
 wireapp.TestEveryCodeHostCall: P1027 no window opens, so no app boots

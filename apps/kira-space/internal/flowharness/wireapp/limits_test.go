@@ -100,6 +100,11 @@ func TestEffectRunnerAndStandInHost(t *testing.T) {
 	if _, err := bare.Test.HostState(ctx); err == nil {
 		t.Fatal("a stand-in host without the option")
 	}
+	runner := wireapp.New(t, wireapp.WithRunner())
+	must[testseam.RunnerHeldResult](t)(runner.Test.RunnerHeld(ctx, testseam.RunnerHeldArgs{}))
+	if _, err := runner.Test.HostState(ctx); err == nil {
+		t.Fatal("a stand-in host with the runner alone")
+	}
 	app := wireapp.New(t, wireapp.WithHosts())
 	must[testseam.RunnerHeldResult](t)(app.Test.RunnerHeld(ctx, testseam.RunnerHeldArgs{}))
 	must[testseam.HostStateResult](t)(app.Test.HostState(ctx))

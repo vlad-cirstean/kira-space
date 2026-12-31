@@ -10,10 +10,12 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,6 +25,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentsvc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/environments"
@@ -285,6 +288,66 @@ func TestEffectUpdateOffer(t *testing.T) {
 	if st.CurrentVersion != "0.0.1" || !st.UpdateAvailable {
 		t.Fatalf("status: %+v", st)
 	}
+}
+
+func TestEffectUpdateChecker(t *testing.T) {
+	var asked atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	app := wireapp.New(t, wireapp.WithUpdateChecker("0.0.1", srv.URL))
+	// The stand-in serves no index, so the check may report its failure.
+	st, _ := app.W.Update.Check(ctx)
+	if asked.Load() == 0 {
+		t.Fatalf("the release server was not asked: %+v", st)
+	}
+}
+
+func TestEffectFakeDocker(t *testing.T) {
+	app := wireapp.New(t, wireapp.WithFakeDocker())
+	app.Scenario(fakeagent.Scenario{Docker: []fakeagent.KubectlRule{
+		{Match: "--version", Stdout: "Docker version 27.1.1, build abc123\n"},
+	}})
+	res := must[bridge.ExecToolsResult](t)(app.W.DbMcp.ExecTools(ctx, bridge.ExecToolsArgs{}))
+	i := slices.IndexFunc(res.Tools, func(e bridge.ExecTool) bool { return e.Binary == "docker" })
+	if i < 0 || res.Tools[i].Status.Version != "27.1.1" {
+		t.Fatalf("docker: %+v", res.Tools)
+	}
+}
+
+func TestEffectOpenCode(t *testing.T) {
+	app := wireapp.New(t, wireapp.WithOpenCode())
+	list := must[[]agentsvc.Entry](t)(app.W.AgentSvc.List())
+	if !slices.ContainsFunc(list, func(e agentsvc.Entry) bool { return e.ID == "opencode" && e.Available }) {
+		t.Fatalf("providers: %+v", list)
+	}
+}
+
+func TestEffectGitGate(t *testing.T) {
+	gate := t.TempDir()
+	// The gate stays open while this file is there.
+	if err := os.WriteFile(filepath.Join(gate, "release"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	app := wireapp.New(t, wireapp.WithGitGate(gate))
+	startTask(t, app)
+	log, err := os.ReadFile(filepath.Join(gate, "log"))
+	if err != nil || !strings.Contains(string(log), "start proj add") {
+		t.Fatalf("gate log: %q %v", log, err)
+	}
+}
+
+func TestEffectBootProbe(t *testing.T) {
+	boots := &wireapp.BootGen{}
+	boots.Bump()
+	wireapp.New(t, wireapp.WithDockerOptions(testopts.Docker{}, boots))
+	// The backend probes a boot only on an engine that answers.
+	if exec.Command("docker", "info").Run() != nil {
+		return
+	}
+	testx.WaitUntil(t, effectWait, func() bool { return wireapp.Covered(testseam.DockerBootProbe) })
 }
 
 func TestEffectWayland(t *testing.T) {

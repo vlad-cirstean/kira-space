@@ -1,4 +1,5 @@
 # Test ledger, area wiring. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+apps/kira-space/cmd/genwire.TestTestSeamStaysOutOfTheSchema: P1022 keep the generator stays and must keep the test seam out of the schema
 apps/kira-space/cmd/genwire.TestTypeTable: P1022 keep the generator stays for the door types of the Go data program
 apps/kira-space/cmd/genwire.TestUnsupportedTypeNamesItsPath: P1022 keep the generator stays for the door types of the Go data program
 apps/kira-space/internal/bridge/channeltypes.TestEveryChannelHasARow: P1022 keep guards the event channels the Go data program still emits
