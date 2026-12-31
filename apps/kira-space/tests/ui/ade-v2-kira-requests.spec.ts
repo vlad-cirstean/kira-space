@@ -23,7 +23,7 @@ interface Orchestrator {
 }
 
 interface TimelineFx {
-  events: { id: string; taskId: string; kind?: string; request?: string; deliveredAt?: number }[];
+  events: { id: string; taskId: string; kind?: string; request?: string; mailState?: string }[];
 }
 
 function timeline(key: string, edit: (tl: TimelineFx) => void = () => {}): ControlSnapshot {
@@ -64,7 +64,7 @@ test('contract: a request is a message to the orchestrator, queued until it take
 }) => {
   const { window: page } = await openPlan(relaunch, [
     timeline('Timeline#requests', (tl) => {
-      for (const e of tl.events) if (e.request) e.deliveredAt = 0;
+      for (const e of tl.events) if (e.request) e.mailState = 'queued';
     }),
   ]);
   await openActivity(page, TASK);

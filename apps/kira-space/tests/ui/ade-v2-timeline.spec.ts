@@ -28,6 +28,8 @@ interface TimelineFx {
     at: number;
     offRoute?: boolean;
     deliveredAt?: number;
+    mailState?: string;
+    fromTitle?: string;
     step?: string;
     decision?: string;
     finishOf?: string;
@@ -185,22 +187,39 @@ test('contract: a message to the user about a branch opens its review', async ({
   });
 });
 
-test('contract: queued and delivered messages are told apart', async ({ relaunch }) => {
+test('contract: a message shows how far it got and the task it came from', async ({ relaunch }) => {
+  const states = ['queued', 'held', 'sent', 'unconfirmed', 'delivered'];
   const { window: page } = await openPlan(relaunch, [
     timelineSnapshot((tl) => {
-      const msgs = tl.events.filter((e) => e.kind === 'message');
-      msgs.forEach((m, i) => {
-        m.deliveredAt = i === 0 ? 0 : 1_790_000_000_000;
-      });
+      const msg = tl.events.find((e) => e.kind === 'message');
+      if (!msg) throw new Error('the contract timeline has no message');
+      tl.events = [
+        ...tl.events.filter((e) => e.kind !== 'message'),
+        ...states.map((mailState, i) => ({
+          ...msg,
+          id: `e_m${i}`,
+          at: msg.at + i,
+          mailState,
+          fromTitle: mailState === 'delivered' ? 'Alerts API' : undefined,
+        })),
+      ];
     }),
   ]);
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
   const rows = page.locator(`${t('ade-details-timeline-entry')}[data-event="message"]`);
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0).locator(t('ade-timeline-delivery'))).toBeVisible();
+  await expect(rows).toHaveCount(states.length);
   const texts = await rows.locator(t('ade-timeline-delivery')).allTextContents();
-  expect(new Set(texts)).toEqual(new Set(['Queued', 'Delivered']));
+  expect(new Set(texts)).toEqual(
+    new Set([
+      'Queued',
+      'Waiting: unsent text in the terminal',
+      'Sent',
+      'Not confirmed',
+      'Delivered',
+    ]),
+  );
+  await expect(rows.filter({ hasText: 'From Alerts API' })).toHaveCount(1);
 });
 
 test('contract: off playbook and divergence badges, decision and forwarded finish lines', async ({

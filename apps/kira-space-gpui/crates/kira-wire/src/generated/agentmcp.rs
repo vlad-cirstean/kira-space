@@ -10,4 +10,6 @@ pub struct MessageResult {
     pub delivered: Vec<String>,
     #[serde(rename = "Queued", deserialize_with = "crate::null_default")]
     pub queued: Vec<String>,
+    #[serde(rename = "Note")]
+    pub note: String,
 }

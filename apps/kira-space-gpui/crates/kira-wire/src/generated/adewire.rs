@@ -635,6 +635,20 @@ pub struct TimelineEvent {
         skip_serializing_if = "crate::is_zero"
     )]
     pub delivered_at: i64,
+    #[serde(rename = "sentAt", default, skip_serializing_if = "crate::is_zero")]
+    pub sent_at: i64,
+    #[serde(
+        rename = "mailState",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
+    pub mail_state: String,
+    #[serde(
+        rename = "fromTitle",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
+    pub from_title: String,
     #[serde(
         rename = "offRoute",
         default,

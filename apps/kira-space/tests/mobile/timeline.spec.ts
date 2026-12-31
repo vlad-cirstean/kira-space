@@ -121,6 +121,42 @@ test('contract: badges and decision lines on the phone', async ({ page, server }
   await expect(events.filter({ hasText: 'Finish forwarded to orchestrator' })).toHaveCount(1);
 });
 
+test('contract: a message shows how far it got and its sender task on the phone', async ({
+  page,
+  server,
+}) => {
+  const states = ['queued', 'held', 'sent', 'unconfirmed', 'delivered'];
+  const tl = contract<{ events: { kind: string; at: number }[] }>('ade-timeline', 'TaskTimeline');
+  const msg = tl.events.find((e) => e.kind === 'message');
+  server.state.replies.timeline = {
+    ...tl,
+    events: states.map((mailState, i) => ({
+      ...msg,
+      id: `m_${i}`,
+      taskId: 'T',
+      at: Date.now() - i * 60_000,
+      mailState,
+      fromTitle: mailState === 'delivered' ? 'Alerts API' : undefined,
+    })),
+  };
+  await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
+  const chips = page.locator(t('ade-timeline-delivery'));
+  await expect(chips).toHaveCount(states.length);
+  expect(new Set(await chips.allTextContents())).toEqual(
+    new Set([
+      'Queued',
+      'Waiting: unsent text in the terminal',
+      'Sent',
+      'Not confirmed',
+      'Delivered',
+    ]),
+  );
+  await expect(
+    page.locator(t('task-timeline-event')).filter({ hasText: 'From Alerts API' }),
+  ).toHaveCount(1);
+});
+
 type LineEvent = { id: string; kind: string; step?: string; path?: string };
 const EVENT_LINES = [
   {

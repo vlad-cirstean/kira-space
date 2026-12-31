@@ -9131,6 +9131,13 @@
         "divergenceAccepted": {
           "label": "Divergence accepted"
         },
+        "fromTask": {
+          "label": "From {title}"
+        },
+        "held": {
+          "label": "Waiting: unsent text in the terminal",
+          "tooltip": "Goes in once the typed line is submitted or cleared"
+        },
         "kind": {
           "autoCreate": {
             "label": "Created sub-task {title} without asking"
@@ -9301,11 +9308,18 @@
         "repeats": {
           "label": "Run {count} times"
         },
+        "sent": {
+          "label": "Sent"
+        },
         "steps": {
           "label": "Steps"
         },
         "total": {
           "label": "Substeps {closed}/{total}"
+        },
+        "unconfirmed": {
+          "label": "Not confirmed",
+          "tooltip": "Pasted again once the agent is idle, then with its next start"
         },
         "undo": {
           "label": "Undo this change"

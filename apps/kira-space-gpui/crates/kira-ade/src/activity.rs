@@ -166,6 +166,23 @@ fn titled(key: &str, name: &str, value: String, cx: &App) -> String {
     keyed_with(key, &[(name, kira_i18n::Arg::Text(value))], cx)
 }
 
+/// The label of a message's delivery state, and what happens next for one that waits.
+fn mail_keys(state: &str) -> (&'static str, Option<&'static str>) {
+    match state {
+        "held" => (
+            "space.ade.timeline.held.label",
+            Some("space.ade.timeline.held.tooltip"),
+        ),
+        "sent" => ("space.ade.timeline.sent.label", None),
+        "unconfirmed" => (
+            "space.ade.timeline.unconfirmed.label",
+            Some("space.ade.timeline.unconfirmed.tooltip"),
+        ),
+        "delivered" => ("space.ade.timeline.delivered.label", None),
+        _ => ("space.ade.timeline.queued.label", None),
+    }
+}
+
 /// A note is a note; a draft or handed row names the stages it spans.
 fn title(h: &Handover, cx: &App) -> String {
     let child = || {
@@ -1079,6 +1096,10 @@ impl PlanView {
         let record = e.record.as_deref();
         let line_text: SharedString = e.label.clone().into();
         let mut content = row(Space::S3).flex_1().min_w_0();
+        // A message's chip and sender task take a second line before they squeeze its text away.
+        if record.is_some_and(|r| r.kind == "message") {
+            content = content.flex_wrap();
+        }
         content = if e.url.is_empty() {
             content.child(div().truncate().child(text(line_text)))
         } else {
@@ -1111,6 +1132,15 @@ impl PlanView {
         }
         if let Some(r) = record {
             content = content.child(muted_sm(line::actor(&r.actor, cx)));
+            if !r.from_title.is_empty() {
+                let from = titled(
+                    "space.ade.timeline.fromTask.label",
+                    "title",
+                    r.from_title.clone(),
+                    cx,
+                );
+                content = content.child(muted_sm(from).truncate());
+            }
             if !r.reason.is_empty() || r.off_route {
                 let reason = if r.reason.is_empty() {
                     keyed("space.ade.timeline.noReason.label", cx)
@@ -1129,13 +1159,14 @@ impl PlanView {
                 content = content.child(mark("ade-timeline-off-route", chip));
             }
             if r.kind == "message" {
-                let key = if r.delivered_at > 0 {
-                    "space.ade.timeline.delivered.label"
-                } else {
-                    "space.ade.timeline.queued.label"
-                };
-                let chip = badge(SharedString::from(format!("ade-delivery-{}", r.id)))
+                let (key, hint) = mail_keys(&r.mail_state);
+                let mut chip = badge(SharedString::from(format!("ade-delivery-{}", r.id)))
                     .child(text(keyed(key, cx)));
+                if let Some(hint) = hint {
+                    chip = chip
+                        .variant(kira_ui::controls::BadgeVariant::Warn)
+                        .tip(keyed(hint, cx));
+                }
                 content = content.child(mark("ade-timeline-delivery", div().child(chip)));
             }
         }

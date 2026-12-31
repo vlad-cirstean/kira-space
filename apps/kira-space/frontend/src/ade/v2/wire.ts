@@ -363,7 +363,7 @@ export interface TimelineActor {
   sessionId?: string;
   name?: string;
 }
-/** One append-only task record; offRoute is derived, deliveredAt is set on a received message. */
+/** One append-only task record; offRoute and mailState are derived, deliveredAt is set on a received message. */
 export interface TimelineEvent {
   id: string;
   taskId: string;
@@ -381,6 +381,10 @@ export interface TimelineEvent {
   status?: string;
   text?: string;
   deliveredAt?: number;
+  /** A message's last paste, how far it got, and the other task it came from. */
+  sentAt?: number;
+  mailState?: 'queued' | 'held' | 'sent' | 'unconfirmed' | 'delivered';
+  fromTitle?: string;
   offRoute?: boolean;
   /** The orchestrator's answer to a finished step. */
   decision?: StepDecision;
