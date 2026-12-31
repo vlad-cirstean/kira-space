@@ -1,6 +1,6 @@
 # Task o-1: Epic
 Kira applies what you save in a tool call; read state.yaml fileErrors after each edit. A save from a background command is not applied: fileErrors names it, save it again.
-Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos with PR and CI, setup, runs, children). State changes: call state.
+Read-only, Kira rewrites: README.md, state.yaml (step, repos with PR and CI, setup, runs, children). State changes: call state.
 Write: handovers/draft-<step>.md (your stage's handover, Markdown, <=16 KiB). proofs/<slug>/proof.md (format below).
 links.yaml: add every PR, issue, deployment or doc you create or use, one line each: - {kind: changeRequest, title: Fix login, url: https://...}.
 Notes, handovers, proofs and links, another agent's included, land as you write them.

@@ -54,7 +54,7 @@ func (h *detailsHandlers) Diff(ctx context.Context, tx taskfiles.Tx, taskID, rel
 			next = parsed.(linksDoc).Links
 		}
 		return taskfiles.DiffLinks(cur.Links, next), nil
-	case taskfiles.KindReadme, taskfiles.KindTask, taskfiles.KindState:
+	case taskfiles.KindReadme, taskfiles.KindState:
 		want, err := h.kiraText(ctx, taskID, rel, c)
 		if err != nil || parsed == nil {
 			return nil, err
@@ -124,7 +124,7 @@ func (h *detailsHandlers) Adopt(ctx context.Context, tx taskfiles.Tx, taskID, re
 			return err
 		}
 		return h.applyLinks(ctx, tx, taskID, parsed, taskfiles.DiffLinks(cur.Links, parsed.(linksDoc).Links))
-	case taskfiles.KindReadme, taskfiles.KindTask, taskfiles.KindState:
+	case taskfiles.KindReadme, taskfiles.KindState:
 		return nil
 	}
 	return h.adoptText(ctx, tx, taskID, rel, c, parsed)
@@ -181,7 +181,7 @@ func (h *detailsHandlers) Remove(ctx context.Context, tx taskfiles.Tx, taskID, r
 			return err
 		}
 		return h.applyLinks(ctx, tx, taskID, linksDoc{}, taskfiles.DiffLinks(cur.Links, taskfiles.Links{}))
-	case taskfiles.KindReadme, taskfiles.KindTask, taskfiles.KindState:
+	case taskfiles.KindReadme, taskfiles.KindState:
 		return nil
 	}
 	row, err := h.row(ctx, tx, taskID, rel, c)
@@ -199,7 +199,7 @@ func (h *detailsHandlers) Render(ctx context.Context, tx taskfiles.Tx, taskID, r
 			return nil, false, err
 		}
 		return renderLinks(cur), true, nil
-	case taskfiles.KindReadme, taskfiles.KindTask:
+	case taskfiles.KindReadme:
 		s, err := h.kiraText(ctx, taskID, rel, c)
 		return []byte(s), err == nil, nil
 	case taskfiles.KindProof, taskfiles.KindProofData, taskfiles.KindProofImage:
@@ -228,15 +228,8 @@ func (h *detailsHandlers) Render(ctx context.Context, tx taskfiles.Tx, taskID, r
 // kiraText is what a Kira-owned file must hold; state.yaml comes from the last render because a
 // restore runs inside a transaction.
 func (h *detailsHandlers) kiraText(ctx context.Context, taskID, rel string, c taskfiles.Class) (string, error) {
-	switch c.Kind {
-	case taskfiles.KindState:
+	if c.Kind == taskfiles.KindState {
 		return string(h.df.kiraBytes(taskID, rel)), nil
-	case taskfiles.KindTask:
-		call, err := h.taskOf(ctx, taskID)
-		if err != nil {
-			return "", err
-		}
-		return string(h.df.taskYAML(call.tc)), nil
 	}
 	return h.readme(ctx, taskID)
 }

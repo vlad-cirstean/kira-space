@@ -27,7 +27,7 @@ import (
 // is a label, so no save is dropped silently. Where events are missing (unwatched folder, rescan,
 // step finish), listings compared with the last handled one find the saves.
 //
-// The files only Kira writes (README.md, task.yaml, state.yaml) have no writer: any change, whoever
+// The files only Kira writes (README.md, state.yaml) have no writer: any change, whoever
 // made it, is put back to Kira's last version.
 
 const (

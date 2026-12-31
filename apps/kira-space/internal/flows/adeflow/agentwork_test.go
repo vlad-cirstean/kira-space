@@ -47,7 +47,7 @@ func TestSpaceLaunchNoKiraBlocks(t *testing.T) {
 			}
 			// Kira's sole own deny: the read-only files of the task folder.
 			for _, rule := range disallowedRules(t, args) {
-				if !strings.HasSuffix(rule, "/README.md)") && !strings.HasSuffix(rule, "/task.yaml)") && !strings.HasSuffix(rule, "/state.yaml)") {
+				if !strings.HasSuffix(rule, "/README.md)") && !strings.HasSuffix(rule, "/state.yaml)") {
 					t.Errorf("launch denies %q, want only Kira's task files", rule)
 				}
 			}

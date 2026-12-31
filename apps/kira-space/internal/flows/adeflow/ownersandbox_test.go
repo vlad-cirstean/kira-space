@@ -89,7 +89,7 @@ func TestSandboxedWorktreeCommit(t *testing.T) {
 	if !slices.Contains(pol.GitCommon, filepath.Join(webDir, ".git")) {
 		t.Fatalf("git common = %v, want the second repo's git dir too", pol.GitCommon)
 	}
-	for _, name := range []string{"README.md", "task.yaml", "state.yaml"} {
+	for _, name := range []string{"README.md", "state.yaml"} {
 		if !slices.ContainsFunc(pol.DenyWrite, func(p string) bool { return filepath.Base(p) == name }) {
 			t.Fatalf("deny write = %v, want %s", pol.DenyWrite, name)
 		}

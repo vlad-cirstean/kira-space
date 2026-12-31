@@ -398,7 +398,7 @@ func analyzeTrial(in trialInput) trialSummary {
 		}
 		if file := trialEditedFile(c, in.TaskDir); file != "" {
 			s.HandEdits = append(s.HandEdits, c)
-			if base := filepath.Base(file); base == "state.yaml" || base == "task.yaml" {
+			if base := filepath.Base(file); base == "state.yaml" {
 				s.StateEdits = append(s.StateEdits, c)
 			}
 		}

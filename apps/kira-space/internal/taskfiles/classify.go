@@ -15,7 +15,6 @@ type Kind string
 const (
 	KindIgnored    Kind = ""
 	KindReadme     Kind = "readme"
-	KindTask       Kind = "task"
 	KindState      Kind = "state"
 	KindLinks      Kind = "links"
 	KindNote       Kind = "note"
@@ -33,12 +32,11 @@ type Class struct {
 }
 
 // ReadOnlyFiles are the Kira-written files an agent cannot change: every other write is restored.
-var ReadOnlyFiles = []string{"README.md", "task.yaml", "state.yaml"}
+var ReadOnlyFiles = []string{"README.md", "state.yaml"}
 
 // Fixed file names.
 const (
 	ReadmeFile = "README.md"
-	TaskFile   = "task.yaml"
 	StateFile  = "state.yaml"
 	LinksFile  = "links.yaml"
 	ProofFile  = "proof.md"
@@ -67,8 +65,6 @@ func Classify(rel string) Class {
 	switch rel {
 	case ReadmeFile:
 		return Class{Kind: KindReadme}
-	case TaskFile:
-		return Class{Kind: KindTask}
 	case StateFile:
 		return Class{Kind: KindState}
 	case LinksFile:
@@ -148,7 +144,7 @@ func hintPath(rel string) string {
 }
 
 // KiraOwned reports whether only Kira writes the kind: any other write is restored.
-func (k Kind) KiraOwned() bool { return k == KindReadme || k == KindTask || k == KindState }
+func (k Kind) KiraOwned() bool { return k == KindReadme || k == KindState }
 
 // Per-file caps, enforced before a file is read whole.
 const (
@@ -185,7 +181,7 @@ func MaxBytes(k Kind, rel string) int64 {
 			return MaxSVGBytes
 		}
 		return MaxRasterBytes
-	case KindReadme, KindTask, KindState:
+	case KindReadme, KindState:
 		return MaxKiraFileBytes
 	}
 	return 0

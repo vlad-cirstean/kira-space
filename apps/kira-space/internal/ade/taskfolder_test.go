@@ -35,9 +35,9 @@ func TestWithTaskFolderArgs(t *testing.T) {
 // Each read-only file gets one literal Edit and one Write rule per folder.
 func TestTaskFolderDenies(t *testing.T) {
 	want := []string{
-		"Edit(//t/a/README.md)", "Write(//t/a/README.md)", "Edit(//t/a/task.yaml)", "Write(//t/a/task.yaml)",
+		"Edit(//t/a/README.md)", "Write(//t/a/README.md)",
 		"Edit(//t/a/state.yaml)", "Write(//t/a/state.yaml)", "Edit(//t/b/README.md)", "Write(//t/b/README.md)",
-		"Edit(//t/b/task.yaml)", "Write(//t/b/task.yaml)", "Edit(//t/b/state.yaml)", "Write(//t/b/state.yaml)",
+		"Edit(//t/b/state.yaml)", "Write(//t/b/state.yaml)",
 	}
 	if got := taskFolderDenies([]string{"/t/a", "/t/b"}); !slices.Equal(got, want) {
 		t.Fatalf("denies %v", got)

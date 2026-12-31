@@ -79,7 +79,7 @@ func (b *TaskBoard) initDetails() {
 		Open:  df.open,
 		Handlers: map[taskfiles.Kind]taskfiles.Handler{
 			taskfiles.KindNote: h, taskfiles.KindDraft: h, taskfiles.KindHandover: h, taskfiles.KindLinks: h, taskfiles.KindReadme: h,
-			taskfiles.KindTask: h, taskfiles.KindState: h,
+			taskfiles.KindState: h,
 		},
 		Events: detailsEvents{b},
 		Now:    d.Now,
@@ -367,7 +367,6 @@ func (df *detailsFiles) wantedKira(call taskCall) []wantFile {
 	readme := df.readmeText(call.tc, call.step)
 	return []wantFile{
 		{rel: taskfiles.ReadmeFile, kind: taskfiles.KindReadme, data: []byte(readme), force: true},
-		{rel: taskfiles.TaskFile, kind: taskfiles.KindTask, data: df.taskYAML(call.tc), force: true},
 	}
 }
 

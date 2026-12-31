@@ -2,6 +2,7 @@ package ade
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -24,11 +25,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
-// state.yaml and task.yaml are Kira-written read-only mirrors of a task.
+// state.yaml is the Kira-written read-only mirror of a task.
 
 const (
 	lastHandoverBytes = 500
 	stateCoalesce     = 150 * time.Millisecond
+	maxStateSaves     = 10
+	maxDenialText     = 300
 )
 
 type stateStep struct {
@@ -37,13 +40,29 @@ type stateStep struct {
 
 type stateTaskInfo struct {
 	ID       string    `yaml:"id"`
+	Title    string    `yaml:"title"`
 	Kind     string    `yaml:"kind"`
+	Done     bool      `yaml:"done,omitempty"`
 	Archived bool      `yaml:"archived,omitempty"`
 	Status   string    `yaml:"status,omitempty"`
 	Step     stateStep `yaml:"step"`
 	Workflow string    `yaml:"workflow,omitempty"`
 	Steps    string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
 	Note     string    `yaml:"note,omitempty"`  // the review or no-git-tracking note
+	// SandboxDenial is the standing one; its history is on the timeline.
+	SandboxDenial *stateDenial `yaml:"sandboxDenial,omitempty"`
+}
+
+type stateDenial struct {
+	Op     string `yaml:"op"`
+	Target string `yaml:"target"`
+	At     string `yaml:"at"`
+}
+
+// stateFileSave is an agent-written task file Kira accepted.
+type stateFileSave struct {
+	Path string `yaml:"path"`
+	At   string `yaml:"at"`
 }
 
 type stateRepo struct {
@@ -111,6 +130,7 @@ type stateDoc struct {
 	Rev        int               `yaml:"rev"`
 	Task       stateTaskInfo     `yaml:"task"`
 	FileErrors []stateFileError  `yaml:"fileErrors"`
+	FileSaves  []stateFileSave   `yaml:"fileSaves,omitempty"`
 	Repos      []stateRepo       `yaml:"repos"`
 	Registered []stateRegistered `yaml:"registered"`
 	Operations []stateOp         `yaml:"operations"`
@@ -385,7 +405,12 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	b.files.mu.Lock()
 	delete(b.files.fileErrs, taskID)
 	b.files.mu.Unlock()
-	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Archived: true, Step: stateStep{}}, FileErrors: []stateFileError{},
+	branches, err := b.deps.Tasks.BranchesOfTask(taskID)
+	if err != nil {
+		slog.Warn("ade: read branches for final state.yaml", "scope", "ade", "task", taskID, "err", err)
+	}
+	info := stateTaskInfo{ID: t.ID, Title: taskTitle(t, branches), Kind: t.Kind, Done: t.DoneAt != nil, Archived: true, Step: stateStep{}}
+	doc := stateDoc{Rev: rev + 1, Task: info, FileErrors: []stateFileError{},
 		Repos: []stateRepo{}, Registered: []stateRegistered{}, Operations: []stateOp{},
 		Pending: []statePending{}}
 	full, err := yaml.Marshal(doc)
@@ -485,9 +510,21 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string, facts map[st
 	if err != nil {
 		return stateDoc{}, err
 	}
+	denial, err := b.stateDenial(taskID)
+	if err != nil {
+		return stateDoc{}, err
+	}
+	rows, err := b.files.idx.Files(taskID)
+	if err != nil {
+		return stateDoc{}, err
+	}
 	doc := stateDoc{
-		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: statuses[taskID], Note: b.kindNoteText(tc.task)},
-		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
+		Task: stateTaskInfo{
+			ID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Kind: tc.task.Kind, Done: tc.task.DoneAt != nil,
+			Status: statuses[taskID], Note: b.kindNoteText(tc.task), SandboxDenial: denial,
+		},
+		FileSaves: fileSaves(rows),
+		Repos:     make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
 		Operations: []stateOp{},
 	}
 	if v, err := b.timelineOf(taskID); err == nil {
@@ -534,6 +571,46 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string, facts map[st
 	}
 	doc.Pending = b.statePending(taskID)
 	return doc, nil
+}
+
+// stateDenial is the task's standing sandbox denial, nil without one.
+func (b *TaskBoard) stateDenial(taskID string) (*stateDenial, error) {
+	standing, err := b.deps.Tasks.SandboxDenials([]string{taskID})
+	if err != nil {
+		return nil, fmt.Errorf("ade: sandbox denials: %w", err)
+	}
+	e, ok := standing[taskID]
+	if !ok {
+		return nil, nil
+	}
+	ev := decodeEvent(e)
+	return &stateDenial{Op: capBytes(ev.Op, maxDenialText), Target: capBytes(ev.Target, maxDenialText), At: kiratime.MsToISO(ev.At)}, nil
+}
+
+// fileSaves lists the accepted agent writes, newest first; a proof folder is one entry with its
+// newest time. Kira's and the user's writes are no news to an agent.
+func fileSaves(rows []model.TaskFile) []stateFileSave {
+	newest := map[string]int64{}
+	for _, r := range rows {
+		by := taskfiles.Role(r.AcceptedBy)
+		if r.Review != model.TaskFileAccepted || r.AcceptedAt <= 0 || by == taskfiles.RoleUser || by == taskfiles.RoleKira ||
+			taskfiles.Kind(r.Kind).KiraOwned() {
+			continue
+		}
+		rel := r.RelPath
+		if slug := taskfiles.Classify(rel).Slug; slug != "" {
+			rel = "proofs/" + slug + "/" + taskfiles.ProofFile
+		}
+		newest[rel] = max(newest[rel], r.AcceptedAt)
+	}
+	paths := slices.SortedFunc(maps.Keys(newest), func(a, c string) int {
+		return cmp.Or(cmp.Compare(newest[c], newest[a]), cmp.Compare(a, c))
+	})
+	var out []stateFileSave
+	for _, p := range paths[:min(len(paths), maxStateSaves)] {
+		out = append(out, stateFileSave{Path: p, At: kiratime.MsToISO(newest[p])})
+	}
+	return out
 }
 
 // prepareOfInfo is the prepare status and its note: what failed, or what to do.
@@ -634,37 +711,6 @@ func cmpString(a, b string) int {
 		return 1
 	}
 	return 0
-}
-
-func (df *detailsFiles) taskYAML(tc *taskCtx) []byte {
-	type repo struct {
-		Repo   string `yaml:"repo"`
-		Base   string `yaml:"base,omitempty"`
-		Branch string `yaml:"branch,omitempty"`
-	}
-	doc := struct {
-		ID       string `yaml:"id"`
-		Title    string `yaml:"title"`
-		Kind     string `yaml:"kind"`
-		Workflow string `yaml:"workflow,omitempty"`
-		Parent   string `yaml:"parent,omitempty"`
-		Repos    []repo `yaml:"repos"`
-		Created  string `yaml:"created"`
-	}{
-		ID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Kind: tc.task.Kind, Parent: tc.task.ParentID,
-		Repos: []repo{}, Created: kiratime.MsToISO(tc.task.CreatedAt),
-	}
-	if v, err := df.b.timelineOf(tc.task.ID); err == nil {
-		doc.Workflow = v.picked
-	}
-	for _, br := range tc.branches {
-		doc.Repos = append(doc.Repos, repo{Repo: tc.nick[br.CodeRepoID], Base: br.Base, Branch: br.Name})
-	}
-	raw, err := yaml.Marshal(doc)
-	if err != nil {
-		panic(fmt.Sprintf("ade: task.yaml: %v", err)) // plain strings only: a failure is a programming error
-	}
-	return append([]byte(taskfiles.Header(taskfiles.KindTask)), raw...)
 }
 
 // capBytes cuts s to n bytes on a rune boundary.

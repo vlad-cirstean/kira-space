@@ -127,7 +127,7 @@ func dfSyncAs(t *testing.T, app *flowharness.App, taskID, session string, rels .
 				return nil
 			}
 			switch rel {
-			case "README.md", "task.yaml", "state.yaml":
+			case "README.md", "state.yaml":
 			default:
 				rels = append(rels, filepath.ToSlash(rel))
 			}
@@ -296,7 +296,6 @@ func TestDetailsFirstTry(t *testing.T) {
 
 	for rel, want := range map[string]string{
 		"state.yaml": "Change task state with the state tool",
-		"task.yaml":  "Put your text in notes/<name>.md or your handover draft.",
 		"README.md":  "README.md is Kira's; Kira restored it.",
 	} {
 		dfWrite(t, folder, rel, "edited: true\n")

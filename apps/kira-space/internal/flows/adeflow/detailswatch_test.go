@@ -502,7 +502,7 @@ func TestDetailsWatchLaunchDenies(t *testing.T) {
 	launch := f.app.LaunchAgentOn(t, f.orch.ID, f.api, "feat/api-orch")
 	for _, id := range []string{f.orch.ID, childID} {
 		folder := filepath.ToSlash(dfFolder(t, f.app, id))
-		for _, file := range []string{"README.md", "task.yaml", "state.yaml"} {
+		for _, file := range []string{"README.md", "state.yaml"} {
 			for _, tool := range []string{"Edit", "Write"} {
 				if rule := tool + "(/" + folder + "/" + file + ")"; !strings.Contains(launch.Command, rule) {
 					t.Errorf("launch lacks %s:\n%s", rule, launch.Command)

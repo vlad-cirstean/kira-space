@@ -105,7 +105,7 @@ func TestProfileGolden(t *testing.T) {
 			p := basePolicy()
 			dir := "/Users/ada/Library/Application Support/Kira/tasks/t1"
 			p.Allow = []string{dir}
-			p.DenyWrite = []string{dir + "/README.md", dir + "/task.yaml", dir + "/state.yaml"}
+			p.DenyWrite = []string{dir + "/README.md", dir + "/state.yaml"}
 			return p, rt
 		},
 		"path_escaping": func() (Policy, Runtime) {
