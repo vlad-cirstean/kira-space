@@ -43,3 +43,20 @@ func TestTransitions(t *testing.T) {
 		})
 	}
 }
+
+func TestConflictStarted(t *testing.T) {
+	clean, conflict := ConflictSnap{}.Encode(), ConflictSnap{Conflict: true}.Encode()
+	for _, tc := range []struct {
+		name, prev, cur string
+		want            bool
+	}{
+		{"starts", clean, conflict, true},
+		{"stands", conflict, conflict, false},
+		{"ends", conflict, clean, false},
+		{"unreadable", "not json", conflict, false},
+	} {
+		if got := ConflictStarted(tc.prev, tc.cur); got != tc.want {
+			t.Errorf("%s = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

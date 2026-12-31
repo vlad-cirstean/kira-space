@@ -370,3 +370,23 @@ test('contract: a session row shows its last tool', async ({ relaunch }) => {
   const page = await openSessionsMenu(relaunch, sessions);
   await expect(page.locator(t('ade-session-last-tool'))).toHaveText('Last tool Bash');
 });
+
+// Contract ade-repo-wake; backend half: flows/adeflow TestRepoWake.
+test('contract: each notice Kira sends an agent has its own line', async ({ relaunch }) => {
+  const wake = contract<{ events: TimelineFx['events'] }>('ade-repo-wake', 'RepoWake#timeline');
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = wake.events.map((e, i) => ({ ...e, id: `w_${i}`, taskId: TASK, at: i + 1 }));
+    }),
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const rows = page.locator(`${t('ade-details-timeline-entry')}[data-event="message"]`);
+  for (const line of [
+    'CI failed on feat/api-sup',
+    'changes requested on feat/api-sup',
+    'feat/api-sup is approved',
+    'feat/api-sup conflicts with its base',
+  ])
+    await expect(rows.filter({ hasText: `Kira told the agent: ${line}` }).first()).toBeVisible();
+});

@@ -123,7 +123,25 @@ func TestRepoWake(t *testing.T) {
 	f.received(l.TerminalID)
 	f.pr(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "APPROVED" })
 	f.received(l.TerminalID)
-	if got := f.requests(); got != "ciFailed ciFailed changesRequested approved" {
+
+	// The branch starts to conflict with its base once the check of the new tips is done.
+	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
+	for dir, text := range map[string]string{wt: "mine\n", filepath.Join(f.app.Work, "api"): "theirs\n"} {
+		if err := os.WriteFile(filepath.Join(dir, "base.txt"), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		gitOut(t, dir, "commit", "-q", "-am", "change base")
+	}
+	// The origin is a host this test cannot reach, so the pushed base is moved by hand.
+	gitOut(t, filepath.Join(f.app.Work, "api"), "update-ref", "refs/remotes/origin/main", "main")
+	testx.WaitUntil(t, waitFor, func() bool {
+		refresh(t, f.app)
+		return len(f.notices()) == 5
+	})
+	f.received(l.TerminalID)
+	const all = "ciFailed ciFailed changesRequested approved conflicts"
+	refresh(t, f.app)
+	if got := f.requests(); got != all {
 		t.Fatalf("notices = %q", got)
 	}
 	f.app.Contract(t, "ade-repo-wake", "RepoWake#timeline", f.timeline(t), wakeMask)
@@ -134,11 +152,11 @@ func TestRepoWake(t *testing.T) {
 	}
 	waitSession(t, f.app, l.SessionID, "stopped")
 	f.checks("FAILURE")
-	if got := f.requests(); got != "ciFailed ciFailed changesRequested approved ciFailed" {
+	if got := f.requests(); got != all+" ciFailed" {
 		t.Fatalf("queued notices = %q", got)
 	}
 	f.checks("SUCCESS")
-	if got := f.requests(); got != "ciFailed ciFailed changesRequested approved" {
+	if got := f.requests(); got != all {
 		t.Fatalf("notices after passing = %q, want the unsent one gone", got)
 	}
 	launch := func() briefSession {
@@ -159,6 +177,14 @@ func TestRepoWake(t *testing.T) {
 	f.checks("FAILURE")
 	queued := launch()
 	testx.WaitUntil(t, waitFor, func() bool { return strings.Contains(queued.input(), want) })
+
+	// The conflict still stands after a restart, and is old news.
+	before := f.requests()
+	f.app.Restart()
+	refresh(t, f.app)
+	if got := f.requests(); got != before {
+		t.Fatalf("notices after a restart = %q, was %q", got, before)
+	}
 }
 
 // input is what this launch's agent was given.

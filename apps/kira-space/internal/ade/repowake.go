@@ -1,6 +1,7 @@
 package ade
 
 import (
+	"context"
 	"log/slog"
 	"slices"
 
@@ -105,7 +106,37 @@ func noticeHolds(kind, taskID, branchID string, snaps map[model.AdeTrackedKey]st
 	case adewire.RequestApproved:
 		return !read || pr.Present && pr.ReviewDecision == "APPROVED"
 	}
-	return true
+	var c crsnap.ConflictSnap
+	return !crsnap.DecodeConflict(snaps[model.AdeTrackedKey{TaskID: taskID, ItemKey: "rebase:" + branchID}], &c) || c.Conflict
+}
+
+// conflictObservations reads each row's conflict state off the board. A check still running or
+// failed, an updating repo and a missing branch say nothing, so the stored row stays.
+func (b *TaskBoard) conflictObservations(ctx context.Context, created []model.AdeTaskBranch) []observation {
+	if len(created) == 0 {
+		return nil
+	}
+	rows, updating := b.stateBoardFacts(ctx, "", true)
+	var out []observation
+	for _, br := range created {
+		wb, ok := rows[br.ID]
+		if !ok || wb.Name != br.Name || wb.BranchMissing || wb.ConflictCheck != conflictDone || updating[br.CodeRepoID] {
+			continue
+		}
+		snap := crsnap.ConflictSnap{Conflict: len(wb.ConflictsIfRebased) > 0}
+		out = append(out, observation{taskID: br.TaskID, key: "rebase:" + br.ID, snap: snap.Encode()})
+	}
+	return out
+}
+
+// wakeConflicts wakes for each row that started to conflict with its base.
+func (b *TaskBoard) wakeConflicts(created []model.AdeTaskBranch, transitions map[model.AdeTrackedKey]crTransition, snaps map[model.AdeTrackedKey]string) {
+	for _, br := range created {
+		tr, ok := transitions[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "rebase:" + br.ID}]
+		if ok && crsnap.ConflictStarted(tr.prev, tr.cur) && noticeHolds(adewire.RequestConflicts, br.TaskID, br.ID, snaps) {
+			b.repoWake(br, adewire.RequestConflicts)
+		}
+	}
 }
 
 // dropEndedNotices takes away Kira's never sent notices whose fact ended. Every pass checks the

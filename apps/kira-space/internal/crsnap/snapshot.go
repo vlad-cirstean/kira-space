@@ -20,6 +20,20 @@ type CRSnap struct {
 	Head string `json:"head,omitempty"`
 }
 
+// ConflictSnap is whether a branch's rebase on its base was last seen to conflict.
+type ConflictSnap struct {
+	V        int  `json:"v"`
+	Conflict bool `json:"conflict"`
+}
+
+// Encode returns the stored form, stamped with the current Version.
+func (s ConflictSnap) Encode() string { s.V = Version; return marshal(s) }
+
+// DecodeConflict reads a stored conflict snapshot; false when unreadable or of an unknown version.
+func DecodeConflict(stored string, v *ConflictSnap) bool {
+	return decode(stored, v, func(s ConflictSnap) int { return s.V })
+}
+
 // ChecksRunning reports an open or draft change request whose checks have not ended.
 func (s CRSnap) ChecksRunning() bool {
 	return s.Live() &&

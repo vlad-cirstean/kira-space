@@ -42,8 +42,8 @@ func (c CRWatchConfig) withDefaults() CRWatchConfig {
 	return c
 }
 
-// crWatcher compares each task branch's change request against its last snapshot in
-// ade_tracked_items.
+// crWatcher compares each task branch's change request and conflict state against their last
+// snapshots in ade_tracked_items.
 type crWatcher struct {
 	b   *TaskBoard
 	cfg CRWatchConfig
@@ -175,8 +175,9 @@ func (w *crWatcher) pass(ctx context.Context) error {
 	wanted := map[model.AdeTrackedKey]bool{}
 	for _, br := range created {
 		wanted[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}] = true
+		wanted[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "rebase:" + br.ID}] = true
 	}
-	observed := w.crObservations(ctx, created)
+	observed := append(w.crObservations(ctx, created), b.conflictObservations(ctx, created)...)
 
 	obs := make([]model.AdeTrackedObservation, len(observed))
 	for i, o := range observed {
@@ -210,6 +211,7 @@ func (w *crWatcher) pass(ctx context.Context) error {
 	for _, o := range observed {
 		snaps[model.AdeTrackedKey{TaskID: o.taskID, ItemKey: o.key}] = o.snap
 	}
+	b.wakeConflicts(created, transitions, snaps)
 	if err := b.dropEndedNotices(snaps); err != nil {
 		slog.Warn("ade crwatch: drop ended notices", "scope", "ade", "err", err)
 	}

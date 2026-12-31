@@ -222,3 +222,25 @@ test('contract: a session line shows its last tool on the phone', async ({ page,
   await openTaskByRoute(page, server.url, FIX);
   await expect(page.locator(t('plan-session-last-tool'))).toHaveText('Last tool Bash');
 });
+
+// Contract ade-repo-wake; backend half: flows/adeflow TestRepoWake.
+test('contract: each notice Kira sends an agent has its own line on the phone', async ({
+  page,
+  server,
+}) => {
+  const wake = contract<{ events: object[] }>('ade-repo-wake', 'RepoWake#timeline');
+  server.state.replies.timeline = {
+    ...contract<object>('ade-timeline', 'TaskTimeline'),
+    events: wake.events.map((e, i) => ({ ...e, id: `w_${i}`, taskId: 'T', at: i + 1 })),
+  };
+  await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
+  const events = page.locator(t('task-timeline-event'));
+  for (const line of [
+    'CI failed on feat/api-sup',
+    'changes requested on feat/api-sup',
+    'feat/api-sup is approved',
+    'feat/api-sup conflicts with its base',
+  ])
+    await expect(events.filter({ hasText: `Kira told the agent: ${line}` }).first()).toBeVisible();
+});

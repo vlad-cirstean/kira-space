@@ -49,3 +49,9 @@ func Transitions(prev, cur string) []string {
 	}
 	return out
 }
+
+// ConflictStarted reports a branch going from a clean rebase to a conflicting one.
+func ConflictStarted(prev, cur string) bool {
+	var a, b ConflictSnap
+	return DecodeConflict(prev, &a) && DecodeConflict(cur, &b) && !a.Conflict && b.Conflict
+}
