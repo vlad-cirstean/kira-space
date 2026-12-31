@@ -18,13 +18,11 @@ package flowharness
 
 import (
 	"database/sql"
-	"net/netip"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
@@ -40,10 +38,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
 	githostproviders "github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/providers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam/standin"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
 	"github.com/kirathecat/kira-studio/internal/appupdate"
@@ -204,7 +202,7 @@ type App struct {
 	runnerSrc string
 	runnerVer string // daemon version of the next boot; "" is runnerVersion
 	// hostStandIn is the engine behind the Docker hosts; nil without WithHosts.
-	hostStandIn *standIn
+	hostStandIn *standin.Host
 	// Root, Home, SpaceHome, Work, BinDir and FakeDir are the temporary world's directories.
 	rig.Dirs
 	dbMcpPort int
@@ -270,7 +268,7 @@ func New(t *testing.T, opts ...Opt) *App {
 	}
 	if o.hosts {
 		var err error
-		if a.hostStandIn, err = newStandIn(a.Root, runnerSrc); err != nil {
+		if a.hostStandIn, err = standin.NewHost(runnerSrc, filepath.Join(a.Root, "host-runner"), filepath.Join(a.Root, "host-work")); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -294,16 +292,6 @@ func New(t *testing.T, opts ...Opt) *App {
 	}
 	t.Cleanup(a.stop)
 	return a
-}
-
-func loopbackNetwork() lannet.Network {
-	addr := netip.MustParsePrefix("127.0.0.1/8")
-	return lannet.Network{
-		Interface: "lo", Addr: addr,
-		Identity: lannet.Identity{
-			Subnet: addr.Masked(), RouterIP: netip.MustParseAddr("127.0.0.254"), RouterMAC: "02:00:00:00:00:01",
-		},
-	}
 }
 
 func (a *App) ConfigDir(module string) string { return configfs.ModuleDir(a.SpaceHome, module) }
@@ -357,7 +345,7 @@ func (a *App) build() {
 	if a.opts.azure != nil {
 		az = *a.opts.azure
 	}
-	a.W, err = appwire.Build(appwire.Options{
+	options := appwire.Options{
 		Runner: a.runnerOptions(), UpdateChecker: a.opts.updateChecker, Cipher: cipher, DbMcpPort: dbMcpPort,
 		Authorizer:   localauth.New(time.Now, a.OSAuth.evaluate, a.OSAuth.isAvailable),
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerExtra: a.opts.dockerExtra,
@@ -368,17 +356,10 @@ func (a *App) build() {
 		CRWatch: ade.CRWatchConfig{Disabled: true},
 		Repos:   r, DB: db, Emitter: channeltypes.Checked(a.Events, func(err error) { a.t.Error(err) }), Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
 		Locator: gitclient.NewHostLocator(), KeepAwakeDriver: a.KeepAwake, FileHandlers: a.opts.fileHandlers,
-		MobileAssets: fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>phone</title>")}},
-		MobileIsLAN:  func(ip netip.Addr) bool { return ip.IsLoopback() },
-		MobileDetect: func() (lannet.Network, error) { return loopbackNetwork(), nil },
-		MobileFind: func(id lannet.Identity) (lannet.Network, error) {
-			n := loopbackNetwork()
-			if id != n.Identity {
-				return lannet.Network{}, lannet.ErrAway
-			}
-			return n, nil
-		},
-	})
+		MobileAssets: standin.PhoneAssets(),
+	}
+	standin.UseLoopback(&options)
+	a.W, err = appwire.Build(options)
 	if err != nil {
 		a.t.Fatalf("build app: %v", err)
 	}

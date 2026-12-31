@@ -23,7 +23,7 @@ func (a *App) runnerOptions() *appwire.RunnerOptions {
 	}
 	o := &appwire.RunnerOptions{Source: a.runnerSrc, Home: filepath.Join(a.Root, "runner"), Version: a.runnerVersion()}
 	if s := a.hostStandIn; s != nil {
-		o.HostBackend, o.HostWorkRoot, o.HostRunner = s, s.work, s.runner
+		o.HostBackend, o.HostWorkRoot, o.HostRunner = s, s.Work(), s.Runner()
 	}
 	return o
 }
@@ -63,6 +63,6 @@ func (a *App) stopRunner() {
 		}
 	}
 	if a.hostStandIn != nil {
-		rig.KillDaemon(a.hostStandIn.state)
+		rig.KillDaemon(a.hostStandIn.State())
 	}
 }
