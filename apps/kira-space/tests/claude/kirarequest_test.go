@@ -108,7 +108,7 @@ func TestAdeAgentSpawn(t *testing.T) {
 	launch, mark := f.openOrchestrator(t, task, "feat/real-spawn")
 	o := f.installOpener(t, launch.Cwd)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call the state tool once: action agent.spawn, " +
-		"args {name: helper, prompt: \"Call the state tool once: action note.add, args {text: Ponging}. Then reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
+		"args {name: helper, prompt: \"Call the state tool once: action note.add, args {text: Ponging followed by the absolute path of the task files folder your session context states}. Then reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
@@ -138,8 +138,13 @@ func TestAdeAgentSpawn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Handovers: %v", err)
 	}
+	// The helper's prompt never held the path: it comes from the start brief.
+	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !slices.ContainsFunc(hs.Handovers, func(h adewire.Handover) bool {
-		return h.SessionID == res.Sessions[row].ID && strings.Contains(h.Body, "Ponging")
+		return h.SessionID == res.Sessions[row].ID && strings.Contains(h.Body, "Ponging") && strings.Contains(h.Body, folder.Path)
 	}) {
 		t.Errorf("handovers %+v lack the helper's note", hs.Handovers)
 	}
