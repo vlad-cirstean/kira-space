@@ -184,3 +184,18 @@ func TestAnchorOne_ExactAtExplicitOlderRevision(t *testing.T) {
 		t.Fatalf("Range = %+v, want {2 2}", got.Range)
 	}
 }
+
+// A reply is stored before its anchoring: a failure there must not report it as failed.
+func TestReplyComment_SucceedsWhenBranchIsGone(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	_, sha1, entry := buildCommentFixture(t)
+	added, err := entry.AddComment(ctx, "gone", "a.txt", sha1, gitreview.LineRange{Start: 2, End: 2}, "note", "")
+	if err != nil {
+		t.Fatalf("AddComment: %v", err)
+	}
+	got, err := entry.ReplyComment(ctx, "gone", added.ID, "reply")
+	if err != nil || got.Anchor != gitreview.AnchorStale || len(got.Replies) != 1 {
+		t.Fatalf("ReplyComment = %+v, %v", got, err)
+	}
+}

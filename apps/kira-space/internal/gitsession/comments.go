@@ -3,6 +3,7 @@ package gitsession
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
@@ -186,16 +187,20 @@ func (e *RepoEntry) ReplyComment(ctx context.Context, branch, id, body string) (
 	if err != nil {
 		return CommentEntry{}, err
 	}
+	// The reply is stored: an error from here on would make the owner send it a second time.
+	ac := gitreview.AnchoredComment{Comment: c, Anchor: gitreview.AnchorStale, Range: c.Range}
 	tip, err := e.branchTip(ctx, branch)
-	if err != nil {
-		return CommentEntry{}, err
+	if err == nil {
+		var anchored gitreview.AnchoredComment
+		if anchored, err = e.anchorOne(ctx, tip, c, map[string]int{}, map[string][]porcelain.DiffHunk{}); err == nil {
+			ac = anchored
+		}
 	}
-	ac, err := e.anchorOne(ctx, tip, c, map[string]int{}, map[string][]porcelain.DiffHunk{})
 	if err != nil {
-		return CommentEntry{}, err
+		slog.Warn("gitsession: anchor replied comment", "scope", "git", "branch", branch, "err", err)
 	}
 	if err := e.review.Touch(ctx, e.Summary.RepoID, branch); err != nil {
-		return CommentEntry{}, err
+		slog.Warn("gitsession: touch review session", "scope", "git", "branch", branch, "err", err)
 	}
 	return toCommentEntry(ac), nil
 }

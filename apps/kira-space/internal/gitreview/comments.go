@@ -344,7 +344,8 @@ func (s *Store) UserReply(ctx context.Context, repoID, branch, id, body string, 
 	if err != nil {
 		return Comment{}, err
 	}
-	return s.comment(ctx, repoID, branch, id)
+	// The reply is stored: a cancelled request must not report it as failed.
+	return s.comment(context.WithoutCancel(ctx), repoID, branch, id)
 }
 
 // writeThread runs fn in one transaction on a comment of the session, ErrCommentNotFound otherwise.
@@ -459,11 +460,12 @@ func freeID(ctx context.Context, tx *sql.Tx, table, id string, mint func() strin
 	return mint(), nil
 }
 
-// SentComment names a comment and the body that went out; MarkSent stamps it only while the body
-// still matches.
+// SentComment names a comment as it went out; MarkSent stamps it only while the body and the owner's
+// replies still match.
 type SentComment struct {
-	ID   string
-	Body string
+	ID          string
+	Body        string
+	UserReplies int
 }
 
 func (s *Store) MarkSent(ctx context.Context, repoID, branch string, sent []SentComment, at time.Time) error {
@@ -482,7 +484,8 @@ func (s *Store) MarkSent(ctx context.Context, repoID, branch string, sent []Sent
 	for _, c := range sent {
 		if _, err := tx.ExecContext(ctx, `UPDATE review_comment SET sent_at = ? WHERE id = ? AND body = ? AND session_id = (
 			SELECT id FROM review_session WHERE repo_id = ? AND branch = ?
-		)`, at.UnixMilli(), c.ID, c.Body, repoID, branch); err != nil {
+		) AND (SELECT COUNT(*) FROM review_comment_reply WHERE comment_id = review_comment.id AND author = ?) = ?`,
+			at.UnixMilli(), c.ID, c.Body, repoID, branch, AuthorUser, c.UserReplies); err != nil {
 			return fmt.Errorf("gitreview: mark sent: %w", err)
 		}
 	}

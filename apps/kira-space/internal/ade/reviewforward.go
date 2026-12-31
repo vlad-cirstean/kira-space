@@ -182,6 +182,11 @@ func (b *TaskBoard) ForwardReviewComments(ctx context.Context, args adewire.Forw
 	sent := make([]gitreview.SentComment, len(unsent))
 	for i, c := range unsent {
 		sent[i] = gitreview.SentComment{ID: c.ID, Body: c.Body}
+		for _, r := range c.Replies {
+			if r.Author == gitreview.AuthorUser {
+				sent[i].UserReplies++
+			}
+		}
 	}
 	// The orchestrator has the comments: failing here would invite a second send that posts them
 	// again.

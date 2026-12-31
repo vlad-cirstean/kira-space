@@ -406,3 +406,30 @@ func TestDecompress_RejectsOversizedStreamWithoutFullInflate(t *testing.T) {
 		t.Fatal("want error for want past MaxSnapshotBytes")
 	}
 }
+
+// The owner's reply lands between a send's read and its stamp.
+func TestMarkSentSkipsCommentRepliedSinceRead(t *testing.T) {
+	ctx := context.Background()
+	s := newTestStore(t)
+	c, err := s.AddComment(ctx, "repo", "main", Comment{Path: "a.txt", Range: LineRange{Start: 1, End: 1}, Body: "note", AnchorSHA: "sha"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := []SentComment{{ID: c.ID, Body: c.Body}}
+	if _, err := s.UserReply(ctx, "repo", "main", c.ID, "and this", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	stamp := func(sent []SentComment, want int) {
+		t.Helper()
+		if err := s.MarkSent(ctx, "repo", "main", sent, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		unsent, err := s.UnsentComments(ctx, "repo", "main")
+		if err != nil || len(unsent) != want {
+			t.Fatalf("unsent = %d %v, want %d", len(unsent), err, want)
+		}
+	}
+	stamp(read, 1)
+	read[0].UserReplies = 1
+	stamp(read, 0)
+}
