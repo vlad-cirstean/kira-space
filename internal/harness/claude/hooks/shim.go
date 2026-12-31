@@ -11,8 +11,8 @@ const statusLineThrottleSeconds = 30
 // else on PATH. The statusline mode posts its usage reading to the same hook endpoint.
 var shimScript = fmt.Sprintf(`#!/bin/sh
 # Kira agent hook. Always exits 0: a non-zero exit from a PreToolUse hook blocks the agent's own
-# tool call. It prints only the reply body, empty except for an answer (Stop, compacted
-# SessionStart): stderr is discarded for the same reason, so a stale socket must not print into the
+# tool call. It prints only the reply body, empty except for an answer (Stop, and a new,
+# cleared or compacted SessionStart): stderr is discarded for the same reason, so a stale socket must not print into the
 # agent's transcript on every tool call. An answer waits at most 3 s, then the agent proceeds.
 exec 2>/dev/null
 curl="${KIRA_AGENT_CURL:-$(command -v curl)}"

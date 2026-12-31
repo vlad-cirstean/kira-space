@@ -841,6 +841,11 @@ func (t *Tracker) registerLive(intent pendingIntent, terminalID string, now time
 	if !intent.Resume {
 		t.fresh[intent.RecordID] = true
 	}
+	if intent.Briefed {
+		t.briefed[intent.RecordID] = true
+	} else {
+		delete(t.briefed, intent.RecordID)
+	}
 	t.armGraceLocked(intent.RecordID)
 }
 
