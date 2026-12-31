@@ -37,7 +37,6 @@ var goHand = map[string]bool{
 	spacePkg + "storage/model.PageCursor":    true,
 	spacePkg + "storage/model.MutationRowOp": true,
 	spacePkg + "storage/model.RowValues":     true,
-	spacePkg + "storage/model.ParamValues":   true,
 }
 
 // goReplaced are types with no copy: a marker the graph plane replaces with the FlatBuffers blob.
