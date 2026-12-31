@@ -11,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
@@ -47,7 +48,7 @@ func (b *TaskBoard) mailText(rows []model.AdeTaskEvent, ref string) (string, []s
 	msgIDs := make([]string, len(rows))
 	for i, r := range rows {
 		ev := decodeEvent(r)
-		vars.Messages[i] = llmprompts.MailMessage{From: oneLine(ev.From), Kind: senderKind(ev), Text: quoteMail(ev.Text)}
+		vars.Messages[i] = llmprompts.MailMessage{From: oneLine(ev.From), Kind: senderKind(ev), Text: indentHeaders(ev.Text)}
 		msgIDs[i] = r.ID
 	}
 	return llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars), msgIDs
@@ -66,9 +67,9 @@ func senderKind(ev adewire.TimelineEvent) string {
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// quoteMail indents each line that reads as a delivery header or ref, so a message cannot fake a
+// indentHeaders indents each line that reads as a delivery header or ref, so a message cannot fake a
 // sender or another message's receipt.
-func quoteMail(text string) string {
+func indentHeaders(text string) string {
 	lines := strings.Split(normalizeMessage(text), "\n")
 	for i, l := range lines {
 		t := strings.TrimSpace(l)
@@ -142,27 +143,27 @@ func (b *TaskBoard) triesOf(r model.AdeTaskEvent) int {
 // markSent stamps the messages pasted under ref, counts the paste and schedules the board push that
 // shows them as not confirmed.
 func (b *TaskBoard) markSent(taskID string, ids []string, rows []model.AdeTaskEvent, ref string) bool {
-	counts := make(map[string]int, len(ids))
-	for _, r := range rows {
-		if r.SentAt > 0 {
-			counts[r.ID] = b.triesOf(r)
-		}
-	}
 	if err := b.deps.Tasks.MarkSent(ids, b.deps.Now().UnixMilli(), ref); err != nil {
 		slog.Warn("ade: mark mail sent", "scope", "ade", "task", taskID, "err", err)
 		return false
 	}
 	b.mailMu.Lock()
+	// One pasted before a restart has no count left: it counts once.
+	for _, r := range rows {
+		if r.SentAt > 0 {
+			b.mail.tries[r.ID] = max(b.mail.tries[r.ID], 1)
+		} else {
+			delete(b.mail.tries, r.ID)
+		}
+	}
 	for _, id := range ids {
-		b.mail.tries[id] = counts[id] + 1
+		b.mail.tries[id]++
 	}
 	if ref == "" {
 		b.mail.weakTasks[taskID] = true
 	}
 	b.mailMu.Unlock()
-	time.AfterFunc(mailUnconfirmedAfter, func() {
-		b.runTracked(func() { b.notifyBoardWith(taskChanged(taskID)) })
-	})
+	b.after(mailUnconfirmedAfter, func() { b.notifyBoardWith(taskChanged(taskID)) })
 	return true
 }
 
@@ -264,15 +265,18 @@ func (b *TaskBoard) OnDraft(recordID string, held bool) {
 		if held {
 			return
 		}
-		time.AfterFunc(mailReleaseDelay, func() {
-			b.runTracked(func() {
-				mu := b.taskMu(rec.TaskID)
-				mu.Lock()
-				defer mu.Unlock()
-				b.deliverIfIdle(*rec)
-			})
+		b.after(mailReleaseDelay, func() {
+			mu := b.taskMu(rec.TaskID)
+			mu.Lock()
+			defer mu.Unlock()
+			b.deliverIfIdle(*rec)
 		})
 	}()
+}
+
+// after runs fn once, delay from now, unless the board closed by then.
+func (b *TaskBoard) after(delay time.Duration, fn func()) {
+	fileservice.NewDebouncer(delay, 0, func() { b.runTracked(fn) }).Schedule()
 }
 
 func (b *TaskBoard) hasPendingMail(rec model.AdeSession) bool {

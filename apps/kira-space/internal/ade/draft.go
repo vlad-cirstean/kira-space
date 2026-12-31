@@ -53,7 +53,7 @@ func (d *draft) feed(data []byte) {
 	}
 	for len(data) > 0 {
 		if data[0] == keyEscape {
-			n := d.escape(data)
+			n := d.sequence(data)
 			if n == 0 {
 				if len(data) <= draftEscapeMax {
 					d.pending = bytes.Clone(data)
@@ -97,9 +97,9 @@ func (d *draft) key(r rune) {
 	}
 }
 
-// escape consumes the sequence at the start of data and returns its length, 0 when unfinished.
+// sequence consumes the escape sequence at the start of data and returns its length, 0 when unfinished.
 // Focus and mouse reports, query replies and arrow keys change nothing.
-func (d *draft) escape(data []byte) int {
+func (d *draft) sequence(data []byte) int {
 	if len(data) < 2 {
 		return 0
 	}
