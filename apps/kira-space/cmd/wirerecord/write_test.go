@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
@@ -312,12 +313,52 @@ func (col *collector) read(raw string) {
 				k = key{streamsFile, r.N, r.K}
 			}
 			col.offer(k, r.OK, false, r.Root, r.V)
+			if r.N == "adapterhost.requestFrame" {
+				col.offerPayload(r.Root, r.V)
+			}
 		}
 		if err := sc.Err(); err != nil {
 			col.t.Fatal(err)
 		}
 		_ = f.Close()
 	}
+}
+
+// requestPayloads is the type each engine request op decodes its payload into.
+var requestPayloads = map[string]func() interface{ Validate() error }{
+	"data:read":           func() interface{ Validate() error } { return &adapterhost.ReadRequestWire{} },
+	"data:count":          func() interface{ Validate() error } { return &adapterhost.CountRequestWire{} },
+	"data:invalidate":     func() interface{ Validate() error } { return &adapterhost.InvalidateRequestWire{} },
+	"data:preview":        func() interface{ Validate() error } { return &adapterhost.PreviewRequestWire{} },
+	"data:mutate":         func() interface{ Validate() error } { return &adapterhost.MutateRequestWire{} },
+	"data:execute":        func() interface{ Validate() error } { return &adapterhost.ExecuteRequestWire{} },
+	"data:objectDownload": func() interface{ Validate() error } { return &adapterhost.ObjectDownloadRequestWire{} },
+}
+
+// offerPayload takes a request frame's payload as its decoded type: the overlay reports that from
+// inside the router, which a backend run as a program gives no hook into.
+func (col *collector) offerPayload(root string, frame []byte) {
+	var f struct {
+		Op      string          `json:"op"`
+		Payload json.RawMessage `json:"payload"`
+	}
+	if json.Unmarshal(frame, &f) != nil {
+		return
+	}
+	payload, known := requestPayloads[f.Op]
+	if !known {
+		return
+	}
+	v := payload()
+	if json.Unmarshal(f.Payload, v) != nil || v.Validate() != nil {
+		return
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	name := "adapterhost." + reflect.TypeOf(v).Elem().Name()
+	col.offer(key{streamsFile, name, dirToGo}, true, false, root, b)
 }
 
 // carries says whether a value of type t holds anything: an empty struct does not.

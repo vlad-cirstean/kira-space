@@ -197,7 +197,7 @@ func (a *App) clientOptions(p *process, gen int) client.Options {
 			<-p.dialled
 			return a.host(ctx, method, args)
 		},
-		Tap: a.tap,
+		Tap: a.tapping(),
 	}
 }
 
@@ -257,6 +257,19 @@ func (a *App) ackFlush(method string, keys ...string) {
 			_ = a.Call(context.Background(), method, []any{map[string]string{"windowKey": key}}, nil)
 		}
 	})
+}
+
+// tapping is one connection's tap: it arms KillDuring and feeds the recorder, whose call ids are
+// the connection's.
+func (a *App) tapping() func(client.Dir, sidecar.Lane, uint64, []byte) {
+	rec := newRecorder(a.Root)
+	if rec == nil {
+		return a.tap
+	}
+	return func(dir client.Dir, lane sidecar.Lane, id uint64, message []byte) {
+		rec.tap(dir, lane, id, message)
+		a.tap(dir, lane, id, message)
+	}
 }
 
 func (a *App) tap(dir client.Dir, lane sidecar.Lane, _ uint64, message []byte) {

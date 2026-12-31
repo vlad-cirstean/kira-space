@@ -42,6 +42,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Sidecar dispatch and connection | `internal/sidecar` | - | A backend served over a pipe: `NewServer` (priority writer, streams, event emitter, `Call` to the shell), `NewBindings` for bound services |
 | Backend program from Go | `internal/sidecar/client` | - | A Go program that drives a backend over the sidecar protocol: `Dial`, `Conn.Call`, `Open`, `Window`, `Os`, `Quit`; never a second codec or frame loop |
 | Flow test over the wire | `apps/kira-space/internal/flowharness/wireapp` | - | A backend flow test that drives the built program: start, restart, kill, revive, host-call fakes, window reports; a converted test keeps its names, never a second process runner |
+| Recorded wire values | `internal/wirereport` | - | A test producer of the raw values `cmd/wirerecord` reads: the overlay and the wire harness; never a second raw-file format |
 | Shell interfaces over host calls | `internal/sidecar/hostadapter` | - | An app interface the desktop shell fulfils (dialogs, clipboard, shortcuts, notify), or the sidecar's window state |
 | Spawn a process | `internal/shell`, `apps/kira-space/internal/execcmd` | `spawn` | Build and run a command |
 | Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |

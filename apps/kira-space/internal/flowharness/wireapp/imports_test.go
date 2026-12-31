@@ -14,7 +14,7 @@ func TestImportsNothingOfTheApp(t *testing.T) {
 		own + "flowharness/rig", own + "flowharness/servers/...", own + "flowharness/wireapp/...",
 		own + "flowharness/wiretypes/...", own + "flowharness/wirestream/...",
 		own + "page/wire", own + "gitwire",
-		"internal/sidecar/...", "internal/wireschema",
+		"internal/sidecar/...", "internal/wireschema", "internal/wirereport",
 		// What the sidecar protocol's own types come from.
 		"internal/appevent", "internal/appstorage", "internal/boundmethods", "internal/ids",
 		"internal/ipcerr", "internal/jsonx", "internal/kiraschema", "internal/lenframe",

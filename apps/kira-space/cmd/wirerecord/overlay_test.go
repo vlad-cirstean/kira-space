@@ -20,9 +20,10 @@ import (
 )
 
 const (
-	module     = "github.com/kirathecat/kira-studio/"
-	reportPkg  = module + "internal/wirereport"
-	reportFile = "internal/wirereport/report.go"
+	module    = "github.com/kirathecat/kira-studio/"
+	reportPkg = module + "internal/wirereport"
+	// entryFile exists only in the overlay.
+	entryFile = "internal/wirereport/overlay.go"
 )
 
 // hooks are inserted at the top of a function that carries stream messages or events.
@@ -245,11 +246,11 @@ func writeOverlay(t *testing.T, root, dir string, methods []boundmethods.Method,
 		}
 		replace[filepath.Join(root, rel)] = out
 	}
-	report, err := os.ReadFile("testdata/report.go.tmpl")
+	entry, err := os.ReadFile("testdata/overlay.go.tmpl")
 	if err != nil {
 		t.Fatal(err)
 	}
-	add(reportFile, report)
+	add(entryFile, entry)
 	for rel, s := range r.files {
 		if len(s.edits) > 0 {
 			add(rel, s.render())
