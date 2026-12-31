@@ -49,7 +49,7 @@ var areaTable = map[string]string{
 	areaTesting: "@flowharness @flows @ipcfixture internal/flowtest internal/testx internal/conventiontest internal/layeringtest " +
 		"apps/kira-space/cmd/wirerecord apps/kira-space/tools @adapters/testsupport internal/runner/runnertest " +
 		"internal/agentsandbox/sandboxtest internal/scripts/scriptstest @repocfg/repocfgtest @apifiles/apifilestest scripts " +
-		"internal/llmprompts/cmd internal/sidecar/client",
+		"internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
 	areaUtil: "internal/ids internal/ipcerr internal/jsonx internal/kiratime internal/bytelru internal/lenframe internal/credshape " +
 		"internal/palette internal/textloss internal/tokenauth packages/theme/src/i18n",
 }
