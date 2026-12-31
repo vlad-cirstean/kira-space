@@ -25,6 +25,10 @@ func IsUUID(s string) bool {
 	return err == nil
 }
 
+// Token returns n random Alphabet characters, for a short reference embedded in text and never
+// used as a key.
+func Token(n int) string { return gonanoid.MustGenerate(Alphabet, n) }
+
 func New(p Prefix) string {
 	return string(p) + "_" + gonanoid.MustGenerate(Alphabet, p.size())
 }

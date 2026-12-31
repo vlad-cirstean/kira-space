@@ -1,7 +1,6 @@
 package ade
 
 import (
-	"crypto/rand"
 	"log/slog"
 	"slices"
 	"sort"
@@ -13,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
@@ -61,7 +61,7 @@ func (b *TaskBoard) delivered(taskID string, ids []string) {
 	b.mail.dropWeak(taskID, ids)
 }
 
-func newMailRef() string { return rand.Text()[:mailRefLen] }
+func newMailRef() string { return ids.Token(mailRefLen) }
 
 // mailText renders messages as one delivery paste ending with ref, and returns their ids.
 func (b *TaskBoard) mailText(rows []model.AdeTaskEvent, ref string) (string, []string) {
