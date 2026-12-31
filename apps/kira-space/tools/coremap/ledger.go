@@ -348,7 +348,8 @@ func inPackage(name, pkg string) bool {
 	if isTestdata(name) {
 		p = path.Dir(name)
 	}
-	return p == pkg || strings.HasPrefix(p, pkg+"/")
+	rel, err := filepath.Rel(pkg, p)
+	return err == nil && filepath.IsLocal(rel)
 }
 
 func ledger(w io.Writer, args []string) error {
