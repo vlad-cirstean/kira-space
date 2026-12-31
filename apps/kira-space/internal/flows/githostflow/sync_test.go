@@ -272,6 +272,39 @@ func TestChangeRequestIndexWatchedChecks(t *testing.T) {
 	quiet("rate limited")
 }
 
+// A new head with no checks yet counts as pending until the host reports them.
+func TestChangeRequestIndexAwaitsChecksOfNewHead(t *testing.T) {
+	forge := fakehost.New()
+	pushed := cr(1, "open", "feat/a", time.Now().UnixMilli()-2000)
+	pushed.ChecksState = "SUCCESS"
+	forge.AddChangeRequest(pushed)
+	r := newSyncRig(t, forge, flowharness.WithChangeRequestSync(gitsession.CRSyncConfig{
+		StartDelay: time.Hour, MinGap: time.Nanosecond, ChecksInterval: 100 * time.Millisecond,
+		FocusedInterval: time.Hour, BlurredInterval: time.Hour, SweepInterval: time.Hour,
+	}))
+	r.sync()
+	entry, release, err := r.app.W.Git.Registry().Acquire(context.Background(), "git", r.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(release)
+	if entry.ChecksAwaited(1) {
+		t.Fatal("the first ingest awaits checks, want none")
+	}
+
+	pushed.HeadSha, pushed.ChecksState, pushed.UpdatedAt = "def", "", time.Now().UnixMilli()
+	forge.SetChangeRequest(pushed)
+	r.sync()
+	if !entry.ChecksAwaited(1) {
+		t.Fatal("a new head with no checks is not awaited")
+	}
+	entry.FollowChecks(true)
+	forge.SetChecksState(1, "FAILURE")
+	testx.WaitUntil(t, waitFor, func() bool {
+		return !entry.ChecksAwaited(1) && r.byBranch()["feat/a"][0].ChecksState == "FAILURE"
+	})
+}
+
 // A different signed-in account drops and rebuilds the index.
 func TestChangeRequestIndexAccountChange(t *testing.T) {
 	forge := seedForge()

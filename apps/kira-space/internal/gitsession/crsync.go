@@ -46,6 +46,8 @@ type CRSyncConfig struct {
 	// change request.
 	ChecksInterval time.Duration
 	SweepInterval  time.Duration
+	// AwaitChecks is how long a new head with no checks yet counts as pending.
+	AwaitChecks time.Duration
 	// Skew re-reads before the watermark: updatedAt is not monotonic within one second.
 	Skew           time.Duration
 	PageCap        int
@@ -69,6 +71,7 @@ func (c CRSyncConfig) withDefaults() CRSyncConfig {
 	def(&c.BlurredInterval, 15*time.Minute)
 	def(&c.ChecksInterval, 2*time.Minute)
 	def(&c.SweepInterval, 15*time.Minute)
+	def(&c.AwaitChecks, 10*time.Minute)
 	def(&c.Skew, 2*time.Minute)
 	def(&c.ContinueDelay, 5*time.Second)
 	def(&c.BackoffInitial, 30*time.Second)
@@ -287,6 +290,7 @@ type crRun struct {
 	st      model.GitHostSyncState
 	nowMs   int64
 	changed bool
+	tips    map[string][]string
 }
 
 func (s *crSyncer) runOnce() {
@@ -495,6 +499,9 @@ func (r *crRun) noteBudget(rl githost.RateLimit) {
 }
 
 func (r *crRun) store(items []githost.ChangeRequest) bool {
+	if !r.noteHeads(items) {
+		return false
+	}
 	rows := make([]model.GitHostChangeRequest, 0, len(items))
 	for _, cr := range items {
 		rows = append(rows, crRow(cr, r.nowMs))
@@ -637,8 +644,9 @@ func deltaStop(items []githost.ChangeRequest, watermark int64, skew time.Duratio
 	return len(items), false
 }
 
-// refreshChecks re-reads review and checks state, which updatedAt does not reflect: pending ones
-// while focused or watched (watched reads drafts too), all open on the sweep.
+// refreshChecks re-reads review and checks state, which updatedAt does not reflect: pending and
+// awaited ones while focused or watched (watched reads drafts too), a just pushed one at once, all
+// open on the sweep.
 func (r *crRun) refreshChecks() bool {
 	s := r.s
 	now := time.Now()
@@ -647,12 +655,13 @@ func (r *crRun) refreshChecks() bool {
 	s.mu.Unlock()
 	pendingDue := (focused || watched) && now.Sub(r.k.lastPending) >= s.cfg.ChecksInterval
 	sweepDue := r.nowMs-r.st.LastChecksAt >= s.cfg.SweepInterval.Milliseconds()
-	if !pendingDue && !sweepDue {
-		return true
-	}
 	open, err := s.store.OpenChangeRequests(r.key)
 	if err != nil {
 		return r.storeErr(err)
+	}
+	pushed := r.pushed(open)
+	if !pendingDue && !sweepDue && len(pushed) == 0 {
+		return true
 	}
 	var ids []string
 	byID := map[string]int{}
@@ -660,7 +669,8 @@ func (r *crRun) refreshChecks() bool {
 		if row.NodeID == "" {
 			continue
 		}
-		if sweepDue || ((watched || !row.Draft) && (row.ChecksState == "PENDING" || row.ChecksState == "EXPECTED")) {
+		pending := row.ChecksState == "PENDING" || row.ChecksState == "EXPECTED" || r.k.await.has(row.Number, now)
+		if sweepDue || pushed[row.Number] || (pendingDue && (watched || !row.Draft) && pending) {
 			ids = append(ids, row.NodeID)
 			byID[row.NodeID] = row.Number
 		}
@@ -684,7 +694,9 @@ func (r *crRun) refreshChecks() bool {
 			r.changed = r.changed || gone
 		}
 	}
-	r.k.lastPending = now
+	if pendingDue || sweepDue {
+		r.k.lastPending = now
+	}
 	if sweepDue {
 		r.st.LastChecksAt = r.nowMs
 	}
@@ -794,6 +806,11 @@ func (e *RepoEntry) FollowChecks(on bool) {
 	if e.crSync != nil {
 		e.crSync.follow(on)
 	}
+}
+
+// ChecksAwaited reports a change request whose new head has no checks yet.
+func (e *RepoEntry) ChecksAwaited(number int) bool {
+	return e.crSync != nil && e.crSync.awaits(number)
 }
 
 func (e *RepoEntry) crStore() ChangeRequestStore {

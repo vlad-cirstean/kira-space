@@ -204,4 +204,22 @@ func TestRepoWakeOwnAgent(t *testing.T) {
 	if got := f.notices()[0]; got.To != "helper" {
 		t.Fatalf("notice = %+v, want it to the row's agent", got)
 	}
+
+	// The agent ends before it confirms the notice: the orchestrator gets it.
+	running, err := f.app.W.AdeTask.Sessions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range running.Sessions {
+		if s.Name != "helper" {
+			continue
+		}
+		if err := f.app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: s.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	testx.WaitUntil(t, waitFor, func() bool {
+		got := f.notices()
+		return len(got) == 1 && got[0].To == "orchestrator"
+	})
 }

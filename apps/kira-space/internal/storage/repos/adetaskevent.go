@@ -127,12 +127,34 @@ func (r *AdeTaskRepo) MarkUnsent(ids []string) error {
 
 // UnsentNotices lists, across tasks, Kira's never sent messages that carry one of requests.
 func (r *AdeTaskRepo) UnsentNotices(requests []string) ([]model.AdeTaskEvent, error) {
+	sb := r.selectNotices(requests)
+	sb.Where(kiraschema.AdeTaskEvents.SentAt + " IS NULL")
+	return r.queryEvents(sb)
+}
+
+// UndeliveredNotices lists, across tasks, Kira's undelivered messages that carry one of requests,
+// pasted ones included.
+func (r *AdeTaskRepo) UndeliveredNotices(requests []string) ([]model.AdeTaskEvent, error) {
+	return r.queryEvents(r.selectNotices(requests))
+}
+
+func (r *AdeTaskRepo) selectNotices(requests []string) *sqlbuilder.SelectBuilder {
 	c := kiraschema.AdeTaskEvents
 	sb := r.selectEvents()
-	sb.Where(sb.Equal(c.Kind, model.AdeEventMessage), sb.Equal(c.ActorRole, model.AdeActorKira),
-		c.DeliveredAt+" IS NULL", c.SentAt+" IS NULL",
+	sb.Where(sb.Equal(c.Kind, model.AdeEventMessage), sb.Equal(c.ActorRole, model.AdeActorKira), c.DeliveredAt+" IS NULL",
 		"json_extract("+c.Data+", '$.request') IN ("+sb.Var(sqlbuilder.List(sqlb.Args(requests)))+")")
-	return r.queryEvents(sb)
+	return sb
+}
+
+// Readdress moves the undelivered messages of ids to the recipient `to` and queues them again.
+func (r *AdeTaskRepo) Readdress(ids []string, to string) error {
+	c := kiraschema.AdeTaskEvents
+	return r.updatePending("readdress", ids, func(ub *sqlbuilder.UpdateBuilder) []string {
+		return []string{
+			c.Data + " = json_set(" + c.Data + ", '$.to', " + ub.Var(to) + ")",
+			ub.Assign(c.SentAt, nil), ub.Assign(c.MailRef, nil),
+		}
+	})
 }
 
 // DropUnsent deletes the messages of ids that were never pasted or delivered.

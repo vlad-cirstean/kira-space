@@ -36,7 +36,7 @@ func (b *TaskBoard) wakeAgent(br model.AdeTaskBranch, kind string) error {
 	if err != nil {
 		return err
 	}
-	if task.ArchivedAt != nil || task.DoneAt != nil || task.Kind != model.AdeTaskKindTask || br.Kind != model.AdeBranchKindMine {
+	if !wakes(task, br) {
 		return nil
 	}
 	nicks, err := b.repoNicks()
@@ -65,6 +65,11 @@ func (b *TaskBoard) wakeAgent(br model.AdeTaskBranch, kind string) error {
 	d := eventData{Text: text, Request: kind, BranchID: br.ID, Branch: br.Name}
 	_, err = b.postMessage(br.TaskID, kiraActor, to, d, mailTargets(sessions, to))
 	return err
+}
+
+// wakes reports whether Kira sends notices about the row.
+func wakes(task model.AdeTask, br model.AdeTaskBranch) bool {
+	return task.ArchivedAt == nil && task.DoneAt == nil && task.Kind == model.AdeTaskKindTask && br.Kind == model.AdeBranchKindMine
 }
 
 // wakeRecipient names the newest running TUI session in the row's worktree, else the orchestrator.
@@ -139,16 +144,16 @@ func (b *TaskBoard) wakeConflicts(created []model.AdeTaskBranch, transitions map
 	}
 }
 
-// dropEndedNotices takes away Kira's never sent notices whose fact ended. Every pass checks the
-// stored snapshots, so a restart strands none.
-func (b *TaskBoard) dropEndedNotices(snaps map[model.AdeTrackedKey]string) error {
+// dropEndedNotices takes away Kira's never sent notices whose fact ended or whose row no longer
+// wakes. Every pass checks, so a restart strands none.
+func (b *TaskBoard) dropEndedNotices(snaps map[model.AdeTrackedKey]string, wakeable map[string]bool) error {
 	rows, err := b.deps.Tasks.UnsentNotices(wakeRequests)
 	if err != nil {
 		return err
 	}
 	ended := map[string][]string{}
 	for _, r := range rows {
-		if ev := decodeEvent(r); !noticeHolds(ev.Request, r.TaskID, ev.BranchID, snaps) {
+		if ev := decodeEvent(r); !wakeable[ev.BranchID] || !noticeHolds(ev.Request, r.TaskID, ev.BranchID, snaps) {
 			ended[r.TaskID] = append(ended[r.TaskID], r.ID)
 		}
 	}
@@ -168,5 +173,71 @@ func (b *TaskBoard) dropUnsent(taskID string, ids []string) error {
 		return err
 	}
 	b.notifyBoardWith(taskChanged(taskID))
+	return nil
+}
+
+// readdressNotices hands Kira's undelivered notices of an agent that no longer runs to the
+// orchestrator, one pasted and never confirmed included.
+func (b *TaskBoard) readdressNotices() {
+	rows, err := b.deps.Tasks.UndeliveredNotices(wakeRequests)
+	if err != nil {
+		slog.Warn("ade: read repo notices", "scope", "ade", "err", err)
+		return
+	}
+	named := map[string]bool{}
+	for _, r := range rows {
+		if decodeEvent(r).To != mailOrchestrator {
+			named[r.TaskID] = true
+		}
+	}
+	for taskID := range named {
+		if err := b.readdressTask(taskID); err != nil {
+			slog.Warn("ade: readdress repo notices", "scope", "ade", "task", taskID, "err", err)
+		}
+	}
+}
+
+func (b *TaskBoard) readdressTask(taskID string) error {
+	mu := b.taskMu(taskID)
+	mu.Lock()
+	defer mu.Unlock()
+	// Read under the mutex: a delivery or a restart of the agent may have run meanwhile.
+	rows, err := b.deps.Tasks.UndeliveredNotices(wakeRequests)
+	if err != nil {
+		return err
+	}
+	sessions, err := b.deps.Sessions.ListRunning(taskID)
+	if err != nil {
+		return err
+	}
+	moved := false
+	for _, r := range rows {
+		ev := decodeEvent(r)
+		if r.TaskID != taskID || ev.To == mailOrchestrator || len(mailTargets(sessions, ev.To)) > 0 {
+			continue
+		}
+		open, err := b.openRequest(taskID, mailOrchestrator, ev.BranchID, ev.Request, true)
+		if err != nil {
+			return err
+		}
+		ids := []string{r.ID}
+		if err := b.deps.Tasks.Readdress(ids, mailOrchestrator); err != nil {
+			return err
+		}
+		b.delivered(taskID, ids)
+		if open {
+			if err := b.deps.Tasks.DropUnsent(ids); err != nil {
+				return err
+			}
+		}
+		moved = true
+	}
+	if !moved {
+		return nil
+	}
+	b.notifyBoardWith(taskChanged(taskID))
+	for _, rec := range mailTargets(sessions, mailOrchestrator) {
+		b.deliverIfIdle(rec)
+	}
 	return nil
 }

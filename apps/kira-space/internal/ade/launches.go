@@ -555,6 +555,8 @@ func (b *TaskBoard) OnTUIStopped(recordID string) {
 	if ok {
 		bind.release()
 	}
+	// Off this call: its caller may hold the task mutex.
+	b.goTracked(b.readdressNotices)
 }
 
 func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArgs) (adewire.Launch, error) {

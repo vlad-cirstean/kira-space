@@ -171,6 +171,14 @@ func (w *crWatcher) pass(ctx context.Context) error {
 		}
 	}
 
+	// wakeable are the rows Kira still sends notices about.
+	wakeable := map[string]bool{}
+	for _, br := range created {
+		if task := live[br.TaskID]; wakes(task, br) {
+			wakeable[br.ID] = true
+		}
+	}
+
 	// wanted is every item to keep; observed the subset readable this pass.
 	wanted := map[model.AdeTrackedKey]bool{}
 	for _, br := range created {
@@ -212,9 +220,10 @@ func (w *crWatcher) pass(ctx context.Context) error {
 		snaps[model.AdeTrackedKey{TaskID: o.taskID, ItemKey: o.key}] = o.snap
 	}
 	b.wakeConflicts(created, transitions, snaps)
-	if err := b.dropEndedNotices(snaps); err != nil {
+	if err := b.dropEndedNotices(snaps, wakeable); err != nil {
 		slog.Warn("ade crwatch: drop ended notices", "scope", "ade", "err", err)
 	}
+	b.readdressNotices()
 	w.followChecks(ctx, created, snaps)
 	// A pass fills the change request cache of a repo without an index; nothing else says so.
 	b.markAllStateDirty()
@@ -222,13 +231,21 @@ func (w *crWatcher) pass(ctx context.Context) error {
 }
 
 // followChecks has each repo read pending checks fast while a running agent's change request has
-// them, and stops it otherwise, a repo that left the board included.
+// them or awaits them, and stops it otherwise, a repo that left the board included.
 func (w *crWatcher) followChecks(ctx context.Context, created []model.AdeTaskBranch, snaps map[model.AdeTrackedKey]string) {
 	want := map[string]bool{}
 	for _, br := range created {
 		var snap crsnap.CRSnap
-		if crsnap.DecodeCR(snaps[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}], &snap) &&
-			snap.ChecksRunning() && w.b.agentLive(br.TaskID) {
+		if !crsnap.DecodeCR(snaps[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}], &snap) ||
+			!snap.Live() || !w.b.agentLive(br.TaskID) {
+			continue
+		}
+		if snap.ChecksRunning() {
+			want[br.CodeRepoID] = true
+			continue
+		}
+		// An open failure here is logged by the loop below only for a repo it follows.
+		if entry, err := w.b.openRepo(ctx, br.CodeRepoID); err == nil && entry.ChecksAwaited(snap.Number) {
 			want[br.CodeRepoID] = true
 		}
 	}
