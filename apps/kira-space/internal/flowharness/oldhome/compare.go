@@ -60,8 +60,18 @@ func Upgraded(old, after *State) Report {
 // Compare compares a home after the upgraded app has started on it: the changes of any start and
 // of the steps in code are allowed, each by its own narrow rule.
 func Compare(old, after *State) Report {
+	return started(old, after, startRules)
+}
+
+// Again compares a home with itself after one more start: nothing may change but what every start
+// does.
+func Again(first, second *State) Report {
+	return started(first, second, slices.DeleteFunc(slices.Clone(startRules), func(r startRule) bool { return !r.every }))
+}
+
+func started(old, after *State, rules []startRule) Report {
 	want, changed := Expect(old, after.Versions)
-	for _, rule := range startRules {
+	for _, rule := range rules {
 		before := want.Clone()
 		rule.apply(want, after)
 		if n := len(diff(before, want)); n > 0 {

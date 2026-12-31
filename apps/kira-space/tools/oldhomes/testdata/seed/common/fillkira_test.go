@@ -51,7 +51,6 @@ func fillKira(f *filler, taskIDs []string) {
 	f.insert("mobile_trusted_network", row{"id": 1, "subnet": "192.0.2.0/24", "router_ip": "192.0.2.1", "router_mac": "02:00:00:00:00:02",
 		"interface": "en0", "trusted_at": now - day})
 
-	f.insert("connection_mask_reviewed", row{"connection_id": conn, "column_ref": "people.name"})
 	f.insert("connection_filter_history", row{"id": "filter-sample", "connection_id": conn, "path": "main/people", "used_at": now - day,
 		"where_text": "id > 1", "order_by_json": `[{"column":"id","direction":"asc"}]`})
 	f.insert("connection_metadata_cache", row{"connection_id": conn, "path": "main", "kind": "tables", "fetched_at": now - day,
@@ -63,8 +62,9 @@ func fillKira(f *filler, taskIDs []string) {
 	}
 	f.insert("api_variable_history", row{"id": "varhist-sample", "variable_id": f.one(`SELECT id FROM api_variables WHERE is_secret = 0 LIMIT 1`),
 		"is_secret": 0, "recorded_at": now - day, "value": "https://old.example.test"})
+	// A history of a saved request, and one of an open scratch tab.
 	for i, id := range []any{item, nil} {
-		f.insert("api_response_history", row{"id": fmt.Sprintf("response-%d", i), "item_id": id, "tab_id": "tab-gone", "sent_at": now - day,
+		f.insert("api_response_history", row{"id": fmt.Sprintf("response-%d", i), "item_id": id, "tab_id": "tab-sample", "sent_at": now - day,
 			"status": 200, "elapsed_ms": 31, "body_bytes": 2, "stored_bytes": 2, "method": "GET", "url": "https://api.example.test/things",
 			"status_text": "OK", "snapshot_json": `{"body":"{}"}`})
 	}
@@ -204,21 +204,21 @@ func fillKira(f *filler, taskIDs []string) {
 
 	f.insert("ade_task_handovers", row{"id": "handover-sample", "task_id": task, "source": "user", "state": "note", "created_at": now - day,
 		"updated_at": now - day, "from_step_id": "", "from_step_name": "", "body": "Sample handover"})
-	review := "accepted"
+	// An edit held for review, which later releases no longer hold.
 	if old(143) {
-		review = "pending"
+		f.insert("task_files", row{"task_id": task, "rel_path": "notes/held.md", "kind": "note", "size": 4, "version": "v1",
+			"sha256": strings.Repeat("f", 64), "review": "pending"})
 	}
-	f.insert("task_files", row{"task_id": task, "rel_path": "notes/held.md", "kind": "note", "size": 4, "version": "v1",
-		"sha256": strings.Repeat("f", 64), "review": review})
 	f.insert("task_file_intents", row{"task_id": follow, "rel_path": "notes/unfinished.md", "sha256": strings.Repeat("1", 64),
 		"writer": "kira", "created_at": now - day})
 	f.insert("task_files_migration", row{"task_id": task, "part": "sample", "state": "done", "done_at": now - day, "verify_json": "{}"})
 	f.insert("ade_task_found_link_dismissals", row{"task_id": task, "url": "https://docs.example.test/dismissed", "created_at": now - day})
-	for _, kind := range []string{"changeRequest", "branch"} {
+	// The keys the change request watcher keeps; releases before 146 also tracked the branch itself.
+	for key, kind := range map[string]string{"cr:branch-agent-2": "changeRequest", "branch:branch-agent-2": "branch"} {
 		if kind == "branch" && !old(146) {
 			continue
 		}
-		f.insert("ade_tracked_items", row{"task_id": task, "item_key": kind + ":sample", "kind": kind, "seen_at": now - day,
+		f.insert("ade_tracked_items", row{"task_id": task, "item_key": key, "kind": kind, "seen_at": now - day,
 			"observed_at": now - day, "changed_at": now - day, "seen_json": "{}", "current_json": `{"state":"open"}`})
 	}
 	f.insert("connection_saved_queries", row{"id": "query-sample", "connection_id": conn, "path": "main/people", "name": "Sample filter",
@@ -233,6 +233,7 @@ func fillKira(f *filler, taskIDs []string) {
 	f.insert("environment_variable_history", row{"id": "envhist-sample", "variable_id": f.one(`SELECT id FROM environment_variables WHERE is_secret = 0 LIMIT 1`),
 		"is_secret": 0, "recorded_at": now - day, "value": "https://old.example.test"})
 	f.fillConnections()
+	f.insert("connection_mask_reviewed", row{"connection_id": "conn-postgres-restricted", "column_ref": "people.name"})
 }
 
 // fillConnections adds restricted and free connections of the kinds the seed made none of, with no
