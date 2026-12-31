@@ -167,8 +167,8 @@ func WithRunner() Opt { return func(s *settings) { s.runner = true } }
 // WithHosts is WithRunner plus a stand-in daemon that plays a Docker host.
 func WithHosts() Opt { return func(s *settings) { s.runner, s.hosts = true, true } }
 
-// WithUpdateChecker replaces the app update checker: the version running and the one the server
-// offers.
+// WithUpdateChecker replaces the app update checker: the version running and the URL of the
+// release index.
 func WithUpdateChecker(running, server string) Opt {
 	return func(s *settings) { s.doc.Update = testopts.Update{Running: running, Server: server} }
 }

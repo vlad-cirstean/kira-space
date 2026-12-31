@@ -30,6 +30,7 @@ import (
 func TestOptionsReachTheDocument(t *testing.T) {
 	at := time.Date(2030, 1, 2, 3, 4, 5, 0, time.FixedZone("x", 3600))
 	gate := t.TempDir()
+	minGap := int64(9)
 	app := wireapp.New(t,
 		wireapp.WithGitGate(gate), wireapp.WithFakeDocker(), wireapp.WithoutGh(), wireapp.WithOpenCode(),
 		wireapp.WithoutSecretStore(), wireapp.WithLoginShell(), wireapp.WithWayland(),
@@ -38,12 +39,12 @@ func TestOptionsReachTheDocument(t *testing.T) {
 		wireapp.WithSmartTimeout(3*time.Second), wireapp.WithScheduleTimeout(4*time.Second),
 		wireapp.WithTaskRequestWait(5*time.Second), wireapp.WithApprovalTimeout(6*time.Second),
 		wireapp.WithApprovalHeldCaps(7, 8), wireapp.WithDbMcpLimits("rows", "time"),
-		wireapp.WithChangeRequestSync(testopts.CRSync{Enabled: true, MinGapMs: 9}),
+		wireapp.WithChangeRequestSync(testopts.CRSync{Enabled: true, MinGapMs: &minGap}),
 		wireapp.WithDockerOptions(testopts.Docker{BootProbe: testopts.Host}),
 		wireapp.WithSandbox(testopts.Sandbox{Enforced: true}),
 		wireapp.WithClock(at), wireapp.WithTaskClock(at), wireapp.WithMobileClock(at),
 		wireapp.WithProvider(testopts.ProviderFake), wireapp.WithAzure(), wireapp.WithGitHost("forge"),
-		wireapp.WithRunner(), wireapp.WithHosts(), wireapp.WithUpdateChecker("1.0.0", "1.1.0"),
+		wireapp.WithRunner(), wireapp.WithHosts(), wireapp.WithUpdateChecker("1.0.0", "http://127.0.0.1:1/releases.json"),
 		wireapp.WithOptions(func(d *testopts.Document) { d.Phone.Assets = "none" }),
 	)
 	read := func() testopts.Document {
@@ -63,13 +64,13 @@ func TestOptionsReachTheDocument(t *testing.T) {
 	got := fmt.Sprint(d.Secrets, d.UserEnv, d.Wayland, d.HostSeams.WindowFocus, d.HostSeams.FileHandlers,
 		*l.SessionRestoreWindowMs, *l.TrackerGraceMs, *l.SmartTimeoutMs, *l.ScheduleTimeoutMs,
 		*l.TaskRequestWaitMs, *d.DbMcp.ApprovalTimeoutMs, *d.DbMcp.HeldPerResultBytes,
-		*d.DbMcp.HeldTotalBytes, d.DbMcp.ExtraLimits, d.ChangeRequests.Sync.MinGapMs, d.Docker.BootProbe,
+		*d.DbMcp.HeldTotalBytes, d.DbMcp.ExtraLimits, *d.ChangeRequests.Sync.MinGapMs, d.Docker.BootProbe,
 		d.Sandbox.Enforced, d.Agents.Providers, d.CodeHosts.GitHub, d.CodeHosts.Azure, d.CodeHosts.Extra,
 		d.Update.Running, d.Update.Server, d.Phone.Assets)
 	want := fmt.Sprint(testopts.SecretsUnavailable, testopts.UserEnvLogin, true, true, true,
 		1000, 2000, 3000, 4000, 5000, 6000, 7, 8, []string{"rows", "time"}, 9, testopts.Host,
 		true, []string{testopts.ProviderFake}, testopts.Absent, testopts.Host, []string{"forge"},
-		"1.0.0", "1.1.0", "none")
+		"1.0.0", "http://127.0.0.1:1/releases.json", "none")
 	if got != want {
 		t.Fatalf("document:\n got %s\nwant %s", got, want)
 	}

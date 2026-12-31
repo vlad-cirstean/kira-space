@@ -18,8 +18,9 @@ const (
 	Loopback = "loopback"
 	Stub     = "stub"
 
-	// SandboxFake is the test sandbox enforcer.
-	SandboxFake = "fake"
+	// SandboxFake is the test sandbox enforcer, SandboxSystem the OS's own.
+	SandboxFake   = "fake"
+	SandboxSystem = "system"
 
 	GitHubOnPath = "path"
 	Absent       = "absent"
@@ -95,12 +96,19 @@ type ChangeRequests struct {
 	Watch bool   `json:"watch"`
 }
 
+// CRSync tunes the change request sync; an absent field is the product's default.
 type CRSync struct {
-	Enabled          bool  `json:"enabled"`
-	MinGapMs         int64 `json:"minGapMs"`
-	ChecksIntervalMs int64 `json:"checksIntervalMs"`
-	BackoffInitialMs int64 `json:"backoffInitialMs"`
-	BackoffMaxMs     int64 `json:"backoffMaxMs"`
+	Enabled           bool   `json:"enabled"`
+	StartDelayMs      *int64 `json:"startDelayMs,omitempty"`
+	MinGapMs          *int64 `json:"minGapMs,omitempty"`
+	FocusedIntervalMs *int64 `json:"focusedIntervalMs,omitempty"`
+	BlurredIntervalMs *int64 `json:"blurredIntervalMs,omitempty"`
+	ChecksIntervalMs  *int64 `json:"checksIntervalMs,omitempty"`
+	SweepIntervalMs   *int64 `json:"sweepIntervalMs,omitempty"`
+	ContinueDelayMs   *int64 `json:"continueDelayMs,omitempty"`
+	BackoffInitialMs  *int64 `json:"backoffInitialMs,omitempty"`
+	BackoffMaxMs      *int64 `json:"backoffMaxMs,omitempty"`
+	PageCap           *int   `json:"pageCap,omitempty"`
 }
 
 type Docker struct {
@@ -133,7 +141,10 @@ type StandIn struct {
 
 type Update struct {
 	Running string `json:"running,omitempty"`
-	Server  string `json:"server,omitempty"`
+	// Server is the URL of the release index.
+	Server string `json:"server,omitempty"`
+	// Asset names the index's asset to install; "" is the product's.
+	Asset string `json:"asset,omitempty"`
 }
 
 // HostSeams says which app seams answer through the host lane.
@@ -150,13 +161,14 @@ type HostSeams struct {
 // Default is what a flow test runs with when it asks for nothing else. Sandbox.Dir is the
 // writer's to fill.
 func Default() Document {
+	ms := func(v int64) *int64 { return &v }
 	return Document{
 		Version: Version, Secrets: SecretsInsecure, UserEnv: UserEnvProcess,
 		Phone:     Phone{Network: Loopback, Assets: Stub},
 		Sandbox:   Sandbox{Mode: SandboxFake},
 		CodeHosts: CodeHosts{GitHub: GitHubOnPath, Azure: Absent},
 		ChangeRequests: ChangeRequests{
-			Sync: CRSync{BackoffInitialMs: 20, BackoffMaxMs: 100},
+			Sync: CRSync{MinGapMs: ms(0), ChecksIntervalMs: ms(0), BackoffInitialMs: ms(20), BackoffMaxMs: ms(100)},
 		},
 		Docker:    Docker{BootProbe: Absent},
 		HostSeams: HostSeams{Editor: true, ImageClipboard: true, KeepAwake: true, OSAuth: true, McpInstaller: true},
