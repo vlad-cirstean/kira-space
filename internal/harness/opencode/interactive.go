@@ -92,12 +92,11 @@ func interactivePermission(s harness.InteractiveSpec) string {
 		}
 		doc["external_directory"] = dirs
 	}
+	perm := map[string]*ruleSet{}
 	if interactiveNeedsPermission {
 		rules, err := translateRules(s.AllowedTools, "allow")
 		if err == nil {
-			for k, v := range rules {
-				doc[k] = v
-			}
+			mergeRules(perm, rules)
 		}
 	}
 	if len(s.DisallowedTools) > 0 {
@@ -105,9 +104,10 @@ func interactivePermission(s harness.InteractiveSpec) string {
 		if err != nil {
 			slog.Warn("opencode: tool denials not applied", "scope", "opencode", "err", err)
 		}
-		for k, v := range rules {
-			doc[k] = v
-		}
+		mergeRules(perm, rules)
+	}
+	for k, v := range perm {
+		doc[k] = v
 	}
 	if len(doc) == 0 {
 		return ""

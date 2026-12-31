@@ -1,6 +1,7 @@
 package opencode
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -30,5 +31,25 @@ func TestInteractiveSandbox(t *testing.T) {
 	}
 	if !strings.Contains(perm, "webfetch") || !strings.Contains(perm, "deny") {
 		t.Fatalf("permission %q lacks the webfetch denial", perm)
+	}
+}
+
+// A deny joins the allows of its key and comes last, so it wins.
+func TestMergeRulesDenyOverAllow(t *testing.T) {
+	allow, err := translateRules([]string{"Edit(//t/**)", "Write(//t/**)"}, "allow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	deny, err := translateRules([]string{"Edit(//t/README.md)", "Write(//t/README.md)"}, "deny")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mergeRules(allow, deny)
+	got, err := json.Marshal(allow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"edit":{"/t/**":"allow","/t/README.md":"deny"}}`; string(got) != want {
+		t.Fatalf("got %s want %s", got, want)
 	}
 }

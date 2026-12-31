@@ -8,13 +8,12 @@ import (
 	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/fileservice"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
 // Grants an agent its task's file folder: --add-dir and a sandbox write allow; nothing else under
 // the tasks root. Kira adds no deny rule.
-
-// kiraOwnedFiles are the task folder files only Kira writes; submit undoes edits to them.
-var kiraOwnedFiles = []string{"README.md", "task.yaml", "state.yaml"}
 
 // filesDir is the task's file folder, created; "" means no files root. A host task's is the path
 // in its host, which its store creates on first write.
@@ -61,8 +60,8 @@ func (b *TaskBoard) childFolders(taskID string) []string {
 }
 
 func taskFolderDenyFiles(dir string) []string {
-	out := make([]string, len(kiraOwnedFiles))
-	for i, f := range kiraOwnedFiles {
+	out := make([]string, len(taskfiles.ReadOnlyFiles))
+	for i, f := range taskfiles.ReadOnlyFiles {
 		out[i] = filepath.Join(dir, f)
 	}
 	return out
