@@ -17,7 +17,7 @@ func (b *TaskBoard) RequiredServices(ctx context.Context, taskID string) (adewir
 	if err != nil {
 		return out, err
 	}
-	items, err := b.requiredServices(ctx, tc, b.newAttachCache())
+	items, err := b.declaredServices(ctx, tc, b.newAttachCache())
 	seen := map[string]bool{}
 	for _, item := range items {
 		if item.BranchID == "" && item.ScriptID != "" {
@@ -31,9 +31,9 @@ func (b *TaskBoard) RequiredServices(ctx context.Context, taskID string) (adewir
 	return out, err
 }
 
-// requiredServices lists each repo's declared services in settings order. A script that runs in its
+// declaredServices lists each repo's declared services in settings order. A script that runs in its
 // own folder comes once per repo that declares it.
-func (b *TaskBoard) requiredServices(ctx context.Context, tc *taskCtx, cache *attachCache) ([]adewire.RequiredService, error) {
+func (b *TaskBoard) declaredServices(ctx context.Context, tc *taskCtx, cache *attachCache) ([]adewire.RequiredService, error) {
 	if b.deps.RepoServices == nil || b.deps.CodeRepos == nil {
 		return nil, nil
 	}

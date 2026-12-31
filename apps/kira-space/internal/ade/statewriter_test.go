@@ -157,7 +157,7 @@ func TestStateWriterKeepsRevAcrossStoppedHost(t *testing.T) {
 		t.Fatal("rev marked loaded while the host was stopped")
 	}
 	host.started = true
-	b.writeState("t1", w, nil)
+	b.writeState("t1", w, false)
 	if w.rev != 13 {
 		t.Fatalf("rev %d, want 13", w.rev)
 	}

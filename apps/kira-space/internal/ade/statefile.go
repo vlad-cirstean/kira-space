@@ -238,8 +238,7 @@ func (b *TaskBoard) runStateWriter(taskID string, w *stateWriter) {
 			case <-w.dirty:
 			default:
 			}
-			// Gathered before the writer lock: an archive waits for that lock, not for git.
-			b.writeState(taskID, w, b.stateFacts(b.ctx, taskID, true))
+			b.writeState(taskID, w, true)
 		case <-idle.C:
 			s.mu.Lock()
 			if s.writers[taskID] != w { // archived: the writer was dropped
@@ -281,7 +280,7 @@ func (b *TaskBoard) writeStateNow(taskID string) {
 	if w == nil {
 		return
 	}
-	b.writeState(taskID, w, b.stateFacts(b.ctx, taskID, false))
+	b.writeState(taskID, w, false)
 }
 
 func (b *TaskBoard) stateWriterOf(taskID string) *stateWriter {
@@ -292,7 +291,9 @@ func (b *TaskBoard) stateWriterOf(taskID string) *stateWriter {
 }
 
 // writeState renders and writes the file when its body changed; one task's calls are serialized.
-func (b *TaskBoard) writeState(taskID string, w *stateWriter, gathered map[string]rowFacts) {
+func (b *TaskBoard) writeState(taskID string, w *stateWriter, build bool) {
+	// Gathered before the writer lock: an archive waits for that lock, not for git.
+	gathered := b.stateFacts(b.ctx, taskID, build)
 	df := b.files
 	w.mu.Lock()
 	defer w.mu.Unlock()

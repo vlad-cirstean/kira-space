@@ -554,15 +554,8 @@ func (e *RepoEntry) resolveBranchChangeRequest(ctx context.Context, branch strin
 }
 
 // CachedBranchChangeRequest is the change request already known for branch, of any age; it never
-// calls the host.
-func (e *RepoEntry) CachedBranchChangeRequest(ctx context.Context, branch string) (githost.ChangeRequest, bool) {
-	cr, _, ok := e.CachedBranchChangeRequestAt(ctx, branch)
-	return cr, ok
-}
-
-// CachedBranchChangeRequestAt is CachedBranchChangeRequest with the time of the host answer, zero
-// when unknown.
-func (e *RepoEntry) CachedBranchChangeRequestAt(ctx context.Context, branch string) (githost.ChangeRequest, time.Time, bool) {
+// calls the host. The time is that of the host answer, zero when unknown.
+func (e *RepoEntry) CachedBranchChangeRequest(ctx context.Context, branch string) (githost.ChangeRequest, time.Time, bool) {
 	p, repo, ok := e.hostRepo(ctx)
 	if !ok {
 		return githost.ChangeRequest{}, time.Time{}, false

@@ -103,7 +103,7 @@ func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *g
 // changeRequestBase is the base ref of the row's open change request, from the cache only, when it
 // names main or a branch the repo holds.
 func changeRequestBase(ctx context.Context, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, remote string, row model.AdeTaskBranch) (string, bool) {
-	cr, ok := entry.CachedBranchChangeRequest(ctx, row.Name)
+	cr, _, ok := entry.CachedBranchChangeRequest(ctx, row.Name)
 	if !ok || (cr.State != "open" && cr.State != "draft") || cr.BaseRef == "" || cr.BaseRef == row.Name {
 		return "", false
 	}

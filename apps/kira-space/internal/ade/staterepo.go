@@ -105,7 +105,7 @@ func (b *TaskBoard) stateFacts(ctx context.Context, taskID string, build bool) m
 		return nil
 	}
 	branches, updating := b.stateBoardFacts(ctx, taskID, build)
-	services, err := b.requiredServices(ctx, tc, b.sharedAttach())
+	services, err := b.declaredServices(ctx, tc, b.sharedAttach())
 	if err != nil {
 		slog.Debug("ade: state services", "scope", "ade", "task", taskID, "err", err)
 	}
@@ -156,7 +156,7 @@ func (b *TaskBoard) addStatePR(ctx context.Context, row *rowFacts, sb model.AdeT
 		slog.Debug("ade: state repo", "scope", "ade", "repo", sb.CodeRepoID, "err", err)
 		return
 	}
-	if cr, at, ok := entry.CachedBranchChangeRequestAt(ctx, sb.Name); ok {
+	if cr, at, ok := entry.CachedBranchChangeRequest(ctx, sb.Name); ok {
 		row.facts.PR = prState(cr, at)
 		row.mergeableUnknown = row.facts.PR.Mergeable == nil && prOpen(cr)
 	}
