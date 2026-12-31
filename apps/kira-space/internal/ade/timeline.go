@@ -53,6 +53,9 @@ type eventData struct {
 	Op       string                  `json:"op,omitempty"`
 	Target   string                  `json:"target,omitempty"`
 	Sandbox  *adewire.LaunchSandbox  `json:"sandbox,omitempty"`
+	// FromTaskID and FromTitle name the task a message came from, when not the recipient's own.
+	FromTaskID string `json:"fromTaskId,omitempty"`
+	FromTitle  string `json:"fromTitle,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -94,6 +97,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title,
 		Op: d.Op, Target: d.Target, Sandbox: d.Sandbox,
 		Agent: d.Agent, Tool: d.Tool, Resumed: d.Resumed, Ended: d.Ended, Code: d.Code, Number: d.Number,
+		SentAt: e.SentAt, FromTitle: d.FromTitle,
 	}
 }
 
@@ -546,6 +550,7 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	if len(events) > maxTimelineEvents {
 		events = events[len(events)-maxTimelineEvents:]
 	}
+	b.mailStates(taskID, events)
 	pb, found := b.pickedPlaybook(v.picked)
 	if found && len(pb.Bodies) > 0 {
 		for i := range v.steps {

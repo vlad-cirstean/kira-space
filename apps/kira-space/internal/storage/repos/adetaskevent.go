@@ -16,6 +16,7 @@ var eventCols = []string{
 	kiraschema.AdeTaskEvents.ID, kiraschema.AdeTaskEvents.TaskID, kiraschema.AdeTaskEvents.At,
 	kiraschema.AdeTaskEvents.Kind, kiraschema.AdeTaskEvents.ActorRole, kiraschema.AdeTaskEvents.ActorSession,
 	kiraschema.AdeTaskEvents.ActorName, kiraschema.AdeTaskEvents.Data, "COALESCE(" + kiraschema.AdeTaskEvents.DeliveredAt + ", 0)",
+	"COALESCE(" + kiraschema.AdeTaskEvents.SentAt + ", 0)", "COALESCE(" + kiraschema.AdeTaskEvents.MailRef + ", '')",
 }
 
 func (r *AdeTaskRepo) selectEvents() *sqlbuilder.SelectBuilder {
@@ -26,22 +27,26 @@ func (r *AdeTaskRepo) queryEvents(b sqlb.Builder) ([]model.AdeTaskEvent, error) 
 	rows, err := sqlb.Query(r.DB, b)
 	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeTaskEvent, bool, error) {
 		var e model.AdeTaskEvent
-		err := rows.Scan(&e.ID, &e.TaskID, &e.At, &e.Kind, &e.ActorRole, &e.ActorSession, &e.ActorName, &e.Data, &e.DeliveredAt)
+		err := rows.Scan(&e.ID, &e.TaskID, &e.At, &e.Kind, &e.ActorRole, &e.ActorSession, &e.ActorName, &e.Data, &e.DeliveredAt, &e.SentAt, &e.MailRef)
 		return e, true, err
 	})
 }
 
 // AppendEvent stores one timeline event. A message with DeliveredAt 0 stays undelivered.
 func (r *AdeTaskRepo) AppendEvent(e model.AdeTaskEvent) error {
+	return appendEvent(r.DB, r.Dialect, e)
+}
+
+func appendEvent(q sqlb.Querier, d sqlb.Dialect, e model.AdeTaskEvent) error {
 	c := kiraschema.AdeTaskEvents
 	var delivered any
 	if e.DeliveredAt > 0 {
 		delivered = e.DeliveredAt
 	}
-	ib := r.Dialect.InsertInto(c.Table).
+	ib := d.InsertInto(c.Table).
 		Cols(c.ID, c.TaskID, c.At, c.Kind, c.ActorRole, c.ActorSession, c.ActorName, c.Data, c.DeliveredAt).
 		Values(e.ID, e.TaskID, e.At, e.Kind, e.ActorRole, e.ActorSession, e.ActorName, e.Data, delivered)
-	if _, err := sqlb.Exec(r.DB, ib); err != nil {
+	if _, err := sqlb.Exec(q, ib); err != nil {
 		return fmt.Errorf("repos: append event %s %s: %w", e.TaskID, e.Kind, err)
 	}
 	return nil
@@ -99,6 +104,58 @@ func (r *AdeTaskRepo) UndeliveredMessages(taskID, to string) ([]model.AdeTaskEve
 	return r.queryEvents(sb)
 }
 
+// MarkSent stamps the messages as pasted at `at` under ref, "" when the paste carries none.
+// Delivered rows stay as they are.
+func (r *AdeTaskRepo) MarkSent(ids []string, at int64, ref string) error {
+	c := kiraschema.AdeTaskEvents
+	var mailRef any
+	if ref != "" {
+		mailRef = ref
+	}
+	return r.updatePending("mark sent", ids, func(ub *sqlbuilder.UpdateBuilder) []string {
+		return []string{ub.Assign(c.SentAt, at), ub.Assign(c.MailRef, mailRef)}
+	})
+}
+
+// MarkUnsent puts messages that never reached their recipient back in the queue.
+func (r *AdeTaskRepo) MarkUnsent(ids []string) error {
+	c := kiraschema.AdeTaskEvents
+	return r.updatePending("mark unsent", ids, func(ub *sqlbuilder.UpdateBuilder) []string {
+		return []string{ub.Assign(c.SentAt, nil), ub.Assign(c.MailRef, nil)}
+	})
+}
+
+// updatePending applies set to the undelivered messages of ids.
+func (r *AdeTaskRepo) updatePending(what string, ids []string, set func(*sqlbuilder.UpdateBuilder) []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	c := kiraschema.AdeTaskEvents
+	ub := r.Dialect.Update(c.Table)
+	ub.Set(set(ub)...).Where(ub.In(c.ID, sqlb.Args(ids)...), c.DeliveredAt+" IS NULL")
+	if _, err := sqlb.Exec(r.DB, ub); err != nil {
+		return fmt.Errorf("repos: %s: %w", what, err)
+	}
+	return nil
+}
+
+// DeliverRefs stamps the task's undelivered messages whose paste carried one of refs and reports
+// that one did.
+func (r *AdeTaskRepo) DeliverRefs(taskID string, refs []string, at int64) (bool, error) {
+	if len(refs) == 0 {
+		return false, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	ub := r.Dialect.Update(c.Table)
+	ub.Set(ub.Assign(c.DeliveredAt, at)).Where(ub.Equal(c.TaskID, taskID), ub.In(c.MailRef, sqlb.Args(refs)...), c.DeliveredAt+" IS NULL")
+	res, err := sqlb.Exec(r.DB, ub)
+	if err != nil {
+		return false, fmt.Errorf("repos: deliver refs: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
 // MarkDelivered stamps the messages as received at `at`.
 func (r *AdeTaskRepo) MarkDelivered(ids []string, at int64) error {
 	if len(ids) == 0 {
@@ -109,20 +166,6 @@ func (r *AdeTaskRepo) MarkDelivered(ids []string, at int64) error {
 	ub.Set(ub.Assign(c.DeliveredAt, at)).Where(ub.In(c.ID, sqlb.Args(ids)...), c.DeliveredAt+" IS NULL")
 	if _, err := sqlb.Exec(r.DB, ub); err != nil {
 		return fmt.Errorf("repos: mark delivered: %w", err)
-	}
-	return nil
-}
-
-// MarkUndelivered clears the delivery stamp of messages a launch took but never ran.
-func (r *AdeTaskRepo) MarkUndelivered(ids []string) error {
-	if len(ids) == 0 {
-		return nil
-	}
-	c := kiraschema.AdeTaskEvents
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.DeliveredAt, nil)).Where(ub.In(c.ID, sqlb.Args(ids)...))
-	if _, err := sqlb.Exec(r.DB, ub); err != nil {
-		return fmt.Errorf("repos: mark undelivered: %w", err)
 	}
 	return nil
 }
@@ -171,7 +214,7 @@ func (r *AdeTaskRepo) SandboxDenials(taskIDs []string) (map[string]model.AdeTask
 	c := kiraschema.AdeTaskEvents
 	sb := r.Dialect.Select(
 		"d."+c.ID, "d."+c.TaskID, "d."+c.At, "d."+c.Kind, "d."+c.ActorRole, "d."+c.ActorSession, "d."+c.ActorName, "d."+c.Data,
-		"COALESCE(d."+c.DeliveredAt+", 0)").From(c.Table + " d")
+		"COALESCE(d."+c.DeliveredAt+", 0)", "COALESCE(d."+c.SentAt+", 0)", "COALESCE(d."+c.MailRef+", '')").From(c.Table + " d")
 	sb.Where(sb.In("d."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("d."+c.Kind, model.AdeEventSandboxDenied),
 		"d."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+c.TaskID+" = d."+c.TaskID+" AND x."+c.Kind+" = d."+c.Kind+")",
 		"NOT EXISTS (SELECT 1 FROM "+c.Table+" e WHERE e."+c.TaskID+" = d."+c.TaskID+" AND e."+sqlb.RowID+" > d."+sqlb.RowID+

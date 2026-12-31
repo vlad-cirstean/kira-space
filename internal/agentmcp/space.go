@@ -101,6 +101,9 @@ func LaunchMessageFits(text string) bool {
 	return len(loginshell.Quote(text)) <= MaxLaunchQuotedBytes
 }
 
+// DefaultReadBytes is how much of a last message agent.read returns unless told otherwise.
+const DefaultReadBytes = 4 << 10
+
 // MaxNoteBytes caps a note.add text, the size of a notes file (taskfiles.MaxNoteBytes).
 const MaxNoteBytes = 1 << 20
 
@@ -137,6 +140,9 @@ type SpaceTools interface {
 	// LaunchAgent starts a named agent session on a task worktree; model and effort are checked
 	// against what the provider offers, and a bad one is a ToolError naming the valid values.
 	LaunchAgent(ctx context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error)
+	// ReadAgent reports another agent's state, handover and last message, cut to limit bytes from
+	// the start. An unknown name is a ToolError naming the ones it may read.
+	ReadAgent(ctx context.Context, call SpaceCall, name string, limit int) (string, error)
 	// PrepareWorktrees gives the task's repo rows (one when repo is set) a worktree and runs their
 	// prepare script, asking the user first where a script of someone else's branch would run. One
 	// item per row; a call that waits on the user ends within the answer wait.

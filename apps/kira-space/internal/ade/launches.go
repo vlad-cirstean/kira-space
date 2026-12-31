@@ -516,8 +516,9 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	} else if sr != nil {
 		releaseSandbox = b.holdTUISandbox(recordID, tc.task.ID, sr)
 	}
+	b.requeueSent(tc.task.ID, launchMailNames(pa, recordID)...)
 	if pa.Resume == "" && pa.Name == "" {
-		pa.Message, pa.MailIDs = b.withWaitingMail(pa.TaskID, pa.Message)
+		pa.Message, pa.MailIDs, pa.MailRef = b.withWaitingMail(agent, pa.TaskID, pa.Message)
 	}
 	res, err := tr.Prepare(pa)
 	if err != nil {

@@ -255,8 +255,10 @@ type TaskBoard struct {
 	envScriptMus sync.Map                   // one env-script pass per repo
 	claims       map[string]string          // smart script working in a branch's worktree
 	agent        *agentmcp.Server
-	agentReqs    agentRequests  // open agent approval requests
-	stateFiles   stateFiles     // state.yaml writers
+	agentReqs    agentRequests // open agent approval requests
+	stateFiles   stateFiles    // state.yaml writers
+	mailMu       sync.Mutex
+	mail         mailState
 	wg           sync.WaitGroup // background setups and runs; Close waits
 	busy         atomic.Int64   // tracked tasks in flight, for Idle
 	closeMu      sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
@@ -282,6 +284,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
 		caches: map[string]*repoCaches{}, rebase: map[string]*rebaseCache{}, live: map[string]*liveRun{}, tuiGrants: map[string]tuiBinding{}, tuiSandbox: map[string]*liveTUISandbox{}, setupLive: map[string]*liveRun{},
 		archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
+		mail: mailState{tries: map[string]int{}, weakTasks: map[string]bool{}},
 	}
 	if deps.Approvals != nil {
 		for _, kind := range []string{approvals.KindTaskCreate, approvals.KindWorktreePrepare} {

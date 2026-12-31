@@ -3,15 +3,12 @@ package ade
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
 // mailbox.go: messages between the orchestrator, step agents and the user. Every send is a timeline
@@ -69,6 +66,13 @@ func (b *TaskBoard) SendMessage(ctx context.Context, call agentmcp.SpaceCall, to
 }
 
 func (b *TaskBoard) sendMessage(call agentmcp.SpaceCall, to, text, branch string) (agentmcp.MessageResult, error) {
+	dest, err := b.familyOf(call, to)
+	if err != nil {
+		return agentmcp.MessageResult{}, err
+	}
+	if dest.taskID != "" {
+		return b.sendToFamily(call, dest, to, text, branch)
+	}
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -100,6 +104,7 @@ func (b *TaskBoard) sendMessage(call agentmcp.SpaceCall, to, text, branch string
 					names = append(names, n)
 				}
 			}
+			names = append(names, b.familyNames(call, tc.task)...)
 			return agentmcp.MessageResult{}, agentmcp.ToolError(fmt.Sprintf("no agent named %q on this task. Recipients: %s.", to, strings.Join(names, ", ")))
 		}
 	}
@@ -108,6 +113,9 @@ func (b *TaskBoard) sendMessage(call agentmcp.SpaceCall, to, text, branch string
 		return agentmcp.MessageResult{}, err
 	}
 	res := agentmcp.MessageResult{Delivered: delivered}
+	if to == mailParent {
+		res.Note = "Sent to your own agent named parent: this task has no parent task."
+	}
 	if len(res.Delivered) == 0 && to != mailUser {
 		res.Queued = []string{to}
 	}
@@ -117,7 +125,10 @@ func (b *TaskBoard) sendMessage(call agentmcp.SpaceCall, to, text, branch string
 // postMessage logs a message event to `to` (d carries its text and any FinishOf) and wakes the TUI
 // targets; it returns their names. The caller holds the task mutex.
 func (b *TaskBoard) postMessage(taskID string, a eventActor, to string, d eventData, targets []model.AdeSession) ([]string, error) {
-	d.From, d.To = cmpNonEmpty(a.name, a.role), to
+	d.To = to
+	if d.From == "" {
+		d.From = cmpNonEmpty(a.name, a.role)
+	}
 	ev, err := newEvent(taskID, adewire.EventMessage, a, d, b.deps.Now().UnixMilli())
 	if err != nil {
 		return nil, err
@@ -143,7 +154,7 @@ func (b *TaskBoard) postMessage(taskID string, a eventActor, to string, d eventD
 // them at its next turn end.
 func (b *TaskBoard) deliverIfIdle(rec model.AdeSession) {
 	if tr, err := b.tracker(); err == nil && tr.Idle(rec.ID) {
-		b.pasteMail(tr, rec)
+		b.pasteMail(tr, rec, false)
 	}
 }
 
@@ -175,89 +186,7 @@ func (b *TaskBoard) deliverMail(recordID string) {
 	mu := b.taskMu(rec.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
-	b.pasteMail(tr, *rec)
-}
-
-// pasteMail sends every undelivered message for the session as one paste, oldest first, then marks
-// them delivered; the task mutex is held.
-func (b *TaskBoard) pasteMail(tr *Tracker, rec model.AdeSession) {
-	var rows []model.AdeTaskEvent
-	for _, to := range mailNames(rec) {
-		got, err := b.deps.Tasks.UndeliveredMessages(rec.TaskID, to)
-		if err != nil {
-			slog.Warn("ade: read mailbox", "scope", "ade", "task", rec.TaskID, "err", err)
-			return
-		}
-		rows = append(rows, got...)
-	}
-	if len(rows) == 0 {
-		return
-	}
-	slices.SortStableFunc(rows, func(x, y model.AdeTaskEvent) int { return int(x.At - y.At) })
-	mail, msgIDs := b.mailText(rows)
-	if err := tr.Send(rec.ID, mail); err != nil {
-		return // the session ended; the messages stay queued
-	}
-	if err := b.deps.Tasks.MarkDelivered(msgIDs, b.deps.Now().UnixMilli()); err != nil {
-		slog.Warn("ade: mark mail delivered", "scope", "ade", "task", rec.TaskID, "err", err)
-		return
-	}
-	b.notifyBoardWith(taskChanged(rec.TaskID))
-}
-
-// mailText renders messages as one delivery paste and returns their ids.
-func (b *TaskBoard) mailText(rows []model.AdeTaskEvent) (string, []string) {
-	vars := llmprompts.MailboxVars{Messages: make([]llmprompts.MailMessage, len(rows))}
-	msgIDs := make([]string, len(rows))
-	for i, r := range rows {
-		ev := decodeEvent(r)
-		vars.Messages[i] = llmprompts.MailMessage{From: ev.From, Text: ev.Text}
-		msgIDs[i] = r.ID
-	}
-	return llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars), msgIDs
-}
-
-// withWaitingMail appends the orchestrator's undelivered messages, oldest first, to a new
-// orchestrator's first message and returns their ids; Compose marks them delivered once the launch
-// records. The launch goes into one command line, so only the messages that keep it within
-// agentmcp.MaxLaunchQuotedBytes quoted fold in; the rest stay queued for OnTurnEnd.
-func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
-	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
-	if err != nil || len(rows) == 0 {
-		return message, nil
-	}
-	head := strings.TrimRight(message, "\n")
-	if head != "" {
-		head += "\n\n"
-	}
-	// The text only grows with each message: binary search the longest prefix that fits.
-	fits := func(n int) bool { m, _ := b.mailText(rows[:n]); return agentmcp.LaunchMessageFits(head + m) }
-	n := sort.Search(len(rows), func(i int) bool { return !fits(i + 1) })
-	if n == 0 {
-		return message, nil
-	}
-	mail, ids := b.mailText(rows[:n])
-	return head + mail, ids
-}
-
-// OnTUIMail is Tracker.OnMail's target: messages folded into a launch count delivered once it
-// composed, and queued again when the launch is aborted. An expired launch never composes and
-// leaves them queued.
-func (b *TaskBoard) OnTUIMail(taskID string, msgIDs []string, delivered bool) {
-	if len(msgIDs) == 0 {
-		return
-	}
-	var err error
-	if delivered {
-		err = b.deps.Tasks.MarkDelivered(msgIDs, b.deps.Now().UnixMilli())
-	} else {
-		err = b.deps.Tasks.MarkUndelivered(msgIDs)
-	}
-	if err != nil {
-		slog.Warn("ade: update mail delivery", "scope", "ade", "task", taskID, "err", err)
-		return
-	}
-	b.notifyBoardWith(taskChanged(taskID))
+	b.pasteMail(tr, *rec, true)
 }
 
 // mailNames are the recipients a session answers to.
@@ -267,4 +196,9 @@ func mailNames(rec model.AdeSession) []string {
 		names = append(names, mailOrchestrator)
 	}
 	return names
+}
+
+// launchMailNames are the recipients a launch's session will answer to.
+func launchMailNames(pa PrepareArgs, recordID string) []string {
+	return mailNames(model.AdeSession{ID: recordID, Name: pa.Name, Mode: model.AdeSessionModeTUI})
 }

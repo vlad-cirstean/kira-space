@@ -165,7 +165,7 @@ CREATE TABLE ade_task_events (
   actor_name TEXT NOT NULL DEFAULT '',
   data TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data)),
   delivered_at INTEGER CHECK (delivered_at IS NULL OR delivered_at >= 0)
-) STRICT;
+, sent_at INTEGER NULL, mail_ref TEXT NULL) STRICT;
 
 CREATE TABLE ade_task_found_link_dismissals (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,

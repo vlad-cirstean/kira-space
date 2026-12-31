@@ -57,6 +57,10 @@ type AdeTaskEvent struct {
 	ActorSession string
 	ActorName    string
 	Data         string
-	// DeliveredAt is set on a message once it is pasted to its recipient (0 until then).
+	// DeliveredAt is set on a message once its recipient reports a prompt holding it (0 until then).
 	DeliveredAt int64
+	// SentAt is when the message was last pasted (0 while queued); MailRef is the receipt ref that
+	// paste carried, "" when any turn activity confirms it.
+	SentAt  int64
+	MailRef string
 }

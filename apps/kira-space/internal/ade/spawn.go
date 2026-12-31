@@ -37,7 +37,7 @@ func (b *TaskBoard) launchOpener() LaunchOpener {
 var agentNameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
 // reservedAgentNames are recipients a spawned agent cannot take.
-var reservedAgentNames = []string{mailOrchestrator, mailUser, "kira"}
+var reservedAgentNames = []string{mailOrchestrator, mailUser, mailParent, "kira"}
 
 // LaunchAgent implements agentmcp.SpaceTools.
 func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.LaunchAgentArgs) (agentmcp.LaunchAgentResult, error) {
@@ -114,7 +114,7 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 // checkLaunchArgs rejects the spawn arguments that need no task state.
 func checkLaunchArgs(args agentmcp.LaunchAgentArgs) error {
 	if !agentNameRe.MatchString(args.Name) || slices.Contains(reservedAgentNames, args.Name) {
-		msg := "name is lowercase letters, digits and dashes, starts with a letter, at most 32 characters, and is not orchestrator, user or kira."
+		msg := "name is lowercase letters, digits and dashes, starts with a letter, at most 32 characters, and is not orchestrator, user, parent or kira."
 		if s := []rune(slug(args.Name)); len(s) > 0 {
 			if t := strings.TrimRight(string(s[:min(len(s), 32)]), "-"); t != args.Name && agentNameRe.MatchString(t) && !slices.Contains(reservedAgentNames, t) {
 				msg += fmt.Sprintf(" Try %q.", t)

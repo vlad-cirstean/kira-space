@@ -556,7 +556,12 @@ type TimelineEvent struct {
 	Status      string          `json:"status,omitempty"`
 	Text        string          `json:"text,omitempty"`
 	DeliveredAt int64           `json:"deliveredAt,omitempty"`
-	OffRoute    bool            `json:"offRoute,omitempty"`
+	// SentAt is when a message was last pasted; MailState is one of the Mail* values. FromTitle
+	// names the other task a message came from.
+	SentAt    int64  `json:"sentAt,omitempty"`
+	MailState string `json:"mailState,omitempty"`
+	FromTitle string `json:"fromTitle,omitempty"`
+	OffRoute  bool   `json:"offRoute,omitempty"`
 	// Decision is the orchestrator's answer to a finished step: accept, sendBack, skip or
 	// divergence. FinishOf is the finish event id a decision or a forwarded message answers.
 	Decision string `json:"decision,omitempty"`
@@ -1723,3 +1728,12 @@ type DismissFoundLinkArgs struct {
 	TaskID string `json:"taskId"`
 	URL    string `json:"url"`
 }
+
+// TimelineEvent.MailState values: how far a message got.
+const (
+	MailQueued      = "queued"
+	MailHeld        = "held"
+	MailSent        = "sent"
+	MailUnconfirmed = "unconfirmed"
+	MailDelivered   = "delivered"
+)

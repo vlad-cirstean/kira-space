@@ -77,15 +77,27 @@ func (b *TaskBoard) setStatusByHand(taskID, text string) error {
 	return b.appendEvent(taskID, model.AdeEventStatusSet, eventActor{role: model.AdeActorUser}, eventData{Text: text})
 }
 
-// setDone sets or clears the done flag; a child going done tells its parent. The task mutex is
-// held.
+// setDone sets or clears the done flag; a child going done tells its parent and wakes the parent's
+// orchestrator. The task mutex is held.
 func (b *TaskBoard) setDone(taskID string, done bool) error {
-	changed, err := b.deps.Tasks.SetDone(taskID, done)
+	var note *model.AdeTaskEvent
+	if done {
+		var err error
+		if note, err = b.childFinished(taskID); err != nil {
+			return err
+		}
+	}
+	changed, err := b.deps.Tasks.SetDone(taskID, done, note)
 	if err != nil {
 		return err
 	}
-	if changed {
-		b.notifyBoardWith(taskChanged(taskID))
+	if !changed {
+		return nil
+	}
+	b.notifyBoardWith(taskChanged(taskID))
+	if note != nil {
+		b.notifyBoardWith(taskChanged(note.TaskID))
+		b.wakeTask(note.TaskID, mailOrchestrator)
 	}
 	return nil
 }

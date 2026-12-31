@@ -170,7 +170,7 @@ func TestSyncReminder(t *testing.T) {
 	if got := b.OnStop(orch); got == "" {
 		t.Fatal("an undecided finish: want a reminder")
 	}
-	if _, err := f.app.W.Repos.AdeTasks.SetDone(f.task.ID, true); err != nil {
+	if _, err := f.app.W.Repos.AdeTasks.SetDone(f.task.ID, true, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.OnStop(orch); got != "" {

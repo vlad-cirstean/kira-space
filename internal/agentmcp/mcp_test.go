@@ -213,6 +213,11 @@ func (f *fakeSpace) ReplyComment(_ context.Context, _ SpaceCall, id, _ string, r
 	return CommentReplyResult{Resolved: resolve, Open: !resolve}, nil
 }
 
+func (f *fakeSpace) ReadAgent(_ context.Context, call SpaceCall, name string, limit int) (string, error) {
+	f.rec(fmt.Sprintf("readagent|%s|%s|%d", call.TaskID, name, limit))
+	return name + ": idle.", nil
+}
+
 func (f *fakeSpace) ListArtifacts(_ context.Context, task string) (TaskArtifacts, error) {
 	f.rec("artifacts|" + task)
 	return TaskArtifacts{Artifacts: []Artifact{{Kind: ArtifactDoc, Title: "d", Ref: "d.md", Source: "agent"}}}, nil

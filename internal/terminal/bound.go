@@ -25,6 +25,8 @@ type BoundService struct {
 	// AgentStarted, when set, gets the shell pid once a composed agent launch runs, for the sandbox
 	// watch.
 	AgentStarted func(terminalID string, pid int)
+	// OnInput, when set, gets the bytes the owner typed or pasted once the pty took them.
+	OnInput func(terminalID string, data []byte)
 	// AgentExited, when set, gets how a composed agent session ended: its exit code and what
 	// closed it (CauseNone: the process ended by itself).
 	AgentExited func(terminalID string, code int, cause CloseCause)
@@ -70,7 +72,7 @@ type Arbiter interface {
 
 // svc builds the Service per call: a stateless pair of pointers.
 func (b *BoundService) svc() *Service {
-	return &Service{Emit: b.Emit, Registry: b.Registry}
+	return &Service{Emit: b.Emit, Registry: b.Registry, OnInput: b.OnInput}
 }
 
 // A package function, not a method: every exported method is bound, promoted ones included, so a

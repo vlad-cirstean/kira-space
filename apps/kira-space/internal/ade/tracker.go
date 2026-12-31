@@ -58,9 +58,15 @@ type TrackerDeps struct {
 	// OnCrashed receives a record id after Reconcile marks it stopped because its process ended
 	// by itself with a non-zero exit code; never under the lock.
 	OnCrashed func(recordID string, code int)
-	// OnMail receives the mail ids a launch carried: delivered once Compose recorded the launch,
-	// not delivered when Abort undoes it; never under the lock.
-	OnMail func(taskID string, mailIDs []string, delivered bool)
+	// OnMail receives the mail a launch carried: composed once Compose recorded the launch, false
+	// when the launch is aborted, so the messages queue again.
+	OnMail func(taskID string, mailIDs []string, ref string, composed bool)
+	// OnReceipt receives a main-session prompt, tool start or turn end, the events that can confirm
+	// a paste. It runs before OnTurnEnd, never under the tracker's lock.
+	OnReceipt func(recordID string, ev harness.AgentEvent)
+	// OnDraft receives each change of a record's input line between empty and holding the owner's
+	// unsent text; never under the tracker's lock.
+	OnDraft func(recordID string, held bool)
 	// OnAgentStarted receives a record id and shell pid once spawned; never under the lock.
 	OnAgentStarted func(recordID string, pid int)
 	// OnTurnEnd receives a record id when its main turn ends with no background work; never under
@@ -112,10 +118,11 @@ type pendingIntent struct {
 	AddDirs []string
 	// Op is Prepare's session op; Compose ends it ok, an expired intent ends it failed.
 	Op *oplog.Op
-	// MailIDs are the mailbox messages folded into Message; Compose marks them delivered.
+	// MailIDs are the mailbox messages folded into Message, MailRef the receipt ref they carry.
 	MailIDs []string
 	// Briefed: Message already holds what the start brief says.
 	Briefed bool
+	MailRef string
 }
 
 // PrepareArgs is Prepare's argument: TaskID required, BranchID "" means task level, Cwd an existing
@@ -152,13 +159,14 @@ type PrepareArgs struct {
 	// Name, Model and Effort describe a spawned agent: its name on the task, and the model and
 	// effort it asked for ("" is the provider default).
 	Name, Model, Effort string
-	// MailIDs are the undelivered messages the caller folded into Message.
+	// MailIDs are the undelivered messages the caller folded into Message, MailRef their receipt ref.
 	MailIDs []string
 	// Briefed: Message already holds what the start brief says, so the new session's start is not
 	// answered with it; a later /clear is.
 	Briefed bool
 	// BriefFile is the brief written for a provider that reads it from a file; "" none.
 	BriefFile string
+	MailRef   string
 }
 
 // PrepareResult is Prepare's return: SessionID is the agent session id, stable across Compose but
@@ -197,6 +205,8 @@ type Tracker struct {
 	fresh map[string]bool
 	// mailed holds the mail a composed launch consumed, which Abort puts back.
 	mailed map[string]mailedLaunch
+	// drafts counts the owner's unsent input per record, memory only.
+	drafts map[string]*draft
 	// turn is each record's busy/idle state from hook events, memory only; missing means
 	// turnUnknown.
 	turn map[string]turnState
@@ -245,8 +255,8 @@ type toolMark struct {
 }
 
 type mailedLaunch struct {
-	taskID string
-	ids    []string
+	taskID, ref string
+	ids         []string
 }
 
 const learnStripes = 64
@@ -282,6 +292,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		mailed:         map[string]mailedLaunch{},
 		detached:       map[string]bool{},
 		turn:           map[string]turnState{},
+		drafts:         map[string]*draft{},
 		tools:          map[string]openTools{},
 		gated:          map[string]bool{},
 		toolAt:         map[string]time.Time{},
@@ -376,7 +387,7 @@ func (t *Tracker) SetCrashHandler(fn func(recordID string, code int)) {
 }
 
 // SetMailHandler installs TrackerDeps.OnMail after construction.
-func (t *Tracker) SetMailHandler(fn func(taskID string, mailIDs []string, delivered bool)) {
+func (t *Tracker) SetMailHandler(fn func(taskID string, mailIDs []string, ref string, composed bool)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.deps.OnMail = fn
@@ -508,7 +519,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 		RecordID: recordID, AgentSessionID: agentSessionID, Env: launch.Env, ConfigFile: launch.ConfigFile, AddDirs: launch.AddDirs, Cwd: cwd, Command: command, Message: args.Message,
 		Resume: args.Resume != "", CreatedAt: now,
 		TaskID: args.TaskID, BranchID: args.BranchID, Resumes: args.Resumes, Name: args.Name, Model: args.Model, Effort: args.Effort,
-		Provider: agent.ID(), Op: args.Op, MailIDs: args.MailIDs, Briefed: args.Briefed,
+		Provider: agent.ID(), Op: args.Op, MailIDs: args.MailIDs, Briefed: args.Briefed, MailRef: args.MailRef,
 	}
 
 	var superseded []*oplog.Op
@@ -753,11 +764,11 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 	t.registerLive(intent, terminalID, now)
 	if len(intent.MailIDs) > 0 {
 		t.mu.Lock()
-		t.mailed[intent.RecordID] = mailedLaunch{taskID: intent.TaskID, ids: intent.MailIDs}
+		t.mailed[intent.RecordID] = mailedLaunch{taskID: intent.TaskID, ids: intent.MailIDs, ref: intent.MailRef}
 		onMail := t.deps.OnMail
 		t.mu.Unlock()
 		if onMail != nil {
-			onMail(intent.TaskID, intent.MailIDs, true)
+			onMail(intent.TaskID, intent.MailIDs, intent.MailRef, true)
 		}
 	}
 
@@ -873,6 +884,7 @@ func (t *Tracker) Abort(terminalID string) {
 	delete(t.background, recordID)
 	delete(t.wake, recordID)
 	delete(t.fresh, recordID)
+	delete(t.drafts, recordID)
 	t.clearTurnLocked(recordID)
 	if timer := t.graceTimers[recordID]; timer != nil {
 		timer.Stop()
@@ -886,7 +898,7 @@ func (t *Tracker) Abort(terminalID string) {
 		onMail := t.deps.OnMail
 		t.mu.Unlock()
 		if onMail != nil {
-			onMail(mail.taskID, mail.ids, false)
+			onMail(mail.taskID, mail.ids, mail.ref, false)
 		}
 	}
 
@@ -962,6 +974,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	delete(t.gated, recordID)
 	delete(t.fresh, recordID)
 	delete(t.mailed, recordID)
+	delete(t.drafts, recordID)
 	t.clearTurnLocked(recordID)
 	delete(t.wake, recordID)
 	delete(t.background, recordID)
@@ -1167,6 +1180,8 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	onTurnEnd := t.deps.OnTurnEnd
 	onShell := t.deps.OnShell
+	onReceipt, onDraft := t.deps.OnReceipt, t.deps.OnDraft
+	released := t.clearDraftLocked(recordID, ev)
 	t.mu.Unlock()
 
 	w := eventWrites{sessionChanged: sessionChanged, flushNow: flushNow, markUnseen: markUnseen, toolFlush: toolFlush}
@@ -1176,6 +1191,12 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	t.persistEvent(recordID, ev, nowMs, w)
 	if (sessionChanged || backgroundChanged || markUnseen || w.lastMessage != "") && t.deps.OnChange != nil {
 		t.deps.OnChange()
+	}
+	if onReceipt != nil && ev.AgentID == "" && (ev.Event == harness.EventPrompt || ev.Event == harness.EventToolStart || ev.Event == harness.EventTurnEnd) {
+		onReceipt(recordID, ev)
+	}
+	if released && onDraft != nil {
+		onDraft(recordID, false)
 	}
 	if (markUnseen || resumedIdle) && onTurnEnd != nil {
 		onTurnEnd(recordID)
@@ -1374,6 +1395,80 @@ func (t *Tracker) Idle(recordID string) bool {
 	defer t.mu.Unlock()
 	_, live := t.byRecord[recordID]
 	return live && t.turn[recordID] == turnIdle
+}
+
+// clearDraftLocked drops the draft once the agent took a prompt or started over; it reports that
+// unsent text was there. A compaction leaves the input line alone.
+func (t *Tracker) clearDraftLocked(recordID string, ev harness.AgentEvent) bool {
+	if ev.AgentID != "" || (ev.Event != harness.EventPrompt && (ev.Event != harness.EventSessionStart || ev.Source == "compact")) {
+		return false
+	}
+	d := t.drafts[recordID]
+	delete(t.drafts, recordID)
+	return d != nil && !d.empty()
+}
+
+// NoteInput feeds one write of the owner's input to the terminal's draft count. Input to a waiting
+// permission or question prompt is no draft.
+func (t *Tracker) NoteInput(terminalID string, data []byte) {
+	t.mu.Lock()
+	recordID, ok := t.live[terminalID]
+	if !ok || t.turn[recordID] == turnInput {
+		t.mu.Unlock()
+		return
+	}
+	d := t.drafts[recordID]
+	if d == nil {
+		d = &draft{}
+		t.drafts[recordID] = d
+	}
+	was := !d.empty()
+	d.feed(data)
+	held, onDraft := !d.empty(), t.deps.OnDraft
+	t.mu.Unlock()
+	if held != was && onDraft != nil {
+		onDraft(recordID, held)
+	}
+}
+
+// DraftHeld reports unsent text on a record's input line.
+func (t *Tracker) DraftHeld(recordID string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	d := t.drafts[recordID]
+	return d != nil && !d.empty()
+}
+
+// TurnState names a record's turn for agent.read: working, idle, needs input, stopped or unknown.
+func (t *Tracker) TurnState(recordID string) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if _, live := t.byRecord[recordID]; !live {
+		return "stopped"
+	}
+	switch t.turn[recordID] {
+	case turnBusy:
+		return "working"
+	case turnIdle:
+		return "idle"
+	case turnInput:
+		return "needs input"
+	}
+	return "unknown"
+}
+
+// ToolAt is when a record's last tool event fired, zero without one.
+func (t *Tracker) ToolAt(recordID string) time.Time {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.toolAt[recordID]
+}
+
+// SetReceiptHandlers installs TrackerDeps.OnReceipt and OnDraft after construction.
+func (t *Tracker) SetReceiptHandlers(receipt func(string, harness.AgentEvent), draft func(string, bool)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnReceipt, t.deps.OnDraft = receipt, draft
 }
 
 // Send pastes message into a record's live terminal plus Enter; the record id is stable across

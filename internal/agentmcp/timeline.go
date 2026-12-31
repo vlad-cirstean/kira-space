@@ -43,8 +43,11 @@ const EntrySkipped = "skipped"
 var entryStates = []string{"pending", "partial", "done", EntrySkipped}
 
 // MessageResult lists the recipient sessions a message reached now and the names that wait for a
-// session to open.
-type MessageResult struct{ Delivered, Queued []string }
+// session to open; Note says which of two same-named recipients got it.
+type MessageResult struct {
+	Delivered, Queued []string
+	Note              string
+}
 
 // FinishStepArgs is one step.finish for the timeline: Name "" means the caller's current step,
 // Outcome is done, failed or skipped.
@@ -150,6 +153,13 @@ func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallA
 	default: // message.send
 		return s.messageSend(ctx, call, d)
 	}
+}
+
+func withNote(msg, note string) string {
+	if note == "" {
+		return msg
+	}
+	return msg + " " + note
 }
 
 func stateBad(d stateCallArgs, msg string) stateOutcome {
@@ -270,11 +280,11 @@ func (s *Server) messageSend(ctx context.Context, call SpaceCall, d stateCallArg
 		return oneOut(stateFail(d.action, to, err), "")
 	}
 	if len(res.Queued) > 0 {
-		return oneOut(Item{ID: to, Status: StatusPending, Message: "Queued for " + strings.Join(res.Queued, ", ") +
-			": no session is open; the next session gets it when it starts."}, "")
+		return oneOut(Item{ID: to, Status: StatusPending, Message: withNote("Queued for "+strings.Join(res.Queued, ", ")+
+			": no session is open; the next session gets it when it starts.", res.Note)}, "")
 	}
 	if to == "user" {
 		return stateDone(to, "Sent.")
 	}
-	return stateDone(to, "Sent: an idle session gets it now, a busy one at its turn end.")
+	return stateDone(to, withNote("Sent: an idle session gets it now, a busy one at its turn end.", res.Note))
 }

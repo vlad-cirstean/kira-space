@@ -11,6 +11,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
@@ -20,6 +21,7 @@ import (
 // Field kinds of an action.
 const (
 	kindString  = 's'
+	kindInt     = 'i'
 	kindBool    = 'b'
 	kindList    = 'l'
 	kindObjects = 'o'
@@ -61,6 +63,7 @@ var stateActions = []stateAction{
 	{"comment.reply", []stateField{{"id", true, kindString}, {"text", true, kindString}, {"resolve", false, kindBool}},
 		`"id": "0190b5c2-comment", "text": "Renamed to isValid.", "resolve": true`, llmprompts.HeadlessStateCommentReply, spaceOnly},
 	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}, {"branch", false, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
+	{"agent.read", []stateField{{"name", true, kindString}, {"limit", false, kindInt}}, `"name": "reviewer"`, llmprompts.HeadlessStateAgentRead, spaceOnly},
 	{"worktree.prepare", []stateField{{"repo", false, kindString}}, `"repo": "api"`, llmprompts.HeadlessStateWorktreePrepare, spaceOnly},
 	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
@@ -256,6 +259,9 @@ func kindOK(kind byte, raw json.RawMessage) bool {
 	case kindString:
 		var v string
 		return json.Unmarshal(raw, &v) == nil
+	case kindInt:
+		var v int
+		return json.Unmarshal(raw, &v) == nil
 	case kindBool:
 		var v bool
 		return json.Unmarshal(raw, &v) == nil
@@ -335,6 +341,8 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 		return s.stateAgentLaunch(ctx, call, d)
 	case "worktree.prepare":
 		return s.worktreePrepare(ctx, call, d)
+	case "agent.read":
+		return s.agentRead(ctx, call, d)
 	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "status.set", "note.add", "message.send":
 		return s.timelineState(ctx, call, d)
 	default: // step.finish
@@ -364,6 +372,22 @@ func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCa
 		msg += " " + res.Note
 	}
 	return oneOut(Item{ID: res.Name, Status: StatusDone, Message: msg}, "Reach it with message.send {to: \""+res.Name+"\", text}.")
+}
+
+// agentRead is agent.read: another agent's state and last message; it changes nothing.
+func (s *Server) agentRead(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	name, limit := d.str("name"), DefaultReadBytes
+	if raw, ok := d.fields["limit"]; ok {
+		_ = json.Unmarshal(raw, &limit)
+	}
+	if name == "" || limit < 1 || limit > harness.MaxReplyBytes {
+		return oneOut(invalidItem(d.action, fmt.Sprintf("name is an agent; limit is 1 to %d bytes.", harness.MaxReplyBytes)), "")
+	}
+	text, err := s.space.ReadAgent(ctx, call, name, limit)
+	if err != nil {
+		return oneOut(stateFail(d.action, name, err), "")
+	}
+	return stateDone(name, text)
 }
 
 // worktreePrepare runs worktree.prepare: the engine gives each repo row its worktree and prepare
