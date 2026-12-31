@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { CargoDep, CargoPackage } from './cargo';
-import { crateHits, dependents, sidecarHits } from './crates';
+import { crateHits, dependents, panicHits, sidecarHits, unsafeHits } from './crates';
 
 const dep = (name: string, more: Partial<CargoDep> = {}): CargoDep => ({
   name,
@@ -94,6 +94,77 @@ describe('crateHits', () => {
     }
     const query = crate('kira-query', 'query');
     expect(messages(query, crate('kira-core', 'core', [dep('kira-query')]))).toEqual([]);
+  });
+});
+
+describe('the Rust backend', () => {
+  test('a service or assembly graph passes', () => {
+    const tokio = dep('tokio', { path: undefined });
+    expect(
+      messages(
+        crate('kira-wire', 'wire'),
+        crate('kira-backend', 'backend', [dep('kira-wire')]),
+        crate('kira-service', 'service', [dep('kira-backend'), tokio]),
+        crate('kira-svc-git', 'service', [dep('kira-service')]),
+        crate('kira-assembly', 'assembly', [dep('kira-svc-git')]),
+        crate('kira-app', 'app', [dep('kira-assembly')]),
+        crate('kira-headless', 'test', [dep('kira-assembly'), dep('kira-service')]),
+      ),
+    ).toEqual([]);
+  });
+
+  test('it reaches no gpui crate, by any name', () => {
+    for (const name of ['gpui', 'gpui_platform', 'gpui-component']) {
+      const gpui = dep(name, { path: undefined });
+      expect(messages(crate('s', 'service', [gpui]))).toHaveLength(1);
+      expect(messages(crate('kira-wire', 'wire', [gpui]))).toHaveLength(1);
+    }
+  });
+
+  test('it reaches no crate of the app, however far', () => {
+    for (const layer of ['query', 'i18n', 'ui', 'core', 'widget', 'slice', 'app']) {
+      const reached = crate('v', layer);
+      expect(messages(reached, crate('s', 'service', [dep('v')]))).toHaveLength(1);
+      const middle = crate('m', 'wire', [dep('v')]);
+      expect(messages(reached, middle, crate('a', 'assembly', [dep('m')]))).toHaveLength(1);
+      expect(
+        messages(reached, middle, crate('kira-backend', 'backend', [dep('m', { kind: 'dev' })])),
+      ).toHaveLength(1);
+    }
+  });
+
+  test('a dev-dependency of a reached crate is not compiled', () => {
+    const middle = crate('m', 'wire', [dep('gpui', { kind: 'dev', path: undefined })]);
+    expect(messages(middle, crate('s', 'service', [dep('m')]))).toEqual([]);
+  });
+
+  test('only app and test depend on assembly', () => {
+    const assembly = crate('a', 'assembly');
+    expect(messages(assembly, crate('s', 'service', [dep('a', { kind: 'dev' })]))).toHaveLength(1);
+  });
+
+  test('only assembly, service and test depend on service', () => {
+    const service = crate('s', 'service');
+    expect(messages(service, crate('v', 'app', [dep('s')]))).toHaveLength(1);
+    expect(messages(service, crate('v', 'poc', [dep('s', { kind: 'dev' })]))).toHaveLength(1);
+  });
+
+  test('every crate root forbids unsafe', () => {
+    const service = crate('s', 'service');
+    const good = '//! Base.\n\n#![forbid(unsafe_code)]\n';
+    expect(unsafeHits(service, new Map([['c/src/lib.rs', good]]))).toEqual([]);
+    const bad = new Map([
+      ['c/src/lib.rs', '#![deny(unsafe_code)]'],
+      ['c/src/bin/x.rs', 'fn main() {}'],
+      ['c/src/a.rs', 'fn a() {}'],
+    ]);
+    expect(unsafeHits(service, bad)).toHaveLength(2);
+    expect(unsafeHits(crate('t', 'test'), bad)).toEqual([]);
+  });
+
+  test('no profile aborts on panic', () => {
+    expect(panicHits('[profile.release]\nstrip = "symbols"\n')).toEqual([]);
+    expect(panicHits('[profile.release]\npanic = "abort"\n')).toHaveLength(1);
   });
 });
 

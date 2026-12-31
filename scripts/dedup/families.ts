@@ -32,6 +32,9 @@ export interface Unit {
 
 const n = (src: string): RegExp => new RegExp(src, 'i');
 
+/** Every file but the source of a crate of the Rust backend that is built on its base. */
+const NOT_A_RUST_SERVICE = /^(?!(?:.*\/)?crates\/kira-(?:assembly|headless|svc-[^/]+)\/src\/)/;
+
 export const FAMILIES: readonly Family[] = [
   {
     id: 'debounce',
@@ -95,6 +98,8 @@ export const FAMILIES: readonly Family[] = [
       body: /errors\.As\([\s\S]*errors\.As\(/,
     },
     ts: { name: n('toerr|maperr|errortext|aserror|ipcerr'), body: /switch\s*\(\s*[\w.]*code\s*\)/ },
+    // A service fails with `ServiceError`; the base turns it into the wire shape.
+    rs: { body: /(?<!->\s*)\bWireError\s*\{/, notIn: NOT_A_RUST_SERVICE },
     lib: { go: /\bipcerr\./ },
   },
   {
@@ -186,6 +191,16 @@ export const FAMILIES: readonly Family[] = [
     ts: {
       name: n('emitter|bus|subscribe|listeners'),
       body: /listeners?\.(?:add|push)\([\s\S]*listeners?\.(?:delete|splice)/i,
+    },
+    // A service emits through its context, which keeps the one queue in order.
+    rs: { body: /(?<!->\s*|\b(?:struct|enum|impl)\s+)\bEvent\s*\{/, notIn: NOT_A_RUST_SERVICE },
+  },
+  {
+    // A task of the Rust backend starts through `Ctx::spawn` or `Ctx::blocking`, which track it.
+    id: 'backend-task',
+    rs: {
+      body: /\btokio::(?:task::)?spawn\w*|\bruntime::Builder\b|\bRuntime::new\b/,
+      notIn: /(?:^|\/)crates\/(?:kira-service\/src\/runtime\.rs$|kira-headless\/tests\/)/,
     },
   },
   {

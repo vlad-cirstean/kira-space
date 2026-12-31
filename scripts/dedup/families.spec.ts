@@ -30,6 +30,32 @@ describe('Rust units', () => {
   });
 });
 
+describe('Rust backend families', () => {
+  const service = 'apps/kira-space-gpui/crates/kira-svc-git/src/lib.rs';
+  const runtime = 'apps/kira-space-gpui/crates/kira-service/src/runtime.rs';
+
+  test('a task starts in the runtime only', () => {
+    for (const call of ['tokio::spawn(f)', 'tokio::task::spawn_blocking(f)', 'Runtime::new()']) {
+      const src = `fn go() {\n    ${call};\n}`;
+      expect(found(service, src)).toEqual(['backend-task:go']);
+      expect(found(runtime, src)).toEqual([]);
+    }
+    expect(found(service, 'fn go() {\n    ctx.spawn("x", f);\n}')).toEqual([]);
+  });
+
+  test('a service builds no wire error and no event', () => {
+    const error = 'fn go() {\n    send(WireError {\n        code,\n    });\n}';
+    const event = 'fn go() {\n    send(Event {\n        channel,\n    });\n}';
+    expect(found(service, error)).toEqual(['error-map:go']);
+    expect(found(service, event)).toEqual(['event-bus:go']);
+    for (const file of [runtime, 'apps/kira-space-gpui/crates/kira-app/src/host.rs']) {
+      expect(found(file, error)).toEqual([]);
+      expect(found(file, event)).toEqual([]);
+    }
+    expect(found(service, 'fn go() -> WireError {\n    closing()\n}')).toEqual([]);
+  });
+});
+
 describe('Rust families', () => {
   const rows: [string, string, string[]][] = [
     [

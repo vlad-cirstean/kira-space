@@ -770,9 +770,17 @@ describe('N30 clock reads', () => {
     expect(clockReadHits(view, '// Instant::now is not read here')).toEqual([]);
   });
 
-  test('the clock, the backend crate and the test host may', () => {
+  test('a backend crate reads it through the backend clock', () => {
     const line = 'let at = Timestamp::now();';
-    expect(clockReadHits('apps/kira-space-gpui/crates/kira-core/src/clock.rs', line)).toEqual([]);
+    const at = 'apps/kira-space-gpui/crates/kira-service/src/log.rs';
+    expect(clockReadHits(at, line)).toHaveLength(1);
+  });
+
+  test('the clocks, the backend crate and the test host may', () => {
+    const line = 'let at = Timestamp::now();';
+    for (const crate of ['kira-core', 'kira-service']) {
+      expect(clockReadHits(`apps/kira-space-gpui/crates/${crate}/src/clock.rs`, line)).toEqual([]);
+    }
     expect(
       clockReadHits('apps/kira-space-gpui/crates/kira-backend/src/sidecar/process.rs', line),
     ).toEqual([]);
