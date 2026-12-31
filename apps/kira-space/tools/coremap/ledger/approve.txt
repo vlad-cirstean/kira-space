@@ -1,5 +1,5 @@
 # Test ledger, area approve. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-internal/notify.TestConcurrentSubscribeAndEmit: P1024 port
+internal/notify.TestConcurrentSubscribeAndEmit: P1024 drop only a Go data-race run, no assertion; Rust rejects the race at compile time
 internal/notify.TestOrderedEmitter_ConcurrentNextSeqNeverRepeats: P1024 port
 internal/notify.TestOrderedEmitter_DropsStaleEmit: P1024 port
 internal/notify.TestReentrantSubscribeDoesNotDeadlock: P1024 port

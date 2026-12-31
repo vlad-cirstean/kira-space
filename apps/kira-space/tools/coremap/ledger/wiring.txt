@@ -1,27 +1,27 @@
 # Test ledger, area wiring. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
-apps/kira-space/cmd/genwire.TestTypeTable: P1022 port
-apps/kira-space/cmd/genwire.TestUnsupportedTypeNamesItsPath: P1022 port
-apps/kira-space/internal/bridge/channeltypes.TestEveryChannelHasARow: P1022 port
-apps/kira-space/internal/config.TestAcquireLock: P1022 port
-internal/appevent.TestCoalescerFinishIsLastAndOnce: P1022 port
-internal/appevent.TestCoalescerKeepsOrder: P1022 port
-internal/appevent.TestCoalescerPushDoesNotWaitOnFlush: P1022 port
-internal/sidecar.TestAwaitGivesUp: P1022 port
-internal/sidecar.TestBadFrameVectors: P1022 port
-internal/sidecar.TestBrokenOutput: P1022 port
-internal/sidecar.TestChunkedVectors: P1022 port
-internal/sidecar.TestDispatch: P1022 port
-internal/sidecar.TestEventsPrecedeTheResultAndCarryTheirTarget: P1022 port
-internal/sidecar.TestFailedCallsLogNoArgument: P1022 port
-internal/sidecar.TestFrameVectors: P1022 port
-internal/sidecar.TestHandshakeAndBadInput: P1022 port
-internal/sidecar.TestHostCall: P1022 port
-internal/sidecar.TestLargeEngineFrame: P1022 port
-internal/sidecar.TestOsEventsWaitForServe: P1022 port
-internal/sidecar.TestPriorityAndChunks: P1022 port
-internal/sidecar.TestShellLeavingTearsDownOnce: P1022 port
-internal/sidecar.TestStreams: P1022 port
-internal/sidecar.TestStrictRequests: P1022 port
+apps/kira-space/cmd/genwire.TestTypeTable: P1022 keep the generator stays for the door types of the Go data program
+apps/kira-space/cmd/genwire.TestUnsupportedTypeNamesItsPath: P1022 keep the generator stays for the door types of the Go data program
+apps/kira-space/internal/bridge/channeltypes.TestEveryChannelHasARow: P1022 keep guards the event channels the Go data program still emits
+apps/kira-space/internal/config.TestAcquireLock: P1018 port
+internal/appevent.TestCoalescerFinishIsLastAndOnce: P1022 keep the Go data program emits its events through this package
+internal/appevent.TestCoalescerKeepsOrder: P1022 keep the Go data program emits its events through this package
+internal/appevent.TestCoalescerPushDoesNotWaitOnFlush: P1022 keep the Go data program emits its events through this package
+internal/sidecar.TestAwaitGivesUp: P1022 keep the Go data program serves this transport
+internal/sidecar.TestBadFrameVectors: P1022 keep the Go data program serves this transport
+internal/sidecar.TestBrokenOutput: P1022 keep the Go data program serves this transport
+internal/sidecar.TestChunkedVectors: P1022 keep the Go data program serves this transport
+internal/sidecar.TestDispatch: P1022 keep the Go data program serves this transport
+internal/sidecar.TestEventsPrecedeTheResultAndCarryTheirTarget: P1022 keep the Go data program serves this transport
+internal/sidecar.TestFailedCallsLogNoArgument: P1022 keep the Go data program serves this transport
+internal/sidecar.TestFrameVectors: P1022 keep the Go data program serves this transport
+internal/sidecar.TestHandshakeAndBadInput: P1022 keep the Go data program serves this transport
+internal/sidecar.TestHostCall: P1022 keep the Go data program serves this transport
+internal/sidecar.TestLargeEngineFrame: P1022 keep the Go data program serves this transport
+internal/sidecar.TestOsEventsWaitForServe: P1022 keep the Go data program serves this transport
+internal/sidecar.TestPriorityAndChunks: P1022 keep the Go data program serves this transport
+internal/sidecar.TestShellLeavingTearsDownOnce: P1022 keep the Go data program serves this transport
+internal/sidecar.TestStreams: P1022 keep the Go data program serves this transport
+internal/sidecar.TestStrictRequests: P1022 keep the Go data program serves this transport
 internal/sidecar/hostadapter.TestCloseDecisions: P1022 port
 internal/sidecar/hostadapter.TestFailedOpenLeavesNoWindow: P1022 port
 internal/sidecar/hostadapter.TestSecondCloseDuringFlushGetsItsOutcome: P1022 port
