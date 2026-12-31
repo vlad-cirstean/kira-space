@@ -25,7 +25,7 @@ const orScenario = "ade-orchestrator"
 var (
 	orBoardMask = flowharness.Mask("id", "taskId", "runId", "branchId", "sessionId", "startedAt", "finishedAt", "exitCode",
 		"createdAt", "updatedAt", "addedAt", "repliedAt", "sentAt", "attempt", "parentId", "branchIds", "fromTaskId", "codeRepoId")
-	orItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId")
+	orItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId", "taskId")
 )
 
 type orFixture struct {
@@ -175,7 +175,7 @@ func TestOrchestratorSpawn(t *testing.T) {
 		flowharness.WithTaskRequestWait(3*time.Second))
 	first := f.spawn(createArgs("API login", "flow", brief, agentmcp.CreateTaskRepo{Repo: "api", Base: "main"}))
 	it := waitTaskItem(t, f.app)
-	if it.Origin.Task != "Ship login" || it.Target.Name != "API login" || it.Operation.Class != "create" {
+	if it.Origin.Task != "Ship login" || it.Origin.TaskID != f.orch.ID || it.Target.Name != "API login" || it.Operation.Class != "create" {
 		t.Fatalf("item = %+v, want the parent's request for API login", it)
 	}
 	pl := itemPayload(t, it)

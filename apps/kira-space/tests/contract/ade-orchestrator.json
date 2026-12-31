@@ -181,7 +181,8 @@
         "cwd": "",
         "source": "session",
         "step": "",
-        "task": "Ship login"
+        "task": "Ship login",
+        "taskId": "<masked>"
       },
       "payload": {
         "brief": "Wire the login form to the API.\n\nHand back the endpoint list.",
@@ -222,7 +223,8 @@
         "cwd": "",
         "source": "session",
         "step": "",
-        "task": "Ship login"
+        "task": "Ship login",
+        "taskId": "<masked>"
       },
       "payload": {
         "brief": "never made",

@@ -61,10 +61,10 @@ function sessionsWith(patch: Partial<WireSession>): { sessions: WireSession[] } 
 }
 
 /** A queued request as the orchestrator flow records it, asked by `session` on `task`. */
-function held(session: string, task: string): ApprovalItem {
+function held(session: string, taskId: string): ApprovalItem {
   const [item] = contract<ApprovalItem[]>('ade-orchestrator', 'ApprovalsService.List#taskCreate');
   if (!item) throw new Error('contract has no approval');
-  return { ...item, origin: { ...item.origin, session, task } };
+  return { ...item, origin: { ...item.origin, session, taskId } };
 }
 
 test('contract: a dirty, finished or waiting task raises no chip, only its step', async ({
@@ -110,6 +110,7 @@ test('contract: a held request with no session lights its task', async ({ relaun
   ]);
   await expect(glyph(page, 'T_push')).toHaveAttribute('data-sessions', 'input');
   await expect(glyph(page, 'T_hooks')).not.toHaveAttribute('data-sessions', 'input');
+  await expect(page.locator(t('status-agents'))).toHaveAccessibleName(/1 needs input/);
 });
 
 test('sessions that change keep the card free of chips', async ({ relaunch }) => {

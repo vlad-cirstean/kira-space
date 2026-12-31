@@ -13,6 +13,8 @@ const approvalItemSchema = /*#__PURE__*/ z.object({
     client: z.string(),
     cwd: z.string(),
     task: z.string(),
+    // The held task's id; absent outside a task.
+    taskId: z.string().optional(),
     step: z.string(),
     source: z.string(),
     // The agent session behind an MCP request; "" for none.

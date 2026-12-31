@@ -64,7 +64,7 @@ func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.T
 	r, open := b.openAgentRequest(approvals.KindTaskCreate, parentID, nil, maxOpenTaskRequests, func(string) approvals.Item {
 		return approvals.Item{
 			CreatedAt: b.deps.Now().UnixMilli(), ExpiresAt: expires.UnixMilli(),
-			Origin:    approvals.Origin{Task: p.parentTitle, Step: p.step, Source: p.source, Session: p.session},
+			Origin:    approvals.Origin{Task: p.parentTitle, TaskID: parentID, Step: p.step, Source: p.source, Session: p.session},
 			Target:    approvals.Target{Name: p.title, Kind: "task"},
 			Operation: approvals.Operation{Class: "create", Tone: "caution"},
 			Reason:    "request", Payload: raw,

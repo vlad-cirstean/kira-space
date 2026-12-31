@@ -19,7 +19,7 @@ import (
 
 const prepScenario = "ade-worktree-prepare"
 
-var prepItemMask = flowharness.Mask("createdAt", "expiresAt")
+var prepItemMask = flowharness.Mask("createdAt", "expiresAt", "taskId")
 
 type prepFixture struct {
 	*orFixture
@@ -195,7 +195,7 @@ func TestWorktreePrepare(t *testing.T) {
 	// Someone else's branch asks first; a second call while the item is open answers waiting.
 	first := f.prepare("lib")
 	item := waitPrepItem(t, f.app)
-	if item.Operation.Class != "run" || item.Target.Name != "Ship login" || !strings.Contains(string(item.Payload), "prepared.marker") {
+	if item.Operation.Class != "run" || item.Origin.TaskID != f.orch.ID || item.Target.Name != "Ship login" || !strings.Contains(string(item.Payload), "prepared.marker") {
 		t.Fatalf("item = %+v, want the run request with the script", item)
 	}
 	f.app.Contract(t, prepScenario, "ApprovalsService.List#worktreePrepare", []approvals.Item{item}, prepItemMask)

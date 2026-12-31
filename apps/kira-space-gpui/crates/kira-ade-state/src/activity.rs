@@ -104,3 +104,22 @@ pub fn with_held(sessions: &mut [Session], queue: &[Item]) {
         }
     }
 }
+
+/// Tasks with a held request that no running session covers: the asking one is not among them, and
+/// none of the task's asks already.
+pub fn held_uncovered(running: &[Session], queue: &[Item]) -> Vec<String> {
+    let mut tasks: Vec<String> = queue
+        .iter()
+        .filter(|item| !item.origin.task_id.is_empty())
+        .filter(|item| !running.iter().any(|s| s.id == item.origin.session))
+        .map(|item| item.origin.task_id.clone())
+        .filter(|task| {
+            !running
+                .iter()
+                .any(|s| s.task_id == *task && activity_kind(s) == ActivityKind::Input)
+        })
+        .collect();
+    tasks.sort();
+    tasks.dedup();
+    tasks
+}

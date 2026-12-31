@@ -19,7 +19,8 @@
         "cwd": "",
         "source": "session",
         "step": "",
-        "task": "Ship login"
+        "task": "Ship login",
+        "taskId": "<masked>"
       },
       "payload": {
         "owner": "Test Author",

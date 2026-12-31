@@ -723,7 +723,7 @@ impl PlanView {
             .data
             .into_iter()
             .flatten()
-            .map(|item| item.origin.task.clone())
+            .map(|item| item.origin.task_id.clone())
             .filter(|task| !task.is_empty())
             .collect();
         let requests = queries.change_requests.state(cx).data;

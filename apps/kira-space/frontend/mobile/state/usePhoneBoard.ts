@@ -146,7 +146,7 @@ export const usePhoneBoard = createSharedComposable(() => {
     };
     const mainName = new Map(b.repos.map((r) => [r.codeRepoId, r.mainName]));
     const prs = changeRequests.data.value?.branches ?? {};
-    const heldTasks = new Set((approvals.data.value ?? []).map((x) => x.origin.task));
+    const heldTasks = new Set((approvals.data.value ?? []).map((x) => x.origin.taskId));
 
     const cards = new Map<string, PhoneTask>();
     const parents = new Set(b.tasks.map((x) => x.parentId).filter(Boolean));

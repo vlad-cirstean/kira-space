@@ -191,7 +191,7 @@ func itemOf(r ApprovalRequest) approvals.Item {
 		CreatedAt: r.EnqueuedAt.UnixMilli(), ExpiresAt: r.ExpiresAt.UnixMilli(),
 		Origin: approvals.Origin{
 			Client: r.Origin.Client, Cwd: r.Origin.Cwd, Session: r.Origin.SessionID,
-			Task: r.Origin.TaskID, Step: r.Origin.StepID,
+			Task: r.Origin.TaskID, TaskID: r.Origin.TaskID, Step: r.Origin.StepID,
 		},
 		Reason: string(r.Reason), AgentNote: r.AgentNote, Title: promptTitle(r),
 	}

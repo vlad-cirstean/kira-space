@@ -12,6 +12,8 @@ pub struct Origin {
     pub client: String,
     pub cwd: String,
     pub task: String,
+    #[serde(rename = "taskId", default, skip_serializing_if = "String::is_empty")]
+    pub task_id: String,
     pub step: String,
     pub source: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]

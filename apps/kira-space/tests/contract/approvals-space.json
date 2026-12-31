@@ -16,7 +16,8 @@
         "session": "git-session",
         "source": "",
         "step": "",
-        "task": "<id:1>"
+        "task": "<id:1>",
+        "taskId": "<id:1>"
       },
       "payload": {
         "declared": "",

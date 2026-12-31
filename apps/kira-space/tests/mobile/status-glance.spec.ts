@@ -66,7 +66,7 @@ function withSession(server: MobileServer, patch: Wire): void {
 function held(asking: string): ApprovalItem {
   const [item] = contract<ApprovalItem[]>('ade-orchestrator', 'ApprovalsService.List#taskCreate');
   if (!item) throw new Error('contract has no approval');
-  return { ...item, origin: { ...item.origin, session: asking, task: taskId } };
+  return { ...item, origin: { ...item.origin, session: asking, taskId } };
 }
 
 test('contract: a dirty, finished task raises no chip and the branch row shows its diffstat', async ({
