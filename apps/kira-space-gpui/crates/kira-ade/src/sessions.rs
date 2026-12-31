@@ -444,7 +444,7 @@ impl PlanView {
                     )
                     .on_press(move |_, cx| {
                         view.update(cx, |this, cx| {
-                            this.panel.show_session(&task, &id);
+                            this.panel.show_session(&task, &id, cx);
                             cx.notify();
                         })
                         .ok();

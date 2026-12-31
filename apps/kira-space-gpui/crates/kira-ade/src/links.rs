@@ -122,9 +122,14 @@ impl Panel {
 }
 
 impl Links {
-    /// Drops the card open on `task_id` without moving focus; another task's card stays.
-    pub(crate) fn drop_card(&mut self, task_id: &str) {
-        if self.task != task_id {
+    /// Drops the card open on `task_id` without moving focus; another task's card stays, and so
+    /// does one with a changed edit.
+    pub(crate) fn drop_card(&mut self, task_id: &str, cx: &App) {
+        let changed = self
+            .editing
+            .as_ref()
+            .is_some_and(|edit| edit.read(cx).is_changed());
+        if self.task != task_id || changed {
             return;
         }
         self.card = None;
@@ -585,8 +590,9 @@ impl PlanView {
         if writes.adding.pending() {
             return;
         }
+        let filed = lines.join(" ");
         if let Some(add) = &self.panel.links.add {
-            let value = lines.join(" ");
+            let value = filed.clone();
             add.input
                 .update(cx, |input, cx| input.set_value(value, window, cx));
         }
@@ -621,7 +627,10 @@ impl PlanView {
             },
             move |known, this, cx| {
                 refetch(cx);
-                this.panel.link_drafts.remove(&task_id);
+                // Only the filed text goes: what was typed since stays.
+                if this.panel.link_drafts.get(&task_id) == Some(&filed) {
+                    this.panel.link_drafts.remove(&task_id);
+                }
                 if this.panel.links.task != task_id {
                     return;
                 }
@@ -631,7 +640,11 @@ impl PlanView {
                 };
                 handle
                     .update(cx, |_, window, cx| {
-                        input.update(cx, |input, cx| input.set_value("", window, cx));
+                        input.update(cx, |input, cx| {
+                            if input.value().as_ref() == filed {
+                                input.set_value("", window, cx);
+                            }
+                        });
                     })
                     .ok();
             },

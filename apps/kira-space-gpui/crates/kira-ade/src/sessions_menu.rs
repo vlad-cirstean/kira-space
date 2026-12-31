@@ -488,7 +488,7 @@ impl PlanView {
             .iter()
             .any(|s| s.id == session_id && s.state == "running");
         if running {
-            self.panel.show_session(task_id, session_id);
+            self.panel.show_session(task_id, session_id, cx);
         } else {
             let window = window.window_handle().window_id();
             self.take_over(task_id.to_string(), session_id.to_string(), window, cx);
@@ -554,7 +554,7 @@ impl PlanView {
                                 if !launch.terminal_id.is_empty() {
                                     open_agent_terminal(&launch, &this.window_key, cx);
                                 }
-                                this.panel.show_session(&task_id, &launch.session_id);
+                                this.panel.show_session(&task_id, &launch.session_id, cx);
                             }
                             Err(error) => {
                                 let message = error_text(&error);

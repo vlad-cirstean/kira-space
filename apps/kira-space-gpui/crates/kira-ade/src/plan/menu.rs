@@ -326,7 +326,7 @@ impl PlanView {
                     ),
                     move |this, _, cx| {
                         this.open_sessions(&task_id, cx);
-                        this.panel.show_session(&task_id, &session_id);
+                        this.panel.show_session(&task_id, &session_id, cx);
                     },
                 )
             })
@@ -350,7 +350,7 @@ impl PlanView {
     /// Selects the task and hands its sessions the keyboard.
     pub(crate) fn open_sessions(&mut self, task_id: &str, cx: &mut Context<Self>) {
         self.selected = Some(task_id.to_string());
-        self.panel.take_sessions(task_id);
+        self.panel.take_sessions(task_id, cx);
         cx.notify();
     }
 

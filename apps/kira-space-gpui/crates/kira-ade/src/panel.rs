@@ -162,26 +162,26 @@ pub(crate) struct Panel {
 
 impl Panel {
     /// An explicit act on the task's sessions: they show, and their terminal takes the keyboard.
-    pub(crate) fn take_sessions(&mut self, task_id: &str) {
+    pub(crate) fn take_sessions(&mut self, task_id: &str, cx: &App) {
         // The side stayed on screen unless it covered the sessions.
         if self.side_over.take().is_some() {
-            self.links.drop_card(task_id);
+            self.links.drop_card(task_id, cx);
         }
         self.sessions.request_focus(task_id);
     }
 
     /// `take_sessions` on `session_id`.
-    pub(crate) fn show_session(&mut self, task_id: &str, session_id: &str) {
+    pub(crate) fn show_session(&mut self, task_id: &str, session_id: &str, cx: &App) {
         self.sessions.pick(task_id, session_id);
-        self.take_sessions(task_id);
+        self.take_sessions(task_id, cx);
     }
 
     /// `show_session` for a jump that may meet a stopped session: the list opens on that one.
-    pub(crate) fn reveal_session(&mut self, task_id: &str, session_id: &str) {
-        self.show_session(task_id, session_id);
+    pub(crate) fn reveal_session(&mut self, task_id: &str, session_id: &str, cx: &App) {
+        self.show_session(task_id, session_id, cx);
         self.sessions.reveal(task_id, session_id);
         // The sessions show beside an open link card, which would stay over them.
-        self.links.drop_card(task_id);
+        self.links.drop_card(task_id, cx);
     }
 }
 

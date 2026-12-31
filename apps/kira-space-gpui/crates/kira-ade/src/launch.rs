@@ -382,7 +382,7 @@ impl PlanView {
                     let launch = refused(launched, &this, &task_id, &mut app)?;
                     this.update(&mut app, |this, cx| {
                         open_agent_terminal(&launch, &this.window_key, cx);
-                        this.panel.show_session(&task_id, &launch.session_id);
+                        this.panel.show_session(&task_id, &launch.session_id, cx);
                         cx.notify();
                     })
                     .ok();
