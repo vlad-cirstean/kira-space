@@ -25,6 +25,7 @@ const TEST_PREFIXES = [
   'apps/kira-space/internal/flowharness/',
   'apps/kira-space/internal/ipcfixture/',
   'apps/kira-space/internal/flows/',
+  'apps/kira-space/internal/testseam/',
   'packages/db-fixtures/',
 ];
 const GENERATED_HEADER = /Code generated .* DO NOT EDIT/;
