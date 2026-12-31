@@ -29,7 +29,7 @@ func TestBadDocumentIsRefused(t *testing.T) {
 		field string
 	}{
 		"unknown field": {replace(`"version"`, `"nope":1,"version"`), "nope"},
-		"unknown name":  {replace(`"version"`, `"agents":{"providers":["nope"]},"version"`), "agents.providers"},
+		"unknown name":  {wireapp.WithOptions(func(d *testopts.Document) { d.Agents.Providers = []string{"nope"} }), "agents.providers"},
 		"version":       {wireapp.WithOptions(func(d *testopts.Document) { d.Version = 2 }), "version"},
 		"broken":        {wireapp.WithDocumentBytes(func([]byte) []byte { return []byte("{") }), "document"},
 		"missing file":  {wireapp.WithEnv("KIRA_TEST_OPTIONS", "/nonexistent/options.json"), "file"},

@@ -154,7 +154,8 @@ impl Document {
 }
 
 fn parse(text: &[u8]) -> Result<Document, String> {
-    let value: Value = serde_json::from_slice(text).map_err(|error| error.to_string())?;
+    let value: Value =
+        serde_json::from_slice(text).map_err(|error| format!("document: {error}"))?;
     // Before the fields: another version may have others.
     if value.get("version").and_then(Value::as_u64) != Some(VERSION) {
         return Err(format!("version: not {VERSION}"));
@@ -194,6 +195,7 @@ mod tests {
 
     #[test]
     fn a_refusal_names_the_field() {
+        assert!(parse(b"{").unwrap_err().starts_with("document: "));
         let cases = [
             (json!({ "version": 2, "new": 1 }), "version"),
             (json!({ "version": 1, "phone": { "port": 1 } }), "port"),
