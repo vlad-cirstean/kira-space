@@ -506,11 +506,7 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string, facts map[st
 	if err != nil {
 		return stateDoc{}, err
 	}
-	statuses, err := b.deps.Tasks.LatestStatuses([]string{taskID})
-	if err != nil {
-		return stateDoc{}, err
-	}
-	denial, err := b.stateDenial(taskID)
+	task, err := b.stateTask(tc)
 	if err != nil {
 		return stateDoc{}, err
 	}
@@ -519,12 +515,8 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string, facts map[st
 		return stateDoc{}, err
 	}
 	doc := stateDoc{
-		Task: stateTaskInfo{
-			ID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Kind: tc.task.Kind, Done: tc.task.DoneAt != nil,
-			Status: statuses[taskID], Note: b.kindNoteText(tc.task), SandboxDenial: denial,
-		},
-		FileSaves: fileSaves(rows),
-		Repos:     make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
+		Task: task, FileSaves: fileSaves(rows),
+		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
 		Operations: []stateOp{},
 	}
 	if v, err := b.timelineOf(taskID); err == nil {
@@ -573,6 +565,22 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string, facts map[st
 	return doc, nil
 }
 
+// stateTask is the task block of a live task, without the step list.
+func (b *TaskBoard) stateTask(tc *taskCtx) (stateTaskInfo, error) {
+	statuses, err := b.deps.Tasks.LatestStatuses([]string{tc.task.ID})
+	if err != nil {
+		return stateTaskInfo{}, err
+	}
+	denial, err := b.stateDenial(tc.task.ID)
+	if err != nil {
+		return stateTaskInfo{}, err
+	}
+	return stateTaskInfo{
+		ID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Kind: tc.task.Kind, Done: tc.task.DoneAt != nil,
+		Status: statuses[tc.task.ID], Note: b.kindNoteText(tc.task), SandboxDenial: denial,
+	}, nil
+}
+
 // stateDenial is the task's standing sandbox denial, nil without one.
 func (b *TaskBoard) stateDenial(taskID string) (*stateDenial, error) {
 	standing, err := b.deps.Tasks.SandboxDenials([]string{taskID})
@@ -606,8 +614,9 @@ func fileSaves(rows []model.TaskFile) []stateFileSave {
 	paths := slices.SortedFunc(maps.Keys(newest), func(a, c string) int {
 		return cmp.Or(cmp.Compare(newest[c], newest[a]), cmp.Compare(a, c))
 	})
-	var out []stateFileSave
-	for _, p := range paths[:min(len(paths), maxStateSaves)] {
+	paths = paths[:min(len(paths), maxStateSaves)]
+	out := make([]stateFileSave, 0, len(paths))
+	for _, p := range paths {
 		out = append(out, stateFileSave{Path: p, At: kiratime.MsToISO(newest[p])})
 	}
 	return out
