@@ -293,6 +293,8 @@ func (b *TaskBoard) RecordNote(ctx context.Context, call agentmcp.SpaceCall, tex
 
 // FinishStep implements agentmcp.SpaceTools: it records the finish.
 func (b *TaskBoard) FinishStep(_ context.Context, call agentmcp.SpaceCall, a agentmcp.FinishStepArgs) (string, error) {
+	// A handover saved just now must be in the row before the finish forwards it.
+	b.flushTaskFiles(call.TaskID, false)
 	name, err := b.finishName(call, a.Name)
 	if err != nil {
 		return "", err

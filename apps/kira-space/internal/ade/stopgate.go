@@ -72,6 +72,7 @@ func (b *TaskBoard) stopOf(recordID string) stopResult {
 // StopAnswer is Tracker.OnStop's target: the stop text only when the owner turned the stop gate
 // on. Off, the stop passes and the board shows a reminder instead.
 func (b *TaskBoard) StopAnswer(recordID string) string {
+	b.flushSessionFiles(recordID, false) // a TUI step's finish forwards at this stop
 	r := b.stopOf(recordID)
 	if r.text == "" {
 		return ""

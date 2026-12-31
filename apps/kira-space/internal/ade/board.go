@@ -147,6 +147,8 @@ type TaskBoardDeps struct {
 	AutofetchMinutes func() int
 	// AgentRules reads the owner's agent rule settings fresh; nil means defaults.
 	AgentRules func() model.AgentSettings
+	// WatchFolder watches a task folder; nil is the file service's watcher.
+	WatchFolder func(fileservice.WatchOptions) (*fileservice.Watcher, error)
 	// HomeDir is the user home; worktrees go under WorktreesBase(HomeDir).
 	HomeDir string
 	Now     func() time.Time
@@ -191,16 +193,15 @@ type TaskBoard struct {
 	afterImport func(codeRepoID string)
 	folderWMu   sync.Mutex
 	folderW     map[string]*folderWatcher
-	// watches holds folder watchers of tasks with a live agent grant.
 	// seededLogs marks the branches whose setup log holds a host seed that the next setup keeps.
 	seededLogs sync.Map
 	watchMu    sync.Mutex
-	watches    map[string]*taskWatch
-	grants     map[string]int // live Space grants per task, watched or not
-	watchWG    sync.WaitGroup // final passes of stopped watchers
-	stopFlowW  func()
-	wfTimer    *time.Timer
-	startOnce  sync.Once
+	// watches holds the folder trackers of tasks with a live agent grant.
+	watches   map[string]*taskWatch
+	watchWG   sync.WaitGroup // final passes of stopped watchers
+	stopFlowW func()
+	wfTimer   *time.Timer
+	startOnce sync.Once
 
 	mu       sync.Mutex
 	repoMus  keyedMus

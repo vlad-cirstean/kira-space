@@ -19,14 +19,14 @@ func TestTaskWatchAttribution(t *testing.T) {
 
 	b := &TaskBoard{}
 	b.deps.Tracker = tr
-	tw := &taskWatch{b: b, callers: map[string]*callerRef{}, paths: map[string]agentmcp.SpaceCall{}}
+	tw := &taskWatch{b: b, callers: map[string]*callerRef{}, paths: map[string]attribution{}}
 	tw.deb = fileservice.NewDebouncer(time.Hour, time.Hour, func() {})
 	t.Cleanup(tw.deb.Stop)
 	call := agentmcp.SpaceCall{TaskID: "t1", SessionID: rec}
 	tw.callers[callerKey(call)] = &callerRef{call: call, n: 1}
 
 	tw.queue("notes/a.md") // no tool event yet: unknown, applies as the agent
-	if _, ok := tw.paths["notes/a.md"]; !ok {
+	if got, ok := tw.paths["notes/a.md"]; !ok || got.outside || got.call.SessionID != rec {
 		t.Fatal("save with no hook signal not attributed to the agent")
 	}
 
@@ -38,16 +38,17 @@ func TestTaskWatchAttribution(t *testing.T) {
 	clock.advance(toolWindowGrace + time.Second)
 	tw.queue("notes/user.md") // user's editor, no tool running
 	for _, rel := range []string{"notes/b.md", "notes/c.md"} {
-		if _, ok := tw.paths[rel]; !ok {
+		if got, ok := tw.paths[rel]; !ok || got.outside || got.call.SessionID != rec {
 			t.Fatalf("%s not attributed to the agent inside its tool window", rel)
 		}
 	}
-	if _, ok := tw.paths["notes/user.md"]; ok {
-		t.Fatal("external save attributed to the agent")
+	if got, ok := tw.paths["notes/user.md"]; !ok || !got.outside {
+		t.Fatalf("external save = %+v (queued %v), want outside", got, ok)
 	}
 }
 
-// With several live agents a save goes to the one whose tool window is open, never to a guess.
+// Two open windows leave the writer unknown, never dropped; a save names the sole open one again.
+// Outside every window a save is queued as outside and never displaces an agent's.
 func TestTaskWatchSeveralWriters(t *testing.T) {
 	tr, _, live, clock := newTestTracker(t)
 	a := composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo", Name: "a"})
@@ -58,26 +59,40 @@ func TestTaskWatchSeveralWriters(t *testing.T) {
 	}
 	board := &TaskBoard{}
 	board.deps.Tracker = tr
-	tw := &taskWatch{b: board, callers: map[string]*callerRef{}, paths: map[string]agentmcp.SpaceCall{}}
+	tw := &taskWatch{b: board, taskID: "t1", callers: map[string]*callerRef{}, paths: map[string]attribution{}}
 	tw.deb = fileservice.NewDebouncer(time.Hour, time.Hour, func() {})
 	t.Cleanup(tw.deb.Stop)
+	ids := map[string]string{}
 	for _, rec := range sessions {
+		ids[rec.TerminalID] = rec.ID
 		call := agentmcp.SpaceCall{TaskID: "t1", SessionID: rec.ID}
 		tw.callers[callerKey(call)] = &callerRef{call: call, n: 1}
 	}
+	expect := func(rel, session string, outside bool) {
+		t.Helper()
+		got, ok := tw.paths[rel]
+		if !ok || got.outside != outside || got.call.SessionID != session {
+			t.Fatalf("%s = %+v (queued %v), want session %q outside %v", rel, got, ok, session, outside)
+		}
+	}
+
+	tw.queue("notes/silent.md") // no hook signal from either
+	expect("notes/silent.md", "", false)
+
 	tr.HandleEvent(harness.AgentEvent{TerminalID: a.TerminalID, Event: harness.EventToolStart, ToolName: "Write", ToolUseID: "u1"})
 	tr.HandleEvent(harness.AgentEvent{TerminalID: b.TerminalID, Event: harness.EventToolStart, ToolName: "Write", ToolUseID: "u2"})
+	tw.queue("notes/both.md")
+	expect("notes/both.md", "", false)
+
 	tr.HandleEvent(harness.AgentEvent{TerminalID: a.TerminalID, Event: harness.EventToolEnd, ToolUseID: "u1"})
 	clock.advance(toolWindowGrace + time.Second)
 	tw.queue("notes/b.md")
-	got, ok := tw.paths["notes/b.md"]
-	var want string
-	for _, rec := range sessions {
-		if rec.TerminalID == b.TerminalID {
-			want = rec.ID
-		}
-	}
-	if !ok || got.SessionID != want {
-		t.Fatalf("save credited to %q (queued %v), want the session %q with the open tool call", got.SessionID, ok, want)
-	}
+	expect("notes/b.md", ids[b.TerminalID], false)
+
+	tr.HandleEvent(harness.AgentEvent{TerminalID: b.TerminalID, Event: harness.EventToolEnd, ToolUseID: "u2"})
+	clock.advance(toolWindowGrace + time.Second)
+	tw.queue("notes/user.md")
+	expect("notes/user.md", "", true)
+	tw.queue("notes/b.md")
+	expect("notes/b.md", ids[b.TerminalID], false)
 }

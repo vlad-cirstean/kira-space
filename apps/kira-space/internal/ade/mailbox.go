@@ -157,6 +157,7 @@ func (b *TaskBoard) OnTurnEnd(recordID string) {
 	}
 	go func() {
 		defer b.untrack()
+		b.flushSessionFiles(recordID, true) // providers with no answerable stop
 		b.deliverMail(recordID)
 	}()
 }

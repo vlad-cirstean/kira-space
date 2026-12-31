@@ -12,7 +12,9 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -270,6 +272,128 @@ func TestDetailsWatchGonePathClears(t *testing.T) {
 	dwWaitNoError(t, f, "proofs/Orders_1/")
 	_ = os.WriteFile(gate, nil, 0o644)
 	waitSession(t, f.app, f.sid, "stopped")
+}
+
+// dwTwo is an orchestrator and a spawned agent live on one task, held open until the test ends.
+func dwTwo(t *testing.T) (f *brFixture, folder, termA, termB string) {
+	t.Helper()
+	gate := dwHold(t)
+	sup := newSupFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}})
+	a := sup.start(t)
+	wt := branchOf(t, board(t, sup.app), sup.task.ID, sup.repoID).Worktree
+	if _, err := sup.app.W.AdeBoard.LaunchAgent(ctx, sup.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Prompt: "help"}); err != nil {
+		t.Fatalf("agent.spawn: %v", err)
+	}
+	var b adewire.Session
+	testx.WaitUntil(t, waitFor, func() bool {
+		listed, err := sup.app.W.AdeTask.Sessions(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range listed.Sessions {
+			if s.Name == "helper" && s.State == "running" {
+				b = s
+				return true
+			}
+		}
+		return false
+	})
+	f = &brFixture{app: sup.app, task: sup.task}
+	return f, dfFolder(t, f.app, f.task.ID), a.TerminalID, b.TerminalID
+}
+
+func dwTool(f *brFixture, terminal, id string, ev harness.EventKind) {
+	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: terminal, Event: ev, ToolName: "Bash", ToolUseID: id})
+}
+
+func dwWaitNote(t *testing.T, f *brFixture, body string) adewire.Handover {
+	t.Helper()
+	var got adewire.Handover
+	testx.WaitUntil(t, waitFor, func() bool {
+		for _, h := range handovers(t, f.app, f.task.ID) {
+			if h.Body == body {
+				got = h
+				return true
+			}
+		}
+		return false
+	})
+	return got
+}
+
+// Two open tool windows leave the author unknown; the save still lands.
+func TestDetailsWatchTwoWriters(t *testing.T) {
+	f, folder, a, b := dwTwo(t)
+	dwTool(f, a, "a1", harness.EventToolStart)
+	dwTool(f, b, "b1", harness.EventToolStart)
+	dfWrite(t, folder, "notes/20261101T100000-two.md", "Saved while two ran.")
+
+	note := dwWaitNote(t, f, "Saved while two ran.")
+	if note.Source != "agent" || note.SessionID != "" {
+		t.Fatalf("note = %+v, want an agent's with no session", note)
+	}
+	if errs := dwErrors(t, f); len(errs) != 0 {
+		t.Fatalf("fileErrors = %+v, want none", errs)
+	}
+}
+
+// A save outside every tool window stays unapplied and state.yaml says so.
+func TestDetailsWatchOutsideSave(t *testing.T) {
+	f, folder, a, b := dwTwo(t)
+	for term, id := range map[string]string{a: "a1", b: "b1"} {
+		dwTool(f, term, id, harness.EventToolStart)
+		dwTool(f, term, id, harness.EventToolEnd)
+	}
+	time.Sleep(4 * time.Second) // past the grace a finished call keeps
+	const rel, body = "notes/20261101T100000-out.md", "Saved between calls."
+	dfWrite(t, folder, rel, body)
+
+	if e := dwWaitError(t, f, rel); !strings.Contains(e.msg, "not applied") {
+		t.Fatalf("error = %+v", e)
+	}
+	if slices.Contains(dfHandoverBodies(t, f.app, f.task.ID), "note: "+body) {
+		t.Fatal("an outside save applied")
+	}
+
+	dwTool(f, a, "a2", harness.EventToolStart)
+	dfWrite(t, folder, rel, body)
+	if note := dwWaitNote(t, f, body); note.Source != "agent" || note.SessionID == "" {
+		t.Fatalf("note = %+v, want the session with the open call", note)
+	}
+	dwWaitNoError(t, f, rel)
+}
+
+// A draft saved just before the finish is in the forwarded message.
+func TestDetailsWatchFinishHasDraft(t *testing.T) {
+	gate := dwHold(t)
+	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, false)
+	f.start(t, "feat/api-watch")
+	waitSession(t, f.app, f.sid, "running")
+	folder := dfFolder(t, f.app, f.task.ID)
+	orch := agentmcp.SpaceCall{TaskID: f.task.ID, Role: agentmcp.RoleOrchestrator}
+	step := agentmcp.SpaceCall{TaskID: f.task.ID, Role: agentmcp.RoleStep}
+	board := f.app.W.AdeBoard
+	if _, err := board.SetSteps(ctx, orch, []agentmcp.StepEntry{{Name: "Ship"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := board.EnterStep(ctx, orch, "Ship"); err != nil {
+		t.Fatal(err)
+	}
+
+	dfWrite(t, folder, "handovers/draft-Ship.md", "Ready to ship.")
+	if _, err := board.FinishStep(ctx, step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	tl, err := f.app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: f.task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range tl.Events {
+		if e.FinishOf != "" && strings.Contains(e.Text, "Ready to ship.") {
+			return
+		}
+	}
+	t.Fatalf("events = %+v, want a forwarded finish with the draft", tl.Events)
 }
 
 // Nine live watchers apply their saves: no cap (macOS had 8).
