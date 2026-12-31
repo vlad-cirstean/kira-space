@@ -8,6 +8,4 @@ bytes = "1.12.2"
 tokio = { version = "1.55.0", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
-smux_rust = "=0.2.1"
-tokilake-smux = "=0.1.1"
 sha2 = "0.10.9"

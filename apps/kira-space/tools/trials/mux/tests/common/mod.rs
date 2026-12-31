@@ -11,8 +11,10 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::process::{Child, Command};
+use trial_mux::{Config, Session, Stream as OStream};
 
 pub type Fut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
@@ -32,226 +34,43 @@ pub trait Side: Send + Sync {
     fn is_closed(&self) -> bool;
 }
 
-/// `TRIAL_MUX_IMPL` picks the Rust side: `smux2` (default), `tokilake` or `smux_rust`.
 pub async fn side(conn: UnixStream, client: bool) -> Arc<dyn Side> {
-    match std::env::var("TRIAL_MUX_IMPL").as_deref() {
-        Ok("tokilake") => tokilake::connect(conn, client),
-        Ok("smux_rust") => smux_rust_side::connect(conn, client).await,
-        _ => own::connect(conn, client),
+    let config = Config::default();
+    Arc::new(Own(if client {
+        Session::client(conn, config)
+    } else {
+        Session::server(conn, config)
+    }))
+}
+
+struct Own(Session);
+
+impl Side for Own {
+    fn open(&self) -> Fut<'_, io::Result<Stream>> {
+        Box::pin(async move { Ok(Box::new(O(self.0.open()?)) as Stream) })
+    }
+    fn accept(&self) -> Fut<'_, io::Result<Stream>> {
+        Box::pin(async move { Ok(Box::new(O(self.0.accept().await?)) as Stream) })
+    }
+    fn is_closed(&self) -> bool {
+        self.0.is_closed()
     }
 }
 
-pub mod own {
-    use super::*;
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use trial_mux::{Config, Session, Stream as OStream};
+struct O(OStream);
 
-    pub struct Own(pub Session);
-
-    pub fn connect(conn: UnixStream, client: bool) -> Arc<dyn Side> {
-        let config = Config::default();
-        Arc::new(Own(if client {
-            Session::client(conn, config)
-        } else {
-            Session::server(conn, config)
-        }))
+impl Duplex for O {
+    fn id(&self) -> u32 {
+        self.0.id()
     }
-
-    impl Side for Own {
-        fn open(&self) -> Fut<'_, io::Result<Stream>> {
-            Box::pin(async move { Ok(Box::new(O(self.0.open()?)) as Stream) })
-        }
-        fn accept(&self) -> Fut<'_, io::Result<Stream>> {
-            Box::pin(async move { Ok(Box::new(O(self.0.accept().await?)) as Stream) })
-        }
-        fn is_closed(&self) -> bool {
-            self.0.is_closed()
-        }
+    fn read<'a>(&'a mut self, buf: &'a mut [u8]) -> Fut<'a, io::Result<usize>> {
+        Box::pin(async move { self.0.read(buf).await })
     }
-
-    struct O(OStream);
-
-    impl Duplex for O {
-        fn id(&self) -> u32 {
-            self.0.id()
-        }
-        fn read<'a>(&'a mut self, buf: &'a mut [u8]) -> Fut<'a, io::Result<usize>> {
-            Box::pin(async move { self.0.read(buf).await })
-        }
-        fn write_all<'a>(&'a mut self, data: &'a [u8]) -> Fut<'a, io::Result<()>> {
-            Box::pin(async move { self.0.write_all(data).await })
-        }
-        fn close_write(&mut self) -> Fut<'_, io::Result<()>> {
-            Box::pin(async move { self.0.shutdown().await })
-        }
+    fn write_all<'a>(&'a mut self, data: &'a [u8]) -> Fut<'a, io::Result<()>> {
+        Box::pin(async move { self.0.write_all(data).await })
     }
-}
-
-mod tokilake {
-    use super::*;
-    use tokilake_smux::{Config, Session, Stream as TStream};
-    use tokio::io::AsyncReadExt;
-    use tokio::sync::{Mutex, mpsc, oneshot};
-
-    type OpenReply = oneshot::Sender<Option<TStream>>;
-
-    // Session::open and accept both take &mut, so one task owns the session.
-    struct Tokilake {
-        opens: mpsc::Sender<OpenReply>,
-        accepts: Mutex<mpsc::Receiver<TStream>>,
-        closed: Arc<std::sync::atomic::AtomicBool>,
-    }
-
-    pub fn connect(conn: UnixStream, client: bool) -> Arc<dyn Side> {
-        let config = Config {
-            version: 2,
-            keep_alive_disabled: false,
-            keep_alive_interval: Duration::from_secs(10),
-            keep_alive_timeout: Duration::from_secs(30),
-            max_frame_size: 32 << 10,
-            max_receive_buffer: 4 << 20,
-            max_stream_buffer: 256 << 10,
-        };
-        let mut session = if client {
-            Session::client(conn, config)
-        } else {
-            Session::server(conn, config)
-        };
-        let (opens, mut open_rx) = mpsc::channel::<OpenReply>(1024);
-        let (accept_tx, accepts) = mpsc::channel(1024);
-        let closed = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let flag = closed.clone();
-        tokio::spawn(async move {
-            let mut tick = tokio::time::interval(Duration::from_millis(100));
-            loop {
-                tokio::select! {
-                    reply = open_rx.recv() => match reply {
-                        Some(reply) => { let _ = reply.send(session.open().await); }
-                        None => break,
-                    },
-                    stream = session.accept() => match stream {
-                        Some(stream) => { let _ = accept_tx.send(stream).await; }
-                        None => break,
-                    },
-                    _ = tick.tick() => if session.is_closed() { break },
-                }
-            }
-            flag.store(true, std::sync::atomic::Ordering::SeqCst);
-        });
-        Arc::new(Tokilake {
-            opens,
-            accepts: Mutex::new(accepts),
-            closed,
-        })
-    }
-
-    fn gone() -> io::Error {
-        io::ErrorKind::BrokenPipe.into()
-    }
-
-    impl Side for Tokilake {
-        fn open(&self) -> Fut<'_, io::Result<Stream>> {
-            Box::pin(async move {
-                let (tx, rx) = oneshot::channel();
-                self.opens.send(tx).await.map_err(|_| gone())?;
-                let s = rx.await.map_err(|_| gone())?.ok_or_else(gone)?;
-                Ok(Box::new(T(s)) as Stream)
-            })
-        }
-
-        fn accept(&self) -> Fut<'_, io::Result<Stream>> {
-            Box::pin(async move {
-                let s = self.accepts.lock().await.recv().await.ok_or_else(gone)?;
-                Ok(Box::new(T(s)) as Stream)
-            })
-        }
-
-        fn is_closed(&self) -> bool {
-            self.closed.load(std::sync::atomic::Ordering::SeqCst)
-        }
-    }
-
-    struct T(TStream);
-
-    impl Duplex for T {
-        fn id(&self) -> u32 {
-            self.0.id()
-        }
-        fn read<'a>(&'a mut self, buf: &'a mut [u8]) -> Fut<'a, io::Result<usize>> {
-            Box::pin(async move { AsyncReadExt::read(&mut self.0, buf).await })
-        }
-        fn write_all<'a>(&'a mut self, data: &'a [u8]) -> Fut<'a, io::Result<()>> {
-            Box::pin(self.0.write_all(data))
-        }
-        fn close_write(&mut self) -> Fut<'_, io::Result<()>> {
-            Box::pin(self.0.close())
-        }
-    }
-}
-
-mod smux_rust_side {
-    use super::*;
-    use smux_rust::{Config, Session, Stream as RStream};
-
-    struct SmuxRust(Arc<Session>);
-
-    pub async fn connect(conn: UnixStream, client: bool) -> Arc<dyn Side> {
-        let config = Config {
-            version: 2,
-            keep_alive_disabled: false,
-            keep_alive_interval: Duration::from_secs(10),
-            keep_alive_timeout: Duration::from_secs(30),
-            max_frame_size: 32 << 10,
-            max_receive_buffer: 4 << 20,
-            max_stream_buffer: 256 << 10,
-        };
-        let conn = Box::new(conn);
-        let session = if client {
-            smux_rust::client(conn, Some(config)).await
-        } else {
-            smux_rust::server(conn, Some(config)).await
-        };
-        Arc::new(SmuxRust(session.expect("smux_rust session")))
-    }
-
-    fn failed(e: smux_rust::SmuxError) -> io::Error {
-        io::Error::other(e.to_string())
-    }
-
-    impl Side for SmuxRust {
-        fn open(&self) -> Fut<'_, io::Result<Stream>> {
-            Box::pin(async move {
-                let s = self.0.open_stream().await.map_err(failed)?;
-                Ok(Box::new(R(s)) as Stream)
-            })
-        }
-        fn accept(&self) -> Fut<'_, io::Result<Stream>> {
-            Box::pin(async move {
-                let s = self.0.accept_stream().await.map_err(failed)?;
-                Ok(Box::new(R(s)) as Stream)
-            })
-        }
-        fn is_closed(&self) -> bool {
-            self.0.is_closed()
-        }
-    }
-
-    struct R(RStream);
-
-    impl Duplex for R {
-        fn id(&self) -> u32 {
-            self.0.id()
-        }
-        fn read<'a>(&'a mut self, buf: &'a mut [u8]) -> Fut<'a, io::Result<usize>> {
-            Box::pin(self.0.read(buf))
-        }
-        fn write_all<'a>(&'a mut self, data: &'a [u8]) -> Fut<'a, io::Result<()>> {
-            Box::pin(self.0.write_all(data))
-        }
-        // The library has no half-close: closing marks the whole stream dead.
-        fn close_write(&mut self) -> Fut<'_, io::Result<()>> {
-            Box::pin(self.0.close())
-        }
+    fn close_write(&mut self) -> Fut<'_, io::Result<()>> {
+        Box::pin(async move { self.0.shutdown().await })
     }
 }
 
