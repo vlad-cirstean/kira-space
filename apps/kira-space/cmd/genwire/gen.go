@@ -38,6 +38,9 @@ type input struct {
 	doorOut, doorIn []door.Row
 	// streams names the JSON structs of the two stream protocols.
 	streams []streamType
+	// testCalls and testAsks are a test build's calls, in and out. Only the Go copy covers them.
+	testCalls []hostcall.Method
+	testAsks  []hostcall.Method
 	// exprs are the type expressions the contract table names.
 	exprs []string
 	// patterns are the packages to load.
@@ -153,7 +156,7 @@ func generate(in input) (*output, error) {
 func goRoots(u *universe, in input) ([]types.Type, error) {
 	var out []types.Type
 	values := append([]any{}, in.hostReports...)
-	for _, m := range in.hostCalls {
+	for _, m := range slices.Concat(in.hostCalls, in.testCalls, in.testAsks) {
 		values = append(values, m.Args, m.Result)
 	}
 	for _, r := range in.channels {

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
+	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
 // The Go writer copies the wire types for the flow tests, so they need no import of the code they
@@ -435,9 +436,15 @@ func (g *goGen) apiFile(in goInput, hash string) (string, error) {
 	for _, s := range services {
 		fmt.Fprintf(&body, "%s *%s\n", in.fields[s], s)
 	}
+	if len(in.wire.testCalls) > 0 {
+		body.WriteString("// Test is the service only a test build binds.\nTest *Test\n")
+	}
 	body.WriteString("}\n\n// New returns the services of one connection.\nfunc New(c Caller) *Services {\nreturn &Services{\n")
 	for _, s := range services {
 		fmt.Fprintf(&body, "%s: &%s{c: c},\n", in.fields[s], s)
+	}
+	if len(in.wire.testCalls) > 0 {
+		body.WriteString("Test: &Test{c: c},\n")
 	}
 	body.WriteString("}\n}\n\n")
 	for _, s := range services {
@@ -450,6 +457,9 @@ func (g *goGen) apiFile(in goInput, hash string) (string, error) {
 				return "", err
 			}
 		}
+	}
+	if err := g.testMethods(f, &body, in.wire.testCalls); err != nil {
+		return "", err
 	}
 	if err := g.eventCheck(f, &body, in); err != nil {
 		return "", err
@@ -482,6 +492,51 @@ func (g *goGen) eventCheck(f *goFile, body *strings.Builder, in goInput) error {
 	body.WriteString("case value == nil:\nif len(payload) > 0 && string(payload) != \"null\" {\n")
 	body.WriteString("return fmt.Errorf(\"channel %q carries no payload, got %d bytes\", channel, len(payload))\n}\n")
 	body.WriteString("return nil\n}\nreturn jsonx.Strict(payload, value())\n}\n\n")
+	return nil
+}
+
+// testMethods writes the client of service Test: one method per row, with the row's argument and
+// result unless it is hostcall.Empty.
+func (g *goGen) testMethods(f *goFile, body *strings.Builder, calls []hostcall.Method) error {
+	if len(calls) == 0 {
+		return nil
+	}
+	body.WriteString("// Test calls the service a test build binds.\ntype Test struct{ c Caller }\n\n")
+	named := func(v any) (string, error) {
+		if reflect.TypeOf(v) == reflect.TypeFor[hostcall.Empty]() {
+			return "", nil
+		}
+		t, err := g.u.fromReflect(reflect.TypeOf(v))
+		if err != nil {
+			return "", err
+		}
+		return f.expr(t), nil
+	}
+	for _, m := range calls {
+		service, name, ok := strings.Cut(m.Name, ".")
+		if !ok || service != "Test" {
+			return fmt.Errorf("test call %s: want Test.<Method>", m.Name)
+		}
+		args, err := named(m.Args)
+		if err != nil {
+			return err
+		}
+		result, err := named(m.Result)
+		if err != nil {
+			return err
+		}
+		params, list := contextParam+" context.Context", "nil"
+		if args != "" {
+			params, list = params+", args "+args, "[]any{args}"
+		}
+		call := fmt.Sprintf("s.c.Call(%s, %q, %s, ", contextParam, m.Name, list)
+		if result == "" {
+			fmt.Fprintf(body, "func (s *Test) %s(%s) error {\nreturn %snil)\n}\n\n", name, params, call)
+			continue
+		}
+		fmt.Fprintf(body, "func (s *Test) %s(%s) (%s, error) {\nvar out %s\nerr := %s&out)\nreturn out, err\n}\n\n",
+			name, params, result, result, call)
+	}
 	return nil
 }
 

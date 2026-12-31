@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"strings"
 	"testing"
 )
@@ -84,5 +85,32 @@ func TestUnsupportedTypeNamesItsPath(t *testing.T) {
 	_, _, err := sample(t, "unsupported")
 	if err == nil || !strings.Contains(err.Error(), "Row.Items[].Done") {
 		t.Fatalf("got %v, want an error naming Row.Items[].Done", err)
+	}
+}
+
+// The test seam types reach the Go copy only: a release build's schema must not move with them.
+func TestTestSeamStaysOutOfTheSchema(t *testing.T) {
+	root, err := repoRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := appInput(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	with, err := generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.testCalls, in.testAsks = nil, nil
+	without, err := generate(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := schemaHash(with), schemaHash(without); got != want {
+		t.Errorf("schema hash with the test seam %s, without %s", got, want)
+	}
+	if !maps.Equal(with.modules, without.modules) || with.registry != without.registry {
+		t.Error("the test seam changes the Rust output")
 	}
 }

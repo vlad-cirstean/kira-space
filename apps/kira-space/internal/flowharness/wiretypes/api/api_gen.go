@@ -35,6 +35,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/grpcclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/llmprompts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/maskreview"
@@ -53,6 +54,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/sessionrestore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/shell"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/tree"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
 	"github.com/kirathecat/kira-studio/internal/jsonx"
@@ -128,6 +130,8 @@ type Services struct {
 	Variables        *VariablesService
 	WindowsSvc       *WindowsService
 	WorkSvc          *WorkService
+	// Test is the service only a test build binds.
+	Test *Test
 }
 
 // New returns the services of one connection.
@@ -193,6 +197,7 @@ func New(c Caller) *Services {
 		Variables:        &VariablesService{c: c},
 		WindowsSvc:       &WindowsService{c: c},
 		WorkSvc:          &WorkService{c: c},
+		Test:             &Test{c: c},
 	}
 }
 
@@ -3308,6 +3313,197 @@ func (s *WorkService) Live(ctx context.Context, args bridge.WorkHostArgs) (livew
 
 func (s *WorkService) StopAll(ctx context.Context, args bridge.WorkHostArgs) error {
 	return s.c.Call(ctx, "WorkService.StopAll", []any{args}, nil)
+}
+
+// Test calls the service a test build binds.
+type Test struct{ c Caller }
+
+func (s *Test) ClockAdvance(ctx context.Context, args testseam.ClockAdvanceArgs) error {
+	return s.c.Call(ctx, "Test.ClockAdvance", []any{args}, nil)
+}
+
+func (s *Test) ClockWait(ctx context.Context, args testseam.ClockWaitArgs) error {
+	return s.c.Call(ctx, "Test.ClockWait", []any{args}, nil)
+}
+
+func (s *Test) AgentGrant(ctx context.Context, args testseam.AgentGrantArgs) (testseam.Grant, error) {
+	var out testseam.Grant
+	err := s.c.Call(ctx, "Test.AgentGrant", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) DbMcpGrant(ctx context.Context, args testseam.DbMcpGrantArgs) (testseam.Grant, error) {
+	var out testseam.Grant
+	err := s.c.Call(ctx, "Test.DbMcpGrant", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) Release(ctx context.Context, args testseam.HoldArgs) error {
+	return s.c.Call(ctx, "Test.Release", []any{args}, nil)
+}
+
+func (s *Test) SyncTaskFiles(ctx context.Context, args testseam.SyncTaskFilesArgs) (testseam.SyncTaskFilesResult, error) {
+	var out testseam.SyncTaskFilesResult
+	err := s.c.Call(ctx, "Test.SyncTaskFiles", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) StopCheck(ctx context.Context, args testseam.SessionArgs) (testseam.TextResult, error) {
+	var out testseam.TextResult
+	err := s.c.Call(ctx, "Test.StopCheck", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) StopAnswer(ctx context.Context, args testseam.SessionArgs) (testseam.TextResult, error) {
+	var out testseam.TextResult
+	err := s.c.Call(ctx, "Test.StopAnswer", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) AgentEvent(ctx context.Context, args testseam.AgentEventArgs) error {
+	return s.c.Call(ctx, "Test.AgentEvent", []any{args}, nil)
+}
+
+func (s *Test) AgentAnswer(ctx context.Context, args testseam.AgentEventArgs) (testseam.TextResult, error) {
+	var out testseam.TextResult
+	err := s.c.Call(ctx, "Test.AgentAnswer", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) AgentHooks(ctx context.Context, args testseam.AgentHooksArgs) (testseam.AgentHooksResult, error) {
+	var out testseam.AgentHooksResult
+	err := s.c.Call(ctx, "Test.AgentHooks", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) FlushAgentHooks(ctx context.Context) error {
+	return s.c.Call(ctx, "Test.FlushAgentHooks", nil, nil)
+}
+
+func (s *Test) TrackerState(ctx context.Context, args testseam.TrackerStateArgs) (testseam.TrackerStateResult, error) {
+	var out testseam.TrackerStateResult
+	err := s.c.Call(ctx, "Test.TrackerState", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) TrackerCompose(ctx context.Context, args testseam.TrackerComposeArgs) (testseam.TrackerComposeResult, error) {
+	var out testseam.TrackerComposeResult
+	err := s.c.Call(ctx, "Test.TrackerCompose", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) TrackerAbort(ctx context.Context, args testseam.TerminalArgs) error {
+	return s.c.Call(ctx, "Test.TrackerAbort", []any{args}, nil)
+}
+
+func (s *Test) BoardState(ctx context.Context, args testseam.BoardStateArgs) (testseam.BoardStateResult, error) {
+	var out testseam.BoardStateResult
+	err := s.c.Call(ctx, "Test.BoardState", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) WaitBoard(ctx context.Context) error {
+	return s.c.Call(ctx, "Test.WaitBoard", nil, nil)
+}
+
+func (s *Test) Terminal(ctx context.Context, args testseam.TerminalArgs) (testseam.TerminalResult, error) {
+	var out testseam.TerminalResult
+	err := s.c.Call(ctx, "Test.Terminal", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) RunnerHeld(ctx context.Context, args testseam.RunnerHeldArgs) (testseam.RunnerHeldResult, error) {
+	var out testseam.RunnerHeldResult
+	err := s.c.Call(ctx, "Test.RunnerHeld", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) RunnerStopping(ctx context.Context) error {
+	return s.c.Call(ctx, "Test.RunnerStopping", nil, nil)
+}
+
+func (s *Test) Operations(ctx context.Context, args testseam.OperationsArgs) (testseam.OperationsResult, error) {
+	var out testseam.OperationsResult
+	err := s.c.Call(ctx, "Test.Operations", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) CancelOperation(ctx context.Context, args testseam.CancelOperationArgs) (testseam.CancelOperationResult, error) {
+	var out testseam.CancelOperationResult
+	err := s.c.Call(ctx, "Test.CancelOperation", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) SetExec(ctx context.Context, args testseam.SetExecArgs) error {
+	return s.c.Call(ctx, "Test.SetExec", []any{args}, nil)
+}
+
+func (s *Test) SetHeldCaps(ctx context.Context, args testseam.SetHeldCapsArgs) error {
+	return s.c.Call(ctx, "Test.SetHeldCaps", []any{args}, nil)
+}
+
+func (s *Test) KeepVariable(ctx context.Context, args testseam.KeepVariableArgs) (keptvars.Meta, error) {
+	var out keptvars.Meta
+	err := s.c.Call(ctx, "Test.KeepVariable", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) WaitMaskReview(ctx context.Context, args testseam.WaitMaskReviewArgs) (testseam.WaitMaskReviewResult, error) {
+	var out testseam.WaitMaskReviewResult
+	err := s.c.Call(ctx, "Test.WaitMaskReview", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) HoldRepoWrite(ctx context.Context, args testseam.HoldRepoWriteArgs) (testseam.HoldArgs, error) {
+	var out testseam.HoldArgs
+	err := s.c.Call(ctx, "Test.HoldRepoWrite", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) FollowChecks(ctx context.Context, args testseam.FollowChecksArgs) (testseam.FollowChecksResult, error) {
+	var out testseam.FollowChecksResult
+	err := s.c.Call(ctx, "Test.FollowChecks", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) CloseGitWindow(ctx context.Context, args testseam.CloseGitWindowArgs) error {
+	return s.c.Call(ctx, "Test.CloseGitWindow", []any{args}, nil)
+}
+
+func (s *Test) Sandbox(ctx context.Context) (testseam.SandboxResult, error) {
+	var out testseam.SandboxResult
+	err := s.c.Call(ctx, "Test.Sandbox", nil, &out)
+	return out, err
+}
+
+func (s *Test) InjectDenial(ctx context.Context, args testseam.InjectDenialArgs) (testseam.InjectDenialResult, error) {
+	var out testseam.InjectDenialResult
+	err := s.c.Call(ctx, "Test.InjectDenial", []any{args}, &out)
+	return out, err
+}
+
+func (s *Test) FakeAgent(ctx context.Context) (testseam.FakeAgentResult, error) {
+	var out testseam.FakeAgentResult
+	err := s.c.Call(ctx, "Test.FakeAgent", nil, &out)
+	return out, err
+}
+
+func (s *Test) HostLink(ctx context.Context, args testseam.HostLinkArgs) error {
+	return s.c.Call(ctx, "Test.HostLink", []any{args}, nil)
+}
+
+func (s *Test) HostStart(ctx context.Context, args testseam.HostStartArgs) error {
+	return s.c.Call(ctx, "Test.HostStart", []any{args}, nil)
+}
+
+func (s *Test) HostState(ctx context.Context) (testseam.HostStateResult, error) {
+	var out testseam.HostStateResult
+	err := s.c.Call(ctx, "Test.HostState", nil, &out)
+	return out, err
+}
+
+func (s *Test) HostStop(ctx context.Context, args testseam.HostStopArgs) error {
+	return s.c.Call(ctx, "Test.HostStop", []any{args}, nil)
 }
 
 // eventPayloads has a new value of each channel's payload type; nil: the channel carries none.

@@ -20,6 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
 	doorin "github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
 	doorout "github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
@@ -64,6 +65,7 @@ var loadPatterns = []string{
 	"./apps/kira-space/internal/graphplane",
 	"./apps/kira-space/internal/gitrpc",
 	"./internal/sidecar/hostcall",
+	"./apps/kira-space/internal/testseam",
 	"./apps/kira-space/cmd/genwire",
 }
 
@@ -80,6 +82,8 @@ func appInput(root string) (input, error) {
 		doorOut:     doorout.Rows(),
 		doorIn:      doorin.Rows(),
 		streams:     streamTypes,
+		testCalls:   testseam.Calls,
+		testAsks:    testseam.HostCalls,
 		exprs:       exprs,
 		patterns:    loadPatterns,
 		alias:       moduleAlias,
