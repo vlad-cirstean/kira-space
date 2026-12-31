@@ -460,8 +460,8 @@ func freeID(ctx context.Context, tx *sql.Tx, table, id string, mint func() strin
 	return mint(), nil
 }
 
-// SentComment names a comment as it went out; MarkSent stamps it only while the body and the owner's
-// replies still match.
+// SentComment names a comment as it went out; MarkSent stamps it only while the body and the
+// owner's replies still match.
 type SentComment struct {
 	ID          string
 	Body        string
