@@ -636,10 +636,12 @@ impl ViewContext {
         None
     }
 
-    /// An answer can cancel a later one's call, so each is taken after the app settled.
+    /// An answer can cancel a later one's call, so each is taken after the app parked. The batch is
+    /// drawn once, after the last, as answers that arrive within one frame are.
     fn answers(&mut self, answers: Vec<Answered>) -> Result<Option<Value>, Error> {
         let mut cancelled = Vec::new();
         let mut slowest = Duration::ZERO;
+        let mut last = Duration::ZERO;
         for Answered {
             call,
             result,
@@ -653,9 +655,14 @@ impl ViewContext {
             {
                 cancelled.push(call);
             }
-            self.settle()?;
-            slowest = slowest.max(began.elapsed());
+            self.cx.park();
+            last = began.elapsed();
+            slowest = slowest.max(last);
         }
+        let began = Instant::now();
+        self.settle()?;
+        // The frame holds the last answer's tasks and the draw.
+        slowest = slowest.max(last + began.elapsed());
         let slowest_ms = slowest.as_secs_f64() * 1e3;
         Ok(Some(
             json!({ "cancelled": cancelled, "slowestMs": slowest_ms }),

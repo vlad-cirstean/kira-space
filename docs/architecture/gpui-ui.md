@@ -143,7 +143,7 @@ press down, thumb and column drags, the window drag, and focus forwarding.
 Versions and features: [`Cargo.toml`](../../apps/kira-space-gpui/Cargo.toml). Every dependency is fully open source;
 `bun run lint:licenses` reads `cargo metadata`.
 
-Two crates are patched: `gpui-component` and `gpui-base`. `apps/kira-space-gpui/patches/` holds one patch file per
+Three crates are patched: `gpui`, `gpui-component` and `gpui-base`; `gpui`'s patch serves the test host alone. `apps/kira-space-gpui/patches/` holds one patch file per
 concern, its commit message giving the reason and when to drop it; `scripts/patched-crates.sh` expands the published
 crates with them and `[patch.crates-io]` points there. Drop the `[patch.crates-io]` entry once a release covers every
 patch of a crate. `gpui`, `gpui-component`, `gpui-base` and `gpui-kit-assets` move together.

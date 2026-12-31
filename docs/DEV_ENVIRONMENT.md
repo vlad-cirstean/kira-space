@@ -972,7 +972,7 @@ into `.tools/` on first use (about a minute).
 
 ### Patched library crates
 
-`gpui-base` and `gpui-component` are the published crates plus the patch files under
+`gpui`, `gpui-base` and `gpui-component` are the published crates plus the patch files under
 `apps/kira-space-gpui/patches/`. `scripts/cargo.sh` expands them into `apps/kira-space-gpui/vendor/<crate>-<digest>/`
 (git-ignored) before every cargo call; the archives are kept in `.tools/crates/`. Never edit an expanded file:
 `scripts/rust-check.sh` fails on it. `rm -rf apps/kira-space-gpui/vendor` is always safe. To change a patch:

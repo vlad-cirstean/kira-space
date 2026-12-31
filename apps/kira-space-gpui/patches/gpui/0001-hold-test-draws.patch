@@ -1,0 +1,84 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Thu, 31 Dec 2026 19:30:00 +0000
+Subject: hold test draws
+
+A test app draws every dirty window after each effect flush, many times per frame, which dominates a
+UI test host's run time. Off by default. Drop when gpui offers a way to hold that draw.
+
+diff --git a/src/app.rs b/src/app.rs
+index f1a55cb5ca1072fa240d45749ed747b538642663..22de470c7dd1b14039f4f0c9915d9eb370819ba1 100644
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -1067,6 +1067,8 @@ pub struct App {
+     pending_updates: usize,
+     quit_mode: QuitMode,
+     quitting: bool,
++    #[cfg(any(test, feature = "test-support"))]
++    hold_draws: bool,
+ 
+     // We need to ensure the leak detector drops last, after all tasks, callbacks and things have been dropped.
+     // Otherwise it may report false positives.
+@@ -1175,6 +1177,8 @@ impl App {
+                 inspector_element_registry: InspectorElementRegistry::default(),
+                 quit_mode: QuitMode::default(),
+                 quitting: false,
++                #[cfg(any(test, feature = "test-support"))]
++                hold_draws: false,
+                 cursor_hide_mode: CursorHideMode::default(),
+                 reduce_motion: false,
+                 synced_animation_epoch,
+@@ -2394,6 +2398,31 @@ impl App {
+         self.pending_effects.push_back(effect);
+     }
+ 
++    /// A test app draws every dirty window after each effect flush. A host that draws once per
++    /// frame, as a real window does, turns that off and calls [`App::draw_dirty_windows`].
++    #[cfg(any(test, feature = "test-support"))]
++    pub fn set_hold_draws(&mut self, hold: bool) {
++        self.hold_draws = hold;
++    }
++
++    /// Draws every dirty window once and returns how many it drew.
++    #[cfg(any(test, feature = "test-support"))]
++    pub fn draw_dirty_windows(&mut self) -> usize {
++        let dirty = self
++            .windows
++            .values()
++            .filter_map(|window| {
++                let window = window.as_deref()?;
++                window.invalidator.is_dirty().then_some(window.handle)
++            })
++            .collect::<Vec<_>>();
++        for window in &dirty {
++            self.update_window(*window, |_, window, cx| window.draw(cx).clear(cx))
++                .unwrap();
++        }
++        dirty.len()
++    }
++
+     /// Called at the end of [`App::update`] to complete any side effects
+     /// such as notifying observers, emitting events, etc. Effects can themselves
+     /// cause effects, so we continue looping until all effects are processed.
+@@ -2434,19 +2463,8 @@ impl App {
+                 }
+             } else {
+                 #[cfg(any(test, feature = "test-support"))]
+-                if matches!(self.mode, GpuiMode::Test { .. }) {
+-                    for window in self
+-                        .windows
+-                        .values()
+-                        .filter_map(|window| {
+-                            let window = window.as_deref()?;
+-                            window.invalidator.is_dirty().then_some(window.handle)
+-                        })
+-                        .collect::<Vec<_>>()
+-                    {
+-                        self.update_window(window, |_, window, cx| window.draw(cx).clear(cx))
+-                            .unwrap();
+-                    }
++                if matches!(self.mode, GpuiMode::Test { .. }) && !self.hold_draws {
++                    self.draw_dirty_windows();
+                 }
+ 
+                 if self.pending_effects.is_empty() {
