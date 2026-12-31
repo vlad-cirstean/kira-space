@@ -70,6 +70,9 @@ func (a *App) host(ctx context.Context, method string, args json.RawMessage) (an
 	if out, known, err := a.windowCall(method, args); known {
 		return out, err
 	}
+	if out, known, err := a.seamCall(ctx, method, args); known {
+		return out, err
+	}
 	a.t.Errorf("unanswered host call %s %s", method, args)
 	return nil, ipcerr.Internal("no fake for " + method)
 }
@@ -102,15 +105,7 @@ func (a *App) windowCall(method string, args json.RawMessage) (out any, known bo
 		})
 	case hostcall.WindowRaise:
 		out, err = with(args, func(r hostcall.WindowKeyArgs) (any, error) {
-			w.mu.Lock()
-			w.Focused = append(w.Focused, r.Key)
-			w.shown++
-			found := w.live[r.Key] != nil
-			var states []hostcall.WindowState
-			if found {
-				states = w.focusLocked(r.Key)
-			}
-			w.mu.Unlock()
+			states, found := w.raise(r.Key)
 			if p := a.current(); p != nil {
 				for _, s := range states {
 					p.conn.Window(toWire(s))

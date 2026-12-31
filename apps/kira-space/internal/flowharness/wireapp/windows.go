@@ -115,6 +115,18 @@ func (w *WindowManager) focusLocked(key string) []hostcall.WindowState {
 	return append(out, hostcall.WindowState{Event: hostcall.WindowFocused, Key: key})
 }
 
+// raise records a raise of key and focuses its window; it returns the reports that say so.
+func (w *WindowManager) raise(key string) (states []hostcall.WindowState, found bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.Focused = append(w.Focused, key)
+	w.shown++
+	if w.live[key] == nil {
+		return nil, false
+	}
+	return w.focusLocked(key), true
+}
+
 // open answers window.open and returns the reports the shell sends back. A window it already has
 // is only reported again, as after a backend restart.
 func (w *WindowManager) open(args hostcall.WindowOpenArgs) []hostcall.WindowState {

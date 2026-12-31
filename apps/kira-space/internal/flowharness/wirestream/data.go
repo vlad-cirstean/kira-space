@@ -269,7 +269,13 @@ func (s *DataStream) Execute(connID, path string, stmts ...string) ([]DataPage, 
 
 func (s *DataStream) ExecuteTx(connID, path string, stmts ...string) ([]DataPage, adapters.TxState, error) {
 	s.t.Helper()
-	f, err := s.send("data:execute", adapterhost.ExecuteRequestWire{OpID: ids.NewID(), ConnectionID: connID, Path: path, Statements: stmts})
+	return s.ExecuteOp(ids.NewID(), connID, path, stmts...)
+}
+
+// ExecuteOp is ExecuteTx under the caller's operation id, a malformed one included.
+func (s *DataStream) ExecuteOp(opID, connID, path string, stmts ...string) ([]DataPage, adapters.TxState, error) {
+	s.t.Helper()
+	f, err := s.send("data:execute", adapterhost.ExecuteRequestWire{OpID: opID, ConnectionID: connID, Path: path, Statements: stmts})
 	if err != nil {
 		return nil, adapters.TxUnknown, err
 	}

@@ -11,7 +11,7 @@ import (
 func TestImportsNothingOfTheApp(t *testing.T) {
 	const own = "apps/kira-space/internal/"
 	layeringtest.RunOnly(t, "github.com/kirathecat/kira-studio/", own+"flowharness/wireapp", []string{
-		own + "flowharness/rig", own + "flowharness/servers/...", own + "flowharness/wireapp/...",
+		own + "flowharness/fakeaz", own + "flowharness/rig", own + "flowharness/servers/...", own + "flowharness/wireapp/...",
 		own + "flowharness/wiretypes/...", own + "flowharness/wirestream/...",
 		own + "page/wire", own + "gitwire",
 		"internal/sidecar/...", "internal/wirereport",

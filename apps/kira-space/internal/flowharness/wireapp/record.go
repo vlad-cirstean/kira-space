@@ -3,7 +3,10 @@ package wireapp
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 	"sync"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 
 	"github.com/kirathecat/kira-studio/internal/sidecar"
 	"github.com/kirathecat/kira-studio/internal/sidecar/client"
@@ -56,7 +59,8 @@ func (r *recorder) tap(dir client.Dir, lane sidecar.Lane, id uint64, message []b
 // call keeps a bound call until its answer says whether the arguments were accepted.
 func (r *recorder) call(id uint64, message []byte) {
 	var c boundCall
-	if json.Unmarshal(message, &c) != nil || c.T != sidecar.TypeCall {
+	// A test call is no product message: it has no recorded row.
+	if json.Unmarshal(message, &c) != nil || c.T != sidecar.TypeCall || strings.HasPrefix(c.Method, testseam.Service+".") {
 		return
 	}
 	r.mu.Lock()

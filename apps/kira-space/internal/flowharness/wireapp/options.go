@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehandlers"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 )
 
@@ -19,6 +21,15 @@ type settings struct {
 	runner  bool
 	hosts   bool
 	handles map[string]HostHandler
+	fakes   fakes
+}
+
+// fakes are the ones a test hands to New.
+type fakes struct {
+	handlersDB fakehandlers.Registry
+	az         AzCLI
+	codeHosts  map[string]fakehost.Provider
+	boots      BootProbe
 }
 
 // Opt tweaks New.
@@ -106,15 +117,28 @@ func WithWayland() Opt { return func(s *settings) { s.doc.Wayland = true } }
 // WithWindowFocus replaces the window registry's focus state and raise with the test's.
 func WithWindowFocus() Opt { return func(s *settings) { s.doc.HostSeams.WindowFocus = true } }
 
-// WithFileHandlers swaps the default-app seam for the test's.
-func WithFileHandlers() Opt { return func(s *settings) { s.doc.HostSeams.FileHandlers = true } }
+// WithFileHandlers swaps the default-app seam for h; without it default apps are unsupported.
+func WithFileHandlers(h fakehandlers.Registry) Opt {
+	return func(s *settings) { s.doc.HostSeams.FileHandlers, s.fakes.handlersDB = true, h }
+}
 
 // WithChangeRequestSync replaces the manual default sync config.
 func WithChangeRequestSync(c testopts.CRSync) Opt {
 	return func(s *settings) { s.doc.ChangeRequests.Sync = c }
 }
 
-func WithDockerOptions(d testopts.Docker) Opt { return func(s *settings) { s.doc.Docker = d } }
+// WithDockerOptions sets the Docker options; a probe answers the boot probe.
+func WithDockerOptions(d testopts.Docker, probe ...BootProbe) Opt {
+	return func(s *settings) {
+		if len(probe) > 0 {
+			d.BootProbe, s.fakes.boots = testopts.Host, probe[0]
+		}
+		if d.BootProbe == "" {
+			d.BootProbe = testopts.Absent
+		}
+		s.doc.Docker = d
+	}
+}
 
 // WithSandbox swaps the sandbox enforcer for another test one; an empty Dir keeps the harness's.
 func WithSandbox(b testopts.Sandbox) Opt {
@@ -152,12 +176,20 @@ func WithProvider(names ...string) Opt {
 	return func(s *settings) { s.doc.Agents.Providers = names }
 }
 
-// WithAzure lets the test answer the Azure Repos provider's az seams.
-func WithAzure() Opt { return func(s *settings) { s.doc.CodeHosts.Azure = testopts.Host } }
+// WithAzure answers the Azure Repos provider's az seams with az; without it no az is found.
+func WithAzure(az AzCLI) Opt {
+	return func(s *settings) { s.doc.CodeHosts.Azure, s.fakes.az = testopts.Host, az }
+}
 
-// WithGitHost registers extra code-host providers after GitHub and Azure Repos.
-func WithGitHost(ids ...string) Opt {
-	return func(s *settings) { s.doc.CodeHosts.Extra = append(s.doc.CodeHosts.Extra, ids...) }
+// WithGitHost registers an extra code-host provider after GitHub and Azure Repos.
+func WithGitHost(h fakehost.Provider) Opt {
+	return func(s *settings) {
+		s.doc.CodeHosts.Extra = append(s.doc.CodeHosts.Extra, h.ID())
+		if s.fakes.codeHosts == nil {
+			s.fakes.codeHosts = map[string]fakehost.Provider{}
+		}
+		s.fakes.codeHosts[h.ID()] = h
+	}
 }
 
 // WithRunner runs agent terminals on a real kira-runner daemon. The daemon outlives Restart and

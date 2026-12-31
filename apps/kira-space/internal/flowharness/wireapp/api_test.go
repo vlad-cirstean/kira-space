@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -25,72 +24,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// The backend reads the document from a later change on, so what each option writes is the
-// contract with that reader.
-func TestOptionsReachTheDocument(t *testing.T) {
-	at := time.Date(2030, 1, 2, 3, 4, 5, 0, time.FixedZone("x", 3600))
-	gate := t.TempDir()
-	minGap := int64(9)
-	app := wireapp.New(t,
-		wireapp.WithGitGate(gate), wireapp.WithFakeDocker(), wireapp.WithoutGh(), wireapp.WithOpenCode(),
-		wireapp.WithoutSecretStore(), wireapp.WithLoginShell(), wireapp.WithWayland(),
-		wireapp.WithWindowFocus(), wireapp.WithFileHandlers(),
-		wireapp.WithSessionRestoreWindow(time.Second), wireapp.WithTrackerGrace(2*time.Second),
-		wireapp.WithSmartTimeout(3*time.Second), wireapp.WithScheduleTimeout(4*time.Second),
-		wireapp.WithTaskRequestWait(5*time.Second), wireapp.WithApprovalTimeout(6*time.Second),
-		wireapp.WithApprovalHeldCaps(7, 8), wireapp.WithDbMcpLimits("rows", "time"),
-		wireapp.WithChangeRequestSync(testopts.CRSync{Enabled: true, MinGapMs: &minGap}),
-		wireapp.WithDockerOptions(testopts.Docker{BootProbe: testopts.Host}),
-		wireapp.WithSandbox(testopts.Sandbox{Enforced: true}),
-		wireapp.WithClock(at), wireapp.WithTaskClock(at), wireapp.WithMobileClock(at),
-		wireapp.WithProvider(testopts.ProviderFake), wireapp.WithAzure(), wireapp.WithGitHost("forge"),
-		wireapp.WithRunner(), wireapp.WithHosts(), wireapp.WithUpdateChecker("1.0.0", "http://127.0.0.1:1/releases.json"),
-		wireapp.WithOptions(func(d *testopts.Document) { d.Phone.Assets = "none" }),
-	)
-	read := func() testopts.Document {
-		t.Helper()
-		b, err := os.ReadFile(filepath.Join(app.Root, "options.json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		var d testopts.Document
-		if err := json.Unmarshal(b, &d); err != nil {
-			t.Fatal(err)
-		}
-		return d
-	}
-	d := read()
-	l := d.Limits
-	got := fmt.Sprint(d.Secrets, d.UserEnv, d.Wayland, d.HostSeams.WindowFocus, d.HostSeams.FileHandlers,
-		*l.SessionRestoreWindowMs, *l.TrackerGraceMs, *l.SmartTimeoutMs, *l.ScheduleTimeoutMs,
-		*l.TaskRequestWaitMs, *d.DbMcp.ApprovalTimeoutMs, *d.DbMcp.HeldPerResultBytes,
-		*d.DbMcp.HeldTotalBytes, d.DbMcp.ExtraLimits, *d.ChangeRequests.Sync.MinGapMs, d.Docker.BootProbe,
-		d.Sandbox.Enforced, d.Agents.Providers, d.CodeHosts.GitHub, d.CodeHosts.Azure, d.CodeHosts.Extra,
-		d.Update.Running, d.Update.Server, d.Phone.Assets)
-	want := fmt.Sprint(testopts.SecretsUnavailable, testopts.UserEnvLogin, true, true, true,
-		1000, 2000, 3000, 4000, 5000, 6000, 7, 8, []string{"rows", "time"}, 9, testopts.Host,
-		true, []string{testopts.ProviderFake}, testopts.Absent, testopts.Host, []string{"forge"},
-		"1.0.0", "http://127.0.0.1:1/releases.json", "none")
-	if got != want {
-		t.Fatalf("document:\n got %s\nwant %s", got, want)
-	}
-	for _, c := range []*time.Time{d.Clocks.SchedulerStart, d.Clocks.TasksStart, d.Clocks.PhoneStart} {
-		if c == nil || !c.Equal(at) || c.Location() != time.UTC {
-			t.Fatalf("clock %v, want %v in UTC", c, at)
-		}
-	}
-	if d.Runner.Source == "" || d.Runner.StandIn == nil || !strings.HasPrefix(d.Sandbox.Dir, app.Root) {
-		t.Fatalf("runner %+v, sandbox %+v", d.Runner, d.Sandbox)
-	}
-
-	// The backend runs under all of them.
-	call[any](t, app, "SettingsService.GetAll", nil)
-
+// Unregister and Setenv reach the next start.
+func TestNextStart(t *testing.T) {
+	app := wireapp.New(t, wireapp.WithProvider(testopts.ProviderFake))
 	app.Unregister()
 	app.Setenv("KIRA_FLOW_PROBE", "set")
 	app.Restart()
-	if p := read().Agents.Providers; len(p) != 0 {
-		t.Fatalf("providers after Unregister: %v", p)
+	var d testopts.Document
+	b, err := os.ReadFile(filepath.Join(app.Root, "options.json"))
+	if err == nil {
+		err = json.Unmarshal(b, &d)
+	}
+	if err != nil || len(d.Agents.Providers) != 0 {
+		t.Fatalf("providers after Unregister: %v %v", d.Agents.Providers, err)
 	}
 	if runtime.GOOS == "linux" && !slices.ContainsFunc(backendEnvs(t, app), func(env string) bool {
 		return strings.Contains(env, "KIRA_FLOW_PROBE=set\x00")

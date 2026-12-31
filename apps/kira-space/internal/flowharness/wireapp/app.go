@@ -69,10 +69,19 @@ type App struct {
 	WindowMgr      *WindowManager
 	// Focus is the window raises and focus state.
 	Focus *Focus
+	// Editor, KeepAwake, McpInstaller and OSAuth answer the seams the document turns on;
+	// ImageClipboard above answers its own.
+	Editor       *Editor
+	KeepAwake    *rig.KeepAwakeDriver
+	McpInstaller *McpInstaller
+	OSAuth       *OSAuth
+	// Test calls the service only a test build binds; it survives a restart, as W does.
+	Test *api.Test
 
 	t       *testing.T
 	backend backend
 
+	fakes
 	noSecretStore bool
 	doc           testopts.Document
 	extraEnv      map[string]string
@@ -119,11 +128,13 @@ func New(t *testing.T, opts ...Opt) *App {
 		noSecretStore: s.doc.Secrets == testopts.SecretsUnavailable,
 		Events:        flowtest.NewEvents(), Browser: &rig.Browser{}, FileOpener: &rig.FileOpener{},
 		ImageClipboard: &rig.ImageClipboard{}, Dialogs: &rig.Dialogs{}, Clipboard: &rig.Clipboard{},
-		Shortcuts: &rig.Shortcuts{}, Notifications: &Notifications{},
+		Shortcuts: &rig.Shortcuts{}, Notifications: &Notifications{}, fakes: s.fakes,
+		Editor: &Editor{}, KeepAwake: &rig.KeepAwakeDriver{}, McpInstaller: &McpInstaller{}, OSAuth: &OSAuth{},
 	}
 	a.WindowMgr = newWindowManager(a)
 	a.Focus = &Focus{a.WindowMgr}
 	a.W = api.New(a)
+	a.Test = a.W.Test
 	a.backend = resolveBackend(t, d)
 	a.writeScenario(fakeagent.Scenario{})
 	t.Cleanup(a.end)

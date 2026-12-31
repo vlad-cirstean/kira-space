@@ -1,0 +1,82 @@
+package wireapp
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+)
+
+// Clock is one of the backend's moved clocks: testseam.ClockScheduler, ClockTasks, ClockPhone or
+// ClockAz. It has fakeclock's methods.
+type Clock struct {
+	app  *App
+	name string
+}
+
+// Clock is the backend's clock of that name; a scheduler clock moves only with WithClock.
+func (a *App) Clock(name string) *Clock { return &Clock{a, name} }
+
+// Advance moves the clock d forward and fires what is then due.
+func (c *Clock) Advance(d time.Duration) {
+	c.app.t.Helper()
+	args := testseam.ClockAdvanceArgs{Clock: c.name, Ms: d.Milliseconds()}
+	if err := c.app.Test.ClockAdvance(context.Background(), args); err != nil {
+		c.app.t.Fatalf("advance the %s clock: %v", c.name, err)
+	}
+}
+
+// BlockUntil waits until at least n timers sleep on the clock or within passes; it reports which.
+func (c *Clock) BlockUntil(n int, within time.Duration) bool {
+	c.app.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), within)
+	defer cancel()
+	err := c.app.Test.ClockWait(ctx, testseam.ClockWaitArgs{Clock: c.name, Waiters: n})
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return false
+	}
+	c.app.t.Fatalf("wait on the %s clock: %v", c.name, err)
+	return false
+}
+
+type bearer string
+
+func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("Authorization", "Bearer "+strings.TrimPrefix(string(b), "Bearer "))
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+// AgentTools is a client of the agent MCP server with grant's token, closed at the test's end.
+func (a *App) AgentTools(grant testseam.Grant) *mcp.ClientSession {
+	a.t.Helper()
+	return a.tools(grant)
+}
+
+// DbTools is AgentTools for the database MCP server.
+func (a *App) DbTools(grant testseam.Grant) *mcp.ClientSession {
+	a.t.Helper()
+	return a.tools(grant)
+}
+
+func (a *App) tools(grant testseam.Grant) *mcp.ClientSession {
+	a.t.Helper()
+	client := mcp.NewClient(&mcp.Implementation{Name: "flow-session", Version: "1"}, nil)
+	// No client timeout: it would cut the event stream, and a held call ends with its own context.
+	session, err := client.Connect(context.Background(), &mcp.StreamableClientTransport{
+		Endpoint: grant.URL, HTTPClient: &http.Client{Transport: bearer(grant.Token)},
+	}, nil)
+	if err != nil {
+		a.t.Fatalf("connect %s: %v", grant.URL, err)
+	}
+	a.t.Cleanup(func() { _ = session.Close() })
+	return session
+}
