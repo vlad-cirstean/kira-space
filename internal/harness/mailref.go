@@ -10,9 +10,13 @@ func MailRefLine(ref string) string { return "[kira-mail " + ref + "]" }
 
 // MailRefs lists the delivery refs prompt holds, in order.
 func MailRefs(prompt string) []string {
-	var refs []string
-	for _, m := range mailRefLine.FindAllStringSubmatch(prompt, -1) {
-		refs = append(refs, m[1])
+	matches := mailRefLine.FindAllStringSubmatch(prompt, -1)
+	if matches == nil {
+		return nil
+	}
+	refs := make([]string, len(matches))
+	for i, m := range matches {
+		refs[i] = m[1]
 	}
 	return refs
 }
