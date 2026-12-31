@@ -447,30 +447,19 @@ func removeInPlace(ctx context.Context, st store.Store, rel string) error {
 // started it renders one.
 func (b *TaskBoard) restoreState(ctx context.Context, taskID string) error {
 	df := b.files
-	w := b.stateWriterOf(taskID)
-	raw := df.kiraBytes(taskID, taskfiles.StateFile)
-	if w == nil {
-		if raw == nil {
-			b.writeStateNow(taskID)
-			return nil
-		}
-		return df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, raw)
-	}
-	var gathered map[string]rowFacts
-	if raw == nil {
-		gathered = b.stateFacts(b.ctx, taskID, false) // before the writer lock, as writeState does
-	}
-	// A render in flight finishes first and its bytes are the ones restored.
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.archived {
+	if df.kiraBytes(taskID, taskfiles.StateFile) == nil {
+		b.writeStateNow(taskID)
 		return nil
 	}
-	if raw = df.kiraBytes(taskID, taskfiles.StateFile); raw != nil {
-		return df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, raw)
+	if w := b.stateWriterOf(taskID); w != nil {
+		// A render in flight finishes first and its bytes are the ones restored.
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		if w.archived {
+			return nil
+		}
 	}
-	w.last = nil
-	return b.writeStateLocked(df, taskID, w, gathered)
+	return df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, df.kiraBytes(taskID, taskfiles.StateFile))
 }
 
 // writeWanted writes one file when cache and accepted copy differ and the disk holds nothing
