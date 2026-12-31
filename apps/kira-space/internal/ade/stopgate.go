@@ -15,22 +15,36 @@ import (
 // a task that has a folder. "" for a session with none.
 func (b *TaskBoard) OnCompact(recordID string) string {
 	rec, err := b.deps.Sessions.Get(recordID)
-	if err != nil || rec == nil || rec.TaskID == "" {
+	if err != nil || rec == nil {
 		return ""
+	}
+	v, ok := b.reminderVars(*rec)
+	if !ok {
+		return ""
+	}
+	v.Steps = b.stepsBlock(rec.TaskID)
+	return llmprompts.SpaceCompactReminder.Text(b.prompts(), v)
+}
+
+// reminderVars gathers what a session is told about its task, apart from the steps: the folder, the
+// worktree offer, the kind note and an orchestrator's playbooks. ok is false with no task folder.
+func (b *TaskBoard) reminderVars(rec model.AdeSession) (llmprompts.ReminderVars, bool) {
+	if rec.TaskID == "" {
+		return llmprompts.ReminderVars{}, false
 	}
 	dir, err := b.filesDir(rec.TaskID)
 	if err != nil || dir == "" {
-		return ""
+		return llmprompts.ReminderVars{}, false
 	}
-	v := llmprompts.ReminderVars{Folder: dir, Worktrees: b.worktreeOffer(rec.TaskID), Steps: b.stepsBlock(rec.TaskID)}
+	v := llmprompts.ReminderVars{Folder: dir, Worktrees: b.worktreeOffer(rec.TaskID)}
 	if t, err := b.deps.Tasks.GetTask(rec.TaskID); err == nil {
 		n := kindNoteOf(t)
 		v.Kind, v.Owner = n.Kind, n.Owner
 	}
-	if orchestratorSession(*rec) && b.deps.Workflows != nil {
+	if orchestratorSession(rec) && b.deps.Workflows != nil {
 		v.Orchestrator, v.Playbooks = true, b.deps.Workflows.Dir
 	}
-	return llmprompts.SpaceCompactReminder.Text(b.prompts(), v)
+	return v, true
 }
 
 // OnStop is the stop text before the owner setting: see StopAnswer. A step session that stops with
