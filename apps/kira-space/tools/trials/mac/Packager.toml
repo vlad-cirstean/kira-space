@@ -1,0 +1,12 @@
+# The app's packaging lines, with an own name and bundle id. package.sh copies this into a
+# temporary input directory.
+name = "kira-trial"
+product-name = "Kira Trial"
+version = "0.0.0"
+identifier = "com.kirathecat.kira-trial"
+binaries-dir = "bin"
+binaries = [{ path = "kira-trial", main = true }, { path = "trial-keymaker" }, { path = "trial-shell" }]
+
+[macos]
+info-plist-path = "Info.plist"
+signing-identity = "-"
