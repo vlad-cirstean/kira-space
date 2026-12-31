@@ -527,6 +527,38 @@ func (g *goGen) signature(services []any, m boundmethods.Method) (*types.Signatu
 	return method.Signature(), nil
 }
 
+type boundTypes struct {
+	name            string
+	params, results []types.Type
+}
+
+// boundTypes lists each bound method's arguments beside ctx and its results beside the error.
+func (g *goGen) boundTypes(services []any) ([]boundTypes, error) {
+	errorType := types.Universe.Lookup("error").Type()
+	var out []boundTypes
+	for _, m := range boundmethods.Of(services) {
+		sig, err := g.signature(services, m)
+		if err != nil {
+			return nil, err
+		}
+		b := boundTypes{name: m.FullName()}
+		first := 0
+		if m.Context {
+			first = 1
+		}
+		for i := first; i < sig.Params().Len(); i++ {
+			b.params = append(b.params, sig.Params().At(i).Type())
+		}
+		for i := range sig.Results().Len() {
+			if t := sig.Results().At(i).Type(); !types.Identical(t, errorType) {
+				b.results = append(b.results, t)
+			}
+		}
+		out = append(out, b)
+	}
+	return out, nil
+}
+
 // recordedTypes names the Go types of each recorded message and direction.
 func (g *goGen) recordedTypes(in goInput) (map[string][]types.Type, error) {
 	out := map[string][]types.Type{}
@@ -540,22 +572,13 @@ func (g *goGen) recordedTypes(in goInput) (map[string][]types.Type, error) {
 		}
 		return nil
 	}
-	errorType := types.Universe.Lookup("error").Type()
-	for _, m := range boundmethods.Of(in.services) {
-		sig, err := g.signature(in.services, m)
-		if err != nil {
-			return nil, err
-		}
-		first := 0
-		if m.Context {
-			first = 1
-		}
-		for i := first; i < sig.Params().Len(); i++ {
-			out[m.FullName()+" args"] = append(out[m.FullName()+" args"], sig.Params().At(i).Type())
-		}
-		if r := sig.Results(); r.Len() > 0 && !types.Identical(r.At(0).Type(), errorType) {
-			out[m.FullName()+" result"] = []types.Type{r.At(0).Type()}
-		}
+	bound, err := g.boundTypes(in.services)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range bound {
+		out[m.name+" args"] = m.params
+		out[m.name+" result"] = m.results
 	}
 	for _, r := range in.wire.channels {
 		if r.Payload != nil {
@@ -638,23 +661,12 @@ func serviceFields(wired reflect.Type, services []any) (map[string]string, error
 func goFiles(u *universe, in goInput, hash string) (map[string]string, error) {
 	g := newGoGen(u)
 	roots := in.roots
-	for _, m := range boundmethods.Of(in.services) {
-		sig, err := g.signature(in.services, m)
-		if err != nil {
-			return nil, err
-		}
-		first := 0
-		if m.Context {
-			first = 1
-		}
-		for i := first; i < sig.Params().Len(); i++ {
-			roots = append(roots, sig.Params().At(i).Type())
-		}
-		for i := range sig.Results().Len() {
-			if t := sig.Results().At(i).Type(); !types.Identical(t, types.Universe.Lookup("error").Type()) {
-				roots = append(roots, t)
-			}
-		}
+	bound, err := g.boundTypes(in.services)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range bound {
+		roots = append(append(roots, m.params...), m.results...)
 	}
 	if err := g.collect(roots); err != nil {
 		return nil, err
