@@ -173,7 +173,7 @@ fn mail_keys(state: &str) -> (&'static str, Option<&'static str>) {
             "space.ade.timeline.held.label",
             Some("space.ade.timeline.held.tooltip"),
         ),
-        "sent" => ("space.ade.timeline.sent.label", None),
+        "sent" => ("common.reviewThread.state.sent.label", None),
         "unconfirmed" => (
             "space.ade.timeline.unconfirmed.label",
             Some("space.ade.timeline.unconfirmed.tooltip"),

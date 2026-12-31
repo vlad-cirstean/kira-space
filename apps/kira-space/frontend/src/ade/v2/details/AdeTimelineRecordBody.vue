@@ -9,7 +9,7 @@ import { actorLabel, eventLine } from './timelineLine';
 const mailLabel = {
   queued: 'space.ade.timeline.queued.label',
   held: 'space.ade.timeline.held.label',
-  sent: 'space.ade.timeline.sent.label',
+  sent: 'common.reviewThread.state.sent.label',
   unconfirmed: 'space.ade.timeline.unconfirmed.label',
   delivered: 'space.ade.timeline.delivered.label',
 } as const;

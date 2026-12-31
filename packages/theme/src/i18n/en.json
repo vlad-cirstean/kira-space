@@ -9308,9 +9308,6 @@
         "repeats": {
           "label": "Run {count} times"
         },
-        "sent": {
-          "label": "Sent"
-        },
         "steps": {
           "label": "Steps"
         },
