@@ -27,7 +27,7 @@ func messageEvents(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
 }
 
 // A message to an open TUI session waits for its turn end, goes in one paste, oldest first, and
-// is marked delivered; an unknown name is invalid and names the task's agents.
+// is delivered once its prompt is reported; an unknown name is invalid and names the task's agents.
 func TestAgentMailbox(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
@@ -68,6 +68,7 @@ func TestAgentMailbox(t *testing.T) {
 
 	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
 	testx.WaitUntil(t, 5*time.Second, func() bool {
+		confirmMail(f.app, l.TerminalID)
 		evs := messageEvents(t, f)
 		return len(evs) == 2 && evs[0].DeliveredAt != 0 && evs[1].DeliveredAt != 0
 	})
@@ -77,10 +78,12 @@ func TestAgentMailbox(t *testing.T) {
 	}
 
 	// An idle session takes a message at once.
+	turnEnd(f.app, l.TerminalID)
 	if _, err := b.SendMessage(ctx, f.orch, name, "third note", ""); err != nil {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, 5*time.Second, func() bool {
+		confirmMail(f.app, l.TerminalID)
 		evs := messageEvents(t, f)
 		return len(evs) == 3 && evs[2].DeliveredAt != 0
 	})
@@ -129,6 +132,7 @@ func TestOrchestratorMailFold(t *testing.T) {
 		t.Fatal("the launch message holds both messages, over agentmcp.MaxLaunchQuotedBytes")
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
+		confirmMail(app, l.TerminalID)
 		evs := messageEvents(t, f)
 		return len(evs) == 2 && evs[0].DeliveredAt != 0
 	})
@@ -137,5 +141,8 @@ func TestOrchestratorMailFold(t *testing.T) {
 	}
 
 	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
-	testx.WaitUntil(t, 5*time.Second, func() bool { return messageEvents(t, f)[1].DeliveredAt != 0 })
+	testx.WaitUntil(t, 5*time.Second, func() bool {
+		confirmMail(app, l.TerminalID)
+		return messageEvents(t, f)[1].DeliveredAt != 0
+	})
 }

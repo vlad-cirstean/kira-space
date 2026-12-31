@@ -173,7 +173,9 @@ func (d *draft) extendedKey(code, mods string) {
 			d.key(rune(c))
 		}
 	case "2": // shift: a capital or a symbol, or a new line
-		if c >= 0x20 && c < 0xE000 && c != keyDelete {
+		if c == keyEnter {
+			d.typed('\n')
+		} else if c >= 0x20 && c < 0xE000 && c != keyDelete {
 			d.typed(rune(c))
 		}
 	case "5":

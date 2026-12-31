@@ -25,7 +25,7 @@ import (
 // reads these.
 const krScenario = "ade-kira-requests"
 
-var krMask = flowharness.Mask("id", "taskId", "branchId", "sessionId", "at", "deliveredAt", "addedAt", "createdAt",
+var krMask = flowharness.Mask("id", "taskId", "branchId", "sessionId", "at", "deliveredAt", "sentAt", "addedAt", "createdAt",
 	"updatedAt", "startedAt", "finishedAt", "runId", "codeRepoId", "parentId", "branchIds", "fromTaskId")
 
 // crashAgent is a TUI orchestrator that waits for hold, then exits non-zero.

@@ -16,7 +16,7 @@ import (
 
 const tlScenario = "ade-timeline"
 
-var tlMask = flowharness.Mask("id", "taskId", "at", "deliveredAt", "sessionId")
+var tlMask = flowharness.Mask("id", "taskId", "at", "deliveredAt", "sentAt", "sessionId")
 
 type tlFixture struct {
 	app  *flowharness.App

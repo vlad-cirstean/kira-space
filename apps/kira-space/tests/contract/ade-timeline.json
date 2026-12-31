@@ -68,6 +68,7 @@
         "from": "ship",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "queued",
         "taskId": "<masked>",
         "text": "Step Ship finished: done.\nDecide with state step.decide.",
         "to": "orchestrator"
@@ -144,6 +145,7 @@
         "from": "orchestrator",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "queued",
         "taskId": "<masked>",
         "text": "Step Ship is back with you: validation missing. Fix it, then call state step.finish again.",
         "to": "ship"
@@ -183,6 +185,7 @@
   },
   "Mail#queued": {
     "Delivered": null,
+    "Note": "",
     "Queued": [
       "orchestrator"
     ]
@@ -350,6 +353,7 @@
         "from": "Build",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "queued",
         "taskId": "<masked>",
         "text": "Step Build finished: done.\nDecide with state step.decide.",
         "to": "orchestrator"
@@ -553,6 +557,7 @@
         "from": "build",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "queued",
         "taskId": "<masked>",
         "text": "build is red, need a plan change",
         "to": "orchestrator"
@@ -566,6 +571,7 @@
         "from": "orchestrator",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "delivered",
         "taskId": "<masked>",
         "text": "Which login flow do you want?",
         "to": "user"

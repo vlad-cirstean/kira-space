@@ -124,6 +124,15 @@ func TestPhoneTerminalAttach(t *testing.T) {
 		raw, _ := os.ReadFile(filepath.Join(app.FakeDir, "api-2.prompt"))
 		return strings.Contains(string(raw), "typed on the phone")
 	})
+	// A half-typed line holds the agent's mail until it is submitted, from the phone too.
+	half := func(line string, held bool) {
+		if err := term.ws.Write(ctx, websocket.MessageBinary, []byte(line)); err != nil {
+			t.Fatal(err)
+		}
+		testx.WaitUntil(t, waitFor, func() bool { return app.W.Tracker.DraftHeld(launch.SessionID) == held })
+	}
+	half("half", true)
+	half("\r", false)
 
 	// The desktop takes it back: the socket closes as reclaimed and the hold is gone.
 	mark = app.Events.Mark()

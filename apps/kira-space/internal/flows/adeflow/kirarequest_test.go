@@ -169,8 +169,9 @@ func TestKiraRequestDeliveredOnStart(t *testing.T) {
 	f, task, br := newRbFx(t)
 	f.waitBoardBehind(t, task.ID, 1)
 	f.ask(t, br, adewire.AskArgs{})
-	f.startOrchestrator(t, br)
+	l := f.startOrchestrator(t, br)
 	testx.WaitUntil(t, waitFor, func() bool {
+		confirmMail(f.app, l.TerminalID)
 		evs := requestEvents(t, f, task.ID)
 		return len(evs) == 1 && evs[0].DeliveredAt != 0
 	})
@@ -193,6 +194,7 @@ func TestKiraRequestDeliveredAtTurnEnd(t *testing.T) {
 	}
 	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
 	testx.WaitUntil(t, waitFor, func() bool {
+		confirmMail(f.app, l.TerminalID)
 		evs := requestEvents(t, f, task.ID)
 		return len(evs) == 1 && evs[0].DeliveredAt != 0
 	})
@@ -225,7 +227,7 @@ func TestKiraRequestNoOpChangeBaseKeepsQueuedTarget(t *testing.T) {
 	}
 }
 
-// Mail folded into a launch stays queued until the launch composes, and returns to the queue when
+// Mail folded into a launch counts sent once the launch composes, and returns to the queue when
 // the launch is aborted.
 func TestKiraRequestStaysQueuedUntilLaunchComposes(t *testing.T) {
 	f, task, br := newRbFx(t)
@@ -241,11 +243,11 @@ func TestKiraRequestStaysQueuedUntilLaunchComposes(t *testing.T) {
 	if _, _, err := f.app.W.Tracker.Compose(l.TerminalID, l.Cwd, l.Command); err != nil {
 		t.Fatal(err)
 	}
-	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt == 0 {
-		t.Fatalf("composed launch left the request undelivered: %+v", evs)
+	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].MailState != adewire.MailSent {
+		t.Fatalf("composed launch left the request unsent: %+v", evs)
 	}
 	f.app.W.Tracker.Abort(l.TerminalID)
-	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 {
+	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].MailState != adewire.MailQueued {
 		t.Fatalf("aborted launch lost the request: %+v", evs)
 	}
 }
