@@ -5,8 +5,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
@@ -143,13 +145,23 @@ func TestTaskWatchFailedPassRetries(t *testing.T) {
 	b.deps.WatchFolder = unwatchable
 	call := agentmcp.SpaceCall{TaskID: "t1", SessionID: "s1", Role: agentmcp.RoleStep}
 	b.watchTask(call)
+	b.watchMu.Lock()
+	tw := b.watches["t1"]
+	b.watchMu.Unlock()
 
 	fail := &atomic.Bool{}
-	fail.Store(true)
 	idx := b.files.idx
 	b.files.idx = failOnceIndex{Index: idx, fail: fail}
 	passWrite(t, folder, "notes/a.md", "Saved.")
-	b.flushTaskFiles("t1", false)
+	// A pass over the save alone: the restore of Kira's own files reads the index too.
+	tw.pass.Lock()
+	tw.scan(context.Background(), tw.unknown())
+	tw.mu.Lock()
+	clear(tw.kira)
+	tw.mu.Unlock()
+	fail.Store(true)
+	tw.drain(context.Background())
+	tw.pass.Unlock()
 	if fail.Load() || acceptedBy(t, b, "notes/a.md") != "" {
 		t.Fatalf("the first pass did not fail")
 	}
@@ -180,5 +192,81 @@ func TestTaskWatchKiraWriteIsNotReported(t *testing.T) {
 	eventually(t, "the outside save to be reported", func() bool { return reported(b, "notes/user.md") })
 	if errs := b.files.fileErrorsOf("t1"); len(errs) != 1 {
 		t.Fatalf("fileErrors = %+v, want only the outside save", errs)
+	}
+}
+
+// Kira's own files come back after any change, with the same rev; nothing is reported.
+func TestTaskWatchRestoresKiraFiles(t *testing.T) {
+	h, folder := passBoard(t)
+	b := h.board
+	b.deps.WatchFolder = unwatchable
+	call := agentmcp.SpaceCall{TaskID: "t1", SessionID: "s1", Role: agentmcp.RoleStep}
+	b.watchTask(call)
+	b.writeStateNow("t1")
+	b.flushTaskFiles("t1", false)
+
+	read := func(rel string) string {
+		t.Helper()
+		raw, err := os.ReadFile(filepath.Join(folder, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	outside := filepath.Join(t.TempDir(), "outside")
+	for _, rel := range []string{taskfiles.ReadmeFile, taskfiles.StateFile} {
+		path := filepath.Join(folder, rel)
+		want := read(rel)
+		for name, tamper := range map[string]func(){
+			"edit":   func() { passWrite(t, folder, rel, "rev: 999\n") },
+			"delete": func() {},
+			"link":   func() { passWrite(t, filepath.Dir(outside), "outside", "theirs"); _ = os.Symlink(outside, path) },
+			"folder": func() { _ = os.Mkdir(path, 0o755) },
+		} {
+			if name != "edit" {
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+			}
+			tamper()
+			b.flushTaskFiles("t1", false)
+			if got := read(rel); got != want {
+				t.Fatalf("%s after %s = %q, want Kira's bytes back", rel, name, got)
+			}
+		}
+	}
+	if raw, err := os.ReadFile(outside); err != nil || string(raw) != "theirs" {
+		t.Fatalf("link target = %q %v, want it untouched", raw, err)
+	}
+	if errs := b.files.fileErrorsOf("t1"); len(errs) != 0 {
+		t.Fatalf("fileErrors = %+v, want none", errs)
+	}
+
+	version := func() time.Time {
+		t.Helper()
+		info, err := os.Stat(filepath.Join(folder, taskfiles.ReadmeFile))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return info.ModTime()
+	}
+	before := version()
+	b.flushTaskFiles("t1", false)
+	if !version().Equal(before) {
+		t.Fatal("a settled file was written again")
+	}
+}
+
+// With no render since the app started, an edited state.yaml is rendered again, never deleted.
+func TestRestoreStateWithoutRender(t *testing.T) {
+	h, folder := passBoard(t)
+	b := h.board
+	passWrite(t, folder, taskfiles.StateFile, "rev: 7\nbogus: true\n")
+	if _, err := b.restoreKiraFiles(context.Background(), "t1", []string{taskfiles.StateFile}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(folder, taskfiles.StateFile))
+	if err != nil || !strings.Contains(string(raw), "rev: 8\n") || strings.Contains(string(raw), "bogus") {
+		t.Fatalf("state.yaml = %q %v, want a fresh render", raw, err)
 	}
 }

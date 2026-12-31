@@ -2,6 +2,7 @@ package ade
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"unicode/utf8"
@@ -205,7 +206,17 @@ func (h *detailsHandlers) Render(ctx context.Context, tx taskfiles.Tx, taskID, r
 		return h.proofAccepted(tx, taskID, rel)
 	case taskfiles.KindState:
 		raw := h.df.kiraBytes(taskID, rel)
-		return raw, raw != nil, nil
+		if raw == nil { // nothing rendered since the app started
+			if err := h.b.restoreState(ctx, taskID); err != nil {
+				return nil, false, err
+			}
+			raw = h.df.kiraBytes(taskID, rel)
+		}
+		if raw == nil {
+			// An error, not ok=false, which would delete the file.
+			return nil, false, errors.New("ade: state.yaml could not be rendered")
+		}
+		return raw, true, nil
 	}
 	row, err := h.cache().HandoverByRel(tx.Querier(), taskID, rel)
 	if err != nil || row == nil {

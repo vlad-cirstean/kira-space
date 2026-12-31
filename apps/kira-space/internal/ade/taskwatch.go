@@ -5,7 +5,9 @@ import (
 	"errors"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -24,6 +26,9 @@ import (
 // session. A save outside every window is not applied: state.yaml fileErrors names it. Attribution
 // is a label, so no save is dropped silently. Where events are missing (unwatched folder, rescan,
 // step finish), listings compared with the last handled one find the saves.
+//
+// The files only Kira writes (README.md, task.yaml, state.yaml) have no writer: any change, whoever
+// made it, is put back to Kira's last version.
 
 const (
 	taskWatchQuiet   = 300 * time.Millisecond
@@ -65,6 +70,7 @@ type taskWatch struct {
 	mu      sync.Mutex
 	callers map[string]*callerRef
 	paths   map[string]attribution // slash paths relative to root since the last pass
+	kira    map[string]bool        // Kira-owned files to check since the last pass
 	stopped bool
 	watched bool // the event source runs
 	done    chan struct{}
@@ -131,7 +137,7 @@ func (b *TaskBoard) watchTask(call agentmcp.SpaceCall) {
 }
 
 func (b *TaskBoard) newTaskWatch(taskID string) *taskWatch {
-	tw := &taskWatch{b: b, taskID: taskID, callers: map[string]*callerRef{}, paths: map[string]attribution{}}
+	tw := &taskWatch{b: b, taskID: taskID, callers: map[string]*callerRef{}, paths: map[string]attribution{}, kira: map[string]bool{}}
 	tw.deb = fileservice.NewDebouncer(taskWatchQuiet, taskWatchMaxWait, tw.fire)
 	st, err := b.files.open(taskID)
 	if err == nil {
@@ -144,9 +150,9 @@ func (b *TaskBoard) newTaskWatch(taskID string) *taskWatch {
 	if err != nil {
 		tw.warnNoEvents(err)
 	}
-	if len(tw.startCheck) > 0 {
-		tw.deb.Schedule()
-	}
+	// An edit made while nothing watched is put back at the grant.
+	tw.queueKiraFiles()
+	tw.deb.Schedule()
 	return tw
 }
 
@@ -257,6 +263,10 @@ func (t *taskWatch) handleChange(ctx context.Context, f store.Store, ch store.Ch
 	}
 	for _, rel := range ch.Paths {
 		if !hostPathSeen(rel) {
+			continue
+		}
+		if kiraOwned(rel) { // a folder put in its place is put back too
+			t.queue(rel)
 			continue
 		}
 		if info, err := f.Stat(ctx, rel); err == nil && info.Dir {
@@ -406,14 +416,20 @@ func keepTaskFile(rel string) string {
 	if rel == "" || hasHiddenSegment(rel) {
 		return ""
 	}
-	switch rel {
-	case taskfiles.ReadmeFile, taskfiles.TaskFile, taskfiles.StateFile: // Kira's own; finish still restores tampering
-		return ""
-	}
 	if taskfiles.Classify(rel).Kind == taskfiles.KindIgnored && taskfiles.ProofFolderHint(rel) == "" {
 		return ""
 	}
 	return rel
+}
+
+func kiraOwned(rel string) bool { return taskfiles.Classify(rel).Kind.KiraOwned() }
+
+func (t *taskWatch) queueKiraFiles() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, rel := range taskfiles.ReadOnlyFiles {
+		t.kira[rel] = true
+	}
 }
 
 func (t *taskWatch) handle(ev fileservice.Event) {
@@ -425,7 +441,7 @@ func (t *taskWatch) handle(ev fileservice.Event) {
 		return
 	}
 	if ev.Op.Has(fileservice.Create) || ev.Op.Has(fileservice.Rename) {
-		if rel := t.slashRel(ev.Path); rel != "" {
+		if rel := t.slashRel(ev.Path); rel != "" && !kiraOwned(rel) {
 			dir := filepath.Join(t.root, filepath.FromSlash(rel))
 			if fi, err := fileservice.Host().Lstat(dir); ev.Dir || (err == nil && fi.Dir) {
 				for _, f := range t.walkFiles(dir) {
@@ -456,10 +472,14 @@ func (t *taskWatch) queue(rel string) {
 		t.mu.Unlock()
 		return
 	}
-	// A save outside every window never takes a queued agent save's label.
-	next := t.writer()
-	if have, ok := t.paths[rel]; !ok || !next.outside || have.outside {
-		t.paths[rel] = next
+	if kiraOwned(rel) {
+		t.kira[rel] = true
+	} else {
+		// A save outside every window never takes a queued agent save's label.
+		next := t.writer()
+		if have, ok := t.paths[rel]; !ok || !next.outside || have.outside {
+			t.paths[rel] = next
+		}
 	}
 	t.mu.Unlock()
 	t.deb.Schedule()
@@ -538,7 +558,7 @@ func (t *taskWatch) list(ctx context.Context) (files map[string]stamp, truncated
 		if e.Stale {
 			return nil, false, false
 		}
-		if !e.Dir && hostPathSeen(e.Rel) && keepTaskFile(e.Rel) != "" {
+		if !e.Dir && hostPathSeen(e.Rel) && keepTaskFile(e.Rel) != "" && !kiraOwned(e.Rel) {
 			files[e.Rel] = stamp{size: e.Size, version: e.Version, refused: e.Refused}
 		}
 	}
@@ -560,6 +580,7 @@ func (t *taskWatch) baseline(ctx context.Context) {
 
 // scan queues what differs from the last handled listing as who (pass held).
 func (t *taskWatch) scan(ctx context.Context, who attribution) {
+	t.queueKiraFiles()
 	if t.seen == nil {
 		t.baseline(ctx)
 		return
@@ -645,6 +666,7 @@ func (t *taskWatch) drain(ctx context.Context) {
 			slog.Warn(taskWatchEvents, "scope", "ade", "task", t.taskID, "err", err)
 		}
 	}
+	t.restoreKira(ctx, warn)
 	t.mu.Lock()
 	queued := len(t.paths)
 	t.mu.Unlock()
@@ -694,6 +716,27 @@ func (t *taskWatch) drain(ctx context.Context) {
 		return
 	}
 	handled(outside)
+}
+
+// restoreKira puts the queued Kira-owned files back; a failed one stays for the next pass (pass
+// held).
+func (t *taskWatch) restoreKira(ctx context.Context, warn func(error)) {
+	t.mu.Lock()
+	rels := slices.Sorted(maps.Keys(t.kira))
+	clear(t.kira)
+	t.mu.Unlock()
+	if len(rels) == 0 {
+		return
+	}
+	failed, err := t.b.restoreKiraFiles(ctx, t.taskID, rels)
+	if err != nil {
+		warn(err)
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, rel := range failed {
+		t.kira[rel] = true
+	}
 }
 
 // flush applies what is queued and what a listing shows unhandled, waiting until ctx ends; the pass

@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/ids"
 
 	"go.yaml.in/yaml/v3"
@@ -357,11 +358,115 @@ func (df *detailsFiles) wanted(b *TaskBoard, call taskCall, o mirrorOpts) ([]wan
 	}
 	// Always present, so the agent sees the entry shape before it files a link.
 	out = append(out, wantFile{rel: taskfiles.LinksFile, kind: taskfiles.KindLinks, data: renderLinks(links), force: o.links})
-	readme := df.readmeText(tc, call.step)
-	out = append(out,
-		wantFile{rel: taskfiles.ReadmeFile, kind: taskfiles.KindReadme, data: []byte(readme), force: true},
-		wantFile{rel: taskfiles.TaskFile, kind: taskfiles.KindTask, data: df.taskYAML(tc), force: true})
-	return out, nil
+	return append(out, df.wantedKira(call)...), nil
+}
+
+// wantedKira is the files only Kira writes that render from the task alone; state.yaml is written
+// by its own writer.
+func (df *detailsFiles) wantedKira(call taskCall) []wantFile {
+	readme := df.readmeText(call.tc, call.step)
+	return []wantFile{
+		{rel: taskfiles.ReadmeFile, kind: taskfiles.KindReadme, data: []byte(readme), force: true},
+		{rel: taskfiles.TaskFile, kind: taskfiles.KindTask, data: df.taskYAML(call.tc), force: true},
+	}
+}
+
+// restoreKiraFiles puts back the files only Kira writes and returns those it could not. It never
+// deletes one for good; an archived or gone task keeps its last write.
+func (b *TaskBoard) restoreKiraFiles(ctx context.Context, taskID string, rels []string) (failed []string, err error) {
+	df := b.files
+	if _, err := b.loadTaskCtx(taskID); err != nil {
+		return nil, nil
+	}
+	// Opened before any write: Service.Write opens under the board context, which starts a stopped
+	// host.
+	st, err := df.openCtx(withoutHostStart(ctx), taskID)
+	if err != nil {
+		return rels, err
+	}
+	var errs []error
+	for _, rel := range rels {
+		if err := b.restoreKiraFile(withoutHostStart(ctx), st, taskID, rel); err != nil {
+			failed = append(failed, rel)
+			errs = append(errs, fmt.Errorf("%s: %w", rel, err))
+		}
+	}
+	return failed, errors.Join(errs...)
+}
+
+func (b *TaskBoard) restoreKiraFile(ctx context.Context, st store.Store, taskID, rel string) error {
+	// A link or folder in the file's place fails every write.
+	info, err := st.Stat(ctx, rel)
+	if errors.Is(err, store.ErrUnsafe) || (err == nil && info.Dir) {
+		err = removeInPlace(ctx, st, rel)
+	}
+	if err != nil && !errors.Is(err, store.ErrNotExist) {
+		return err
+	}
+	if rel == taskfiles.StateFile {
+		return b.restoreState(ctx, taskID)
+	}
+	df := b.files
+	mu := b.taskMu(taskID)
+	mu.Lock()
+	defer mu.Unlock()
+	tc, err := b.loadTaskCtx(taskID)
+	if err != nil {
+		return nil
+	}
+	call := b.taskCallOf(tc)
+	rows, err := df.idx.Files(taskID)
+	if err != nil {
+		return err
+	}
+	for _, w := range df.wantedKira(call) {
+		if w.rel != rel {
+			continue
+		}
+		var row model.TaskFile
+		for _, r := range rows {
+			if r.RelPath == rel {
+				row = r
+			}
+		}
+		return df.writeWanted(withTaskCall(ctx, call), st, taskID, w, row, string(taskfiles.RoleKira))
+	}
+	return nil
+}
+
+// removeInPlace removes what sits at rel, a link itself and never its target: a local store
+// refuses a link even to remove it.
+func removeInPlace(ctx context.Context, st store.Store, rel string) error {
+	if r, ok := st.(store.Rooted); ok {
+		return fileservice.Host().RemoveAll(filepath.Join(r.Root(), rel))
+	}
+	return st.Remove(ctx, rel)
+}
+
+// restoreState writes the last rendered state.yaml again, same rev; with none since the app
+// started it renders one.
+func (b *TaskBoard) restoreState(ctx context.Context, taskID string) error {
+	df := b.files
+	w := b.stateWriterOf(taskID)
+	raw := df.kiraBytes(taskID, taskfiles.StateFile)
+	if w == nil {
+		if raw == nil {
+			b.writeStateNow(taskID)
+			return nil
+		}
+		return df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, raw)
+	}
+	// A render in flight finishes first and its bytes are the ones restored.
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.archived {
+		return nil
+	}
+	if raw = df.kiraBytes(taskID, taskfiles.StateFile); raw != nil {
+		return df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, raw)
+	}
+	w.last = nil
+	return b.writeStateLocked(df, taskID, w)
 }
 
 // writeWanted writes one file when cache and accepted copy differ and the disk holds nothing

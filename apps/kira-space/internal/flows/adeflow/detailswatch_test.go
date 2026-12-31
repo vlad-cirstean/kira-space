@@ -428,3 +428,65 @@ func TestDetailsWatchBeyondEight(t *testing.T) {
 		})
 	}
 }
+
+// Edits of Kira's own files are put back, with an open tool call or none; the draft lands.
+func TestDetailsWatchKiraFilesRestored(t *testing.T) {
+	gate := dwHold(t)
+	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, false)
+	app := f.app
+	f.start(t, "feat/api-watch")
+	waitSession(t, app, f.sid, "running")
+	folder := dfFolder(t, app, f.task.ID)
+	rels := []string{"README.md", "state.yaml"}
+	want := map[string]string{}
+	testx.WaitUntil(t, waitFor, func() bool {
+		for _, rel := range rels {
+			raw, err := os.ReadFile(filepath.Join(folder, rel))
+			if err != nil {
+				return false
+			}
+			want[rel] = string(raw)
+		}
+		return true
+	})
+	tamper := func() {
+		for _, rel := range rels {
+			dfWrite(t, folder, rel, "mine\n")
+		}
+	}
+	// state.yaml may move on its own, so what counts is that the edit is gone.
+	restored := func() {
+		testx.WaitUntil(t, waitFor, func() bool {
+			state := dfRead(t, folder, "state.yaml")
+			return dfRead(t, folder, "README.md") == want["README.md"] && state != "mine\n" && strings.Contains(state, "\nrev: ")
+		})
+	}
+
+	sessions, err := app.W.AdeTask.Sessions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var term string
+	for _, s := range sessions.Sessions {
+		if s.ID == f.sid {
+			term = s.TerminalID
+		}
+	}
+	dwTool(f, term, "a1", harness.EventToolStart)
+	tamper()
+	dfWrite(t, folder, "handovers/draft-step.md", "Draft v1.")
+	testx.WaitUntil(t, waitFor, func() bool {
+		return slices.ContainsFunc(handovers(t, app, f.task.ID), func(h adewire.Handover) bool { return h.State == "draft" && h.Body == "Draft v1." })
+	})
+	restored()
+
+	dwTool(f, term, "a1", harness.EventToolEnd)
+	time.Sleep(4 * time.Second) // past the grace a finished call keeps
+	tamper()
+	restored()
+	if errs := dwErrors(t, f); len(errs) != 0 {
+		t.Fatalf("fileErrors = %+v, want none", errs)
+	}
+	_ = os.WriteFile(gate, nil, 0o644)
+	waitSession(t, app, f.sid, "stopped")
+}
