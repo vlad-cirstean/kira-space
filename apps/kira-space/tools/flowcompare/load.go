@@ -7,10 +7,11 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/internal/toolout"
 )
 
 const (
@@ -21,17 +22,7 @@ const (
 // sources are the flow test files by path below flowsDir, so "package/file_test.go".
 type sources map[string][]byte
 
-func git(root string, args ...string) ([]byte, error) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = root
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, errors.New("git " + strings.Join(args, " ") + ": " + strings.TrimSpace(stderr.String()))
-	}
-	return out, nil
-}
+func git(root string, args ...string) ([]byte, error) { return toolout.Read(root, nil, "git", args...) }
 
 // baseSources reads the flow tests of a commit.
 func baseSources(root, base string) (sources, error) {

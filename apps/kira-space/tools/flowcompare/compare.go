@@ -30,7 +30,7 @@ func compare(base, tree sources) (findings, error) {
 		for name, was := range old {
 			key := pkg + "." + name
 			if is := cur[name]; is != nil {
-				diffTest(out, key, was, is)
+				testLosses(out, key, was, is)
 			} else {
 				out.add(key, "test is gone")
 			}
@@ -59,7 +59,7 @@ func addNewSkips(out findings, pkg string, old, cur map[string]*facts) {
 	}
 }
 
-func diffTest(out findings, key string, was, is *facts) {
+func testLosses(out findings, key string, was, is *facts) {
 	for _, m := range []struct {
 		what     string
 		was, now map[string]int

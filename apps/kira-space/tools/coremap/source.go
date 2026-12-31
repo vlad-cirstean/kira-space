@@ -7,13 +7,13 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/tools/internal/gotests"
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/internal/toolout"
 )
 
 // listPackage is the part of `go list -json` the counts need.
@@ -23,9 +23,9 @@ type listPackage struct {
 }
 
 func moduleRoot() (string, error) {
-	out, err := exec.Command("go", "env", "GOMOD").Output()
+	out, err := toolout.Read("", nil, "go", "env", "GOMOD")
 	if err != nil {
-		return "", fmt.Errorf("go env GOMOD: %w", err)
+		return "", err
 	}
 	mod := strings.TrimSpace(string(out))
 	if mod == "" || mod == os.DevNull {
@@ -35,11 +35,9 @@ func moduleRoot() (string, error) {
 }
 
 func listPackages(root string) ([]listPackage, error) {
-	cmd := exec.Command("go", "list", "-json", "./...")
-	cmd.Dir, cmd.Stderr = root, os.Stderr
-	out, err := cmd.Output()
+	out, err := toolout.Read(root, nil, "go", "list", "-json", "./...")
 	if err != nil {
-		return nil, fmt.Errorf("go list: %w", err)
+		return nil, err
 	}
 	var pkgs []listPackage
 	for dec := json.NewDecoder(bytes.NewReader(out)); ; {
