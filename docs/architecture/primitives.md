@@ -40,6 +40,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Click on a desktop note | `apps/kira-space/internal/appwire/click.go` | - | Any shell that reports a notification click: `NotificationClick(data)`, `RaiseWindow` when the note is unknown |
 | Sidecar frames and host calls | `internal/sidecar` | - | Desktop sidecar protocol: `ReadFrame`, `AppendFrame`, `hostcall.Methods` for a new shell call, `hostcall.OsEvent` (`Handlers.Os`) for an OS message to Go |
 | Sidecar dispatch and connection | `internal/sidecar` | - | A backend served over a pipe: `NewServer` (priority writer, streams, event emitter, `Call` to the shell), `NewBindings` for bound services |
+| Backend program from Go | `internal/sidecar/client` | - | A Go program that drives a backend over the sidecar protocol: `Dial`, `Conn.Call`, `Open`, `Window`, `Os`, `Quit`; never a second codec or frame loop |
 | Shell interfaces over host calls | `internal/sidecar/hostadapter` | - | An app interface the desktop shell fulfils (dialogs, clipboard, shortcuts, notify), or the sidecar's window state |
 | Spawn a process | `internal/shell`, `apps/kira-space/internal/execcmd` | `spawn` | Build and run a command |
 | Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |

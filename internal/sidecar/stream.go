@@ -18,8 +18,8 @@ const (
 	streamInboxBytes = 128 << 20
 )
 
-// laneLimit is the largest message of a lane.
-func laneLimit(lane Lane) int {
+// LaneLimit is the largest message of a lane.
+func LaneLimit(lane Lane) int {
 	switch lane {
 	case LaneEngine:
 		return maxEngineMessage
@@ -35,81 +35,107 @@ type Stream interface {
 	Receive() ([]byte, error)
 }
 
+// Inbox is the unread messages of one stream end.
+type Inbox struct {
+	mu     sync.Mutex
+	cond   *sync.Cond
+	queue  [][]byte
+	bytes  int
+	closed bool
+}
+
+func NewInbox() *Inbox {
+	b := &Inbox{}
+	b.cond = sync.NewCond(&b.mu)
+	return b
+}
+
+// Deliver queues b without blocking; a closed inbox drops it. False means b does not fit under
+// streamInboxBytes, and the caller closes the stream.
+func (in *Inbox) Deliver(b []byte) bool {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if in.closed {
+		return true
+	}
+	if in.bytes+len(b) > streamInboxBytes {
+		return false
+	}
+	in.queue = append(in.queue, b)
+	in.bytes += len(b)
+	in.cond.Broadcast()
+	return true
+}
+
+// Receive returns the next message, io.EOF once the inbox is shut and drained.
+func (in *Inbox) Receive() ([]byte, error) {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	for len(in.queue) == 0 && !in.closed {
+		in.cond.Wait()
+	}
+	if len(in.queue) == 0 {
+		return nil, io.EOF
+	}
+	b := in.queue[0]
+	in.queue[0] = nil
+	in.queue = in.queue[1:]
+	in.bytes -= len(b)
+	return b, nil
+}
+
+func (in *Inbox) Closed() bool {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	return in.closed
+}
+
+// Shut marks the inbox closed and reports whether it was open.
+func (in *Inbox) Shut() bool {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	open := !in.closed
+	in.closed = true
+	in.cond.Broadcast()
+	return open
+}
+
 type stream struct {
 	srv  *Server
 	name string
 	id   uint64
 	lane Lane
-
-	mu         sync.Mutex
-	cond       *sync.Cond
-	inbox      [][]byte
-	inboxBytes int
-	closed     bool
+	in   *Inbox
 }
 
 func newStream(srv *Server, name string, id uint64, lane Lane) *stream {
-	s := &stream{srv: srv, name: name, id: id, lane: lane}
-	s.cond = sync.NewCond(&s.mu)
-	return s
+	return &stream{srv: srv, name: name, id: id, lane: lane, in: NewInbox()}
 }
 
 // Send blocks while the stream's queue holds streamQueueBytes.
 func (s *stream) Send(frame []byte) error {
-	if len(frame) > laneLimit(s.lane) {
+	if len(frame) > LaneLimit(s.lane) {
 		return lenframe.ErrTooLarge
 	}
 	data := append([]byte(nil), frame...)
-	return s.srv.out.sendBulk(bulkKey{s.lane, s.id}, s.lane, s.id, data, true, s.isClosed)
+	return s.srv.out.SendBulk(s.lane, s.lane, s.id, data, true, s.in.Closed)
 }
 
 // Receive returns the next message, io.EOF once the stream closed and drained.
-func (s *stream) Receive() ([]byte, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for len(s.inbox) == 0 && !s.closed {
-		s.cond.Wait()
-	}
-	if len(s.inbox) == 0 {
-		return nil, io.EOF
-	}
-	b := s.inbox[0]
-	s.inbox[0] = nil
-	s.inbox = s.inbox[1:]
-	s.inboxBytes -= len(b)
-	return b, nil
-}
+func (s *stream) Receive() ([]byte, error) { return s.in.Receive() }
 
 // deliver never blocks: the reader must not stall behind one slow plane.
 func (s *stream) deliver(b []byte) {
-	s.mu.Lock()
-	over := !s.closed && s.inboxBytes+len(b) > streamInboxBytes
-	if !s.closed && !over {
-		s.inbox = append(s.inbox, b)
-		s.inboxBytes += len(b)
-		s.cond.Broadcast()
-	}
-	s.mu.Unlock()
-	if over {
+	if !s.in.Deliver(b) {
 		slog.Error("stream inbox overflow, closing it", "scope", "sidecar", "stream", s.name, "bytes", len(b))
 		_ = s.Close()
 	}
 }
 
-func (s *stream) isClosed() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.closed
-}
-
 // shut marks the stream closed and reports whether it was open.
 func (s *stream) shut() bool {
-	s.mu.Lock()
-	open := !s.closed
-	s.closed = true
-	s.cond.Broadcast()
-	s.mu.Unlock()
-	s.srv.out.wake()
+	open := s.in.Shut()
+	s.srv.out.Wake()
 	return open
 }
 

@@ -36,7 +36,7 @@ func (s *Server) Call(ctx context.Context, method string, args, result any) erro
 		return unavailable(method)
 	default:
 	}
-	if err := s.out.send(LaneHost, id, b); err != nil {
+	if err := s.out.Send(LaneHost, id, b); err != nil {
 		return unavailable(method)
 	}
 	select {

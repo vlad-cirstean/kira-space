@@ -85,9 +85,9 @@ func (r *roundRobin) take() Frame {
 	return f
 }
 
-// writer owns the output. Before each frame it takes from the main queue (control, events, host, in
+// Writer owns one end's output. Before each frame it takes from the main queue (control, events, host, in
 // order), then one chunk from the bulk queues round-robin.
-type writer struct {
+type Writer struct {
 	mu   sync.Mutex
 	cond *sync.Cond
 
@@ -101,16 +101,16 @@ type writer struct {
 	done    chan struct{}
 }
 
-// newWriter calls fail once if out breaks.
-func newWriter(out io.Writer, fail func(error)) *writer {
-	w := &writer{fail: fail, done: make(chan struct{})}
+// NewWriter starts writing to out; it calls fail once if out breaks.
+func NewWriter(out io.Writer, fail func(error)) *Writer {
+	w := &Writer{fail: fail, done: make(chan struct{})}
 	w.cond = sync.NewCond(&w.mu)
 	go w.run(out)
 	return w
 }
 
-// send queues a message in order with everything else in the main queue.
-func (w *writer) send(lane Lane, id uint64, payload []byte) error {
+// Send queues a message in order with everything else in the main queue.
+func (w *Writer) Send(lane Lane, id uint64, payload []byte) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	for w.mainBytes >= mainQueueBytes && !w.stoppedLocked() {
@@ -129,9 +129,11 @@ func (w *writer) send(lane Lane, id uint64, payload []byte) error {
 	return nil
 }
 
-// sendBulk queues a message behind key's earlier ones. With wait set it blocks while key's queue is
+// SendBulk queues a message on lane behind the earlier bulk ones of (queue, id): a stream's close
+// goes on the control lane behind the stream's data. With wait set it blocks while that queue is
 // full, until abandoned reports true.
-func (w *writer) sendBulk(key bulkKey, lane Lane, id uint64, payload []byte, wait bool, abandoned func() bool) error {
+func (w *Writer) SendBulk(queue, lane Lane, id uint64, payload []byte, wait bool, abandoned func() bool) error {
+	key := bulkKey{queue, id}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	for wait && w.bulk.queued(key) >= streamQueueBytes && !w.stoppedLocked() && !abandoned() {
@@ -145,24 +147,27 @@ func (w *writer) sendBulk(key bulkKey, lane Lane, id uint64, payload []byte, wai
 	return nil
 }
 
-// wake re-checks blocked senders after something they wait on changed.
-func (w *writer) wake() {
+// Wake re-checks blocked senders after something they wait on changed.
+func (w *Writer) Wake() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.cond.Broadcast()
 }
 
-func (w *writer) stoppedLocked() bool { return w.closing || w.broken }
+func (w *Writer) stoppedLocked() bool { return w.closing || w.broken }
 
-// close lets the queues drain, then stops; done is closed when the last frame left.
-func (w *writer) close() {
+// Close lets the queues drain, then stops; Done closes when the last frame left.
+func (w *Writer) Close() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.closing = true
 	w.cond.Broadcast()
 }
 
-func (w *writer) run(out io.Writer) {
+// Done closes once the writer stopped.
+func (w *Writer) Done() <-chan struct{} { return w.done }
+
+func (w *Writer) run(out io.Writer) {
 	defer close(w.done)
 	var buf []byte
 	for {
@@ -188,7 +193,7 @@ func (w *writer) run(out io.Writer) {
 }
 
 // take blocks for the next frame; false once closing and drained.
-func (w *writer) take() (Frame, bool) {
+func (w *Writer) take() (Frame, bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	for len(w.main) == 0 && w.bulk.empty() {

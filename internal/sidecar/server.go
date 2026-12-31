@@ -72,7 +72,7 @@ func newWaiting() waiting {
 // Server is one connection to the desktop shell.
 type Server struct {
 	opts Options
-	out  *writer
+	out  *Writer
 
 	ready    chan struct{}
 	handlers Handlers
@@ -105,7 +105,7 @@ func NewServer(o Options) *Server {
 		ready: make(chan struct{}), quitAsked: make(chan struct{}), root: root, cancelRoot: cancel,
 		waiting: newWaiting(), wake: make(chan struct{}, 1), done: make(chan struct{}),
 	}
-	s.out = newWriter(o.Out, s.end)
+	s.out = NewWriter(o.Out, s.end)
 	s.sendMain(LaneControl, 0, helloMessage{T: tHello, Protocol: Protocol, Schema: o.Schema, App: o.Version})
 	return s
 }
@@ -145,9 +145,9 @@ func (s *Server) CancelCalls() { s.cancelRoot() }
 func (s *Server) Close() {
 	s.end(nil)
 	s.cancelRoot()
-	s.out.close()
+	s.out.Close()
 	select {
-	case <-s.out.done:
+	case <-s.out.Done():
 	case <-time.After(closeDrain):
 		slog.Warn("sidecar: output not drained", "scope", "sidecar")
 	}
@@ -178,10 +178,10 @@ func (s *Server) read() {
 	s.end(s.readAll())
 }
 
-// readAll reassembles chunked messages and routes each; it never blocks on a consumer.
+// readAll routes each whole message; it never blocks on a consumer.
 func (s *Server) readAll() error {
 	in := bufio.NewReaderSize(s.opts.In, MaxChunk)
-	partial := map[bulkKey]*bytes.Buffer{}
+	var parts Reassembler
 	greeted := false
 	for {
 		f, err := ReadFrame(in)
@@ -191,24 +191,12 @@ func (s *Server) readAll() error {
 		if f.Lane == LaneEvent {
 			return fmt.Errorf("%w: event from the shell", lenframe.ErrMalformed)
 		}
-		key := bulkKey{f.Lane, f.ID}
-		limit := laneLimit(f.Lane)
-		body := f.Payload
-		buf := partial[key]
-		if buf != nil || f.More {
-			if buf == nil {
-				buf = &bytes.Buffer{}
-				partial[key] = buf
-			}
-			if buf.Len()+len(body) > limit {
-				return fmt.Errorf("%w: message over %d bytes", lenframe.ErrTooLarge, limit)
-			}
-			buf.Write(body)
-			if f.More {
-				continue
-			}
-			body = buf.Bytes()
-			delete(partial, key)
+		body, whole, err := parts.Add(f)
+		if err != nil {
+			return err
+		}
+		if !whole {
+			continue
 		}
 		if !greeted {
 			if err := s.greet(f.Lane, body); err != nil {
@@ -389,13 +377,8 @@ func (s *Server) startCall(id uint64, m inbound) {
 }
 
 func (s *Server) openStream(id uint64, name string) {
-	var lane Lane
-	switch name {
-	case "engine":
-		lane = LaneEngine
-	case "gitgraph":
-		lane = LaneGitGraph
-	default:
+	lane, known := StreamLane(name)
+	if !known {
 		slog.Error("sidecar: unknown stream", "scope", "sidecar", "stream", name)
 		s.sendMain(LaneControl, id, streamMessage{T: tClose, Stream: name})
 		return
@@ -432,7 +415,7 @@ func (s *Server) sendStreamClose(st *stream) error {
 	if err != nil {
 		return err
 	}
-	return s.out.sendBulk(bulkKey{st.lane, st.id}, LaneControl, st.id, b, false, nil)
+	return s.out.SendBulk(st.lane, LaneControl, st.id, b, false, nil)
 }
 
 // reportLoop hands window reports and OS events to their handlers one at a time, in arrival order.
@@ -506,9 +489,9 @@ func (s *Server) sendError(id uint64, cause error) {
 func (s *Server) sendControl(id uint64, b []byte) {
 	var err error
 	if len(b) > MaxChunk {
-		err = s.out.sendBulk(bulkKey{LaneControl, id}, LaneControl, id, b, false, nil)
+		err = s.out.SendBulk(LaneControl, LaneControl, id, b, false, nil)
 	} else {
-		err = s.out.send(LaneControl, id, b)
+		err = s.out.Send(LaneControl, id, b)
 	}
 	if err != nil {
 		slog.Debug("sidecar: answer not sent", "scope", "sidecar", "err", err)
@@ -518,7 +501,7 @@ func (s *Server) sendControl(id uint64, b []byte) {
 func (s *Server) sendMain(lane Lane, id uint64, v any) {
 	b, err := json.Marshal(v)
 	if err == nil {
-		err = s.out.send(lane, id, b)
+		err = s.out.Send(lane, id, b)
 	}
 	if err != nil {
 		slog.Debug("sidecar: frame not sent", "scope", "sidecar", "err", err)

@@ -41,7 +41,7 @@ func (s *Server) emit(m eventMessage, data any) {
 	s.eventMu.Lock()
 	defer s.eventMu.Unlock()
 	s.eventSeq++
-	if err := s.out.send(LaneEvent, s.eventSeq, b); err != nil {
+	if err := s.out.Send(LaneEvent, s.eventSeq, b); err != nil {
 		slog.Debug("sidecar: event not sent", "scope", "sidecar", "channel", m.Channel, "err", err)
 	}
 }
