@@ -50,9 +50,9 @@ impl CommentState {
     pub fn label(self) -> Message {
         match self {
             Self::Open => common::ACTION_OPEN_LABEL,
-            Self::Sent => git::REVIEW_COMMENTS_STATE_SENT_LABEL,
-            Self::Answered => git::REVIEW_COMMENTS_STATE_ANSWERED_LABEL,
-            Self::Resolved => git::REVIEW_COMMENTS_STATE_RESOLVED_LABEL,
+            Self::Sent => common::REVIEW_THREAD_STATE_SENT_LABEL,
+            Self::Answered => common::REVIEW_THREAD_STATE_ANSWERED_LABEL,
+            Self::Resolved => common::REVIEW_THREAD_STATE_RESOLVED_LABEL,
         }
     }
 

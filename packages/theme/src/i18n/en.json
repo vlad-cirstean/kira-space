@@ -3882,6 +3882,31 @@
     "review": {
       "label": "Review"
     },
+    "reviewThread": {
+      "line": {
+        "example": "L{start}"
+      },
+      "lineRange": {
+        "example": "L{start}-{end}"
+      },
+      "resolve": {
+        "label": "Resolve"
+      },
+      "resolvedGroup": {
+        "label": "Resolved · {count}"
+      },
+      "state": {
+        "answered": {
+          "label": "Answered"
+        },
+        "resolved": {
+          "label": "Resolved"
+        },
+        "sent": {
+          "label": "Sent"
+        }
+      }
+    },
     "run": {
       "addedByKira": {
         "label": "Added by Kira"
@@ -5780,12 +5805,6 @@
             "label": "{short} comment"
           }
         },
-        "line": {
-          "example": "L{start}"
-        },
-        "lineRange": {
-          "example": "L{start}-{end}"
-        },
         "loadError": {
           "error": "Couldn’t load the comment list: {error}"
         },
@@ -5797,23 +5816,6 @@
         },
         "reply": {
           "placeholder": "Write a reply"
-        },
-        "resolve": {
-          "label": "Resolve"
-        },
-        "resolvedGroup": {
-          "label": "Resolved · {count}"
-        },
-        "state": {
-          "answered": {
-            "label": "Answered"
-          },
-          "resolved": {
-            "label": "Resolved"
-          },
-          "sent": {
-            "label": "Sent"
-          }
         }
       },
       "commit": {

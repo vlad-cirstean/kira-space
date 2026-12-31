@@ -12,17 +12,17 @@ const emit = defineEmits<{ resolve: []; reopen: []; reply: [] }>();
 
 const STATE = {
   open: { label: 'common.action.open.label', variant: 'default' },
-  sent: { label: 'git.review.comments.state.sent.label', variant: 'info' },
-  answered: { label: 'git.review.comments.state.answered.label', variant: 'warn' },
-  resolved: { label: 'git.review.comments.state.resolved.label', variant: 'ok' },
+  sent: { label: 'common.reviewThread.state.sent.label', variant: 'info' },
+  answered: { label: 'common.reviewThread.state.answered.label', variant: 'warn' },
+  resolved: { label: 'common.reviewThread.state.resolved.label', variant: 'ok' },
 } as const satisfies Record<ReviewThreadState, unknown>;
 
 const state = computed(() => reviewThreadState(props.comment));
 const lines = computed(() => {
   const { start, end } = props.comment.range;
   return start === end
-    ? t('git.review.comments.line.example', { start })
-    : t('git.review.comments.lineRange.example', { start, end });
+    ? t('common.reviewThread.line.example', { start })
+    : t('common.reviewThread.lineRange.example', { start, end });
 });
 // An unsent comment without replies has nothing to answer yet.
 const replyable = computed(() => props.comment.sentAt !== null || props.comment.replies.length > 0);
@@ -77,7 +77,7 @@ const replyable = computed(() => props.comment.sentAt !== null || props.comment.
         data-testid="phone-review-resolve"
         @click="emit('resolve')"
       >
-        {{ t('git.review.comments.resolve.label') }}
+        {{ t('common.reviewThread.resolve.label') }}
       </Button>
     </span>
   </PhoneListRow>

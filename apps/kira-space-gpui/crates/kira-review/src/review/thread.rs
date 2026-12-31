@@ -337,7 +337,7 @@ impl Thread {
         let state = CommentState::of(comment);
         let (icon, message) = match state {
             CommentState::Resolved => ("issue-reopened", common::ACTION_REOPEN_LABEL),
-            _ => ("check", git::REVIEW_COMMENTS_RESOLVE_LABEL),
+            _ => ("check", common::REVIEW_THREAD_RESOLVE_LABEL),
         };
         let next = state.toggled();
         let id = comment.id.clone();

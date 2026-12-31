@@ -116,7 +116,7 @@ function send(branchId: string): void {
       >
         <PhoneSection
           collapsible
-          :label="t('git.review.comments.resolvedGroup.label', { count: branch.resolved.length })"
+          :label="t('common.reviewThread.resolvedGroup.label', { count: branch.resolved.length })"
           :expanded="resolvedOpen[branch.branchId] ?? false"
           heading-testid="phone-review-resolved"
         >

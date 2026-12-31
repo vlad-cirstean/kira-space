@@ -28,11 +28,6 @@ export const OWNERSHIP_PAIRS: readonly OwnershipPair[] = [
     reason: 'the phone names why Docker is unavailable with the Docker screen wording',
   },
   {
-    module: 'mobile',
-    prefix: 'git.review.comments.',
-    reason: 'the phone shows review comment threads with the review window wording',
-  },
-  {
     module: 'space',
     prefix: 'git.',
     reason: 'ADE hosts git-ui review comments and git operations',

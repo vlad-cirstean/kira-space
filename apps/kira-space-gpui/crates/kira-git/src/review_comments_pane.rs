@@ -186,7 +186,7 @@ fn resolved_group(
     let rows = grouped(view, comments, pending, cx);
     disclosure("review-comments-resolved")
         .section()
-        .label(t(cx, git::REVIEW_COMMENTS_RESOLVED_GROUP_LABEL, &count))
+        .label(t(cx, common::REVIEW_THREAD_RESOLVED_GROUP_LABEL, &count))
         .open(view.resolved_open)
         .on_toggle(move |open, _, cx| {
             this.update(cx, |this, cx| {
@@ -234,11 +234,11 @@ fn row(
 ) -> AnyElement {
     let start = Arg::Count(comment.range.start);
     let line = if comment.range.start == comment.range.end {
-        t(cx, git::REVIEW_COMMENTS_LINE_EXAMPLE, &[("start", start)])
+        t(cx, common::REVIEW_THREAD_LINE_EXAMPLE, &[("start", start)])
     } else {
         t(
             cx,
-            git::REVIEW_COMMENTS_LINE_RANGE_EXAMPLE,
+            common::REVIEW_THREAD_LINE_RANGE_EXAMPLE,
             &[("start", start), ("end", Arg::Count(comment.range.end))],
         )
     };
@@ -273,7 +273,7 @@ fn row(
     let failed = write.and_then(|write| write.error()).map(str::to_owned);
     let (icon, message) = match standing {
         CommentState::Resolved => ("issue-reopened", common::ACTION_REOPEN_LABEL),
-        _ => ("check", git::REVIEW_COMMENTS_RESOLVE_LABEL),
+        _ => ("check", common::REVIEW_THREAD_RESOLVE_LABEL),
     };
     let next = standing.toggled();
     let id = comment.id.clone();
