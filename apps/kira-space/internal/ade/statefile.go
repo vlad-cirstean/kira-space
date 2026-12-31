@@ -290,8 +290,9 @@ func (b *TaskBoard) runStateWriter(taskID string, w *stateWriter) {
 	}
 }
 
-// writeStateNow writes state.yaml before returning, so the file exists when an agent starts.
-func (b *TaskBoard) writeStateNow(taskID string) {
+// writeStateNow writes state.yaml before returning, so the file exists when an agent starts or is
+// told to read it. build lets it wait for the shared board build.
+func (b *TaskBoard) writeStateNow(taskID string, build bool) {
 	if b.files == nil {
 		return
 	}
@@ -300,7 +301,7 @@ func (b *TaskBoard) writeStateNow(taskID string) {
 	if w == nil {
 		return
 	}
-	b.writeState(taskID, w, false)
+	b.writeState(taskID, w, build)
 }
 
 func (b *TaskBoard) stateWriterOf(taskID string) *stateWriter {

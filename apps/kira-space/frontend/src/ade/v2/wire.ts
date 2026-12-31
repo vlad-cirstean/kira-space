@@ -422,7 +422,16 @@ export interface TimelineEvent {
   sandbox?: LaunchSandbox;
 }
 type StopReminderKind = 'step' | 'sync' | 'compact';
-type KiraRequestKind = 'rebase' | 'queue' | 'changeBase' | 'review' | 'approve';
+type KiraRequestKind =
+  | 'rebase'
+  | 'queue'
+  | 'changeBase'
+  | 'review'
+  | 'approve'
+  | 'ciFailed'
+  | 'changesRequested'
+  | 'approved'
+  | 'conflicts';
 /** An agent the orchestrator started; model and effort are what it asked for. */
 interface Spawned {
   name: string;

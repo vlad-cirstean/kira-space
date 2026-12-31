@@ -16,13 +16,21 @@ type CRSnap struct {
 	ChecksState string `json:"checksState,omitempty"`
 	// ReviewDecision is "" | APPROVED | CHANGES_REQUESTED | REVIEW_REQUIRED.
 	ReviewDecision string `json:"reviewDecision,omitempty"`
+	// Head is the request's head commit; a row stored without it stays silent on a new one.
+	Head string `json:"head,omitempty"`
 }
 
 // ChecksRunning reports an open or draft change request whose checks have not ended.
 func (s CRSnap) ChecksRunning() bool {
-	return s.Present && (s.State == "open" || s.State == "draft") &&
+	return s.Live() &&
 		(s.ChecksState == "PENDING" || s.ChecksState == "EXPECTED")
 }
+
+// Failed reports checks that ended in failure.
+func (s CRSnap) Failed() bool { return s.Present && isFailed(s.ChecksState) }
+
+// Live reports an open or draft change request.
+func (s CRSnap) Live() bool { return s.Present && (s.State == "open" || s.State == "draft") }
 
 // Encode returns the stored form, stamped with the current Version.
 func (s CRSnap) Encode() string { s.V = Version; return marshal(s) }

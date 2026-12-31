@@ -707,6 +707,21 @@ Handover: {{.Handover}}{{end}}`,
 	Handover: "/home/me/.kira-space/tasks/t2/handovers/0001-build-to-done.md",
 })
 
+// RepoChangeVars fills ade.repo.change: what changed on which repository's branch.
+type RepoChangeVars struct {
+	Kind   string `json:"kind"`
+	Repo   string `json:"repo"`
+	Branch string `json:"branch"`
+}
+
+var AdeRepoChange = define(Entry{
+	ID: "ade.repo.change", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeRepoChange.title",
+	PurposeKey: "llmPrompts.entry.adeRepoChange.description",
+	UsedByKey:  "llmPrompts.entry.adeRepoChange.usedBy.body",
+	Default:    `{{if eq .Kind "ciFailed"}}CI failed on {{.Repo}} {{.Branch}}.{{else if eq .Kind "changesRequested"}}Changes requested on {{.Repo}} {{.Branch}}.{{else if eq .Kind "approved"}}Pull request approved on {{.Repo}} {{.Branch}}.{{else}}{{.Repo}} {{.Branch}} now conflicts with its base.{{end}} See repos[] in state.yaml.`,
+}, RepoChangeVars{Kind: "ciFailed", Repo: "api", Branch: "feat/login"})
+
 // AgentReadVars fills ade.agent.read, the agent.read reply.
 type AgentReadVars struct {
 	Name     string `json:"name"`

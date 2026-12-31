@@ -20,6 +20,8 @@ func TestTransitions(t *testing.T) {
 		{"open to merged", open.Encode(), with(open, func(s *CRSnap) { s.State = "merged" }), []string{"merged"}},
 		{"checks failed", with(open, func(s *CRSnap) { s.ChecksState = "PENDING" }), with(open, func(s *CRSnap) { s.ChecksState = "FAILURE" }), []string{"checksFailed"}},
 		{"failure to error", with(open, func(s *CRSnap) { s.ChecksState = "FAILURE" }), with(open, func(s *CRSnap) { s.ChecksState = "ERROR" }), nil},
+		{"failed again on a new head", with(open, func(s *CRSnap) { s.ChecksState, s.Head = "FAILURE", "a1" }), with(open, func(s *CRSnap) { s.ChecksState, s.Head = "FAILURE", "a2" }), []string{"checksFailed"}},
+		{"stored without a head", with(open, func(s *CRSnap) { s.ChecksState = "FAILURE" }), with(open, func(s *CRSnap) { s.ChecksState, s.Head = "FAILURE", "a2" }), nil},
 		{"checks passed", open.Encode(), with(open, func(s *CRSnap) { s.ChecksState = "SUCCESS" }), []string{"checksPassed"}},
 		{"merged with passing checks", open.Encode(), with(open, func(s *CRSnap) { s.State, s.ChecksState = "merged", "SUCCESS" }), []string{"merged", "checksPassed"}},
 		{"closed", open.Encode(), with(open, func(s *CRSnap) { s.State = "closed" }), []string{"closed"}},

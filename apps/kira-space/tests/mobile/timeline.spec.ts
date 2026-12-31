@@ -197,7 +197,9 @@ test('contract: Kira events and the last tool show on the phone', async ({ page,
     kira.events.map((e) => e.kind).reverse(),
   );
   await expect(events.first()).toContainText('Orchestrator closed');
-  await expect(events.filter({ hasText: 'CI failed on' })).toHaveAttribute('data-status', 'failed');
+  const failed = page.locator(`${t('task-timeline-event')}[data-status="failed"]`);
+  await expect(failed).toHaveCount(2);
+  for (const i of [0, 1]) await expect(failed.nth(i)).toContainText('CI failed on');
   await expect(events.filter({ hasText: 'PR #7 merged' })).toHaveCount(1);
   for (const line of ['Changes requested on PR #7', 'PR #7 approved', 'PR #7 closed without merge'])
     await expect(events.filter({ hasText: line })).toHaveCount(1);

@@ -16,6 +16,10 @@ const REQUEST_KEYS = {
   changeBase: 'space.ade.timeline.kind.kiraRequestChangeBase.label',
   review: 'space.ade.timeline.kind.kiraRequestReview.label',
   approve: 'space.ade.timeline.kind.kiraRequestApprove.label',
+  ciFailed: 'space.ade.timeline.kind.kiraNoticeCiFailed.label',
+  changesRequested: 'space.ade.timeline.kind.kiraNoticeChangesRequested.label',
+  approved: 'space.ade.timeline.kind.kiraNoticeApproved.label',
+  conflicts: 'space.ade.timeline.kind.kiraNoticeConflicts.label',
 } as const;
 
 function finishLine(e: TimelineEvent): string {

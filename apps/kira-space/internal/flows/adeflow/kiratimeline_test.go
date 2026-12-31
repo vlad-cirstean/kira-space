@@ -82,7 +82,7 @@ func TestKiraTimeline(t *testing.T) {
 	}
 	row := model.GitHostChangeRequest{
 		Number: 7, HeadRef: itBranch, HeadOwner: "acme", BaseRef: "main", State: "open", Title: "Fix login",
-		URL: itPR7, UpdatedAt: 1,
+		URL: itPR7, UpdatedAt: 1, HeadSha: "a1",
 	}
 	putCR := func(edit func(*model.GitHostChangeRequest)) {
 		t.Helper()
@@ -119,6 +119,7 @@ func TestKiraTimeline(t *testing.T) {
 
 	putCR(func(*model.GitHostChangeRequest) {})
 	putCR(func(r *model.GitHostChangeRequest) { r.ChecksState = "FAILURE" })
+	putCR(func(r *model.GitHostChangeRequest) { r.HeadSha = "a2" }) // a new head failing again
 	putCR(func(r *model.GitHostChangeRequest) { r.ChecksState = "SUCCESS" })
 	putCR(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "CHANGES_REQUESTED" })
 	putCR(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "APPROVED" })
@@ -131,10 +132,12 @@ func TestKiraTimeline(t *testing.T) {
 	}
 	waitSession(t, app, l.SessionID, "stopped")
 
-	evs := kiraEvents(t, app, f.taskID, adewire.EventSessionEnd)
+	// Kira's notices to the running agent are TestRepoWake's.
+	evs := slices.DeleteFunc(kiraEvents(t, app, f.taskID, adewire.EventSessionEnd),
+		func(e adewire.TimelineEvent) bool { return e.Kind == adewire.EventMessage })
 	want := []string{
 		"session.start", "session.input", "session.compact", "session.finished",
-		"pr.open", "ci.change", "ci.change", "pr.change", "pr.change", "pr.change", "pr.merge", "session.end",
+		"pr.open", "ci.change", "ci.change", "ci.change", "pr.change", "pr.change", "pr.change", "pr.merge", "session.end",
 	}
 	if got := kinds(evs); len(got) != len(want) {
 		t.Fatalf("kira events = %v, want %v", got, want)
@@ -148,15 +151,15 @@ func TestKiraTimeline(t *testing.T) {
 	if fin := evs[3]; fin.Tool != "Bash" {
 		t.Fatalf("finished = %+v, want last tool Bash", fin)
 	}
-	if end := evs[11]; end.Ended != adewire.SessionClosed || end.Tool != "Bash" {
+	if end := evs[12]; end.Ended != adewire.SessionClosed || end.Tool != "Bash" {
 		t.Fatalf("end = %+v, want closed after Bash", end)
 	}
-	if ci := evs[5]; ci.Status != adewire.CIFailed || evs[6].Status != adewire.CIPassed {
-		t.Fatalf("ci events = %+v %+v, want failed then passed", evs[5], evs[6])
+	if a, b, c := evs[5], evs[6], evs[7]; a.Status != adewire.CIFailed || b.Status != adewire.CIFailed || c.Status != adewire.CIPassed {
+		t.Fatalf("ci events = %+v %+v %+v, want failed, failed, passed", a, b, c)
 	}
 
 	for i, status := range []string{adewire.PRChangesRequested, adewire.PRApproved, adewire.PRClosed} {
-		if got := evs[7+i].Status; got != status {
+		if got := evs[8+i].Status; got != status {
 			t.Fatalf("pr.change %d status = %q, want %q", i, got, status)
 		}
 	}

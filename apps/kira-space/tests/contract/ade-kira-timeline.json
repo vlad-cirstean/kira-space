@@ -102,6 +102,54 @@
         "at": 0,
         "branch": "feat/KIRA-12-login",
         "branchId": "<masked>",
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "sent",
+        "request": "ciFailed",
+        "sentAt": 1798724291708,
+        "taskId": "<masked>",
+        "text": "CI failed on api feat/KIRA-12-login. See repos[] in state.yaml.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "ci.change",
+        "number": 7,
+        "status": "failed",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "sent",
+        "request": "ciFailed",
+        "sentAt": 1798724291958,
+        "taskId": "<masked>",
+        "text": "CI failed on api feat/KIRA-12-login. See repos[] in state.yaml.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
         "id": "<masked>",
         "kind": "ci.change",
         "number": 7,
@@ -130,12 +178,46 @@
         "at": 0,
         "branch": "feat/KIRA-12-login",
         "branchId": "<masked>",
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "sent",
+        "request": "changesRequested",
+        "sentAt": 1798724292473,
+        "taskId": "<masked>",
+        "text": "Changes requested on api feat/KIRA-12-login. See repos[] in state.yaml.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
         "id": "<masked>",
         "kind": "pr.change",
         "number": 7,
         "status": "approved",
         "taskId": "<masked>",
         "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "sent",
+        "request": "approved",
+        "sentAt": 1798724292744,
+        "taskId": "<masked>",
+        "text": "Pull request approved on api feat/KIRA-12-login. See repos[] in state.yaml.",
+        "to": "orchestrator"
       },
       {
         "actor": {

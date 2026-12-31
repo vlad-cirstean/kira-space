@@ -125,6 +125,30 @@ func (r *AdeTaskRepo) MarkUnsent(ids []string) error {
 	})
 }
 
+// UnsentNotices lists, across tasks, Kira's never sent messages that carry one of requests.
+func (r *AdeTaskRepo) UnsentNotices(requests []string) ([]model.AdeTaskEvent, error) {
+	c := kiraschema.AdeTaskEvents
+	sb := r.selectEvents()
+	sb.Where(sb.Equal(c.Kind, model.AdeEventMessage), sb.Equal(c.ActorRole, model.AdeActorKira),
+		c.DeliveredAt+" IS NULL", c.SentAt+" IS NULL",
+		"json_extract("+c.Data+", '$.request') IN ("+sb.Var(sqlbuilder.List(sqlb.Args(requests)))+")")
+	return r.queryEvents(sb)
+}
+
+// DropUnsent deletes the messages of ids that were never pasted or delivered.
+func (r *AdeTaskRepo) DropUnsent(ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	c := kiraschema.AdeTaskEvents
+	db := r.Dialect.DeleteFrom(c.Table)
+	db.Where(db.In(c.ID, sqlb.Args(ids)...), c.DeliveredAt+" IS NULL", c.SentAt+" IS NULL")
+	if _, err := sqlb.Exec(r.DB, db); err != nil {
+		return fmt.Errorf("repos: drop unsent: %w", err)
+	}
+	return nil
+}
+
 // updatePending applies set to the undelivered messages of ids.
 func (r *AdeTaskRepo) updatePending(what string, ids []string, set func(*sqlbuilder.UpdateBuilder) []string) error {
 	if len(ids) == 0 {

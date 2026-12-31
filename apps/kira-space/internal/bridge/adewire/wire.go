@@ -541,21 +541,23 @@ type TimelineActor struct {
 // TimelineEvent is one append-only record of a task; the fields a kind does not use are empty.
 // OffRoute is derived: the event left the declared route.
 type TimelineEvent struct {
-	ID          string          `json:"id"`
-	TaskID      string          `json:"taskId"`
-	At          int64           `json:"at"`
-	Kind        string          `json:"kind"`
-	Actor       TimelineActor   `json:"actor"`
-	Steps       []StepListEntry `json:"steps,omitempty"`
-	Step        string          `json:"step,omitempty"`
-	From        string          `json:"from,omitempty"`
-	To          string          `json:"to,omitempty"`
-	Outcome     string          `json:"outcome,omitempty"`
-	Reason      string          `json:"reason,omitempty"`
-	Workflow    string          `json:"workflow,omitempty"`
-	Status      string          `json:"status,omitempty"`
-	Text        string          `json:"text,omitempty"`
-	DeliveredAt int64           `json:"deliveredAt,omitempty"`
+	ID       string          `json:"id"`
+	TaskID   string          `json:"taskId"`
+	At       int64           `json:"at"`
+	Kind     string          `json:"kind"`
+	Actor    TimelineActor   `json:"actor"`
+	Steps    []StepListEntry `json:"steps,omitempty"`
+	Step     string          `json:"step,omitempty"`
+	From     string          `json:"from,omitempty"`
+	To       string          `json:"to,omitempty"`
+	Outcome  string          `json:"outcome,omitempty"`
+	Reason   string          `json:"reason,omitempty"`
+	Workflow string          `json:"workflow,omitempty"`
+	Status   string          `json:"status,omitempty"`
+	Text     string          `json:"text,omitempty"`
+	// Head is the commit a ci.change saw; internal to the repeat test, never sent.
+	Head        string `json:"-"`
+	DeliveredAt int64  `json:"deliveredAt,omitempty"`
 	// SentAt is when a message was last pasted; MailState is one of the Mail* values. FromTitle
 	// names the other task a message came from.
 	SentAt    int64  `json:"sentAt,omitempty"`
@@ -1598,6 +1600,11 @@ const (
 	RequestChangeBase = "changeBase"
 	RequestReview     = "review"
 	RequestApprove    = "approve"
+	// Kira's own notices about a row's pull request and base.
+	RequestCIFailed         = "ciFailed"
+	RequestChangesRequested = "changesRequested"
+	RequestApproved         = "approved"
+	RequestConflicts        = "conflicts"
 )
 
 // AskArgs asks the orchestrator to run a git operation. Onto, QueueWith, Push, Autostash and

@@ -221,7 +221,7 @@ func TestTaskWatchRestoresKiraFiles(t *testing.T) {
 	b.deps.WatchFolder = unwatchable
 	call := agentmcp.SpaceCall{TaskID: "t1", SessionID: "s1", Role: agentmcp.RoleStep}
 	b.watchTask(call)
-	b.writeStateNow("t1")
+	b.writeStateNow("t1", false)
 	b.flushTaskFiles("t1", false)
 
 	read := func(rel string) string {

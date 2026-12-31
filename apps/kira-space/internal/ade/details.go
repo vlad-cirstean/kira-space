@@ -447,7 +447,7 @@ func removeInPlace(ctx context.Context, st store.Store, rel string) error {
 func (b *TaskBoard) restoreState(ctx context.Context, taskID string) error {
 	df := b.files
 	if df.kiraBytes(taskID, taskfiles.StateFile) == nil {
-		b.writeStateNow(taskID)
+		b.writeStateNow(taskID, false)
 		return nil
 	}
 	if w := b.stateWriterOf(taskID); w != nil {

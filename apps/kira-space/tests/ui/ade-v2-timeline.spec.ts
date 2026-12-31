@@ -317,9 +317,14 @@ const KIRA_LINES = [
   'Orchestrator finished · last tool Bash',
   'PR #7 opened on feat/KIRA-12-login',
   'CI failed on feat/KIRA-12-login',
+  'Kira told the agent: CI failed on feat/KIRA-12-login',
+  'CI failed on feat/KIRA-12-login',
+  'Kira told the agent: CI failed on feat/KIRA-12-login',
   'CI passed on feat/KIRA-12-login',
   'Changes requested on PR #7',
+  'Kira told the agent: changes requested on feat/KIRA-12-login',
   'PR #7 approved',
+  'Kira told the agent: feat/KIRA-12-login is approved',
   'PR #7 closed without merge',
   'PR #7 merged',
   'Orchestrator closed',
@@ -351,12 +356,9 @@ test('contract: Kira events show their lines, icons and the failed CI status', a
   await expect(records).toHaveCount(KIRA_LINES.length);
   const newestFirst = [...KIRA_LINES].reverse();
   for (const [i, line] of newestFirst.entries()) await expect(records.nth(i)).toContainText(line);
-  await expect(
-    page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`),
-  ).toHaveCount(1);
-  await expect(
-    page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`),
-  ).toContainText('CI failed on');
+  const failed = page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`);
+  await expect(failed).toHaveCount(2);
+  for (const i of [0, 1]) await expect(failed.nth(i)).toContainText('CI failed on');
 });
 
 test('contract: a session row shows its last tool', async ({ relaunch }) => {

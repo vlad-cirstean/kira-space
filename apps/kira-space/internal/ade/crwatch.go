@@ -210,6 +210,9 @@ func (w *crWatcher) pass(ctx context.Context) error {
 	for _, o := range observed {
 		snaps[model.AdeTrackedKey{TaskID: o.taskID, ItemKey: o.key}] = o.snap
 	}
+	if err := b.dropEndedNotices(snaps); err != nil {
+		slog.Warn("ade crwatch: drop ended notices", "scope", "ade", "err", err)
+	}
 	w.watchChecks(ctx, created, snaps)
 	// A pass fills the change request cache of a repo without an index; nothing else says so.
 	b.markAllStateDirty()
@@ -285,9 +288,13 @@ func (b *TaskBoard) recordCRTransitions(created []model.AdeTaskBranch, transitio
 				if concept == "checksFailed" {
 					ci.Status = adewire.CIFailed
 				}
+				ci.Head = snap.Head
 				b.appendKiraEvent(br.TaskID, model.AdeEventCIChange, kiraActor, ci, func(p adewire.TimelineEvent) bool {
-					return p.BranchID == br.ID && p.Status == ci.Status
+					return p.BranchID == br.ID && p.Status == ci.Status && p.Head == ci.Head
 				})
+			}
+			if kind := wakeOfTransition[concept]; kind != "" && snap.Live() {
+				b.repoWake(br, kind)
 			}
 		}
 	}
@@ -333,7 +340,7 @@ func crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.Ad
 	if len(res.ChangeRequests) > 0 {
 		cr := res.ChangeRequests[0]
 		snap = crsnap.CRSnap{Present: true, Number: cr.Number, State: cr.State, Title: cr.Title, ChecksState: cr.ChecksState,
-			ReviewDecision: cr.ReviewDecision,
+			ReviewDecision: cr.ReviewDecision, Head: cr.HeadSha,
 		}
 	}
 	return observation{taskID: br.TaskID, key: "cr:" + br.ID, snap: snap.Encode()}, true

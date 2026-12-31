@@ -60,6 +60,10 @@ fn message(e: &TimelineEvent, cx: &App) -> String {
         "changeBase" => Some("space.ade.timeline.kind.kiraRequestChangeBase.label"),
         "review" => Some("space.ade.timeline.kind.kiraRequestReview.label"),
         "approve" => Some("space.ade.timeline.kind.kiraRequestApprove.label"),
+        "ciFailed" => Some("space.ade.timeline.kind.kiraNoticeCiFailed.label"),
+        "changesRequested" => Some("space.ade.timeline.kind.kiraNoticeChangesRequested.label"),
+        "approved" => Some("space.ade.timeline.kind.kiraNoticeApproved.label"),
+        "conflicts" => Some("space.ade.timeline.kind.kiraNoticeConflicts.label"),
         _ => None,
     };
     if let Some(key) = request {

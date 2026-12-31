@@ -126,7 +126,7 @@ func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {
 	if err := b.makeHandovers(taskID, dir); err != nil {
 		return err
 	}
-	b.writeStateNow(taskID)
+	b.writeStateNow(taskID, false)
 	children := b.childFolders(taskID)
 	pa.AddDirs = appendMissing(slices.Clone(pa.AddDirs), append([]string{dir}, children...)...)
 	return nil

@@ -31,6 +31,7 @@ type eventData struct {
 	Reason   string                  `json:"reason,omitempty"`
 	Workflow string                  `json:"workflow,omitempty"`
 	Status   string                  `json:"status,omitempty"`
+	Head     string                  `json:"head,omitempty"`
 	Text     string                  `json:"text,omitempty"`
 	Decision string                  `json:"decision,omitempty"`
 	FinishOf string                  `json:"finishOf,omitempty"`
@@ -91,7 +92,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		ID: e.ID, TaskID: e.TaskID, At: e.At, Kind: e.Kind,
 		Actor: adewire.TimelineActor{Role: e.ActorRole, SessionID: e.ActorSession, Name: e.ActorName},
 		Steps: d.Steps, Step: d.Step, From: d.From, To: d.To, Outcome: d.Outcome, Reason: d.Reason,
-		Workflow: d.Workflow, Status: d.Status, Text: d.Text, DeliveredAt: e.DeliveredAt,
+		Workflow: d.Workflow, Status: d.Status, Head: d.Head, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
 		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title,

@@ -6276,6 +6276,13 @@
           "body": "Shown in the rebase dialog and sent to the rebase agent."
         }
       },
+      "adeRepoChange": {
+        "description": "Tells the agent of a branch that its pull request or base changed. The details are in the task's state file.",
+        "title": "Branch change",
+        "usedBy": {
+          "body": "Sent to the agent working in the branch when CI fails, a review decides or the branch starts to conflict with its base."
+        }
+      },
       "adeRepoLine": {
         "description": "One repository line of a launch message. It shows the name, branch and worktree, or a read-only folder.",
         "title": "Repository line",
@@ -9150,6 +9157,18 @@
           },
           "kindChange": {
             "label": "Review task became a task so an agent could write to it"
+          },
+          "kiraNoticeApproved": {
+            "label": "Kira told the agent: {branch} is approved"
+          },
+          "kiraNoticeChangesRequested": {
+            "label": "Kira told the agent: changes requested on {branch}"
+          },
+          "kiraNoticeCiFailed": {
+            "label": "Kira told the agent: CI failed on {branch}"
+          },
+          "kiraNoticeConflicts": {
+            "label": "Kira told the agent: {branch} conflicts with its base"
           },
           "kiraRequestApprove": {
             "label": "Approved {branch}"
