@@ -493,24 +493,50 @@ func TestDetailsWatchKiraFilesRestored(t *testing.T) {
 }
 
 // A launch denies the edit tools on Kira's files in the task folder and its children's; the folder
-// itself stays allowed.
+// itself stays allowed. Behind a symlink (macOS /var) the rules name both spellings.
 func TestDetailsWatchLaunchDenies(t *testing.T) {
+	t.Run("plain", launchDenies)
+	t.Run("symlinked root", func(t *testing.T) {
+		base := t.TempDir()
+		real, link := filepath.Join(base, "r"), filepath.Join(base, "l")
+		if err := os.Mkdir(real, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(real, link); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("TMPDIR", link)
+		launchDenies(t)
+	})
+}
+
+func launchDenies(t *testing.T) {
 	f := newORFixture(t, nil, nil)
 	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	f.orch = createTask(t, f.app, "Top", f.api)
 	childID := f.spawnApproved(t, createArgs("Child", "manual", "brief", agentmcp.CreateTaskRepo{Repo: "api"}))
 	launch := f.app.LaunchAgentOn(t, f.orch.ID, f.api, "feat/api-orch")
+	// The agent may be given the folder as Kira joins it or as DetailsFolder resolves it.
+	spellings := func(id string) []string {
+		return []string{
+			filepath.ToSlash(filepath.Join(f.app.SpaceHome, "tasks", id)),
+			filepath.ToSlash(dfFolder(t, f.app, id)),
+		}
+	}
 	for _, id := range []string{f.orch.ID, childID} {
-		folder := filepath.ToSlash(dfFolder(t, f.app, id))
-		for _, file := range []string{"README.md", "state.yaml"} {
-			for _, tool := range []string{"Edit", "Write"} {
-				if rule := tool + "(/" + folder + "/" + file + ")"; !strings.Contains(launch.Command, rule) {
-					t.Errorf("launch lacks %s:\n%s", rule, launch.Command)
+		for _, folder := range spellings(id) {
+			for _, file := range []string{"README.md", "state.yaml"} {
+				for _, tool := range []string{"Edit", "Write"} {
+					if rule := tool + "(/" + folder + "/" + file + ")"; !strings.Contains(launch.Command, rule) {
+						t.Errorf("launch lacks %s:\n%s", rule, launch.Command)
+					}
 				}
 			}
 		}
 	}
-	if allow := "Edit(/" + filepath.ToSlash(dfFolder(t, f.app, f.orch.ID)) + "/**)"; !strings.Contains(launch.Command, allow) {
-		t.Errorf("launch lacks %s:\n%s", allow, launch.Command)
+	for _, folder := range spellings(f.orch.ID) {
+		if allow := "Edit(/" + folder + "/**)"; !strings.Contains(launch.Command, allow) {
+			t.Errorf("launch lacks %s:\n%s", allow, launch.Command)
+		}
 	}
 }

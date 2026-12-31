@@ -84,8 +84,20 @@ func (b *TaskBoard) OnReadRequest(recordID, path string) bool {
 // folder replaced by a link grants nothing. A link swapped in after this check is still followed,
 // which a hook answer cannot close: it allows the path as asked.
 func inOwnFolder(real, dir string) bool {
-	rel, err := filepath.Rel(filepath.Join(evalDir(filepath.Dir(dir)), filepath.Base(dir)), real)
+	rel, err := filepath.Rel(resolvedFolder(dir), real)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// resolvedFolder is dir with its parents' symlinks resolved and its last segment as it is: a task
+// folder replaced by a link is never named by its target.
+func resolvedFolder(dir string) string {
+	return filepath.Join(evalDir(filepath.Dir(dir)), filepath.Base(dir))
+}
+
+// folderSpellings are dir as Kira joins it and as the folder's own details name it; an agent may
+// be given either, and a rule matches only the spelling it lists.
+func folderSpellings(dir string) []string {
+	return appendMissing([]string{dir}, resolvedFolder(dir))
 }
 
 func taskFolderDenyFiles(dir string) []string {
@@ -103,15 +115,22 @@ func editRules(pattern string) []string {
 
 // taskFolderAllows let a run write its draft and files with no prompt.
 func taskFolderAllows(dir string) []string {
-	return editRules("/" + filepath.ToSlash(dir) + "/**")
+	dirs := folderSpellings(dir)
+	out := make([]string, 0, 2*len(dirs))
+	for _, d := range dirs {
+		out = append(out, editRules("/"+filepath.ToSlash(d)+"/**")...)
+	}
+	return out
 }
 
 // taskFolderDenies keep the built-in edit tools off the files Kira writes in each folder.
 func taskFolderDenies(dirs []string) []string {
 	out := make([]string, 0, 2*len(dirs)*len(taskfiles.ReadOnlyFiles))
 	for _, dir := range dirs {
-		for _, f := range taskfiles.ReadOnlyFiles {
-			out = append(out, editRules("/"+filepath.ToSlash(filepath.Join(dir, f)))...)
+		for _, d := range folderSpellings(dir) {
+			for _, f := range taskFolderDenyFiles(d) {
+				out = append(out, editRules("/"+filepath.ToSlash(f))...)
+			}
 		}
 	}
 	return out
@@ -136,7 +155,10 @@ func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {
 	}
 	b.writeStateNow(taskID, false)
 	children := b.childFolders(taskID)
-	pa.AddDirs = appendMissing(slices.Clone(pa.AddDirs), append([]string{dir}, children...)...)
+	pa.AddDirs = slices.Clone(pa.AddDirs)
+	for _, d := range append([]string{dir}, children...) {
+		pa.AddDirs = appendMissing(pa.AddDirs, folderSpellings(d)...)
+	}
 	return nil
 }
 

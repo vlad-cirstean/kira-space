@@ -2,6 +2,7 @@ package agentsandbox
 
 import (
 	"path/filepath"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
@@ -17,7 +18,7 @@ func Flags(p Policy, rt Runtime) (addDirs, disallowed []string) {
 		// A read run must edit its allowed task folder, but a blanket tool deny beats --add-dir, so
 		// it denies only the read folders.
 		disallowed = agent.SandboxDenies(harness.SandboxDenyInput{
-			ReadOnly: p.Access == AccessRead && len(p.Allow) == 0, Read: p.Read, NetworkOn: p.Network != NetworkOff,
+			ReadOnly: p.Access == AccessRead && len(p.Allow) == 0, Read: append(slices.Clone(p.Read), p.ReadGiven...), NetworkOn: p.Network != NetworkOff,
 			Harden: p.Harden, Home: rt.Home,
 		})
 	}
