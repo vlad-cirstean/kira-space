@@ -16,6 +16,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -163,6 +164,7 @@ func taskIDs(t testing.TB, app *wireapp.App) []string {
 
 func TestKillDuringWrites(t *testing.T) {
 	app := wireapp.New(t)
+	_, stateTask, _ := startTask(t, app)
 
 	// The writer owns these until it ends.
 	var answered, scripts []string
@@ -191,6 +193,13 @@ func TestKillDuringWrites(t *testing.T) {
 				return
 			}
 			scripts = append(scripts, script.ID)
+			// Each title renders the task's state.yaml anew.
+			err = app.Call(context.Background(), "AdeTaskService.UpdateTask",
+				[]any{obj{"taskId": stateTask, "patch": obj{"title": "title " + script.ID}}}, nil)
+			if err != nil {
+				stopped = err
+				return
+			}
 			if i == 4 {
 				close(enough)
 			}
@@ -227,7 +236,7 @@ func TestKillDuringWrites(t *testing.T) {
 		}
 	}
 	// Every file Kira writes is whole: the old content or the new one.
-	whole := 0
+	whole, state := 0, 0
 	err := filepath.WalkDir(app.SpaceHome, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(p) != ".yaml" {
 			return err
@@ -241,15 +250,26 @@ func TestKillDuringWrites(t *testing.T) {
 			t.Errorf("%s is partial: %v\n%s", p, err, b)
 		}
 		whole++
+		if d.Name() == "state.yaml" {
+			state++
+		}
 		return nil
 	})
-	if err != nil || whole == 0 {
-		t.Fatalf("yaml files: %d, %v", whole, err)
+	if err != nil || whole == state || state == 0 {
+		t.Fatalf("yaml files: %d, of them state.yaml: %d, %v", whole, state, err)
 	}
 }
 
-func TestKillWithSessions(t *testing.T) {
-	app := wireapp.New(t)
+type adHoc struct {
+	TerminalID string `json:"terminalId"`
+	Cwd        string `json:"cwd"`
+	Command    string `json:"command"`
+}
+
+// startTask makes a task with a branch in a new repository and starts an agent run on it, which
+// writes the task's state.yaml.
+func startTask(t *testing.T, app *wireapp.App) (*rig.Repo, string, adHoc) {
+	t.Helper()
 	repo := app.NewRepo("proj")
 	repo.Commit("first", map[string]string{"a.txt": "a\n"})
 	imported := call[task](t, app, "CodeWorkspaceService.ImportRepo", obj{"path": repo.Dir})
@@ -268,11 +288,12 @@ func TestKillWithSessions(t *testing.T) {
 		}
 	}
 	named := call[task](t, app, "AdeTaskService.SetTaskBranch", obj{"branchId": branch, "name": "work"})
-	launch := call[struct {
-		TerminalID string `json:"terminalId"`
-		Cwd        string `json:"cwd"`
-		Command    string `json:"command"`
-	}](t, app, "AdeTaskService.StartAdHoc", obj{"branchId": named.ID})
+	return repo, made.ID, call[adHoc](t, app, "AdeTaskService.StartAdHoc", obj{"branchId": named.ID})
+}
+
+func TestKillWithSessions(t *testing.T) {
+	app := wireapp.New(t)
+	repo, taskID, launch := startTask(t, app)
 
 	window := app.WindowMgr.Keys()[0]
 	open := func(id, cwd, command, kind string) {
@@ -305,7 +326,7 @@ func TestKillWithSessions(t *testing.T) {
 	if sessions() != 0 {
 		t.Fatalf("agent sessions after revive: %d", sessions())
 	}
-	if ids := taskIDs(t, app); !slices.Contains(ids, made.ID) {
+	if ids := taskIDs(t, app); !slices.Contains(ids, taskID) {
 		t.Fatalf("task lost: %v", ids)
 	}
 	open("plain", repo.Dir, "", "")
