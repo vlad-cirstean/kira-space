@@ -2,6 +2,7 @@
 // half is `kira-ade-state/tests/twins.rs`.
 import { describe, expect, test } from 'bun:test';
 import { t } from '@theme/i18n';
+import { reviewThreadState } from '../../frontend/mobile/state/reviewThreadState';
 import { activityKind, activityLabel, withTuiActivity } from '../../frontend/src/ade/v2/activity';
 import { branchTag } from '../../frontend/src/ade/v2/board/actions';
 import { foldBranchRows, keepShown } from '../../frontend/src/ade/v2/board/branchFold';
@@ -115,6 +116,14 @@ describe('terminal activity', () => {
       const hooks = new Map(c.hook ? [[c.session.terminalId, c.hook as never]] : []);
       const [out] = withTuiActivity([session(c.session)], hooks);
       expect([out?.activity, out?.lastActiveAt]).toEqual([c.activity, c.lastActiveAt] as never);
+    });
+  }
+});
+
+describe('review thread state', () => {
+  for (const c of cases.threadState) {
+    test(c.name, () => {
+      expect(reviewThreadState(c.comment as never)).toBe(c.state as never);
     });
   }
 });

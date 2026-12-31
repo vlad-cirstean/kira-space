@@ -6,5 +6,7 @@ export type ReviewThreadState = 'open' | 'sent' | 'answered' | 'resolved';
 export function reviewThreadState(comment: ReviewComment): ReviewThreadState {
   if (comment.state === 'addressed') return 'resolved';
   if (comment.sentAt === null) return 'open';
-  return comment.replies.at(-1)?.author === 'agent' ? 'answered' : 'sent';
+  const last = comment.replies.at(-1);
+  // A reply older than the send answered an earlier one.
+  return last?.author === 'agent' && last.at >= comment.sentAt ? 'answered' : 'sent';
 }

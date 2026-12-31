@@ -569,5 +569,56 @@
       "activity": "working",
       "lastActiveAt": 5
     }
+  ],
+  "threadState": [
+    {
+      "name": "never sent",
+      "comment": {
+        "state": "open",
+        "sentAt": null,
+        "replies": [{ "id": "r", "author": "agent", "body": "b", "at": 3 }]
+      },
+      "state": "open"
+    },
+    {
+      "name": "sent with no reply",
+      "comment": { "state": "open", "sentAt": 5, "replies": [] },
+      "state": "sent"
+    },
+    {
+      "name": "the agent answered this send",
+      "comment": {
+        "state": "open",
+        "sentAt": 5,
+        "replies": [{ "id": "r", "author": "agent", "body": "b", "at": 5 }]
+      },
+      "state": "answered"
+    },
+    {
+      "name": "sent again after the agent answered",
+      "comment": {
+        "state": "open",
+        "sentAt": 9,
+        "replies": [{ "id": "r", "author": "agent", "body": "b", "at": 5 }]
+      },
+      "state": "sent"
+    },
+    {
+      "name": "the owner had the last word",
+      "comment": {
+        "state": "open",
+        "sentAt": 5,
+        "replies": [
+          { "id": "r", "author": "agent", "body": "b", "at": 6 },
+          { "id": "r", "author": "user", "body": "b", "at": 7 }
+        ]
+      },
+      "state": "sent"
+    },
+    {
+      "name": "resolved",
+      "comment": { "state": "addressed", "sentAt": null, "replies": [] },
+      "state": "resolved"
+    }
   ]
 }

@@ -38,12 +38,14 @@ impl CommentState {
     pub fn of(comment: &CommentEntry) -> Self {
         if comment.state == "addressed" {
             Self::Resolved
-        } else if comment.sent_at.is_none() {
-            Self::Open
-        } else if comment.replies.last().is_some_and(|r| r.author == "agent") {
-            Self::Answered
+        } else if let Some(sent) = comment.sent_at {
+            // A reply older than the send answered an earlier one.
+            match comment.replies.last() {
+                Some(r) if r.author == "agent" && r.at >= sent => Self::Answered,
+                _ => Self::Sent,
+            }
         } else {
-            Self::Sent
+            Self::Open
         }
     }
 
