@@ -48,7 +48,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   after launch.
 - A normal script's terminal launch token (`Start`, also what `Restore` issues) lives `LaunchTTL` (60 s), single-use, in memory. The window opens the terminal when it opens the tab, not at view mount, so a restored script starts at the restore click.
 - Hook events carry a neutral `harness.EventKind` (`SessionStart`, `SessionEnd`, `UserPromptSubmit`,
-  `PreToolUse`, `PostToolUse`, `Notification`, `Stop`); the values equal the wire strings, so the bridge
+  `PreToolUse`, `PostToolUse`, `Notification`, `Stop`, `PermissionRequest`); the values equal the wire strings, so the bridge
   and frontend see no change. A main `UserPromptSubmit` of a provider that echoes prompts
   (`harness.PromptEchoer`; Claude) sets `PromptSeen` and the mail refs found in `prompt`; the text is kept
   nowhere. Probed on claude 2.1.358: `prompt` holds the launch message and a short paste verbatim; a long
@@ -216,6 +216,10 @@ Owner 2026-12-17: Kira only tracks what happens. Prompts offer, never forbid: `c
 a Space default with never, only through, not in Bash or change nothing; `TestSpacePromptsOffer` checks the rendered
 prompts. An agent may use any tool or command the owner has not denied.
 Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
+One hook answer allows: a `PermissionRequest` (`harness.EventReadRequest`) of an orchestrator's `Read` or `Grep`
+inside a folder of a child task on this computer is answered `allow` (`ade.TaskBoard.OnReadRequest`), so a child
+created after launch is readable without a prompt. Any other request gets no answer, never `deny`. The request
+changes no activity state and records nothing. An owner `deny` rule still wins (probed on claude 2.1.358).
 Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
 WebFetch, MCP servers, any built-in) on any launch.
 
