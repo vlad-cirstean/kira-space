@@ -149,6 +149,8 @@ pub(crate) struct Panel {
     attaching: String,
     pub(crate) links: Links,
     pub(crate) link_writes: HashMap<String, LinkWrites>,
+    /// A link line typed and not filed yet, per task.
+    pub(crate) link_drafts: HashMap<String, String>,
     pub(crate) forward: Forward,
     pub(crate) sessions: Sessions,
     pub(crate) branches: Branches,
@@ -230,13 +232,22 @@ impl PlanView {
         let Some(task_id) = self.selected.clone() else {
             return;
         };
-        if side_fits(window) {
+        let fits = side_fits(window);
+        let hides = if fits {
+            self.layout.read(cx).layout(cx).panel.ade.side_open
+        } else {
+            self.panel.side_over.as_deref() == Some(task_id.as_str())
+        };
+        // The chord reaches past the link card, which would take its edit with it.
+        if hides && self.ask_link_edit(Self::toggle_side, window, cx) {
+            return;
+        }
+        if fits {
             self.panel.side_over = None;
             self.layout
                 .update(cx, |store, cx| store.toggle_ade_side(cx));
         } else {
-            let over = self.panel.side_over.as_deref() == Some(task_id.as_str());
-            self.panel.side_over = (!over).then_some(task_id);
+            self.panel.side_over = (!hides).then_some(task_id);
         }
         cx.notify();
     }
@@ -377,7 +388,7 @@ impl PlanView {
         let tab = self.side_tab(&task.id);
         // A hidden side draws no artifacts: their read is dropped, so a push skips it.
         if side == Side::Hidden {
-            self.panel.links = Default::default();
+            self.panel.reset_links(Default::default(), cx);
         } else {
             self.ensure_links(&task, false, window, cx);
         }

@@ -89,7 +89,7 @@ impl PlanView {
         };
         let side = self.side_state(task_id, window, cx);
         if side == Side::Hidden {
-            self.panel.links = Default::default();
+            self.panel.reset_links(Default::default(), cx);
         } else {
             self.ensure_links(&task, true, window, cx);
             self.keep_activity_scroll(task_id);

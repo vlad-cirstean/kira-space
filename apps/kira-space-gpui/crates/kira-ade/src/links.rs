@@ -47,6 +47,7 @@ use kira_wire::adewire::{
 };
 use kira_wire::bridge;
 
+use crate::panel::Panel;
 use crate::plan::{PlanView, watched};
 
 const KINDS: [&str; 6] = [
@@ -81,8 +82,6 @@ pub(crate) struct Links {
     add: Option<AddLine>,
     /// The add button as last drawn: where its popover hangs.
     add_button: Rc<Cell<Bounds<Pixels>>>,
-    /// A line typed and not filed yet, per task.
-    drafts: HashMap<String, String>,
     /// The flow's last drawn width, which decides how much a row says.
     width: Rc<Cell<Pixels>>,
     known: bool,
@@ -99,6 +98,27 @@ pub(crate) struct Links {
 pub(crate) struct LinkWrites {
     adding: AsyncAction,
     writing: AsyncAction,
+}
+
+impl Panel {
+    /// Keeps an open add line for its task's next opening.
+    fn keep_link_draft(&mut self, cx: &App) {
+        let Some(add) = self.links.add.take() else {
+            return;
+        };
+        let line = add.input.read(cx).value().to_string();
+        if line.is_empty() {
+            self.link_drafts.remove(&add.task);
+        } else {
+            self.link_drafts.insert(add.task, line);
+        }
+    }
+
+    /// Every replacement of the strip goes through here, so no typed line goes with it.
+    pub(crate) fn reset_links(&mut self, next: Links, cx: &App) {
+        self.keep_link_draft(cx);
+        self.links = next;
+    }
 }
 
 impl Links {
@@ -312,12 +332,13 @@ impl PlanView {
                 task_id: task.id.clone(),
             };
             let query = watched!(bridge::ADE_TASK_SERVICE_ARTIFACTS, &(args,), cx);
-            self.panel.links = Links {
+            let links = Links {
                 task: task.id.clone(),
                 archived,
                 query,
                 ..Links::default()
             };
+            self.panel.reset_links(links, cx);
         }
         let state = self.panel.links.query.as_ref().map(|q| q.0.state(cx));
         let data = state.as_ref().and_then(|s| s.data.cloned());
@@ -511,7 +532,7 @@ impl PlanView {
         }
         let placeholder = t(cx, space::ADE_DETAILS_ADD_LINE_PLACEHOLDER, &[]);
         let task = self.panel.links.task.clone();
-        let held = self.panel.links.drafts.get(&task).cloned();
+        let held = self.panel.link_drafts.get(&task).cloned();
         let input = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder(placeholder)
@@ -600,7 +621,7 @@ impl PlanView {
             },
             move |known, this, cx| {
                 refetch(cx);
-                this.panel.links.drafts.remove(&task_id);
+                this.panel.link_drafts.remove(&task_id);
                 if this.panel.links.task != task_id {
                     return;
                 }
@@ -620,14 +641,7 @@ impl PlanView {
 
     /// Closes the add popover; its line waits for the task's next opening.
     fn close_link_add(&mut self, cx: &mut Context<Self>) {
-        if let Some(add) = self.panel.links.add.take() {
-            let line = add.input.read(cx).value().to_string();
-            if line.is_empty() {
-                self.panel.links.drafts.remove(&add.task);
-            } else {
-                self.panel.links.drafts.insert(add.task, line);
-            }
-        }
+        self.panel.keep_link_draft(cx);
         cx.notify();
     }
 
@@ -1096,18 +1110,10 @@ impl PlanView {
             // Read when the dismissal comes: typing redraws the field, not this view.
             dirty: true,
             on_discard: Rc::new(move |window, cx| {
-                let close = {
-                    let (view, handle) = (view.clone(), window.window_handle());
-                    move |cx: &mut App| {
-                        cx.defer(move |cx| {
-                            handle
-                                .update(cx, |_, window, cx| {
-                                    view.update(cx, |this, cx| this.close_card(true, window, cx));
-                                })
-                                .ok();
-                        });
-                    }
-                };
+                let view = view.clone();
+                let close = in_view(view, window, |this, window, cx| {
+                    this.close_card(true, window, cx);
+                });
                 if edit.read(cx).is_changed() {
                     ask_discard(window, cx, close);
                 } else {
@@ -1115,6 +1121,25 @@ impl PlanView {
                 }
             }),
         }
+    }
+
+    /// Asks before `then` drops a changed link card edit; `false` when there is none to ask about.
+    pub(crate) fn ask_link_edit(
+        &self,
+        then: fn(&mut Self, &mut Window, &mut Context<Self>),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let edit = self.panel.links.editing.as_ref();
+        if !edit.is_some_and(|edit| edit.read(cx).is_changed()) {
+            return false;
+        }
+        let discard = in_view(cx.entity(), window, move |this, window, cx| {
+            this.close_card(true, window, cx);
+            then(this, window, cx);
+        });
+        ask_discard(window, cx, discard);
+        true
     }
 
     fn card_body(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
@@ -1292,6 +1317,24 @@ impl PlanView {
             );
         }
         row
+    }
+}
+
+/// Runs `work` on the view after the current update, which may be the view's own.
+fn in_view(
+    view: Entity<PlanView>,
+    window: &Window,
+    work: impl FnOnce(&mut PlanView, &mut Window, &mut Context<PlanView>) + 'static,
+) -> impl FnOnce(&mut App) + 'static {
+    let handle = window.window_handle();
+    move |cx: &mut App| {
+        cx.defer(move |cx| {
+            handle
+                .update(cx, |_, window, cx| {
+                    view.update(cx, |this, cx| work(this, window, cx));
+                })
+                .ok();
+        });
     }
 }
 

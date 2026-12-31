@@ -249,6 +249,40 @@ test('a press outside the links closes the add popover; reopening shows the line
   await expect(page.locator(t('ade-links-add-popover'))).toHaveCount(0);
 });
 
+test('the line waits for its task through another task and a hidden side', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, base());
+  await openTask(page, 'T_alerts');
+  await openAdd(page);
+  await paste(page).fill('half a thought');
+  await paste(page).press('Escape');
+  await openTask(page, 'T_bill');
+  await openTask(page, 'T_alerts');
+  await openAdd(page);
+  await expect(paste(page)).toHaveValue('half a thought');
+  await page.keyboard.press('ControlOrMeta+Alt+b');
+  await expect(page.locator(t('ade-links-add-popover'))).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+Alt+b');
+  await openAdd(page);
+  await expect(paste(page)).toHaveValue('half a thought');
+});
+
+test('the side chord asks before it drops a changed link card', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, base());
+  await openTask(page, 'T_alerts');
+  const card = await openCard(page, 'Runbook');
+  await card.locator(t('ade-links-card-edit')).click();
+  const input = page.locator(t('ade-links-edit-input'));
+  await input.fill('Rollback steps');
+  await page.keyboard.press('ControlOrMeta+Alt+b');
+  const ask = page.locator(t('confirm-dialog'));
+  await ask.locator(t('confirm-dialog-close')).click();
+  await expect(input).toHaveValue('Rollback steps');
+  await page.keyboard.press('ControlOrMeta+Alt+b');
+  await ask.locator(t('confirm-dialog-confirm')).click();
+  await expect(page.locator(t('ade-links-card'))).toHaveCount(0);
+  await expect(page.locator(t('ade-task-side'))).toHaveCount(0);
+});
+
 test('a changed link card asks on an outside press and Cancel keeps the text', async ({
   relaunch,
 }) => {
