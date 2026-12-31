@@ -368,7 +368,7 @@ mod cases {
 
         let answer = backend.call_raw("Data.Get", json!([1]));
         let open = data.take_calls();
-        for channel in ["shell:backendRestarted", "door:asked", "kira:data:changed"] {
+        for channel in ["shell:backendRestarted", "kira:data:changed"] {
             data.emit(Event {
                 channel: channel.into(),
                 window: None,

@@ -5,9 +5,9 @@ use std::sync::Arc;
 use kira_backend::message::Event;
 use kira_backend::{Backend, Pump};
 
-/// Channels that speak of the whole backend, or belong to the doors between the two halves: from
-/// the Go program alone they would say something untrue to a window.
-const HELD_BACK: [&str; 2] = ["shell:", "door:"];
+/// Channels that speak of the whole backend: from the Go program alone they would say something
+/// untrue to a window.
+const HELD_BACK: &str = "shell:";
 
 #[derive(Clone)]
 pub struct Upstream(pub(crate) Arc<dyn Backend>);
@@ -21,9 +21,7 @@ impl Upstream {
     /// What moves this program's events onto `events`.
     pub(crate) fn pump(&self, events: async_channel::Sender<Event>) -> Pump {
         Pump::filtered(self.0.events(), events, |event| {
-            let held = HELD_BACK
-                .iter()
-                .any(|prefix| event.channel.starts_with(prefix));
+            let held = event.channel.starts_with(HELD_BACK);
             if held {
                 tracing::info!(
                     scope = "upstream",
