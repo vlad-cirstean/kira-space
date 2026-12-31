@@ -28,6 +28,7 @@ import PhoneBranchRow from '../components/PhoneBranchRow.vue';
 import PhoneKiraAsks from '../components/PhoneKiraAsks.vue';
 import PhoneListRow from '../components/PhoneListRow.vue';
 import PhoneOrchestratorStart from '../components/PhoneOrchestratorStart.vue';
+import PhoneReviewThreads from '../components/PhoneReviewThreads.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
 import PhoneSection from '../components/PhoneSection.vue';
 import PhoneTaskActions from '../components/PhoneTaskActions.vue';
@@ -81,6 +82,11 @@ const foldOpen = ref(false);
 watch(taskId, () => {
   foldOpen.value = false;
 });
+
+function sendReply(message: string, key: string): Promise<unknown> {
+  const sessionId = replying.value?.sessionId ?? '';
+  return writes.sendReply.mutateAsync({ sessionId, message, key });
+}
 
 function attach(codeRepoId: string, path: string): void {
   void attaching.run(() =>
@@ -229,7 +235,8 @@ function back(): void {
           </ul>
           <ReplySheet
             :open="replying !== null"
-            :session-id="replying?.sessionId ?? ''"
+            :title="t('mobile.reply.dialog.title')"
+            :send="sendReply"
             :context="replying?.context ?? ''"
             @close="replying = null"
           />
@@ -281,6 +288,8 @@ function back(): void {
             @toggle="foldOpen = !foldOpen"
           />
         </PhoneSection>
+
+        <PhoneReviewThreads :task-id="taskId" />
 
         <PhoneSection v-if="subtasks.length" :label="t('mobile.task.children.title')">
           <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="task-children">

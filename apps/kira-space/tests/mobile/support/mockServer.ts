@@ -54,6 +54,7 @@ interface State {
     runs?: unknown;
     computer?: unknown;
     timeline?: unknown;
+    reviewComments?: unknown;
     changeRequests?: unknown;
   };
   eventsDown: boolean;
@@ -114,6 +115,9 @@ function writeReply(path: string, body: string): unknown {
   if (path === '/api/ade/later/items') return { id: 't-new', title: args.title, notes: '' };
   if (path === '/api/ade/shelf/move' || path === '/api/ade/tasks/sandbox/ack') return {};
   if (path === '/api/ade/worktrees/attach') return {};
+  if (path === '/api/ade/review-comments/state') return {};
+  if (path === '/api/ade/review-comments/reply') return {};
+  if (path === '/api/ade/review-comments/send') return { count: 1 };
   if (path === '/api/ade/tasks/status') return { taskId: args.taskId, status: args.status };
   if (path === '/api/ade/tasks/done') return { taskId: args.taskId, done: args.done };
   if (path === '/api/ade/tasks/start') return { sessionId: `s-${args.taskId}` };
@@ -238,6 +242,8 @@ export async function startMobileServer(): Promise<MobileServer> {
           status: '',
         },
       );
+    } else if (path === '/api/ade/tasks/review-comments' && method === 'GET') {
+      json(res, 200, state.replies.reviewComments ?? { branches: [] });
     } else if (path === '/api/computer' && method === 'GET') {
       json(res, 200, state.replies.computer ?? { docker: null });
     } else if (path === '/api/approvals' && method === 'GET') {

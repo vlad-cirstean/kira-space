@@ -1,4 +1,5 @@
 import type { Shelf, Task } from '@ade/wire';
+import type { ReviewCommentState } from '@kira/git-ipc';
 import { postJson } from './http';
 
 export const adeWriter = {
@@ -40,6 +41,24 @@ export const adeWriter = {
     postJson<Record<string, never>>(
       `/api/agent/sessions/${encodeURIComponent(sessionId)}/send`,
       { message },
+      { idempotencyKey: key },
+    ),
+  setReviewCommentState: (branchId: string, id: string, state: ReviewCommentState, key: string) =>
+    postJson<Record<string, never>>(
+      '/api/ade/review-comments/state',
+      { branchId, id, state },
+      { idempotencyKey: key },
+    ),
+  replyReviewComment: (branchId: string, id: string, text: string, key: string) =>
+    postJson<unknown>(
+      '/api/ade/review-comments/reply',
+      { branchId, id, text },
+      { idempotencyKey: key },
+    ),
+  sendReviewComments: (branchId: string, key: string) =>
+    postJson<{ count: number }>(
+      '/api/ade/review-comments/send',
+      { branchId },
       { idempotencyKey: key },
     ),
 };

@@ -6844,6 +6844,18 @@
         "title": "Reply to the agent"
       }
     },
+    "reviewThreads": {
+      "agentInputOff": {
+        "hint": "Sending to agents is off for this phone."
+      },
+      "reply": {
+        "title": "Reply to the comment"
+      },
+      "title": "Review comments",
+      "writeOff": {
+        "hint": "Changing review comments is off for this phone."
+      }
+    },
     "shell": {
       "connection": {
         "live": {

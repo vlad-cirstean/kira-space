@@ -12,18 +12,22 @@ import {
 } from '@theme/components/ui/dialog';
 import { Textarea } from '@theme/components/ui/textarea';
 import { t } from '@theme/i18n';
-import { useMutationAction } from '@workbench/behaviour/asyncAction';
+import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import { ref, watch } from 'vue';
-import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
+import { newIntentKey } from '../state/useAdeWrites';
 
-// The text is pasted into the terminal and submitted, without taking the terminal over.
-const props = defineProps<{ open: boolean; sessionId: string; context: string }>();
+// One text box and Send, for a reply to a session or to a review comment.
+const props = defineProps<{
+  open: boolean;
+  title: string;
+  context: string;
+  /** `key` stays the same for every attempt of one opening. */
+  send: (text: string, key: string) => Promise<unknown>;
+}>();
 const emit = defineEmits<{ close: [] }>();
 
-const writes = useAdeWrites();
 const message = ref('');
-const replying = useMutationAction(writes.sendReply);
-const error = replying.error;
+const replying = useTaskAction();
 let key = newIntentKey();
 
 watch(
@@ -36,10 +40,10 @@ watch(
   },
 );
 
-async function send(): Promise<void> {
+async function submit(): Promise<void> {
   const text = message.value.trim();
-  if (!text || writes.sendReply.isPending.value) return;
-  if (await replying.run({ sessionId: props.sessionId, message: text, key })) emit('close');
+  if (!text || replying.pending.value) return;
+  if (await replying.run(() => props.send(text, key))) emit('close');
 }
 </script>
 
@@ -47,7 +51,7 @@ async function send(): Promise<void> {
   <Dialog :open="open" @update:open="(v) => !v && emit('close')">
     <DialogContent size="sm" :dirty="message !== ''" data-testid="reply-sheet">
       <DialogHeader close-testid="reply-close">
-        <DialogTitle>{{ t('mobile.reply.dialog.title') }}</DialogTitle>
+        <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription>{{ context }}</DialogDescription>
       </DialogHeader>
       <DialogBody>
@@ -59,8 +63,8 @@ async function send(): Promise<void> {
           data-testid="reply-input"
           @update:model-value="(v) => (message = String(v))"
         />
-        <Alert v-if="error" variant="error" data-testid="reply-error">
-          <AlertDescription>{{ error }}</AlertDescription>
+        <Alert v-if="replying.error.value" variant="error" data-testid="reply-error">
+          <AlertDescription>{{ replying.error.value }}</AlertDescription>
         </Alert>
       </DialogBody>
       <DialogFooter>
@@ -68,10 +72,10 @@ async function send(): Promise<void> {
           size="touch"
           variant="dialog-approve"
           class="flex-1"
-          :pending="writes.sendReply.isPending.value"
+          :pending="replying.pending.value"
           :disabled="!message.trim()"
           data-testid="reply-send"
-          @click="send"
+          @click="submit"
         >
           {{ t('common.action.send.label') }}
         </Button>

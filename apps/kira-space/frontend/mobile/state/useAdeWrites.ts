@@ -1,6 +1,7 @@
 import { withShelved } from '@ade/board/shelf';
-import { boardKey } from '@ade/readQueries';
+import { boardKey, taskReviewPrefix } from '@ade/readQueries';
 import type { Board, Shelf } from '@ade/wire';
+import type { ReviewCommentState } from '@kira/git-ipc';
 import { newUuid } from '@shared/ids';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { optimisticUpdate } from '@workbench/behaviour/optimistic';
@@ -93,6 +94,32 @@ export function useAdeWrites() {
     onError,
   });
 
+  const invalidateReview = () => void queryClient.invalidateQueries({ queryKey: taskReviewPrefix });
+
+  const setReviewCommentState = useMutation({
+    mutationFn: (v: { branchId: string; id: string; state: ReviewCommentState; key: string }) =>
+      adeWriter.setReviewCommentState(v.branchId, v.id, v.state, v.key),
+    retry,
+    onError,
+    onSettled: invalidateReview,
+  });
+
+  const replyReviewComment = useMutation({
+    mutationFn: (v: { branchId: string; id: string; text: string; key: string }) =>
+      adeWriter.replyReviewComment(v.branchId, v.id, v.text, v.key),
+    retry,
+    onError,
+    onSettled: invalidateReview,
+  });
+
+  const sendReviewComments = useMutation({
+    mutationFn: (v: { branchId: string; key: string }) =>
+      adeWriter.sendReviewComments(v.branchId, v.key),
+    retry,
+    onError,
+    onSettled: invalidateReview,
+  });
+
   return {
     captureTask,
     shelveTask,
@@ -102,5 +129,8 @@ export function useAdeWrites() {
     attachWorktree,
     startTask,
     sendReply,
+    setReviewCommentState,
+    replyReviewComment,
+    sendReviewComments,
   };
 }
