@@ -1,42 +1,25 @@
-// Package fakehost is an in-process second code host for flow tests, speaking "merge requests" on
-// forge.test.
+// Package fakehost is wireapp's fake code host behind the app's own provider interfaces, for flow
+// tests that run the app in process.
 package fakehost
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"regexp"
-	"slices"
-	"sort"
-	"strconv"
-	"strings"
-	"sync"
+	"encoding/json"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
+	wirefake "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
+	wire "github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-const ID = "forge"
+const (
+	ID   = wirefake.ID
+	Host = wirefake.Host
+)
 
-const Host = "forge.test"
-
-// Forge is a githost.Provider over in-memory data; every call is recorded.
-type Forge struct {
-	mu       sync.Mutex
-	crs      []githost.ChangeRequest
-	calls    []string
-	rev      int
-	account  string
-	limited  time.Time
-	offline  bool
-	hold     chan struct{}
-	authors  map[int]string
-	reviews  map[int][]githost.Review
-	comments map[int][]string
-	lines    map[int][]githost.LineComment
-}
+// Forge is a githost.Provider over wirefake.Forge's data; every method not below is promoted.
+type Forge struct{ *wirefake.Forge }
 
 var (
 	_ githost.Provider          = (*Forge)(nil)
@@ -49,458 +32,132 @@ var (
 )
 
 // New returns an empty fake host.
-func New() *Forge {
-	return &Forge{
-		account: "forger", authors: map[int]string{}, reviews: map[int][]githost.Review{}, comments: map[int][]string{},
+func New() *Forge { return &Forge{wirefake.New()} }
 
-		lines: map[int][]githost.LineComment{},
+// as converts a value to its twin: the app's types and their test copies have one JSON.
+func as[T any](v any) T {
+	var out T
+	raw, err := json.Marshal(v)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
 	}
+	if err != nil {
+		panic("fakehost: " + err.Error())
+	}
+	return out
+}
+
+func status(s wirefake.Status) githost.Status {
+	out := githost.Status{
+		Kind: s.Kind, Path: s.Path, Version: s.Version, Host: s.Host, Account: s.Account, Site: s.Site,
+		Probed: s.Probed, Reason: s.Reason, RateLimited: s.RateLimited, Gone: s.Gone,
+	}
+	if s.ResetAtMs != 0 {
+		out.ResetAt = time.UnixMilli(s.ResetAtMs)
+	}
+	return out
+}
+
+func list(items []wire.ChangeRequest, s wirefake.Status) ([]githost.ChangeRequest, githost.Status) {
+	return as[[]githost.ChangeRequest](items), status(s)
 }
 
 func (f *Forge) AddChangeRequest(cr githost.ChangeRequest) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.crs = append(f.crs, cr)
-	f.rev++
+	f.Forge.AddChangeRequest(as[wire.ChangeRequest](cr))
 }
 
 func (f *Forge) SetChangeRequest(cr githost.ChangeRequest) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.rev++
-	for i := range f.crs {
-		if f.crs[i].Number == cr.Number {
-			f.crs[i] = cr
-			return
-		}
-	}
-	f.crs = append(f.crs, cr)
-}
-
-func (f *Forge) RemoveChangeRequest(number int) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.rev++
-	f.crs = slices.DeleteFunc(f.crs, func(cr githost.ChangeRequest) bool { return cr.Number == number })
-}
-
-// SetChecksState sets a merge request's CI state without changing the host's listing.
-func (f *Forge) SetChecksState(number int, state string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	for i := range f.crs {
-		if f.crs[i].Number == number {
-			f.crs[i].ChecksState = state
-		}
-	}
-}
-
-func (f *Forge) touch(number int) {
-	f.rev++
-	for i := range f.crs {
-		if f.crs[i].Number == number {
-			f.crs[i].UpdatedAt = max(f.crs[i].UpdatedAt+1, time.Now().UnixMilli())
-		}
-	}
-}
-
-// SetAccount changes the signed-in account name.
-func (f *Forge) SetAccount(name string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.account = name
-}
-
-func (f *Forge) SetRateLimited(until time.Time) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.limited = until
-}
-
-func (f *Forge) SetHead(number int, sha string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	for i := range f.crs {
-		if f.crs[i].Number == number {
-			f.crs[i].HeadSha = sha
-			f.rev++
-		}
-	}
-}
-
-func (f *Forge) Calls() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return slices.Clone(f.calls)
-}
-
-// ResetCalls forgets every recorded call.
-func (f *Forge) ResetCalls() {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.calls = nil
-}
-
-func (f *Forge) Count(prefix string) int {
-	n := 0
-	for _, c := range f.Calls() {
-		if strings.HasPrefix(c, prefix) {
-			n++
-		}
-	}
-	return n
-}
-
-func (f *Forge) record(call string) {
-	f.mu.Lock()
-	f.calls = append(f.calls, call)
-	f.mu.Unlock()
-}
-
-func (f *Forge) ID() string { return ID }
-
-func (f *Forge) Terms() githost.Terms {
-	return githost.Terms{
-		Label: "Forge", ChangeRequest: "Merge request", ChangeRequestNoun: "merge request",
-		ChangeRequestShort: "MR", CLI: "Forge CLI",
-	}
-}
-
-var remotePattern = regexp.MustCompile(`^(?:https://|git@)forge\.test[/:]([^/\s]+)/([^/\s]+?)(?:\.git)?/?$`)
-
-func (f *Forge) ParseRemote(remoteURL string) (githost.Repo, bool) {
-	m := remotePattern.FindStringSubmatch(strings.TrimSpace(remoteURL))
-	if m == nil {
-		return githost.Repo{}, false
-	}
-	return githost.Repo{Host: Host, Owner: m[1], Name: m[2]}, true
-}
-
-func (f *Forge) Claims(_ context.Context, host string) bool { return host == Host }
-
-func (f *Forge) Status(context.Context, githost.Repo) githost.Status {
-	return githost.Status{Kind: githost.KindOK, Host: Host, Account: f.accountName()}
-}
-
-func (f *Forge) Account(context.Context, githost.Repo) string { return f.accountName() }
-
-func (f *Forge) accountName() string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.account
-}
-
-// Hold makes ForCommit, ForBranch and Open wait until release runs or the context ends.
-func (f *Forge) Hold() (release func()) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	gate := make(chan struct{})
-	f.hold = gate
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			f.mu.Lock()
-			if f.hold == gate {
-				f.hold = nil
-			}
-			f.mu.Unlock()
-			close(gate)
-		})
-	}
-}
-
-func (f *Forge) held(ctx context.Context) bool {
-	f.mu.Lock()
-	gate := f.hold
-	f.mu.Unlock()
-	if gate == nil {
-		return true
-	}
-	select {
-	case <-gate:
-		return true
-	case <-ctx.Done():
-		return false
-	}
-}
-
-var errHeldCancelled = githost.Status{Kind: githost.KindForbidden, Host: Host, Reason: "cancelled while held"}
-
-func (f *Forge) ForCommit(ctx context.Context, _ githost.Repo, sha string) ([]githost.ChangeRequest, githost.Status) {
-	f.record("ForCommit:" + sha)
-	if !f.held(ctx) {
-		return nil, errHeldCancelled
-	}
-	return f.match(func(cr githost.ChangeRequest) bool { return cr.HeadSha == sha })
-}
-
-func (f *Forge) ForBranch(ctx context.Context, _ githost.Repo, branch string) ([]githost.ChangeRequest, githost.Status) {
-	f.record("ForBranch:" + branch)
-	if !f.held(ctx) {
-		return nil, errHeldCancelled
-	}
-	return f.match(func(cr githost.ChangeRequest) bool { return cr.HeadRef == branch })
-}
-
-func (f *Forge) Open(ctx context.Context, _ githost.Repo) ([]githost.ChangeRequest, githost.Status) {
-	f.record("Open")
-	if !f.held(ctx) {
-		return nil, errHeldCancelled
-	}
-	return f.match(func(cr githost.ChangeRequest) bool { return cr.State == "open" || cr.State == "draft" })
-}
-
-func (f *Forge) SetOffline(v bool) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.offline = v
-}
-
-func (f *Forge) match(keep func(githost.ChangeRequest) bool) ([]githost.ChangeRequest, githost.Status) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.offline {
-		return nil, githost.Status{Kind: githost.KindUnauthenticated, Host: Host, Reason: "offline"}
-	}
-	var out []githost.ChangeRequest
-	for _, cr := range f.crs {
-		if keep(cr) {
-			out = append(out, cr)
-		}
-	}
-	return out, githost.Status{Kind: githost.KindOK, Host: Host}
-}
-
-func (f *Forge) ChangeRequestURL(r githost.Repo, number int) string {
-	return fmt.Sprintf("%s/-/merge_requests/%d", f.RepoURL(r), number)
-}
-
-func (f *Forge) RepoURL(r githost.Repo) string {
-	return fmt.Sprintf("https://%s/%s/%s", r.Host, r.Owner, r.Name)
-}
-
-func (f *Forge) BranchURL(r githost.Repo, branch string) string {
-	return f.RepoURL(r) + "/-/tree/" + githost.RefPath(branch)
-}
-
-var mergeRequestPath = regexp.MustCompile(`^/[\w.-]+/[\w.-]+/-/merge_requests/[0-9]+$`)
-
-func (f *Forge) IsChangeRequestURL(_ context.Context, u *url.URL) bool {
-	return u.Scheme == "https" && u.Host == Host && mergeRequestPath.MatchString(u.Path)
-}
-
-var linkPattern = regexp.MustCompile(`^https://forge\.test/[^/\s]+/([^/\s]+)/-/(issues|merge_requests)/(\d+)`)
-
-func (f *Forge) ParseLink(raw string) (githost.Link, bool) {
-	m := linkPattern.FindStringSubmatch(strings.TrimSpace(raw))
-	if m == nil {
-		return githost.Link{}, false
-	}
-	if m[2] == "merge_requests" {
-		return githost.Link{Provider: ID, Kind: githost.LinkChangeRequest, Ref: m[1] + "!" + m[3]}, true
-	}
-	return githost.Link{Provider: ID, Kind: githost.LinkIssue, Ref: m[1] + "#" + m[3]}, true
-}
-
-func (f *Forge) rateLimit() (githost.Status, bool) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.limited.IsZero() || !time.Now().Before(f.limited) {
-		return githost.Status{}, false
-	}
-	return githost.Status{Kind: githost.KindForbidden, Host: Host, Reason: "rate limit exhausted", RateLimited: true, ResetAt: f.limited}, true
-}
-
-func nodeID(number int) string { return fmt.Sprintf("MR_%d", number) }
-
-func (f *Forge) withSyncFields(cr githost.ChangeRequest) githost.ChangeRequest {
-	cr.NodeID = nodeID(cr.Number)
-	cr.Draft = cr.State == "draft"
-	return cr
-}
-
-func (f *Forge) Page(_ context.Context, _ githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status) {
-	f.record("Page:" + cursor)
-	if st, limited := f.rateLimit(); limited {
-		return githost.ChangeRequestPage{}, st
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	sorted := slices.Clone(f.crs)
-	sort.SliceStable(sorted, func(i, j int) bool {
-		if sorted[i].UpdatedAt != sorted[j].UpdatedAt {
-			return sorted[i].UpdatedAt > sorted[j].UpdatedAt
-		}
-		return sorted[i].Number > sorted[j].Number
-	})
-	start, _ := strconv.Atoi(cursor)
-	start = min(max(start, 0), len(sorted))
-	end := min(start+max(first, 1), len(sorted))
-	page := githost.ChangeRequestPage{EndCursor: strconv.Itoa(end), HasNext: end < len(sorted)}
-	for _, cr := range sorted[start:end] {
-		page.Items = append(page.Items, f.withSyncFields(cr))
-	}
-	return page, githost.Status{Kind: githost.KindOK, Host: Host}
-}
-
-func (f *Forge) Probe(_ context.Context, _ githost.Repo, etag string) (bool, string, githost.Status) {
-	if st, limited := f.rateLimit(); limited {
-		f.record("Probe:limited")
-		return false, "", st
-	}
-	f.mu.Lock()
-	current := "r" + strconv.Itoa(f.rev)
-	f.mu.Unlock()
-	if etag == current {
-		f.record("Probe:304")
-		return false, current, githost.Status{Kind: githost.KindOK, Host: Host}
-	}
-	f.record("Probe:200")
-	return true, current, githost.Status{Kind: githost.KindOK, Host: Host}
-}
-
-func (f *Forge) Checks(_ context.Context, _ githost.Repo, nodeIDs []string) ([]githost.ChangeRequest, githost.Status) {
-	f.record("Checks:" + strconv.Itoa(len(nodeIDs)))
-	if st, limited := f.rateLimit(); limited {
-		return nil, st
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	var out []githost.ChangeRequest
-	for _, cr := range f.crs {
-		if slices.Contains(nodeIDs, nodeID(cr.Number)) {
-			out = append(out, f.withSyncFields(cr))
-		}
-	}
-	return out, githost.Status{Kind: githost.KindOK, Host: Host}
-}
-
-func (f *Forge) SetAuthor(number int, login string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.authors[number] = login
+	f.Forge.SetChangeRequest(as[wire.ChangeRequest](cr))
 }
 
 func (f *Forge) Reviews(number int) []githost.Review {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return slices.Clone(f.reviews[number])
-}
-
-func (f *Forge) Comments(number int) []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return slices.Clone(f.comments[number])
+	return as[[]githost.Review](f.Forge.Reviews(number))
 }
 
 func (f *Forge) LineComments(number int) []githost.LineComment {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return slices.Clone(f.lines[number])
+	return as[[]githost.LineComment](f.Forge.LineComments(number))
 }
 
-// CommentOnLines records a line comment.
-func (f *Forge) CommentOnLines(_ context.Context, _ githost.Repo, number int, c githost.LineComment) githost.Status {
-	f.record("CommentOnLines:" + strconv.Itoa(number))
-	if st, limited := f.rateLimit(); limited {
-		return st
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if _, ok := f.find(number); !ok {
-		return f.goneStatus()
-	}
-	f.lines[number] = append(f.lines[number], c)
-	return githost.Status{Kind: githost.KindOK, Host: Host}
+func (f *Forge) Terms() githost.Terms { return as[githost.Terms](f.Forge.Terms()) }
+
+func (f *Forge) ParseRemote(remoteURL string) (githost.Repo, bool) {
+	r, ok := f.Forge.ParseRemote(remoteURL)
+	return githost.Repo(r), ok
 }
 
-func (f *Forge) goneStatus() githost.Status {
-	return githost.Status{Kind: githost.KindForbidden, Host: Host, Reason: "not found", Gone: true}
+func (f *Forge) Status(ctx context.Context, r githost.Repo) githost.Status {
+	return status(f.Forge.Status(ctx, wire.Repo(r)))
 }
 
-// find returns merge request number, under f.mu.
-func (f *Forge) find(number int) (githost.ChangeRequest, bool) {
-	for _, cr := range f.crs {
-		if cr.Number == number {
-			return cr, true
-		}
-	}
-	return githost.ChangeRequest{}, false
+func (f *Forge) Account(ctx context.Context, r githost.Repo) string {
+	return f.Forge.Account(ctx, wire.Repo(r))
 }
 
-func (f *Forge) ReviewTarget(_ context.Context, _ githost.Repo, number int) (githost.ReviewTarget, githost.Status) {
-	f.record("ReviewTarget:" + strconv.Itoa(number))
-	if st, limited := f.rateLimit(); limited {
-		return githost.ReviewTarget{}, st
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	cr, ok := f.find(number)
-	if !ok {
-		return githost.ReviewTarget{}, f.goneStatus()
-	}
-	return githost.ReviewTarget{Title: cr.Title, State: cr.State, HeadSha: cr.HeadSha, Author: f.authors[number]},
-		githost.Status{Kind: githost.KindOK, Host: Host}
+func (f *Forge) ForCommit(ctx context.Context, r githost.Repo, sha string) ([]githost.ChangeRequest, githost.Status) {
+	return list(f.Forge.ForCommit(ctx, wire.Repo(r), sha))
 }
 
-func (f *Forge) SubmitReview(_ context.Context, _ githost.Repo, number int, rv githost.Review) githost.Status {
-	f.record("SubmitReview:" + strconv.Itoa(number))
-	if st, limited := f.rateLimit(); limited {
-		return st
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if _, ok := f.find(number); !ok {
-		return f.goneStatus()
-	}
-	if rv.Event != githost.ReviewComment && strings.EqualFold(f.authors[number], f.account) {
-		return githost.Status{Kind: githost.KindForbidden, Host: Host, Reason: "you cannot approve your own merge request"}
-	}
-	f.reviews[number] = append(f.reviews[number], rv)
-	return githost.Status{Kind: githost.KindOK, Host: Host}
+func (f *Forge) ForBranch(ctx context.Context, r githost.Repo, branch string) ([]githost.ChangeRequest, githost.Status) {
+	return list(f.Forge.ForBranch(ctx, wire.Repo(r), branch))
 }
 
-func (f *Forge) Comment(_ context.Context, _ githost.Repo, number int, body string) githost.Status {
-	f.record("Comment:" + strconv.Itoa(number))
-	if st, limited := f.rateLimit(); limited {
-		return st
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if _, ok := f.find(number); !ok {
-		return f.goneStatus()
-	}
-	f.comments[number] = append(f.comments[number], body)
-	f.touch(number)
-	return githost.Status{Kind: githost.KindOK, Host: Host}
+func (f *Forge) Open(ctx context.Context, r githost.Repo) ([]githost.ChangeRequest, githost.Status) {
+	return list(f.Forge.Open(ctx, wire.Repo(r)))
 }
 
-var detailLinkPattern = regexp.MustCompile(`^https://forge\.test/([\w.-]+)/([\w.-]+)/-/merge_requests/(\d+)/?(?:[?#].*)?$`)
-
-// ParseChangeRequestLink reads a merge request link; issue links miss.
-func (f *Forge) ParseChangeRequestLink(_ context.Context, raw string) (githost.Repo, int, bool) {
-	m := detailLinkPattern.FindStringSubmatch(strings.TrimSpace(raw))
-	if m == nil {
-		return githost.Repo{}, 0, false
-	}
-	n, err := strconv.Atoi(m[3])
-	if err != nil || n <= 0 {
-		return githost.Repo{}, 0, false
-	}
-	return githost.Repo{Host: Host, Owner: m[1], Name: m[2]}, n, true
+func (f *Forge) ChangeRequestURL(r githost.Repo, number int) string {
+	return f.Forge.ChangeRequestURL(wire.Repo(r), number)
 }
 
-func (f *Forge) Setup() clisetup.Setup {
-	return clisetup.Setup{
-		DocsURL: "https://forge.test/cli",
-		Steps: []clisetup.Step{
-			{Purpose: clisetup.PurposeInstall, Command: "brew install forge"},
-			{Purpose: clisetup.PurposeLogin, Command: "forge login"},
-			{Purpose: clisetup.PurposeCheck, Command: "forge status"},
-		},
-	}
+func (f *Forge) RepoURL(r githost.Repo) string { return f.Forge.RepoURL(wire.Repo(r)) }
+
+func (f *Forge) BranchURL(r githost.Repo, branch string) string {
+	return f.Forge.BranchURL(wire.Repo(r), branch)
 }
 
-func (f *Forge) CLIStatus(ctx context.Context, _ bool) githost.Status {
-	return f.Status(ctx, githost.Repo{Host: Host})
+func (f *Forge) ParseLink(raw string) (githost.Link, bool) {
+	l, ok := f.Forge.ParseLink(raw)
+	return githost.Link(l), ok
+}
+
+func (f *Forge) Page(ctx context.Context, r githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status) {
+	page, s := f.Forge.Page(ctx, wire.Repo(r), cursor, first)
+	return as[githost.ChangeRequestPage](page), status(s)
+}
+
+func (f *Forge) Probe(ctx context.Context, r githost.Repo, etag string) (bool, string, githost.Status) {
+	changed, next, s := f.Forge.Probe(ctx, wire.Repo(r), etag)
+	return changed, next, status(s)
+}
+
+func (f *Forge) Checks(ctx context.Context, r githost.Repo, nodeIDs []string) ([]githost.ChangeRequest, githost.Status) {
+	return list(f.Forge.Checks(ctx, wire.Repo(r), nodeIDs))
+}
+
+func (f *Forge) ReviewTarget(ctx context.Context, r githost.Repo, number int) (githost.ReviewTarget, githost.Status) {
+	target, s := f.Forge.ReviewTarget(ctx, wire.Repo(r), number)
+	return githost.ReviewTarget(target), status(s)
+}
+
+func (f *Forge) SubmitReview(ctx context.Context, r githost.Repo, number int, rv githost.Review) githost.Status {
+	return status(f.Forge.SubmitReview(ctx, wire.Repo(r), number, wire.Review(rv)))
+}
+
+func (f *Forge) Comment(ctx context.Context, r githost.Repo, number int, body string) githost.Status {
+	return status(f.Forge.Comment(ctx, wire.Repo(r), number, body))
+}
+
+func (f *Forge) CommentOnLines(ctx context.Context, r githost.Repo, number int, c githost.LineComment) githost.Status {
+	return status(f.Forge.CommentOnLines(ctx, wire.Repo(r), number, wire.LineComment(c)))
+}
+
+func (f *Forge) ParseChangeRequestLink(ctx context.Context, raw string) (githost.Repo, int, bool) {
+	r, n, ok := f.Forge.ParseChangeRequestLink(ctx, raw)
+	return githost.Repo(r), n, ok
+}
+
+func (f *Forge) Setup() clisetup.Setup { return as[clisetup.Setup](f.Forge.Setup()) }
+
+func (f *Forge) CLIStatus(ctx context.Context, refresh bool) githost.Status {
+	return status(f.Forge.CLIStatus(ctx, refresh))
 }
