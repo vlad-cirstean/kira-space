@@ -24,6 +24,8 @@ const suffixListed = contract<ContractJson>(SCENARIO, 'LlmPromptsService.List#su
 const suffixParts = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Preview#suffixNoGit');
 const suffixSaved = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Save#suffixNoGit');
 const refused = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Save#invalid');
+const briefListed = contract<ContractJson>(SCENARIO, 'LlmPromptsService.List#brief');
+const briefParts = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Preview#brief');
 
 const DEFAULT_TEXT = 'Default send-back text.';
 const STATUS_DEFAULT = '{{range .Results}}{{.ID}} {{end}}';
@@ -128,6 +130,28 @@ test('lists this app’s prompts; an unedited prompt has no badge', async ({ rel
   await expect(
     window.locator(`[data-testid="llm-prompt-detail"][data-id="${gate.id}"]`),
   ).toBeVisible();
+});
+
+test('lists and previews the session start brief', async ({ relaunch }) => {
+  const brief = { ...briefListed, defaultText: 'Brief.', text: 'Brief.' };
+  const { window } = await relaunch({
+    control: [
+      { channel: IPC.llmPromptsList, response: promptList(gate, brief) },
+      previewOf(brief.id, undefined, briefParts),
+    ],
+  });
+  await openPrompts(window);
+  await expect(promptRow(window, brief.id)).toContainText('Brief at session start');
+  await promptRow(window, brief.id).click();
+  await window.locator('[data-testid="llm-prompt-tab-preview"]').click();
+
+  await expect(window.locator('[data-testid="llm-prompt-preview"]')).toContainText(
+    // The preview draws one element per line, so its text carries no newlines.
+    briefParts.parts
+      .map((p: ContractJson) => (p.var === '' ? p.text : p.value))
+      .join('')
+      .replaceAll('\n', ''),
+  );
 });
 
 test('a broken draft shows the findings and blocks Save', async ({ relaunch }) => {

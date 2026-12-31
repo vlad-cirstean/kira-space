@@ -1,4 +1,98 @@
 {
+  "LlmPromptsService.List#brief": {
+    "applies": "nextCall",
+    "defaultChanged": false,
+    "field": "",
+    "fragments": [
+      "space.rule.folder",
+      "space.rule.finish",
+      "space.rule.playbooks"
+    ],
+    "hash": "52ab8c52a66bf148e55ad67c2aabd6ee4ea8459b862c1831229d4855a2f13b4e",
+    "id": "space.session.brief",
+    "invalid": "",
+    "kind": "message",
+    "name": "",
+    "overridden": false,
+    "parent": "",
+    "purposeKey": "llmPrompts.entry.spaceSessionBrief.description",
+    "schema": "",
+    "titleKey": "llmPrompts.entry.spaceSessionBrief.title",
+    "updatedAt": 0,
+    "usedByKey": "llmPrompts.entry.spaceSessionBrief.usedBy.body",
+    "vars": [
+      {
+        "example": "Add login form",
+        "name": "Title",
+        "required": false
+      },
+      {
+        "example": "",
+        "name": "Kind",
+        "required": false
+      },
+      {
+        "example": "",
+        "name": "Owner",
+        "required": false
+      },
+      {
+        "example": "",
+        "name": "Name",
+        "required": false
+      },
+      {
+        "example": "{\"repo\":\"kira-space\",\"branch\":\"feat/login\",\"worktree\":\"/work/kira-space/feat-login\",\"base\":\"\",\"readOnlyRoot\":\"\",\"changeRequestURL\":\"\"}",
+        "name": "Repo",
+        "required": false
+      },
+      {
+        "example": "/work/kira-space/feat-login",
+        "name": "Cwd",
+        "required": false
+      },
+      {
+        "example": "Implement",
+        "name": "Step",
+        "required": false
+      },
+      {
+        "example": "Login form validates and submits.",
+        "name": "Goal",
+        "required": false
+      },
+      {
+        "example": "",
+        "name": "ParentTitle",
+        "required": false
+      },
+      {
+        "example": "",
+        "name": "ParentFolder",
+        "required": false
+      },
+      {
+        "example": "/home/me/.kira-space/tasks/t1",
+        "name": "Folder",
+        "required": false
+      },
+      {
+        "example": "/home/me/kira-space-wts/t1",
+        "name": "Worktrees",
+        "required": false
+      },
+      {
+        "example": "/home/me/.kira-space/tasks/t1/handovers/draft-Implement.md",
+        "name": "Draft",
+        "required": false
+      },
+      {
+        "example": "/home/me/.kira-space/config/workflows",
+        "name": "Playbooks",
+        "required": false
+      }
+    ]
+  },
   "LlmPromptsService.List#entry": {
     "applies": "nextCall",
     "defaultChanged": false,
@@ -47,6 +141,116 @@
     "updatedAt": 0,
     "usedByKey": "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
     "vars": []
+  },
+  "LlmPromptsService.Preview#brief": {
+    "errors": [],
+    "parts": [
+      {
+        "text": "Kira brief for this session.\nTask: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "Add login form",
+        "var": "Title"
+      },
+      {
+        "text": "\nYou are the orchestrator of this task.\n- Repo: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "kira-space",
+        "var": "Repo.Repo"
+      },
+      {
+        "text": " · Branch: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "feat/login",
+        "var": "Repo.Branch"
+      },
+      {
+        "text": " · Worktree: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "/work/kira-space/feat-login",
+        "var": "Repo.Worktree"
+      },
+      {
+        "text": "\nStep: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "Implement",
+        "var": "Step"
+      },
+      {
+        "text": ". Goal: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "Login form validates and submits.",
+        "var": "Goal"
+      },
+      {
+        "text": "\nTask files: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "/home/me/.kira-space/tasks/t1",
+        "var": "Folder"
+      },
+      {
+        "text": "; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.\nTask worktree folder: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "/home/me/kira-space-wts/t1",
+        "var": "Worktrees"
+      },
+      {
+        "text": " (git worktree add there; setup: state.yaml).\nHandover draft: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "/home/me/.kira-space/tasks/t1/handovers/draft-Implement.md",
+        "var": "Draft"
+      },
+      {
+        "text": "\nPlaybooks: ",
+        "value": "",
+        "var": ""
+      },
+      {
+        "text": "",
+        "value": "/home/me/.kira-space/config/workflows",
+        "var": "Playbooks"
+      },
+      {
+        "text": " (state workflow.pick).\nContext only: act on the messages you get.",
+        "value": "",
+        "var": ""
+      }
+    ]
   },
   "LlmPromptsService.Preview#errors": {
     "errors": [

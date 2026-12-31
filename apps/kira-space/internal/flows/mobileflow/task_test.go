@@ -1,13 +1,23 @@
 package mobileflow_test
 
 import (
+	"context"
+	"encoding/json"
+	"io"
+	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"reflect"
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const taskScenario = "mobile-task"
@@ -204,6 +214,7 @@ func TestPhoneStartTask(t *testing.T) {
 	}
 	app.W.Windows.Add(desktopWindow, 0, nil, func() {})
 	mark := app.Events.Mark()
+	agents, _ := filepath.Glob(filepath.Join(app.FakeDir, "*.env"))
 	launched := make(chan bridge.WindowOpenLaunchEvent, 1)
 	go func() {
 		ev := app.Events.WaitAfter(t, mark, bridge.ChannelMobileOpenLaunch, nil, waitFor)
@@ -229,5 +240,66 @@ func TestPhoneStartTask(t *testing.T) {
 	}
 	app.Contract(t, taskScenario, "args:POST /api/ade/tasks/start", args)
 	app.Contract(t, taskScenario, "http:POST /api/ade/tasks/start", r.raw(t), taskMasks)
+	// A phone start gets the same brief as a desktop one, from the session's own hook.
+	brief := sessionStartAnswer(t, app, open.Launch.TerminalID, agents)
+	for _, want := range []string{"Task: Loose end", "You are the orchestrator of this task.", "Working folder: " + open.Launch.Cwd} {
+		if !strings.Contains(brief, want) {
+			t.Errorf("brief of a phone start lacks %q:\n%s", want, brief)
+		}
+	}
 	f.release(t)
+}
+
+// sessionStartAnswer posts the startup hook of the agent launched after the env records in before,
+// and returns the text it is answered with.
+func sessionStartAnswer(t *testing.T, app *flowharness.App, terminalID string, before []string) string {
+	t.Helper()
+	var sock, token string
+	testx.WaitUntil(t, waitFor, func() bool {
+		files, _ := filepath.Glob(filepath.Join(app.FakeDir, "*.env"))
+		for _, file := range files {
+			if slices.Contains(before, file) {
+				continue
+			}
+			raw, _ := os.ReadFile(file)
+			for _, line := range strings.Split(string(raw), "\n") {
+				kv, err := strconv.Unquote(line)
+				if err != nil {
+					continue
+				}
+				if v, ok := strings.CutPrefix(kv, "KIRA_AGENT_HOOK_SOCKET="); ok {
+					sock = v
+				}
+				if v, ok := strings.CutPrefix(kv, "KIRA_AGENT_HOOK_TOKEN="); ok {
+					token = v
+				}
+			}
+		}
+		return sock != "" && token != ""
+	})
+	cl := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, "unix", sock)
+	}}}
+	req, err := http.NewRequest(http.MethodPost, "http://kira/hook",
+		strings.NewReader(`{"hook_event_name":"SessionStart","session_id":"s1","source":"startup"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("X-Kira-Terminal", terminalID)
+	resp, err := cl.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Hook struct {
+			Text string `json:"additionalContext"`
+		} `json:"hookSpecificOutput"`
+	}
+	body, _ := io.ReadAll(resp.Body)
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("SessionStart answer = %d %q: %v", resp.StatusCode, body, err)
+	}
+	return out.Hook.Text
 }
