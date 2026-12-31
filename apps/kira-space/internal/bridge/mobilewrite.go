@@ -26,7 +26,7 @@ func (w *MobileWriter) ShelveTask(ctx context.Context, args adewire.ShelveTaskAr
 	return w.Svc.ShelveTask(ctx, args)
 }
 
-// SetTaskStatus builds the patch itself: the phone sets a waiting line only.
+// SetTaskStatus builds the patch itself: the phone sets the status only.
 func (w *MobileWriter) SetTaskStatus(ctx context.Context, taskID, status string) (adewire.Task, error) {
 	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Status: &status}})
 }

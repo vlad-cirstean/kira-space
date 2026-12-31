@@ -106,7 +106,7 @@ test('a blocked branch names why it cannot send', async ({ page, server, app }) 
   const blocked = threads();
   const branch = blocked.branches[0];
   if (!branch) throw new Error('contract has no branch');
-  branch.sendBlocked = 'This task has no orchestrator.';
+  branch.sendBlocked = 'only a mine or review branch can be reviewed';
   server.state.replies.reviewComments = blocked;
   await app();
   await openTaskByRoute(page, server.url, FIX);
