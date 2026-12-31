@@ -456,6 +456,10 @@ func (b *TaskBoard) restoreState(ctx context.Context, taskID string) error {
 		}
 		return df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, raw)
 	}
+	var gathered map[string]rowFacts
+	if raw == nil {
+		gathered = b.stateFacts(b.ctx, taskID, false) // before the writer lock, as writeState does
+	}
 	// A render in flight finishes first and its bytes are the ones restored.
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -466,7 +470,7 @@ func (b *TaskBoard) restoreState(ctx context.Context, taskID string) error {
 		return df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, raw)
 	}
 	w.last = nil
-	return b.writeStateLocked(df, taskID, w)
+	return b.writeStateLocked(df, taskID, w, gathered)
 }
 
 // writeWanted writes one file when cache and accepted copy differ and the disk holds nothing
