@@ -17,6 +17,7 @@ impl EventKind {
     pub const NOTIFICATION: Self = Self(Cow::Borrowed("Notification"));
     pub const STOP: Self = Self(Cow::Borrowed("Stop"));
     pub const SUBAGENT_STOP: Self = Self(Cow::Borrowed("SubagentStop"));
+    pub const PERMISSION_REQUEST: Self = Self(Cow::Borrowed("PermissionRequest"));
     pub const KIRA_USAGE: Self = Self(Cow::Borrowed("KiraUsage"));
 }
 
