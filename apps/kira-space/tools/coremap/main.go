@@ -1,6 +1,6 @@
 // Command coremap prints the numbers the Rust backend chapter plans with: lines per area, what
 // crosses each cut, app methods and tables, unit tests and flow tests. Usage: bun run core:map
-// [-json file].
+// [-json file]. `coremap ledger` (bun run tests:ledger) checks the test ledger.
 package main
 
 import (
@@ -42,6 +42,13 @@ type report struct {
 var cutAreas = []string{"ade", "git", "harness", "phone"}
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "ledger" {
+		if err := ledger(os.Stdout, os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "coremap ledger:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	out := flag.String("json", "", "also write the report as JSON to this file")
 	flag.Parse()
 	if err := run(os.Stdout, *out); err != nil {

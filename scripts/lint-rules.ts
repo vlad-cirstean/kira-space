@@ -80,6 +80,13 @@ const MEMBERS: Member[] = [
     reads: reads(`${FRONTEND}/src/ade`),
   },
   { name: 'docs', cmd: 'bun run lint:docs', installed: true, go: true },
+  {
+    name: 'ledger',
+    cmd: 'bun run tests:ledger',
+    reads:
+      /\.(go|rs)$|(^|\/)(go\.(mod|sum)|Cargo\.toml)$|\/testdata\/|^apps\/kira-space\/tools\/coremap\/|^scripts\//,
+    go: true,
+  },
 ];
 
 if (import.meta.main) {

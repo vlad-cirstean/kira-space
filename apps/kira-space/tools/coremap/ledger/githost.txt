@@ -1,0 +1,53 @@
+# Test ledger, area githost. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+apps/kira-space/internal/bridge.TestGitHostService_OpenChangeRequestURL: P1031 port
+apps/kira-space/internal/githost/azure.TestChecksState: P1031 port
+apps/kira-space/internal/githost/azure.TestClassify: P1031 port
+apps/kira-space/internal/githost/azure.TestMapPR: P1031 port
+apps/kira-space/internal/githost/azure.TestMapRESTMatchesProjection: P1031 port
+apps/kira-space/internal/githost/azure.TestParseLinks: P1031 port
+apps/kira-space/internal/githost/azure.TestParseRemote: P1031 port
+apps/kira-space/internal/githost/azure.TestParseVersionAndDefaults: P1031 port
+apps/kira-space/internal/githost/azure.TestReviewDecision: P1031 port
+apps/kira-space/internal/githost/azure.TestURLRoundTrip: P1031 port
+apps/kira-space/internal/githost/github.TestBoundedWriter_ReportsFullLengthOnOverflow: P1031 port
+apps/kira-space/internal/githost/github.TestBuildEnv_AppendsHygieneOntoBase: P1031 port
+apps/kira-space/internal/githost/github.TestClassify_D5Table: P1031 port
+apps/kira-space/internal/githost/github.TestClientGet_NonOKPropagatesClassifiedStatus: P1031 port
+apps/kira-space/internal/githost/github.TestClientGet_NotOKDiscoveryNeverSpawnsTheApiCall: P1031 port
+apps/kira-space/internal/githost/github.TestClientGet_UndecodableBodyIsForbidden: P1031 port
+apps/kira-space/internal/githost/github.TestCommentOnLinesArgv: P1031 port
+apps/kira-space/internal/githost/github.TestDeriveState_FourOutcomes: P1031 port
+apps/kira-space/internal/githost/github.TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable: P1031 port
+apps/kira-space/internal/githost/github.TestDiscovery_NotFound: P1031 port
+apps/kira-space/internal/githost/github.TestDiscovery_OK: P1031 port
+apps/kira-space/internal/githost/github.TestDiscovery_ProbeOrder_VersionBeforeAuth: P1031 port
+apps/kira-space/internal/githost/github.TestDiscovery_Unauthenticated: P1031 port
+apps/kira-space/internal/githost/github.TestDiscovery_UnparseableVersionIsNotFound: P1031 port
+apps/kira-space/internal/githost/github.TestExecRunner_Run: P1031 port
+apps/kira-space/internal/githost/github.TestExecRunner_TimeoutKillsGroupOnceAndStopsEscalation: P1031 port
+apps/kira-space/internal/githost/github.TestExecRunner_TimeoutKillsProcess: P1031 port
+apps/kira-space/internal/githost/github.TestGhHygieneEnv_NeverSetsAGitHubCredential: P1031 port
+apps/kira-space/internal/githost/github.TestGraphQLDocumentsValidate: P1031 port
+apps/kira-space/internal/githost/github.TestHttpStatusFromStderr: P1031 port
+apps/kira-space/internal/githost/github.TestIsRateLimited: P1031 port
+apps/kira-space/internal/githost/github.TestOpenPulls_ArgvGoldenAndEarlyStop: P1031 port
+apps/kira-space/internal/githost/github.TestOpenPulls_LargePage: P1031 port
+apps/kira-space/internal/githost/github.TestOpenPulls_StopsAtMaxSnapshotPages: P1031 port
+apps/kira-space/internal/githost/github.TestParseBranchLink: P1031 port
+apps/kira-space/internal/githost/github.TestParseLinkOffline: P1031 port
+apps/kira-space/internal/githost/github.TestParseProbe: P1031 port
+apps/kira-space/internal/githost/github.TestParseRemote_DocumentedForms: P1031 port
+apps/kira-space/internal/githost/github.TestParseRemote_RejectsMalformed: P1031 port
+apps/kira-space/internal/githost/github.TestParseRemote_SCPFormStripsQueryAndFragment: P1031 port
+apps/kira-space/internal/githost/github.TestPullsForBranch_ArgvGolden: P1031 port
+apps/kira-space/internal/githost/github.TestPullsForBranch_EscapesSpecialCharsInBranchName: P1031 port
+apps/kira-space/internal/githost/github.TestPullsForCommit_ArgvGolden: P1031 port
+apps/kira-space/internal/githost/github.TestPullsForCommit_EscapesSpecialCharsInSha: P1031 port
+apps/kira-space/internal/githost/github.TestRegistryNormalizeLink: P1031 port
+apps/kira-space/internal/githost/github.TestRepo_Path_EscapesUnexpectedCharacters: P1031 port
+apps/kira-space/internal/githost/github.TestReviewArgv: P1031 port
+apps/kira-space/internal/storage/repos.TestGitHostChangeRequestsRepo_PruneIdleKeepsActiveBackfill: P1031 port
+
+# testdata folders, with the phase that moves them
+apps/kira-space/internal/githost/azure/testdata: P1031
+apps/kira-space/internal/githost/github/testdata: P1031

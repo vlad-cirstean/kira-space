@@ -395,6 +395,17 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   holds table names and counts only, so it is safe to send (`bun` and `go` echo the folder path on
   stderr). `--details <file>` writes table, column and salted key hash locally. File steps the app
   runs at start are not covered.
+## Test ledger
+
+- `apps/kira-space/tools/coremap/ledger/<area>.txt`: one sorted row per Go unit test of code that
+  moves to Rust, plus the `testdata` folders that move with it. Words: `port`, `ported <crate> <test>`,
+  `covered <flow package>.<test>`, `drop <reason>`, `keep <reason>`. Format: `tools/coremap/ledger.go`.
+- `bun run tests:ledger` (in `lint:rules`) fails on a test without a row, a stale row, an unknown
+  phase or word, a gone flow or Rust test, or a `testdata` folder without a row. An open `port` row
+  may outlive its Go package: the reference keeps the test.
+- A new, renamed or deleted unit test changes its row in the same commit.
+- `-phase P1028` also fails on open rows of that phase: run it before the row is marked Done.
+  `-package <folder>` prints a package's rows: run it before the package is deleted.
 
 ## Kira runner (P842)
 

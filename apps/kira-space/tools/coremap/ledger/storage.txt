@@ -1,0 +1,34 @@
+# Test ledger, area storage. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+apps/kira-space/internal/oplog.TestBackgroundFailureDedupe: P1018 port
+apps/kira-space/internal/oplog.TestCancelNeverRunsAfterClearCancel: P1018 port
+apps/kira-space/internal/oplog.TestConcurrentOpsEmitRunningFirstFinalLast: P1018 port
+apps/kira-space/internal/oplog.TestEvictionKeepsEvictedOpLive: P1018 port
+apps/kira-space/internal/oplog.TestRedactArgv: P1018 port
+apps/kira-space/internal/oplog.TestRedactJSON: P1018 port
+apps/kira-space/internal/storage.TestKiraSchemaGenerated: P1018 port
+apps/kira-space/internal/storage.TestSchemaInvariants: P1018 port
+apps/kira-space/internal/storage.TestSchemaSnapshot: P1018 port
+apps/kira-space/internal/storage.TestTaskStatusMigration: P1018 port
+apps/kira-space/internal/storage/model.TestStrict: P1018 port
+apps/kira-space/internal/storage/model.TestTruncateUTF16: P1018 port
+apps/kira-space/internal/storage/repos.TestAHistorySecretOpensOnlyUnderItsOwnScope: P1018 port
+apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch: P1018 port
+apps/kira-space/internal/storage/repos.TestAdeTaskRepo_DetachBranch_missing: P1018 port
+apps/kira-space/internal/storage/repos.TestAdeTaskRepo_RestoreTask: P1018 port
+apps/kira-space/internal/storage/repos.TestGrpcHistory_ByteBudgetSumUsesCoveringIndex: P1018 port
+apps/kira-space/internal/storage/repos.TestHotQueryPlans: P1018 port
+apps/kira-space/internal/storage/repos.TestOpLogRepo_Prune: P1018 port
+apps/kira-space/internal/storage/repos.TestPickColorSlotFarthest: P1018 port
+apps/kira-space/internal/storage/repos.TestResponseHistory_ByteBudgetSumUsesCoveringIndex: P1018 port
+apps/kira-space/internal/storage/repos.TestTabsRepoSaveAndListRoundTrip: P1018 port
+apps/kira-space/internal/storage/repos.TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow: P1018 port
+apps/kira-space/internal/storage/repos.TestTabsRepoSaveRejectsInvalidRecords: P1018 port
+apps/kira-space/internal/storage/repos.TestTabsRepoSaveRejectsWholeBatchOnOneInvalidRecord: P1018 port
+apps/kira-space/internal/storage/repos.TestTabsRepoSaveScopesUpsertAndPruneByWindow: P1018 port
+apps/kira-space/internal/storage/repos.TestTabsRepoSaveUpsertsAnExistingRecordInPlace: P1018 port
+apps/kira-space/internal/storage/repos.TestTabsRepoSaveWithNoRecordsClearsTheWindow: P1018 port
+internal/sqlitex.TestForeignKeysOffStepRollsBackOnViolation: P1018 port
+internal/sqlitex.TestSchemaTooOld: P1018 port
+
+# testdata folders, with the phase that moves them
+apps/kira-space/internal/storage/testdata: P1018

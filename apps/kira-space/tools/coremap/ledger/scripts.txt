@@ -1,0 +1,8 @@
+# Test ledger, area scripts. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+internal/scriptruns.TestNextFiresDST: P1048 port
+internal/scriptruns.TestSchedulerCloseWhilePending: P1048 port
+internal/scriptruns.TestSchedulerDisabledNeverFiresAndRetires: P1048 port
+internal/scriptruns.TestSchedulerFiresAtExactInstants: P1048 port
+internal/scriptruns.TestSchedulerMissesLateFireAndRearmsOnReload: P1048 port
+internal/scriptruns.TestSchedulerSlowFireDoesNotBlockOthers: P1048 port
+internal/scriptruns.TestSchedulerSurvivesStalledTimer: P1048 port

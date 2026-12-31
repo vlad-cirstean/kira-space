@@ -1,0 +1,13 @@
+# Test ledger, area util. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+internal/bytelru.TestDeleteWhere: P1019 port
+internal/bytelru.TestEvictsOldestOnceBudgetExceeded: P1019 port
+internal/bytelru.TestGetTouchesEntry: P1019 port
+internal/bytelru.TestKeepNewestKeepsLoneOversizedEntry: P1019 port
+internal/bytelru.TestMaxShareOneRefusesOnlyOverWholeBudget: P1019 port
+internal/bytelru.TestMaxShareRefusesAndEvictsNothing: P1019 port
+internal/bytelru.TestSetBudgetShrinksImmediately: P1019 port
+internal/bytelru.TestUpdateKeepsPositionAndTimestamp: P1019 port
+internal/textloss.TestLost: P1019 port
+packages/theme/src/i18n.TestBackendMessagesUseNamedPlaceholdersOnly: P1019 port
+packages/theme/src/i18n.TestEveryGoCallNamesBackendKeyWithAllPlaceholders: P1019 port
+packages/theme/src/i18n.TestTReplacesPlaceholdersAndPanicsOnUnknownKey: P1019 port

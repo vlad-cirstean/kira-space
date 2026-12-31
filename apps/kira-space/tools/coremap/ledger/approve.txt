@@ -1,0 +1,10 @@
+# Test ledger, area approve. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+internal/notify.TestConcurrentSubscribeAndEmit: P1024 port
+internal/notify.TestOrderedEmitter_ConcurrentNextSeqNeverRepeats: P1024 port
+internal/notify.TestOrderedEmitter_DropsStaleEmit: P1024 port
+internal/notify.TestReentrantSubscribeDoesNotDeadlock: P1024 port
+internal/prompts.TestConcurrentOpenCloseReroute: P1024 port
+internal/prompts.TestNotificationSuppression: P1024 port
+internal/prompts.TestNotificationsCoalescePerKind: P1024 port
+internal/prompts.TestRevealKind: P1024 port
+internal/prompts.TestTargetRouting: P1024 port

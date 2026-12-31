@@ -106,10 +106,13 @@ func lineCounts(root string, areaOf *areas.Map, pkgs []listPackage) (map[string]
 	return out, nil
 }
 
-// unitTests counts the test functions per area; flow tests have their own report. TestMain is no
-// test.
-func unitTests(root string, areaOf *areas.Map, pkgs []listPackage) (map[string]int, error) {
-	out := map[string]int{}
+// unitTest is one test function outside the flow tests; TestMain is no test.
+type unitTest struct {
+	Package, Name, Area string // Package is its folder, relative to the module
+}
+
+func unitTestList(root string, areaOf *areas.Map, pkgs []listPackage) ([]unitTest, error) {
+	var out []unitTest
 	for _, p := range pkgs {
 		if strings.Contains(p.ImportPath, "/internal/flows/") {
 			continue
@@ -120,14 +123,24 @@ func unitTests(root string, areaOf *areas.Map, pkgs []listPackage) (map[string]i
 			if err != nil {
 				return nil, err
 			}
-			if len(names) == 0 {
-				continue
-			}
 			// repos and bridge tests take the area of the file they test.
-			out[areaOf.File(strings.TrimSuffix(relTo(root, file), "_test.go")+".go")] += len(names)
+			area := areaOf.File(strings.TrimSuffix(relTo(root, file), "_test.go") + ".go")
+			for _, name := range names {
+				out = append(out, unitTest{Package: relTo(root, p.Dir), Name: name, Area: area})
+			}
 		}
 	}
 	return out, nil
+}
+
+// unitTests counts the test functions per area; flow tests have their own report.
+func unitTests(root string, areaOf *areas.Map, pkgs []listPackage) (map[string]int, error) {
+	list, err := unitTestList(root, areaOf, pkgs)
+	out := map[string]int{}
+	for _, t := range list {
+		out[t.Area]++
+	}
+	return out, err
 }
 
 // allowedLines counts the lines of the helper list.

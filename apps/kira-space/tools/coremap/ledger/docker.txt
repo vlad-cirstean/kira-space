@@ -1,0 +1,26 @@
+# Test ledger, area docker. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+internal/docker.TestAliasChangeReconnectFailureRestores: P1026 port
+internal/docker.TestBuildRecreate: P1026 port
+internal/docker.TestCLIContextCache: P1026 port
+internal/docker.TestCLIContextFallbackAndTransient: P1026 port
+internal/docker.TestCPUPercent: P1026 port
+internal/docker.TestEndpointCLIEnv: P1026 port
+internal/docker.TestEngine: P1026 port
+internal/docker.TestLineFramerCRLFAndBlankLines: P1026 port
+internal/docker.TestLineFramerInterleavedStreams: P1026 port
+internal/docker.TestLineFramerSplitsAcrossChunks: P1026 port
+internal/docker.TestLineFramerTimestamps: P1026 port
+internal/docker.TestLineFramerTruncatesCompleteLongLine: P1026 port
+internal/docker.TestLineFramerTruncatesLongLine: P1026 port
+internal/docker.TestListContexts: P1026 port
+internal/docker.TestMemUsage: P1026 port
+internal/docker.TestPublishEmitsOnEngineSwitch: P1026 port
+internal/docker.TestReconcile: P1026 port
+internal/docker.TestResolveEndpointBrokenContext: P1026 port
+internal/docker.TestResolveEndpointDefaultAndProbe: P1026 port
+internal/docker.TestResolveEndpointPrecedence: P1026 port
+internal/docker.TestResolveEndpointRemote: P1026 port
+internal/docker.TestResolveEndpointTLSMaterial: P1026 port
+internal/docker.TestSpecFromInspect: P1026 port
+internal/docker.TestStatsHubReplacesSet: P1026 port
+internal/docker.TestStatsHubSharesAndCancels: P1026 port

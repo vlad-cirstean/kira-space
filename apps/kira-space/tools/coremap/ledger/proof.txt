@@ -1,0 +1,9 @@
+# Test ledger, area proof. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+apps/kira-space/internal/proof.TestCheckImage: P1046 port
+apps/kira-space/internal/proof.TestCheckSVGAllowed: P1046 port
+apps/kira-space/internal/proof.TestCheckSVGHostile: P1046 port
+apps/kira-space/internal/proof.TestCheckSVGLimits: P1046 port
+apps/kira-space/internal/proof.TestInlineToJSON: P1046 port
+
+# testdata folders, with the phase that moves them
+apps/kira-space/internal/proof/testdata: P1046
