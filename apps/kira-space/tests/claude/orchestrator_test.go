@@ -15,7 +15,9 @@ import (
 // then the step list through state, then state.yaml. Then the child is marked done and the idle
 // parent answers the message that tells it.
 func TestAdeOrchestrator(t *testing.T) {
-	f := newAdeFixture(t, nil)
+	// Bash is allowed: a shell read outside the session's folders asks by design, and the woken
+	// parent may pick one.
+	f := newAdeFixture(t, allowShell)
 	const brief = "Create hello.txt containing hi, commit it and hand back the file name."
 	orch := f.createTask(t, "Real orchestrator")
 	launch, mark := f.openOrchestrator(t, orch, "feat/real-orchestrator")
