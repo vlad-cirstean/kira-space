@@ -71,6 +71,7 @@ func (a *App) host(ctx context.Context, method string, args json.RawMessage) (an
 		return out, err
 	}
 	if out, known, err := a.seamCall(ctx, method, args); known {
+		covered.Store(method, true)
 		return out, err
 	}
 	a.t.Errorf("unanswered host call %s %s", method, args)

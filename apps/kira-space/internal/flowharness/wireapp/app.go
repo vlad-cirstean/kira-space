@@ -22,6 +22,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -29,6 +30,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -177,6 +179,9 @@ func (a *App) current() *process {
 // nil. A backend error is an *ipcerr.Error. It always goes to the running backend, so a client
 // built on it survives a restart.
 func (a *App) Call(ctx context.Context, method string, args []any, result any) error {
+	if strings.HasPrefix(method, testseam.Service+".") {
+		covered.Store(method, true)
+	}
 	p := a.current()
 	if p == nil {
 		return ErrNoBackend
