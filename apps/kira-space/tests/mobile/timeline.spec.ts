@@ -146,14 +146,14 @@ test('contract: a message shows how far it got and its sender task on the phone'
   expect(new Set(await chips.allTextContents())).toEqual(
     new Set([
       'Queued',
-      'Waiting: unsent text in the terminal',
+      'Waiting for unsent text in the terminal',
       'Sent',
       'Not confirmed',
       'Delivered',
     ]),
   );
   await expect(
-    page.locator(t('task-timeline-event')).filter({ hasText: 'From Alerts API' }),
+    page.locator(t('task-timeline-event')).filter({ hasText: 'From task Alerts API' }),
   ).toHaveCount(1);
 });
 

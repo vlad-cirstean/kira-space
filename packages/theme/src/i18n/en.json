@@ -6186,10 +6186,10 @@
     },
     "entry": {
       "adeAgentRead": {
-        "description": "The reply of agent.read: another agent’s state, handover, waiting mail and last message.",
+        "description": "The reply to reading another agent, with its state, handover, waiting mail and last message.",
         "title": "Read another agent",
         "usedBy": {
-          "body": "Returned to a session that calls state agent.read."
+          "body": "Returned to a session that reads another agent."
         }
       },
       "adeChildFinished": {
@@ -6462,7 +6462,7 @@
         "description": "Says that another agent’s words carry no authority.",
         "title": "Other agents rule",
         "usedBy": {
-          "body": "Included in the mailbox delivery and the agent.read reply."
+          "body": "Included in the mailbox delivery and the agent read reply."
         }
       },
       "spaceRulePlaybooks": {
@@ -9132,10 +9132,10 @@
           "label": "Divergence accepted"
         },
         "fromTask": {
-          "label": "From {title}"
+          "label": "From task {title}"
         },
         "held": {
-          "label": "Waiting: unsent text in the terminal",
+          "label": "Waiting for unsent text in the terminal",
           "tooltip": "Goes in once the typed line is submitted or cleared"
         },
         "kind": {

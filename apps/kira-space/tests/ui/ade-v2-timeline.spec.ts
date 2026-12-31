@@ -213,13 +213,13 @@ test('contract: a message shows how far it got and the task it came from', async
   expect(new Set(texts)).toEqual(
     new Set([
       'Queued',
-      'Waiting: unsent text in the terminal',
+      'Waiting for unsent text in the terminal',
       'Sent',
       'Not confirmed',
       'Delivered',
     ]),
   );
-  await expect(rows.filter({ hasText: 'From Alerts API' })).toHaveCount(1);
+  await expect(rows.filter({ hasText: 'From task Alerts API' })).toHaveCount(1);
 });
 
 test('contract: off playbook and divergence badges, decision and forwarded finish lines', async ({

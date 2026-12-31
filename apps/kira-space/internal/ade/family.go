@@ -14,7 +14,8 @@ import (
 )
 
 // family.go: messages between a task and its parent or children, and the message a finished child
-// leaves its parent. Only the recipient's task lock is taken, so two tasks never wait on each other.
+// leaves its parent. Only the recipient's task lock is taken, so two tasks never wait on each
+// other.
 
 // Recipients in another task. ":" is illegal in an agent name, so a child address never collides.
 const (

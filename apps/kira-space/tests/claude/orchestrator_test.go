@@ -11,9 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestAdeOrchestrator drives a task's TUI orchestrator: create_task (made at once by
-// default), then the step list through state, then state.yaml. Then the child is marked done and the
-// idle parent answers the message that tells it.
+// TestAdeOrchestrator drives a task's TUI orchestrator: create_task (made at once by default),
+// then the step list through state, then state.yaml. Then the child is marked done and the idle
+// parent answers the message that tells it.
 func TestAdeOrchestrator(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	const brief = "Create hello.txt containing hi, commit it and hand back the file name."

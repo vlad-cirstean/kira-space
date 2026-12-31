@@ -159,7 +159,8 @@ type PrepareArgs struct {
 	// Name, Model and Effort describe a spawned agent: its name on the task, and the model and
 	// effort it asked for ("" is the provider default).
 	Name, Model, Effort string
-	// MailIDs are the undelivered messages the caller folded into Message, MailRef their receipt ref.
+	// MailIDs are the undelivered messages the caller folded into Message, MailRef their receipt
+	// ref.
 	MailIDs []string
 	// Briefed: Message already holds what the start brief says, so the new session's start is not
 	// answered with it; a later /clear is.

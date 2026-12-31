@@ -363,7 +363,7 @@ export interface TimelineActor {
   sessionId?: string;
   name?: string;
 }
-/** One append-only task record; offRoute and mailState are derived, deliveredAt is set on a received message. */
+/** One append-only task record; offRoute and mailState are derived. */
 export interface TimelineEvent {
   id: string;
   taskId: string;

@@ -248,8 +248,8 @@ func (b *TaskBoard) OnReceipt(recordID string, ev harness.AgentEvent) {
 	}
 }
 
-// OnDraft is Tracker.OnDraft's target: held mail shows as waiting, and goes out once the line clears
-// and the session is idle. It runs on the input path, so the work is off it.
+// OnDraft is Tracker.OnDraft's target: held mail shows as waiting, and goes out once the line
+// clears and the session is idle. It runs on the input path, so the work is off it.
 func (b *TaskBoard) OnDraft(recordID string, held bool) {
 	if !b.track() {
 		return
@@ -284,10 +284,11 @@ func (b *TaskBoard) hasPendingMail(rec model.AdeSession) bool {
 	return false
 }
 
-// withWaitingMail appends the orchestrator's queued messages, oldest first, to a new orchestrator's
-// first message and returns their ids and the ref to record; Compose marks them sent once the launch
-// records. The launch goes into one command line, so only the messages that keep it within
-// agentmcp.MaxLaunchQuotedBytes quoted fold in; the rest stay queued for OnTurnEnd.
+// withWaitingMail appends the orchestrator's queued messages, oldest first, to a new
+// orchestrator's first message and returns their ids and the ref to record; Compose marks them
+// sent once the launch records. The launch goes into one command line, so only the messages that
+// keep it within agentmcp.MaxLaunchQuotedBytes quoted fold in; the rest stay queued for
+// OnTurnEnd.
 func (b *TaskBoard) withWaitingMail(provider harness.Provider, taskID, message string) (string, []string, string) {
 	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
 	rows = slices.DeleteFunc(rows, func(r model.AdeTaskEvent) bool { return r.SentAt > 0 })

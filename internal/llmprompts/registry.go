@@ -499,7 +499,7 @@ var (
 	HeadlessStateAgentRead       = defineStateAction("agent.read", `agent.read: {name, limit?}: an agent's state, handover and last message. name: agent, orchestrator, parent or child:<id>.`)
 	HeadlessStateWorktreePrepare = defineStateAction("worktree.prepare", `worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.`)
 	HeadlessStateCommentReply    = defineStateAction("comment.reply", `comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.`)
-	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user, an agent, or (orchestrators) parent or child:<id>. branch (to user) asks a review.`)
+	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user, an agent name of this task, or (orchestrators) parent or child:<id>; an idle agent gets it now, a busy one at its turn end. branch (to user) asks a review.`)
 )
 
 var HeadlessArtifactsHeader = define(Entry{

@@ -111,9 +111,9 @@ headless.tool.state.action.step.enter	45
 headless.tool.state.action.step.goto	61
 headless.tool.state.action.workflow.pick	75
 headless.tool.state.action.note.add	48
-headless.tool.state.action.message.send	174
+headless.tool.state.action.message.send	213
 headless.tool.state.action.worktree.prepare	131
-ade.mailbox.delivery	118
+ade.mailbox.delivery	241
 space.compact.reminder	789
 space.session.brief	652
 host.ops	737
@@ -134,3 +134,7 @@ headless.tool.state.action.agent.spawn	206
 headless.tool.state.action.comment.reply	183
 space.rule.playbooks	71
 ade.kindNote	200
+ade.agent.read	324
+ade.child.finished	157
+headless.tool.state.action.agent.read	121
+space.rule.otherAgents	49

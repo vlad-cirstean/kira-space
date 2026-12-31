@@ -12,7 +12,8 @@ import (
 )
 
 // TestAdeTimelineActions drives the state timeline actions from a task's TUI orchestrator: the
-// list, an enter, a finish, a goto with a reason, a status, a note and a message to the parent task.
+// list, an enter, a finish, a goto with a reason, a status, a note and a message to the parent
+// task.
 func TestAdeTimelineActions(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	parent := f.createTask(t, "Real parent")
