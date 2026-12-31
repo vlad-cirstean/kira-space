@@ -671,7 +671,7 @@ exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install 
   embeds; it is gitignored, so `go build ./...` fails on a clean checkout until built.
   `scripts/prepare-worktree.sh` builds it, and `scripts/package-app.sh` builds it before the backend.
 - Tests: `bun run test:ui:mobile` (projects `mobile-ios` WebKit, `mobile-insecure` Chromium;
-  builds first; PR CI runs it in the `ui-extra` job). `insecure-origin.spec.ts` runs on `mobile-insecure` only (Chromium host mapping in
+  builds first; PR CI runs it in the `visual` job). `insecure-origin.spec.ts` runs on `mobile-insecure` only (Chromium host mapping in
   `playwright.config.ts`).
 - Phone: enable Settings > Mobile access, click "Trust this network" while on your home Wi-Fi, scan
   the QR, approve the code in Kira Space. The server runs only on that network (identity: subnet,

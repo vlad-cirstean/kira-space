@@ -69,42 +69,13 @@ jobs:
       - run: bun run verify:packaging
       - run: bun run test:unit
 
-  # The phone app.
-  ui-extra:
-    name: ui-extra (Linux)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        timeout-minutes: 10
-      - name: Cache Playwright browsers (keyed on the lockfile, which pins the @playwright/test version)
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}
-      - name: Install WebKit and Chromium with their system libraries
-        run: sh scripts/retry.sh 2 240 sh scripts/playwright-install.sh webkit chromium
-        timeout-minutes: 9
-      - run: bun run build:mobile
-      - name: Phone app tests (iOS WebKit profile, plus the non-secure origin on Chromium)
-        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=mobile-ios --project=mobile-insecure
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-report-extra
-          path: |
-            test-results/
-            apps/kira-space/test-results/
-          retention-days: 7
-
   # The committed GPUI look: every state of the `visual` specs against its dump, no browser. Then
-  # the Pages capture, so a failing shot blocks the PR before the merge: the phone app in WebKit,
-  # the app from kira-testhost's pixels.
+  # the phone app specs, then the Pages capture, so a failing shot blocks the PR before the merge:
+  # the phone app in WebKit, the app from kira-testhost's pixels.
   visual:
     name: visual (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -121,7 +92,7 @@ jobs:
       - id: baseline
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun apps/kira-space-gpui/specs/look/compare.ts --baseline
-      # Before the shots: Playwright clears test-results/.
+      # Before the next Playwright run, which clears test-results/.
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && (steps.look.outcome == 'failure' || steps.baseline.outcome == 'failure') }}
         with:
@@ -136,11 +107,27 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('bun.lock') }}
-      - name: Install WebKit with its system libraries
+          key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}
+      - name: Install WebKit and Chromium with their system libraries
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: sh scripts/retry.sh 2 180 sh scripts/playwright-install.sh webkit
-        timeout-minutes: 7
+        run: sh scripts/retry.sh 2 240 sh scripts/playwright-install.sh webkit chromium
+        timeout-minutes: 9
+      - name: Build the phone app for its specs
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun run build:mobile
+      - name: Phone app tests (iOS WebKit profile, plus the non-secure origin on Chromium)
+        id: phone
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=mobile-ios --project=mobile-insecure
+      # Before the shots, as above.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.phone.outcome == 'failure' }}
+        with:
+          name: playwright-report-phone
+          path: |
+            test-results/
+            apps/kira-space/test-results/
+          retention-days: 7
       - id: shots
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: bun run screenshots --retries=1
@@ -334,23 +321,31 @@ jobs:
         run: bun run build
       - run: sh scripts/go-test-split.sh --each rest -timeout 7m
 
-  # The adapter packages run in `test-matrix (Linux)`, which holds their general suite too.
-  go-containers:
-    name: go-containers (Linux)
+  # Every Go package that starts a container. First the non-adapter ones, then every adapter's
+  # general and complete suite, one package after another.
+  test-matrix:
+    name: test-matrix (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # Both halves take about 10 min.
+    timeout-minutes: 25
+    env:
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
+      # test-matrix.sh gives each package min(8m, time left - 1m) of this deadline.
+      - name: Job deadline for the matrix script
+        run: echo "MATRIX_DEADLINE=$(( $(date +%s) + 25 * 60 ))" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - name: Placeholder frontend/dist-mobile (go list ./... in scripts/go-test-split.sh enumerates every package; the `//go:embed` of apps/kira-space/frontend fails the whole listing when the directory is missing)
         run: |
           mkdir -p apps/kira-space/frontend/dist-mobile
           touch apps/kira-space/frontend/dist-mobile/.keep
       - uses: ./.github/actions/setup
+        id: setup
         timeout-minutes: 10
         with:
           bun: "false"
           go-cache: linux
-      - name: Pull the images in the background (overlaps the test compile; mirror.gcr.io avoids Docker Hub rate limits on shared runner IPs)
+      - name: Pull every image in the background (overlaps the test compile; mirror.gcr.io avoids Docker Hub rate limits on shared runner IPs)
         run: |
           nohup sh scripts/pull-test-images.sh > "$RUNNER_TEMP/images.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/images.pid"
@@ -361,35 +356,19 @@ jobs:
       - name: Raise the inotify instance limit (see go)
         run: sudo sysctl -w fs.inotify.max_user_instances=8192
       - name: Check the split table (stale shard, partition, adapter list)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/go-test-split.sh --check
       - name: Wait for the images
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         timeout-minutes: 6
         run: |
           while kill -0 "$(cat "$RUNNER_TEMP/images.pid")" 2>/dev/null; do sleep 2; done
           cat "$RUNNER_TEMP/images.log"
       - name: Go Docker flow and IPC fixture tests against real Testcontainers
-        env:
-          TESTCONTAINERS_RYUK_DISABLED: "true"
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/go-test-split.sh containers/other -timeout 7m
-
-  # Every adapter's general and complete suite, one package after another.
-  test-matrix:
-    name: test-matrix (Linux)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      # test-matrix.sh gives each package min(8m, time left - 1m) of this deadline.
-      - name: Job deadline for the matrix script
-        run: echo "MATRIX_DEADLINE=$(( $(date +%s) + 12 * 60 ))" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        timeout-minutes: 10
-        with:
-          bun: "false"
-          go-cache: linux
       - name: Complete matrix (images pull through mirror.gcr.io)
-        env:
-          TESTCONTAINERS_RYUK_DISABLED: "true"
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: sh scripts/test-matrix.sh --mirror
 
   # Conformance against each kind's oldest and newest server. No image cache: about 12 GB of compat

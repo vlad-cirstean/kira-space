@@ -197,15 +197,13 @@ merges several checks, each step runs after an earlier one failed, so one run re
 |---|---|---|
 | `checks (Linux)` | `ubuntu-24.04` | lint and rule checks, typecheck, the phone build, golangci-lint (root and nested modules), Go and TS dead code, cycles, duplication, look compare self-check, licences, audits, `verify:packaging` and the bun unit tests |
 | `ui (Linux)` | `ubuntu-24.04` | The UI specs on the GPUI test host, one job. A required-check name |
-| `ui-extra (Linux)` | `ubuntu-24.04` | The phone app build and its specs (`mobile-ios`, `mobile-insecure`) |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
 | `gpui-window (Linux)` | `ubuntu-24.04` | Every spec in `apps/kira-space-gpui/specs` on a real window, under Xvfb on lavapipe; Docker images and `dbus-daemon` for the `real-*` specs |
 | `app (macOS)` | `macos-26` (pinned, not `macos-latest`) | The phone build, golangci-lint (type-checks every package, so it catches darwin build-tag breaks) and the darwin-relevant test packages; then the GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` (S18 runs the source-only scan under macOS grep), then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
 | `app-stage (Linux)` | `ubuntu-24.04` | The staged bundle (`package-app.sh --stage`), started by `scripts/package-smoke.sh`, then `verify-packaging.sh --bundle` (artefact checks only; `checks (Linux)` runs the source checks) |
-| `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew; then `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`, so a failed shot fails the PR |
+| `visual (Linux)` | `ubuntu-24.04` | `bun run test:visual`: the GPUI look against its committed dumps, no browser; then `compare.ts --baseline`, which fails on a listed state no spec drew; then the phone app build and its specs (`mobile-ios`, `mobile-insecure`); then `bun run screenshots`: phone shots in WebKit, app shots on `kira-testhost`, so a failed shot fails the PR. 60 min |
 | `go (Linux)` | `ubuntu-24.04` | Go packages that start no container: `go-test-split.sh --each rest` runs shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else) in turn, 20 min, `go test -timeout 7m` |
-| `go-containers (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers, adapter packages excepted (`ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow` and the rest of `internal/adapters`), one job, 15 min, `go test -timeout 7m`. Images pull through the mirror while the tests compile. No bun or real frontend build |
-| `test-matrix (Linux)` | `ubuntu-24.04` | Every adapter's general and complete auth/config suite (P25), one job, 12 min; images pull through `mirror.gcr.io` (P614) |
+| `test-matrix (Linux)` | `ubuntu-24.04` | Go packages that start Testcontainers. First all but the adapter packages (`ipcfixture`, `dockerflow`, `dbflow`, `dbmcpflow` and the rest of `internal/adapters`; `go test -timeout 7m`), then every adapter's general and complete auth/config suite (P25). One job, 25 min; images pull through `mirror.gcr.io` in the background (P614). No bun or real frontend build |
 | `db-compat (Linux)` | `ubuntu-24.04` | Conformance against each kind's oldest server, then, after an image prune, its newest (P16), 20 min. A newest image equal to the normal suite's pin is left out (`--skip-pinned`). No image cache: about 12 GB would pass the 10 GB repo cache limit |
 
 The bundle assertion lives only in `release.yml`'s own "Assert packaged bundle and disk image" step.
@@ -405,8 +403,8 @@ auth/config tier) is the same shape and made the same move: the `test-matrix (Li
 ### Repository settings (user-applied)
 
 1. Ruleset "Protected branches" (`refs/heads/main`): add **Require status checks to pass**, source
-   GitHub Actions. Add these checks: `checks (Linux)`, `ui (Linux)`, `ui-extra (Linux)`,
-   `visual (Linux)`, `go (Linux)`, `go-containers (Linux)`, `test-matrix (Linux)`,
+   GitHub Actions. Add these checks: `checks (Linux)`, `ui (Linux)`,
+   `visual (Linux)`, `go (Linux)`, `test-matrix (Linux)`,
    `db-compat (Linux)`, `rust (Linux)`, `gpui-window (Linux)`, `app (macOS)`, `app-stage (Linux)`.
    Leave "Require branches to be up to date" off: one chapter PR at a time, a stale base is rare, and a forced rebase would rerun full CI. Keep the
    squash-only and PR rules. **Do this before step 2.** With no required checks, auto-merge merges

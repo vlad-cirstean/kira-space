@@ -137,7 +137,7 @@ jobs:
           done
 
   # Mirrors the bun and tsbuildinfo caches of pr.yml `checks (Linux)`, plus the browser caches of
-  # `visual` (webkit) and `ui-extra` (webkit, chromium); apt system libraries are not cached, so not
+  # `visual` (webkit, chromium) and pages.yml (webkit); apt system libraries are not cached, so not
   # installed here.
   checks-linux:
     name: warm checks (Linux)
