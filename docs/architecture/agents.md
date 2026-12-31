@@ -216,7 +216,7 @@ Kira adds no deny, disallow, permission mode or refusing hook answer to an agent
 WebFetch, MCP servers, any built-in) on any launch.
 
 One named exception (owner 2026-12-31): every task launch denies the built-in `Edit` and `Write` on the files only Kira
-writes (`taskfiles.ReadOnlyFiles`: `README.md`, `task.yaml`, `state.yaml`) in the task's folder and each granted child
+writes (`taskfiles.ReadOnlyFiles`: `README.md`, `state.yaml`) in the task's folder and each granted child
 folder. Two parts: the rules (`ade.taskFolderDenies`, appended in `prepareWithGrant` before the owner's sandbox rules)
 and the watcher, which puts the files back after any other write. The rules name exact files; the rest of the folder
 stays writable.

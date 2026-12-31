@@ -24,7 +24,7 @@ Tables by class (primary class; column leftovers listed below): stay 44, project
 
 Findings, each with its cut id (details in Proposed cuts):
 
-- `task_files.accepted_by`, `accepted_at`, `sha256`, `problem`: dead, R0. C1.
+- `task_files.sha256`, `problem`: dead, R0. C1.
 - `task_files.review`, `TaskFilesRepo.Pending`, index `task_files_review`, CHECK value `pending`: leftover (`pending` has no writer since `0143`; `Pending` has no production caller). C2.
 - `proof_revisions` pending and draft states, `draft_id`, `reason`, `closed_at`, `name`, `summary`; `proof_sessions.pending_rev`, `state`; `proof_steps.diff`, `origin_ordinal`; `ProofCache.Propose`, `DropPending`, `Accept` split: leftover. Pending never outlives one transaction. C3.
 - Restore of proof files from accepted bytes (`RestoreProof`, `proofAccepted`): leftover, owner decision. C4.
@@ -86,7 +86,7 @@ Findings, each with its cut id (details in Proposed cuts):
 | `task_files` | `size`, `version` | cache | R4: `submit.go:settledFile`, `proofunit.go:unitUnchanged`, `ade/details.go:writeWanted` +1 | `taskfiles/submit.go` | Skip a re-read when disk size and version match. |
 | `task_files` | `accepted_sha256` | cache | R5 / W4: `submit.go:one`, `ade/details.go:writeWanted` stay; `proofunit.go:RestoreProof` (leftover), `ade/detailshandlers.go:proofAccepted` (leftover), `repos/taskfiles.go:LiveBlobKeys` (leftover) | `taskfiles/submit.go`, `ade/details.go` | Last hash Kira wrote or accepted. `one` skips a parse when disk equals it; `writeWanted` leaves an edit on disk that differs from it. Stays as "last synced hash". |
 | `task_files` | `review` | leftover | R4 / W6: `submit.go:settledFile`, `proofunit.go:unitUnchanged`, `ade/details.go:mirror`, `ade/details.go:writeWanted`. `TaskFilesRepo.Pending` has 0 production callers. Values written: `accepted`, `invalid`; `pending` has no writer since `0143`. | `taskfiles/submit.go` | Only "is the row accepted" gates, to re-evaluate an invalid file. A missing row gives the same result. C2. |
-| `task_files` | `accepted_by`, `accepted_at` | dead | R0 / W4: `write.go:Write`, `write.go:Adopt`, `submit.go:putRow`, `proofunit.go:putUnitRows` | `taskfiles` | None. Scanned and written, never read. C1. |
+| `task_files` | `accepted_by`, `accepted_at` | cache | R1: `ade/statefile.go:fileSaves`. W4: `write.go:Write`, `write.go:Adopt`, `submit.go:putRow`, `proofunit.go:putUnitRows` | `taskfiles` | Names the accepted agent writes in `state.yaml` `fileSaves`. |
 | `task_files` | `sha256`, `problem` | dead | R0 / W5 and W4: `submit.go:putRow`, `markInvalid`, `proofunit.go:unitInvalid`, `write.go:Write` +2 | `taskfiles` | None. `sha256` equals `accepted_sha256` on every accepted row; `problem` restates the message returned in `FileResult`. C1. |
 | `task_file_intents` | `*` | leftover | R1 / W2: `taskfiles.go:Intents`. Callers: `taskfiles/write.go:Recover`, `submit.go` (open-intent skip) | `repos/taskfiles.go`, `taskfiles/write.go` | Crash journal around `Service.Write`/`Delete`: finish or drop at start. Without it a Kira write cut short looks like an agent edit with identical content, a no-op diff. Owner decision. C6. |
 | `proof_sessions` | `*` | cache | R9 / W6: `proofcache.go:ByTaskSlug`, `SlugsOfTask`, `NameTakenBy`, `proof.go:Session`, `TaskSessions` +4 | `repos/proof.go`, `repos/proofcache.go`, `proof` | Parsed proof folder (name, summary, current revision). Rebuild: parse `proofs/<slug>/proof.md`. A cut costs a re-parse and loses step view state. |
@@ -210,7 +210,7 @@ Findings, each with its cut id (details in Proposed cuts):
 | Item | Class | Readers | Owner | Requirement |
 |---|---|---|---|---|
 | Blob store `<home>/task-blobs` (`store.Blobs`) | leftover | `Put`: `proofunit.go:unitApply`. `Get`: `proofunit.go:RestoreProof` (leftover), `ade/detailshandlers.go:proofAccepted` (leftover), `proof/service.go:imageData` (display: image step bytes shown in the proof window). `Sweep`: `ade/details.go:sweepBlobs` with `LiveBlobKeys`. | `taskfiles/store/blobs.go`, `appwire/dbmodule.go` | Restore reads it only for proof files. Display reads it for image steps; the task folder (`<home>/tasks/<id>`, not removed on archive: `removeTaskDir` clears `<home>/ade/tasks`) holds the same bytes. C5. |
-| Task folder mirror `<home>/tasks/<id>` | cache | Files layer (`taskfiles`, `ade/details.go:mirror`) | `ade/details.go` | Rendered from DB state (README, task.yaml, state.yaml, notes, links) and agent-written files; agent files have no other copy. Kira-owned files rebuild from the DB. |
+| Task folder mirror `<home>/tasks/<id>` | cache | Files layer (`taskfiles`, `ade/details.go:mirror`) | `ade/details.go` | Rendered from DB state (README, state.yaml, notes, links) and agent-written files; agent files have no other copy. Kira-owned files rebuild from the DB. |
 
 ## Proposed cuts
 
@@ -218,9 +218,9 @@ No cut ships here. Migration numbers are placeholders (`0149+`). Order is sugges
 
 ### C1: task_files dead columns
 
-- **What**: `task_files.accepted_by`, `accepted_at`, `sha256`, `problem`; `model.TaskFile.AcceptedBy/AcceptedAt/SHA256/Problem`; their writes.
+- **What**: `task_files.sha256`, `problem`; `model.TaskFile.SHA256/Problem`; their writes.
 - **Class and readers**: dead, R0 (see Task files and proofs).
-- **Migration**: `ALTER TABLE task_files DROP COLUMN` four times. Allowed: no index, FK, PK or UNIQUE; `accepted_at`'s own CHECK is fine. Keep `accepted_sha256`.
+- **Migration**: `ALTER TABLE task_files DROP COLUMN` twice. Allowed: no index, FK, PK or UNIQUE. Keep `accepted_sha256`.
 - **Code blast radius**: `repos/taskfiles.go` (`taskFileCols`, `scanTaskFile`, `PutFile`), `taskfiles/write.go` (Write, Adopt), `submit.go` (`putRow`, `markInvalid`, `one`), `proofunit.go` (`unitInvalid`, `putUnitRows`), `storage/model/taskfile.go`; regenerate `kiraschema_gen.go` and `schema.sql`; tests that build `model.TaskFile` literals. No frontend or phone surface.
 - **Depends on**: none.
 - **Owner decision**: none.
@@ -248,7 +248,7 @@ No cut ships here. Migration numbers are placeholders (`0149+`). Order is sugges
 
 ### C4: proof restore
 
-- **What**: `Service.RestoreProof`, `detailsHandlers.proofAccepted`, the proof branch of `Service.Restore`, and the proof-kind callers of `restoreResult` in `submit.go`. `adoptProof` stays (recovery). Restore of Kira-owned files (README, task.yaml, state.yaml) renders from DB state and stays.
+- **What**: `Service.RestoreProof`, `detailsHandlers.proofAccepted`, the proof branch of `Service.Restore`, and the proof-kind callers of `restoreResult` in `submit.go`. `adoptProof` stays (recovery). Restore of Kira-owned files (README, state.yaml) renders from DB state and stays.
 - **Class and readers**: leftover; readers `proofunit.go:RestoreProof` (`AcceptedSHA256` + `Blobs.Get`), `ade/detailshandlers.go:proofAccepted`.
 - **Migration**: none.
 - **Code blast radius**: `taskfiles/write.go`, `taskfiles/submit.go`, `taskfiles/proofunit.go`, `ade/detailshandlers.go`; flow tests for proof restore.
