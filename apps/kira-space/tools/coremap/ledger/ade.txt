@@ -22,6 +22,7 @@ apps/kira-space/internal/ade.TestDeriveTimeline: P1039 port
 apps/kira-space/internal/ade.TestDeriveTimelineRepeatsAndAdded: P1039 port
 apps/kira-space/internal/ade.TestDeriveTimelineStatus: P1039 port
 apps/kira-space/internal/ade.TestDraft: P1052 port
+# upgradeflow.TestTaskYamlGone covers removal and a stopped host; a file without a row staying is asserted only here
 apps/kira-space/internal/ade.TestDropTaskYAML: P1044 port
 apps/kira-space/internal/ade.TestExtractLinks: P1052 port
 apps/kira-space/internal/ade.TestFileSaves: P1044 port

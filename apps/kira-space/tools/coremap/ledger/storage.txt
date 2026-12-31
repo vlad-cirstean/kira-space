@@ -8,6 +8,7 @@ apps/kira-space/internal/oplog.TestRedactJSON: P1018 port
 apps/kira-space/internal/storage.TestKiraSchemaGenerated: P1018 port
 apps/kira-space/internal/storage.TestSchemaInvariants: P1018 port
 apps/kira-space/internal/storage.TestSchemaSnapshot: P1018 port
+# upgradeflow.TestUpgradeKeepsEveryRow covers the rewrite; long text and kept old status words are asserted only here
 apps/kira-space/internal/storage.TestTaskStatusMigration: P1018 port
 apps/kira-space/internal/storage/model.TestStrict: P1018 port
 apps/kira-space/internal/storage/model.TestTruncateUTF16: P1018 port
@@ -27,7 +28,9 @@ apps/kira-space/internal/storage/repos.TestTabsRepoSaveRejectsWholeBatchOnOneInv
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveScopesUpsertAndPruneByWindow: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveUpsertsAnExistingRecordInPlace: P1018 port
 apps/kira-space/internal/storage/repos.TestTabsRepoSaveWithNoRecordsClearsTheWindow: P1018 port
+# no flow test makes a step fail on a foreign key
 internal/sqlitex.TestForeignKeysOffStepRollsBackOnViolation: P1018 port
+# upgradeflow.TestUpgradeRefused opens the Go store, not the backend under test
 internal/sqlitex.TestSchemaTooOld: P1018 port
 
 # testdata folders, with the phase that moves them

@@ -399,7 +399,8 @@ apps/kira-space/internal/gitreview.TestDeletedRanges: P1037 port
 apps/kira-space/internal/gitreview.TestExpand: P1037 port
 apps/kira-space/internal/gitreview.TestKeyedMutexSerializesSameKeyOnly: P1037 port
 apps/kira-space/internal/gitreview.TestMarkSentSkipsCommentRepliedSinceRead: P1037 port
-apps/kira-space/internal/gitreview.TestMigrateCopiesReplies: P1037 port
+# upgrades a version 8 review.db and compares every reply and comment row
+apps/kira-space/internal/gitreview.TestMigrateCopiesReplies: P1037 covered upgradeflow.TestReviewReplies
 apps/kira-space/internal/gitreview.TestNormalize: P1037 port
 apps/kira-space/internal/gitreview.TestPinnedSessionSurvivesSweepAndPurge: P1037 port
 apps/kira-space/internal/gitreview.TestProjectRanges: P1037 port
