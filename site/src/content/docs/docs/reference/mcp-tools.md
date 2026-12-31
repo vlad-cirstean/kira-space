@@ -32,7 +32,7 @@ Server name `kira-space`. A session on a task has `state`. A smart script run ha
 
 Files in the task folder need no tool: Kira watches the folder and applies saves, such as the handover draft, notes, links and proofs. Every save lands as written, another agent's note, link or proof included. See [Proof](../../space/proof/).
 
-- `state`: ask Kira for something, or finish the step. Arguments: `action` and `args`. Every reply lists items, each with a status. Statuses: `done`, `pending` (awaiting the user), `waiting` (Kira is working), `denied`, `failed` and `invalid` (the call is wrong; the item shows a fixed example). Read `state.yaml` in the task folder for what Kira knows: repositories, setup, operations, runs and late answers.
+- `state`: ask Kira for something, or finish the step. Arguments: `action` and `args`. Every reply lists items, each with a status. Statuses: `done`, `pending` (awaiting the user), `waiting` (Kira is working), `denied`, `failed` and `invalid` (the call is wrong; the item shows a fixed example). Read `state.yaml` in the task folder for what Kira knows: repositories, setup, pull requests, CI, delivery, operations, runs and late answers.
 
 Actions of `state`. There is no action for branches: run git in Bash and Kira follows it. A worktree added in Bash, in the task's worktree folder, joins the task, and `worktree.prepare` makes one for you.
 

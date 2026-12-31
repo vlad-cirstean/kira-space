@@ -322,3 +322,6 @@ Performance:
   `Cache hit for: rust-target-Linux-…-release-` in `app-stage (Linux)`. Delete then.
 - **A PR does not compile optimised macOS code (v0.4.7).** `app (macOS)` builds with the unoptimised `ci` profile. An
   error that shows only when macOS-only code is optimised appears first in `release.yml`, after the merge.
+- **`state.yaml` can lag the host on a repo without a change request index (P997).** A stale cache refreshes in the
+  background after the watcher pass, so the file trails by one pass (5 min). After a restart such a repo's row has no `pr`
+  until the first pass. GitHub and Azure both have an index once the first load ends.

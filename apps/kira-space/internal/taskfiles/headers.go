@@ -8,7 +8,7 @@ const LinkEntryExample = "- {kind: changeRequest|issue|deployment|doc|link, titl
 const (
 	headerLinks = "Kira links. Entry: " + LinkEntryExample + ". Kira applies edits on save."
 	headerProof = "Kira proof. Kira applies edits on save."
-	headerState = "Read-only. Kira rewrites this file. State changes: call state. status is done, pending (the user must answer), waiting (Kira or a queue is on it), denied or failed (see note). repos[].prepare: ready means run code there; none, call state worktree.prepare; running, wait; failed or approval, read note. Your text goes in notes/<name>.md."
+	headerState = "Read-only. Kira rewrites this file. State changes: call state. status is done, pending (the user must answer), waiting (Kira or a queue is on it), denied or failed (see note). repos[].prepare: ready means run code there; none, call state worktree.prepare; running, wait; failed or approval, read note. repos[] also shows the pull request, CI, conflicts with its base, integration, deployments and services; a missing entry means nothing to report. Kira rewrites the file when one changes; pr.checkedAt is the host answer at the last write. gh pr checks names failed checks. Your text goes in notes/<name>.md."
 	headerTask  = "Read-only. Kira rewrites this file. State changes: call state. Your text goes in notes/<name>.md or your handover draft."
 )
 
