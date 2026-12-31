@@ -298,11 +298,6 @@ func TestEffectHostSeams(t *testing.T) {
 	files := wireapp.NewFakeHandlers()
 	app := wireapp.New(t, wireapp.WithFileHandlers(files))
 
-	app.W.KeepAwake.SetManual(bridge.KeepAwakeSetManualArgs{Enabled: true})
-	testx.WaitUntil(t, effectWait, app.KeepAwake.Held)
-	app.W.KeepAwake.SetManual(bridge.KeepAwakeSetManualArgs{Enabled: false})
-	testx.WaitUntil(t, effectWait, func() bool { return !app.KeepAwake.Held() })
-
 	app.OSAuth.Script(true, localauth.Cancelled)
 	res := must[bridge.ApiUnlockResult](t)(app.W.VariablesEdit.Unlock(bridge.ApiUnlockArgs{
 		Edits: []environments.VariableEdit{{Scope: "environment", OwnerID: "x", Op: environments.OpUnlock, Name: "n"}},
@@ -310,6 +305,11 @@ func TestEffectHostSeams(t *testing.T) {
 	if res.Outcome != "cancelled" || len(app.OSAuth.Prompts) != 1 {
 		t.Fatalf("unlock: %+v, prompts %v", res, app.OSAuth.Prompts)
 	}
+
+	app.W.KeepAwake.SetManual(bridge.KeepAwakeSetManualArgs{Enabled: true})
+	testx.WaitUntil(t, effectWait, app.KeepAwake.Held)
+	app.W.KeepAwake.SetManual(bridge.KeepAwakeSetManualArgs{Enabled: false})
+	testx.WaitUntil(t, effectWait, func() bool { return !app.KeepAwake.Held() })
 
 	app.ImageClipboard.SetMulti(true)
 	if got := must[bridge.ProofShotClipboard](t)(app.W.Proof.ShotClipboard()); !got.MultiImage {

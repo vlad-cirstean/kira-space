@@ -16,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentsvc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appstorage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
@@ -37,6 +38,10 @@ func TestNextStart(t *testing.T) {
 	}
 	if err != nil || len(d.Agents.Providers) != 0 {
 		t.Fatalf("providers after Unregister: %v %v", d.Agents.Providers, err)
+	}
+	list := must[[]agentsvc.Entry](t)(app.W.AgentSvc.List())
+	if slices.ContainsFunc(list, func(e agentsvc.Entry) bool { return e.ID == testopts.ProviderFake }) {
+		t.Fatalf("providers of the next start: %+v", list)
 	}
 	if runtime.GOOS == "linux" && !slices.ContainsFunc(backendEnvs(t, app), func(env string) bool {
 		return strings.Contains(env, "KIRA_FLOW_PROBE=set\x00")
