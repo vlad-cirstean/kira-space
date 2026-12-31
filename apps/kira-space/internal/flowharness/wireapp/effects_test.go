@@ -87,9 +87,7 @@ func TestEffectLoginEnvironment(t *testing.T) {
 
 func TestEffectPhonePageOnLoopback(t *testing.T) {
 	app := wireapp.New(t)
-	must[bridge.MobileStatus](t)(app.W.Mobile.TrustCurrentNetwork())
-	must[bridge.MobileStatus](t)(app.W.Mobile.SetPort(bridge.MobileSetPortArgs{Port: freePort(t)}))
-	st := must[bridge.MobileStatus](t)(app.W.Mobile.SetEnabled(bridge.MobileSetEnabledArgs{Enabled: true}))
+	st := startPhoneServer(t, app)
 	u := must[*url.URL](t)(url.Parse(st.AppURL))
 	if !st.Running || u.Hostname() != "127.0.0.1" {
 		t.Fatalf("phone server: %+v", st)
@@ -128,6 +126,43 @@ func TestEffectClocks(t *testing.T) {
 		t.Fatalf("task clock after Advance: %s", got)
 	}
 	app.Clock(testseam.ClockPhone).Advance(time.Hour)
+	// A pairing request expires a few minutes after the phone server's clock.
+	expires := time.UnixMilli(parkPairing(t, app).ExpiresAtMs).UTC()
+	if after := start.Add(time.Hour); expires.Before(after) || expires.After(after.Add(time.Hour)) {
+		t.Fatalf("phone clock after Advance: pairing expires %s", expires)
+	}
+}
+
+// parkPairing asks the phone server to pair and returns the prompt it raises.
+func parkPairing(t *testing.T, app *wireapp.App) bridge.MobilePairingRequest {
+	t.Helper()
+	base := strings.TrimSuffix(startPhoneServer(t, app).AppURL, "/")
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, base+"/api/pair",
+		strings.NewReader(`{"label":"phone","code":"4821"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Origin", base)
+	req.Header.Set("Content-Type", "application/json")
+	go func() {
+		// Parked until the desktop answers; the end of the test cancels it.
+		if res, err := http.DefaultClient.Do(req); err == nil {
+			_ = res.Body.Close()
+		}
+	}()
+	var pending *bridge.MobilePairingRequest
+	testx.WaitUntil(t, effectWait, func() bool {
+		pending = app.W.Mobile.PendingPairing().Pending
+		return pending != nil
+	})
+	return *pending
+}
+
+func startPhoneServer(t *testing.T, app *wireapp.App) bridge.MobileStatus {
+	t.Helper()
+	must[bridge.MobileStatus](t)(app.W.Mobile.TrustCurrentNetwork())
+	must[bridge.MobileStatus](t)(app.W.Mobile.SetPort(bridge.MobileSetPortArgs{Port: freePort(t)}))
+	return must[bridge.MobileStatus](t)(app.W.Mobile.SetEnabled(bridge.MobileSetEnabledArgs{Enabled: true}))
 }
 
 func TestEffectSmartTimeout(t *testing.T) {
@@ -222,9 +257,14 @@ func TestEffectAz(t *testing.T) {
 	az := fakeaz.New()
 	app := wireapp.New(t, wireapp.WithAzure(az))
 	tools := func() {
-		must[bridge.ToolsResult](t)(app.W.GitHost.Tools(ctx, bridge.ToolsArgs{Refresh: true}))
+		must[bridge.ToolsResult](t)(app.W.GitHost.Tools(ctx, bridge.ToolsArgs{}))
 	}
 	tools()
+	first := len(az.Calls())
+	tools()
+	if len(az.Calls()) != first {
+		t.Fatal("az was asked again within its cache time")
+	}
 	before := len(az.Calls())
 	if before == 0 {
 		t.Fatal("az was not asked")
