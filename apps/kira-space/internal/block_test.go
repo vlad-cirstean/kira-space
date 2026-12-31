@@ -24,7 +24,7 @@ func blockRules(t *testing.T) layeringtest.BlockRules {
 		Dirs:   []string{"apps/kira-space/internal", "apps/kira-space/cmd", "internal", "packages/theme/src/i18n"},
 		Trim:   areas.AppPrefix,
 		// The table names themselves, and test support.
-		Skip: func(file string) bool {
+		Ignore: func(file string) bool {
 			return of.File(file) == areas.Testing || file == "internal/kiraschema/kiraschema_gen.go"
 		},
 		InBlock: func(file string) bool { return areas.IsBlock(of.File(file)) },

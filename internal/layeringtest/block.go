@@ -25,8 +25,8 @@ type BlockRules struct {
 	Dirs []string
 	// Trim is cut off the paths a violation names.
 	Trim string
-	// Skip drops a file from every check. Test files are always dropped.
-	Skip    func(file string) bool
+	// Ignore drops a file from every check. Test files are always dropped.
+	Ignore  func(file string) bool
 	InBlock func(file string) bool
 	// Allowed reports a folder a block file may import.
 	Allowed func(dir string) bool
@@ -153,7 +153,7 @@ func (c *checker) walk(dir, ext string, visit func(file string) error) error {
 }
 
 func (c *checker) goFile(file string) error {
-	if c.Skip(file) {
+	if c.Ignore(file) {
 		return nil
 	}
 	f, err := parser.ParseFile(token.NewFileSet(), filepath.Join(c.Root, file), nil, parser.SkipObjectResolution)

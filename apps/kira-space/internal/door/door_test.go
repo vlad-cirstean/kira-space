@@ -98,7 +98,7 @@ func TestChannelsHaveRows(t *testing.T) {
 	}
 }
 
-// secretHolders are the types of the messages, field types included, that hold a Secret at any depth.
+// secretHolders are the message types and their field types that hold a Secret at any depth.
 func secretHolders(t *testing.T) []reflect.Type {
 	seen := map[reflect.Type]bool{}
 	var holds func(reflect.Type) bool

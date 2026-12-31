@@ -12,7 +12,7 @@ var fixture = layeringtest.BlockRules{
 	Root:        "testdata/block",
 	Module:      "example/",
 	Dirs:        []string{"."},
-	Skip:        func(string) bool { return false },
+	Ignore:      func(string) bool { return false },
 	InBlock:     func(file string) bool { return path.Dir(file) == "block" || file == "bridge/inside.go" },
 	Allowed:     func(dir string) bool { return dir == "block" || dir == "help" || dir == "doors" },
 	Helper:      func(dir string) bool { return dir == "help" },
