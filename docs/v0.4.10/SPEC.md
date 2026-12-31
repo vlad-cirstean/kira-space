@@ -8,12 +8,6 @@ as possible. Check the ui migration. The tests first, add incremental review rou
 parts are validated". Later: "No minor increase. And only 1 release. I see no point into a partial one. Ofc nothing new
 happens until the release is done. And i expect the migrated go code to be deleted. Not have it in paralel".
 
-Owner, 2026-12-31: merge CI job `go-containers (Linux)` into `test-matrix (Linux)` early in this chapter
-(timeouts and the matrix deadline included, `docs/PACKAGING.md` updated). The owner removes the
-`go-containers (Linux)` required check in the GitHub ruleset before this chapter's PR. `db-compat` stays
-separate. In the same change, merge `ui-extra (Linux)` into `visual (Linux)` (phone specs, Chromium install,
-failure artifact, timeout); the owner removes the `ui-extra (Linux)` required check too.
-
 ## Outcome
 
 - One chapter, one release, v0.4.10. Everything except the Go block runs in Rust, inside the app's own process.
