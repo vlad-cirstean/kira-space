@@ -79,7 +79,7 @@ func taskFolderAllows(dir string) []string {
 
 // taskFolderDenies keep the built-in edit tools off the files Kira writes in each folder.
 func taskFolderDenies(dirs []string) []string {
-	var out []string
+	out := make([]string, 0, 2*len(dirs)*len(taskfiles.ReadOnlyFiles))
 	for _, dir := range dirs {
 		for _, f := range taskfiles.ReadOnlyFiles {
 			out = append(out, editRules("/"+filepath.ToSlash(filepath.Join(dir, f)))...)
