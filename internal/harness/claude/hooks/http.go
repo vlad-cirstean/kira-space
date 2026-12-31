@@ -54,8 +54,22 @@ type hookRequest struct {
 	Source               string           `json:"source"`
 	Reason               string           `json:"reason"`
 	LastAssistantMessage string           `json:"last_assistant_message"`
+	Prompt               *promptRefs      `json:"prompt"`
 	AgentID              string           `json:"agent_id"`
 	BackgroundTasks      []backgroundTask `json:"background_tasks"`
+}
+
+// promptRefs decodes the prompt field into its delivery refs only: the user's text is never kept,
+// logged or passed on.
+type promptRefs struct{ refs []string }
+
+func (p *promptRefs) UnmarshalJSON(b []byte) error {
+	var text string
+	if json.Unmarshal(b, &text) != nil {
+		return nil // another shape never fails the whole hook
+	}
+	p.refs = harness.MailRefs(text)
+	return nil
 }
 
 // backgroundTask decodes id, type and status only. command and description can carry user text:
@@ -190,8 +204,15 @@ func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
 	if !known {
 		return harness.AgentEvent{}, ErrUnknownEvent
 	}
+	var mailRefs []string
+	seen := kind == harness.EventPrompt && req.Prompt != nil
+	if seen {
+		mailRefs = req.Prompt.refs
+	}
 	// The reply is trimmed before the cut, so WasCut still holds after the tracker trims.
 	return harness.AgentEvent{
+		PromptSeen:           seen,
+		MailRefs:             mailRefs,
 		TerminalID:           terminalID,
 		Event:                kind,
 		SessionID:            req.SessionID,

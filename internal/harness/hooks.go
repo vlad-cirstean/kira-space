@@ -98,6 +98,10 @@ type AgentEvent struct {
 	Source               string    `json:"source"`
 	Reason               string    `json:"reason"`
 	LastAssistantMessage string    `json:"lastAssistantMessage"`
+	// PromptSeen reports that a prompt event's payload held the prompt; MailRefs are the delivery
+	// refs found in it. The prompt text itself is never kept.
+	PromptSeen bool     `json:"-"`
+	MailRefs   []string `json:"-"`
 	// AgentID is set when a subagent fired the event; "" for the main session.
 	AgentID string `json:"agentId"`
 	// Background is the live background task count after a Stop or SubagentStop, else 0.
@@ -311,6 +315,19 @@ func TruncateTo(s string, limit int) string {
 		b = b[:len(b)-size]
 	}
 	return b + ellipsis
+}
+
+// KeepEnd bounds s to limit bytes keeping its end, on a rune boundary, and returns how many bytes
+// were dropped from the start.
+func KeepEnd(s string, limit int) (string, int) {
+	if len(s) <= limit {
+		return s, 0
+	}
+	from := len(s) - limit
+	for from < len(s) && !utf8.RuneStart(s[from]) {
+		from++
+	}
+	return s[from:], from
 }
 
 // WasCut reports whether TruncateTo(_, limit) cut s: it ends in "…" within one rune of limit.

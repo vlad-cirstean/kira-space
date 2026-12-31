@@ -29,6 +29,10 @@ func New() *Provider { return &Provider{} }
 
 func (*Provider) ID() string { return ID }
 
+// EchoesPrompt: the UserPromptSubmit payload carries the full prompt, a multi-line paste and the
+// launch prompt included.
+func (*Provider) EchoesPrompt() bool { return true }
+
 func (*Provider) Label() string { return "Claude" }
 
 // A CLI that drops it fails the launch with "unknown option", never silently; tests/claude

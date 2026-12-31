@@ -222,6 +222,18 @@ func CapsCost(p Provider) bool {
 	return !ok || c.CapsCost()
 }
 
+// PromptEchoer is a provider whose prompt event carries the submitted prompt, so a delivery ref in
+// it proves the agent took the paste.
+type PromptEchoer interface {
+	EchoesPrompt() bool
+}
+
+// EchoesPrompt reports whether p's prompt events carry the prompt.
+func EchoesPrompt(p Provider) bool {
+	e, ok := p.(PromptEchoer)
+	return ok && e.EchoesPrompt()
+}
+
 // Error is a provider's user-facing error: Msg is shown, Kind matches errors.Is.
 type Error struct {
 	Kind error
