@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"sync"
 	"time"
 
@@ -54,6 +55,9 @@ type crWatcher struct {
 	lastRun time.Time
 	timer   *time.Timer
 	pending *time.Timer // the board-change trigger waiting out MinGap
+
+	// watching is the repos whose pending checks are watched; guarded by runMu.
+	watching map[string]bool
 }
 
 func newCRWatcher(b *TaskBoard, cfg CRWatchConfig) *crWatcher {
@@ -199,9 +203,41 @@ func (w *crWatcher) pass(ctx context.Context) error {
 		return err
 	}
 	b.recordCRTransitions(created, transitions)
+	snaps := make(map[model.AdeTrackedKey]string, len(prev))
+	for k, it := range prev {
+		snaps[k] = it.CurrentJSON
+	}
+	for _, o := range observed {
+		snaps[model.AdeTrackedKey{TaskID: o.taskID, ItemKey: o.key}] = o.snap
+	}
+	w.watchChecks(ctx, created, snaps)
 	// A pass fills the change request cache of a repo without an index; nothing else says so.
 	b.markAllStateDirty()
 	return nil
+}
+
+// watchChecks has each repo read pending checks fast while a running agent's change request has
+// them, and stops it otherwise, a repo that left the board included.
+func (w *crWatcher) watchChecks(ctx context.Context, created []model.AdeTaskBranch, snaps map[model.AdeTrackedKey]string) {
+	want := map[string]bool{}
+	for _, br := range created {
+		var snap crsnap.CRSnap
+		if crsnap.DecodeCR(snaps[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}], &snap) &&
+			snap.ChecksRunning() && w.b.agentLive(br.TaskID) {
+			want[br.CodeRepoID] = true
+		}
+	}
+	all := maps.Clone(want)
+	maps.Copy(all, w.watching)
+	for id := range all {
+		entry, err := w.b.openRepo(ctx, id)
+		if err != nil {
+			slog.Warn("ade crwatch: watch checks", "scope", "ade", "repo", id, "err", err)
+			continue
+		}
+		entry.WatchChecks(want[id])
+	}
+	w.watching = want
 }
 
 // prChangeStatus maps a change request transition to its pr.change Status.

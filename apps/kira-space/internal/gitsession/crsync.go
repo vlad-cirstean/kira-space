@@ -42,8 +42,8 @@ type CRSyncConfig struct {
 	MinGap          time.Duration
 	FocusedInterval time.Duration
 	BlurredInterval time.Duration
-	// ChecksInterval refreshes pending checks while focused; SweepInterval, every open change
-	// request.
+	// ChecksInterval refreshes pending checks while focused or watched; SweepInterval, every open
+	// change request.
 	ChecksInterval time.Duration
 	SweepInterval  time.Duration
 	// Skew re-reads before the watermark: updatedAt is not monotonic within one second.
@@ -100,6 +100,8 @@ type crSyncer struct {
 	done    chan struct{}
 	timer   *time.Timer
 	focused bool
+	// watched: an agent waits on pending checks, whatever the window's focus says.
+	watched bool
 	// notBefore is the backoff after a failure; rateUntil is the host's rate-limit reset, which
 	// even an explicit request waits for.
 	lastStart time.Time
@@ -143,10 +145,27 @@ func (s *crSyncer) stop() {
 }
 
 func (s *crSyncer) interval() time.Duration {
-	if s.focused {
+	switch {
+	case s.watched:
+		return s.cfg.ChecksInterval
+	case s.focused:
 		return s.cfg.FocusedInterval
 	}
 	return s.cfg.BlurredInterval
+}
+
+// watch records whether an agent waits on the pending checks and rearms the timer on a change. It
+// starts no run; a run in flight, not yet started or with pages left keeps its own schedule.
+func (s *crSyncer) watch(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.watched == on {
+		return
+	}
+	s.watched = on
+	if !s.running && !s.more && !s.lastStart.IsZero() {
+		s.armLocked(s.waitLocked(time.Now()))
+	}
 }
 
 func (s *crSyncer) armLocked(d time.Duration) {
@@ -619,14 +638,14 @@ func deltaStop(items []githost.ChangeRequest, watermark int64, skew time.Duratio
 }
 
 // refreshChecks re-reads review and checks state, which updatedAt does not reflect: pending ones
-// while focused, all open on the sweep.
+// while focused or watched (watched reads drafts too), all open on the sweep.
 func (r *crRun) refreshChecks() bool {
 	s := r.s
 	now := time.Now()
 	s.mu.Lock()
-	focused := s.focused
+	focused, watched := s.focused, s.watched
 	s.mu.Unlock()
-	pendingDue := focused && now.Sub(r.k.lastPending) >= s.cfg.ChecksInterval
+	pendingDue := (focused || watched) && now.Sub(r.k.lastPending) >= s.cfg.ChecksInterval
 	sweepDue := r.nowMs-r.st.LastChecksAt >= s.cfg.SweepInterval.Milliseconds()
 	if !pendingDue && !sweepDue {
 		return true
@@ -641,7 +660,7 @@ func (r *crRun) refreshChecks() bool {
 		if row.NodeID == "" {
 			continue
 		}
-		if sweepDue || (!row.Draft && (row.ChecksState == "PENDING" || row.ChecksState == "EXPECTED")) {
+		if sweepDue || ((watched || !row.Draft) && (row.ChecksState == "PENDING" || row.ChecksState == "EXPECTED")) {
 			ids = append(ids, row.NodeID)
 			byID[row.NodeID] = row.Number
 		}
@@ -767,6 +786,13 @@ func (e *RepoEntry) ChangeRequestIndex(ctx context.Context) ChangeRequestIndex {
 func (e *RepoEntry) SyncChangeRequests(ctx context.Context, focused *bool, wait bool) {
 	if e.crSync != nil {
 		e.crSync.sync(ctx, focused, wait)
+	}
+}
+
+// WatchChecks reads pending checks on the checks interval while on, whatever the focus.
+func (e *RepoEntry) WatchChecks(on bool) {
+	if e.crSync != nil {
+		e.crSync.watch(on)
 	}
 }
 

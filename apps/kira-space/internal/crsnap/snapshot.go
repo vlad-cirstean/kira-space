@@ -18,6 +18,12 @@ type CRSnap struct {
 	ReviewDecision string `json:"reviewDecision,omitempty"`
 }
 
+// ChecksRunning reports an open or draft change request whose checks have not ended.
+func (s CRSnap) ChecksRunning() bool {
+	return s.Present && (s.State == "open" || s.State == "draft") &&
+		(s.ChecksState == "PENDING" || s.ChecksState == "EXPECTED")
+}
+
 // Encode returns the stored form, stamped with the current Version.
 func (s CRSnap) Encode() string { s.V = Version; return marshal(s) }
 
