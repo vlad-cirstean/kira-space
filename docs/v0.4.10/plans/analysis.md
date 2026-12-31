@@ -1,5 +1,7 @@
 # What stays in Go and what moves to Rust
 
+**Superseded in part, 2026-12-31:** the owner chose one release. The cut and the measurements stand; the release plan is in `../SPEC.md`.
+
 Analysis only, 2026-12-31. Coupling is measured from the code. No app code was built, tested or ported.
 
 ## Recommendation
