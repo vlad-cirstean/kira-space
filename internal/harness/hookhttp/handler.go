@@ -72,7 +72,8 @@ func Bearer(r *http.Request) string {
 }
 
 // Handler is the POST /hook endpoint. An Answerable event is answered synchronously before it is
-// delivered; a non-empty answer that blocks a turn end is not delivered, and a read request never is.
+// delivered; a non-empty answer that blocks a turn end is not delivered, and a read request
+// never is.
 func Handler(cfg Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		terminal, ok := Guard(w, r, cfg.Valid)

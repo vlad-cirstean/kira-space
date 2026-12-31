@@ -238,7 +238,7 @@ test('contract: each notice Kira sends an agent has its own line on the phone', 
   const events = page.locator(t('task-timeline-event'));
   for (const line of [
     'CI failed on feat/api-sup',
-    'changes requested on feat/api-sup',
+    'feat/api-sup has changes requested',
     'feat/api-sup is approved',
     'feat/api-sup conflicts with its base',
   ])

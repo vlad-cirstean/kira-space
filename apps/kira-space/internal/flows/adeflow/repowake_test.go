@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Contract ade-repo-wake: tests/ui/ade-v2-timeline.spec.ts and tests/mobile/timeline.spec.ts read it.
+// Contract ade-repo-wake: the UI specs ade-v2-timeline.spec.ts and mobile/timeline.spec.ts read it.
 
 const wakeBranch = "feat/api-sup"
 

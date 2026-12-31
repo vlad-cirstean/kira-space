@@ -322,7 +322,7 @@ const KIRA_LINES = [
   'Kira told the agent: CI failed on feat/KIRA-12-login',
   'CI passed on feat/KIRA-12-login',
   'Changes requested on PR #7',
-  'Kira told the agent: changes requested on feat/KIRA-12-login',
+  'Kira told the agent: feat/KIRA-12-login has changes requested',
   'PR #7 approved',
   'Kira told the agent: feat/KIRA-12-login is approved',
   'PR #7 closed without merge',
@@ -384,7 +384,7 @@ test('contract: each notice Kira sends an agent has its own line', async ({ rela
   const rows = page.locator(`${t('ade-details-timeline-entry')}[data-event="message"]`);
   for (const line of [
     'CI failed on feat/api-sup',
-    'changes requested on feat/api-sup',
+    'feat/api-sup has changes requested',
     'feat/api-sup is approved',
     'feat/api-sup conflicts with its base',
   ])

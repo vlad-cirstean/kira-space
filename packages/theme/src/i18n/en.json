@@ -6277,7 +6277,7 @@
         }
       },
       "adeRepoChange": {
-        "description": "Tells the agent of a branch that its pull request or base changed. The details are in the task's state file.",
+        "description": "Tells the agent of a branch that its pull request or base changed. The details are in the task’s state file.",
         "title": "Branch change",
         "usedBy": {
           "body": "Sent to the agent working in the branch when CI fails, a review decides or the branch starts to conflict with its base."
@@ -9162,7 +9162,7 @@
             "label": "Kira told the agent: {branch} is approved"
           },
           "kiraNoticeChangesRequested": {
-            "label": "Kira told the agent: changes requested on {branch}"
+            "label": "Kira told the agent: {branch} has changes requested"
           },
           "kiraNoticeCiFailed": {
             "label": "Kira told the agent: CI failed on {branch}"
