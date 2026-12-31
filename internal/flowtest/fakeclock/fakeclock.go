@@ -2,6 +2,7 @@
 package fakeclock
 
 import (
+	"context"
 	"sync"
 	"time"
 )
@@ -65,20 +66,26 @@ func (c *Clock) Waiters() int {
 	return len(c.timers)
 }
 
-// BlockUntil waits until at least n timers are pending or the deadline passes; it reports which.
-func (c *Clock) BlockUntil(n int, within time.Duration) bool {
-	deadline := time.After(within)
+// Wait waits until at least n timers are pending or ctx ends.
+func (c *Clock) Wait(ctx context.Context, n int) error {
 	for {
 		c.mu.Lock()
 		have, changed := len(c.timers), c.changed
 		c.mu.Unlock()
 		if have >= n {
-			return true
+			return nil
 		}
 		select {
 		case <-changed:
-		case <-deadline:
-			return false
+		case <-ctx.Done():
+			return ctx.Err()
 		}
 	}
+}
+
+// BlockUntil waits until at least n timers are pending or the deadline passes; it reports which.
+func (c *Clock) BlockUntil(n int, within time.Duration) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), within)
+	defer cancel()
+	return c.Wait(ctx, n) == nil
 }

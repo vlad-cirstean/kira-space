@@ -89,9 +89,9 @@ func spaceCallOf(g agentmcp.Grant) agentmcp.SpaceCall {
 
 func callerKey(c agentmcp.SpaceCall) string { return cmpNonEmpty(c.SessionID, c.RunID) }
 
-// registerSpaceGrant registers an agent grant and, for a Space grant on a task, watches the task
+// RegisterSpaceGrant registers an agent grant and, for a Space grant on a task, watches the task
 // folder until release.
-func (b *TaskBoard) registerSpaceGrant(g agentmcp.Grant) (string, func(), error) {
+func (b *TaskBoard) RegisterSpaceGrant(g agentmcp.Grant) (string, func(), error) {
 	cfg, release, err := b.agent.Register(g)
 	if err != nil {
 		return cfg, release, err

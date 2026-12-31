@@ -17,6 +17,7 @@ var packagesExemptFromBridgeCheck = map[string]bool{
 	"internal/appboot":               true,
 	"internal/bridge/channeltypes":   true,
 	"internal/flowharness":           true,
+	"internal/testseam/standin":      true,
 	"internal/ipcfixture":            true,
 	"internal/flowharness/fakeagent": true,
 	"internal/flows/gitflow":         true,

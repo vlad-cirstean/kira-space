@@ -458,7 +458,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	if err != nil {
 		return adewire.Launch{}, err
 	}
-	cfg, release, err := b.registerSpaceGrant(grant)
+	cfg, release, err := b.RegisterSpaceGrant(grant)
 	if err != nil {
 		releaseDb()
 		return adewire.Launch{}, err

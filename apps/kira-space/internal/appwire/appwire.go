@@ -351,6 +351,7 @@ type Wired struct {
 	detachMobile     func()
 	beforeFlushOnce  func()
 	teardownOnce     func()
+	beforeTeardown   []func()
 }
 
 // emitScriptRun pushes a script run change to windows, notifications and the task state files.
@@ -770,6 +771,9 @@ func (w *Wired) SetAppFocused(fn func() bool) { w.appFocused.Store(&fn) }
 // SetReopen sets what a notification click runs when no window is open.
 func (w *Wired) SetReopen(fn func()) { w.reopen = fn }
 
+// OnTeardown runs fn before anything closes, on whichever path quits. Call it before serving.
+func (w *Wired) OnTeardown(fn func()) { w.beforeTeardown = append(w.beforeTeardown, fn) }
+
 func (w *Wired) reopenWindow() {
 	if w.reopen != nil {
 		w.reopen()
@@ -811,6 +815,9 @@ func (w *Wired) Teardown() { w.teardownOnce() }
 const stopRunnersBudget = 10 * time.Second
 
 func (w *Wired) teardown(db io.Closer) {
+	for _, fn := range w.beforeTeardown {
+		fn()
+	}
 	// Before anything closes: what fails from here on is the quit, not a fault to report.
 	w.AdeBoard.MarkQuit()
 	// A Cmd+Q mid-download aborts the install, so no orphan later swaps a bundle the user quit
