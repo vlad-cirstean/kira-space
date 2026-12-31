@@ -1,6 +1,6 @@
 // Command genwire writes the Rust wire types of the GPUI app from the Go types behind the bound
-// services, push channels, host calls, stream protocols and the Go block's doors, their schema hash for Go, and the flow
-// tests' copy of those types with typed services.
+// services, push channels, host calls, stream protocols and the Go block's doors, their schema hash
+// for Go, and the flow tests' copy of those types with typed services.
 //
 //	go run -tags server ./apps/kira-space/cmd/genwire [-check]
 package main

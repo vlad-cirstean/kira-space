@@ -48,9 +48,6 @@ type Row struct {
 	Result reflect.Type
 }
 
-// Notice reports a one-way message.
-func (r Row) Notice() bool { return r.Result == nil }
-
 // Rows lists the methods of the group interfaces, in the order given and by method name. It panics
 // on a group that is not an interface and on a method of another shape.
 func Rows(groups ...reflect.Type) []Row {
