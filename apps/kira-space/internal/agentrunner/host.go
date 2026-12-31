@@ -887,7 +887,7 @@ func (b *backend) hook(r *proto.Record) {
 			b.h.cfg.Log.Warn("agent runner: decision reply", "scope", "ade", "session", b.id, "seq", r.Seq, "err", err)
 		}
 	}
-	if decoded && !blocked {
+	if decoded && !blocked && ev.Event != harness.EventReadRequest {
 		b.h.cfg.Deliver(ev)
 	}
 }

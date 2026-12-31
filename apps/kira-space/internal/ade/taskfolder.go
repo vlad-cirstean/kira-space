@@ -36,8 +36,8 @@ func (b *TaskBoard) filesDir(taskID string) (string, error) {
 	return dir, nil
 }
 
-// childFolders are the task's existing children's folders; fixed at launch, later children come
-// with the next launch.
+// childFolders are the task's existing children's folders. A launch grants those it finds; a child
+// created later is allowed per read by OnReadRequest.
 func (b *TaskBoard) childFolders(taskID string) []string {
 	if b.deps.Tasks == nil {
 		return nil
@@ -57,6 +57,27 @@ func (b *TaskBoard) childFolders(taskID string) []string {
 		}
 	}
 	return dirs
+}
+
+// OnReadRequest allows the task's own orchestrator to read inside a child's folder. A path that
+// does not resolve, has a parent segment or leaves the folder through a link is not allowed.
+func (b *TaskBoard) OnReadRequest(recordID, path string) bool {
+	if b.deps.Sessions == nil || slices.Contains(strings.Split(filepath.ToSlash(path), "/"), "..") {
+		return false
+	}
+	rec, err := b.deps.Sessions.Get(recordID)
+	if err != nil || rec == nil || rec.TaskID == "" || !orchestratorSession(*rec) {
+		return false
+	}
+	// A host session names paths in its host: this machine's folders say nothing about them.
+	if host, err := b.hostOfTask(rec.TaskID); err != nil || host != "" {
+		return false
+	}
+	real, err := fileservice.Host().Resolve(path)
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(b.childFolders(rec.TaskID), func(dir string) bool { return within(real, dir) })
 }
 
 func taskFolderDenyFiles(dir string) []string {

@@ -72,7 +72,7 @@ func Bearer(r *http.Request) string {
 }
 
 // Handler is the POST /hook endpoint. An Answerable event is answered synchronously before it is
-// delivered; a non-empty answer that blocks a turn end is not delivered.
+// delivered; a non-empty answer that blocks a turn end is not delivered, and a read request never is.
 func Handler(cfg Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		terminal, ok := Guard(w, r, cfg.Valid)
@@ -94,13 +94,13 @@ func Handler(cfg Config) http.HandlerFunc {
 				w.WriteHeader(http.StatusOK)
 				_, _ = w.Write(cfg.Encode(ev, text))
 				// A blocked turn end is no turn end: the agent goes on, so nothing sees one.
-				if ev.Event != harness.EventTurnEnd && cfg.OnEvent != nil {
+				if ev.Event != harness.EventTurnEnd && ev.Event != harness.EventReadRequest && cfg.OnEvent != nil {
 					cfg.OnEvent(ev)
 				}
 				return
 			}
 		}
-		if known && cfg.OnEvent != nil {
+		if known && ev.Event != harness.EventReadRequest && cfg.OnEvent != nil {
 			cfg.OnEvent(ev)
 		}
 		w.WriteHeader(http.StatusOK)

@@ -80,6 +80,9 @@ const (
 	EventNotification EventKind = "Notification"
 	EventTurnEnd      EventKind = "Stop"
 	EventSubagentEnd  EventKind = "SubagentStop"
+	// EventReadRequest is a provider asking before it reads ReadPath. It ends at Answer: never
+	// delivered, stored or logged.
+	EventReadRequest EventKind = "PermissionRequest"
 	// EventUsage is Kira's own name, never a provider hook name: the status line shim carries a
 	// rate-limit reading through the hook endpoint.
 	EventUsage EventKind = "KiraUsage"
@@ -111,21 +114,26 @@ type AgentEvent struct {
 	NeedsInput bool `json:"-"`
 	// Usage is the reading of an EventUsage.
 	Usage *RateLimits `json:"-"`
+	// ReadPath is the absolute path an EventReadRequest asks about.
+	ReadPath string `json:"-"`
 }
 
 // IsShellTool reports whether a hook's tool name is the agent's shell: Claude `Bash`, OpenCode
 // `bash`.
 func IsShellTool(name string) bool { return strings.EqualFold(name, "bash") }
 
-// Answerable reports whether the agent can take text back from ev: a main-session turn end (it
-// continues instead of stopping) or the start of a new, cleared or compacted session (the text
-// joins its context and starts no turn). A resumed session keeps what it was told.
+// Answerable reports whether the agent can take something back from ev: a main-session turn end (it
+// continues instead of stopping), the start of a new, cleared or compacted session (the text joins
+// its context and starts no turn; a resumed session keeps what it was told), or a read request (the
+// answer allows that one call).
 func Answerable(ev AgentEvent) bool {
 	switch ev.Event {
 	case EventTurnEnd:
 		return ev.AgentID == ""
 	case EventSessionStart:
 		return ev.Source == "compact" || ev.Source == "startup" || ev.Source == "clear"
+	case EventReadRequest:
+		return true
 	}
 	return false
 }

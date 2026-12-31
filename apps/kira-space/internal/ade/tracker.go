@@ -81,6 +81,9 @@ type TrackerDeps struct {
 	OnStop    func(recordID string) string
 	OnCompact func(recordID string) string
 	OnBrief   func(recordID string) string
+	// OnReadRequest reports whether a session may read path without a prompt; never under the lock.
+	// Set through SetAnswerHandlers.
+	OnReadRequest func(recordID, path string) bool
 	// OnFact receives each session fact (start, finished, input, compact, end); never under the
 	// lock. Set through SetFactHandler.
 	OnFact func(SessionFact)
@@ -336,11 +339,12 @@ func (t *Tracker) SetShellHandler(fn func(recordID, cwd string, done bool)) {
 	t.deps.OnShell = fn
 }
 
-// SetAnswerHandlers installs TrackerDeps.OnStop, OnCompact and OnBrief after construction.
-func (t *Tracker) SetAnswerHandlers(onStop, onCompact, onBrief func(recordID string) string) {
+// SetAnswerHandlers installs TrackerDeps.OnStop, OnCompact, OnBrief and OnReadRequest after
+// construction.
+func (t *Tracker) SetAnswerHandlers(onStop, onCompact, onBrief func(recordID string) string, onRead func(recordID, path string) bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.deps.OnStop, t.deps.OnCompact, t.deps.OnBrief = onStop, onCompact, onBrief
+	t.deps.OnStop, t.deps.OnCompact, t.deps.OnBrief, t.deps.OnReadRequest = onStop, onCompact, onBrief, onRead
 }
 
 // SetAgentStartedHandler installs TrackerDeps.OnAgentStarted after construction.
@@ -1101,7 +1105,7 @@ func (t *Tracker) Reconcile() {
 func (t *Tracker) Answer(ev harness.AgentEvent) string {
 	t.mu.Lock()
 	recordID, ok := t.live[ev.TerminalID]
-	onStop, onCompact, onBrief := t.deps.OnStop, t.deps.OnCompact, t.deps.OnBrief
+	onStop, onCompact, onBrief, onRead := t.deps.OnStop, t.deps.OnCompact, t.deps.OnBrief, t.deps.OnReadRequest
 	// The first message already carried the brief; a /clear drops it, so only startup is skipped.
 	briefed := ok && ev.Event == harness.EventSessionStart && ev.Source == "startup" && t.briefed[recordID]
 	if briefed {
@@ -1118,6 +1122,11 @@ func (t *Tracker) Answer(ev harness.AgentEvent) string {
 	}
 	var text string
 	switch {
+	case ev.Event == harness.EventReadRequest:
+		// The codec encodes the allow itself; any text means allow.
+		if onRead != nil && onRead(recordID, ev.ReadPath) {
+			text = "allow"
+		}
 	case ev.Event == harness.EventSessionStart && ev.Source != "compact":
 		if !briefed && onBrief != nil {
 			text = onBrief(recordID)

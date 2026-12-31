@@ -100,8 +100,8 @@ func TestAgentMCPSurvivesRestart(t *testing.T) {
 			t.Fatalf("%s wrong token = %d, want 401", name, code)
 		}
 	}
-	// A decision hook (Stop) with no desktop answer path fails open at once; a permission request
-	// is never answered with a deny.
+	// A decision hook (Stop) with no desktop answer path fails open at once, as does a permission
+	// request the desktop does not allow: never a deny.
 	envRaw, err := os.ReadFile(filepath.Join(app.FakeDir, "api-1.env"))
 	if err != nil {
 		t.Fatal(err)
@@ -115,8 +115,8 @@ func TestAgentMCPSurvivesRestart(t *testing.T) {
 	}
 	body = postDecision(t, env["KIRA_AGENT_HOOK_SOCKET"], env["KIRA_AGENT_HOOK_TOKEN"], launch.TerminalID,
 		`{"hook_event_name":"PermissionRequest","session_id":"s1","tool_name":"Bash"}`)
-	if strings.Contains(body, "deny") {
-		t.Fatalf("permission request answered %q, want no deny", body)
+	if strings.TrimSpace(body) != "{}" {
+		t.Fatalf("permission request answered %q, want {}", body)
 	}
 	if n := grantRows(t, app); n == 0 {
 		t.Fatal("no persisted grant for the runner agent")
