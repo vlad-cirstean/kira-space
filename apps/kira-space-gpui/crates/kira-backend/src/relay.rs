@@ -14,6 +14,7 @@ use kira_wire::{Channel, Json};
 use crate::backend::{Backend, BackendGone, Call, CallError, Stream};
 use crate::host::HostCalls;
 use crate::message::{Event, Events, StreamName};
+use crate::pump::Pump;
 use crate::sidecar::StartError;
 
 /// On [`Backend::events`], between the last event of the backend that died and the first of the
@@ -108,8 +109,21 @@ impl State {
     }
 }
 
+/// The backend in use and what copies its events onto the app's one channel.
+struct Live {
+    backend: Arc<dyn Backend>,
+    pump: Pump,
+}
+
+impl Live {
+    fn new(backend: Arc<dyn Backend>, events: &async_channel::Sender<Event>) -> Self {
+        let pump = Pump::new(backend.events(), events.clone());
+        Self { backend, pump }
+    }
+}
+
 struct Shared {
-    inner: ArcSwap<Arc<dyn Backend>>,
+    inner: ArcSwap<Live>,
     events: async_channel::Sender<Event>,
     state: Mutex<State>,
     /// Set once the relay gave up.
@@ -141,7 +155,8 @@ impl Shared {
     }
 
     fn forward(&self, state: &State, report: Report) {
-        let inner = self.inner.load();
+        let live = self.inner.load();
+        let inner = &live.backend;
         let report = match report {
             Report::Window(report) => report,
             Report::Os(event) => return inner.report_os(event),
@@ -162,7 +177,7 @@ impl Shared {
 
     /// Passes `report` on, or keeps it for the next backend while there is none.
     fn say(&self, state: &mut State, report: Report) {
-        if state.held.is_none() && self.inner.load().is_gone() {
+        if state.held.is_none() && self.inner.load().backend.is_gone() {
             state.held = Some(Vec::new());
         }
         match &mut state.held {
@@ -182,10 +197,13 @@ impl Shared {
         if let Some(host) = &state.host {
             next.serve_host(host.clone());
         }
-        self.inner.store(Arc::new(next));
+        let live = Arc::new(Live::new(next, &self.events));
+        // A call on the new backend must not move its events ahead of the notice.
+        let held = live.pump.hold();
+        self.inner.store(live.clone());
         state.restarted = true;
-        // Before the next backend's first event is read.
         self.event(RESTARTED.name(), Json::Null);
+        drop(held);
         for report in state.held.take().unwrap_or_default() {
             self.forward(&state, report);
         }
@@ -240,7 +258,7 @@ fn restart(
     Some(Err(gone))
 }
 
-/// Copies each backend's events onto the app's one channel, and replaces a backend that died.
+/// Runs each backend's event pump, and replaces a backend that died.
 fn run(
     shared: &Shared,
     policy: Policy,
@@ -248,20 +266,17 @@ fn run(
 ) {
     let mut crashes = VecDeque::new();
     loop {
-        let inner = shared.inner.load_full();
-        let events = inner.events();
-        while let Ok(event) = events.recv_blocking() {
-            if shared.events.try_send(event).is_err() {
-                return;
-            }
+        let live = shared.inner.load_full();
+        if !live.pump.run_blocking() {
+            return;
         }
         if shared.expected() {
             return;
         }
         shared.state().held.get_or_insert_default();
-        let gone = why(inner.as_ref().as_ref());
+        let gone = why(live.backend.as_ref());
         // Reaps it: the next one needs the home's lock.
-        inner.shutdown();
+        live.backend.shutdown();
         let now = Instant::now();
         crashes.retain(|at| now.duration_since(*at) < policy.window);
         crashes.push_back(now);
@@ -307,7 +322,7 @@ impl Relay {
     ) -> Result<Self, StartError> {
         let (tx, events) = async_channel::unbounded();
         let shared = Arc::new(Shared {
-            inner: ArcSwap::from_pointee(first),
+            inner: ArcSwap::from_pointee(Live::new(first, &tx)),
             events: tx,
             state: Mutex::default(),
             failed: OnceLock::new(),
@@ -336,7 +351,10 @@ impl Backend for Relay {
     fn call_raw(&self, method: &str, args: Json) -> Call<Json> {
         match self.failed() {
             Some(error) => Call::ready(Err(error)),
-            None => self.shared.inner.load().call_raw(method, args),
+            None => {
+                let live = self.shared.inner.load();
+                live.backend.call_raw(method, args).after(live.pump.clone())
+            }
         }
     }
 
@@ -347,7 +365,7 @@ impl Backend for Relay {
     fn open_stream(&self, name: StreamName) -> Result<Stream, CallError> {
         match self.failed() {
             Some(error) => Err(error),
-            None => self.shared.inner.load().open_stream(name),
+            None => self.shared.inner.load().backend.open_stream(name),
         }
     }
 
@@ -355,7 +373,7 @@ impl Backend for Relay {
         // Kept for the backends to come; the old server drops outside the lock.
         let previous = self.shared.state().host.replace(calls.clone());
         drop(previous);
-        self.shared.inner.load().serve_host(calls);
+        self.shared.inner.load().backend.serve_host(calls);
     }
 
     fn report_window(&self, report: WindowState) {
@@ -378,26 +396,29 @@ impl Backend for Relay {
     fn request_close(&self, key: &str) -> Call<CloseAnswer> {
         match self.failed() {
             Some(error) => Call::ready(Err(error)),
-            None => self.shared.inner.load().request_close(key),
+            None => {
+                let live = self.shared.inner.load();
+                live.backend.request_close(key).after(live.pump.clone())
+            }
         }
     }
 
     fn is_gone(&self) -> bool {
-        self.failed().is_some() || self.shared.inner.load().is_gone()
+        self.failed().is_some() || self.shared.inner.load().backend.is_gone()
     }
 
     fn quit(&self) {
         let mut state = self.shared.state();
-        if state.held.is_some() || self.shared.inner.load().is_gone() {
+        if state.held.is_some() || self.shared.inner.load().backend.is_gone() {
             state.quit = true;
         } else {
-            self.shared.inner.load().quit();
+            self.shared.inner.load().backend.quit();
         }
     }
 
     fn shutdown(&self) {
         self.shared.state().stopping = true;
-        self.shared.inner.load_full().shutdown();
+        self.shared.inner.load_full().backend.shutdown();
     }
 }
 

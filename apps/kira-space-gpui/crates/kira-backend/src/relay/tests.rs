@@ -3,6 +3,7 @@ use std::sync::mpsc;
 use super::*;
 use crate::fake::Fake;
 use kira_wire::hostcall::OsEventKind;
+use kira_wire::{Method, NoArgs};
 
 const NAMES: Channel<String> = Channel::new("test:names");
 
@@ -178,5 +179,25 @@ fn three_failed_starts_end_the_relay_and_a_mismatch_at_once() {
         assert_eq!(channel(&relay.events()), None);
         assert_eq!(tries.try_iter().count(), starts);
         assert!(gone(&relay).contains(if mismatch { "protocol" } else { "no start" }));
+    }
+}
+
+/// The fake answers at once, ahead of the relay's own copy of the event.
+#[test]
+fn an_event_sent_before_a_result_is_queued_before_it() {
+    let first = Fake::new();
+    let fake = first.clone();
+    first.on(Method::<NoArgs, ()>::new("A.tell"), move |_| {
+        fake.publish(NAMES, &"before".to_owned()).unwrap();
+        Ok(())
+    });
+    let relay = relay(&first, Arc::default(), || Err(refused("unused")));
+    let events = relay.events();
+    for _ in 0..2_000 {
+        relay
+            .call_raw("A.tell", Json::Array(Vec::new()))
+            .wait_blocking()
+            .unwrap();
+        assert!(events.try_recv().is_ok());
     }
 }

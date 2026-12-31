@@ -14,6 +14,7 @@ use serde::de::DeserializeOwned;
 use crate::frame::Lane;
 use crate::host::HostCalls;
 use crate::message::{Events, StreamName, WireError};
+use crate::pump::Pump;
 
 /// The largest message on the JSON lanes.
 pub(crate) const MAX_JSON_MESSAGE: usize = 64 << 20;
@@ -129,6 +130,8 @@ type Cancel = Box<dyn FnOnce() + Send + Sync>;
 pub struct Call<R> {
     reply: async_channel::Receiver<Reply>,
     cancel: Option<Cancel>,
+    /// Emptied before the answer is handed over, in the order added.
+    after: Vec<Pump>,
     result: PhantomData<fn() -> R>,
 }
 
@@ -151,6 +154,7 @@ impl<R> Call<R> {
         let call = Self {
             reply,
             cancel: Some(Box::new(on_drop)),
+            after: Vec::new(),
             result: PhantomData,
         };
         (Replier(tx), call)
@@ -170,6 +174,7 @@ impl<R> Call<R> {
         Self {
             reply: rx,
             cancel: None,
+            after: Vec::new(),
             result: PhantomData,
         }
     }
@@ -178,8 +183,16 @@ impl<R> Call<R> {
         Call {
             reply: self.reply.clone(),
             cancel: self.cancel.take(),
+            after: std::mem::take(&mut self.after),
             result: PhantomData,
         }
+    }
+
+    /// Delivers the answer only once what `pump`'s source holds by then is in its sink, so an
+    /// event sent before the result is queued before it.
+    pub fn after(mut self, pump: Pump) -> Self {
+        self.after.push(pump);
+        self
     }
 }
 
@@ -196,6 +209,7 @@ impl<R: DeserializeOwned> Call<R> {
 
     fn finish(&mut self, reply: Result<Reply, async_channel::RecvError>) -> Result<R, CallError> {
         self.cancel = None;
+        self.after.iter().for_each(Pump::drain);
         let value = reply.map_err(|_| {
             CallError::BackendGone(BackendGone {
                 reason: "call dropped by the backend".into(),

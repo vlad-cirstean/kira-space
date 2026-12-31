@@ -9,6 +9,7 @@ pub mod frame;
 mod guard;
 mod host;
 pub mod message;
+mod pump;
 pub mod relay;
 mod sidecar;
 
@@ -17,4 +18,5 @@ pub use backend::{
 };
 pub use guard::{guard, guard_future};
 pub use host::{HostCalls, HostResult, codes};
+pub use pump::Pump;
 pub use sidecar::{StartError, StartOptions, start};
