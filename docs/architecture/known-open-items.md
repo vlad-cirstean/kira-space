@@ -44,7 +44,6 @@ Known open items: real, currently-true limitations, one list.
 - **Moving a request between collection files is not journalled (v0.3.13).** A crash between the write to the target and the delete from the source can leave the request in both files.
 - **`create_task` has no duplicate guard (v0.3.13).** A second orchestrator pass can create a child with the same title under one parent; with `agent.confirmTaskCreate` off (default) no open-request cap applies.
 - **In-place container edit is partial (v0.3.13).** It stops at the first failed step and keeps earlier ones; the error carries `step` and `applied`. No rollback.
-- **No out-of-process crash harness (v0.3.13).** `flowharness.Snapshot`/`CrashTo` model lost post-snapshot writes and WAL recovery only, not a torn single-file write or a mid-operation kill. A true SIGKILL test needs the composition root in a subprocess.
 - **A fetched but not integrated remote branch shows no state beyond ahead/behind (v0.3.13).**
 - **`wget <url>` in the API import dialog parses as URL `wget` (v0.3.13).** It gets a `multiple-urls` warning; only the paste path checks `looksLikeCurlCommand`.
 - **Review marks stay `full` after a content change (v0.3.13).** The file carries `changedSinceReview` instead of resetting to unreviewed.

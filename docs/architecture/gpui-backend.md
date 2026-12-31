@@ -136,6 +136,8 @@ Unknown fields are ignored by the app. Feature `strict` refuses them, for tests.
 
 ## Tests
 
+- The Go client of the protocol is `internal/sidecar/client`; the Go wire harness (`flowharness/wireapp`) drives the
+  built backend through it. The harness builds it with `kiratest,loopbacklan`; `kiratest` also resolves git off macOS.
 - `crates/kira-backend/tests/sidecar/` runs the real sidecar on a temporary home, started through `env -i`
   with a `PATH` holding only `git` and a shell.
 - The test build sets the Go tag `loopbacklan`: the phone server takes loopback for the trusted LAN,

@@ -350,6 +350,10 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 
 - Go flows: `bun run test:flows`. Complete suite: `bun run test:flows:complete`
   (`KIRA_FLOW_COMPLETE=1`, 20 min timeout).
+- Wire harness: `go test ./apps/kira-space/internal/flowharness/wireapp`. It builds the backend once per test process.
+  `KIRA_TEST_BACKEND` picks the program: unset or `go`, `empty` (refuses every call, so a test that still passes checks
+  nothing), or an absolute path. The harness passes `KIRA_TEST_SIDECAR=1` and `KIRA_TEST_OPTIONS` (the path of the
+  options document) to it. `KIRA_WIRE_RAW=<dir>` keeps the wire values of a run, as for the recorder.
 - Fake `claude`/`gh`: the test binary or `fakeclaude` symlinked as `claude`/`gh`. Scenario JSON
   path in `KIRA_FAKE_SCEN`, call records (`.args`, `.cwd`, `.prompt`) in `KIRA_FAKE_DIR`.
 - Second code host: `flowharness.WithGitHost(fakehost.New())` registers an in-process `forge.test` host
