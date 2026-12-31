@@ -67,8 +67,8 @@ func senderKind(ev adewire.TimelineEvent) string {
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// indentHeaders indents each line that reads as a delivery header or ref, so a message cannot fake a
-// sender or another message's receipt.
+// indentHeaders indents each line that reads as a delivery header or ref, so a message cannot
+// fake a sender or another message's receipt.
 func indentHeaders(text string) string {
 	lines := strings.Split(normalizeMessage(text), "\n")
 	for i, l := range lines {

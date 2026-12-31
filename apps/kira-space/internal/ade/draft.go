@@ -97,8 +97,8 @@ func (d *draft) key(r rune) {
 	}
 }
 
-// sequence consumes the escape sequence at the start of data and returns its length, 0 when unfinished.
-// Focus and mouse reports, query replies and arrow keys change nothing.
+// sequence consumes the escape sequence at the start of data and returns its length, 0 when
+// unfinished. Focus and mouse reports, query replies and arrow keys change nothing.
 func (d *draft) sequence(data []byte) int {
 	if len(data) < 2 {
 		return 0
