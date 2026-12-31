@@ -4,6 +4,7 @@
 package layeringtest
 
 import (
+	"errors"
 	"os/exec"
 	"slices"
 	"strings"
@@ -16,11 +17,7 @@ import (
 // qualified, never "./internal/..." (`go test` runs inside internal/).
 func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allowedDeps []string) {
 	t.Helper()
-	listOut, err := exec.Command("go", "list", modulePrefix+"internal/...").CombinedOutput()
-	if err != nil {
-		t.Fatalf("go list %sinternal/...: %v\n%s", modulePrefix, err, listOut)
-	}
-	pkgs := strings.Fields(string(listOut))
+	pkgs := goList(t, modulePrefix+"internal/...")
 	if len(pkgs) < 10 {
 		t.Fatalf("go list ./internal/... returned only %d packages, expected far more: %v", len(pkgs), pkgs)
 	}
@@ -32,11 +29,7 @@ func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allo
 		}
 		checked++
 		t.Run(short, func(t *testing.T) {
-			out, err := exec.Command("go", "list", "-deps", pkg).CombinedOutput()
-			if err != nil {
-				t.Fatalf("go list -deps %s: %v\n%s", pkg, err, out)
-			}
-			for _, dep := range strings.Fields(string(out)) {
+			for _, dep := range goList(t, "-deps", pkg) {
 				if strings.Contains(dep, "/internal/bridge") && !slices.ContainsFunc(allowedDeps, func(a string) bool { return strings.HasSuffix(dep, a) }) {
 					t.Fatalf("%s depends on %s — a domain package must not import the IPC transport layer (internal/bridge)", pkg, dep)
 				}
@@ -49,28 +42,40 @@ func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allo
 }
 
 // RunOnly asserts that every dependency of pkg under modulePrefix, pkg itself apart, is in allowed.
-// Entries are relative to modulePrefix; one ending in "/..." allows the whole tree.
+// Entries are package patterns relative to modulePrefix, as `go list` reads them.
 func RunOnly(t *testing.T, modulePrefix, pkg string, allowed []string) {
 	t.Helper()
-	out, err := exec.Command("go", "list", "-deps", modulePrefix+pkg).CombinedOutput()
-	if err != nil {
-		t.Fatalf("go list -deps %s: %v\n%s", pkg, err, out)
+	patterns := make([]string, len(allowed))
+	for i, a := range allowed {
+		patterns[i] = modulePrefix + a
 	}
+	named := goList(t, patterns...)
 	checked := 0
-	for _, dep := range strings.Fields(string(out)) {
+	for _, dep := range goList(t, "-deps", modulePrefix+pkg) {
 		short, ours := strings.CutPrefix(dep, modulePrefix)
 		if !ours || short == pkg {
 			continue
 		}
 		checked++
-		if !slices.ContainsFunc(allowed, func(a string) bool {
-			tree, whole := strings.CutSuffix(a, "/...")
-			return short == a || whole && (short == tree || strings.HasPrefix(short, tree+"/"))
-		}) {
+		if !slices.Contains(named, dep) {
 			t.Errorf("%s depends on %s, which is not in its allowed list", pkg, short)
 		}
 	}
 	if checked == 0 {
 		t.Fatalf("go list -deps %s listed no dependency of this module", pkg)
 	}
+}
+
+// goList returns the packages `go list` prints for args.
+func goList(t *testing.T, args ...string) []string {
+	t.Helper()
+	out, err := exec.Command("go", append([]string{"list"}, args...)...).Output()
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			t.Fatalf("go list %v: %v\n%s", args, err, exit.Stderr)
+		}
+		t.Fatalf("go list %v: %v", args, err)
+	}
+	return strings.Fields(string(out))
 }

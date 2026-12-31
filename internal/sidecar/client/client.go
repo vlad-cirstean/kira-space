@@ -198,14 +198,16 @@ func (c *Conn) Call(ctx context.Context, method string, args []any, result any) 
 	if !c.await(id, func(r reply) { answer <- r }) {
 		return c.closedError(method)
 	}
+	// A cancel takes its call's queue, so it cannot overtake a call still being written in chunks.
 	bulk := len(b) > sidecar.MaxChunk
-	c.tap(Out, sidecar.LaneControl, id, b)
-	if bulk {
-		err = c.out.SendBulk(sidecar.LaneControl, sidecar.LaneControl, id, b, false, nil)
-	} else {
-		err = c.out.Send(sidecar.LaneControl, id, b)
+	write := func(message []byte) error {
+		c.tap(Out, sidecar.LaneControl, id, message)
+		if bulk {
+			return c.out.SendBulk(sidecar.LaneControl, sidecar.LaneControl, id, message, false, nil)
+		}
+		return c.out.Send(sidecar.LaneControl, id, message)
 	}
-	if err != nil {
+	if err := write(b); err != nil {
 		c.forget(id)
 		return c.closedError(method)
 	}
@@ -223,22 +225,10 @@ func (c *Conn) Call(ctx context.Context, method string, args []any, result any) 
 			}
 		case <-cancelled:
 			cancelled = nil
-			c.sendCancel(id, bulk)
+			if stop, err := json.Marshal(sidecar.BareMessage{T: sidecar.TypeCancel}); err == nil {
+				_ = write(stop)
+			}
 		}
-	}
-}
-
-// sendCancel must not overtake a call still being written in chunks.
-func (c *Conn) sendCancel(id uint64, bulk bool) {
-	b, err := json.Marshal(sidecar.BareMessage{T: sidecar.TypeCancel})
-	if err != nil {
-		return
-	}
-	c.tap(Out, sidecar.LaneControl, id, b)
-	if bulk {
-		_ = c.out.SendBulk(sidecar.LaneControl, sidecar.LaneControl, id, b, false, nil)
-	} else {
-		_ = c.out.Send(sidecar.LaneControl, id, b)
 	}
 }
 

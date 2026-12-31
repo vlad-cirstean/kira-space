@@ -4,12 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
-	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -218,30 +216,13 @@ func (a *App) Revive() {
 	a.boot(true)
 }
 
-// Snapshot is a byte copy of the app home (database, WAL, shm, config files) at one moment.
-type Snapshot struct{ files map[string][]byte }
+// Snapshot is a byte copy of the app home at one moment.
+type Snapshot = rig.Snapshot
 
-// Snapshot copies every file under SpaceHome while the backend runs: what a SIGKILL leaves, with
-// no checkpoint.
+// Snapshot copies the app home while the backend runs.
 func (a *App) Snapshot() *Snapshot {
 	a.t.Helper()
-	s := &Snapshot{files: map[string][]byte{}}
-	err := filepath.WalkDir(a.SpaceHome, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !d.Type().IsRegular() {
-			return err
-		}
-		b, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		rel, _ := filepath.Rel(a.SpaceHome, p)
-		s.files[rel] = b
-		return nil
-	})
-	if err != nil {
-		a.t.Fatalf("snapshot: %v", err)
-	}
-	return s
+	return rig.TakeSnapshot(a.t, a.SpaceHome)
 }
 
 // CrashTo kills the backend and restores s as a SIGKILL at that moment leaves it: later writes
@@ -249,29 +230,8 @@ func (a *App) Snapshot() *Snapshot {
 func (a *App) CrashTo(s *Snapshot) {
 	a.t.Helper()
 	a.Kill(a.t)
-	if err := os.RemoveAll(a.SpaceHome); err != nil {
-		a.t.Fatalf("crash: %v", err)
-	}
-	for rel, b := range s.files {
-		p := filepath.Join(a.SpaceHome, rel)
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			a.t.Fatal(err)
-		}
-		if err := os.WriteFile(p, b, 0o644); err != nil {
-			a.t.Fatal(err)
-		}
-	}
+	s.Restore(a.t, a.SpaceHome)
 	a.relaunch()
-}
-
-// Has reports whether the snapshot holds a non-empty file whose path ends in suffix.
-func (s *Snapshot) Has(suffix string) bool {
-	for rel, b := range s.files {
-		if len(b) > 0 && strings.HasSuffix(rel, suffix) {
-			return true
-		}
-	}
-	return false
 }
 
 // end is the test's cleanup.
