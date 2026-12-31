@@ -66,7 +66,7 @@ func (b *TaskBoard) sessionBrief(rec model.AdeSession) string {
 		v.Repo = llmprompts.RepoLineVars{Repo: b.repoNick(tc, sb), Branch: sb.Name, Worktree: rec.Cwd}
 	}
 	if view, err := b.timelineOf(rec.TaskID); err == nil {
-		// A named agent owns the step its name spells and none else; the orchestrator the current one.
+		// A named agent owns the step its name spells; the orchestrator the current one.
 		step := view.current
 		if rec.Name != "" {
 			step = railStepNamed(view, rec.Name)

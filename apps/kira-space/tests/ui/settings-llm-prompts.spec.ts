@@ -133,7 +133,7 @@ test('lists this app’s prompts; an unedited prompt has no badge', async ({ rel
 });
 
 test('lists and previews the session start brief', async ({ relaunch }) => {
-  const brief = { ...briefListed, defaultText: 'Brief.', text: 'Brief.' };
+  const brief: ContractJson = { ...briefListed, defaultText: 'Brief.', text: 'Brief.' };
   const { window } = await relaunch({
     control: [
       { channel: IPC.llmPromptsList, response: promptList(gate, brief) },
