@@ -94,7 +94,10 @@ func TestEffectPhonePageOnLoopback(t *testing.T) {
 	if !st.Running || u.Hostname() != "127.0.0.1" {
 		t.Fatalf("phone server: %+v", st)
 	}
-	res := must[*http.Response](t)(http.Get(st.AppURL))
+	res, err := http.Get(st.AppURL)
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer res.Body.Close()
 	if body := must[[]byte](t)(io.ReadAll(res.Body)); res.StatusCode != http.StatusOK || len(body) == 0 {
 		t.Fatalf("page: %d %q", res.StatusCode, body)
@@ -338,7 +341,7 @@ func releaseServer(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, string(index)) }))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, index) }))
 	t.Cleanup(srv.Close)
 	return srv.URL
 }
