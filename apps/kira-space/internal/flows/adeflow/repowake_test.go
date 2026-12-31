@@ -19,9 +19,6 @@ import (
 
 const wakeBranch = "feat/api-sup"
 
-var wakeMask = flowharness.Mask("id", "taskId", "at", "sessionId", "branchId", "startedAt", "lastActiveAt", "terminalId", "cwd", "agentSessionId",
-	"deliveredAt", "sentAt")
-
 type wakeFixture struct {
 	*supFixture
 	t    *testing.T
@@ -144,7 +141,7 @@ func TestRepoWake(t *testing.T) {
 	if got := f.requests(); got != all {
 		t.Fatalf("notices = %q", got)
 	}
-	f.app.Contract(t, "ade-repo-wake", "RepoWake#timeline", f.timeline(t), wakeMask)
+	f.app.Contract(t, "ade-repo-wake", "RepoWake#timeline", f.timeline(t), ktMask)
 
 	// No session: a fact that ends first takes its message along.
 	if err := f.app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: l.SessionID}); err != nil {
