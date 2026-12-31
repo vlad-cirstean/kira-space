@@ -85,6 +85,7 @@ type App struct {
 	noSecretStore bool
 	doc           testopts.Document
 	extraEnv      map[string]string
+	editDocument  func([]byte) []byte
 
 	mu         sync.Mutex
 	cur        *process
@@ -103,8 +104,16 @@ type App struct {
 // call answered. Cleanup quits it and removes everything.
 func New(t *testing.T, opts ...Opt) *App {
 	t.Helper()
+	a := newApp(t, opts)
+	a.boot(false)
+	return a
+}
+
+// newApp is New before the backend starts.
+func newApp(t *testing.T, opts []Opt) *App {
+	t.Helper()
 	testx.SkipWithoutGit(t)
-	s := settings{doc: testopts.Default(), handles: map[string]HostHandler{}}
+	s := settings{doc: testopts.Default(), handles: map[string]HostHandler{}, env: map[string]string{}}
 	for _, opt := range opts {
 		opt(&s)
 	}
@@ -124,7 +133,7 @@ func New(t *testing.T, opts ...Opt) *App {
 		}
 	}
 	a := &App{
-		Dirs: d, t: t, doc: s.doc, handlers: s.handles, extraEnv: map[string]string{},
+		Dirs: d, t: t, doc: s.doc, handlers: s.handles, extraEnv: s.env, editDocument: s.editDocument,
 		noSecretStore: s.doc.Secrets == testopts.SecretsUnavailable,
 		Events:        flowtest.NewEvents(), Browser: &rig.Browser{}, FileOpener: &rig.FileOpener{},
 		ImageClipboard: &rig.ImageClipboard{}, Dialogs: &rig.Dialogs{}, Clipboard: &rig.Clipboard{},
@@ -138,7 +147,6 @@ func New(t *testing.T, opts ...Opt) *App {
 	a.backend = resolveBackend(t, d)
 	a.writeScenario(fakeagent.Scenario{})
 	t.Cleanup(a.end)
-	a.boot(false)
 	return a
 }
 
@@ -303,6 +311,9 @@ func (a *App) writeOptions() {
 	b, err := json.MarshalIndent(a.doc, "", "  ")
 	if err != nil {
 		a.t.Fatal(err)
+	}
+	if a.editDocument != nil {
+		b = a.editDocument(b)
 	}
 	a.writeFile(a.optionsPath(), b)
 }

@@ -125,25 +125,36 @@ func (a *App) env() []string {
 // spawn starts the backend and dials it.
 func (a *App) spawn(restarted bool) *process {
 	a.t.Helper()
-	p, out, in, gen := a.launch(restarted)
-	stuck := time.AfterFunc(helloTimeout, func() { _ = p.cmd.Process.Kill() })
-	conn, err := client.Dial(out, in, a.clientOptions(p, gen))
-	stuck.Stop()
+	p, err := a.start(restarted, false)
 	if err != nil {
 		a.expectEnd(p)
 		_ = p.cmd.Process.Kill()
 		<-p.exited
 		a.t.Fatalf("dial backend: %v\n%s", err, tail(p.stderr))
 	}
+	return p
+}
+
+// start runs the backend and greets it; the error is the greeting's. ending says the backend may
+// end on its own.
+func (a *App) start(restarted, ending bool) (*process, error) {
+	a.t.Helper()
+	p, out, in, gen := a.launch(restarted, ending)
+	stuck := time.AfterFunc(helloTimeout, func() { _ = p.cmd.Process.Kill() })
+	conn, err := client.Dial(out, in, a.clientOptions(p, gen))
+	stuck.Stop()
+	if err != nil {
+		return p, err
+	}
 	a.mu.Lock()
 	p.conn = conn
 	a.mu.Unlock()
 	close(p.dialled)
-	return p
+	return p, nil
 }
 
 // launch starts the backend undialled. The exit watcher fails the test when it ends unasked.
-func (a *App) launch(restarted bool) (*process, *os.File, *os.File, int) {
+func (a *App) launch(restarted, ending bool) (*process, *os.File, *os.File, int) {
 	a.t.Helper()
 	a.writeOptions()
 	a.mu.Lock()
@@ -151,7 +162,8 @@ func (a *App) launch(restarted bool) (*process, *os.File, *os.File, int) {
 	a.mu.Unlock()
 	p := &process{
 		exited: make(chan struct{}), dialled: make(chan struct{}), firstWindow: make(chan struct{}),
-		stderr: filepath.Join(a.Root, fmt.Sprintf("backend-%d.stderr", a.generation)),
+		expected: ending,
+		stderr:   filepath.Join(a.Root, fmt.Sprintf("backend-%d.stderr", a.generation)),
 	}
 	p.sawWindow = sync.OnceFunc(func() { close(p.firstWindow) })
 	errFile, err := os.Create(p.stderr)

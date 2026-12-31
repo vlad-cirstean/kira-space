@@ -44,6 +44,35 @@ func (a *App) boot(restarted bool) {
 	}
 }
 
+// Refusal is a start the backend ended on its own.
+type Refusal struct {
+	Code   int
+	Stderr string
+}
+
+// NewRefused starts a backend that has to refuse to run and returns how it ended. The App has its
+// home, and no backend.
+func NewRefused(t *testing.T, opts ...Opt) (*App, Refusal) {
+	t.Helper()
+	a := newApp(t, opts)
+	p, dialErr := a.start(false, true)
+	select {
+	case <-p.exited:
+	case <-time.After(bootTimeout):
+		a.stuck(p, "the backend did not refuse to start")
+		t.FailNow()
+	}
+	if dialErr == nil {
+		a.waitExit(p)
+	}
+	a.forget(p)
+	raw, err := os.ReadFile(p.stderr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a, Refusal{Code: p.code, Stderr: string(raw)}
+}
+
 // Quit is the user quitting the app: the quit request, the flush acknowledgements, "keep running"
 // if live work raises the quit prompt, and an exit with code 0.
 func (a *App) Quit(t testing.TB) {

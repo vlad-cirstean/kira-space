@@ -16,7 +16,7 @@ func (a *App) StartKilled(d time.Duration) {
 	}
 	a.WindowMgr.reset()
 	a.Shortcuts.Reset()
-	p, out, in, gen := a.launch(false)
+	p, out, in, gen := a.launch(false, false)
 	a.expectEnd(p)
 	kill := time.AfterFunc(d, func() { _ = syscall.Kill(-p.pid, syscall.SIGKILL) })
 	defer kill.Stop()

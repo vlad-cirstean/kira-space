@@ -22,6 +22,9 @@ type settings struct {
 	hosts   bool
 	handles map[string]HostHandler
 	fakes   fakes
+
+	env          map[string]string
+	editDocument func([]byte) []byte
 }
 
 // fakes are the ones a test hands to New.
@@ -40,6 +43,14 @@ func WithOptions(edit func(*testopts.Document)) Opt { return func(s *settings) {
 
 // WithHost registers a handler for one host call before the backend starts.
 func WithHost(method string, h HostHandler) Opt { return func(s *settings) { s.handles[method] = h } }
+
+// WithEnv sets a variable of every backend start, over the harness's own.
+func WithEnv(name, value string) Opt { return func(s *settings) { s.env[name] = value } }
+
+// WithDocumentBytes edits the options document as written, for one the backend has to refuse.
+func WithDocumentBytes(edit func([]byte) []byte) Opt {
+	return func(s *settings) { s.editDocument = edit }
+}
 
 // WithGitGate puts a git wrapper first on PATH; see rig.HomeOptions.GitGate.
 func WithGitGate(dir string) Opt { return func(s *settings) { s.home.GitGate = dir } }
