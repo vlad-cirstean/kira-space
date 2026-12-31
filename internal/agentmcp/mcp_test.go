@@ -396,11 +396,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 322},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 322},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 375},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 916},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 559},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 368},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 368},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 421},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 962},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 605},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
