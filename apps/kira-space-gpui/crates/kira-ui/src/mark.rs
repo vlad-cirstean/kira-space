@@ -20,7 +20,9 @@ use std::ops::Range;
 
 use crate::controls::DATA_FONT;
 
-use gpui::{FocusHandle, HighlightStyle, IntoElement, ScrollHandle, SharedString, StyledText};
+use gpui::{
+    FocusHandle, HighlightStyle, IntoElement, ListState, ScrollHandle, SharedString, StyledText,
+};
 
 #[cfg(feature = "record")]
 pub use record::frame;
@@ -97,6 +99,7 @@ pub struct Mark<E> {
     focus: Option<FocusHandle>,
     scroll: Option<ScrollHandle>,
     scrolled: Option<[f64; 4]>,
+    list: Option<ListState>,
     widget: Widget,
     alpha: f32,
     element: E,
@@ -110,6 +113,7 @@ pub fn mark<E: IntoElement>(testid: impl Into<SharedString>, element: E) -> Mark
         focus: None,
         scroll: None,
         scrolled: None,
+        list: None,
         widget: Widget::default(),
         alpha: 1.0,
         element,
@@ -162,6 +166,14 @@ impl<E> Mark<E> {
     #[must_use]
     pub fn scroll_at(mut self, left: f64, top: f64, width: f64, height: f64) -> Self {
         self.scrolled = Some([left, top, width, height]);
+        self
+    }
+
+    /// The list the element scrolls with. It is read at paint, once this frame has laid the list
+    /// out; values read at render are the last frame's.
+    #[must_use]
+    pub fn scroll_list(mut self, list: &ListState) -> Self {
+        self.list = Some(list.clone());
         self
     }
 
@@ -473,6 +485,7 @@ impl<E: IntoElement> IntoElement for Mark<E> {
             focus,
             scroll,
             scrolled,
+            list,
             widget:
                 Widget {
                     disabled,
@@ -486,7 +499,7 @@ impl<E: IntoElement> IntoElement for Mark<E> {
             alpha,
             element,
         } = self;
-        let _ = (testid, data, focus, scroll, scrolled, alpha);
+        let _ = (testid, data, focus, scroll, scrolled, list, alpha);
         let _ = (disabled, role, label, value, placeholder, checked, level);
         element.into_element()
     }

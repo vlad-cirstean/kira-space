@@ -801,17 +801,7 @@ impl RenderOnce for LogLines {
             .flag("following", following);
         // A wrapped list keeps its own offset.
         match wrapped {
-            Some(list) => {
-                let view = list.viewport_bounds().size;
-                let top = -list.scroll_px_offset_for_scrollbar().y;
-                let height = view.height + list.max_offset_for_scrollbar().y;
-                marked.scroll_at(
-                    0.0,
-                    f64::from(top),
-                    f64::from(view.width),
-                    f64::from(height),
-                )
-            }
+            Some(list) => marked.scroll_list(&list),
             None => marked.scroll(&base),
         }
     }
