@@ -1,5 +1,6 @@
-//! The send queues. One writer thread takes frames from them: small control and host messages
-//! first in first out, then one chunk at a time from each bulk queue in turn.
+//! The send queues of either end. One writer thread takes frames from them: small control and host
+//! messages and every event first in first out, then one chunk at a time from each bulk queue in
+//! turn.
 
 use std::collections::VecDeque;
 use std::sync::{Condvar, Mutex, PoisonError};
@@ -12,7 +13,7 @@ const STREAM_QUEUE_LIMIT: usize = 4 << 20;
 
 /// Whose bulk queue a message belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Key {
+pub(crate) enum Key {
     /// Calls and close requests, by the id this side gave them.
     Call(u64),
     Stream(u64),
@@ -96,8 +97,11 @@ impl Queues {
 
     fn take(&mut self) -> Option<Frame> {
         if let Some(mut message) = self.priority.pop_front() {
-            // Only messages of one chunk are queued here.
-            return Some(message.next_frame());
+            let frame = message.next_frame();
+            if frame.more {
+                self.priority.push_front(message);
+            }
+            return Some(frame);
         }
         let mut bulk = self.bulk.pop_front()?;
         let message = bulk.messages.front_mut()?;
@@ -113,7 +117,7 @@ impl Queues {
 }
 
 #[derive(Default)]
-pub(super) struct Outbound {
+pub(crate) struct Outbound {
     queues: Mutex<Queues>,
     ready: Condvar,
     room: Condvar,
@@ -129,7 +133,7 @@ impl Outbound {
     }
 
     /// A control or host message; a large one goes to a bulk queue so it delays nothing.
-    pub(super) fn json(&self, key: Key, lane: Lane, id: u64, payload: Vec<u8>) {
+    pub(crate) fn json(&self, key: Key, lane: Lane, id: u64, payload: Vec<u8>) {
         let message = Message::new(lane, id, payload);
         self.push(|queues| {
             if message.payload.len() > MAX_CHUNK {
@@ -140,7 +144,13 @@ impl Outbound {
         });
     }
 
-    pub(super) fn stream(&self, lane: Lane, id: u64, payload: Vec<u8>) -> Result<(), StreamError> {
+    /// An event keeps its place however large it is, so a result queued after it arrives after it.
+    pub(crate) fn event(&self, id: u64, payload: Vec<u8>) {
+        let message = Message::new(Lane::Event, id, payload);
+        self.push(|queues| queues.priority.push_back(message));
+    }
+
+    pub(crate) fn stream(&self, lane: Lane, id: u64, payload: Vec<u8>) -> Result<(), StreamError> {
         let key = Key::Stream(id);
         let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
         while !queues.closed
@@ -162,13 +172,13 @@ impl Outbound {
     }
 
     /// The close of a stream follows the data it still has queued.
-    pub(super) fn close_stream(&self, id: u64, payload: Vec<u8>) {
+    pub(crate) fn close_stream(&self, id: u64, payload: Vec<u8>) {
         let message = Message::new(Lane::Control, id, payload);
         self.push(|queues| queues.push_after(Key::Stream(id), message));
     }
 
     /// Cancels call `id`. A call of which nothing was sent is dropped, and no cancel goes out.
-    pub(super) fn cancel(&self, id: u64, payload: Vec<u8>) {
+    pub(crate) fn cancel(&self, id: u64, payload: Vec<u8>) {
         let key = Key::Call(id);
         self.push(|queues| {
             let unsent = queues
@@ -184,7 +194,7 @@ impl Outbound {
     }
 
     /// The next frame to write; blocks for one. `None` once closed and the priority queue is empty.
-    pub(super) fn next(&self) -> Option<Frame> {
+    pub(crate) fn next(&self) -> Option<Frame> {
         let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
             if let Some(frame) = queues.take() {
@@ -201,8 +211,16 @@ impl Outbound {
         }
     }
 
+    /// Refuses new messages; what is queued still goes out.
+    pub(crate) fn finish(&self) {
+        let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
+        queues.closed = true;
+        self.ready.notify_all();
+        self.room.notify_all();
+    }
+
     /// Refuses new messages and drops the bulk ones.
-    pub(super) fn close(&self) {
+    pub(crate) fn close(&self) {
         let mut queues = self.queues.lock().unwrap_or_else(PoisonError::into_inner);
         queues.closed = true;
         queues.bulk.clear();

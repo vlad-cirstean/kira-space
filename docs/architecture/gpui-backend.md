@@ -2,7 +2,7 @@
 
 The GPUI app (`apps/kira-space-gpui`) starts the Go backend as a child process and talks to it over stdin and stdout.
 No port, no token. Codecs: `internal/sidecar` (Go), `crates/kira-backend` (Rust), both tested against
-`internal/sidecar/testdata/frames.json`.
+`internal/sidecar/testdata/frames.json`. `kira-backend` also holds the server end, for a backend written in Rust.
 
 ## Frame format
 
@@ -71,6 +71,23 @@ types are `internal/sidecar/hostcall` (`Methods`). A closed connection fails eve
 - **End.** Stdin EOF, a broken pipe or SIGTERM runs `Quitter.Shutdown` once, then every `ServiceShutdown`, then exit.
   Rust closes stdin, waits up to 30 s (above the teardown's own bounds: a script gets 2 s, stopping all work 10 s),
   then kills its own child by handle. A child that broke the protocol gets 2 s.
+
+Door calls, from one half of the backend to the other, use the same lane under the names `door.<Name>` and
+`Door<Group>.<Method>`. The client asks `StartOptions.doors` for them, not the host server.
+
+## Rust backend
+
+`kira-service` is the base: one `tokio` runtime, a router by method name, errors, events, log, clock and the stop.
+`kira-assembly` puts one line per service together and `start` returns an `Arc<dyn Backend>` for the app's own
+process. A method with no Rust service goes to the Go program (the data services, through `Upstream`) or answers
+`E_NOT_PORTED`. Door names are unknown to the app, are never relayed and cannot be registered. The app still
+starts the Go backend.
+
+`serve` puts any `Backend` on pipes. One thread reads, one writes, one waits for all calls, and each stream has one
+thread per direction, so the reader never waits for a consumer. A stream that holds 128 MiB the backend has not taken
+is closed. The same queues as the client's order what goes out, with one addition: an event of any size stays in the
+first-in queue, so it is not passed by a result sent after it. Every answer first moves the events the backend had
+queued (`Pump`, `Call::after`). `kira-headless` is the program around it, for tests only.
 
 ## Shell obligations
 

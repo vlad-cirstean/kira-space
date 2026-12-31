@@ -18,6 +18,17 @@ pub mod codes {
 
 pub type HostResult<R> = Result<R, WireError>;
 
+/// Whether a host call goes between the halves of the backend, not to the desktop: `door.<Name>`
+/// or `Door<Group>.<Method>`.
+pub fn is_door_call(method: &str) -> bool {
+    method.starts_with("door.") || method.starts_with("Door")
+}
+
+/// Answers the door calls of a backend. Each runs on a thread of its own and may block.
+pub trait DoorCalls: Send + Sync + 'static {
+    fn answer(&self, method: &str, args: Json) -> HostResult<Json>;
+}
+
 pub(crate) fn wire_error(code: &str, message: impl Into<String>) -> WireError {
     WireError {
         code: code.into(),
@@ -52,6 +63,14 @@ macro_rules! host_calls {
                 }
             )*
             Err(wire_error(codes::UNKNOWN_METHOD, format!("unknown host call {method}")))
+        }
+
+        impl HostCalls for crate::server::RemoteHost {
+            $(
+                fn $name(&self, args: hostcall::$args) -> HostResult<hostcall::$result> {
+                    self.ask(hostcall::$method, args)
+                }
+            )*
         }
 
         #[cfg(any(test, feature = "fake"))]
@@ -92,4 +111,16 @@ pub(crate) fn answer(calls: Option<&dyn HostCalls>, method: &str, args: Json) ->
         return Err(wire_error(codes::UNAVAILABLE, "no host call server"));
     };
     guard(method, || dispatch(calls, method, args)).unwrap_or_else(Err)
+}
+
+/// [`answer`] for a door call.
+pub(crate) fn answer_door(
+    doors: Option<&dyn DoorCalls>,
+    method: &str,
+    args: Json,
+) -> HostResult<Json> {
+    let Some(doors) = doors else {
+        return Err(wire_error(codes::UNAVAILABLE, "no door call server"));
+    };
+    guard(method, || doors.answer(method, args)).unwrap_or_else(Err)
 }

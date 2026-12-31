@@ -44,6 +44,10 @@ pub enum StreamName {
     GitGraph,
 }
 
+/// What a result message has before its value's JSON text; `}` follows it. Both ends put it
+/// around the text, so a large result is encoded once.
+pub(crate) const RESULT_PREFIX: &[u8] = br#"{"t":"result","value":"#;
+
 /// Go's `ipcerr.Error`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct WireError {

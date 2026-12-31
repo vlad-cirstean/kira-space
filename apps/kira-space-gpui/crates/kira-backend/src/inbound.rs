@@ -1,4 +1,4 @@
-//! Reassembles the chunks the backend sends into whole messages.
+//! Reassembles the chunks the other side sends into whole messages.
 
 use std::collections::HashMap;
 use std::io::{BufReader, Read};
@@ -6,13 +6,13 @@ use std::io::{BufReader, Read};
 use crate::backend::lane_limit;
 use crate::frame::{Frame, FrameError, Lane};
 
-pub(super) struct Inbound<R> {
+pub(crate) struct Inbound<R> {
     from: BufReader<R>,
     partial: HashMap<(Lane, u64), Vec<u8>>,
 }
 
 impl<R: Read> Inbound<R> {
-    pub(super) fn new(from: R) -> Self {
+    pub(crate) fn new(from: R) -> Self {
         Self {
             from: BufReader::with_capacity(128 << 10, from),
             partial: HashMap::new(),
@@ -20,7 +20,7 @@ impl<R: Read> Inbound<R> {
     }
 
     /// The next whole message; `None` at a clean end of input.
-    pub(super) fn next(&mut self) -> Result<Option<(Lane, u64, Vec<u8>)>, FrameError> {
+    pub(crate) fn next(&mut self) -> Result<Option<(Lane, u64, Vec<u8>)>, FrameError> {
         while let Some(frame) = Frame::read(&mut self.from)? {
             let limit = lane_limit(frame.lane);
             let key = (frame.lane, frame.id);

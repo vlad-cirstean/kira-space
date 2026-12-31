@@ -27,6 +27,14 @@ pub(crate) const fn lane_limit(lane: Lane) -> usize {
     }
 }
 
+/// The lane that carries the messages of a stream.
+pub(crate) const fn stream_lane(name: StreamName) -> Lane {
+    match name {
+        StreamName::Engine => Lane::Engine,
+        StreamName::GitGraph => Lane::GitGraph,
+    }
+}
+
 /// The Go backend. Every method returns at once, except [`Stream::send`] under back-pressure and
 /// `shutdown`.
 pub trait Backend: Send + Sync {
@@ -188,6 +196,24 @@ impl<R> Call<R> {
         }
     }
 
+    /// The answer as its JSON text, for passing it on.
+    pub(crate) async fn raw(mut self) -> Reply {
+        let reply = self.reply.recv().await;
+        self.settle(reply)
+    }
+
+    /// What follows the arrival of the answer, before anyone sees it.
+    fn settle(&mut self, reply: Result<Reply, async_channel::RecvError>) -> Reply {
+        self.cancel = None;
+        self.after.iter().for_each(Pump::drain);
+        reply.map_err(|_| {
+            CallError::BackendGone(BackendGone {
+                reason: "call dropped by the backend".into(),
+                stderr: String::new(),
+            })
+        })?
+    }
+
     /// Delivers the answer only once what `pump`'s source holds by then is in its sink, so an
     /// event sent before the result is queued before it.
     pub fn after(mut self, pump: Pump) -> Self {
@@ -208,14 +234,7 @@ impl<R: DeserializeOwned> Call<R> {
     }
 
     fn finish(&mut self, reply: Result<Reply, async_channel::RecvError>) -> Result<R, CallError> {
-        self.cancel = None;
-        self.after.iter().for_each(Pump::drain);
-        let value = reply.map_err(|_| {
-            CallError::BackendGone(BackendGone {
-                reason: "call dropped by the backend".into(),
-                stderr: String::new(),
-            })
-        })??;
+        let value = self.settle(reply)?;
         kira_wire::decode_slice(&value).map_err(|error| CallError::Decode(error.to_string()))
     }
 }
@@ -295,6 +314,13 @@ impl Stream {
 
     pub fn recv_blocking(&self) -> Option<Vec<u8>> {
         self.inbound.recv_blocking().ok()
+    }
+
+    /// Closes it while it is still shared: a blocked `send` returns, and `recv` ends once what
+    /// arrived is read.
+    pub(crate) fn close(&self) {
+        self.sink.close();
+        self.inbound.close();
     }
 }
 

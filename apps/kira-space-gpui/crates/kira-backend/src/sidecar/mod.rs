@@ -1,8 +1,8 @@
 //! The [`Backend`] over a child process: one writer and one reader thread.
 
-mod inbound;
-mod outbound;
 mod process;
+#[cfg(test)]
+mod served;
 #[cfg(test)]
 mod tests;
 
@@ -19,16 +19,16 @@ use std::time::Duration;
 use kira_wire::hostcall::{CloseAnswer, OsEvent, WindowEvent, WindowState};
 use kira_wire::{Json, SCHEMA_HASH};
 
-use self::inbound::Inbound;
-use self::outbound::{Key, Outbound};
 use self::process::{Process, Tail, wait_exit};
 use crate::backend::{
     Backend, BackendGone, Call, CallError, MAX_JSON_MESSAGE, Replier, Reply, Stream, StreamError,
-    StreamSink, lane_limit,
+    StreamSink, lane_limit, stream_lane,
 };
 use crate::frame::{Lane, PROTOCOL};
-use crate::host::{self, HostCalls, codes, wire_error};
-use crate::message::{Control, Event, Events, StreamName, WireError};
+use crate::host::{self, DoorCalls, HostCalls, codes, is_door_call, wire_error};
+use crate::inbound::Inbound;
+use crate::message::{Control, Event, Events, RESULT_PREFIX, StreamName, WireError};
+use crate::outbound::{Key, Outbound};
 
 /// How long a child that broke the protocol has to leave before it is killed.
 const BROKEN_GRACE: Duration = Duration::from_secs(2);
@@ -52,6 +52,8 @@ pub struct StartOptions {
     pub shutdown_grace: Duration,
     /// Serves host calls from the first one. The backend can make one before `start` returns.
     pub host: Option<Arc<dyn HostCalls>>,
+    /// Answers the host calls between the backend's two halves; see [`DoorCalls`].
+    pub doors: Option<Arc<dyn DoorCalls>>,
 }
 
 impl StartOptions {
@@ -64,6 +66,7 @@ impl StartOptions {
             handshake_timeout: Duration::from_secs(30),
             shutdown_grace: SHUTDOWN_GRACE,
             host: None,
+            doors: None,
         }
     }
 }
@@ -135,6 +138,7 @@ struct State {
     streams: HashMap<u64, (Lane, async_channel::Sender<Vec<u8>>)>,
     events: Option<async_channel::Sender<Event>>,
     host: Option<Arc<dyn HostCalls>>,
+    doors: Option<Arc<dyn DoorCalls>>,
     /// Host calls whose answer is still wanted.
     host_running: HashSet<u64>,
     gone: Option<BackendGone>,
@@ -212,8 +216,8 @@ impl Shared {
         }
         let stderr = self.stderr.text(drain);
         let gone = BackendGone { reason, stderr };
-        // The host server goes too: it may hold this backend.
-        let (pending, streams, events, server) = {
+        // The host and door servers go too: they may hold this backend.
+        let (pending, streams, events, server, doors) = {
             let mut state = self.state();
             if state.gone.is_some() {
                 return;
@@ -224,6 +228,7 @@ impl Shared {
                 std::mem::take(&mut state.streams),
                 state.events.take(),
                 state.host.take(),
+                state.doors.take(),
             )
         };
         self.outbound.close();
@@ -231,7 +236,7 @@ impl Shared {
             // A dropped call no longer listens.
             reply.send(Err(CallError::BackendGone(gone.clone())));
         }
-        drop((streams, events, server));
+        drop((streams, events, server, doors));
     }
 
     fn kill(&self) {
@@ -294,21 +299,32 @@ impl Shared {
 
     /// Runs a host call off the reader thread.
     fn host_call(self: &Arc<Self>, id: u64, method: String, args: Json) {
-        let server = {
+        let (server, doors) = {
             let mut state = self.state();
             state.host_running.insert(id);
-            state.host.clone()
+            (state.host.clone(), state.doors.clone())
         };
-        let Some(server) = server else {
-            self.host_answer(id, host::answer(None, &method, args));
+        let door = is_door_call(&method);
+        let served = if door {
+            doors.is_some()
+        } else {
+            server.is_some()
+        };
+        let answer = move |method: &str, args| {
+            if door {
+                host::answer_door(doors.as_deref(), method, args)
+            } else {
+                host::answer(server.as_deref(), method, args)
+            }
+        };
+        if !served {
+            self.host_answer(id, answer(&method, args));
             return;
-        };
+        }
         let shared = self.clone();
         let spawned = std::thread::Builder::new()
             .name("host-call".into())
-            .spawn(move || {
-                shared.host_answer(id, host::answer(Some(server.as_ref()), &method, args));
-            });
+            .spawn(move || shared.host_answer(id, answer(&method, args)));
         if let Err(error) = spawned {
             self.host_answer(id, Err(wire_error(codes::INTERNAL, error.to_string())));
         }
@@ -328,9 +344,6 @@ impl Shared {
         }
     }
 }
-
-/// What Go writes before a result's value; `}` follows it.
-const RESULT_PREFIX: &[u8] = br#"{"t":"result","value":"#;
 
 fn is_result(payload: &[u8]) -> bool {
     payload.starts_with(RESULT_PREFIX) && payload.ends_with(b"}")
@@ -394,10 +407,7 @@ impl Backend for Sidecar {
     }
 
     fn open_stream(&self, name: StreamName) -> Result<Stream, CallError> {
-        let lane = match name {
-            StreamName::Engine => Lane::Engine,
-            StreamName::GitGraph => Lane::GitGraph,
-        };
+        let lane = stream_lane(name);
         let id = self.shared.id();
         let sink = SidecarStream {
             shared: self.shared.clone(),
@@ -584,6 +594,7 @@ fn connect(
         state: Mutex::new(State {
             events: Some(events_tx),
             host: options.host,
+            doors: options.doors,
             ..State::default()
         }),
         process: Mutex::new(process),

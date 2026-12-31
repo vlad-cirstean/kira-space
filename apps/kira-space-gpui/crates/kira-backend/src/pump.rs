@@ -1,7 +1,7 @@
 //! Moves one event queue into another, so that a reply can wait until what was sent before it is
 //! queued ([`Call::after`](crate::Call::after)).
 
-use std::future::poll_fn;
+use std::future::{Future, poll_fn};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Context, Poll, Wake, Waker};
@@ -14,7 +14,8 @@ use crate::message::{Event, Events};
 /// Events [`Pump::run`] moves before it lets other work of its thread run.
 const BATCH: usize = 64;
 
-type Keep = Box<dyn Fn(&Event) -> bool + Send>;
+/// Takes one moved event; `false` when nothing takes events any more.
+type Deliver = Box<dyn Fn(Event) -> bool + Send>;
 
 /// The one mover from a source queue to a sink queue. Clones are the same mover.
 #[derive(Clone)]
@@ -23,9 +24,7 @@ pub struct Pump(Arc<Mutex<Ends>>);
 struct Ends {
     /// Pinned: it is polled as a stream.
     source: Pin<Box<Events>>,
-    sink: async_channel::Sender<Event>,
-    /// An event it refuses goes no further.
-    keep: Keep,
+    sink: Deliver,
 }
 
 /// Holds back every move of its pump.
@@ -45,10 +44,17 @@ impl Pump {
         sink: async_channel::Sender<Event>,
         keep: impl Fn(&Event) -> bool + Send + 'static,
     ) -> Self {
+        // It fails only when the sink's receivers are gone.
+        Self::to(source, move |event| {
+            !keep(&event) || sink.try_send(event).is_ok()
+        })
+    }
+
+    /// [`Pump::new`] into something other than a queue. `sink` runs under the pump's lock.
+    pub(crate) fn to(source: Events, sink: impl Fn(Event) -> bool + Send + 'static) -> Self {
         Self(Arc::new(Mutex::new(Ends {
             source: Box::pin(source),
-            sink,
-            keep: Box::new(keep),
+            sink: Box::new(sink),
         })))
     }
 
@@ -68,10 +74,7 @@ impl Pump {
             let Ok(event) = ends.source.try_recv() else {
                 return;
             };
-            // It fails only when the sink's receivers are gone.
-            if (ends.keep)(&event) {
-                ends.sink.try_send(event).ok();
-            }
+            (ends.sink)(event);
         }
     }
 
@@ -81,7 +84,7 @@ impl Pump {
             let mut ends = self.lock();
             match ends.source.poll_next_unpin(context) {
                 Poll::Ready(Some(event)) => {
-                    if (ends.keep)(&event) && ends.sink.try_send(event).is_err() {
+                    if !(ends.sink)(event) {
                         return Poll::Ready(false);
                     }
                 }
@@ -101,19 +104,25 @@ impl Pump {
 
     /// [`Pump::run`] on the calling thread, for code with no runtime.
     pub fn run_blocking(&self) -> bool {
-        struct Unpark(Thread);
-        impl Wake for Unpark {
-            fn wake(self: Arc<Self>) {
-                self.0.unpark();
-            }
+        block_on(self.run())
+    }
+}
+
+/// Runs `work` on the calling thread, which sleeps while it waits.
+pub(crate) fn block_on<F: Future>(work: F) -> F::Output {
+    struct Unpark(Thread);
+    impl Wake for Unpark {
+        fn wake(self: Arc<Self>) {
+            self.0.unpark();
         }
-        let waker = Waker::from(Arc::new(Unpark(std::thread::current())));
-        let mut context = Context::from_waker(&waker);
-        loop {
-            match self.poll(&mut context) {
-                Poll::Ready(source_closed) => return source_closed,
-                Poll::Pending => std::thread::park(),
-            }
+    }
+    let waker = Waker::from(Arc::new(Unpark(std::thread::current())));
+    let mut context = Context::from_waker(&waker);
+    let mut work = std::pin::pin!(work);
+    loop {
+        match work.as_mut().poll(&mut context) {
+            Poll::Ready(output) => return output,
+            Poll::Pending => std::thread::park(),
         }
     }
 }

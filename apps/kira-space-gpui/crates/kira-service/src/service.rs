@@ -6,6 +6,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 use futures_util::future::BoxFuture;
+use kira_backend::is_door_call;
 use kira_backend::message::StreamName;
 use kira_wire::{Json, Method};
 use serde::Serialize;
@@ -70,9 +71,8 @@ impl std::error::Error for BuildError {}
 
 /// Whether the app may never call `method`.
 pub(crate) fn is_door(method: &str) -> bool {
-    // `door.<Name>`, `Door<Group>.<Method>` or `<Service>.Door<Name>`.
-    method.starts_with("door.")
-        || method.starts_with("Door")
+    // And `<Service>.Door<Name>`.
+    is_door_call(method)
         || method
             .split_once('.')
             .is_some_and(|(_, name)| name.starts_with("Door"))
