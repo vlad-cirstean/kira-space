@@ -123,8 +123,6 @@ impl PlanView {
         cx.notify();
     }
 
-    /// The session bar's one button: it opens the list, or the launch menu while the task has
-    /// no session to list.
     /// Gives the focus back to the list's button and closes the list.
     fn leave_sessions_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(trigger) = &self.panel.sessions.menu.trigger {
@@ -133,6 +131,8 @@ impl PlanView {
         self.close_sessions_menu(cx);
     }
 
+    /// The session bar's one button: it opens the list, or the launch menu while the task has
+    /// no session to list.
     pub(crate) fn sessions_menu_trigger(
         &self,
         task_id: &str,
