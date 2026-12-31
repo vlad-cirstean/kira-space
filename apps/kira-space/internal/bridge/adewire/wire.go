@@ -1405,16 +1405,47 @@ type ReviewFetchResult struct {
 	Error *RemoteOpError `json:"error"`
 }
 
-// ForwardReviewArgs sends a branch's open review comments to the orchestrator; Approve also
+// ForwardReviewArgs sends a branch's unsent review comments to the orchestrator; Approve also
 // approves the branch, with or without comments.
 type ForwardReviewArgs struct {
 	BranchID string `json:"branchId"`
 	Approve  bool   `json:"approve"`
 }
 
-// ForwardReviewResult counts the open review comments sent to the orchestrator.
+// ForwardReviewResult counts the unsent review comments sent to the orchestrator.
 type ForwardReviewResult struct {
 	Count int `json:"count"`
+}
+
+// TaskReviewComments is a task's review comment threads, per branch that holds any.
+type TaskReviewComments struct {
+	Branches []ReviewBranchComments `json:"branches"`
+}
+
+// ReviewBranchComments is one branch's threads. SendBlocked is why Send is refused, "" when it
+// works.
+type ReviewBranchComments struct {
+	BranchID    string                    `json:"branchId"`
+	Repo        string                    `json:"repo"`
+	Branch      string                    `json:"branch"`
+	GitRepoID   string                    `json:"gitRepoId"`
+	Unsent      int                       `json:"unsent"`
+	SendBlocked string                    `json:"sendBlocked"`
+	Comments    []gitsession.CommentEntry `json:"comments"`
+}
+
+// ReviewCommentStateArgs resolves (addressed) or reopens (open) one comment of a branch row.
+type ReviewCommentStateArgs struct {
+	BranchID string `json:"branchId"`
+	ID       string `json:"id"`
+	State    string `json:"state"`
+}
+
+// ReviewCommentReplyArgs adds the owner's reply to one comment of a branch row.
+type ReviewCommentReplyArgs struct {
+	BranchID string `json:"branchId"`
+	ID       string `json:"id"`
+	Text     string `json:"text"`
 }
 
 // PanelForwardItem is one pending panel edit: note, handover, link or field.

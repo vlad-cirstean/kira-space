@@ -263,8 +263,7 @@ test('the Review pane shows each comment kind, state and the agent reply', async
       body: 'Rename it.',
       kind: 'change',
       state: 'addressed',
-      reply: 'Renamed.',
-      repliedAt: 2,
+      replies: [{ id: 'r3', author: 'agent', body: 'Renamed.', at: 2 }],
     },
     {
       ...base,
@@ -273,8 +272,7 @@ test('the Review pane shows each comment kind, state and the agent reply', async
       body: 'Why cents?',
       kind: 'question',
       state: 'open',
-      reply: '',
-      repliedAt: null,
+      replies: [],
     },
   ];
   const page = await openReviewListing(relaunch, {
@@ -297,8 +295,7 @@ test('the Review pane warns on a comment whose lines are gone', async ({ relaunc
     origin: 'commit',
     kind: 'change',
     state: 'open',
-    reply: '',
-    repliedAt: null,
+    replies: [],
   };
   const comments = [
     { ...comment, id: '1', range: { start: 3, end: 3 }, body: 'Gone.', anchor: 'removed' },
@@ -334,8 +331,7 @@ test('showing the Comments pane reads again after a failed read', async ({ relau
     body: 'Rename it.',
     kind: 'change',
     state: 'open',
-    reply: '',
-    repliedAt: null,
+    replies: [],
     anchor: 'exact',
     anchorSha: SHA_A,
     createdAt: 1,

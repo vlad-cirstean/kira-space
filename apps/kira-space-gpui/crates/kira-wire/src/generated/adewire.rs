@@ -1836,6 +1836,29 @@ pub struct ForwardReviewResult {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct ReviewBranchComments {
+    #[serde(rename = "branchId")]
+    pub branch_id: String,
+    pub repo: String,
+    pub branch: String,
+    #[serde(rename = "gitRepoId")]
+    pub git_repo_id: String,
+    pub unsent: i64,
+    #[serde(rename = "sendBlocked")]
+    pub send_blocked: String,
+    #[serde(deserialize_with = "crate::null_default")]
+    pub comments: Vec<gitsession::CommentEntry>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct TaskReviewComments {
+    #[serde(deserialize_with = "crate::null_default")]
+    pub branches: Vec<ReviewBranchComments>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct PanelForwardItem {
     pub key: String,
     pub kind: String,

@@ -95,11 +95,15 @@ func FormatComments(branch string, cs []AnchoredComment) string {
 			b.WriteString(strings.TrimRight("  "+line, " \t"))
 			b.WriteByte('\n')
 		}
-		if c.Reply != "" {
-			for j, line := range strings.Split(c.Reply, "\n") {
+		for _, r := range c.Replies {
+			author := "Agent"
+			if r.Author == AuthorUser {
+				author = "User"
+			}
+			for j, line := range strings.Split(r.Body, "\n") {
 				prefix := "    "
 				if j == 0 {
-					prefix = "  Reply: "
+					prefix = "  " + author + ": "
 				}
 				b.WriteString(strings.TrimRight(prefix+line, " \t"))
 				b.WriteByte('\n')

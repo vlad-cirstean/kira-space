@@ -758,8 +758,7 @@ const openComment = (id: number, state: 'open' | 'addressed' = 'open') => ({
   createdAt: 1_790_036_500_000,
   kind: 'change',
   state,
-  reply: '',
-  repliedAt: null,
+  replies: [],
   sentAt: null,
   origin: 'user',
 });

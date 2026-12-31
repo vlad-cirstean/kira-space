@@ -208,6 +208,11 @@ func (f *fakeSpace) SendMessage(_ context.Context, call SpaceCall, to, text, _ s
 	return MessageResult{Delivered: []string{to}}, nil
 }
 
+func (f *fakeSpace) ReplyComment(_ context.Context, _ SpaceCall, id, _ string, resolve bool) (CommentReplyResult, error) {
+	f.rec("comment.reply " + id)
+	return CommentReplyResult{Resolved: resolve, Open: !resolve}, nil
+}
+
 func (f *fakeSpace) ListArtifacts(_ context.Context, task string) (TaskArtifacts, error) {
 	f.rec("artifacts|" + task)
 	return TaskArtifacts{Artifacts: []Artifact{{Kind: ArtifactDoc, Title: "d", Ref: "d.md", Source: "agent"}}}, nil
@@ -386,11 +391,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 258},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 258},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 294},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 852},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 479},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 305},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 305},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 341},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 899},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 525},
 	} {
 		g := c.grant
 		g.Agent = claude.New()

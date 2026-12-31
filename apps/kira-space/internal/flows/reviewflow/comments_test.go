@@ -266,6 +266,31 @@ func TestCommentKindStateExport(t *testing.T) {
 	}
 }
 
+// The owner's reply reopens the comment, clears its sent state and is exported with its author.
+func TestCommentOwnerReply(t *testing.T) {
+	app := flowharness.New(t)
+	gs := app.OpenGitStream()
+	repo, tip := twoFileFeature(app)
+	id := openRepo(t, gs, repo.Dir)
+	added := addComment(t, gs, id, "feature", "a.txt", tip, lr(1, 1), "rename this")
+	flowharness.GitCall[gitrpc.ReviewCommentSetStateResult](t, gs, "review.comment.setState",
+		gitrpc.ReviewCommentSetStateParams{RepoID: id, Branch: "feature", ID: added.ID, State: "addressed"})
+
+	params := gitrpc.ReviewCommentReplyParams{RepoID: id, Branch: "feature", ID: added.ID, Body: "  the test too\r\n"}
+	got := flowharness.GitCall[gitrpc.ReviewCommentReplyResult](t, gs, "review.comment.reply", params).Comment
+	if got.State != "open" || got.SentAt != nil || len(got.Replies) != 1 || got.Replies[0].Author != "user" || got.Replies[0].Body != "the test too" {
+		t.Fatalf("reply = %+v, want the comment reopened with the owner's reply", got)
+	}
+	text := flowharness.GitCall[gitrpc.ReviewCommentExportResult](t, gs, "review.comment.export", gitrpc.ReviewCommentExportParams{RepoID: id, Branch: "feature"}).Text
+	if want := "a.txt:1\n  rename this\n  User: the test too\n"; !strings.Contains(text, want) {
+		t.Fatalf("export = %q, want %q", text, want)
+	}
+	params.Body = " "
+	badRequest(t, gs, "review.comment.reply", params, "empty")
+	params.Body, params.ID = "x", "missing"
+	badRequest(t, gs, "review.comment.reply", params, "no longer exists")
+}
+
 // Contract git-review-edit; UI half: tests/ui/ade-v2-review.spec.ts.
 func TestCommentEdit(t *testing.T) {
 	app := flowharness.New(t)

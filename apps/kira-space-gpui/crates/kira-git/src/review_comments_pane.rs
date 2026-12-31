@@ -278,10 +278,10 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
             "review-comment-body",
             div().pl(Space::S4.px()).child(text(comment.body.clone())),
         ))
-        .when(!comment.reply.is_empty(), |el| {
+        .when_some(comment.replies.last(), |el, reply| {
             el.child(mark(
                 "review-comment-reply",
-                muted(comment.reply.clone()).pl(Space::S4.px()),
+                muted(reply.body.clone()).pl(Space::S4.px()),
             ))
         })
         .into_any_element()

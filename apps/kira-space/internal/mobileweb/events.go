@@ -21,6 +21,7 @@ var eventChannels = map[string]func(any) (any, error){
 	adewire.ChannelRepos:              nil,
 	adewire.ChannelLog:                nil,
 	adewire.ChannelSessions:           nil,
+	adewire.ChannelReview:             nil,
 	appevent.ChannelAgentSessions:     withoutCwd,
 	appevent.ChannelAgentEvent:        withoutCwd,
 	appevent.ChannelApprovalsChanged:  approvalsEvent,

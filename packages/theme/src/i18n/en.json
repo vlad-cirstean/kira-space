@@ -1784,7 +1784,7 @@
         },
         "reviewStep": {
           "noOpen": {
-            "body": "There are no open comments to send."
+            "body": "There are no unsent review comments to send."
           }
         },
         "sandbox": {
@@ -2017,6 +2017,9 @@
       "gitrpc": {
         "commentEmpty": {
           "body": "A comment can’t be empty."
+        },
+        "commentGone": {
+          "body": "This comment no longer exists."
         },
         "commentNeedsText": {
           "body": "Only text files can have comments."
@@ -6250,7 +6253,7 @@
         }
       },
       "adeReviewForwardMessage": {
-        "description": "Sent to the interactive review agent with the open review comments you wrote.",
+        "description": "Sent to the interactive review agent with the unsent review comments you wrote.",
         "title": "Review forward message",
         "usedBy": {
           "body": "Sent when you forward review comments from the review window."
@@ -8675,14 +8678,14 @@
         },
         "copy": {
           "none": {
-            "tooltip": "No open review comments to copy"
+            "tooltip": "No unsent review comments to copy"
           },
           "tooltip": "Copy the review comments as one message"
         },
         "forward": {
           "label": "Send to the orchestrator · {count}",
           "none": {
-            "tooltip": "No open review comments to send"
+            "tooltip": "No unsent review comments to send"
           }
         },
         "header": {

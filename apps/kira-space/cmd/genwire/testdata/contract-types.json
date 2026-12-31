@@ -394,6 +394,7 @@
       "partial": "adewire.SessionsResult",
       "from": "AdeTaskService.Sessions"
     },
+    "http:GET /api/ade/tasks/review-comments": { "type": "adewire.TaskReviewComments" },
     "http:GET /api/approvals#afterNoteEdit": { "type": "[]approvals.Item" },
     "http:GET /api/approvals#pending": { "type": "[]approvals.Item" },
     "http:GET /api/approvals#worktreePrepare": { "type": "[]approvals.Item" },
@@ -408,6 +409,8 @@
     "http:POST /api/ade/tasks/done": { "type": "mobileweb.taskDoneResult" },
     "http:POST /api/ade/tasks/start": { "type": "mobileweb.LaunchResult" },
     "http:POST /api/ade/tasks/status": { "type": "mobileweb.taskStatusResult" },
+    "http:POST /api/ade/review-comments/reply": { "type": "mobileweb.reviewReplyResult" },
+    "http:POST /api/ade/review-comments/send": { "type": "adewire.ForwardReviewResult" },
     "http:POST /api/approvals/answer#approved": { "type": "[]approvals.Result" },
     "http:POST /api/approvals/answer#denied": { "type": "[]approvals.Result" },
     "http:POST /api/approvals/answer#expired": { "type": "mobileweb.errorBody" },

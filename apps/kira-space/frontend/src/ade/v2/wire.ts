@@ -1,7 +1,7 @@
 // ADE v2 wire contract; mirrors apps/kira-space/internal/bridge/adewire. Changing a key, type or
 // value set is a contract change.
 
-import type { GitHostInfo } from '@kira/git-ipc';
+import type { GitHostInfo, ReviewComment } from '@kira/git-ipc';
 
 interface Jira {
   key: string;
@@ -454,6 +454,19 @@ export interface TaskTimeline {
   /** The latest workflow.pick value; playbookFound says it names a playbook file. */
   playbook?: string;
   playbookFound?: boolean;
+}
+/** One branch's review comment threads; `sendBlocked` is why Send is refused, '' when it works. */
+export interface ReviewBranchComments {
+  branchId: string;
+  repo: string;
+  branch: string;
+  gitRepoId: string;
+  unsent: number;
+  sendBlocked: string;
+  comments: ReviewComment[];
+}
+export interface TaskReviewComments {
+  branches: ReviewBranchComments[];
 }
 export interface Plan {
   day: Record<string, string> /* taskId -> ISO date; absent = Later */;

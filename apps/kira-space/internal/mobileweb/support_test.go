@@ -17,6 +17,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
@@ -125,6 +126,10 @@ func (f *fakeReader) Timeline(context.Context, adewire.TaskArgs) (adewire.TaskTi
 	return adewire.TaskTimeline{}, nil
 }
 
+func (f *fakeReader) TaskReviewComments(context.Context, adewire.TaskArgs) (adewire.TaskReviewComments, error) {
+	return adewire.TaskReviewComments{}, nil
+}
+
 func (f *fakeReader) ArchivedTask(context.Context, adewire.TaskArgs) (adewire.ArchivedTask, error) {
 	return adewire.ArchivedTask{}, nil
 }
@@ -179,6 +184,15 @@ func (f *fakeWriter) SetTaskDone(_ context.Context, taskID string, done bool) (a
 	return adewire.Task{ID: taskID, Done: done}, f.record("SetTaskDone", [2]any{taskID, done})
 }
 func (f *fakeWriter) Send(_ context.Context, a adewire.SendArgs) error { return f.record("Send", a) }
+func (f *fakeWriter) SetReviewCommentState(_ context.Context, a adewire.ReviewCommentStateArgs) error {
+	return f.record("SetReviewCommentState", a)
+}
+func (f *fakeWriter) ReplyReviewComment(_ context.Context, a adewire.ReviewCommentReplyArgs) (gitsession.CommentEntry, error) {
+	return gitsession.CommentEntry{}, f.record("ReplyReviewComment", a)
+}
+func (f *fakeWriter) SendReviewComments(_ context.Context, branchID string) (adewire.ForwardReviewResult, error) {
+	return adewire.ForwardReviewResult{}, f.record("SendReviewComments", branchID)
+}
 func (f *fakeWriter) TakeOver(_ context.Context, a adewire.TakeOverArgs) (LaunchResult, error) {
 	return LaunchResult{SessionID: a.SessionID}, f.record("TakeOver", a)
 }

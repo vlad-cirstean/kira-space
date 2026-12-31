@@ -131,6 +131,9 @@ type SpaceTools interface {
 	// end; Queued names a recipient with no open session. An unknown recipient is a ToolError
 	// naming the task's agents.
 	SendMessage(ctx context.Context, call SpaceCall, to, text, branch string) (MessageResult, error)
+	// ReplyComment stores the agent's reply under a review comment of the task and resolves it when
+	// asked and unchanged since the send; an unknown id is a ToolError.
+	ReplyComment(ctx context.Context, call SpaceCall, id, text string, resolve bool) (CommentReplyResult, error)
 	// LaunchAgent starts a named agent session on a task worktree; model and effort are checked
 	// against what the provider offers, and a bad one is a ToolError naming the valid values.
 	LaunchAgent(ctx context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error)
@@ -158,6 +161,11 @@ func fail(tool string, err error) *mcp.CallToolResult {
 // Provider is the caller's provider, empty Model and Effort the provider's defaults.
 type LaunchAgentArgs struct {
 	Name, Prompt, Repo, Worktree, Provider, Model, Effort string
+}
+
+// CommentReplyResult is the comment's state after a reply.
+type CommentReplyResult struct {
+	Resolved, Open bool
 }
 
 // PrepareResult is the reply of PrepareWorktrees.

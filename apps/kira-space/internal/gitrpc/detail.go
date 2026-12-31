@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -31,6 +32,8 @@ func mapDetailError(err error) error {
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentNeedsText.body", nil)
 	case errors.Is(err, gitsession.ErrCommentRangeOutOfFile):
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentRangePastEnd.body", nil)
+	case errors.Is(err, gitreview.ErrCommentNotFound):
+		return ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentGone.body", nil)
 	default:
 		return mapGitError(err)
 	}

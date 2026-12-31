@@ -1578,6 +1578,15 @@ pub struct GitReviewCommentSetStateArgs {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
+pub struct GitReviewCommentReplyArgs {
+    #[serde(rename = "windowKey")]
+    pub window_key: String,
+    pub params: gitrpc::ReviewCommentReplyParams,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
 pub struct GitReviewCommentEditArgs {
     #[serde(rename = "windowKey")]
     pub window_key: String,
@@ -3293,6 +3302,10 @@ pub const ADE_TASK_SERVICE_TASK_FILES_STATUS: Method<(adewire::BranchArgs,), Ade
     Method::new("AdeTaskService.TaskFilesStatus");
 pub const ADE_TASK_SERVICE_TASK_PROOFS: Method<(adewire::TaskArgs,), adewire::TaskProofsResult> =
     Method::new("AdeTaskService.TaskProofs");
+pub const ADE_TASK_SERVICE_TASK_REVIEW_COMMENTS: Method<
+    (adewire::TaskArgs,),
+    adewire::TaskReviewComments,
+> = Method::new("AdeTaskService.TaskReviewComments");
 pub const ADE_TASK_SERVICE_TIMELINE: Method<(adewire::TaskArgs,), adewire::TaskTimeline> =
     Method::new("AdeTaskService.Timeline");
 pub const ADE_TASK_SERVICE_UPDATE_HANDOVER: Method<(adewire::UpdateHandoverArgs,), ()> =
@@ -3836,6 +3849,10 @@ pub const GIT_SERVICE_REVIEW_COMMENT_REMOVE: Method<
     (GitReviewCommentRemoveArgs,),
     gitrpc::ReviewCommentRemoveResult,
 > = Method::new("GitService.ReviewCommentRemove");
+pub const GIT_SERVICE_REVIEW_COMMENT_REPLY: Method<
+    (GitReviewCommentReplyArgs,),
+    gitrpc::ReviewCommentReplyResult,
+> = Method::new("GitService.ReviewCommentReply");
 pub const GIT_SERVICE_REVIEW_COMMENT_SET_STATE: Method<
     (GitReviewCommentSetStateArgs,),
     gitrpc::ReviewCommentSetStateResult,

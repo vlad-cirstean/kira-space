@@ -18,8 +18,7 @@
           "end": 1,
           "start": 1
         },
-        "repliedAt": null,
-        "reply": "",
+        "replies": [],
         "sentAt": null,
         "state": "open"
       }
@@ -41,8 +40,7 @@
           "end": 1,
           "start": 1
         },
-        "repliedAt": null,
-        "reply": "",
+        "replies": [],
         "sentAt": null,
         "state": "open"
       }

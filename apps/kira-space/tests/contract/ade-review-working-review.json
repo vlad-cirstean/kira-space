@@ -34,8 +34,7 @@
       "end": 3,
       "start": 3
     },
-    "repliedAt": null,
-    "reply": "",
+    "replies": [],
     "sentAt": null,
     "state": "open"
   },
@@ -54,8 +53,7 @@
           "end": 4,
           "start": 4
         },
-        "repliedAt": null,
-        "reply": "",
+        "replies": [],
         "sentAt": null,
         "state": "open"
       }

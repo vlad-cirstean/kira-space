@@ -121,6 +121,9 @@ func (s *GitStream) boundCall(method string) (boundFn, bool) {
 		"review.comment.remove": bind(func(ctx context.Context, key string, p gitrpc.ReviewCommentRemoveParams) (any, error) {
 			return svc.ReviewCommentRemove(ctx, bridge.GitReviewCommentRemoveArgs{WindowKey: key, Params: p})
 		}),
+		"review.comment.reply": bind(func(ctx context.Context, key string, p gitrpc.ReviewCommentReplyParams) (any, error) {
+			return svc.ReviewCommentReply(ctx, bridge.GitReviewCommentReplyArgs{WindowKey: key, Params: p})
+		}),
 		"review.comment.setState": bind(func(ctx context.Context, key string, p gitrpc.ReviewCommentSetStateParams) (any, error) {
 			return svc.ReviewCommentSetState(ctx, bridge.GitReviewCommentSetStateArgs{WindowKey: key, Params: p})
 		}),

@@ -545,6 +545,23 @@ pub struct ReviewCommentSetStateResult {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
+pub struct ReviewCommentReplyParams {
+    #[serde(rename = "repoId")]
+    pub repo_id: String,
+    pub branch: String,
+    pub id: String,
+    pub body: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct ReviewCommentReplyResult {
+    pub comment: gitsession::CommentEntry,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
 pub struct ReviewCommentEditParams {
     #[serde(rename = "repoId")]
     pub repo_id: String,

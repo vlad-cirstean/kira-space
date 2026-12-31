@@ -1,9 +1,11 @@
 package bridge
 
 import (
+	"cmp"
 	"context"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileweb"
 )
 
@@ -48,6 +50,25 @@ func (w *MobileWriter) MarkSessionSeen(ctx context.Context, args adewire.MarkSes
 
 func (w *MobileWriter) Send(ctx context.Context, args adewire.SendArgs) error {
 	return w.Svc.Send(ctx, args)
+}
+
+func (w *MobileWriter) SetReviewCommentState(ctx context.Context, args adewire.ReviewCommentStateArgs) error {
+	if err := cmp.Or(validateAdeItemID(args.BranchID, "branchId"), validateAdeItemID(args.ID, "id")); err != nil {
+		return err
+	}
+	return adeTaskError(w.Svc.Engine.SetReviewCommentState(adeUserCtx(ctx), args.BranchID, args.ID, args.State))
+}
+
+func (w *MobileWriter) ReplyReviewComment(ctx context.Context, args adewire.ReviewCommentReplyArgs) (gitsession.CommentEntry, error) {
+	if err := cmp.Or(validateAdeItemID(args.BranchID, "branchId"), validateAdeItemID(args.ID, "id")); err != nil {
+		return gitsession.CommentEntry{}, err
+	}
+	c, err := w.Svc.Engine.ReplyReviewComment(adeUserCtx(ctx), args.BranchID, args.ID, args.Text)
+	return c, adeTaskError(err)
+}
+
+func (w *MobileWriter) SendReviewComments(ctx context.Context, branchID string) (adewire.ForwardReviewResult, error) {
+	return w.Svc.ForwardReviewComments(ctx, adewire.ForwardReviewArgs{BranchID: branchID})
 }
 
 // TakeOver continues a session in an interactive terminal, opened in a desktop window.

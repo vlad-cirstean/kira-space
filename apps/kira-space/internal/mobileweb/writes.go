@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
@@ -286,6 +287,45 @@ func (s *Server) handleSessionSend(w http.ResponseWriter, r *http.Request, d rep
 		id := r.PathValue("id")
 		auditAdd(r, "session", id)
 		return empty{}, wr.Send(ctx, adewire.SendArgs{SessionID: id, Message: req.Message})
+	})(w, r, d)
+}
+
+type reviewReplyResult struct {
+	Comment gitsession.CommentEntry `json:"comment"`
+}
+
+type reviewSendRequest struct {
+	BranchID string `json:"branchId"`
+}
+
+func (s *Server) handleReviewCommentState(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req adewire.ReviewCommentStateArgs) (empty, error) {
+		if req.BranchID == "" || req.ID == "" || req.State == "" {
+			return empty{}, badRequest(errors.New("branchId, id and state are required"))
+		}
+		auditAdd(r, "branch", req.BranchID, "comment", req.ID, "state", req.State)
+		return empty{}, wr.SetReviewCommentState(ctx, req)
+	})(w, r, d)
+}
+
+func (s *Server) handleReviewCommentReply(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req adewire.ReviewCommentReplyArgs) (reviewReplyResult, error) {
+		if req.BranchID == "" || req.ID == "" {
+			return reviewReplyResult{}, badRequest(errors.New("branchId and id are required"))
+		}
+		auditAdd(r, "branch", req.BranchID, "comment", req.ID)
+		c, err := wr.ReplyReviewComment(ctx, req)
+		return reviewReplyResult{Comment: c}, err
+	})(w, r, d)
+}
+
+func (s *Server) handleReviewSend(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req reviewSendRequest) (adewire.ForwardReviewResult, error) {
+		if req.BranchID == "" {
+			return adewire.ForwardReviewResult{}, badRequest(errors.New("branchId is required"))
+		}
+		auditAdd(r, "branch", req.BranchID)
+		return wr.SendReviewComments(ctx, req.BranchID)
 	})(w, r, d)
 }
 

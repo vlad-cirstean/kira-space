@@ -3,7 +3,7 @@
     "count": 2
   },
   "AdeTaskService.ReviewForwardText": {
-    "text": "My review comments on api feat/api-review-forward (base origin/main):\nid 1 change r.txt:1\nrename this\nid 2 question r.txt:3\nwhy twice?\nAnswer each question. Make the change a change comment asks for."
+    "text": "My review comments on api feat/api-review-forward (base origin/main):\nid 1 change r.txt:1\nrename this\nid 2 question r.txt:3\nwhy twice?\nAnswer each question. Make the change a change comment asks for.\nAnswer every comment under its id with state action comment.reply {id, text, resolve}. Set resolve true once it is handled. Comments you do not answer stay open for the user."
   },
   "args:AdeTaskService.ForwardReviewComments": {
     "approve": false,
@@ -12,6 +12,23 @@
   "git:review.comment.list#forwarded": {
     "at": "<masked>",
     "comments": [
+      {
+        "anchor": "exact",
+        "anchorSha": "<masked>",
+        "body": "rename this",
+        "createdAt": 0,
+        "id": "1",
+        "kind": "change",
+        "origin": "commit",
+        "path": "r.txt",
+        "range": {
+          "end": 1,
+          "start": 1
+        },
+        "replies": [],
+        "sentAt": 0,
+        "state": "open"
+      },
       {
         "anchor": "exact",
         "anchorSha": "<masked>",
@@ -25,10 +42,26 @@
           "end": 2,
           "start": 2
         },
-        "repliedAt": null,
-        "reply": "",
+        "replies": [],
         "sentAt": null,
         "state": "addressed"
+      },
+      {
+        "anchor": "exact",
+        "anchorSha": "<masked>",
+        "body": "why twice?",
+        "createdAt": 0,
+        "id": "2",
+        "kind": "question",
+        "origin": "commit",
+        "path": "r.txt",
+        "range": {
+          "end": 3,
+          "start": 3
+        },
+        "replies": [],
+        "sentAt": 0,
+        "state": "open"
       }
     ]
   }

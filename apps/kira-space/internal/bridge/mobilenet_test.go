@@ -47,6 +47,10 @@ func (idleReader) Timeline(context.Context, adewire.TaskArgs) (adewire.TaskTimel
 	return adewire.TaskTimeline{}, nil
 }
 
+func (idleReader) TaskReviewComments(context.Context, adewire.TaskArgs) (adewire.TaskReviewComments, error) {
+	return adewire.TaskReviewComments{}, nil
+}
+
 func (idleReader) ArchivedTask(context.Context, adewire.TaskArgs) (adewire.ArchivedTask, error) {
 	return adewire.ArchivedTask{}, nil
 }

@@ -79,9 +79,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Ship login",
-        "status": ""
+        "title": "Ship login"
       }
     }
   },
@@ -179,9 +179,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Fix login",
-        "status": ""
+        "title": "Fix login"
       }
     }
   },
@@ -399,9 +399,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Fix login",
-        "status": ""
+        "title": "Fix login"
       }
     }
   },
@@ -716,9 +716,9 @@
             "network": "on"
           },
           "sandboxDenial": null,
+          "status": "",
           "step": "",
-          "title": "",
-          "status": ""
+          "title": ""
         },
         {
           "branchIds": ["<id:2>"],
@@ -744,9 +744,9 @@
             "network": "on"
           },
           "sandboxDenial": null,
+          "status": "",
           "step": "",
-          "title": "",
-          "status": ""
+          "title": ""
         },
         {
           "branchIds": ["<id:4>"],
@@ -772,9 +772,9 @@
             "network": "on"
           },
           "sandboxDenial": null,
+          "status": "",
           "step": "",
-          "title": "",
-          "status": ""
+          "title": ""
         }
       ],
       "worktreeBasePath": "<home>/kira-space-wts"
@@ -863,9 +863,9 @@
         "network": "on"
       },
       "sandboxDenial": null,
+      "status": "",
       "step": "",
-      "title": "Export fails on empty rows",
-      "status": ""
+      "title": "Export fails on empty rows"
     }
   },
   "AdeTaskService.ChangeRequests": {
@@ -996,9 +996,9 @@
         "network": "on"
       },
       "sandboxDenial": null,
+      "status": "",
       "step": "",
-      "title": "From link",
-      "status": ""
+      "title": "From link"
     }
   },
   "AdeTaskService.DbAudit": {
@@ -1843,9 +1843,9 @@
         "network": "on"
       },
       "sandboxDenial": null,
+      "status": "",
       "step": "",
-      "title": "Fix login",
-      "status": ""
+      "title": "Fix login"
     }
   },
   "AdeTaskService.RetrySetup": {
@@ -2069,8 +2069,7 @@
         "end": 3,
         "start": 3
       },
-      "repliedAt": null,
-      "reply": "",
+      "replies": [],
       "sentAt": null,
       "state": "open"
     }
@@ -2096,8 +2095,7 @@
             "end": 4,
             "start": 4
           },
-          "repliedAt": null,
-          "reply": "",
+          "replies": [],
           "sentAt": null,
           "state": "open"
         }
@@ -2842,6 +2840,99 @@
       ]
     }
   },
+  "AdeTaskService.TaskReviewComments": {
+    "args": [
+      {
+        "taskId": "<id:1>"
+      }
+    ],
+    "result": {
+      "branches": [
+        {
+          "branch": "feat/api-threads",
+          "branchId": "<id:1>",
+          "comments": [
+            {
+              "anchor": "exact",
+              "anchorSha": "0000000000000000000000000000000000000001",
+              "body": "rename this to isValid",
+              "createdAt": 1700000000000,
+              "id": "1",
+              "kind": "change",
+              "origin": "commit",
+              "path": "r.txt",
+              "range": {
+                "end": 1,
+                "start": 1
+              },
+              "replies": [
+                {
+                  "at": 1700000000000,
+                  "author": "agent",
+                  "body": "Renamed it.",
+                  "id": "r1"
+                }
+              ],
+              "sentAt": null,
+              "state": "open"
+            },
+            {
+              "anchor": "exact",
+              "anchorSha": "0000000000000000000000000000000000000001",
+              "body": "why twice?",
+              "createdAt": 1700000000000,
+              "id": "2",
+              "kind": "question",
+              "origin": "commit",
+              "path": "r.txt",
+              "range": {
+                "end": 2,
+                "start": 2
+              },
+              "replies": [
+                {
+                  "at": 1700000000000,
+                  "author": "agent",
+                  "body": "Retries cover a flaky net.",
+                  "id": "r2"
+                }
+              ],
+              "sentAt": 1700000000000,
+              "state": "open"
+            },
+            {
+              "anchor": "exact",
+              "anchorSha": "0000000000000000000000000000000000000001",
+              "body": "drop this log line",
+              "createdAt": 1700000000000,
+              "id": "3",
+              "kind": "change",
+              "origin": "commit",
+              "path": "r.txt",
+              "range": {
+                "end": 3,
+                "start": 3
+              },
+              "replies": [
+                {
+                  "at": 1700000000000,
+                  "author": "agent",
+                  "body": "Dropped the line.",
+                  "id": "r3"
+                }
+              ],
+              "sentAt": 1700000000000,
+              "state": "addressed"
+            }
+          ],
+          "gitRepoId": "<work>/api",
+          "repo": "api",
+          "sendBlocked": "",
+          "unsent": 1
+        }
+      ]
+    }
+  },
   "AdeTaskService.Timeline": {
     "args": [
       {
@@ -2920,6 +3011,7 @@
       ],
       "playbook": "",
       "playbookFound": false,
+      "status": "",
       "steps": [
         {
           "closed": 2,
@@ -2962,8 +3054,7 @@
         }
       ],
       "stepsText": "[>] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[ ] 3 Review\nSubsteps: 2/4",
-      "total": 4,
-      "status": ""
+      "total": 4
     }
   },
   "AdeTaskService.UpdateHandover": {
@@ -2990,8 +3081,8 @@
           },
           "kind": null,
           "sandbox": null,
-          "title": null,
-          "status": null
+          "status": null,
+          "title": null
         },
         "taskId": "<id:1>"
       }
@@ -3034,9 +3125,9 @@
         "network": "on"
       },
       "sandboxDenial": null,
+      "status": "",
       "step": "",
-      "title": "Fix login",
-      "status": ""
+      "title": "Fix login"
     }
   },
   "AdeTaskService.UpdateTaskRepo": {

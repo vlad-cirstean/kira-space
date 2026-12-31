@@ -991,14 +991,21 @@ export interface ReviewComment {
   readonly createdAt: number; // unix millis
   readonly kind: ReviewCommentKind;
   readonly state: ReviewCommentState;
-  /** Agent's answer; '' until one replies. */
-  readonly reply: string;
-  readonly repliedAt: number | null; // unix millis
+  /** The thread, oldest first. */
+  readonly replies: readonly ReviewReply[];
   readonly sentAt: number | null;
   /** `working` = written on uncommitted worktree content. */
   readonly origin: ReviewCommentOrigin;
 }
 
+export interface ReviewReply {
+  readonly id: string;
+  readonly author: ReviewReplyAuthor;
+  readonly body: string;
+  readonly at: number; // unix millis
+}
+
+export type ReviewReplyAuthor = 'agent' | 'user';
 export type ReviewCommentKind = 'change' | 'question';
 export type ReviewCommentState = 'open' | 'addressed';
 
@@ -1240,8 +1247,13 @@ export type Contract = {
       params: { repoId: string; branch: string; id: string; state: ReviewCommentState };
       result: { readonly changed: boolean };
     };
+    /** Appends the user's reply, reopens the comment and clears `sentAt`. */
+    'review.comment.reply': {
+      params: { repoId: string; branch: string; id: string; body: string };
+      result: { readonly comment: ReviewComment };
+    };
     /**
-     * Replaces body and kind; keeps range, anchor, state and reply; clears `sentAt`. `changed` is
+     * Replaces body and kind; keeps range, anchor, state and replies; clears `sentAt`. `changed` is
      * false when the id matches nothing.
      */
     'review.comment.edit': {

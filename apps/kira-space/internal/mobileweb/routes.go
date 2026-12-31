@@ -90,6 +90,7 @@ func (s *Server) routes() []route {
 		read("/api/ade/log", s.handleLog),
 		read("/api/ade/archived-task", s.handleArchivedTask),
 		read("/api/ade/tasks/timeline", s.handleTaskTimeline),
+		read("/api/ade/tasks/review-comments", s.handleTaskReviewComments),
 		read("/api/agent/sessions", func(w http.ResponseWriter, _ *http.Request, _ repos.MobileDeviceRow) {
 			v, err := withoutCwd(s.cfg.AgentSessions())
 			if err != nil {
@@ -114,6 +115,9 @@ func (s *Server) routes() []route {
 		write("/api/ade/tasks/done", "task.done", permWrite, s.handleTaskDone),
 		write("/api/ade/tasks/sandbox/ack", "task.sandboxAck", permWrite, s.handleSandboxAck),
 		write("/api/ade/worktrees/attach", "worktree.attach", permWrite, s.handleAttachWorktree),
+		write("/api/ade/review-comments/state", "review.commentState", permWrite, s.handleReviewCommentState),
+		write("/api/ade/review-comments/reply", "review.commentReply", permWrite, s.handleReviewCommentReply),
+		write("/api/ade/review-comments/send", "review.send", permAgentInput, s.handleReviewSend),
 		write("/api/ade/tasks/start", "task.start", permAgentInput, s.handleTaskStart),
 		write("/api/agent/sessions/{id}/send", "session.send", permAgentInput, s.handleSessionSend),
 		write("/api/agent/sessions/{id}/take-over", "session.takeOver", permAgentInput, s.handleSessionTakeOver),
@@ -260,6 +264,15 @@ func (s *Server) handleArchivedTask(w http.ResponseWriter, r *http.Request, _ re
 
 func (s *Server) handleTaskTimeline(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow) {
 	v, err := s.cfg.Reader.Timeline(r.Context(), adewire.TaskArgs{TaskID: r.URL.Query().Get("taskId")})
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) handleTaskReviewComments(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow) {
+	v, err := s.cfg.Reader.TaskReviewComments(r.Context(), adewire.TaskArgs{TaskID: r.URL.Query().Get("taskId")})
 	if err != nil {
 		writeServiceError(w, err)
 		return

@@ -512,6 +512,11 @@ pub(super) const METHODS: &[(&str, Decoder, Decoder)] = &[
         rt::<adewire::TaskProofsResult>,
     ),
     (
+        "AdeTaskService.TaskReviewComments",
+        rt::<adewire::TaskArgs>,
+        rt::<adewire::TaskReviewComments>,
+    ),
+    (
         "AdeTaskService.Timeline",
         rt::<adewire::TaskArgs>,
         rt::<adewire::TaskTimeline>,
@@ -1552,6 +1557,11 @@ pub(super) const METHODS: &[(&str, Decoder, Decoder)] = &[
         "GitService.ReviewCommentRemove",
         rt::<bridge::GitReviewCommentRemoveArgs>,
         rt::<gitrpc::ReviewCommentRemoveResult>,
+    ),
+    (
+        "GitService.ReviewCommentReply",
+        rt::<bridge::GitReviewCommentReplyArgs>,
+        rt::<gitrpc::ReviewCommentReplyResult>,
     ),
     (
         "GitService.ReviewCommentSetState",
@@ -2638,6 +2648,10 @@ pub(super) const TYPES: &[(&str, Decoder)] = &[
     ("adewire.Branch", rt::<adewire::Branch>),
     ("adewire.ChangeRequest", rt::<adewire::ChangeRequest>),
     ("adewire.FileOpen", rt::<adewire::FileOpen>),
+    (
+        "adewire.ForwardReviewResult",
+        rt::<adewire::ForwardReviewResult>,
+    ),
     ("adewire.LogPage", rt::<adewire::LogPage>),
     ("adewire.Repo", rt::<adewire::Repo>),
     ("adewire.RepoRefresh", rt::<adewire::RepoRefresh>),
@@ -2649,6 +2663,10 @@ pub(super) const TYPES: &[(&str, Decoder)] = &[
     ),
     ("adewire.SessionsResult", rt::<adewire::SessionsResult>),
     ("adewire.Task", rt::<adewire::Task>),
+    (
+        "adewire.TaskReviewComments",
+        rt::<adewire::TaskReviewComments>,
+    ),
     ("adewire.TaskTimeline", rt::<adewire::TaskTimeline>),
     ("adewire.TimelineEvent", rt::<adewire::TimelineEvent>),
     ("agentcfg.View", rt::<agentcfg::View>),
@@ -2746,6 +2764,10 @@ pub(super) const TYPES: &[(&str, Decoder)] = &[
     ("mobileweb.deviceBody", rt::<mobileweb::DeviceBody>),
     ("mobileweb.errorBody", rt::<mobileweb::ErrorBody>),
     ("mobileweb.meBody", rt::<mobileweb::MeBody>),
+    (
+        "mobileweb.reviewReplyResult",
+        rt::<mobileweb::ReviewReplyResult>,
+    ),
     (
         "mobileweb.taskDoneRequest",
         rt::<mobileweb::TaskDoneRequest>,
@@ -3792,6 +3814,18 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
         "AdeTaskService.TaskProofs",
         "result",
         rt::<adewire::TaskProofsResult>,
+    ),
+    (
+        "AdeTaskService.json",
+        "AdeTaskService.TaskReviewComments",
+        "args",
+        rt::<(adewire::TaskArgs,)>,
+    ),
+    (
+        "AdeTaskService.json",
+        "AdeTaskService.TaskReviewComments",
+        "result",
+        rt::<adewire::TaskReviewComments>,
     ),
     (
         "AdeTaskService.json",
@@ -5910,6 +5944,18 @@ pub(super) const RECORDED: &[(&str, &str, &str, Decoder)] = &[
         "GitService.ReviewCommentRemove",
         "result",
         rt::<gitrpc::ReviewCommentRemoveResult>,
+    ),
+    (
+        "GitService.json",
+        "GitService.ReviewCommentReply",
+        "args",
+        rt::<(bridge::GitReviewCommentReplyArgs,)>,
+    ),
+    (
+        "GitService.json",
+        "GitService.ReviewCommentReply",
+        "result",
+        rt::<gitrpc::ReviewCommentReplyResult>,
     ),
     (
         "GitService.json",

@@ -102,14 +102,23 @@ func TestReviewForwardComments(t *testing.T) {
 		!strings.Contains(posted[0].Text, strings.TrimSpace(copied.Text)) || strings.Contains(posted[0].Text, "already handled") {
 		t.Fatalf("review requests = %+v, want one carrying the two open comments", posted)
 	}
-	left := comments()
-	if len(left) != 1 || left[0].ID != done.ID {
-		t.Fatalf("comments after the send = %+v, want only the addressed one", left)
+	kept := comments()
+	if len(kept) != 3 {
+		t.Fatalf("comments after the send = %+v, want all three kept", kept)
 	}
-	f.app.Contract(t, "ade-review-forward", "git:review.comment.list#forwarded", gitsession.CommentListResult{Comments: left},
-		flowharness.Mask("at", "createdAt", "anchorSha"))
+	for _, c := range kept {
+		if sent := c.SentAt != nil; sent != (c.ID != done.ID) {
+			t.Fatalf("comment %s sent = %v after the send", c.ID, sent)
+		}
+	}
+	f.app.Contract(t, "ade-review-forward", "git:review.comment.list#forwarded", gitsession.CommentListResult{Comments: kept},
+		flowharness.Mask("at", "createdAt", "anchorSha", "sentAt"))
 	if _, err := f.app.W.AdeTask.ForwardReviewComments(ctx, args); err == nil {
-		t.Fatal("Send succeeded with no open comment")
+		t.Fatal("Send succeeded with nothing unsent")
+	}
+	if threads, err := f.app.W.AdeTask.TaskReviewComments(ctx, adewire.TaskArgs{TaskID: f.taskID}); err != nil ||
+		len(threads.Branches) != 1 || threads.Branches[0].Unsent != 0 || len(threads.Branches[0].Comments) != 3 {
+		t.Fatalf("TaskReviewComments = %+v, %v, want the three comments, none unsent", threads, err)
 	}
 
 	args.Approve = true

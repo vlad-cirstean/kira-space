@@ -98,7 +98,7 @@ dbmcp.tool.prepare.arg.kind	20
 dbmcp.tool.prepare.arg.text	86
 dbmcp.tool.prepare.arg.connectionId	20
 dbmcp.tool.prepare.arg.path	66
-ade.review.forward.message	285
+ade.review.forward.message	526
 ade.panel.forward.message	308
 headless.tool.state	147
 headless.tool.state.arg.action	12
@@ -130,5 +130,6 @@ ade.step.finished	116
 ade.step.sentBack	86
 headless.tool.state.action.step.decide	100
 headless.tool.state.action.agent.spawn	139
+headless.tool.state.action.comment.reply	183
 space.rule.playbooks	71
 ade.kindNote	200

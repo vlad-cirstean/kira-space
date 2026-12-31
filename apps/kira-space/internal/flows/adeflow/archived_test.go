@@ -1,6 +1,8 @@
 package adeflow_test
 
 import (
+	"reflect"
+	"slices"
 	"time"
 
 	"path/filepath"
@@ -10,7 +12,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -183,5 +187,81 @@ func TestResumeArchivedSession(t *testing.T) {
 	}
 	if got := sessionByID(t, app, sess.SessionID); got.TaskID != f.taskID || got.Cwd != br.Worktree {
 		t.Fatalf("session after restore = %+v, want task %s in %q", got, f.taskID, br.Worktree)
+	}
+}
+
+// Archive and restore keep comment ids, replies and the sent stamp; a snapshot from before replies
+// were a list restores its one reply.
+func TestRestoreKeepsReviewThreads(t *testing.T) {
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
+	app := f.app
+	f.run(t, archivedBranch)
+	br := branchOf(t, board(t, app), f.taskID, f.repoID)
+	writeIn(t, br.Worktree, "r.txt", "one\ntwo\nthree\n")
+	gitOut(t, br.Worktree, "add", "r.txt")
+	gitOut(t, br.Worktree, "commit", "-q", "-m", "implement")
+	tgt := openReviewTarget(t, app, br.ID)
+	gs := app.OpenGitStream()
+	gs.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: filepath.Join(app.Work, "api")}, &gitrpc.RepoOpenResult{})
+	tip := gitOut(t, br.Worktree, "rev-parse", "HEAD")
+	testx.WaitUntil(t, waitFor, func() bool {
+		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: tgt.GitRepoID})
+		return slices.ContainsFunc(refs.Branches, func(b porcelain.RefRow) bool {
+			return b.ShortName == tgt.Branch && b.ObjectID == tip
+		})
+	})
+	for _, line := range []int{1, 2} {
+		gs.MustRequest("review.comment.add", gitrpc.ReviewCommentAddParams{
+			RepoID: tgt.GitRepoID, Branch: tgt.Branch, Path: "r.txt", At: tip, Range: lineRange(line), Body: "note",
+		}, &gitrpc.ReviewCommentAddResult{})
+	}
+	if _, err := app.W.AdeTask.ForwardReviewComments(ctx, adewire.ForwardReviewArgs{BranchID: br.ID}); err != nil {
+		t.Fatal(err)
+	}
+	list := func() []gitsession.CommentEntry {
+		stream := app.OpenGitStream()
+		stream.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: filepath.Join(app.Work, "api")}, &gitrpc.RepoOpenResult{})
+		return flowharness.GitCall[gitsession.CommentListResult](t, stream, "review.comment.list",
+			gitrpc.ReviewCommentListParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch}).Comments
+	}
+	second := list()[1].ID
+	gs.MustRequest("review.comment.reply",
+		gitrpc.ReviewCommentReplyParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch, ID: second, Body: "still open"},
+		&gitrpc.ReviewCommentReplyResult{})
+	before := list()
+
+	args := adewire.TaskArgs{TaskID: f.taskID}
+	roundTrip := func(between func()) []gitsession.CommentEntry {
+		t.Helper()
+		if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID}); err != nil {
+			t.Fatal(err)
+		}
+		if between != nil {
+			between()
+		}
+		if _, err := app.W.AdeTask.RestoreTask(ctx, args); err != nil {
+			t.Fatal(err)
+		}
+		return list()
+	}
+	after := roundTrip(nil)
+	if !reflect.DeepEqual(after, before) || before[0].SentAt == nil || before[1].SentAt != nil || len(before[1].Replies) != 1 {
+		t.Fatalf("comments after restore = %+v, want %+v", after, before)
+	}
+
+	old := roundTrip(func() {
+		got, err := app.W.AdeTask.ArchivedTask(ctx, args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snapshot := `[{"path":"r.txt","start":1,"end":1,"body":"old","anchorSha":"` + tip + `","anchorBlobOid":"x",` +
+			`"kind":"change","state":"addressed","reply":"done that","createdAt":1,"repliedAt":2,"sentAt":1}]`
+		if err := app.W.Repos.AdeTasks.SetBranchReviewComments(got.Branches[0].ID, snapshot); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if len(old) != 1 || old[0].ID == "" || old[0].State != "addressed" || old[0].SentAt == nil ||
+		len(old[0].Replies) != 1 || old[0].Replies[0].Author != "agent" || old[0].Replies[0].Body != "done that" {
+		t.Fatalf("comments from an old snapshot = %+v", old)
 	}
 }

@@ -233,6 +233,14 @@ type ReviewCommentVar struct {
 	// Stale marks lines no longer found in the code (rebased away or deleted): Lines are where the
 	// comment was written.
 	Stale bool `json:"stale"`
+	// Replies are the thread so far, oldest first.
+	Replies []ReviewReplyVar `json:"replies"`
+}
+
+// ReviewReplyVar is one reply of a thread; Author reads from the agent's side: You or User.
+type ReviewReplyVar struct {
+	Author string `json:"author"`
+	Body   string `json:"body"`
 }
 
 type ReviewRoundVars struct {
@@ -459,6 +467,7 @@ var (
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
 	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
 	HeadlessStateWorktreePrepare = defineStateAction("worktree.prepare", `worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.`)
+	HeadlessStateCommentReply    = defineStateAction("comment.reply", `comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.`)
 	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name. branch (to user) asks a review.`)
 )
 
@@ -551,7 +560,9 @@ var reviewRoundExample = ReviewRoundVars{
 	Repo: "kira-space", Branch: "feat/login", Base: "main", Worktree: "/work/kira-space/feat-login", Round: 1,
 	ChangeRequestURL: "https://github.com/acme/kira-space/pull/42",
 	Comments: []ReviewCommentVar{
-		{ID: "3", Kind: "change", Path: "src/login.ts", Lines: "12-14", Body: "Rename this to isValid."},
+		{ID: "3", Kind: "change", Path: "src/login.ts", Lines: "12-14", Body: "Rename this to isValid.", Replies: []ReviewReplyVar{
+			{Author: "You", Body: "Renamed to isValid."}, {Author: "User", Body: "The test still calls the old name."},
+		}},
 		{ID: "4", Kind: "question", Path: "src/login.ts", Lines: "30", Body: "Why retry twice?"},
 		{ID: "5", Kind: "change", Path: "src/login.ts", Lines: "41", Body: "Drop this log line.", Uncommitted: true},
 	},
@@ -565,7 +576,9 @@ var AdeReviewForwardMessage = define(Entry{
 	Default: `{{if .Approve}}I approve {{.Repo}} {{.Branch}} (base {{.Base}}).{{if .Comments}} Settle these comments first:{{end}}{{else}}My review comments on {{.Repo}} {{.Branch}} (base {{.Base}}):{{end}}
 {{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
 {{.Body}}
-{{end}}{{if .Comments}}Answer each question. Make the change a change comment asks for.{{else}}Carry on.{{end}}`,
+{{range .Replies}}{{.Author}}: {{.Body}}
+{{end}}{{end}}{{if .Comments}}Answer each question. Make the change a change comment asks for.
+Answer every comment under its id with state action comment.reply {id, text, resolve}. Set resolve true once it is handled. Comments you do not answer stay open for the user.{{else}}Carry on.{{end}}`,
 }, reviewRoundExample)
 
 var AdePanelForwardMessage = define(Entry{

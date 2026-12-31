@@ -58,6 +58,8 @@ var stateActions = []stateAction{
 	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
 		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},
 		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, agentsOnly},
+	{"comment.reply", []stateField{{"id", true, kindString}, {"text", true, kindString}, {"resolve", false, kindBool}},
+		`"id": "0190b5c2-comment", "text": "Renamed to isValid.", "resolve": true`, llmprompts.HeadlessStateCommentReply, spaceOnly},
 	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}, {"branch", false, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
 	{"worktree.prepare", []stateField{{"repo", false, kindString}}, `"repo": "api"`, llmprompts.HeadlessStateWorktreePrepare, spaceOnly},
 	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
@@ -150,6 +152,12 @@ func (d stateCallArgs) str(k string) string {
 	var v string
 	_ = json.Unmarshal(d.fields[k], &v)
 	return strings.TrimSpace(v)
+}
+
+func (d stateCallArgs) boolean(k string) bool {
+	var v bool
+	_ = json.Unmarshal(d.fields[k], &v)
+	return v
 }
 
 func (d stateCallArgs) raw(k string) string {
@@ -321,6 +329,8 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 			return oneOut(stateFail(d.action, opID, err), "")
 		}
 		return oneOut(Item{ID: opID, Status: StatusDone, Message: fmt.Sprintf("Cancelled the %s operation.", res.Kind)}, "")
+	case "comment.reply":
+		return s.commentReply(ctx, call, d)
 	case "agent.spawn":
 		return s.stateAgentLaunch(ctx, call, d)
 	case "worktree.prepare":

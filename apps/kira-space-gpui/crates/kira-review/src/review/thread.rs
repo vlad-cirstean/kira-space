@@ -351,8 +351,9 @@ impl Thread {
             "review-thread-body",
             div().child(text(comment.body.clone())),
         );
-        let reply = (!comment.reply.is_empty())
-            .then(|| mark("review-thread-reply", quoted(comment.reply.clone())).into_any_element());
+        let reply = comment.replies.last().map(|reply| {
+            mark("review-thread-reply", quoted(reply.body.clone())).into_any_element()
+        });
         let edit = cx.listener(|this, (): &(), window, cx| this.start_edit(window, cx));
         let id = comment.id.clone();
         let delete = cx.listener(move |this, (): &(), _, cx| {

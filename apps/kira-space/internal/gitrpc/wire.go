@@ -384,6 +384,19 @@ type ReviewCommentSetStateResult struct {
 	Changed bool `json:"changed"`
 }
 
+// ReviewCommentReplyParams is review.comment.reply's request.
+type ReviewCommentReplyParams struct {
+	RepoID string `json:"repoId"`
+	Branch string `json:"branch"`
+	ID     string `json:"id"`
+	Body   string `json:"body"`
+}
+
+// ReviewCommentReplyResult carries the reopened comment.
+type ReviewCommentReplyResult struct {
+	Comment gitsession.CommentEntry `json:"comment"`
+}
+
 // ReviewCommentEditParams is review.comment.edit's request.
 type ReviewCommentEditParams struct {
 	RepoID string `json:"repoId"`

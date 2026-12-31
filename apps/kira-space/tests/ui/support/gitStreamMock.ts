@@ -49,6 +49,7 @@ const BOUND_GIT_WIRE: Readonly<Record<string, string>> = Object.fromEntries(
     ReviewCommentList: 'review.comment.list',
     ReviewCommentRemove: 'review.comment.remove',
     ReviewCommentSetState: 'review.comment.setState',
+    ReviewCommentReply: 'review.comment.reply',
     ReviewCommentEdit: 'review.comment.edit',
     ReviewCommentClear: 'review.comment.clear',
     ReviewCommentExport: 'review.comment.export',
