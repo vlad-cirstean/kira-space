@@ -1,7 +1,6 @@
 #!/bin/sh
 # test-ui-gpui.sh — builds kira-testhost and runs the UI specs on it, without a browser.
 # Usage: scripts/test-ui-gpui.sh [--blank] [playwright test args...]
-# Env: KIRA_UI_SHARD=<n>/<total> runs that part of a full run; shard 1 also runs the timed specs.
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 
@@ -34,12 +33,8 @@ if [ "${KIRA_UI_BLANK:-}" != 1 ]; then
   [ $# -eq 0 ] && [ -z "${KIRA_LOOK:-}${KIRA_SHOTS:-}" ] || exec $run "$@"
   # The timed specs run alone, after the rest and whatever its result.
   status=0
-  shard="${KIRA_UI_SHARD:-}"
-  KIRA_UI_TIMED=skip $run ${shard:+"--shard=$shard"} || status=$?
-  # The timed specs are never split, so exactly one shard runs them all.
-  case "$shard" in
-    '' | 1/*) KIRA_UI_TIMED=only sh scripts/build-gate.sh batch $run || status=$? ;;
-  esac
+  KIRA_UI_TIMED=skip $run || status=$?
+  KIRA_UI_TIMED=only sh scripts/build-gate.sh batch $run || status=$?
   exit "$status"
 fi
 

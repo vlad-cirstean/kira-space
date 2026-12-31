@@ -912,7 +912,6 @@ Every name read or set in Go, the Rust app or its build and spec scripts. "Set b
 | `KIRA_BENCH_RUNS`, `KIRA_BENCH_OUT` | `scripts/bench-gpui.sh`: runs per case (3), file that keeps the raw lines | you |
 | `KIRA_TESTHOST` | The test host binary | `scripts/test-ui-gpui.sh` |
 | `KIRA_UI_BLANK` | `1` runs the host with `--blank` (`test-ui-gpui.sh --blank`) | `test-ui-gpui.sh` |
-| `KIRA_UI_SHARD` | `<n>/<total>`: that part of a full run; shard 1 also runs the timed specs. Ignored with named arguments | `pr.yml` `ui-shard` |
 | `KIRA_UI_TRACE` | Directory for each UI spec launch's backend calls | you |
 | `KIRA_LOOK` | Look run: dump directory, or `baseline`, `update` | you |
 | `KIRA_SMOKE_X` | Marks the re-exec of `scripts/package-smoke.sh` under `xvfb-run` | the script |

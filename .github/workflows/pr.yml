@@ -12,7 +12,7 @@ concurrency:
   group: pr-${{ github.ref }}
   cancel-in-progress: true
 
-# Only `ui` uses `needs`; every other job starts at once. In a job that merges several checks,
+# No job uses `needs`: all start at once. In a job that merges several checks,
 # each step runs after an earlier one failed, so one run reports every failure.
 jobs:
   # Lint, typecheck, frontend builds, lint:dead, lint:dup, verify:packaging, bun unit tests: no cgo
@@ -163,14 +163,10 @@ jobs:
           git config --global user.email "ci@kira-studio.test"
       - run: sh scripts/rust-check.sh
 
-  # The UI specs on the GPUI test host, no browser, split over two runners. Each shard builds its
-  # own host: a shared build job would sit on the critical path.
-  ui-shard:
-    name: ui shard ${{ matrix.shard }} (Linux)
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
+  # The UI specs on the GPUI test host, no browser. One job: the suite takes less than the build
+  # each shard would repeat.
+  ui:
+    name: ui (Linux)
     runs-on: ubuntu-24.04
     # Headroom for a cold build of the test host before the specs.
     timeout-minutes: 45
@@ -183,31 +179,14 @@ jobs:
           target: dev
           deps-save: "false"
       - run: sh scripts/test-ui-gpui.sh
-        env:
-          KIRA_UI_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-ui-${{ matrix.shard }}
+          name: playwright-report-ui
           path: |
             test-results/
             apps/kira-space/test-results/
           retention-days: 7
-
-  # The required check over the shards. `always`: a skipped required check counts as passed.
-  ui:
-    name: ui (Linux)
-    needs: ui-shard
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Every shard succeeded
-        env:
-          RESULT: ${{ needs.ui-shard.result }}
-        run: |
-          echo "ui-shard: $RESULT"
-          [ "$RESULT" = success ]
 
   # The specs that need a real window: Xvfb on lavapipe (software Vulkan). `real-*.spec.ts` also
   # need docker (on the runner image) and `dbus-daemon`.
