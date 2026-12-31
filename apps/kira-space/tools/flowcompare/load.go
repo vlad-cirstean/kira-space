@@ -1,16 +1,13 @@
 package main
 
 import (
-	"archive/tar"
-	"bytes"
-	"errors"
-	"io"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/internal/gittree"
 	"github.com/kirathecat/kira-studio/apps/kira-space/tools/internal/toolout"
 )
 
@@ -26,29 +23,17 @@ func git(root string, args ...string) ([]byte, error) { return toolout.Read(root
 
 // baseSources reads the flow tests of a commit.
 func baseSources(root, base string) (sources, error) {
-	out, err := git(root, "archive", base, "--", flowsDir)
+	s := sources{}
+	err := gittree.Each(root, base, func(path string, _ fs.FileMode, b []byte) error {
+		if name, ok := strings.CutPrefix(path, flowsDir+"/"); ok && strings.HasSuffix(name, "_test.go") {
+			s[name] = b
+		}
+		return nil
+	}, flowsDir)
 	if err != nil {
 		return nil, err
 	}
-	s := sources{}
-	for r := tar.NewReader(bytes.NewReader(out)); ; {
-		h, err := r.Next()
-		if errors.Is(err, io.EOF) {
-			return s, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		name, ok := strings.CutPrefix(h.Name, flowsDir+"/")
-		if !ok || h.Typeflag != tar.TypeReg || !strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		b, err := io.ReadAll(r)
-		if err != nil {
-			return nil, err
-		}
-		s[name] = b
-	}
+	return s, nil
 }
 
 // treeSources reads the flow tests below dir.
