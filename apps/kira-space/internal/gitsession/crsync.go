@@ -644,6 +644,28 @@ func deltaStop(items []githost.ChangeRequest, watermark int64, skew time.Duratio
 	return len(items), false
 }
 
+// checksDue is which open rows a refresh reads.
+type checksDue struct {
+	pending, sweep, watched bool
+	pushed                  map[int]bool
+}
+
+// dueRows is the node ids to read, with their numbers.
+func (r *crRun) dueRows(open []model.GitHostChangeRequest, due checksDue, now time.Time) (ids []string, byID map[string]int) {
+	byID = map[string]int{}
+	for _, row := range open {
+		if row.NodeID == "" {
+			continue
+		}
+		pending := row.ChecksState == "PENDING" || row.ChecksState == "EXPECTED" || r.k.await.has(row.Number, now)
+		if due.sweep || due.pushed[row.Number] || (due.pending && (due.watched || !row.Draft) && pending) {
+			ids = append(ids, row.NodeID)
+			byID[row.NodeID] = row.Number
+		}
+	}
+	return ids, byID
+}
+
 // refreshChecks re-reads review and checks state, which updatedAt does not reflect: pending and
 // awaited ones while focused or watched (watched reads drafts too), a just pushed one at once, all
 // open on the sweep.
@@ -663,18 +685,7 @@ func (r *crRun) refreshChecks() bool {
 	if !pendingDue && !sweepDue && len(pushed) == 0 {
 		return true
 	}
-	var ids []string
-	byID := map[string]int{}
-	for _, row := range open {
-		if row.NodeID == "" {
-			continue
-		}
-		pending := row.ChecksState == "PENDING" || row.ChecksState == "EXPECTED" || r.k.await.has(row.Number, now)
-		if sweepDue || pushed[row.Number] || (pendingDue && (watched || !row.Draft) && pending) {
-			ids = append(ids, row.NodeID)
-			byID[row.NodeID] = row.Number
-		}
-	}
+	ids, byID := r.dueRows(open, checksDue{pending: pendingDue, sweep: sweepDue, watched: watched, pushed: pushed}, now)
 	if len(ids) > 0 {
 		found, status := r.sp.Checks(r.ctx, r.repo, ids)
 		if !status.OK() {
