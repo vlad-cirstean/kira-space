@@ -31,7 +31,7 @@ pub(crate) fn repo_root() -> TestResult<PathBuf> {
 }
 
 /// The `kira-backend` binary, built once per test process.
-fn sidecar() -> TestResult<PathBuf> {
+pub(crate) fn sidecar() -> TestResult<PathBuf> {
     static BUILT: OnceLock<Result<PathBuf, String>> = OnceLock::new();
     BUILT
         .get_or_init(|| build().map_err(|error| error.to_string()))
@@ -102,7 +102,7 @@ impl Home {
     }
 
     /// `env -i` in front of the binary, so nothing of this process's environment reaches it.
-    fn environment(&self) -> Vec<OsString> {
+    pub(crate) fn environment(&self) -> Vec<OsString> {
         let entry = |name: &str, value: PathBuf| {
             let mut entry = OsString::from(format!("{name}="));
             entry.push(value);
