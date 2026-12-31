@@ -204,6 +204,7 @@ easier, or its error clearer.
   `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
   posts `session.compacting` and pushes the text into `output.context`). Any session of a task with a folder
   gets it; headless runs have no listener and get none. An orchestrator session also gets the playbooks folder and an `agent.spawn` line (vars `Orchestrator`, `Playbooks`); the same folder rides the task-files line at its start. Real test `TestCompactReminder`.
+- Session start brief, prompt `space.session.brief` (task title, role, step, repo, branch and worktree, task folder, worktree folder, handover draft, playbooks, parent task; at most 8 KiB). `harness.Answerable` takes a `SessionStart` whose source is `startup` or `clear` (`compact` gets the reminder, `resume` nothing: the conversation holds it). `Tracker.Answer` calls `TaskBoard.OnBrief` (`ade/brief.go`). The `startup` of an unedited branch Start stays unanswered: its first message already says it (`PrepareArgs.Briefed`). It lands as tail text and starts no turn. OpenCode takes no answer at start, so each launch writes the text to `<stem>.brief.md` (0600, removed with the launch, swept by `Recover`) and `instructions` lists it after the agent context file. Real test `TestAdeSessionBrief`.
 
 ## Kira never blocks agent tools (P901)
 
