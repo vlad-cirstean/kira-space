@@ -22,14 +22,15 @@ import (
 )
 
 const (
-	// EnvBackend picks the backend under test: unset or "go" builds kira-backend, "empty" is
-	// rig's backend that does nothing, an absolute path is that program.
+	// EnvBackend picks the backend under test: unset or "go" builds kira-backend, "rust" builds
+	// kira-headless, "empty" is rig's backend that does nothing, an absolute path is that program.
 	EnvBackend = "KIRA_TEST_BACKEND"
 	// EnvOptions tells a test build of the backend where its options document is.
 	EnvOptions = "KIRA_TEST_OPTIONS"
 
 	backendGo    = "go"
 	backendEmpty = "empty"
+	backendRust  = "rust"
 
 	restartedFlag = "--restarted"
 
@@ -41,6 +42,8 @@ var goBackend = &rig.Program{
 	Name: "kira-backend", Package: "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-backend",
 	Tags: "kiratest",
 }
+
+var rustBackend = &rig.Program{Name: "kira-headless", Crate: "kira-headless"}
 
 // passEnv is what the backend inherits from the test process; everything else it gets is set by
 // the harness.
@@ -66,12 +69,14 @@ func resolveBackend(t testing.TB, d *rig.Dirs) backend {
 			t.Fatal(err)
 		}
 		return backend{kind: backendEmpty, path: link}
-	case v == "reference" || v == "rust":
+	case v == backendRust:
+		return backend{kind: backendRust, path: rustBackend.Path(t)}
+	case v == "reference":
 		t.Fatalf("%s=%s is not wired up yet", EnvBackend, v)
 	case filepath.IsAbs(v):
 		return backend{kind: "path", path: v}
 	default:
-		t.Fatalf("%s=%q: want go, empty or an absolute path", EnvBackend, v)
+		t.Fatalf("%s=%q: want go, rust, empty or an absolute path", EnvBackend, v)
 	}
 	return backend{}
 }
