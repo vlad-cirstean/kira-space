@@ -77,7 +77,15 @@ func (b *TaskBoard) OnReadRequest(recordID, path string) bool {
 	if err != nil {
 		return false
 	}
-	return slices.ContainsFunc(b.childFolders(rec.TaskID), func(dir string) bool { return within(real, dir) })
+	return slices.ContainsFunc(b.childFolders(rec.TaskID), func(dir string) bool { return inOwnFolder(real, dir) })
+}
+
+// inOwnFolder reports a resolved path below dir, with dir's last segment taken as it is: a child
+// folder replaced by a link grants nothing. A link swapped in after this check is still followed,
+// which a hook answer cannot close: it allows the path as asked.
+func inOwnFolder(real, dir string) bool {
+	rel, err := filepath.Rel(filepath.Join(evalDir(filepath.Dir(dir)), filepath.Base(dir)), real)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func taskFolderDenyFiles(dir string) []string {

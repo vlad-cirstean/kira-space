@@ -67,12 +67,7 @@ func sessionKey(ctx context.Context, entry *gitsession.RepoEntry, keys []string,
 	if len(keys) == 0 {
 		return "", false
 	}
-	remotes, err := entry.Remotes(ctx)
-	if err != nil {
-		slog.Warn("ade: review comments remotes", "scope", "ade", "branch", name, "err", err)
-		return "", false
-	}
-	for _, remote := range remotes {
+	for _, remote := range entry.RemoteNames(ctx) {
 		if key := remote + "/" + name; slices.Contains(keys, key) {
 			return key, true
 		}

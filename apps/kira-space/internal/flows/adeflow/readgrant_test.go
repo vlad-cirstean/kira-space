@@ -96,6 +96,24 @@ func TestParentReadsLaterChild(t *testing.T) {
 		t.Fatalf("a permission request reached the listeners: %v", seen[mark:])
 	}
 
+	// A child folder that is itself a link grants nothing, whatever it points at.
+	moved := dir + "-moved"
+	if err := os.Rename(dir, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Dir(other), dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := parent.asks(t, "Read", "file_path", handover); got != "" {
+		t.Errorf("linked child folder: answer = %q, want none", got)
+	}
+	if err := os.Remove(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(moved, dir); err != nil {
+		t.Fatal(err)
+	}
+
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
 	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err != nil {
 		t.Fatal(err)
