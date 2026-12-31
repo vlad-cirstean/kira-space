@@ -105,7 +105,8 @@ func lineCounts(root string, areas *areaMap, pkgs []listPackage) (map[string]int
 	return out, nil
 }
 
-// unitTests counts the test functions per area; flow tests have their own report. TestMain is no test.
+// unitTests counts the test functions per area; flow tests have their own report. TestMain is no
+// test.
 func unitTests(root string, areas *areaMap, pkgs []listPackage) (map[string]int, error) {
 	out := map[string]int{}
 	for _, p := range pkgs {

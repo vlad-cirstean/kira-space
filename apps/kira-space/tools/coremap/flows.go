@@ -174,8 +174,8 @@ func isWiredField(info *types.Info, sel *ast.SelectorExpr) bool {
 	return ok && v.Pkg() != nil && v.Pkg().Path() == harnessPath
 }
 
-// classify names what follows the W selector at the top of the stack, and says whether it is a bound
-// method. A service passed on as a whole has no method name and counts as inside.
+// classify names what follows the W selector at the top of the stack, and says whether it is a
+// bound method. A service passed on as a whole has no method name and counts as inside.
 func classify(stack []ast.Node, wire map[string][]string) (string, bool) {
 	names := [2]string{}
 	node := stack[len(stack)-1]

@@ -307,8 +307,8 @@ func (p *pkgIndex) recordOnT(f *facts, call *ast.CallExpr, name string) {
 	}
 }
 
-// recordContract keys a recorded value by scenario and key: flowtest.Contract(t, dir, scenario, key),
-// app.Contract(t, scenario, key) and app.ContractEvent(t, scenario, event).
+// recordContract keys a recorded value by scenario and key: flowtest.Contract(t, dir, scenario,
+// key), app.Contract(t, scenario, key) and app.ContractEvent(t, scenario, event).
 func recordContract(f *facts, call *ast.CallExpr, on, name string) {
 	at := 1
 	if on == "flowtest" {

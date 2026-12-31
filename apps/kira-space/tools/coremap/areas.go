@@ -18,8 +18,8 @@ const (
 // blockAreas stay in Go.
 var blockAreas = []string{"studio", "api", "agentapi", "mcpexec"}
 
-// areaTable is the one assignment of packages to areas. A package takes the longest matching prefix.
-// "@" stands for apps/kira-space/internal/. A package that matches nothing is an error.
+// areaTable is the one assignment of packages to areas. A package takes the longest matching
+// prefix. "@" stands for apps/kira-space/internal/. A package that matches nothing is an error.
 var areaTable = map[string]string{
 	"studio":   "@adapterhost @adapters @connections @connfiles @datagrip @enginecache @mask @maskreview @maskrules @page @queryplan @tableref @tree @preconnect",
 	"api":      "@httpclient @grpcclient @apifiles @postman @environments",
@@ -54,7 +54,8 @@ var areaTable = map[string]string{
 		"internal/palette internal/textloss internal/tokenauth packages/theme/src/i18n",
 }
 
-// exactAreas hold packages a prefix must not reach: the app's internal root holds only a layering test.
+// exactAreas hold packages a prefix must not reach: the app's internal root holds only a layering
+// test.
 var exactAreas = map[string]string{"apps/kira-space/internal": areaTesting}
 
 // Three folders hold one file per area, so their files are assigned one by one.

@@ -12,8 +12,8 @@ import (
 // limit is far above a type check's package list or the flow tests' archive.
 const limit = 256 << 20
 
-// Read runs name in dir and returns its standard output, also next to the error of a failed run. env
-// nil is the caller's environment.
+// Read runs name in dir and returns its standard output, also next to the error of a failed run.
+// env nil is the caller's environment.
 func Read(dir string, env []string, name string, args ...string) ([]byte, error) {
 	out, err := toolexec.RunIOTail(context.Background(), name, args, dir, env, nil, limit)
 	if err != nil {
