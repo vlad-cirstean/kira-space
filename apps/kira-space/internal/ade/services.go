@@ -10,25 +10,42 @@ import (
 )
 
 // RequiredServices reads the repo services the task needs and whether a Kira run of each is live;
-// read only.
+// read only. A script that runs in its own folder is listed once.
 func (b *TaskBoard) RequiredServices(ctx context.Context, taskID string) (adewire.RequiredServices, error) {
 	out := adewire.RequiredServices{Items: []adewire.RequiredService{}}
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
 		return out, err
 	}
+	items, err := b.requiredServices(ctx, tc, b.newAttachCache())
+	seen := map[string]bool{}
+	for _, item := range items {
+		if item.BranchID == "" && item.ScriptID != "" {
+			if seen[item.ScriptID] {
+				continue
+			}
+			seen[item.ScriptID] = true
+		}
+		out.Items = append(out.Items, item)
+	}
+	return out, err
+}
+
+// requiredServices lists each repo's declared services in settings order. A script that runs in its
+// own folder comes once per repo that declares it.
+func (b *TaskBoard) requiredServices(ctx context.Context, tc *taskCtx, cache *attachCache) ([]adewire.RequiredService, error) {
 	if b.deps.RepoServices == nil || b.deps.CodeRepos == nil {
-		return out, nil
+		return nil, nil
 	}
 	todo, err := b.repoServiceRefs(tc)
 	if err != nil || len(todo) == 0 {
-		return out, err
+		return nil, err
 	}
 	all, err := b.listScripts()
 	if err != nil {
-		return out, err
+		return nil, err
 	}
-	cache := b.newAttachCache()
+	var out []adewire.RequiredService
 	seen := map[string]bool{}
 	for _, r := range todo {
 		for _, ref := range r.refs {
@@ -36,28 +53,28 @@ func (b *TaskBoard) RequiredServices(ctx context.Context, taskID string) (adewir
 			script, err := findRefScript(all, repoFileUse, ref.Script)
 			if err != nil {
 				item.State, item.Problem = adewire.ServiceInvalid, err.Error()
-				out.Items = append(out.Items, item)
+				out = append(out, item)
 				continue
 			}
 			item.ScriptID = script.ID
 			if !script.UseAdeDir {
-				if seen[script.ID] {
+				if seen[r.id+"/"+script.ID] {
 					continue
 				}
-				seen[script.ID] = true
+				seen[r.id+"/"+script.ID] = true
 				run, err := b.runningScript(script.ID)
 				if err != nil {
 					return out, err
 				}
 				item.State, item.RunID = serviceState(run)
-				out.Items = append(out.Items, item)
+				out = append(out, item)
 				continue
 			}
-			per, err := b.branchServices(ctx, tc, taskID, item, script.ID, cache, seen)
+			per, err := b.branchServices(ctx, tc, tc.task.ID, item, script.ID, cache, seen)
 			if err != nil {
 				return out, err
 			}
-			out.Items = append(out.Items, per...)
+			out = append(out, per...)
 		}
 	}
 	return out, nil

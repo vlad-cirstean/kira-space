@@ -790,24 +790,29 @@ func (e *RepoEntry) noteChangeRequests() {
 }
 
 // indexedBranch answers from the persisted index when complete; ok is false for no sync,
-// incomplete, or no row.
-func (e *RepoEntry) indexedBranch(p githost.Provider, repo githost.Repo, branch string) (githost.ChangeRequest, bool) {
+// incomplete, or no row. at is the later of the row's last change and the last checks sweep.
+func (e *RepoEntry) indexedBranch(p githost.Provider, repo githost.Repo, branch string) (githost.ChangeRequest, time.Time, bool) {
 	store := e.crStore()
 	if store == nil {
-		return githost.ChangeRequest{}, false
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
 	if _, ok := p.(githost.ChangeRequestSync); !ok {
-		return githost.ChangeRequest{}, false
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
 	key := crRepoKey(p, repo)
-	if st, have, err := store.SyncState(key); err != nil || !have || !st.BackfillComplete {
-		return githost.ChangeRequest{}, false
+	st, have, err := store.SyncState(key)
+	if err != nil || !have || !st.BackfillComplete {
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
 	rows, err := store.ChangeRequestsForBranch(key, repo.Owner, branch)
 	if err != nil || len(rows) == 0 {
-		return githost.ChangeRequest{}, false
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
-	return crFromRow(rows[0]), true
+	var at time.Time
+	if ms := max(rows[0].SyncedAt, st.LastChecksAt); ms > 0 {
+		at = time.UnixMilli(ms)
+	}
+	return crFromRow(rows[0]), at, true
 }
 
 // indexedOpen is the open snapshot read from the persisted index when complete.
