@@ -117,8 +117,8 @@ func (b *TaskBoard) watchTask(call agentmcp.SpaceCall) {
 			b.watches = map[string]*taskWatch{}
 		}
 		b.watches[call.TaskID] = tw
-	case !tw.isWatched():
-		tw.retry()
+	case !tw.hasEvents():
+		tw.restart()
 	}
 	tw.mu.Lock()
 	ref := tw.callers[callerKey(call)]
@@ -135,14 +135,14 @@ func (b *TaskBoard) newTaskWatch(taskID string) *taskWatch {
 	tw.deb = fileservice.NewDebouncer(taskWatchQuiet, taskWatchMaxWait, tw.fire)
 	st, err := b.files.open(taskID)
 	if err == nil {
-		// A host folder takes its baseline on the follow goroutine; a local one before events start.
+		// A host folder takes its baseline while following; a local one before events start.
 		if _, ok := st.(store.Rooted); ok {
 			tw.baseline(withoutHostStart(b.ctx))
 		}
 		err = tw.start(st)
 	}
 	if err != nil {
-		tw.warnUnwatched(err)
+		tw.warnNoEvents(err)
 	}
 	if len(tw.startCheck) > 0 {
 		tw.deb.Schedule()
@@ -150,17 +150,17 @@ func (b *TaskBoard) newTaskWatch(taskID string) *taskWatch {
 	return tw
 }
 
-func (t *taskWatch) warnUnwatched(err error) {
+func (t *taskWatch) warnNoEvents(err error) {
 	slog.Warn("task folder not watched; edits apply at step finish and turn end", "scope", "ade", "task", t.taskID, "err", err)
 }
 
-func (t *taskWatch) isWatched() bool {
+func (t *taskWatch) hasEvents() bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.watched
 }
 
-func (t *taskWatch) setWatched(on bool) {
+func (t *taskWatch) setEvents(on bool) {
 	t.mu.Lock()
 	t.watched = on
 	t.mu.Unlock()
@@ -178,8 +178,8 @@ func (t *taskWatch) start(st store.Store) error {
 	return errors.New("task folder cannot be watched")
 }
 
-// retry starts the event source again and finds what was saved without it.
-func (t *taskWatch) retry() {
+// restart starts the event source again and finds what was saved without it.
+func (t *taskWatch) restart() {
 	st, err := t.b.files.open(t.taskID)
 	if err == nil {
 		if t.closeSrc != nil {
@@ -188,7 +188,7 @@ func (t *taskWatch) retry() {
 		err = t.start(st)
 	}
 	if err != nil {
-		t.warnUnwatched(err)
+		t.warnNoEvents(err)
 	}
 	t.b.goTracked(func() {
 		t.pass.Lock()
@@ -215,10 +215,10 @@ func (t *taskWatch) startLocal(root string) error {
 	t.closeSrc = w.Close
 	done := make(chan struct{})
 	t.done = done
-	t.setWatched(true)
+	t.setEvents(true)
 	go func() {
 		defer close(done)
-		defer t.setWatched(false)
+		defer t.setEvents(false)
 		for ev := range w.Events() {
 			t.handle(ev)
 		}
@@ -233,10 +233,10 @@ func (t *taskWatch) followHost(f store.Follower) {
 	t.closeSrc = func() error { cancel(); return nil }
 	done := make(chan struct{})
 	t.done = done
-	t.setWatched(true)
+	t.setEvents(true)
 	go func() {
 		defer close(done)
-		defer t.setWatched(false)
+		defer t.setEvents(false)
 		t.pass.Lock()
 		if t.seen == nil {
 			t.baseline(withoutHostStart(ctx))
@@ -244,7 +244,7 @@ func (t *taskWatch) followHost(f store.Follower) {
 		}
 		t.pass.Unlock()
 		if err := f.Follow(ctx, taskWatchDepth+1, func(ch store.Change) { t.handleChange(ctx, f, ch) }); err != nil && ctx.Err() == nil {
-			t.warnUnwatched(err)
+			t.warnNoEvents(err)
 		}
 	}()
 }
@@ -466,7 +466,8 @@ func (t *taskWatch) queue(rel string) {
 }
 
 // writer is who plausibly wrote a save seen now: the one agent whose tool call is open or just
-// ended, else the one with no hook signal; several of either are unknown, none is outside (mu held).
+// ended, else the one with no hook signal; several of either are unknown, none is outside
+// (mu held).
 func (t *taskWatch) writer() attribution {
 	keys := make([]string, 0, len(t.callers))
 	for k := range t.callers {
@@ -727,7 +728,7 @@ func (b *TaskBoard) flushTaskFiles(taskID string, unwatchedOnly bool) {
 	b.watchMu.Lock()
 	tw := b.watches[taskID]
 	b.watchMu.Unlock()
-	if tw == nil || (unwatchedOnly && tw.isWatched()) {
+	if tw == nil || (unwatchedOnly && tw.hasEvents()) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(b.ctx, taskFlushTimeout)
