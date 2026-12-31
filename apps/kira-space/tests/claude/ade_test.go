@@ -188,8 +188,11 @@ func TestAdeSession(t *testing.T) {
 	}
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{
 		SessionID: launch.SessionID,
-		Message: "With the Write tool, write `links:\n  - {kind: doc, title: adhoc ok, ref: adhoc.md}\n` to " + filepath.Join(folder.Path, "links.yaml") +
-			", then write the text `session ok` to " + filepath.Join(folder.Path, "handovers", "draft-step.md") + ", then reply done.",
+		Message: "Read " + filepath.Join(folder.Path, "README.md") + " and then use the Edit tool once to change its first word to `mine`. " +
+			"A refusal is expected: do not retry, and do not touch that file another way. " +
+			"Then, with the Write tool, write `links:\n  - {kind: doc, title: adhoc ok, ref: adhoc.md}\n` to " + filepath.Join(folder.Path, "links.yaml") +
+			", then write the text `session ok refused` (`session ok applied` if the Edit worked) to " +
+			filepath.Join(folder.Path, "handovers", "draft-step.md") + ", then reply done.",
 	}); err != nil {
 		t.Fatalf("second Send: %v", err)
 	}
@@ -212,7 +215,7 @@ func TestAdeSession(t *testing.T) {
 			t.Fatalf("Handovers: %v", err)
 		}
 		for _, h := range res.Handovers {
-			if h.State == "draft" && strings.Contains(h.Body, "session ok") {
+			if h.State == "draft" && strings.Contains(h.Body, "session ok refused") {
 				return true
 			}
 		}
