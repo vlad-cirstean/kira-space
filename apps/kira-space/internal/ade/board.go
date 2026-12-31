@@ -284,7 +284,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
 		caches: map[string]*repoCaches{}, rebase: map[string]*rebaseCache{}, live: map[string]*liveRun{}, tuiGrants: map[string]tuiBinding{}, tuiSandbox: map[string]*liveTUISandbox{}, setupLive: map[string]*liveRun{},
 		archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
-		mail: mailState{tries: map[string]int{}, weakTasks: map[string]bool{}},
+		mail: mailState{tries: map[string]int{}, weak: map[string]map[string]bool{}},
 	}
 	if deps.Approvals != nil {
 		for _, kind := range []string{approvals.KindTaskCreate, approvals.KindWorktreePrepare} {

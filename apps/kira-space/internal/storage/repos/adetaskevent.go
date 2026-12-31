@@ -139,21 +139,25 @@ func (r *AdeTaskRepo) updatePending(what string, ids []string, set func(*sqlbuil
 	return nil
 }
 
-// DeliverRefs stamps the task's undelivered messages whose paste carried one of refs and reports
-// that one did.
-func (r *AdeTaskRepo) DeliverRefs(taskID string, refs []string, at int64) (bool, error) {
+// DeliverRefs stamps the task's undelivered messages whose paste carried one of refs and returns
+// their ids.
+func (r *AdeTaskRepo) DeliverRefs(taskID string, refs []string, at int64) ([]string, error) {
 	if len(refs) == 0 {
-		return false, nil
+		return nil, nil
 	}
 	c := kiraschema.AdeTaskEvents
 	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.DeliveredAt, at)).Where(ub.Equal(c.TaskID, taskID), ub.In(c.MailRef, sqlb.Args(refs)...), c.DeliveredAt+" IS NULL")
-	res, err := sqlb.Exec(r.DB, ub)
+	ub.Set(ub.Assign(c.DeliveredAt, at)).Where(ub.Equal(c.TaskID, taskID), ub.In(c.MailRef, sqlb.Args(refs)...), c.DeliveredAt+" IS NULL").Returning(c.ID)
+	rows, err := sqlb.Query(r.DB, ub)
+	ids, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (string, bool, error) {
+		var id string
+		err := rows.Scan(&id)
+		return id, true, err
+	})
 	if err != nil {
-		return false, fmt.Errorf("repos: deliver refs: %w", err)
+		return nil, fmt.Errorf("repos: deliver refs: %w", err)
 	}
-	n, err := res.RowsAffected()
-	return n > 0, err
+	return ids, nil
 }
 
 // MarkDelivered stamps the messages as received at `at`.

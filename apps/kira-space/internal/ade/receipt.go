@@ -36,8 +36,29 @@ const (
 type mailState struct {
 	// tries counts pastes per message id.
 	tries map[string]int
-	// weakTasks holds the tasks with a sent message that turn activity confirms.
-	weakTasks map[string]bool
+	// weak holds, per task, the sent message ids that turn activity confirms; a task with none has
+	// no entry.
+	weak map[string]map[string]bool
+}
+
+// dropWeak forgets ids as waiting for turn activity; mailMu held.
+func (m *mailState) dropWeak(taskID string, ids []string) {
+	for _, id := range ids {
+		delete(m.weak[taskID], id)
+	}
+	if len(m.weak[taskID]) == 0 {
+		delete(m.weak, taskID)
+	}
+}
+
+// delivered forgets what is remembered about received messages.
+func (b *TaskBoard) delivered(taskID string, ids []string) {
+	b.mailMu.Lock()
+	defer b.mailMu.Unlock()
+	for _, id := range ids {
+		delete(b.mail.tries, id)
+	}
+	b.mail.dropWeak(taskID, ids)
 }
 
 func newMailRef() string { return rand.Text()[:mailRefLen] }
@@ -159,8 +180,16 @@ func (b *TaskBoard) markSent(taskID string, ids []string, rows []model.AdeTaskEv
 	for _, id := range ids {
 		b.mail.tries[id]++
 	}
-	if ref == "" {
-		b.mail.weakTasks[taskID] = true
+	switch {
+	case ref != "":
+		b.mail.dropWeak(taskID, ids)
+	case len(ids) > 0:
+		if b.mail.weak[taskID] == nil {
+			b.mail.weak[taskID] = map[string]bool{}
+		}
+		for _, id := range ids {
+			b.mail.weak[taskID][id] = true
+		}
 	}
 	b.mailMu.Unlock()
 	b.after(mailUnconfirmedAfter, func() { b.notifyBoardWith(taskChanged(taskID)) })
@@ -177,6 +206,7 @@ func (b *TaskBoard) unsend(taskID string, ids []string) {
 	for _, id := range ids {
 		delete(b.mail.tries, id)
 	}
+	b.mail.dropWeak(taskID, ids)
 	b.mailMu.Unlock()
 	b.notifyBoardWith(taskChanged(taskID))
 }
@@ -206,7 +236,7 @@ func (b *TaskBoard) requeueSent(taskID string, names ...string) {
 // any turn activity delivers a session's messages sent without a ref.
 func (b *TaskBoard) OnReceipt(recordID string, ev harness.AgentEvent) {
 	b.mailMu.Lock()
-	weak := len(b.mail.weakTasks) > 0
+	weak := len(b.mail.weak) > 0
 	b.mailMu.Unlock()
 	prompted := ev.Event == harness.EventPrompt && len(ev.MailRefs) > 0
 	// Tool starts are frequent: they read the store only while a ref-less paste waits.
@@ -217,12 +247,23 @@ func (b *TaskBoard) OnReceipt(recordID string, ev harness.AgentEvent) {
 	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI || rec.TaskID == "" {
 		return
 	}
+	if ev.Event == harness.EventToolStart {
+		b.mailMu.Lock()
+		weak = b.mail.weak[rec.TaskID] != nil
+		b.mailMu.Unlock()
+		if !weak {
+			return
+		}
+	}
 	now := b.deps.Now().UnixMilli()
 	changed := false
 	if prompted {
-		if changed, err = b.deps.Tasks.DeliverRefs(rec.TaskID, ev.MailRefs, now); err != nil {
+		got, err := b.deps.Tasks.DeliverRefs(rec.TaskID, ev.MailRefs, now)
+		if err != nil {
 			slog.Warn("ade: mail receipt", "scope", "ade", "task", rec.TaskID, "err", err)
 		}
+		b.delivered(rec.TaskID, got)
+		changed = len(got) > 0
 	}
 	var ids []string
 	for _, to := range mailNames(*rec) {
@@ -241,6 +282,7 @@ func (b *TaskBoard) OnReceipt(recordID string, ev harness.AgentEvent) {
 		if err := b.deps.Tasks.MarkDelivered(ids, now); err != nil {
 			slog.Warn("ade: mark mail delivered", "scope", "ade", "task", rec.TaskID, "err", err)
 		} else {
+			b.delivered(rec.TaskID, ids)
 			changed = true
 		}
 	}
