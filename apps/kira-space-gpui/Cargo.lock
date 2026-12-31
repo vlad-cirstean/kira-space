@@ -4200,7 +4200,16 @@ dependencies = [
 name = "kira-headless"
 version = "0.0.0"
 dependencies = [
+ "jiff 1.1.1",
  "kira-assembly",
+ "kira-backend",
+ "kira-service",
+ "kira-wire",
+ "rustix",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "signal-hook",
 ]
 
 [[package]]

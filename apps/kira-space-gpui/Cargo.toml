@@ -95,9 +95,11 @@ uuid = { version = "=1.29.3", features = ["v4", "v7"] }
 roxmltree = "0.21"
 url = "2.5"
 # The Rust backend. Its runtime never runs on the window thread.
+rustix = { version = "1.1", default-features = false, features = ["std"] }
+signal-hook = { version = "0.4", default-features = false, features = ["iterator"] }
 serde_ignored = "0.1.14"
 serde_path_to_error = "0.1.20"
-tokio = { version = "1.55", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio = { version = "1.55", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
 tokio-util = { version = "0.7.20", default-features = false, features = ["rt"] }
 tracing = { version = "0.1.45", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }

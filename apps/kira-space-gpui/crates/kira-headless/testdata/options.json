@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "secrets": "insecure",
+  "userEnv": "process",
+  "phone": {
+    "network": "loopback",
+    "assets": "stub"
+  },
+  "clocks": {
+    "schedulerStart": "2026-01-02T03:04:05Z",
+    "tasksStart": "2026-01-02T03:04:05Z",
+    "phoneStart": "2026-01-02T03:04:05Z"
+  },
+  "limits": {
+    "trackerGraceMs": 1,
+    "sessionRestoreWindowMs": 2,
+    "taskRequestWaitMs": 3,
+    "smartTimeoutMs": 4,
+    "scheduleTimeoutMs": 5
+  },
+  "dbMcp": {
+    "port": 6,
+    "approvalTimeoutMs": 7,
+    "heldPerResultBytes": 8,
+    "heldTotalBytes": 9,
+    "extraLimits": ["rows", "time", "browse", "big"]
+  },
+  "sandbox": {
+    "mode": "fake",
+    "dir": "/tmp/sandbox",
+    "enforced": true
+  },
+  "codeHosts": {
+    "github": "path",
+    "azure": "host",
+    "extra": ["forge"]
+  },
+  "changeRequests": {
+    "sync": {
+      "enabled": true,
+      "minGapMs": 10,
+      "checksIntervalMs": 11,
+      "backoffInitialMs": 12,
+      "backoffMaxMs": 13,
+      "startDelayMs": 14,
+      "focusedIntervalMs": 15,
+      "blurredIntervalMs": 16,
+      "sweepIntervalMs": 17,
+      "continueDelayMs": 18,
+      "pageCap": 19
+    },
+    "watch": true
+  },
+  "docker": {
+    "restore": {
+      "tickMs": 20,
+      "graceMs": 21,
+      "policyWaitMs": 22
+    },
+    "bootProbe": "host"
+  },
+  "agents": {
+    "providers": ["fake", "lean"]
+  },
+  "runner": {
+    "source": "/tmp/source",
+    "home": "/tmp/home",
+    "version": "1.2.3",
+    "standIn": {
+      "state": "/tmp/state",
+      "work": "/tmp/work"
+    }
+  },
+  "update": {
+    "running": "1.0.0",
+    "server": "http://127.0.0.1:1/releases",
+    "asset": "app.zip"
+  },
+  "wayland": true,
+  "hostSeams": {
+    "editor": true,
+    "imageClipboard": true,
+    "keepAwake": true,
+    "osAuth": true,
+    "mcpInstaller": true,
+    "fileHandlers": true,
+    "windowFocus": true
+  }
+}

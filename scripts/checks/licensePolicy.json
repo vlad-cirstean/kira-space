@@ -197,6 +197,9 @@
       "roxmltree": {
         "reviewed": "2026-12-22"
       },
+      "rustix": {
+        "reviewed": "2026-12-31"
+      },
       "serde": {
         "reviewed": "2026-12-22"
       },
@@ -211,6 +214,9 @@
       },
       "sha2": {
         "reviewed": "2026-12-23"
+      },
+      "signal-hook": {
+        "reviewed": "2026-12-31"
       },
       "similar": {
         "reviewed": "2026-12-22"
