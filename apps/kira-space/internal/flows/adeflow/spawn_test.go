@@ -141,7 +141,12 @@ func TestAgentSpawnDeclaresRepo(t *testing.T) {
 	if !strings.Contains(res.Note, "is now on this task") {
 		t.Fatalf("note = %q, want the repo-added note", res.Note)
 	}
-	rows := rowsOf()
+	// The state writer may have started the conflict check already: read the row once it settled.
+	var rows []adewire.Branch
+	testx.WaitUntil(t, waitFor, func() bool {
+		rows = rowsOf()
+		return len(rows) == 1 && rows[0].ConflictCheck == "done"
+	})
 	if len(rows) != 1 || rows[0].Name == "" || rows[0].Worktree != res.Worktree {
 		t.Fatalf("docs rows = %+v, want one named row at %s", rows, res.Worktree)
 	}
