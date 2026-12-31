@@ -53,4 +53,5 @@ var Shortcuts = map[string]Chord{
 	"window.new":                 {Key: "N", CmdOrCtrl: true, Shift: true},
 	"window.close":               {Key: "W", CmdOrCtrl: true, Shift: true},
 	"ade.reviewCode":             {Key: "R", CmdOrCtrl: true, Shift: true},
+	"ade.toggleTaskPanel":        {Key: "B", CmdOrCtrl: true, Alt: true},
 }

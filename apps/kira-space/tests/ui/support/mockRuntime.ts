@@ -305,6 +305,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskForwardPanelEdits: 'AdeTaskService.ForwardPanelEdits',
   adeTaskDismissPanelEdits: 'AdeTaskService.DismissPanelEdits',
   adeTaskReviewForwardText: 'AdeTaskService.ReviewForwardText',
+  adeTaskReviewComments: 'AdeTaskService.TaskReviewComments',
   adeTaskArchiveRisk: 'AdeTaskService.ArchiveRisk',
   adeTaskRequiredServices: 'AdeTaskService.RequiredServices',
   adeTaskAckSandboxDenial: 'AdeTaskService.AckSandboxDenial',

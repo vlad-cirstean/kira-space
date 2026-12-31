@@ -312,6 +312,7 @@ export const IPC = {
   adeTaskForwardPanelEdits: 'kira:adetask:forwardPanelEdits',
   adeTaskDismissPanelEdits: 'kira:adetask:dismissPanelEdits',
   adeTaskReviewForwardText: 'kira:adetask:reviewForwardText',
+  adeTaskReviewComments: 'kira:adetask:reviewComments',
   adeTaskOpenReviewWindow: 'kira:adetask:openReviewWindow',
   adeTaskReviewWindowTarget: 'kira:adetask:reviewWindowTarget',
   adeTaskReviewAgentTake: 'kira:adetask:reviewAgentTake',
