@@ -23,6 +23,8 @@ var handWritten = map[string]string{
 	spacePkg + "storage/model.RowValues":       "RowValues",
 	spacePkg + "storage/model.ParamValues":     "StringList",
 	repoModule + "internal/scripts.StringList": "StringList",
+	spacePkg + "door.Empty":                    "Empty",
+	spacePkg + "door.Secret":                   "Secret",
 	// A marker the graph plane replaces with the FlatBuffers blob.
 	spacePkg + "gitrpc.commitsBlob": "Json",
 }

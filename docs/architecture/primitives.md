@@ -12,6 +12,7 @@ the phone app (TypeScript, rows marked "(phone)").
 | Agent sandbox tool denials (read-only edits, network-off web tools) | `internal/harness` | `sandbox-denies` | Provider sandbox denial or install prefix: `SandboxDenies`, `InstallPrefix`; only for an owner-picked sandbox, Kira adds no deny of its own (N25, sole exception `ade.taskFolderDenies`: the read-only files Kira writes in a task folder); providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
 | Owner sandbox resolver and allowlist proxy (access, harden, network, hosts to a launch policy) | `internal/agentsandbox` | `owner-sandbox` | Every agent launch sandbox: `OwnerPolicy` (`Places.GitRoots` grants the task repos' git dirs), `HostAllowlist`, `StartProxy`; Kira sets no sandbox the owner did not configure (N25) |
 | Bound method walk | `internal/boundmethods` | - | Anything that needs the callable methods of the bound services: `Of`; never a second reflection walk over them |
+| Go block doors | `apps/kira-space/internal/door` | - | Any call or notice between the Go block and the core: a method on an interface of `door/in` or `door/out`, its message in `door`; secrets as `door.Secret` |
 | Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
 | Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |
 | Config file edit | `internal/configfs` | `config-edit` | Read-modify-save of one config file: `Folder.Edit` (decode check, one conflict retry) |

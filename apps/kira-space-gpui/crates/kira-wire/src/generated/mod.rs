@@ -32,6 +32,9 @@ pub mod connfiles;
 pub mod datagrip;
 pub mod dbmcp;
 pub mod docker;
+pub mod door;
+pub mod door_in;
+pub mod door_out;
 pub mod environments;
 pub mod execcmd;
 pub mod execrules;
@@ -81,4 +84,4 @@ pub mod windowsvc;
 pub mod wire_generated;
 
 /// Both sides send it in their hello; a difference ends the process.
-pub const SCHEMA_HASH: &str = "05f8cd4ed7e45df60c85cb53a853ebe12688509c8e6740c790d23d5e999aa139";
+pub const SCHEMA_HASH: &str = "c4fb0bdaa26f10079e5b22e4321488dc71d2b1c49c856dfadcebd4be4dfd9346";

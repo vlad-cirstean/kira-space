@@ -1,5 +1,5 @@
 // Command genwire writes the Rust wire types of the GPUI app from the Go types behind the bound
-// services, push channels, host calls and stream protocols, their schema hash for Go, and the flow
+// services, push channels, host calls, stream protocols and the Go block's doors, their schema hash for Go, and the flow
 // tests' copy of those types with typed services.
 //
 //	go run -tags server ./apps/kira-space/cmd/genwire [-check]
@@ -18,6 +18,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
+	doorin "github.com/kirathecat/kira-studio/apps/kira-space/internal/door/in"
+	doorout "github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
@@ -57,6 +59,7 @@ var streamTypes = []streamType{
 var loadPatterns = []string{
 	"./apps/kira-space/internal/appwire",
 	"./apps/kira-space/internal/bridge/channeltypes",
+	"./apps/kira-space/internal/door",
 	"./apps/kira-space/internal/adapterhost",
 	"./apps/kira-space/internal/graphplane",
 	"./apps/kira-space/internal/gitrpc",
@@ -74,6 +77,8 @@ func appInput(root string) (input, error) {
 		channels:    channeltypes.Rows,
 		hostCalls:   hostcall.Methods,
 		hostReports: []any{hostcall.WindowState{}, hostcall.CloseAnswer{}, hostcall.OsEvent{}},
+		doorOut:     doorout.Rows(),
+		doorIn:      doorin.Rows(),
 		streams:     streamTypes,
 		exprs:       exprs,
 		patterns:    loadPatterns,

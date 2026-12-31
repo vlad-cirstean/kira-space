@@ -11,6 +11,17 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct Empty {}
 
+/// A value the Go block sends or reads that must not be logged: `Debug` hides it.
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Secret(pub String);
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("[hidden]")
+    }
+}
+
 /// Column name and value pairs, `None` for NULL, in the order the object lists them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RowValues(pub Vec<(String, Option<String>)>);

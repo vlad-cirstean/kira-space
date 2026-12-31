@@ -19,6 +19,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
@@ -33,6 +34,8 @@ type input struct {
 	// hostCalls are the calls to the shell, hostReports the other host-lane values.
 	hostCalls   []hostcall.Method
 	hostReports []any
+	// doorOut are the Go block's calls and notices to the core, doorIn the core's calls into it.
+	doorOut, doorIn []door.Row
 	// streams names the JSON structs of the two stream protocols.
 	streams []streamType
 	// exprs are the type expressions the contract table names.
@@ -91,6 +94,13 @@ func generate(in input) (*output, error) {
 		return nil, err
 	}
 	if err := g.hostCalls(in.hostCalls, in.hostReports); err != nil {
+		return nil, err
+	}
+	// Go is the block: it writes what it asks and what it answers.
+	if err := g.doors("door_out", in.doorOut, func(c methodConst) *rtype { return c.args[0] }); err != nil {
+		return nil, err
+	}
+	if err := g.doors("door_in", in.doorIn, func(c methodConst) *rtype { return c.result }); err != nil {
 		return nil, err
 	}
 	if err := g.channels(in.channels); err != nil {
@@ -183,9 +193,11 @@ type generator struct {
 	events  []methodConst
 	bound   []methodConst
 	// hosts, reports and streams are kept for the registry's recorded values.
-	hosts   []methodConst
-	reports []message
-	streams []message
+	hosts []methodConst
+	// doorSent are the door values Go writes.
+	doorSent []*rtype
+	reports  []message
+	streams  []message
 }
 
 // markSent marks what Go writes: results, payloads, host call arguments and stream messages to
@@ -199,6 +211,9 @@ func (g *generator) markSent() {
 	}
 	for _, c := range g.hosts {
 		markSent(c.args[0])
+	}
+	for _, t := range g.doorSent {
+		markSent(t)
 	}
 	for _, s := range g.streams {
 		if s.dir == "toUi" {
@@ -235,6 +250,10 @@ func (g *generator) services(services []any) error {
 	methods := boundmethods.Of(services)
 	sort.SliceStable(methods, func(i, j int) bool { return methods[i].FullName() < methods[j].FullName() })
 	for _, m := range methods {
+		// The router keeps these names away from the app.
+		if strings.HasPrefix(m.Service, "Door") {
+			return fmt.Errorf("%s: a bound service may not start with Door", m.FullName())
+		}
 		service := reflect.TypeOf(serviceInstance(services, m.Service))
 		pkg := g.u.pkgs[service.Elem().PkgPath()]
 		if pkg == nil {
@@ -291,19 +310,42 @@ func (g *generator) hostCalls(calls []hostcall.Method, reports []any) error {
 		g.reports = append(g.reports, message{name: shortName(t.PkgPath() + "." + t.Name()), dir: "toGo", typ: r})
 	}
 	for _, m := range calls {
-		args, err := g.rust(reflect.TypeOf(m.Args), m.Name+" args")
+		c, err := g.call(mod, m.Name, reflect.TypeOf(m.Args), reflect.TypeOf(m.Result))
 		if err != nil {
 			return err
 		}
-		result, err := g.rust(reflect.TypeOf(m.Result), m.Name+" result")
-		if err != nil {
-			return err
-		}
-		c := methodConst{name: screaming(m.Name), wire: m.Name, args: []*rtype{args}, result: result}
-		g.methods[mod] = append(g.methods[mod], c)
 		g.hosts = append(g.hosts, c)
 	}
 	return nil
+}
+
+// doors writes one door's methods; sent picks the value of a method that Go writes.
+func (g *generator) doors(mod string, rows []door.Row, sent func(methodConst) *rtype) error {
+	for _, r := range rows {
+		c, err := g.call(mod, r.Name, r.Args, r.Result)
+		if err != nil {
+			return err
+		}
+		g.doorSent = append(g.doorSent, sent(c))
+	}
+	return nil
+}
+
+// call adds the constant of one method that takes a single value; a nil result is none.
+func (g *generator) call(mod, name string, args, result reflect.Type) (methodConst, error) {
+	c := methodConst{name: screaming(name), wire: name}
+	a, err := g.rust(args, name+" args")
+	if err != nil {
+		return c, err
+	}
+	c.args = []*rtype{a}
+	if result != nil {
+		if c.result, err = g.rust(result, name+" result"); err != nil {
+			return c, err
+		}
+	}
+	g.methods[mod] = append(g.methods[mod], c)
+	return c, nil
 }
 
 func (g *generator) channels(rows []channeltypes.Row) error {
