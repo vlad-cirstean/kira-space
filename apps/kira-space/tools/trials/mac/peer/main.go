@@ -1,5 +1,5 @@
-// Command peer is the Go side of the macOS trials. It seals values with the app's own cipher, and it
-// alone writes to the keychain: one item under a trial service name.
+// Command peer is the Go side of the macOS trials. It seals values with the app's own cipher,
+// and it alone writes to the keychain: one item under a trial service name.
 package main
 
 import (
