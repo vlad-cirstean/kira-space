@@ -36,6 +36,7 @@ On-disk state: data home, SQLite schema and migrations, secrets, metadata cache,
 
 - Per-DB verdict: `kira.db` is the one database. `review.db` stays apart (bulk blobs with TTL and purges would bloat `kira.db` backups and WAL). Sealed agent credentials are `secret_values` rows.
 - One baseline per database (kira 0140, the v0.3.40 schema; review 0008); forward steps start at kira 0141. `sqlitex.Migrate` treats the lowest migration as the baseline: an older database fails with `SchemaTooOldError` (startup alert asks to open it with Kira Space v0.3.40 first), a newer one with `SchemaTooNewError`.
+- Upgrades are tested on a home written by each released version (`internal/flows/upgradeflow`); a new schema step or start job that rewrites data needs its expected change in `flowharness/oldhome` (`steps.go`, `starts.go`).
 
 - Credentials in the connections table's password column are encrypted at rest (P25) from Go, using a single symmetric key in the OS keychain for all values, with ciphertext in the app's own database.
 - A single keychain key was kept because one keychain item means one authorization decision rather than a prompt per connection, item-count and item-size limits become irrelevant, and SecretStore.copy() stays a raw column copy that never needs the OS key.

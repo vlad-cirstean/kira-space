@@ -379,6 +379,23 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - `bun run flows:compare empty <package>...`: runs the tests with `KIRA_TEST_BACKEND=empty`; each
   pass fails unless `flows/empty-exempt.txt` lists it.
 
+## Old homes
+
+- `apps/kira-space/internal/flows/upgradeflow/testdata/homes/<tag>.tar.gz`: a home each released
+  version wrote, about 52 KB each, invented data only. `upgradeflow` upgrades them.
+- `bun run homes:make <tag>... | all` remakes them from the tag's sources (tags must be fetched).
+  Refuses to start under 5 GB free, empties its own build cache under 6 GB free, removes it at the
+  end. Peak about 2.1 GB; first tag about 2 min, each further one 25 to 90 s. Every run changes the
+  bytes (new ids and times): commit only the homes meant to change.
+- A new release adds its tag to `oldhome.Tags` and a seed that its sources compile
+  (`tools/oldhomes/testdata/seed`), then runs `homes:make <tag>`.
+- Count check on real data: quit Kira Space, `cp -R ~/.kira-space ~/kira-check`, then
+  `bun run home:check ~/kira-check`. It upgrades a private copy of the databases and config, never
+  starts the app, refuses the live or a held home, and exits 1 on an unexplained row. Its stdout
+  holds table names and counts only, so it is safe to send (`bun` and `go` echo the folder path on
+  stderr). `--details <file>` writes table, column and salted key hash locally. File steps the app
+  runs at start are not covered.
+
 ## Kira runner (P842)
 
 - Build here: `CGO_ENABLED=0 go build -o "$TMPDIR/kira-runner" ./apps/kira-space/cmd/kira-runner`.

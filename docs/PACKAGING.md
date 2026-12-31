@@ -251,6 +251,8 @@ Each job runs the setup action first, since `kira-ui`'s build script reads icon 
 
 **Cutting a release** (`release.yml`, on tags matching `v*.*.*` or dispatched with a `tag` input, direct publish):
 
+After a release, add its home to the upgrade tests (`docs/DEV_ENVIRONMENT.md` "Old homes").
+
 1. `release-on-merge.yml` creates the tag. A manual `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`
    still works and starts `release.yml` through its tag trigger. The `build` job writes the tag (minus its `v`) into `apps/kira-space/build/config.yml`
    `info.version` in its own checkout — no pre-tag version-bump commit is needed — and from there
