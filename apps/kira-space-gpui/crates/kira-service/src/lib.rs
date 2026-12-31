@@ -2,16 +2,32 @@
 
 #![forbid(unsafe_code)]
 
-// Declared ahead of the code, so that the lock file is settled. Each line goes with its first use.
-use async_channel as _;
-use futures_util as _;
-use jiff as _;
-use kira_backend as _;
-use kira_wire as _;
-use serde as _;
-use serde_ignored as _;
-use serde_json as _;
-use tokio as _;
-use tokio_util as _;
-use tracing as _;
-use tracing_subscriber as _;
+mod args;
+mod backend;
+mod clock;
+mod ctx;
+mod error;
+mod events;
+mod host;
+pub mod log;
+mod runtime;
+mod service;
+mod shell;
+mod stream;
+mod unported;
+mod upstream;
+
+pub use args::Args;
+pub use backend::{Config, start};
+pub use clock::{Clock, SystemClock};
+pub use ctx::Ctx;
+pub use error::{ServiceError, codes};
+pub use events::Emitter;
+pub use futures_util::future::BoxFuture;
+pub use host::Host;
+pub use runtime::Running;
+pub use service::{BuildError, Registry, Service};
+pub use shell::{QuitAnswer, Shell};
+pub use stream::ServerStream;
+pub use unported::NOT_PORTED;
+pub use upstream::Upstream;

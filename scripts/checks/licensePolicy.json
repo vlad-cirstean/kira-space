@@ -206,6 +206,9 @@
       "serde_json": {
         "reviewed": "2026-12-22"
       },
+      "serde_path_to_error": {
+        "reviewed": "2026-12-31"
+      },
       "sha2": {
         "reviewed": "2026-12-23"
       },
