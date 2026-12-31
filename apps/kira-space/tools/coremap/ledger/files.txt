@@ -67,7 +67,7 @@ internal/fswatch.TestScopeWalkRespectsDepthAndSkip: P1020 port
 internal/fswatch.TestSinkOverflowDeliversOneRescan: P1020 port
 internal/fswatch.TestSinkPendingAbsorbs: P1020 port
 internal/fswatch.TestSymlinkedRootKeepsCallerSpelling: P1020 port
-internal/fswatch.TestWatchPerf: P1020 port
+internal/fswatch.TestWatchPerf: P1020 drop opt-in report-only probe, asserts nothing
 
 # testdata folders, with the phase that moves them
 internal/configfs/testdata: P1020
