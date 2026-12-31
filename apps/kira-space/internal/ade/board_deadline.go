@@ -42,8 +42,8 @@ type boardFacts struct {
 	seq    uint64
 	last   map[string]*repoLast
 	flight map[string]*repoFlight
-	// moved counts, per repo, the changes that can alter its facts (git or stored); all counts those of
-	// every repo.
+	// moved counts, per repo, the changes (git or stored) that can alter its facts; all counts
+	// those of every repo.
 	moved    map[string]uint64
 	all      uint64
 	hook     func(codeRepoID string)
