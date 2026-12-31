@@ -11,7 +11,8 @@ happens until the release is done. And i expect the migrated go code to be delet
 Owner, 2026-12-31: merge CI job `go-containers (Linux)` into `test-matrix (Linux)` early in this chapter
 (timeouts and the matrix deadline included, `docs/PACKAGING.md` updated). The owner removes the
 `go-containers (Linux)` required check in the GitHub ruleset before this chapter's PR. `db-compat` stays
-separate; `ui-extra` stays unless the owner asks.
+separate. In the same change, merge `ui-extra (Linux)` into `visual (Linux)` (phone specs, Chromium install,
+failure artifact, timeout); the owner removes the `ui-extra (Linux)` required check too.
 
 ## Outcome
 
