@@ -29,8 +29,8 @@ import (
 // Empty is the message of a call with nothing to say.
 type Empty struct{}
 
-// Secret is a value that printing and logging hide; JSON carries it. A struct holding one needs its
-// own LogValue: the JSON log handler would marshal it.
+// Secret is a value that printing and logging hide; JSON carries it. Every type holding one, slices
+// and maps included, needs its own LogValue: the JSON log handler would marshal it.
 type Secret string
 
 const hidden = "[hidden]"
@@ -38,6 +38,18 @@ const hidden = "[hidden]"
 func (Secret) String() string       { return hidden }
 func (Secret) GoString() string     { return hidden }
 func (Secret) LogValue() slog.Value { return slog.StringValue(hidden) }
+
+// printed is the LogValue of a type that holds a Secret: fmt asks each Secret to hide itself.
+func printed(v any) slog.Value { return slog.StringValue(fmt.Sprintf("%+v", v)) }
+
+// SecretList and SecretMap are Secrets as a group.
+type (
+	SecretList []Secret
+	SecretMap  map[string]Secret
+)
+
+func (l SecretList) LogValue() slog.Value { return printed(l) }
+func (m SecretMap) LogValue() slog.Value  { return printed(m) }
 
 // Row is one method of a door group.
 type Row struct {

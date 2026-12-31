@@ -2,7 +2,6 @@ package door
 
 import (
 	"encoding/json"
-	"fmt"
 	"log/slog"
 )
 
@@ -15,10 +14,7 @@ type LifeStart struct {
 	Texts Texts  `json:"texts"`
 }
 
-func (s LifeStart) LogValue() slog.Value {
-	type plain LifeStart
-	return slog.StringValue(fmt.Sprintf("%+v", plain(s)))
-}
+func (s LifeStart) LogValue() slog.Value { return printed(s) }
 
 // Texts is the user's prompt text overrides by prompt id; revision 0 when there is no file.
 type Texts struct {
@@ -49,17 +45,14 @@ type SessionGrant struct {
 
 // Grant is the MCP entry of one agent; its headers hold the token.
 type Grant struct {
-	GrantID   string            `json:"grantId"`
-	Name      string            `json:"name"`
-	URL       string            `json:"url"`
-	Headers   map[string]Secret `json:"headers"`
-	TimeoutMs int64             `json:"timeoutMs"`
+	GrantID   string    `json:"grantId"`
+	Name      string    `json:"name"`
+	URL       string    `json:"url"`
+	Headers   SecretMap `json:"headers"`
+	TimeoutMs int64     `json:"timeoutMs"`
 }
 
-func (g Grant) LogValue() slog.Value {
-	type plain Grant
-	return slog.StringValue(fmt.Sprintf("%+v", plain(g)))
-}
+func (g Grant) LogValue() slog.Value { return printed(g) }
 
 // GrantRef releases a grant; an unknown id is no error.
 type GrantRef struct {
@@ -168,19 +161,22 @@ type EnvBinding struct {
 
 // RunEnv is what a binding gives one run.
 type RunEnv struct {
-	Name      string      `json:"name"`
-	Vars      []RunEnvVar `json:"vars"`
-	Skipped   []string    `json:"skipped"`
-	HasSecret bool        `json:"hasSecret"`
+	Name      string     `json:"name"`
+	Vars      RunEnvVars `json:"vars"`
+	Skipped   []string   `json:"skipped"`
+	HasSecret bool       `json:"hasSecret"`
 }
 
-func (e RunEnv) LogValue() slog.Value {
-	type plain RunEnv
-	return slog.StringValue(fmt.Sprintf("%+v", plain(e)))
-}
+func (e RunEnv) LogValue() slog.Value { return printed(e) }
+
+type RunEnvVars []RunEnvVar
+
+func (v RunEnvVars) LogValue() slog.Value { return printed(v) }
 
 type RunEnvVar struct {
 	Name   string `json:"name"`
 	Value  Secret `json:"value"`
 	Secret bool   `json:"secret"`
 }
+
+func (v RunEnvVar) LogValue() slog.Value { return printed(v) }

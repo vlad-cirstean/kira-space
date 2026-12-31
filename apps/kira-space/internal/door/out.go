@@ -2,7 +2,6 @@ package door
 
 import (
 	"encoding/json"
-	"fmt"
 	"log/slog"
 )
 
@@ -311,13 +310,10 @@ type TaskTitle struct {
 
 // UserEnv is the environment of children that run user code, as KEY=value entries.
 type UserEnv struct {
-	Vars []Secret `json:"vars"`
+	Vars SecretList `json:"vars"`
 }
 
-func (e UserEnv) LogValue() slog.Value {
-	type plain UserEnv
-	return slog.StringValue(fmt.Sprintf("%+v", plain(e)))
-}
+func (e UserEnv) LogValue() slog.Value { return printed(e) }
 
 // Approval is one pending approval; a Put with an id already listed replaces it.
 type Approval struct {

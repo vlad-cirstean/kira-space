@@ -2,6 +2,7 @@ package door_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -20,8 +21,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door/out"
 )
 
-// declared are the interface types a package's source declares.
-func declared(t *testing.T, dir string) []string {
+// declared are the types of one kind that a package's source declares.
+func declared[K ast.Expr](t *testing.T, dir string) []string {
 	t.Helper()
 	files, err := filepath.Glob(dir + "/*.go")
 	if err != nil {
@@ -33,9 +34,12 @@ func declared(t *testing.T, dir string) []string {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
 		ast.Inspect(f, func(n ast.Node) bool {
 			if s, ok := n.(*ast.TypeSpec); ok {
-				if _, ok := s.Type.(*ast.InterfaceType); ok {
+				if _, ok := s.Type.(K); ok {
 					names = append(names, s.Name.Name)
 				}
 			}
@@ -54,7 +58,7 @@ func TestEveryGroupIsListed(t *testing.T) {
 			listed = append(listed, g.Name())
 		}
 		slices.Sort(listed)
-		if want := declared(t, dir); !slices.Equal(listed, want) {
+		if want := declared[*ast.InterfaceType](t, dir); !slices.Equal(listed, want) {
 			t.Errorf("%s.Groups lists %v, the package declares %v", dir, listed, want)
 		}
 		door.Rows(groups...)
@@ -94,28 +98,109 @@ func TestChannelsHaveRows(t *testing.T) {
 	}
 }
 
+// secretHolders are the types of the messages, field types included, that hold a Secret at any depth.
+func secretHolders(t *testing.T) []reflect.Type {
+	seen := map[reflect.Type]bool{}
+	var holds func(reflect.Type) bool
+	holds = func(typ reflect.Type) bool {
+		if h, ok := seen[typ]; ok {
+			return h
+		}
+		seen[typ] = false
+		h := typ == reflect.TypeFor[door.Secret]()
+		switch typ.Kind() {
+		case reflect.Struct:
+			for f := range typ.Fields() {
+				h = holds(f.Type) || h
+			}
+		case reflect.Map:
+			h = holds(typ.Key()) || h
+			h = holds(typ.Elem()) || h
+		case reflect.Slice, reflect.Array, reflect.Pointer:
+			h = holds(typ.Elem()) || h
+		case reflect.Interface:
+			t.Errorf("a message field has the open type %s, which may hold a Secret", typ)
+		}
+		seen[typ] = h
+		return h
+	}
+	for _, r := range append(out.Rows(), in.Rows()...) {
+		holds(r.Args)
+		if r.Result != nil {
+			holds(r.Result)
+		}
+	}
+	names := map[string]bool{}
+	var held []reflect.Type
+	for typ, h := range seen {
+		names[typ.Name()] = true
+		if h {
+			held = append(held, typ)
+		}
+	}
+	// A struct no row reaches would escape this walk.
+	for _, name := range declared[*ast.StructType](t, ".") {
+		if name != "Row" && !names[name] {
+			t.Errorf("door.%s is in no door method", name)
+		}
+	}
+	return held
+}
+
+// fill puts value into every Secret below v, with one element in each slice and map.
+func fill(v reflect.Value, value string) {
+	switch v.Kind() {
+	case reflect.String:
+		if v.Type() == reflect.TypeFor[door.Secret]() {
+			v.SetString(value)
+		}
+	case reflect.Struct:
+		for _, f := range v.Fields() {
+			fill(f, value)
+		}
+	case reflect.Array:
+		for i := range v.Len() {
+			fill(v.Index(i), value)
+		}
+	case reflect.Slice:
+		v.Set(reflect.MakeSlice(v.Type(), 1, 1))
+		fill(v.Index(0), value)
+	case reflect.Map:
+		elem := reflect.New(v.Type().Elem()).Elem()
+		fill(elem, value)
+		v.Set(reflect.MakeMap(v.Type()))
+		v.SetMapIndex(reflect.Zero(v.Type().Key()), elem)
+	case reflect.Pointer:
+		v.Set(reflect.New(v.Type().Elem()))
+		fill(v.Elem(), value)
+	}
+}
+
 func TestSecretIsNeverPrinted(t *testing.T) {
 	const value = "s3cr3t-value"
-	s := door.Secret(value)
-	messages := []any{
-		s,
-		&s,
-		door.LifeStart{Key: s},
-		door.Grant{Headers: map[string]door.Secret{"Authorization": s}},
-		door.RunEnv{Vars: []door.RunEnvVar{{Value: s}}},
-		door.UserEnv{Vars: []door.Secret{s}},
+	holders := secretHolders(t)
+	if len(holders) == 0 {
+		t.Fatal("no message holds a Secret")
 	}
-	var log bytes.Buffer
-	text := slog.New(slog.NewTextHandler(&log, nil))
-	asJSON := slog.New(slog.NewJSONHandler(&log, nil))
-	for _, m := range messages {
-		for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x"} {
-			fmt.Fprintf(&log, verb+"\n", m)
+	for _, typ := range holders {
+		p := reflect.New(typ)
+		fill(p.Elem(), value)
+		var log bytes.Buffer
+		text := slog.New(slog.NewTextHandler(&log, nil))
+		asJSON := slog.New(slog.NewJSONHandler(&log, nil))
+		for _, m := range []any{p.Elem().Interface(), p.Interface()} {
+			for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%x"} {
+				fmt.Fprintf(&log, verb+"\n", m)
+			}
+			text.Info("message", "m", m)
+			asJSON.Info("message", "m", m)
 		}
-		text.Info("message", "m", m)
-		asJSON.Info("message", "m", m)
-	}
-	if out := log.String(); strings.Contains(out, value) || strings.Contains(out, fmt.Sprintf("%x", value)) {
-		t.Errorf("a secret value was printed:\n%s", out)
+		if out := log.String(); strings.Contains(out, value) || strings.Contains(out, fmt.Sprintf("%x", value)) {
+			t.Errorf("%s prints a secret value:\n%s", typ, out)
+		}
+		wire, err := json.Marshal(p.Interface())
+		if err != nil || !strings.Contains(string(wire), value) {
+			t.Errorf("%s loses the value on the wire: %s %v", typ, wire, err)
+		}
 	}
 }
