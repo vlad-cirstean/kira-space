@@ -12,6 +12,7 @@
       "!test-results",
       "!node_modules",
       "!apps/kira-space/tests/contract",
+      "!apps/kira-space/internal/flows/upgradeflow/testdata/answers",
       "!docs/design",
       "!apps/kira-space/internal/githost/github/testdata/github-schema.docs.graphql",
       "!apps/kira-space/internal/proof/testdata/svg",
