@@ -54,6 +54,8 @@ type Grant struct {
 	Spawn bool
 	// SpawnAgents adds agent.spawn to a step agent; an orchestrator always has it.
 	SpawnAgents bool
+	// ConfirmCreate words create_task as waiting for the user; fixed at launch.
+	ConfirmCreate bool
 	// StepID is the stage a task session without a run was opened for.
 	StepID string
 	// Agent is the provider whose CLI the run uses; it writes the grant's MCP config.
@@ -156,7 +158,7 @@ func (s *Server) finishSchema() (*jsonschema.Schema, error) {
 
 // toolSet keys the shared servers; finish is finish_step, for a run with no Space grant.
 type toolSet struct {
-	finish, space, orchestrator, spawn, agents bool
+	finish, space, orchestrator, spawn, agents, confirm bool
 }
 
 func (ts toolSet) any() bool { return ts.finish || ts.space }
@@ -165,7 +167,8 @@ func (s *Server) toolSetOf(g Grant) toolSet {
 	return toolSet{
 		finish: g.RunID != "" && !g.Space, space: g.Space,
 		orchestrator: g.Space && g.Role == RoleOrchestrator, spawn: g.Space && g.Spawn,
-		agents: g.Space && (g.Role == RoleOrchestrator || g.SpawnAgents),
+		agents:  g.Space && (g.Role == RoleOrchestrator || g.SpawnAgents),
+		confirm: g.Space && g.Spawn && g.ConfirmCreate,
 	}
 }
 
@@ -191,7 +194,7 @@ func (s *Server) buildMCPServer(ts toolSet) *mcp.Server {
 		s.addStateTool(srv, ts)
 	}
 	if ts.spawn {
-		s.addOrchestratorTools(srv)
+		s.addOrchestratorTools(srv, ts.confirm)
 	}
 	s.recordCalls(srv)
 	return srv

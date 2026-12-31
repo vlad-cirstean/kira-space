@@ -179,6 +179,11 @@ type ReminderVars struct {
 	Owner string `json:"owner"`
 }
 
+// CreateTaskVars fills the create_task description: Confirm when a creation waits for the user.
+type CreateTaskVars struct {
+	Confirm bool `json:"confirm"`
+}
+
 type KindNoteVars struct {
 	Kind  string `json:"kind"`
 	Owner string `json:"owner"`
@@ -465,10 +470,10 @@ var (
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason?}: the playbook you follow; not looked up.`)
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {text, reason?}: the task's one status on its card. Max 20 characters, longer fails; empty clears. Words with a fixed meaning: review (work is ready for the user to look at), question (you asked the user and need the answer), approval (the user must allow your next action), blocked (you cannot go on without help), ready to merge (reviewed, the user merges). Else any short text. Change or clear it when it stops being true.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
-	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
+	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added. prompt must stand alone: the agent sees none of this conversation.`)
 	HeadlessStateWorktreePrepare = defineStateAction("worktree.prepare", `worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.`)
 	HeadlessStateCommentReply    = defineStateAction("comment.reply", `comment.reply: {id, text, resolve?}: answer one review comment under its id. resolve: true when the change is made or the question is answered; leave it out when the user must decide.`)
-	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name. branch (to user) asks a review.`)
+	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name of this task; an idle agent gets it now, a busy one at its turn end. branch (to user) asks a review.`)
 )
 
 var HeadlessArtifactsHeader = define(Entry{
@@ -497,8 +502,8 @@ var HeadlessArtifactsUnavailable = define(Entry{
 
 var HeadlessToolCreateTask = define(Entry{
 	ID: "headless.tool.create_task", Kind: KindTool, Apps: spaceApp, Applies: NextCall, Name: "create_task",
-	Default: `Ask the user to approve a new child task; waits for the answer. The brief is the child's first handover. Child tasks cannot create tasks. Every call waits for the user, so ask for what you need in one call. Outcome: created, denied, timeout or failed. Read children in state.yaml (chain) and their folders; you are not woken when a child finishes.`,
-}, NoVars{})
+	Default: `{{if .Confirm}}Ask the user to approve a new child task; waits for the answer, so ask for what you need in one call.{{else}}Create a child task. It is created at once; the user can undo it.{{end}} The brief is the child's first handover. Child tasks cannot create tasks. Outcome: created, denied, timeout or failed. Read children in state.yaml (chain) and their folders; you are not woken when a child finishes.`,
+}, CreateTaskVars{})
 
 var (
 	_ = arg(HeadlessToolCreateTask.id, "title", spaceApp, NextCall, `Child task title, 1 to 200 characters.`, NoVars{})

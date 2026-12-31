@@ -21,9 +21,11 @@ type grantDoc struct {
 	Role        string
 	Spawn       bool
 	SpawnAgents bool `json:",omitempty"`
-	StepID      string
-	Agent       string
-	RunnerPort  int
+	// ConfirmCreate is omitted when false, so a grant stored without it reads as off.
+	ConfirmCreate bool `json:",omitempty"`
+	StepID        string
+	Agent         string
+	RunnerPort    int
 }
 
 // persistKey is the id a persisted grant lives under: its Kira session, else its run.
@@ -53,7 +55,7 @@ func (s *Server) persist(g Grant, hash, salt []byte) error {
 	}
 	doc, err := json.Marshal(grantDoc{
 		RunID: g.RunID, TaskID: g.TaskID, SessionID: g.SessionID, Space: g.Space,
-		Role: g.Role, Spawn: g.Spawn, SpawnAgents: g.SpawnAgents, StepID: g.StepID, Agent: agent,
+		Role: g.Role, Spawn: g.Spawn, SpawnAgents: g.SpawnAgents, ConfirmCreate: g.ConfirmCreate, StepID: g.StepID, Agent: agent,
 		RunnerPort: g.RunnerPort,
 	})
 	if err != nil {
@@ -132,7 +134,7 @@ func (s *Server) decodeGrant(raw []byte) (Grant, error) {
 	}
 	g := Grant{
 		RunID: d.RunID, TaskID: d.TaskID, SessionID: d.SessionID, Space: d.Space,
-		Role: d.Role, Spawn: d.Spawn, SpawnAgents: d.SpawnAgents, StepID: d.StepID, Agent: agent,
+		Role: d.Role, Spawn: d.Spawn, SpawnAgents: d.SpawnAgents, ConfirmCreate: d.ConfirmCreate, StepID: d.StepID, Agent: agent,
 		RunnerPort: d.RunnerPort,
 	}
 	g, err := s.checkGrant(g)

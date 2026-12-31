@@ -59,6 +59,9 @@ func TestGolden(t *testing.T) {
 		{"space.compact.reminder", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/wt/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"}},
 		{"space.compact.reminder.step", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/wt/t1", Steps: "[x] 1 Plan\n[>] 2 Build"}},
 
+		{"headless.tool.create_task.at-once", HeadlessToolCreateTask.id, CreateTaskVars{}},
+		{"headless.tool.create_task.confirm", HeadlessToolCreateTask.id, CreateTaskVars{Confirm: true}},
+
 		{"host.ops", HostOps.id, HostOpsVars{Host: "dev-box", Work: "/kira/work"}},
 		{"ade.manual.sandboxNote.write-allowlist", AdeManualSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Hosts: []string{"example.com", "*.pkg.dev"}, Enforced: true}},
 		{"ade.manual.sandboxNote.write-netoff", AdeManualSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Read: []string{"/specs/payments"}, Enforced: true}},

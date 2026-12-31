@@ -69,8 +69,8 @@ func (s *Server) orchestratorCall(req *mcp.CallToolRequest) (SpaceCall, *mcp.Cal
 	return SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID}, nil
 }
 
-func (s *Server) addOrchestratorTools(srv *mcp.Server) {
-	s.addCreateTaskTool(srv)
+func (s *Server) addOrchestratorTools(srv *mcp.Server, confirm bool) {
+	s.addCreateTaskTool(srv, confirm)
 }
 
 // cleanCreateTask trims args and returns the refusal text when one field is out of bounds.
@@ -97,10 +97,10 @@ func cleanCreateTask(a CreateTaskArgs) (CreateTaskArgs, string) {
 	return a, ""
 }
 
-func (s *Server) addCreateTaskTool(srv *mcp.Server) {
+func (s *Server) addCreateTaskTool(srv *mcp.Server, confirm bool) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "create_task",
-		Description: llmprompts.HeadlessToolCreateTask.Text(s.prompts, llmprompts.NoVars{}),
+		Description: llmprompts.HeadlessToolCreateTask.Text(s.prompts, llmprompts.CreateTaskVars{Confirm: confirm}),
 		InputSchema: llmprompts.RequireNonEmpty(llmprompts.InputSchema[CreateTaskArgs](s.prompts, llmprompts.HeadlessToolCreateTask.ID(), map[string]any{
 			"repos": llmprompts.MaxVars{Max: maxTaskRepos},
 			"brief": llmprompts.MaxVars{Max: MaxHandoverBytes},

@@ -1,0 +1,1 @@
+Ask the user to approve a new child task; waits for the answer, so ask for what you need in one call. The brief is the child's first handover. Child tasks cannot create tasks. Outcome: created, denied, timeout or failed. Read children in state.yaml (chain) and their folders; you are not woken when a child finishes.

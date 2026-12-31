@@ -391,11 +391,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 305},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 305},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 341},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 899},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 525},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 322},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 322},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 375},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 916},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 559},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
@@ -416,6 +416,39 @@ func TestToolSchemaBudget(t *testing.T) {
 		t.Logf("%s: %d tokens (budget %d)", c.name, tokens, c.budget)
 		if tokens > c.budget {
 			t.Errorf("%s: tools/list is %d tokens, budget %d", c.name, tokens, c.budget)
+		}
+		rel()
+	}
+}
+
+// create_task says it waits for the user only while the setting asks them.
+func TestCreateTaskText(t *testing.T) {
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
+	t.Cleanup(func() { _ = srv.Close() })
+	for _, confirm := range []bool{false, true} {
+		cfg, rel, err := srv.Register(Grant{Agent: claude.New(), TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true, ConfirmCreate: confirm})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sess, err := connect(t, cfg, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := sess.ListTools(context.Background(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var text string
+		for _, tool := range res.Tools {
+			if tool.Name == "create_task" {
+				text = tool.Description
+			}
+		}
+		if waits := strings.Contains(text, "Ask the user to approve"); waits != confirm {
+			t.Errorf("confirm=%v: create_task = %q", confirm, text)
+		}
+		if atOnce := strings.Contains(text, "It is created at once"); atOnce == confirm {
+			t.Errorf("confirm=%v: create_task = %q", confirm, text)
 		}
 		rel()
 	}
