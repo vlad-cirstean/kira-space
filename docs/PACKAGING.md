@@ -190,13 +190,14 @@ skips the artefact checks and passes on the static ones; on a stage tree it chec
 (the adapter matrix and db-compat are jobs of `pr.yml`, see `docs/architecture/testing.md`).
 
 **`pr.yml`** (trigger: `pull_request` to `main` plus `workflow_dispatch`; no push, so `main` is reached
-only through a PR). Only the `retired` stand-ins `needs` anything; every other job starts at once. In a job that
+only through a PR). Only `ui (Linux)` `needs` anything; every other job starts at once. In a job that
 merges several checks, each step runs after an earlier one failed, so one run reports every failure:
 
 | Job | Runner | What it does |
 |---|---|---|
 | `checks (Linux)` | `ubuntu-24.04` | lint and rule checks, typecheck, the phone build, golangci-lint (root and nested modules), Go and TS dead code, cycles, duplication, look compare self-check, licences, audits, `verify:packaging` and the bun unit tests |
-| `ui (Linux)` | `ubuntu-24.04` | The UI specs on the GPUI test host, one job. A required-check name |
+| `ui shard 1 (Linux)`, `ui shard 2 (Linux)` | `ubuntu-24.04` | Job `ui-shard`: the UI specs on the GPUI test host, split by Playwright `--shard` (`KIRA_UI_SHARD`); shard 1 also runs the timed specs. Each builds its own host |
+| `ui (Linux)` | `ubuntu-24.04` | Fails unless every `ui-shard` job succeeded; runs even when one failed. A required-check name |
 | `rust (Linux)` | `ubuntu-24.04` | `scripts/rust-check.sh`: format, crate rules, cargo-shear, clippy, tests and generated wire code of `apps/kira-space-gpui` |
 | `gpui-window (Linux)` | `ubuntu-24.04` | Every spec in `apps/kira-space-gpui/specs` on a real window, under Xvfb on lavapipe; Docker images and `dbus-daemon` for the `real-*` specs |
 | `app (macOS)` | `macos-26` (pinned, not `macos-latest`) | The phone build, golangci-lint (type-checks every package, so it catches darwin build-tag breaks) and the darwin-relevant test packages; then the GPUI bundle and disk image (`scripts/package-app.sh --profile ci`: unoptimised), `verify:packaging` (S18 runs the source-only scan under macOS grep), then clippy of the shipped crates on the same profile, macOS-only code included. `app-stage (Linux)` is the PR proof of the release profile; `release.yml` is the only macOS release build |
@@ -237,11 +238,13 @@ hash, and deletes the older ones. A run from another branch only prints the plan
 `.github/actions/rust` (input `target`) restores it, and on a miss builds and saves it at once, a PR into its own
 scope. The key holds the OS, the runner image (plus the SDK on macOS) and a hash of `Cargo.lock`, the workspace
 manifests, `rust-toolchain.toml`, `patches/**` and the script; no commit. A PR may start from an older set.
+With input `deps-save: "false"` (`ui-shard`, `visual`, `gpui-window`) a job only restores: its own build
+compiles what the set lacks, and `rust (Linux)` saves the `dev` set for the PR.
 Each job runs the setup action first, since `kira-ui`'s build script reads icon packages from `node_modules`.
 
 | Set | Jobs |
 |---|---|
-| `dev` | `ui`, `visual`, `rust`, `gpui-window`, `pages.yml` |
+| `dev` | `ui-shard`, `visual`, `rust`, `gpui-window`, `pages.yml` |
 | `release` | `app-stage` |
 | `ci` (macOS) | `app (macOS)` |
 
