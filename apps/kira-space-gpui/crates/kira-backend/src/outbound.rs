@@ -3,6 +3,7 @@
 //! turn.
 
 use std::collections::VecDeque;
+use std::io::Write;
 use std::sync::{Condvar, Mutex, PoisonError};
 
 use crate::backend::StreamError;
@@ -209,6 +210,21 @@ impl Outbound {
                 .wait(queues)
                 .unwrap_or_else(PoisonError::into_inner);
         }
+    }
+
+    /// The writer's loop: every frame onto `to`, until closed and drained.
+    pub(crate) fn write_to(&self, mut to: impl Write) -> Result<(), String> {
+        let mut bytes = Vec::new();
+        while let Some(frame) = self.next() {
+            bytes.clear();
+            frame
+                .encode(&mut bytes)
+                .map_err(|error| error.to_string())?;
+            to.write_all(&bytes)
+                .and_then(|()| to.flush())
+                .map_err(|error| error.to_string())?;
+        }
+        Ok(())
     }
 
     /// Refuses new messages; what is queued still goes out.

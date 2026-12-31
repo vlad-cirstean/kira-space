@@ -8,7 +8,7 @@ use super::*;
 use crate::fake::FakeHost;
 use crate::frame::{Frame, MAX_CHUNK};
 
-struct NoProcess;
+pub(super) struct NoProcess;
 
 impl Process for NoProcess {
     fn try_exit(&mut self) -> Option<String> {
@@ -18,7 +18,7 @@ impl Process for NoProcess {
     fn kill(&mut self) {}
 }
 
-fn within<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -> T {
+pub(super) fn within<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -> T {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || tx.send(run()));
     rx.recv_timeout(Duration::from_secs(10)).expect("timed out")

@@ -552,23 +552,10 @@ fn watch_exit(shared: &Shared) {
     }
 }
 
-fn write_loop(shared: &Shared, mut to: impl Write) {
-    let mut bytes = Vec::new();
-    while let Some(frame) = shared.outbound.next() {
-        bytes.clear();
-        let written = frame
-            .encode(&mut bytes)
-            .map_err(|error| error.to_string())
-            .and_then(|()| {
-                to.write_all(&bytes)
-                    .and_then(|()| to.flush())
-                    .map_err(|error| error.to_string())
-            });
-        if let Err(error) = written {
-            // Closed first, so this is a no-op after a shutdown.
-            shared.fail(format!("write to the backend: {error}"), DRAIN);
-            return;
-        }
+fn write_loop(shared: &Shared, to: impl Write) {
+    if let Err(error) = shared.outbound.write_to(to) {
+        // Closed first, so this is a no-op after a shutdown.
+        shared.fail(format!("write to the backend: {error}"), DRAIN);
     }
 }
 

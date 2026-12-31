@@ -7,6 +7,7 @@ use kira_wire::hostcall::{CLIPBOARD_TEXT, Empty, WindowState};
 use kira_wire::{Json, Method};
 use serde_json::json;
 
+use super::tests::{NoProcess, within};
 use super::*;
 use crate::backend::Call;
 use crate::fake::{Fake, FakeHost};
@@ -16,16 +17,6 @@ use crate::relay::{Policy, Relay};
 use crate::{Served, serve};
 
 const NOTE: Method<(usize,), usize> = Method::new("A.Note");
-
-struct NoProcess;
-
-impl Process for NoProcess {
-    fn try_exit(&mut self) -> Option<String> {
-        Some("test".into())
-    }
-
-    fn kill(&mut self) {}
-}
 
 /// Closes the served side's input once the test drops it.
 struct Pipes {
@@ -53,12 +44,6 @@ fn pipes(backend: Arc<dyn Backend>, options: StartOptions) -> Pipes {
 
 fn options() -> StartOptions {
     StartOptions::new("unused", "0.0.0")
-}
-
-fn within<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -> T {
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || tx.send(run()));
-    rx.recv_timeout(Duration::from_secs(20)).expect("timed out")
 }
 
 fn eventually(what: &str, done: impl Fn() -> bool) {

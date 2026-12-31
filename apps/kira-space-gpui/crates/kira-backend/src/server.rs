@@ -384,22 +384,6 @@ fn greeted<R: Read>(from: &mut Inbound<R>) -> Result<(), String> {
     }
 }
 
-fn write_all(shared: &Shared, mut to: impl Write) -> Result<(), String> {
-    let mut bytes = Vec::new();
-    while let Some(frame) = shared.outbound.next() {
-        bytes.clear();
-        frame
-            .encode(&mut bytes)
-            .map_err(|error| error.to_string())
-            .and_then(|()| {
-                to.write_all(&bytes)
-                    .and_then(|()| to.flush())
-                    .map_err(|error| format!("write to the client: {error}"))
-            })?;
-    }
-    Ok(())
-}
-
 fn thread(name: &str, run: impl FnOnce() + Send + 'static) -> io::Result<()> {
     std::thread::Builder::new()
         .name(name.into())
@@ -453,9 +437,10 @@ pub fn serve(
 
     let (writer, broken) = (shared.clone(), end.clone());
     thread("serve-writer", move || {
-        if let Err(error) = write_all(&writer, output) {
+        if let Err(error) = writer.outbound.write_to(output) {
             writer.outbound.close();
             writer.drop_hosts();
+            let error = format!("write to the client: {error}");
             broken.send(End::Connection(Err(error))).ok();
         }
         writes_done.send(()).ok();
