@@ -64,7 +64,7 @@ func Readme(in ReadmeInput) string {
 	}
 	lines := append(make([]string, 0, MaxReadmeLines), []string{
 		fmt.Sprintf("# Task %s: %s", OneLine(in.TaskID, maxReadmeTitle), OneLine(in.Title, maxReadmeTitle)),
-		"Kira applies your edits on save; read state.yaml fileErrors after each edit.",
+		"Kira applies what you save in a tool call; read state.yaml fileErrors after each edit. A save from a background command is not applied: fileErrors names it, save it again.",
 		"Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos, setup, runs, children). State changes: call state.",
 		fmt.Sprintf("Write: %s proofs/<slug>/proof.md (format below).", draftLine(OneLine(step, 80))),
 		"links.yaml: add every PR, issue, deployment or doc you create or use, one line each: - {kind: changeRequest, title: Fix login, url: https://...}.",
