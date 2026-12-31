@@ -49,7 +49,11 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
 - A normal script's terminal launch token (`Start`, also what `Restore` issues) lives `LaunchTTL` (60 s), single-use, in memory. The window opens the terminal when it opens the tab, not at view mount, so a restored script starts at the restore click.
 - Hook events carry a neutral `harness.EventKind` (`SessionStart`, `SessionEnd`, `UserPromptSubmit`,
   `PreToolUse`, `PostToolUse`, `Notification`, `Stop`); the values equal the wire strings, so the bridge
-  and frontend see no change. The provider maps its own names (Claude: table in `claude/hooks/http.go`,
+  and frontend see no change. A main `UserPromptSubmit` of a provider that echoes prompts
+  (`harness.PromptEchoer`; Claude) sets `PromptSeen` and the mail refs found in `prompt`; the text is kept
+  nowhere. Probed on claude 2.1.358: `prompt` holds the launch message and a short paste verbatim; a long
+  paste (200 lines) arrives whole, wrapped in `<pasted_content id="…">` tags, its lines intact. So a ref on
+  its own line is receipt. The provider maps its own names (Claude: table in `claude/hooks/http.go`,
   unknown names dropped) and sets the Go-only flags `Wakes` (tool start that arms a self-wake) and
   `NeedsInput` (notification asks the user). `agentnotify` and `Tracker.HandleEvent` read only kinds and
   flags. The frontend still reads Claude's `WAKE_TOOLS` and `notification_type` rules itself.

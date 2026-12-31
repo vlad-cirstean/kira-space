@@ -112,6 +112,10 @@ Hover a session tab for its state and last activity. Right-click it to copy the 
 
 Each session shows what its agent said last, as **Last said**. It appears on the task's Main tab, in the Sessions list, on the task card and on the phone, clamped to two lines. A subagent's report is labelled **Last said (subagent)**. The text comes from the agent's previous turn until the current turn ends. On the phone, a running session without a reply reads **No reply yet**. opencode sessions never have a reply. The text stays on this computer.
 
+Messages between you, the orchestrator and its agents show on the task's timeline with their state. **Delivered** means the agent received the message. **Sent** means Kira pasted it and waits for the agent to confirm; **Not confirmed** means no confirmation came. A message waits while you have unsent text in that terminal, and goes out once you send or clear the line.
+
+When a child task is marked done, Kira messages the parent task's orchestrator. An idle parent starts a turn to answer it, which uses tokens. A parent with no running session gets the message when one next starts. A message from another task shows that task's title on the recipient's timeline.
+
 Finished and stopped sessions sit behind the **Finished or stopped** dropdown at the right of the session tabs. Each keeps **Take over**. An archived task lists them inline.
 
 ## Agent context
