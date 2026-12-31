@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"go/constant"
 	"go/types"
 	"maps"
 	"os"
@@ -25,7 +26,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
-const rustfmtTimeout = time.Minute
+const (
+	rustfmtTimeout = time.Minute
+	ipcerrPkg      = "github.com/kirathecat/kira-studio/internal/ipcerr"
+)
 
 // input is what the generated types cover.
 type input struct {
@@ -408,12 +412,44 @@ func (g *generator) render(exprs map[string]*rtype) (*output, error) {
 			m.channel(c)
 		}
 	}
+	if len(g.bound) > 0 {
+		methodList(mod("methods"), g.bound)
+	}
+	if pkg := g.u.pkgs[ipcerrPkg]; pkg != nil {
+		errorCodes(mod("codes"), pkg)
+	}
 	out := &output{modules: map[string]string{}}
 	for name, m := range mods {
 		out.modules[name] = m.source()
 	}
 	out.registry = g.registry(exprs)
 	return out, nil
+}
+
+// methodList names every bound method, sorted as g.bound is.
+func methodList(m *module, bound []methodConst) {
+	m.body.WriteString("\n/// Every method of the app.\npub const METHODS: &[&str] = &[\n")
+	for _, c := range bound {
+		fmt.Fprintf(&m.body, "    %q,\n", c.wire)
+	}
+	m.body.WriteString("];\n")
+}
+
+// errorCodes writes each ipcerr.Code of pkg as a constant named after its value.
+func errorCodes(m *module, pkg *types.Package) {
+	m.body.WriteByte('\n')
+	// Names are sorted, so the output is stable.
+	for _, name := range pkg.Scope().Names() {
+		c, ok := pkg.Scope().Lookup(name).(*types.Const)
+		if !ok {
+			continue
+		}
+		if t, ok := c.Type().(*types.Named); !ok || t.Obj().Name() != "Code" || t.Obj().Pkg() != pkg {
+			continue
+		}
+		value := constant.StringVal(c.Val())
+		fmt.Fprintf(&m.body, "pub const %s: &str = %q;\n", strings.TrimPrefix(value, "E_"), value)
+	}
 }
 
 // registry lists a strict decoder for every method, channel and contract type.

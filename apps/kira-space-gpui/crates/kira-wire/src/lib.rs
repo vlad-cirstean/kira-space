@@ -10,6 +10,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 
 pub use custom::{Empty, RowValues, Secret, StringList};
+pub use generated::methods::METHODS;
 pub use generated::*;
 
 /// Any JSON value: Go's `any` and raw JSON.

@@ -7,14 +7,7 @@ use serde::de::DeserializeOwned;
 use crate::guard::guard;
 use crate::message::WireError;
 
-/// The `ipcerr` codes this crate produces.
-pub mod codes {
-    pub const BAD_REQUEST: &str = "E_BAD_REQUEST";
-    pub const INTERNAL: &str = "E_INTERNAL";
-    pub const TOO_LARGE: &str = "E_TOO_LARGE";
-    pub const UNAVAILABLE: &str = "E_UNAVAILABLE";
-    pub const UNKNOWN_METHOD: &str = "E_UNKNOWN_METHOD";
-}
+pub use kira_wire::codes;
 
 pub type HostResult<R> = Result<R, WireError>;
 

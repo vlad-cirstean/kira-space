@@ -5,12 +5,7 @@ use std::error::Error;
 use kira_backend::message::WireError;
 use kira_wire::Json;
 
-/// The wire codes the base gives.
-pub mod codes {
-    pub use kira_backend::codes::*;
-
-    pub const CANCELLED: &str = "E_CANCELLED";
-}
+pub use kira_backend::codes;
 
 /// It is no `std::error::Error`, so that `?` turns any other error into `E_INTERNAL` with its
 /// text.

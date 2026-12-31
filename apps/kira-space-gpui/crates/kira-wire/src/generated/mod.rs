@@ -24,6 +24,7 @@ pub mod appstorage;
 pub mod bridge;
 pub mod channels;
 pub mod clisetup;
+pub mod codes;
 pub mod codeworkspace;
 pub mod configfs;
 pub mod configsync;
@@ -59,6 +60,7 @@ pub mod ipcerr;
 pub mod livework;
 pub mod llmprompts;
 pub mod maskreview;
+pub mod methods;
 pub mod metrics;
 pub mod mobileterm;
 pub mod mobileweb;
@@ -84,4 +86,4 @@ pub mod windowsvc;
 pub mod wire_generated;
 
 /// Both sides send it in their hello; a difference ends the process.
-pub const SCHEMA_HASH: &str = "c4fb0bdaa26f10079e5b22e4321488dc71d2b1c49c856dfadcebd4be4dfd9346";
+pub const SCHEMA_HASH: &str = "c21112928587a25059ca3437482e3c388c7ba0856bbccdfe656536cf55bcb21e";

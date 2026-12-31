@@ -11,12 +11,10 @@ use kira_service::Config;
 pub use kira_service::{BuildError, Clock, Running, Service, SystemClock, Upstream};
 
 // Declared ahead of the code, so that the lock file is settled. Each line goes with its first use.
-use kira_wire as _;
 use tracing as _;
 
-/// Every method of the app. Empty until `kira-wire` lists them: until then a method without a
-/// service answers as an unknown one.
-const KNOWN: &[&str] = &[];
+/// Every method of the app.
+const KNOWN: &[&str] = kira_wire::METHODS;
 
 /// One field per part a test program replaces, each with its real value by default. A service crate
 /// holds no test code.
@@ -74,18 +72,9 @@ mod tests {
 
     use super::*;
 
-    /// The method names the generated wire declares.
-    fn methods() -> Vec<&'static str> {
-        include_str!("../../kira-wire/src/generated/bridge.rs")
-            .split("Method::new(\"")
-            .skip(1)
-            .filter_map(|rest| rest.split_once('"').map(|(name, _)| name))
-            .collect()
-    }
-
     #[test]
     fn every_method_has_exactly_one_answerer() {
-        let names: &'static [&'static str] = methods().leak();
+        let names = KNOWN;
         assert!(
             names.contains(&"LifecycleService.QuitStatus"),
             "no method list"
