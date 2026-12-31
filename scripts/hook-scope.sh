@@ -105,9 +105,9 @@ go_mod_dir() {
 }
 
 # go_dirs <file list>: package dirs of changed root-module Go files; nested modules excluded, as
-# root `golangci-lint` and `go test` reject them.
+# root `golangci-lint` and `go test` reject them. testdata holds no package of the module.
 go_dirs() {
-  printf '%s\n' "$1" | grep -E '\.go$' | xargs -r -n1 dirname | sort -u | while IFS= read -r _g; do
+  printf '%s\n' "$1" | grep -E '\.go$' | grep -Ev '(^|/)testdata/' | xargs -r -n1 dirname | sort -u | while IFS= read -r _g; do
     [ "$(go_mod_dir "$_g")" = "." ] && echo "./$_g"
   done
 }
