@@ -551,13 +551,21 @@ func prepareOfInfo(s agentmcp.SetupInfo) (status, note string) {
 	return "none", "call state worktree.prepare before running code"
 }
 
+// stateParentOf is the parent a child task's state and brief name; nil for a top-level task.
+func (b *TaskBoard) stateParentOf(t model.AdeTask) *stateParent {
+	if t.ParentID == "" {
+		return nil
+	}
+	p, err := b.deps.Tasks.GetTask(t.ParentID)
+	if err != nil {
+		return nil
+	}
+	return &stateParent{ID: p.ID, Title: cmpNonEmpty(p.Title, p.JiraKey), Path: "../" + pathSegment(p.ID) + "/"}
+}
+
 func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
 	chain := &stateChain{Children: []stateChild{}}
-	if tc.task.ParentID != "" {
-		if p, err := b.deps.Tasks.GetTask(tc.task.ParentID); err == nil {
-			chain.Parent = &stateParent{ID: p.ID, Title: cmpNonEmpty(p.Title, p.JiraKey), Path: "../" + pathSegment(p.ID) + "/"}
-		}
-	}
+	chain.Parent = b.stateParentOf(tc.task)
 	children, _, err := b.deps.Tasks.ChildTasks(tc.task.ID, "all", maxChildTasks)
 	if err != nil {
 		return nil, err

@@ -275,6 +275,9 @@ func (b *TaskBoard) badgeSessions(out []adewire.Session) {
 // drops its old row.
 func (b *TaskBoard) sandboxTUI(ctx context.Context, pa *PrepareArgs, recordID string, agent harness.Provider, plan *tuiSandboxPlan, app *harness.AppConfig, mcpConfig string) (*sandboxRun, error) {
 	files := launchFiles{read: []string{mcpConfig}, isolation: pa.IsolationDir}
+	if pa.BriefFile != "" {
+		files.read = append(files.read, pa.BriefFile)
+	}
 	if ap, dp := b.runnerPorts(ctx, agent.ID()); ap != 0 {
 		files.ports = []int{ap, dp}
 	}

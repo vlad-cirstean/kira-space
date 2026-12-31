@@ -179,6 +179,31 @@ type ReminderVars struct {
 	Owner string `json:"owner"`
 }
 
+// BriefVars fills the session start brief.
+type BriefVars struct {
+	Title string `json:"title"`
+	// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's author.
+	Kind  string `json:"kind"`
+	Owner string `json:"owner"`
+	// Name is a spawned agent's name; empty for the orchestrator.
+	Name string `json:"name"`
+	// Repo is the session's branch row; empty when it has none, then Cwd says where it works.
+	Repo RepoLineVars `json:"repo"`
+	Cwd  string       `json:"cwd"`
+	Step string       `json:"step"`
+	Goal string       `json:"goal"`
+	// ParentTitle and ParentFolder are set for a child task.
+	ParentTitle  string `json:"parentTitle"`
+	ParentFolder string `json:"parentFolder"`
+	Folder       string `json:"folder"`
+	// Worktrees is the task's worktree folder; empty for a Docker host task.
+	Worktrees string `json:"worktrees"`
+	// Draft is the step's handover draft path, empty with no step.
+	Draft string `json:"draft"`
+	// Playbooks is the playbooks folder, set only for an orchestrator.
+	Playbooks string `json:"playbooks"`
+}
+
 // CreateTaskVars fills the create_task description: Confirm when a creation waits for the user.
 type CreateTaskVars struct {
 	Confirm bool `json:"confirm"`
@@ -820,6 +845,37 @@ var SpaceCompactReminder = define(Entry{
 Steps (state.yaml; change with state steps.set):
 {{.Steps}}{{end}}`,
 }, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/home/me/kira-space-wts/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"})
+
+// SpaceSessionBrief tells a new or cleared session its task, at the start of the conversation; it
+// starts no turn.
+var SpaceSessionBrief = define(Entry{
+	ID: "space.session.brief", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceSessionBrief.title",
+	PurposeKey: "llmPrompts.entry.spaceSessionBrief.description",
+	UsedByKey:  "llmPrompts.entry.spaceSessionBrief.usedBy.body",
+	RequiredFragments: []ID{
+		"space.rule.folder", "space.rule.finish", "space.rule.playbooks",
+	},
+	Default: `Kira brief for this session.
+Task: {{.Title}}{{if .Kind}}
+{{template "ade.kindNote" .}}{{end}}
+You are {{if .Name}}the agent {{.Name}}{{else}}the orchestrator{{end}} of this task.{{if .Repo.Repo}}
+{{template "ade.repoLine" .Repo}}{{else}}
+Working folder: {{.Cwd}}{{end}}{{if .Step}}
+Step: {{.Step}}.{{if .Goal}} Goal: {{.Goal}}{{end}}{{end}}{{if .ParentFolder}}
+Parent task: {{.ParentTitle}}, folder {{.ParentFolder}}{{end}}
+{{template "space.rule.folder" .}}{{if .Worktrees}}
+{{template "space.rule.worktrees" .}}{{end}}{{if .Draft}}
+Handover draft: {{.Draft}}{{end}}{{if .Name}}
+{{template "space.rule.finish"}}{{else}}
+{{template "space.rule.playbooks" .}}{{end}}
+Context only: act on the messages you get.`,
+}, BriefVars{
+	Title: "Add login form", Repo: RepoLineVars{Repo: "kira-space", Branch: "feat/login", Worktree: "/work/kira-space/feat-login"},
+	Cwd: "/work/kira-space/feat-login", Step: "Implement", Goal: "Login form validates and submits.",
+	Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/home/me/kira-space-wts/t1",
+	Draft: "/home/me/.kira-space/tasks/t1/handovers/draft-Implement.md", Playbooks: "/home/me/.kira-space/config/workflows",
+})
 
 var DbmcpInstructions = define(Entry{
 	ID: "dbmcp.instructions", Kind: KindInstructions, Apps: studioApp, Applies: NextCall,

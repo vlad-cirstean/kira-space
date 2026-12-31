@@ -115,6 +115,7 @@ headless.tool.state.action.message.send	174
 headless.tool.state.action.worktree.prepare	131
 ade.mailbox.delivery	118
 space.compact.reminder	789
+space.session.brief	652
 host.ops	737
 space.rule.gitLocal	39
 space.rule.gitBookkeeping	70

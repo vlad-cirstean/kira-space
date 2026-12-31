@@ -59,6 +59,15 @@ func TestGolden(t *testing.T) {
 		{"space.compact.reminder", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/wt/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"}},
 		{"space.compact.reminder.step", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/wt/t1", Steps: "[x] 1 Plan\n[>] 2 Build"}},
 
+		{"space.session.brief.agent", SpaceSessionBrief.id, BriefVars{
+			Title: "Add login form", Name: "Implement", Repo: RepoLineVars{Repo: "kira-space", Branch: "feat/a", Worktree: "/wt/kira-space/feat-a"},
+			Cwd: "/wt/kira-space/feat-a", Step: "Implement", Goal: "Form validates.", Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/wt/t1",
+			Draft: "/home/me/.kira-space/tasks/t1/handovers/draft-Implement.md",
+		}},
+		{"space.session.brief.child", SpaceSessionBrief.id, BriefVars{
+			Title: "Fix token refresh", Kind: "review", Owner: "Sara", Cwd: "/home/me/.kira-space/tasks/t2", ParentTitle: "Add login form",
+			ParentFolder: "/home/me/.kira-space/tasks/t1", Folder: "/home/me/.kira-space/tasks/t2", Playbooks: "/home/me/.kira-space/config/workflows",
+		}},
 		{"headless.tool.create_task.at-once", HeadlessToolCreateTask.id, CreateTaskVars{}},
 		{"headless.tool.create_task.confirm", HeadlessToolCreateTask.id, CreateTaskVars{Confirm: true}},
 

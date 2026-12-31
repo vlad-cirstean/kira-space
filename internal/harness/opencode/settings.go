@@ -176,7 +176,7 @@ func appMCPFile(app *harness.AppConfig) string {
 }
 
 // interactiveContent is the OPENCODE_CONFIG_CONTENT value of a TUI launch: the app document with
-// Kira's `instructions` added; "" when there is neither.
+// Kira's `instructions` added, the context file then the brief; "" when there is neither.
 func interactiveContent(s harness.InteractiveSpec) (string, error) {
 	doc := map[string]json.RawMessage{}
 	if s.App != nil && len(s.App.Inline[configRole]) > 0 {
@@ -184,8 +184,8 @@ func interactiveContent(s harness.InteractiveSpec) (string, error) {
 			return "", fmt.Errorf("opencode: app settings: %w", err)
 		}
 	}
-	if s.ContextFile != "" {
-		b, err := json.Marshal([]string{s.ContextFile})
+	if files := slices.DeleteFunc([]string{s.ContextFile, s.BriefFile}, func(f string) bool { return f == "" }); len(files) > 0 {
+		b, err := json.Marshal(files)
 		if err != nil {
 			return "", err
 		}

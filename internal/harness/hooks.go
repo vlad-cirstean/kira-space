@@ -114,13 +114,14 @@ type AgentEvent struct {
 func IsShellTool(name string) bool { return strings.EqualFold(name, "bash") }
 
 // Answerable reports whether the agent can take text back from ev: a main-session turn end (it
-// continues instead of stopping) or the start of a compacted session (the text joins its context).
+// continues instead of stopping) or the start of a new, cleared or compacted session (the text joins
+// its context and starts no turn). A resumed session keeps what it was told.
 func Answerable(ev AgentEvent) bool {
 	switch ev.Event {
 	case EventTurnEnd:
 		return ev.AgentID == ""
 	case EventSessionStart:
-		return ev.Source == "compact"
+		return ev.Source == "compact" || ev.Source == "startup" || ev.Source == "clear"
 	}
 	return false
 }

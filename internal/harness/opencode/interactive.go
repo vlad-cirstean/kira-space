@@ -119,6 +119,10 @@ func interactivePermission(s harness.InteractiveSpec) string {
 	return string(b)
 }
 
+// TakesBriefFile: the plugin posts a session's creation without waiting, so the brief is one more
+// instructions file.
+func (*Provider) TakesBriefFile() bool { return true }
+
 func (*Provider) WithPrompt(command, prompt string) string {
 	return command + " --prompt " + loginshell.Quote(prompt)
 }

@@ -6461,6 +6461,13 @@
         "usedBy": {
           "body": "Included in the start message and the post-compaction reminder."
         }
+      },
+      "spaceSessionBrief": {
+        "description": "Tells a new or cleared session its task, its role, its folders and its step before any message. It starts no turn.",
+        "title": "Brief at session start",
+        "usedBy": {
+          "body": "Task sessions. Claude reads it at start and after /clear; OpenCode reads it at launch."
+        }
       }
     },
     "fragments": {

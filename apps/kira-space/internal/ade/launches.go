@@ -492,6 +492,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	}
 	recordID := cmpNonEmpty(pa.Resume, pa.RecordID)
 	releaseSandbox := func() {}
+	releaseBrief := func() {}
 	plan, err := b.taskSandbox(tc, pa.Cwd)
 	if err != nil {
 		release()
@@ -499,7 +500,15 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		releaseIso()
 		return adewire.Launch{}, err
 	}
+	rec := model.AdeSession{ID: recordID, Mode: model.AdeSessionModeTUI, TaskID: tc.task.ID, BranchID: pa.BranchID, Name: pa.Name, Cwd: pa.Cwd}
+	if pa.BriefFile, releaseBrief, err = b.writeBriefFile(agent, rec, stem); err != nil {
+		release()
+		prep.Release()
+		releaseIso()
+		return adewire.Launch{}, err
+	}
 	if sr, err := b.sandboxTUI(ctx, &pa, recordID, agent, plan, prep.App, cfg); err != nil {
+		releaseBrief()
 		release()
 		prep.Release()
 		releaseIso()
@@ -512,6 +521,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	}
 	res, err := tr.Prepare(pa)
 	if err != nil {
+		releaseBrief()
 		release()
 		prep.Release()
 		releaseIso()
@@ -519,7 +529,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		return adewire.Launch{}, err
 	}
 	pa.Op.SetCommand(res.Command)
-	b.bindTUI(res.RecordID, func() { release(); prep.Release(); releaseIso(); releaseSandbox() })
+	b.bindTUI(res.RecordID, func() { release(); prep.Release(); releaseIso(); releaseSandbox(); releaseBrief() })
 	return launchOf(res), nil
 }
 
@@ -547,24 +557,31 @@ func (b *TaskBoard) OnTUIStopped(recordID string) {
 }
 
 func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArgs) (adewire.Launch, error) {
-	return b.startBranch(ctx, args.BranchID, opStart, func(*taskCtx) string { return "" }, func(tc *taskCtx, sb model.AdeTaskBranch, path string) string {
+	return b.startBranch(ctx, args.BranchID, opStart, func(*taskCtx) string { return "" }, func(tc *taskCtx, sb model.AdeTaskBranch, path string) (string, bool) {
 		if args.Message != "" {
-			return b.fixPredicted(args.Message, []model.AdeTaskBranch{sb}, map[string]string{sb.ID: path})
+			return b.fixPredicted(args.Message, []model.AdeTaskBranch{sb}, map[string]string{sb.ID: path}), false
 		}
 		return composeStartMessage(b.prompts(), taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL,
 			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path},
-			b.filesVarsFor(tc), b.worktreeOffer(tc.task.ID), kindNoteOf(tc.task))
+			b.filesVarsFor(tc), b.worktreeOffer(tc.task.ID), kindNoteOf(tc.task)), true
 	})
 }
 
+// noFirstMessage leaves the agent at its input.
+func noFirstMessage(*taskCtx, model.AdeTaskBranch, string) (string, bool) { return "", false }
+
+// firstMessage supplies a branch start's first prompt once the worktree is ready; briefed reports
+// that it already holds what the start brief says.
+type firstMessage func(tc *taskCtx, sb model.AdeTaskBranch, path string) (text string, briefed bool)
+
 // StartAdHoc opens an agent session on the branch's worktree with no first message.
 func (b *TaskBoard) StartAdHoc(ctx context.Context, args adewire.StartAdHocArgs) (adewire.Launch, error) {
-	return b.startBranch(ctx, args.BranchID, opAdHoc, func(*taskCtx) string { return args.Provider }, func(*taskCtx, model.AdeTaskBranch, string) string { return "" })
+	return b.startBranch(ctx, args.BranchID, opAdHoc, func(*taskCtx) string { return args.Provider }, noFirstMessage)
 }
 
 // startBranch holds every Start rule; provider names the agent ("" is the Agent setting), message
 // supplies the first prompt once the worktree is ready.
-func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, provider func(tc *taskCtx) string, message func(tc *taskCtx, sb model.AdeTaskBranch, path string) string) (adewire.Launch, error) {
+func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, provider func(tc *taskCtx) string, message firstMessage) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
 		return adewire.Launch{}, err
@@ -592,7 +609,7 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 }
 
 // startBranchLocked is startBranch after the task lock: the caller holds it and loaded tc.
-func (b *TaskBoard) startBranchLocked(ctx context.Context, tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch, kind string, provider func(tc *taskCtx) string, message func(tc *taskCtx, sb model.AdeTaskBranch, path string) string) (adewire.Launch, error) {
+func (b *TaskBoard) startBranchLocked(ctx context.Context, tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch, kind string, provider func(tc *taskCtx) string, message firstMessage) (adewire.Launch, error) {
 	if err := b.checkRowFree(tr, tc, sb); err != nil {
 		return adewire.Launch{}, err
 	}
@@ -624,7 +641,7 @@ func (b *TaskBoard) startRefusal(tr *Tracker, tc *taskCtx, sb model.AdeTaskBranc
 }
 
 // launchOnBranchLocked is the rest of Start once the row is free to host a session.
-func (b *TaskBoard) launchOnBranchLocked(ctx context.Context, tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch, kind string, provider func(tc *taskCtx) string, message func(tc *taskCtx, sb model.AdeTaskBranch, path string) string) (adewire.Launch, error) {
+func (b *TaskBoard) launchOnBranchLocked(ctx context.Context, tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch, kind string, provider func(tc *taskCtx) string, message firstMessage) (adewire.Launch, error) {
 	if err := b.checkSingleOrchestrator(tr, tc, sb.TaskID); err != nil {
 		return adewire.Launch{}, err
 	}
@@ -639,7 +656,8 @@ func (b *TaskBoard) launchOnBranchLocked(ctx context.Context, tr *Tracker, tc *t
 	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}
-	launch, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: message(tc, sb, path), Provider: provider(tc)}, kind)
+	text, briefed := message(tc, sb, path)
+	launch, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: text, Briefed: briefed, Provider: provider(tc)}, kind)
 	if err == nil {
 		b.resetRestarts(sb.TaskID)
 	}

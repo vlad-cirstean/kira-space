@@ -69,10 +69,12 @@ type TrackerDeps struct {
 	// OnShell receives a main or sub session's shell tool start (done false) and end (done true)
 	// with the hook's cwd, "" when it carried none; never under the lock.
 	OnShell func(recordID, cwd string, done bool)
-	// OnStop and OnCompact answer a main-session stop and a compacted start with text for the
-	// agent, "" for none; never under the lock. Set through SetAnswerHandlers.
+	// OnStop, OnCompact and OnBrief answer a main-session stop, a compacted start and a new or
+	// cleared start with text for the agent, "" for none; never under the lock. Set through
+	// SetAnswerHandlers.
 	OnStop    func(recordID string) string
 	OnCompact func(recordID string) string
+	OnBrief   func(recordID string) string
 	// OnFact receives each session fact (start, finished, input, compact, end); never under the
 	// lock. Set through SetFactHandler.
 	OnFact func(SessionFact)
@@ -112,6 +114,8 @@ type pendingIntent struct {
 	Op *oplog.Op
 	// MailIDs are the mailbox messages folded into Message; Compose marks them delivered.
 	MailIDs []string
+	// Briefed: Message already holds what the start brief says.
+	Briefed bool
 }
 
 // PrepareArgs is Prepare's argument: TaskID required, BranchID "" means task level, Cwd an existing
@@ -150,6 +154,11 @@ type PrepareArgs struct {
 	Name, Model, Effort string
 	// MailIDs are the undelivered messages the caller folded into Message.
 	MailIDs []string
+	// Briefed: Message already holds what the start brief says, so the new session's start is not
+	// answered with it; a later /clear is.
+	Briefed bool
+	// BriefFile is the brief written for a provider that reads it from a file; "" none.
+	BriefFile string
 }
 
 // PrepareResult is Prepare's return: SessionID is the agent session id, stable across Compose but
@@ -202,6 +211,8 @@ type Tracker struct {
 	// compactSent marks records whose compact text was just answered: the next compact start
 	// folds a reminder into its fact.
 	compactSent map[string]bool
+	// briefed marks records whose first message held the brief: their startup is not answered.
+	briefed map[string]bool
 
 	hooks func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 	// placer says which host serves a launch; nil keeps every launch local.
@@ -276,6 +287,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		toolAt:         map[string]time.Time{},
 		lastTool:       map[string]toolMark{},
 		compactSent:    map[string]bool{},
+		briefed:        map[string]bool{},
 		graceTimers:    map[string]*time.Timer{},
 		exits:          map[string]agentExit{},
 		learning:       map[string]bool{},
@@ -312,11 +324,11 @@ func (t *Tracker) SetShellHandler(fn func(recordID, cwd string, done bool)) {
 	t.deps.OnShell = fn
 }
 
-// SetAnswerHandlers installs TrackerDeps.OnStop and OnCompact after construction.
-func (t *Tracker) SetAnswerHandlers(onStop, onCompact func(recordID string) string) {
+// SetAnswerHandlers installs TrackerDeps.OnStop, OnCompact and OnBrief after construction.
+func (t *Tracker) SetAnswerHandlers(onStop, onCompact, onBrief func(recordID string) string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.deps.OnStop, t.deps.OnCompact = onStop, onCompact
+	t.deps.OnStop, t.deps.OnCompact, t.deps.OnBrief = onStop, onCompact, onBrief
 }
 
 // SetAgentStartedHandler installs TrackerDeps.OnAgentStarted after construction.
@@ -484,7 +496,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	launch := agent.InteractiveCommand(harness.InteractiveSpec{
 		Bin: agentBin, SessionID: agentSessionID, Resume: args.Resume != "" || args.Resumes != "",
 		AddDirs: args.AddDirs, MCPConfig: args.MCPConfig, AllowedTools: args.AllowedTools,
-		ContextFile: contextFile, App: args.App,
+		ContextFile: contextFile, BriefFile: args.BriefFile, App: args.App,
 		Hermetic: args.Hermetic, IsolationDir: args.IsolationDir,
 		Sandbox: args.Sandbox, DisallowedTools: args.DisallowedTools, Model: args.Model, Effort: args.Effort,
 	})
@@ -496,7 +508,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 		RecordID: recordID, AgentSessionID: agentSessionID, Env: launch.Env, ConfigFile: launch.ConfigFile, AddDirs: launch.AddDirs, Cwd: cwd, Command: command, Message: args.Message,
 		Resume: args.Resume != "", CreatedAt: now,
 		TaskID: args.TaskID, BranchID: args.BranchID, Resumes: args.Resumes, Name: args.Name, Model: args.Model, Effort: args.Effort,
-		Provider: agent.ID(), Op: args.Op, MailIDs: args.MailIDs,
+		Provider: agent.ID(), Op: args.Op, MailIDs: args.MailIDs, Briefed: args.Briefed,
 	}
 
 	var superseded []*oplog.Op
@@ -851,6 +863,7 @@ func (t *Tracker) Abort(terminalID string) {
 	delete(t.lastActive, recordID)
 	delete(t.lastTool, recordID)
 	delete(t.compactSent, recordID)
+	delete(t.briefed, recordID)
 	delete(t.agentSessionID, recordID)
 	delete(t.background, recordID)
 	delete(t.wake, recordID)
@@ -940,6 +953,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	delete(t.toolAt, recordID)
 	delete(t.lastTool, recordID)
 	delete(t.compactSent, recordID)
+	delete(t.briefed, recordID)
 	delete(t.gated, recordID)
 	delete(t.fresh, recordID)
 	delete(t.mailed, recordID)
@@ -1068,7 +1082,12 @@ func (t *Tracker) Reconcile() {
 func (t *Tracker) Answer(ev harness.AgentEvent) string {
 	t.mu.Lock()
 	recordID, ok := t.live[ev.TerminalID]
-	onStop, onCompact := t.deps.OnStop, t.deps.OnCompact
+	onStop, onCompact, onBrief := t.deps.OnStop, t.deps.OnCompact, t.deps.OnBrief
+	// The first message already carried the brief; a /clear drops it, so only startup is skipped.
+	briefed := ok && ev.Event == harness.EventSessionStart && ev.Source == "startup" && t.briefed[recordID]
+	if briefed {
+		delete(t.briefed, recordID)
+	}
 	passing := false
 	if ok && ev.Event == harness.EventTurnEnd && t.gated[recordID] {
 		delete(t.gated, recordID)
@@ -1080,6 +1099,10 @@ func (t *Tracker) Answer(ev harness.AgentEvent) string {
 	}
 	var text string
 	switch {
+	case ev.Event == harness.EventSessionStart && ev.Source != "compact":
+		if !briefed && onBrief != nil {
+			text = onBrief(recordID)
+		}
 	case ev.Event == harness.EventSessionStart && onCompact != nil:
 		text = onCompact(recordID)
 		if text != "" {

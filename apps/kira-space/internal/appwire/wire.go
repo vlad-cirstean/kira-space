@@ -239,7 +239,7 @@ func wireAdeTask(
 	tracker.SetTurnEndHandler(board.OnTurnEnd)
 	tracker.SetShellHandler(board.OnShell)
 	tracker.SetFactHandler(board.OnFact)
-	tracker.SetAnswerHandlers(board.StopAnswer, board.OnCompact)
+	tracker.SetAnswerHandlers(board.StopAnswer, board.OnCompact, board.OnBrief)
 	board.ReattachRuns(context.Background())
 	board.RestoreRunnerGrants(tracker.Reattached(), runs.AdoptedIDs())
 	if err := board.Recover(tracker.Reattached()...); err != nil {

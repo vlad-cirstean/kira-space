@@ -26,6 +26,7 @@ var (
 	_ harness.SessionLocator = (*Provider)(nil)
 	_ harness.CostCapper     = (*Provider)(nil)
 	_ harness.ModelLister    = (*Provider)(nil)
+	_ harness.BriefFiler     = (*Provider)(nil)
 )
 
 type Provider struct {
