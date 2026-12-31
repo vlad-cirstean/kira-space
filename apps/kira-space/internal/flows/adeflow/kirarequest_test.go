@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -167,6 +168,8 @@ func (f *rbFx) startOrchestrator(t *testing.T, br adewire.Branch) adewire.Launch
 // A queued request waits, then goes to the orchestrator with its brief when it starts.
 func TestKiraRequestDeliveredOnStart(t *testing.T) {
 	f, task, br := newRbFx(t)
+	// The default fake finishes its step on its own, at a time the timeline read cannot fix.
+	f.app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{Name: "nofinish"}}}})
 	f.waitBoardBehind(t, task.ID, 1)
 	f.ask(t, br, adewire.AskArgs{})
 	l := f.startOrchestrator(t, br)
