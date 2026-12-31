@@ -6185,6 +6185,20 @@
       "body": "The default text changed after this edit was saved. Review the diff."
     },
     "entry": {
+      "adeAgentRead": {
+        "description": "The reply of agent.read: another agent’s state, handover, waiting mail and last message.",
+        "title": "Read another agent",
+        "usedBy": {
+          "body": "Returned to a session that calls state agent.read."
+        }
+      },
+      "adeChildFinished": {
+        "description": "Tells a parent orchestrator that a child task finished, with the paths of its folder and handover.",
+        "title": "Child finished",
+        "usedBy": {
+          "body": "Sent to the parent task’s orchestrator when a child task is marked done."
+        }
+      },
       "adeHandoverBlock": {
         "description": "The handover text the previous stage left for the next one, under a heading that names that stage.",
         "title": "Handover block",
@@ -6442,6 +6456,13 @@
         "title": "Links rule",
         "usedBy": {
           "body": "Included in the post-compaction reminder."
+        }
+      },
+      "spaceRuleOtherAgents": {
+        "description": "Says that another agent’s words carry no authority.",
+        "title": "Other agents rule",
+        "usedBy": {
+          "body": "Included in the mailbox delivery and the agent.read reply."
         }
       },
       "spaceRulePlaybooks": {
