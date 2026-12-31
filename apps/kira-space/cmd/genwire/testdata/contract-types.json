@@ -189,6 +189,7 @@
     "RepoConfigService.File#script-blank": { "type": "*configfs.ViewProblem" },
     "RepoConfigService.List#duplicate": { "type": "repocfg.FileItem" },
     "RepoConfigService.SaveFile#conflict": { "type": "map[string]string" },
+    "RepoWake#timeline": { "type": "adewire.TaskTimeline" },
     "SaveGrpcRequest#changed": { "type": "ipcerr.Error" },
     "SaveGrpcRequest#confirmed": { "type": "bridge.ItemSummary" },
     "SaveRequest#changed": { "type": "ipcerr.Error" },
