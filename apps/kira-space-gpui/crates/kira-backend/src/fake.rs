@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::backend::{
-    Backend, BackendGone, Call, CallError, Reply, Stream, StreamError, StreamSink,
+    Backend, BackendGone, Call, CallError, Replier, Stream, StreamError, StreamSink,
 };
 use crate::host::{self, HostCalls, HostResult, codes, wire_error};
 use crate::message::{Event, Events, StreamName};
@@ -42,7 +42,7 @@ pub struct OpenCall {
 #[derive(Default)]
 struct OpenCalls {
     on: bool,
-    waiting: BTreeMap<u64, async_channel::Sender<Reply>>,
+    waiting: BTreeMap<u64, Replier>,
     /// Made and not yet taken.
     made: Vec<OpenCall>,
     /// Dropped by the app and not yet taken.
@@ -81,7 +81,7 @@ impl StreamSink for FakeSink {
 struct State {
     answers: HashMap<String, Answer>,
     calls: Vec<FakeCall>,
-    held: HashMap<u64, (String, async_channel::Sender<Reply>)>,
+    held: HashMap<u64, (String, Replier)>,
     cancelled: Vec<String>,
     open: OpenCalls,
     events: Option<async_channel::Sender<Event>>,
@@ -180,7 +180,7 @@ impl Fake {
         let value = result.map_err(CallError::Remote).and_then(|value| {
             serde_json::to_vec(&value).map_err(|error| CallError::Encode(error.to_string()))
         });
-        reply.try_send(value).is_ok()
+        reply.send(value)
     }
 
     pub fn calls(&self) -> Vec<FakeCall> {
@@ -271,9 +271,7 @@ impl Fake {
             .map(|(_, reply)| reply)
             .chain(open.into_values())
         {
-            reply
-                .try_send(Err(CallError::BackendGone(gone.clone())))
-                .ok();
+            reply.send(Err(CallError::BackendGone(gone.clone())));
         }
     }
 }
@@ -288,23 +286,20 @@ impl Fake {
             ))));
         }
         let id = next_call();
-        let (tx, rx) = async_channel::bounded(1);
-        state.open.waiting.insert(id, tx);
+        let shared = self.state.clone();
+        let (replier, call) = Call::pair(move || {
+            let mut state = lock(&shared);
+            if state.open.waiting.remove(&id).is_some() {
+                state.open.cancelled.push(id);
+            }
+        });
+        state.open.waiting.insert(id, replier);
         state.open.made.push(OpenCall {
             id,
             method: method.into(),
             args,
         });
-        let state = self.state.clone();
-        Call::new(
-            rx,
-            Box::new(move || {
-                let mut state = lock(&state);
-                if state.open.waiting.remove(&id).is_some() {
-                    state.open.cancelled.push(id);
-                }
-            }),
-        )
+        call
     }
 }
 
@@ -328,18 +323,15 @@ impl Backend for Fake {
             },
             Some(Answer::Hold) => {
                 let id = next_call();
-                let (tx, rx) = async_channel::bounded(1);
-                lock(&self.state).held.insert(id, (method.into(), tx));
                 let state = self.state.clone();
-                Call::new(
-                    rx,
-                    Box::new(move || {
-                        let mut state = lock(&state);
-                        if let Some((method, _)) = state.held.remove(&id) {
-                            state.cancelled.push(method);
-                        }
-                    }),
-                )
+                let (replier, call) = Call::pair(move || {
+                    let mut state = lock(&state);
+                    if let Some((method, _)) = state.held.remove(&id) {
+                        state.cancelled.push(method);
+                    }
+                });
+                lock(&self.state).held.insert(id, (method.into(), replier));
+                call
             }
             None => self.unanswered(method, args),
         }
@@ -354,7 +346,7 @@ impl Backend for Fake {
             return Err(CallError::BackendGone(gone.clone()));
         }
         let (from_app, received) = async_channel::unbounded();
-        let (to_app, inbound) = async_channel::unbounded();
+        let (to_app, stream) = Stream::pair(FakeSink(from_app));
         self.opened
             .0
             .try_send(FakeStream {
@@ -363,7 +355,7 @@ impl Backend for Fake {
                 to_app,
             })
             .ok();
-        Ok(Stream::new(Box::new(FakeSink(from_app)), inbound))
+        Ok(stream)
     }
 
     fn serve_host(&self, calls: Arc<dyn HostCalls>) {

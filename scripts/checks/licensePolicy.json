@@ -200,6 +200,9 @@
       "serde": {
         "reviewed": "2026-12-22"
       },
+      "serde_ignored": {
+        "reviewed": "2026-12-31"
+      },
       "serde_json": {
         "reviewed": "2026-12-22"
       },
@@ -220,6 +223,18 @@
       },
       "sys-locale": {
         "reviewed": "2026-12-23"
+      },
+      "tokio": {
+        "reviewed": "2026-12-31"
+      },
+      "tokio-util": {
+        "reviewed": "2026-12-31"
+      },
+      "tracing": {
+        "reviewed": "2026-12-31"
+      },
+      "tracing-subscriber": {
+        "reviewed": "2026-12-31"
       },
       "tree-sitter": {
         "reviewed": "2026-12-22"

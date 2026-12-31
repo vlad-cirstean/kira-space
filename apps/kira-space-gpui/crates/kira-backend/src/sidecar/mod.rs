@@ -23,7 +23,7 @@ use self::inbound::Inbound;
 use self::outbound::{Key, Outbound};
 use self::process::{Process, Tail, wait_exit};
 use crate::backend::{
-    Backend, BackendGone, Call, CallError, MAX_JSON_MESSAGE, Reply, Stream, StreamError,
+    Backend, BackendGone, Call, CallError, MAX_JSON_MESSAGE, Replier, Reply, Stream, StreamError,
     StreamSink, lane_limit,
 };
 use crate::frame::{Lane, PROTOCOL};
@@ -131,7 +131,7 @@ pub fn start(options: StartOptions) -> Result<Arc<dyn Backend>, StartError> {
 #[derive(Default)]
 struct State {
     /// Calls and close requests waiting for an answer.
-    pending: HashMap<u64, async_channel::Sender<Reply>>,
+    pending: HashMap<u64, Replier>,
     streams: HashMap<u64, (Lane, async_channel::Sender<Vec<u8>>)>,
     events: Option<async_channel::Sender<Event>>,
     host: Option<Arc<dyn HostCalls>>,
@@ -183,27 +183,25 @@ impl Shared {
         cancel: impl FnOnce(&Shared, u64) + Send + Sync + 'static,
     ) -> Call<R> {
         let id = self.id();
-        let (tx, rx) = async_channel::bounded(1);
-        {
+        let call = {
             let mut state = self.state();
             if let Some(gone) = &state.gone {
                 return Call::ready(Err(CallError::BackendGone(gone.clone())));
             }
-            state.pending.insert(id, tx);
-        }
+            let shared = self.clone();
+            let (replier, call) = Call::pair(move || {
+                if shared.state().pending.remove(&id).is_some() {
+                    cancel(&shared, id);
+                }
+            });
+            state.pending.insert(id, replier);
+            call
+        };
         if !self.control(Key::Call(id), Lane::Control, id, message) {
             self.state().pending.remove(&id);
             return Call::ready(Err(CallError::TooLarge));
         }
-        let shared = self.clone();
-        Call::new(
-            rx,
-            Box::new(move || {
-                if shared.state().pending.remove(&id).is_some() {
-                    cancel(&shared, id);
-                }
-            }),
-        )
+        call
     }
 
     /// Ends the connection once: everything waiting fails and every receiver closes. `drain` is
@@ -231,9 +229,7 @@ impl Shared {
         self.outbound.close();
         for reply in pending.into_values() {
             // A dropped call no longer listens.
-            reply
-                .try_send(Err(CallError::BackendGone(gone.clone())))
-                .ok();
+            reply.send(Err(CallError::BackendGone(gone.clone())));
         }
         drop((streams, events, server));
     }
@@ -247,7 +243,7 @@ impl Shared {
 
     fn settle(&self, id: u64, reply: Reply) {
         if let Some(waiter) = self.state().pending.remove(&id) {
-            waiter.try_send(reply).ok();
+            waiter.send(reply);
         }
     }
 
@@ -403,13 +399,22 @@ impl Backend for Sidecar {
             StreamName::GitGraph => Lane::GitGraph,
         };
         let id = self.shared.id();
-        let (tx, rx) = async_channel::unbounded();
+        let sink = SidecarStream {
+            shared: self.shared.clone(),
+            lane,
+            name,
+            id,
+        };
+        let (inbox, stream) = Stream::pair(sink);
         {
             let mut state = self.shared.state();
             if let Some(gone) = &state.gone {
-                return Err(CallError::BackendGone(gone.clone()));
+                let gone = gone.clone();
+                // Dropping the stream closes its sink, which locks the state again.
+                drop(state);
+                return Err(CallError::BackendGone(gone));
             }
-            state.streams.insert(id, (lane, tx));
+            state.streams.insert(id, (lane, inbox));
         }
         self.shared.control(
             Key::Stream(id),
@@ -417,13 +422,7 @@ impl Backend for Sidecar {
             id,
             &Control::Open { stream: name },
         );
-        let sink = SidecarStream {
-            shared: self.shared.clone(),
-            lane,
-            name,
-            id,
-        };
-        Ok(Stream::new(Box::new(sink), rx))
+        Ok(stream)
     }
 
     fn serve_host(&self, calls: Arc<dyn HostCalls>) {

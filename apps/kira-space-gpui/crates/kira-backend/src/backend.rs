@@ -132,13 +132,28 @@ pub struct Call<R> {
     result: PhantomData<fn() -> R>,
 }
 
+/// The answering end of a [`Call`].
+pub struct Replier(async_channel::Sender<Reply>);
+
+impl Replier {
+    /// Answers with the result's JSON text, or why there is none. `false` when the call was
+    /// dropped.
+    pub fn send(self, reply: Result<Vec<u8>, CallError>) -> bool {
+        self.0.try_send(reply).is_ok()
+    }
+}
+
 impl<R> Call<R> {
-    pub(crate) fn new(reply: async_channel::Receiver<Reply>, cancel: Cancel) -> Self {
-        Self {
+    /// A call and the end that answers it. `on_drop` cancels the work: it runs when the call is
+    /// dropped before an answer arrived.
+    pub fn pair(on_drop: impl FnOnce() + Send + Sync + 'static) -> (Replier, Self) {
+        let (tx, reply) = async_channel::bounded(1);
+        let call = Self {
             reply,
-            cancel: Some(cancel),
+            cancel: Some(Box::new(on_drop)),
             result: PhantomData,
-        }
+        };
+        (Replier(tx), call)
     }
 
     /// A call that is already answered with `value`.
@@ -228,8 +243,11 @@ impl fmt::Display for StreamError {
 
 impl std::error::Error for StreamError {}
 
-pub(crate) trait StreamSink: Send + Sync {
+/// The backend's side of a [`Stream`].
+pub trait StreamSink: Send + Sync {
+    /// Takes one message of the stream's owner; may block while the queue is full.
     fn send(&self, message: Vec<u8>) -> Result<(), StreamError>;
+    /// The owner dropped the stream.
     fn close(&self);
 }
 
@@ -240,11 +258,15 @@ pub struct Stream {
 }
 
 impl Stream {
-    pub(crate) fn new(
-        sink: Box<dyn StreamSink>,
-        inbound: async_channel::Receiver<Vec<u8>>,
-    ) -> Self {
-        Self { sink, inbound }
+    /// A stream over `sink`, and the queue of what its owner receives. The stream ends once that
+    /// sender and its clones are dropped.
+    pub fn pair(sink: impl StreamSink + 'static) -> (async_channel::Sender<Vec<u8>>, Self) {
+        let (to_owner, inbound) = async_channel::unbounded();
+        let stream = Self {
+            sink: Box::new(sink),
+            inbound,
+        };
+        (to_owner, stream)
     }
 
     /// Blocks while the stream's send queue is full.

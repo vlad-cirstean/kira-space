@@ -6,11 +6,15 @@ mod backend;
 #[cfg(any(test, feature = "fake"))]
 pub mod fake;
 pub mod frame;
+mod guard;
 mod host;
 pub mod message;
 pub mod relay;
 mod sidecar;
 
-pub use backend::{Backend, BackendGone, Call, CallError, Stream, StreamError};
+pub use backend::{
+    Backend, BackendGone, Call, CallError, Replier, Stream, StreamError, StreamSink,
+};
+pub use guard::{guard, guard_future};
 pub use host::{HostCalls, HostResult, codes};
 pub use sidecar::{StartError, StartOptions, start};

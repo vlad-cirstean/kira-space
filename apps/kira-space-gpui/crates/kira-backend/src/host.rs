@@ -1,11 +1,10 @@
 //! The calls the backend makes to the desktop shell.
 
-use std::panic::{AssertUnwindSafe, catch_unwind};
-
 use kira_wire::{Json, Method, hostcall};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::guard::guard;
 use crate::message::WireError;
 
 /// The `ipcerr` codes this crate produces.
@@ -92,10 +91,5 @@ pub(crate) fn answer(calls: Option<&dyn HostCalls>, method: &str, args: Json) ->
     let Some(calls) = calls else {
         return Err(wire_error(codes::UNAVAILABLE, "no host call server"));
     };
-    catch_unwind(AssertUnwindSafe(|| dispatch(calls, method, args))).unwrap_or_else(|_| {
-        Err(wire_error(
-            codes::INTERNAL,
-            format!("host call {method} panicked"),
-        ))
-    })
+    guard(method, || dispatch(calls, method, args)).unwrap_or_else(Err)
 }

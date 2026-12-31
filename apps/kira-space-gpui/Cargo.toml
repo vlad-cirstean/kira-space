@@ -14,6 +14,7 @@ kira-ade-state = { path = "crates/kira-ade-state" }
 kira-review-window = { path = "crates/kira-review-window" }
 kira-api = { path = "crates/kira-api" }
 kira-app = { path = "crates/kira-app" }
+kira-assembly = { path = "crates/kira-assembly" }
 kira-backend = { path = "crates/kira-backend" }
 kira-connect = { path = "crates/kira-connect" }
 kira-core = { path = "crates/kira-core" }
@@ -29,6 +30,7 @@ kira-markdown = { path = "crates/kira-markdown" }
 kira-ops = { path = "crates/kira-ops" }
 kira-query = { path = "crates/kira-query" }
 kira-review = { path = "crates/kira-review" }
+kira-service = { path = "crates/kira-service" }
 kira-shell = { path = "crates/kira-shell" }
 kira-studio = { path = "crates/kira-studio" }
 kira-terminal = { path = "crates/kira-terminal" }
@@ -92,6 +94,12 @@ base64 = "0.22"
 uuid = { version = "=1.29.3", features = ["v4", "v7"] }
 roxmltree = "0.21"
 url = "2.5"
+# The Rust backend. Its runtime never runs on the window thread.
+serde_ignored = "0.1.14"
+tokio = { version = "1.55", default-features = false, features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { version = "0.7.20", default-features = false, features = ["rt"] }
+tracing = { version = "0.1.45", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 
 [workspace.lints.rust]
 dead_code = "warn"
