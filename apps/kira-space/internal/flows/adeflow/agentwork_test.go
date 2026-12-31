@@ -134,7 +134,7 @@ func TestAgentCommitReachesBoard(t *testing.T) {
 	if err := app.W.AdeTask.RecordMerge(ctx, adewire.RecordMergeArgs{BranchID: br.ID, Target: "develop"}); err != nil {
 		t.Fatal(err)
 	}
-	br = branchOf(t, board(t, app), f.taskID, f.repoID)
+	br = branchOf(t, settledBoard(t, app, f.repoID), f.taskID, f.repoID)
 	if len(br.Integration) != 1 || br.Integration[0].Target != "develop" || br.Integration[0].Status != "merged" || !br.Integration[0].Recorded {
 		t.Fatalf("integration after RecordMerge = %+v, want develop merged and recorded", br.Integration)
 	}

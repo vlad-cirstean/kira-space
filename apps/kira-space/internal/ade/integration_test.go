@@ -4,10 +4,13 @@ import (
 	"context"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
+	"github.com/kirathecat/kira-studio/internal/testx"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adeflow"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -194,6 +197,57 @@ func TestIntegration_recordMerge(t *testing.T) {
 	got = f.integration("rec")
 	if got.Status != "stale" || !got.Recorded || got.Note != "no longer in develop" {
 		t.Fatalf("recorded merge dropped from target: %+v", got)
+	}
+}
+
+// A facts flight that began before RecordMerge read the old marks: a later build must not take it.
+func TestIntegration_recordMergeSupersedesHeldFlight(t *testing.T) {
+	f := newIntegFixture(t)
+	f.feature("rec", "r.txt")
+	f.onDevelop("merge -q --ff-only rec")
+	f.expect("rec", "merged", "up to date")
+	// Late watcher events of the setup count as changes too: let them pass.
+	moved, since := uint64(0), time.Now()
+	testx.WaitUntil(t, 10*time.Second, func() bool {
+		f.board.facts.mu.Lock()
+		n := f.board.facts.movedOf("r")
+		f.board.facts.mu.Unlock()
+		if n != moved {
+			moved, since = n, time.Now()
+		}
+		return time.Since(since) > time.Second
+	})
+
+	f.board.facts.deadline = time.Hour
+	var computations atomic.Int32
+	release := make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(release) })
+	t.Cleanup(unblock)
+	f.board.facts.hook = func(string) {
+		if computations.Add(1) == 1 {
+			<-release
+		}
+	}
+	var wg sync.WaitGroup
+	build := func() {
+		f.board.invalidateBoard()
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = f.board.Board(context.Background())
+		}()
+	}
+	build()
+	testx.WaitUntil(t, 5*time.Second, func() bool { return computations.Load() == 1 })
+	if err := f.board.RecordMerge(context.Background(), "b-rec", "develop"); err != nil {
+		t.Fatalf("RecordMerge: %v", err)
+	}
+	build()
+	time.Sleep(200 * time.Millisecond) // let the second build reach the held flight
+	unblock()
+	wg.Wait()
+	if n := computations.Load(); n < 2 {
+		t.Fatalf("the build after RecordMerge took the flight begun before it: %d computations", n)
 	}
 }
 
