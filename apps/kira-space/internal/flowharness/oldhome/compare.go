@@ -36,8 +36,28 @@ type Report struct {
 // Expect applies the steps between the versions of old and to, and returns the expected state and
 // the rows each step changed.
 func Expect(old *State, to map[string]int) (*State, map[string]int) {
-	want := old.Clone()
 	changed := map[string]int{}
+	want := expect(old, to, func(step string, rows map[Difference]bool) { changed[step] = len(rows) })
+	return want, changed
+}
+
+// Tally is the rows each step changes, adds or removes, per table and step.
+func Tally(old *State, to map[string]int) map[string]map[string]int {
+	out := map[string]map[string]int{}
+	expect(old, to, func(step string, rows map[Difference]bool) {
+		for r := range rows {
+			if out[r.Table] == nil {
+				out[r.Table] = map[string]int{}
+			}
+			out[r.Table][step]++
+		}
+	})
+	return out
+}
+
+// expect runs the steps and hands each one's changed rows, as Differences of table and key, to ran.
+func expect(old *State, to map[string]int, ran func(step string, rows map[Difference]bool)) *State {
+	want := old.Clone()
 	for _, step := range SQLSteps {
 		from, ok := old.Versions[step.DB]
 		if !ok || step.Version <= from || step.Version > to[step.DB] {
@@ -45,10 +65,14 @@ func Expect(old *State, to map[string]int) (*State, map[string]int) {
 		}
 		before := want.Clone()
 		step.Apply(want)
-		changed[step.ID] = len(diff(before, want))
+		rows := map[Difference]bool{}
+		for _, d := range diff(before, want) {
+			rows[Difference{Table: d.Table, Key: d.Key}] = true
+		}
+		ran(step.ID, rows)
 	}
 	want.Versions = maps.Clone(to)
-	return want, changed
+	return want
 }
 
 // Upgraded compares a home after an upgrade alone: no start, so no other change is allowed.

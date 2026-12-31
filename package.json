@@ -38,6 +38,7 @@
     "core:map": "go run ./apps/kira-space/tools/coremap",
     "flows:compare": "go run ./apps/kira-space/tools/flowcompare",
     "homes:make": "sh scripts/build-gate.sh batch go run ./apps/kira-space/tools/oldhomes",
+    "home:check": "sh scripts/build-gate.sh batch go run ./apps/kira-space/tools/homecheck",
     "test:gpui:desktop": "sh scripts/build-gate.sh batch bun test ./apps/kira-space-gpui/specs/shell.spec.ts ./apps/kira-space-gpui/specs/terminal.spec.ts",
     "lint:docs": "bun site/scripts/check-docs.ts",
     "lint:go": "sh scripts/install-golangci-lint.sh && \"$(go env GOPATH)/bin/golangci-lint\" run",

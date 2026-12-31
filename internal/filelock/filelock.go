@@ -2,6 +2,8 @@
 package filelock
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"syscall"
 )
@@ -21,4 +23,23 @@ func TryLock(path string) (f *os.File, ok bool, err error) {
 		return nil, false, err
 	}
 	return file, true, nil
+}
+
+// Held reports whether another holder has the lock at path. It creates and writes nothing, so a
+// missing file is not held.
+func Held(path string) (bool, error) {
+	file, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	// Closing drops the lock taken to find out.
+	defer func() { _ = file.Close() }()
+	err = syscall.Flock(int(file.Fd()), syscall.LOCK_SH|syscall.LOCK_NB)
+	if errors.Is(err, syscall.EWOULDBLOCK) {
+		return true, nil
+	}
+	return false, err
 }
