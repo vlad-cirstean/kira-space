@@ -1,0 +1,3 @@
+# Flow test checks allowed to differ from the chapter start: `package.Test: reason`, or
+# `contract/<file>: reason` for a changed contract file. A line with nothing to excuse fails.
+# Read by `bun run flows:compare`.

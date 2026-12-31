@@ -1,0 +1,2 @@
+# Tests that pass against the empty backend, and why they may: `package.Test: reason`. A listed test
+# that no longer passes fails. Read by `bun run flows:compare empty <package>...`.

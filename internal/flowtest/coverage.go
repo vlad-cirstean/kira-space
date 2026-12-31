@@ -92,9 +92,18 @@ func isBoundName(n string) bool { return n[0] >= 'A' && n[0] <= 'Z' }
 
 func readExempt(t *testing.T, path string) map[string]string {
 	t.Helper()
-	f, err := os.Open(path)
+	out, err := ReadExempt(path)
 	if err != nil {
 		t.Fatal(err)
+	}
+	return out
+}
+
+// ReadExempt reads an exception file: one `name: reason` per line, `#` for comments.
+func ReadExempt(path string) (map[string]string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
 	}
 	defer f.Close()
 	out := map[string]string{}
@@ -106,12 +115,12 @@ func readExempt(t *testing.T, path string) map[string]string {
 		}
 		name, reason, ok := strings.Cut(line, ": ")
 		if !ok || strings.TrimSpace(reason) == "" {
-			t.Fatalf("%s:%d: want `name: reason`", path, n)
+			return nil, fmt.Errorf("%s:%d: want `name: reason`", path, n)
 		}
 		out[strings.TrimSpace(name)] = strings.TrimSpace(reason)
 	}
 	if err := sc.Err(); err != nil {
-		t.Fatal(fmt.Errorf("%s: %w", path, err))
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	return out
+	return out, nil
 }
