@@ -127,6 +127,25 @@ func TestTaskWatchRescan(t *testing.T) {
 	}
 }
 
+// The last release can come before the file event of a save is handled.
+func TestTaskWatchLastReleaseFindsUnhandledSave(t *testing.T) {
+	h, folder := passBoard(t)
+	b := h.board
+	// A live watcher that sees nothing of the task folder.
+	other := t.TempDir()
+	b.deps.WatchFolder = func(fileservice.WatchOptions) (*fileservice.Watcher, error) {
+		return fileservice.Host().Watch(fileservice.WatchOptions{Names: []string{other}})
+	}
+	call := agentmcp.SpaceCall{TaskID: "t1", SessionID: "s1", Role: agentmcp.RoleStep}
+	b.watchTask(call)
+	passWrite(t, folder, "notes/late.md", "Saved as the session ended.")
+	b.unwatchTask(call)
+	b.watchWG.Wait()
+	if got := acceptedBy(t, b, "notes/late.md"); got != "s1" {
+		t.Fatalf("notes/late.md accepted by %q, want s1", got)
+	}
+}
+
 type failOnceIndex struct {
 	taskfiles.Index
 	fail *atomic.Bool

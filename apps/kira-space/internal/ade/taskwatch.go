@@ -310,6 +310,8 @@ func (b *TaskBoard) unwatchTask(call agentmcp.SpaceCall) {
 		return
 	}
 	tw.mu.Lock()
+	// Read while the leaving agent is still a caller: it may have written what has no event yet.
+	writer := tw.writer()
 	if ref := tw.callers[callerKey(call)]; ref != nil {
 		if ref.n--; ref.n <= 0 {
 			delete(tw.callers, callerKey(call))
@@ -328,7 +330,7 @@ func (b *TaskBoard) unwatchTask(call agentmcp.SpaceCall) {
 	// aside.
 	go func() {
 		defer b.watchWG.Done()
-		tw.stop()
+		tw.stop(writer)
 		b.watchMu.Lock()
 		_, again := b.watches[call.TaskID]
 		b.watchMu.Unlock()
@@ -344,7 +346,7 @@ func (b *TaskBoard) stopTaskWatches() {
 	b.watches = nil
 	b.watchMu.Unlock()
 	for _, tw := range all {
-		tw.stop()
+		tw.stop(tw.currentWriter())
 	}
 	b.watchWG.Wait()
 }
@@ -786,8 +788,9 @@ func (b *TaskBoard) flushSessionFiles(recordID string, unwatchedOnly bool) {
 	}
 }
 
-// stop ends the watcher; queued edits apply as their writers first.
-func (t *taskWatch) stop() {
+// stop ends the watcher; queued edits apply as their writers first. A save whose event was not
+// handled shows in a listing and applies as last.
+func (t *taskWatch) stop(last attribution) {
 	t.mu.Lock()
 	t.stopped = true
 	watched := t.watched
@@ -803,7 +806,8 @@ func (t *taskWatch) stop() {
 	defer t.pass.Unlock()
 	ctx := withoutHostStart(t.b.ctx)
 	if !watched {
-		t.scan(ctx, t.unknown())
+		last = t.unknown()
 	}
+	t.scan(ctx, last)
 	t.drain(ctx)
 }
