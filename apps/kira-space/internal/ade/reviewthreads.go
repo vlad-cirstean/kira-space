@@ -44,12 +44,11 @@ func (b *TaskBoard) TaskReviewComments(ctx context.Context, taskID string) (adew
 			}
 			commented[repoID] = branches
 		}
-		// The session key is the branch or its remote-qualified spelling.
-		at := slices.IndexFunc(branches, func(br string) bool { return br == sb.Name || strings.HasSuffix(br, "/"+sb.Name) })
-		if at < 0 {
+		key, ok := sessionKey(ctx, entry, branches, sb.Name)
+		if !ok {
 			continue
 		}
-		row, err := b.branchThreads(ctx, tc, store, entry, sb, branches[at])
+		row, err := b.branchThreads(ctx, tc, store, entry, sb, key)
 		if err != nil {
 			return out, err
 		}
@@ -58,6 +57,27 @@ func (b *TaskBoard) TaskReviewComments(ctx context.Context, taskID string) (adew
 		}
 	}
 	return out, nil
+}
+
+// sessionKey finds the review session of a branch: its name, else a remote-qualified spelling.
+func sessionKey(ctx context.Context, entry *gitsession.RepoEntry, keys []string, name string) (string, bool) {
+	if slices.Contains(keys, name) {
+		return name, true
+	}
+	if len(keys) == 0 {
+		return "", false
+	}
+	remotes, err := entry.Remotes(ctx)
+	if err != nil {
+		slog.Warn("ade: review comments remotes", "scope", "ade", "branch", name, "err", err)
+		return "", false
+	}
+	for _, remote := range remotes {
+		if key := remote + "/" + name; slices.Contains(keys, key) {
+			return key, true
+		}
+	}
+	return "", false
 }
 
 // branchThreads is one row's threads, anchored as the review window shows them; a failed git read

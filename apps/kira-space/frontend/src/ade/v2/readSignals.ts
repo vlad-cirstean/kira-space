@@ -9,6 +9,7 @@ import {
   panelForwardPrefix,
   runSandboxKey,
   sessionsKey,
+  taskReviewPrefix,
   timelinePrefix,
   workflowsKey,
 } from './readQueries';
@@ -40,6 +41,7 @@ export function installAdeReadSignals(queryClient: QueryClient, source: AdeSigna
     if (change.history) historyGate.signal();
     invalidateTaskFamily(queryClient, panelForwardPrefix, change);
     invalidateTaskFamily(queryClient, timelinePrefix, change);
+    invalidateTaskFamily(queryClient, taskReviewPrefix, change);
   });
   source.onWorkflows(() => {
     void queryClient.invalidateQueries({ queryKey: workflowsKey, exact: true });
