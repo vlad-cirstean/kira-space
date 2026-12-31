@@ -1,13 +1,8 @@
 //! The program itself: started as the app starts a backend, and by hand for signals and exit codes.
 
-/// The temporary home and the Go program of the sidecar tests.
-#[cfg(test)]
-#[allow(
-    dead_code,
-    reason = "shared with the sidecar tests, which use all of it"
-)]
-#[path = "../../kira-backend/tests/sidecar/common.rs"]
-mod common;
+#[cfg(all(test, target_os = "linux"))]
+#[path = "../../kira-backend/tests/sidecar/home.rs"]
+mod home;
 
 #[cfg(test)]
 mod cases {
@@ -99,15 +94,17 @@ mod cases {
         within(move || while events.recv_blocking().is_ok() {});
     }
 
+    // Linux only: the sidecar's process is found through `/proc/<pid>/environ`.
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_real_data_program_serves_data_until_it_dies() {
-        let _machine = crate::common::shared();
-        let home = crate::common::Home::new().unwrap();
+        let _machine = crate::home::shared();
+        let home = crate::home::Home::new().unwrap();
         let mut options = StartOptions::new("/usr/bin/env", "test");
         options.args = home.environment();
         options.args.push(program().into());
         options.args.push("--data-program".into());
-        options.args.push(crate::common::sidecar().unwrap().into());
+        options.args.push(crate::home::sidecar().unwrap().into());
         options.host = Some(Arc::new(FakeHost::default()));
         let backend = kira_backend::start(options).unwrap();
         let events = backend.events();
@@ -128,7 +125,7 @@ mod cases {
         });
         assert!(changed.is_some());
 
-        let data_program = crate::common::eventually("the data program", || {
+        let data_program = crate::home::eventually("the data program", || {
             home.processes().unwrap().into_iter().find(|process| {
                 fs::read_link(PathBuf::from(process).join("exe"))
                     .is_ok_and(|exe| exe.file_name().is_some_and(|name| name == "kira-backend"))
@@ -137,7 +134,7 @@ mod cases {
         .unwrap();
         let pid = data_program.rsplit('/').next().unwrap().parse().unwrap();
         kill_process(Pid::from_raw(pid).unwrap(), Signal::KILL).unwrap();
-        crate::common::eventually("data calls to fail", || {
+        crate::home::eventually("data calls to fail", || {
             matches!(
                 ask(&backend, "ConnectionsService.List", json!([])),
                 Err(CallError::Remote(error)) if error.code == codes::UNAVAILABLE

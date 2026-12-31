@@ -7,6 +7,7 @@
 #![cfg(target_os = "linux")]
 
 mod common;
+mod home;
 mod latency;
 mod relay;
 mod services;
