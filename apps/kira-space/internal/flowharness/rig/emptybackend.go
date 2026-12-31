@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/sidecar"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
-	"github.com/kirathecat/kira-studio/internal/wireschema"
 )
 
 // EmptyBackend is the name under which the test binary plays a backend that does nothing: a right
@@ -40,7 +40,7 @@ func serveEmpty() error {
 		}
 		return out.Send(sidecar.LaneControl, id, b)
 	}
-	if err := send(0, sidecar.HelloMessage{T: sidecar.TypeHello, Protocol: sidecar.Protocol, Schema: wireschema.Hash, App: "empty"}); err != nil {
+	if err := send(0, sidecar.HelloMessage{T: sidecar.TypeHello, Protocol: sidecar.Protocol, Schema: api.SchemaHash, App: "empty"}); err != nil {
 		return err
 	}
 	refusal, err := json.Marshal(ipcerr.Internal("empty backend"))

@@ -17,11 +17,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
-	"github.com/kirathecat/kira-studio/internal/appstorage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appstorage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 

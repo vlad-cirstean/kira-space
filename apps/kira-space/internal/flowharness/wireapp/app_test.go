@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -15,12 +14,17 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v3"
+	_ "modernc.org/sqlite"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -57,25 +61,29 @@ func TestShellSeams(t *testing.T) {
 	app := wireapp.New(t)
 
 	app.Dialogs.AnswerDirectory(app.Work)
-	got := call[folder](t, app, "FilesService.ChooseFolder", obj{"title": "Pick"})
-	if got.Path == nil || *got.Path != app.Work || app.Dialogs.Directory[0].Title != "Pick" {
-		t.Fatalf("folder dialog: %+v, asked %+v", got, app.Dialogs.Directory)
+	got, err := app.W.Files.ChooseFolder(bridge.FilesChooseFolderArgs{Title: "Pick"})
+	if err != nil || got.Path == nil || *got.Path != app.Work || app.Dialogs.Directory[0].Title != "Pick" {
+		t.Fatalf("folder dialog: %+v %v, asked %+v", got, err, app.Dialogs.Directory)
 	}
-	if !call[folder](t, app, "FilesService.ChooseFolder", obj{}).Canceled {
-		t.Fatal("an unanswered dialog is not a cancel")
+	if got, err := app.W.Files.ChooseFolder(bridge.FilesChooseFolderArgs{}); err != nil || !got.Canceled {
+		t.Fatalf("an unanswered dialog is not a cancel: %+v %v", got, err)
 	}
 
 	var ie *ipcerr.Error
-	err := app.Call(context.Background(), "LinkService.OpenExternal", []any{obj{"url": "ftp://x"}}, nil)
+	err = app.W.Link.OpenExternal(bridge.LinkOpenExternalArgs{URL: "ftp://x"})
 	if !errors.As(err, &ie) || ie.Code == "" {
 		t.Fatalf("bad URL: %v", err)
 	}
-	call[any](t, app, "LinkService.OpenExternal", obj{"url": "https://example.com/"})
+	if err := app.W.Link.OpenExternal(bridge.LinkOpenExternalArgs{URL: "https://example.com/"}); err != nil {
+		t.Fatal(err)
+	}
 	if got := app.Browser.Opened(); !slices.Equal(got, []string{"https://example.com/"}) {
 		t.Fatalf("browser: %v", got)
 	}
 
-	call[any](t, app, "AgentNotifyService.SendTest", nil)
+	if err := app.W.AgentNotifySvc.SendTest(); err != nil {
+		t.Fatal(err)
+	}
 	testx.WaitUntil(t, 10*time.Second, func() bool { return len(app.Notifications.Shown()) == 1 })
 
 	app.Clipboard.SetText("remember the milk")
@@ -86,13 +94,14 @@ func TestShellSeams(t *testing.T) {
 	}
 
 	mark := app.Events.Mark()
-	call[any](t, app, "SettingsService.Set", obj{"patch": obj{"capture": obj{"enabled": false}}})
-	ev := app.Events.WaitAfter(t, mark, appevent.ChannelSettingsChanged, nil, 10*time.Second)
-	var settings struct {
-		Capture struct {
-			Enabled bool `json:"enabled"`
-		} `json:"capture"`
+	off := false
+	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{
+		Patch: model.SettingsPatch{Capture: &model.CapturePatch{Enabled: &off}},
+	}); err != nil {
+		t.Fatal(err)
 	}
+	ev := app.Events.WaitAfter(t, mark, appevent.ChannelSettingsChanged, nil, 10*time.Second)
+	var settings model.Settings
 	ev.Decode(t, &settings)
 	if settings.Capture.Enabled {
 		t.Fatalf("event payload: %+v", ev.Data)
@@ -100,7 +109,9 @@ func TestShellSeams(t *testing.T) {
 	testx.WaitUntil(t, 10*time.Second, func() bool { return len(app.Shortcuts.Registered()) == 0 })
 
 	windows := len(app.WindowMgr.Keys())
-	call[any](t, app, "WindowsService.OpenNew", nil)
+	if err := app.W.WindowsSvc.OpenNew(); err != nil {
+		t.Fatal(err)
+	}
 	if len(app.WindowMgr.Keys()) != windows+1 {
 		t.Fatalf("windows: %v", app.WindowMgr.Keys())
 	}
@@ -109,29 +120,61 @@ func TestShellSeams(t *testing.T) {
 		t.Fatalf("close: %s, windows %v", action, app.WindowMgr.Keys())
 	}
 	app.Os(t, hostcall.OsEvent{Event: hostcall.OsReopen})
+}
 
-	engine, err := app.OpenStream("engine")
+// The git graph stream and the engine stream carry a repository and a table of a real backend.
+func TestStreams(t *testing.T) {
+	app := wireapp.New(t)
+	repo := app.NewRepo("proj")
+	repo.Commit("first", map[string]string{"a.txt": "a\n"})
+	imported, err := app.W.CodeWorkspace.ImportRepo(context.Background(), bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
+	if err != nil || imported.ID == "" {
+		t.Fatalf("import: %+v %v", imported, err)
+	}
+
+	gs := app.OpenGitStream()
+	var open gitrpc.RepoOpenResult
+	gs.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: repo.Dir}, &open)
+	if open.Kind != "ok" || open.Repo == nil {
+		t.Fatalf("repo.open = %+v", open)
+	}
+	var subjects []string
+	for _, c := range gs.Stream("graph.stream", map[string]any{"repoId": open.Repo.RepoID}, 1).Drain() {
+		_, rows := c.Graph(t)
+		for _, r := range rows {
+			subjects = append(subjects, r.Subject)
+		}
+	}
+	if !slices.Equal(subjects, []string{"first"}) {
+		t.Fatalf("graph: %v", subjects)
+	}
+
+	file := filepath.Join(app.Work, "fixture.db")
+	db, err := sql.Open("sqlite", file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := engine.Send([]byte(`{"kind":"req","id":7,"op":"ping"}`)); err != nil {
+	for _, stmt := range []string{"create table t (id integer primary key, v text)", "insert into t values (1, 'ada')"} {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if b, err := engine.Receive(); err != nil || len(b) == 0 {
-		t.Fatalf("engine stream: %d bytes, %v", len(b), err)
-	}
-	graph, err := app.OpenStream("gitgraph")
+	conn, err := app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
+		Name: "fixture", Kind: "sqlite", Color: "blue", Mode: "fields", Database: &file,
+		Options: map[string]any{}, McpReadMode: "deny", McpWriteMode: "deny", McpDdlMode: "deny",
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := graph.Send([]byte(`{"t":"bogus","id":1}`)); err != nil {
+	if _, err := app.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: conn.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if b, err := graph.Receive(); err != nil || !strings.Contains(string(b), "bad request frame") {
-		t.Fatalf("graph stream: %q, %v", b, err)
-	}
-	if err := graph.(io.Closer).Close(); err != nil {
-		t.Fatal(err)
+	pages, err := app.DataStream(t).Execute(conn.ID, "", "select id, v from t")
+	if err != nil || len(pages) != 1 || pages[0].RowCount != 1 || pages[0].Rows[0][1] != "ada" {
+		t.Fatalf("execute: %+v %v", pages, err)
 	}
 }
 

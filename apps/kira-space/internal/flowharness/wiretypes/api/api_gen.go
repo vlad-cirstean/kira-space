@@ -5,6 +5,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentapi"
@@ -32,10 +33,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/grpcclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/harness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/llmprompts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/maskreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/metrics"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/mobileterm"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/openedfiles"
@@ -52,6 +55,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/terminal"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/tree"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
+	"github.com/kirathecat/kira-studio/internal/jsonx"
 )
 
 // SchemaHash is the schema these types were written from.
@@ -3304,4 +3308,120 @@ func (s *WorkService) Live(ctx context.Context, args bridge.WorkHostArgs) (livew
 
 func (s *WorkService) StopAll(ctx context.Context, args bridge.WorkHostArgs) error {
 	return s.c.Call(ctx, "WorkService.StopAll", []any{args}, nil)
+}
+
+// eventPayloads has a new value of each channel's payload type; nil: the channel carries none.
+var eventPayloads = map[string]func() any{
+	"kira:app:flushBeforeClose":           nil,
+	"kira:window:flushBeforeClose":        nil,
+	"kira:window:closeHeld":               nil,
+	"kira:settings:changed":               func() any { return new(model.Settings) },
+	"kira:layout:changed":                 func() any { return new(model.Layout) },
+	"kira:terminal:data":                  func() any { return new(terminal.Event) },
+	"kira:code:search":                    func() any { return new(bridge.CodeSearchEvent) },
+	"kira:menu:openSettings":              nil,
+	"kira:menu:checkForUpdates":           nil,
+	"kira:menu:toggleProjectPanel":        nil,
+	"kira:menu:toggleOperationsPanel":     nil,
+	"kira:menu:tabNext":                   nil,
+	"kira:menu:tabPrev":                   nil,
+	"kira:menu:tabClose":                  nil,
+	"kira:menu:commandPalette":            nil,
+	"kira:menu:viewFind":                  nil,
+	"kira:menu:reviewCode":                nil,
+	"kira:menu:new":                       nil,
+	"kira:menu:newAlternate":              nil,
+	"kira:menu:import":                    nil,
+	"kira:menu:apiEnvironments":           nil,
+	"kira:menu:newConnection":             nil,
+	"kira:menu:newRequest":                nil,
+	"kira:menu:importPostman":             nil,
+	"kira:menu:importDataGrip":            nil,
+	"kira:menu:viewRefresh":               nil,
+	"kira:menu:viewRun":                   nil,
+	"kira:menu:viewRunAll":                nil,
+	"kira:menu:viewFormat":                nil,
+	"kira:keepAwake:changed":              func() any { return new(bridge.KeepAwakeStatus) },
+	"kira:app:metrics":                    func() any { return new(metrics.Sample) },
+	"kira:scriptRuns:changed":             func() any { return new(scriptruns.Run) },
+	"kira:scriptRunLog:appended":          func() any { return new(scriptruns.LogPush) },
+	"kira:op:update":                      func() any { return new(oplog.Record) },
+	"kira:op:batch":                       func() any { return new([]oplog.Record) },
+	"kira:prompts:changed":                func() any { return new([]prompts.Routed) },
+	"kira:prompts:reveal":                 func() any { return new(bridge.PromptRevealEvent) },
+	"kira:approvals:changed":              func() any { return new([]approvals.Item) },
+	"kira:llmPrompts:changed":             func() any { return new(bridge.LlmPromptsChangedEvent) },
+	"kira:agent:sessions":                 func() any { return new(bridge.AgentSessionsEvent) },
+	"kira:agent:event":                    func() any { return new(harness.AgentEvent) },
+	"kira:agent:revealTerminal":           func() any { return new(bridge.RevealTerminalEvent) },
+	"kira:agent:revealTask":               func() any { return new(bridge.RevealTaskEvent) },
+	"kira:agent:revealScriptRun":          func() any { return new(bridge.RevealScriptRunEvent) },
+	"kira:agentContext:changed":           nil,
+	"kira:agentSettings:changed":          nil,
+	"kira:agent:usage":                    func() any { return new(agentusage.Snapshot) },
+	"kira:mobile:pairing":                 func() any { return new(bridge.MobilePairingSnapshot) },
+	"kira:mobile:devices":                 func() any { return new([]model.MobileDevice) },
+	"kira:mobile:status":                  func() any { return new(bridge.MobileStatus) },
+	"kira:mobile:openLaunch":              func() any { return new(bridge.WindowOpenLaunchEvent) },
+	"kira:mobile:terminals":               func() any { return new([]mobileterm.Hold) },
+	"kira:hosts:changed":                  func() any { return new([]bridge.HostView) },
+	"kira:customScripts:changed":          func() any { return new(scripts.Snapshot) },
+	"kira:git:credential":                 func() any { return new([]bridge.GitCredentialPrompt) },
+	"kira:tabs:inbound":                   nil,
+	"kira:windows:changed":                nil,
+	"kira:repoConfig:changed":             nil,
+	"kira:configSync:changed":             func() any { return new(configsync.Status) },
+	"kira:capture:item":                   func() any { return new(bridge.CaptureItem) },
+	"kira:capture:status":                 func() any { return new(shell.HotkeyState) },
+	"kira:kept:changed":                   func() any { return new(bridge.KeptChanged) },
+	"kira:openedFiles:arrived":            nil,
+	"kira:proof:changed":                  func() any { return new(proof.Changed) },
+	"kira:connection:state":               func() any { return new(model.ConnectionState) },
+	"kira:connection:metadataInvalidated": func() any { return new(string) },
+	"kira:connections:changed":            func() any { return new([]model.ConnectionSummary) },
+	"kira:connectionConfig:changed":       func() any { return new(bridge.ConnectionConfigChangedEvent) },
+	"kira:connection:filtersChanged":      func() any { return new(bridge.ConnectionFiltersChangedEvent) },
+	"kira:schema:changed":                 func() any { return new(model.ConnectionDDL) },
+	"kira:grpc:call":                      func() any { return new(bridge.GrpcCallEvent) },
+	"kira:maskRules:changed":              func() any { return new(bridge.MaskRulesChangedEvent) },
+	"kira:api:dataChanged":                func() any { return new(bridge.ApiDataChanged) },
+	"kira:environments:changed":           func() any { return new(bridge.ApiDataChanged) },
+	"kira:savedQueries:changed":           func() any { return new(bridge.SavedQueriesChangedEvent) },
+	"kira:filterHistory:changed":          func() any { return new(bridge.FilterHistoryChangedEvent) },
+	"kira:engine:state":                   nil,
+	"kira:adetask:board":                  func() any { return new(adewire.BoardChangedEvent) },
+	"kira:adetask:workflows":              nil,
+	"kira:adetask:repos":                  nil,
+	"kira:adetask:log":                    func() any { return new(adewire.LogEvent) },
+	"kira:adetask:sessions":               nil,
+	"kira:adetask:openSession":            func() any { return new(adewire.OpenSessionEvent) },
+	"kira:adetask:filesOpen":              func() any { return new(adewire.FileOpen) },
+	"kira:adetask:reviewAgent":            nil,
+	"kira:adetask:review":                 func() any { return new(adewire.ReviewEvent) },
+	"kira:adetask:dbAudit":                func() any { return new(adewire.DbAuditEvent) },
+	"kira:docker:changed":                 func() any { return new(docker.ChangedEvent) },
+	"kira:docker:status":                  func() any { return new(docker.Status) },
+	"kira:docker:stats":                   func() any { return new(docker.StatsEvent) },
+	"kira:docker:logs":                    func() any { return new(docker.LogsEvent) },
+	"kira:docker:exec":                    func() any { return new(terminal.Event) },
+	"kira:docker:restore":                 func() any { return new(docker.RestoreState) },
+	"kira:git:repo.changed":               func() any { return new(gitsession.Event) },
+	"kira:git:autoFetch.changed":          func() any { return new(gitsession.AutoFetchEvent) },
+	"kira:git:remote.progress":            func() any { return new(gitsession.RemoteProgress) },
+	"kira:git:repoSettings.changed":       func() any { return new(gitrpc.RepoSettingsChangedPayload) },
+}
+
+// CheckEvent reports a payload that is not of its channel's type, and a channel that has no row.
+func CheckEvent(channel string, payload []byte) error {
+	value, known := eventPayloads[channel]
+	switch {
+	case !known:
+		return fmt.Errorf("channel %q has no row", channel)
+	case value == nil:
+		if len(payload) > 0 && string(payload) != "null" {
+			return fmt.Errorf("channel %q carries no payload, got %d bytes", channel, len(payload))
+		}
+		return nil
+	}
+	return jsonx.Strict(payload, value())
 }

@@ -28,13 +28,13 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/sidecar"
 	"github.com/kirathecat/kira-studio/internal/sidecar/client"
 	"github.com/kirathecat/kira-studio/internal/testx"
-	"github.com/kirathecat/kira-studio/internal/wireschema"
 )
 
 // callTimeout is the limit of every call; past it the backend prints its goroutines and the test
@@ -43,10 +43,6 @@ const callTimeout = 2 * time.Minute
 
 // ErrNoBackend is what a call gets between Kill or Quit and the next start.
 var ErrNoBackend = errors.New("wireapp: no backend is running")
-
-// CheckEvent, when set, checks each event's payload against its channel's type; an error fails the
-// test.
-var CheckEvent func(channel string, payload []byte) error
 
 // Event, Events are flowtest's; Data holds a json.RawMessage.
 type (
@@ -58,6 +54,9 @@ type (
 type App struct {
 	// Dirs holds Root, Home, SpaceHome, Work, BinDir and FakeDir.
 	*rig.Dirs
+
+	// W has the bound services; they call whichever backend is running.
+	W *api.Services
 
 	Events         *Events
 	Browser        *rig.Browser
@@ -124,6 +123,7 @@ func New(t *testing.T, opts ...Opt) *App {
 	}
 	a.WindowMgr = newWindowManager(a)
 	a.Focus = &Focus{a.WindowMgr}
+	a.W = api.New(a)
 	a.backend = resolveBackend(t, d)
 	a.writeScenario(fakeagent.Scenario{})
 	t.Cleanup(a.end)
@@ -179,7 +179,7 @@ func (a *App) OpenStream(name string) (sidecar.Stream, error) {
 
 func (a *App) clientOptions(p *process, gen int) client.Options {
 	return client.Options{
-		Schema: wireschema.Hash,
+		Schema: api.SchemaHash,
 		Event:  func(e client.Event) { a.event(gen, e) },
 		Host: func(ctx context.Context, method string, args json.RawMessage) (any, error) {
 			<-p.dialled
@@ -197,10 +197,8 @@ func (a *App) event(gen int, e client.Event) {
 	if stale {
 		return
 	}
-	if CheckEvent != nil {
-		if err := CheckEvent(e.Channel, e.Payload); err != nil {
-			a.t.Errorf("event %s: %v", e.Channel, err)
-		}
+	if err := api.CheckEvent(e.Channel, e.Payload); err != nil {
+		a.t.Errorf("event %s: %v", e.Channel, err)
 	}
 	data := e.Payload
 	switch {

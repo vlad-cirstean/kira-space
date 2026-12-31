@@ -451,7 +451,38 @@ func (g *goGen) apiFile(in goInput, hash string) (string, error) {
 			}
 		}
 	}
+	if err := g.eventCheck(f, &body, in); err != nil {
+		return "", err
+	}
 	return f.source("api", "// Package api calls the backend's bound services over the wire.\n", body.String())
+}
+
+// eventCheck writes CheckEvent from the channel table.
+func (g *goGen) eventCheck(f *goFile, body *strings.Builder, in goInput) error {
+	f.use("fmt", "fmt")
+	f.use(repoModule+"internal/jsonx", "jsonx")
+	body.WriteString("// eventPayloads has a new value of each channel's payload type; nil: the channel carries none.\n")
+	body.WriteString("var eventPayloads = map[string]func() any{\n")
+	for _, r := range in.wire.channels {
+		if r.Payload == nil {
+			fmt.Fprintf(body, "%q: nil,\n", r.Name)
+			continue
+		}
+		t, err := g.u.fromReflect(reflect.TypeOf(r.Payload))
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(body, "%q: func() any { return new(%s) },\n", r.Name, f.expr(t))
+	}
+	body.WriteString("}\n\n")
+	body.WriteString("// CheckEvent reports a payload that is not of its channel's type, and a channel that has no row.\n")
+	body.WriteString("func CheckEvent(channel string, payload []byte) error {\n")
+	body.WriteString("value, known := eventPayloads[channel]\n")
+	body.WriteString("switch {\ncase !known:\nreturn fmt.Errorf(\"channel %q has no row\", channel)\n")
+	body.WriteString("case value == nil:\nif len(payload) > 0 && string(payload) != \"null\" {\n")
+	body.WriteString("return fmt.Errorf(\"channel %q carries no payload, got %d bytes\", channel, len(payload))\n}\n")
+	body.WriteString("return nil\n}\nreturn jsonx.Strict(payload, value())\n}\n\n")
+	return nil
 }
 
 // method writes m with the signature the bound method has.

@@ -4,9 +4,10 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/jsonx"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
+	wire "github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
 // with decodes a host call's arguments for fn.
@@ -31,14 +32,16 @@ func (a *App) host(ctx context.Context, method string, args json.RawMessage) (an
 	done := hostcall.Empty{}
 	switch method {
 	case hostcall.DialogSaveFile:
-		return with(args, func(r hostcall.SaveFileArgs) (any, error) { return path(a.Dialogs.SaveFile(r)) })
+		return with(args, func(r hostcall.SaveFileArgs) (any, error) { return path(a.Dialogs.SaveFile(wire.SaveFileArgs(r))) })
 	case hostcall.DialogOpenFile:
-		return with(args, func(r hostcall.OpenFileArgs) (any, error) { return path(a.Dialogs.OpenFile(r)) })
+		return with(args, func(r hostcall.OpenFileArgs) (any, error) { return path(a.Dialogs.OpenFile(wire.OpenFileArgs(r))) })
 	case hostcall.DialogOpenDirectory:
-		return with(args, func(r hostcall.OpenDirectoryArgs) (any, error) { return path(a.Dialogs.OpenDirectory(r)) })
+		return with(args, func(r hostcall.OpenDirectoryArgs) (any, error) {
+			return path(a.Dialogs.OpenDirectory(wire.OpenDirectoryArgs(r)))
+		})
 	case hostcall.DialogOpenFiles:
 		return with(args, func(r hostcall.OpenFileArgs) (any, error) {
-			return hostcall.PathsResult{Paths: a.Dialogs.OpenFiles(r)}, nil
+			return hostcall.PathsResult{Paths: a.Dialogs.OpenFiles(wire.OpenFileArgs(r))}, nil
 		})
 	case hostcall.ClipboardText:
 		text, ok := a.Clipboard.Text()
@@ -80,7 +83,7 @@ func (a *App) windowCall(method string, args json.RawMessage) (out any, known bo
 			// Not waited for: during boot the backend handles reports only once it serves.
 			if p := a.current(); p != nil {
 				for _, s := range states {
-					p.conn.Window(s)
+					p.conn.Window(toWire(s))
 				}
 				p.sawWindow()
 			}
@@ -110,7 +113,7 @@ func (a *App) windowCall(method string, args json.RawMessage) (out any, known bo
 			w.mu.Unlock()
 			if p := a.current(); p != nil {
 				for _, s := range states {
-					p.conn.Window(s)
+					p.conn.Window(toWire(s))
 				}
 			}
 			return hostcall.WindowResult{Found: found}, nil

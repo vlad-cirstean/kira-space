@@ -8,8 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/internal/appstorage"
-	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appstorage"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/hostcall"
+	wirestorage "github.com/kirathecat/kira-studio/internal/appstorage"
+	wire "github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -152,6 +154,14 @@ func (w *WindowManager) open(args hostcall.WindowOpenArgs) []hostcall.WindowStat
 	return states
 }
 
+// toWire is s as the protocol client takes it.
+func toWire(s hostcall.WindowState) wire.WindowState {
+	return wire.WindowState{
+		Event: wire.WindowEvent(s.Event), Key: s.Key,
+		Bounds: (*wirestorage.WindowBounds)(s.Bounds), Accelerator: s.Accelerator,
+	}
+}
+
 // report sends states and waits until the backend applied them.
 func (w *WindowManager) report(t testing.TB, states ...hostcall.WindowState) {
 	t.Helper()
@@ -160,13 +170,13 @@ func (w *WindowManager) report(t testing.TB, states ...hostcall.WindowState) {
 		t.Fatal(ErrNoBackend)
 	}
 	for _, s := range states {
-		p.conn.Window(s)
+		p.conn.Window(toWire(s))
 	}
 	w.app.barrier(p)
 }
 
 func (a *App) barrier(p *process) {
-	_, answer := p.conn.Window(hostcall.WindowState{Event: hostcall.WindowClosing, Key: barrierKey})
+	_, answer := p.conn.Window(toWire(hostcall.WindowState{Event: hostcall.WindowClosing, Key: barrierKey}))
 	select {
 	case <-answer:
 	case <-p.conn.Done():
@@ -244,7 +254,7 @@ func (w *WindowManager) Close(t testing.TB, key string) hostcall.CloseAction {
 
 // closeWindow sends the closing report and does what the answer says.
 func (a *App) closeWindow(p *process, key string) (hostcall.CloseAction, bool) {
-	_, answer := p.conn.Window(hostcall.WindowState{Event: hostcall.WindowClosing, Key: key})
+	_, answer := p.conn.Window(toWire(hostcall.WindowState{Event: hostcall.WindowClosing, Key: key}))
 	var raw json.RawMessage
 	var ok bool
 	select {
@@ -271,7 +281,7 @@ func (a *App) closeWindow(p *process, key string) (hostcall.CloseAction, bool) {
 	}
 	w.mu.Unlock()
 	if then != "" {
-		p.conn.Window(hostcall.WindowState{Event: then, Key: key})
+		p.conn.Window(toWire(hostcall.WindowState{Event: then, Key: key}))
 	}
 	return got.Action, true
 }
@@ -284,7 +294,8 @@ func (a *App) Os(t testing.TB, e hostcall.OsEvent) {
 	if p == nil {
 		t.Fatal(ErrNoBackend)
 	}
-	if err := p.conn.Os(e); err != nil {
+	osEvent := wire.OsEvent{Event: wire.OsEventKind(e.Event), ID: e.ID, Paths: e.Paths}
+	if err := p.conn.Os(osEvent); err != nil {
 		t.Fatal(err)
 	}
 	a.barrier(p)
@@ -370,7 +381,7 @@ func (a *App) fireShortcut(accelerator string) func() {
 			return
 		}
 		before := a.WindowMgr.shownCount()
-		p.conn.Window(hostcall.WindowState{Event: hostcall.WindowShortcut, Accelerator: accelerator})
+		p.conn.Window(toWire(hostcall.WindowState{Event: hostcall.WindowShortcut, Accelerator: accelerator}))
 		testx.WaitUntil(a.t, shortcutTimeout, func() bool { return a.WindowMgr.shownCount() > before })
 	}
 }
