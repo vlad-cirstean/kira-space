@@ -159,6 +159,19 @@ impl Thread {
         cx.notify();
     }
 
+    /// Typed text that closing the thread would lose.
+    pub(super) fn has_unsent(&self, cx: &App) -> bool {
+        match self.mode {
+            Mode::View => false,
+            Mode::Compose => self.posted.is_none() && !self.body(cx).is_empty(),
+            Mode::Reply => !self.body(cx).is_empty(),
+            Mode::Edit => self
+                .comment
+                .as_ref()
+                .is_some_and(|c| c.body.trim() != self.body(cx)),
+        }
+    }
+
     pub(super) fn comment_id(&self) -> Option<&str> {
         self.comment.as_ref().map(|comment| comment.id.as_str())
     }
