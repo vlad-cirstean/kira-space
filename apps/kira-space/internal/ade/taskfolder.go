@@ -67,10 +67,14 @@ func taskFolderDenyFiles(dir string) []string {
 	return out
 }
 
+// editRules are the built-in edit tools' rules on one path pattern, for an allow or a deny list.
+func editRules(pattern string) []string {
+	return []string{"Edit(" + pattern + ")", "Write(" + pattern + ")"}
+}
+
 // taskFolderAllows let a run write its draft and files with no prompt.
 func taskFolderAllows(dir string) []string {
-	g := "/" + filepath.ToSlash(dir) + "/**"
-	return []string{"Edit(" + g + ")", "Write(" + g + ")"}
+	return editRules("/" + filepath.ToSlash(dir) + "/**")
 }
 
 // taskFolderDenies keep the built-in edit tools off the files Kira writes in each folder.
@@ -78,8 +82,7 @@ func taskFolderDenies(dirs []string) []string {
 	var out []string
 	for _, dir := range dirs {
 		for _, f := range taskfiles.ReadOnlyFiles {
-			p := "/" + filepath.ToSlash(filepath.Join(dir, f))
-			out = append(out, "Edit("+p+")", "Write("+p+")")
+			out = append(out, editRules("/"+filepath.ToSlash(filepath.Join(dir, f)))...)
 		}
 	}
 	return out
