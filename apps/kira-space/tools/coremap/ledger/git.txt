@@ -1,6 +1,6 @@
 # Test ledger, area git. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
 apps/kira-space/internal/bridge.TestPatchTouchesRestrictedField_CoversEveryPatchField: P1038 port
-apps/kira-space/internal/gitaskpass.TestAskpassHelperProcess: P1028 port
+apps/kira-space/internal/gitaskpass.TestAskpassHelperProcess: P1028 drop re-exec entry point for other tests in the Go test binary, no assertion of its own
 apps/kira-space/internal/gitaskpass.TestBroker_AnswerPathReachesGitAsStdout: P1028 port
 apps/kira-space/internal/gitaskpass.TestBroker_BrokerTimeoutEndsTheWait: P1028 port
 apps/kira-space/internal/gitaskpass.TestBroker_DismissalExitsNonZeroPromptly: P1028 port
@@ -51,7 +51,7 @@ apps/kira-space/internal/gitclient.TestDiscovery_VersionProbeTimesOut: P1028 por
 apps/kira-space/internal/gitclient.TestError_SummaryFallsBackToExitCodeWhenStderrEmpty: P1028 port
 apps/kira-space/internal/gitclient.TestError_SummaryIsFirstNonEmptyStderrLine: P1028 port
 apps/kira-space/internal/gitclient.TestExecProcess_CloseIsIdempotentAndSafeAfterWait: P1028 port
-apps/kira-space/internal/gitclient.TestGracefulStopDelay_IsPositiveAndBounded: P1028 port
+apps/kira-space/internal/gitclient.TestGracefulStopDelay_IsPositiveAndBounded: P1028 drop asserts only the range of a Go constant
 apps/kira-space/internal/gitclient.TestIdentify_BareRepo: P1028 port
 apps/kira-space/internal/gitclient.TestIdentify_BranchNameSharedWithATag: P1028 port
 apps/kira-space/internal/gitclient.TestIdentify_DecomposedRevParseOutputComposesEverything: P1028 port
@@ -118,7 +118,7 @@ apps/kira-space/internal/gitclient/logsession.TestSession_ParseErrorPermanentlyF
 apps/kira-space/internal/gitclient/logsession.TestSession_ReclaimAndSkipResume: P1028 port
 apps/kira-space/internal/gitclient/logsession.TestSession_StalenessGuard_RefsChangedBetweenPages: P1028 port
 apps/kira-space/internal/gitclient/porcelain.TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat: P1028 port
-apps/kira-space/internal/gitclient/porcelain.TestFixtures_Regenerate: P1028 port
+apps/kira-space/internal/gitclient/porcelain.TestFixtures_Regenerate: P1028 drop writes the golden corpus on demand and asserts nothing; the committed files move as testdata
 apps/kira-space/internal/gitclient/porcelain.TestHasDeletedPostImage: P1028 port
 apps/kira-space/internal/gitclient/porcelain.TestHeadsRefsArgs_ExcludesRemoteHeadPointer: P1028 port
 apps/kira-space/internal/gitclient/porcelain.TestIsUncommittedBlameSHA: P1028 port
@@ -334,7 +334,7 @@ apps/kira-space/internal/gitpreflight.TestClassifyPush: P1030 port
 apps/kira-space/internal/gitpreflight.TestClassifyPush_NoUpstreamSetsUpstream: P1030 port
 apps/kira-space/internal/gitpreflight.TestClassifyStashBranch_AlreadyExisting: P1030 port
 apps/kira-space/internal/gitpreflight.TestClassifyStashBranch_InvalidName: P1030 port
-apps/kira-space/internal/gitpreflight.TestClassifyStashBranch_NoPredictionField: P1030 port
+apps/kira-space/internal/gitpreflight.TestClassifyStashBranch_NoPredictionField: P1030 drop asserts nothing; it guards a Go struct shape
 apps/kira-space/internal/gitpreflight.TestClassifyStashBranch_ValidNameBlockedCheckout: P1030 port
 apps/kira-space/internal/gitpreflight.TestClassifyStashBranch_ValidNonExistingCleanCheckout: P1030 port
 apps/kira-space/internal/gitpreflight.TestClassifyWorktreeAdd_BlockerOrderAndAccumulation: P1030 port
@@ -502,8 +502,8 @@ apps/kira-space/internal/gitsession.TestConn_CloseReleasesEveryHoldAndUnsubscrib
 apps/kira-space/internal/gitsession.TestConn_CloseRepoFullyReleases: P1030 port
 apps/kira-space/internal/gitsession.TestConn_ConcurrentOpenSameRepoTakesOneRef: P1030 port
 apps/kira-space/internal/gitsession.TestConn_DisableAutoFetch_OptsThisConnOutOfArming: P1030 port
-apps/kira-space/internal/gitsession.TestConn_EmitSetEmitConcurrentAccessIsRaceFree: P1030 port
-apps/kira-space/internal/gitsession.TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild: P1030 port
+apps/kira-space/internal/gitsession.TestConn_EmitSetEmitConcurrentAccessIsRaceFree: P1030 drop only a Go data-race run, no assertion; Rust rejects the race at compile time
+apps/kira-space/internal/gitsession.TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild: P1030 drop only a Go data-race run, no assertion; Rust rejects the race at compile time
 apps/kira-space/internal/gitsession.TestConn_OpenTwiceSamePathOneRefOneHold: P1030 port
 apps/kira-space/internal/gitsession.TestConn_ReviewWalkDoesNotDisturbTheGraphWalk: P1030 port
 apps/kira-space/internal/gitsession.TestConn_RouteCredentials_DelegatesAndEndsOnCtxOrClose: P1030 port
