@@ -3,7 +3,6 @@ package flowharness
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -13,8 +12,24 @@ import (
 
 type boundFn func(ctx context.Context, key string, raw json.RawMessage) (any, error)
 
-func (s *GitStream) boundCall(method string) (boundFn, bool) {
-	svc := s.app.W.GitSvc
+// boundGit answers the git protocol's requests from the services in this process.
+type boundGit struct{ app *App }
+
+func (g boundGit) Has(method string) bool {
+	_, ok := g.table()[method]
+	return ok
+}
+
+func (g boundGit) Call(ctx context.Context, window, method string, params json.RawMessage) (any, error) {
+	call, ok := g.table()[method]
+	if !ok {
+		return nil, fmt.Errorf("%s: not a GitService method", method)
+	}
+	return call(ctx, window, params)
+}
+
+func (g boundGit) table() map[string]boundFn {
+	svc := g.app.W.GitSvc
 	table := map[string]boundFn{
 		"app.init": func(ctx context.Context, key string, _ json.RawMessage) (any, error) {
 			return svc.AppInit(ctx, bridge.GitAppInitArgs{WindowKey: key})
@@ -185,11 +200,10 @@ func (s *GitStream) boundCall(method string) (boundFn, bool) {
 			return svc.GraphReportFailure(ctx, bridge.GitGraphReportFailureArgs{WindowKey: key, Params: p})
 		}),
 		"gitHost.providers": func(context.Context, string, json.RawMessage) (any, error) {
-			return s.app.W.GitHost.Providers(), nil
+			return g.app.W.GitHost.Providers(), nil
 		},
 	}
-	fn, ok := table[method]
-	return fn, ok
+	return table
 }
 
 func bind[P any](call func(ctx context.Context, key string, p P) (any, error)) boundFn {
@@ -200,33 +214,4 @@ func bind[P any](call func(ctx context.Context, key string, p P) (any, error)) b
 		}
 		return call(ctx, key, p)
 	}
-}
-
-func (s *GitStream) requestBound(call boundFn, method string, params, out any) error {
-	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
-	defer cancel()
-	res, err := call(ctx, s.key, rawParams(s.t, params))
-	if err != nil {
-		var ie *ipcerr.Error
-		if errors.As(err, &ie) {
-			return &WireError{Code: ie.Code, Message: ie.Message}
-		}
-		return &WireError{Code: string(ipcerr.CodeInternal), Message: err.Error()}
-	}
-	if out == nil {
-		return nil
-	}
-	raw, err := json.Marshal(res)
-	if err != nil {
-		return fmt.Errorf("%s: encode result: %w", method, err)
-	}
-	if err := json.Unmarshal(raw, out); err != nil {
-		return fmt.Errorf("%s: decode result %s: %w", method, raw, err)
-	}
-	if opened, ok := res.(gitrpc.RepoOpenResult); ok && opened.Kind == "ok" && opened.Repo != nil {
-		s.mu.Lock()
-		s.held = append(s.held, opened.Repo.RepoID)
-		s.mu.Unlock()
-	}
-	return nil
 }
