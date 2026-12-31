@@ -6,6 +6,10 @@ until the owner asks. v0.4.8 is skipped: a dropped plan still holds `chapter/v0.
 
 Owner, 2026-12-31: close the chapter once every row is done, after 2 code review rounds. Session 1 runs the reviews, the close and the PR.
 
+Owner, 2026-12-31: after this chapter closes, start v0.4.10 (Rust backend, one release). Approved as
+written, deleting the Go core before porting included. Approved copy: `plans/next-chapter/` (spec,
+analysis, measuring scripts); the working branch copy is local `chapter/v0.4.10`.
+
 | Phase | Scope | Status |
 |---|---|---|
 | P983: Fix the Linux Rust cache warm | The `rust` job of `cache-warm.yml` fails on `main` (run 52240857460, sets `dev` and `release`): `kira-ui`'s build script reads `node_modules/@vscode/codicons`, and the job installs no packages. Check every other place that compiles the workspace without them. Also drop the resolved `install smoke (macOS)` open item: the v0.4.7 release run (52240872476) passed it. Result: the `rust` warm job runs the setup action first; guard N31 holds the order. Branch test run 52249180996: both `warm rust` jobs passed (cancelled before the Mac job). | Done |
