@@ -101,6 +101,7 @@ func (a *App) windowCall(method string, args json.RawMessage) (out any, known bo
 		out, err = with(args, func(r hostcall.WindowKeyArgs) (any, error) {
 			w.mu.Lock()
 			w.Focused = append(w.Focused, r.Key)
+			w.shown++
 			found := w.live[r.Key] != nil
 			var states []hostcall.WindowState
 			if found {

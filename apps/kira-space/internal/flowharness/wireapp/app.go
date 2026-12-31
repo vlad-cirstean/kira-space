@@ -167,18 +167,6 @@ func (a *App) Call(ctx context.Context, method string, args []any, result any) e
 	return p.conn.Call(ctx, method, args, result)
 }
 
-// Test runs a call only test builds of the backend have.
-func (a *App) Test(t testing.TB, method string, arg, result any) {
-	t.Helper()
-	var args []any
-	if arg != nil {
-		args = []any{arg}
-	}
-	if err := a.Call(context.Background(), "Test."+method, args, result); err != nil {
-		t.Fatalf("Test.%s: %v", method, err)
-	}
-}
-
 // OpenStream opens a stream ("engine" or "gitgraph") on the running backend; it dies with it. The
 // returned value is also an io.Closer.
 func (a *App) OpenStream(name string) (sidecar.Stream, error) {

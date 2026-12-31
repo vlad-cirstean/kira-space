@@ -10,11 +10,15 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/appstorage"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // barrierKey names no window: the backend answers a closing report for it at once, after every
 // report sent before.
 const barrierKey = "kira-flow-barrier"
+
+// shortcutTimeout bounds how long a press may take to show its window.
+const shortcutTimeout = 15 * time.Second
 
 var defaultBounds = appstorage.WindowBounds{Width: 1200, Height: 800}
 
@@ -46,6 +50,8 @@ type WindowManager struct {
 
 	mu   sync.Mutex
 	live map[string]*window
+	// shown counts the windows opened and raised.
+	shown int
 	WindowLog
 }
 
@@ -113,6 +119,7 @@ func (w *WindowManager) open(args hostcall.WindowOpenArgs) []hostcall.WindowStat
 	key := args.Record.Key
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	w.shown++
 	v := w.live[key]
 	fresh := v == nil
 	if fresh {
@@ -347,14 +354,23 @@ func (n *Notifications) clear(id string) {
 	n.cleared = append(n.cleared, id)
 }
 
-// fireShortcut is what the shell does when a registered global shortcut is pressed.
+func (w *WindowManager) shownCount() int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.shown
+}
+
+// fireShortcut is what the shell does when a registered global shortcut is pressed. The backend
+// acts on a press on its own, so this waits for the window it opens or raises: the only shortcut
+// is the capture one.
 func (a *App) fireShortcut(accelerator string) func() {
 	return func() {
 		p := a.current()
 		if p == nil {
 			return
 		}
+		before := a.WindowMgr.shownCount()
 		p.conn.Window(hostcall.WindowState{Event: hostcall.WindowShortcut, Accelerator: accelerator})
-		a.barrier(p)
+		testx.WaitUntil(a.t, shortcutTimeout, func() bool { return a.WindowMgr.shownCount() > before })
 	}
 }
