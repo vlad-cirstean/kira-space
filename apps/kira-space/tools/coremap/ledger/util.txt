@@ -1,4 +1,8 @@
 # Test ledger, area util. Format: tools/coremap/ledger.go; check: bun run tests:ledger.
+apps/kira-space/internal/door.TestCallList: P1022 keep the Go data program keeps the door packages
+apps/kira-space/internal/door.TestChannelsHaveRows: P1022 keep the Go data program keeps the door packages
+apps/kira-space/internal/door.TestEveryGroupIsListed: P1022 keep the Go data program keeps the door packages
+apps/kira-space/internal/door.TestSecretIsNeverPrinted: P1022 keep the Go data program keeps the door packages
 internal/bytelru.TestDeleteWhere: P1019 port
 internal/bytelru.TestEvictsOldestOnceBudgetExceeded: P1019 port
 internal/bytelru.TestGetTouchesEntry: P1019 port
@@ -11,3 +15,4 @@ internal/textloss.TestLost: P1019 port
 packages/theme/src/i18n.TestBackendMessagesUseNamedPlaceholdersOnly: P1019 keep checks the shared message catalog, stays with the helper
 packages/theme/src/i18n.TestEveryGoCallNamesBackendKeyWithAllPlaceholders: P1019 port
 packages/theme/src/i18n.TestTReplacesPlaceholdersAndPanicsOnUnknownKey: P1019 port
+apps/kira-space/internal/door/testdata: P1022

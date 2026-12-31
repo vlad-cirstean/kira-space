@@ -26,6 +26,7 @@ const (
 
 // phaseOfFlows is the chapter's split of the flow tests into rows.
 var phaseOfFlows = map[string]string{
+	"P1005":       "upgradeflow",
 	"P1008+P1009": "adeflow",
 	"P1010": "termflow mobileflow agentflow claudeflow harnessflow usageflow journeyflow notifyflow promptflow llmpromptsflow " +
 		"appflow captureflow windowflow",
