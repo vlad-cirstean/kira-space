@@ -144,13 +144,7 @@ test('contract: a message shows how far it got and its sender task on the phone'
   const chips = page.locator(t('ade-timeline-delivery'));
   await expect(chips).toHaveCount(states.length);
   expect(new Set(await chips.allTextContents())).toEqual(
-    new Set([
-      'Queued',
-      'Waiting for unsent text in the terminal',
-      'Sent',
-      'Not confirmed',
-      'Delivered',
-    ]),
+    new Set(['Queued', 'Waiting on unsent text', 'Sent', 'Not confirmed', 'Delivered']),
   );
   await expect(
     page.locator(t('task-timeline-event')).filter({ hasText: 'From task Alerts API' }),

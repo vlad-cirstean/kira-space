@@ -211,13 +211,7 @@ test('contract: a message shows how far it got and the task it came from', async
   await expect(rows).toHaveCount(states.length);
   const texts = await rows.locator(t('ade-timeline-delivery')).allTextContents();
   expect(new Set(texts)).toEqual(
-    new Set([
-      'Queued',
-      'Waiting for unsent text in the terminal',
-      'Sent',
-      'Not confirmed',
-      'Delivered',
-    ]),
+    new Set(['Queued', 'Waiting on unsent text', 'Sent', 'Not confirmed', 'Delivered']),
   );
   await expect(rows.filter({ hasText: 'From task Alerts API' })).toHaveCount(1);
 });

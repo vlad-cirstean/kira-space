@@ -9135,8 +9135,8 @@
           "label": "From task {title}"
         },
         "held": {
-          "label": "Waiting for unsent text in the terminal",
-          "tooltip": "Goes in once the typed line is submitted or cleared"
+          "label": "Waiting on unsent text",
+          "tooltip": "Goes in once the line typed in the terminal is sent or cleared"
         },
         "kind": {
           "autoCreate": {
