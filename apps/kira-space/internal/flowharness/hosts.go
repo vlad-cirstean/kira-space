@@ -2,13 +2,12 @@ package flowharness
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"io"
 	"os"
 	"path/filepath"
 	"sync"
-	"syscall"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
@@ -153,7 +152,7 @@ func (s *standIn) Stop(context.Context, hosts.Host) error {
 	s.mu.Lock()
 	s.st.Running = false
 	s.mu.Unlock()
-	killDaemon(s.state)
+	rig.KillDaemon(s.state)
 	return nil
 }
 
@@ -161,20 +160,6 @@ func (s *standIn) Remove(context.Context, hosts.Host, bool) error {
 	s.mu.Lock()
 	s.st = hosts.ContainerStatus{}
 	s.mu.Unlock()
-	killDaemon(s.state)
+	rig.KillDaemon(s.state)
 	return nil
-}
-
-// killDaemon ends the runner daemon of a state dir; its sessions hang up with it.
-func killDaemon(state string) {
-	raw, err := os.ReadFile(filepath.Join(state, "state.json"))
-	if err != nil {
-		return
-	}
-	var doc struct {
-		Pid int `json:"pid"`
-	}
-	if json.Unmarshal(raw, &doc) == nil && doc.Pid > 0 {
-		_ = syscall.Kill(doc.Pid, syscall.SIGKILL)
-	}
 }

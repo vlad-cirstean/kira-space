@@ -2,12 +2,10 @@ package flowharness
 
 import (
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/testx"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 )
 
 // Main is every flow package's TestMain body: os.Exit(flowharness.Main(m)).
@@ -15,13 +13,5 @@ func Main(m *testing.M) int {
 	if code, ok := appwire.RunArgvShim(os.Args); ok {
 		return code
 	}
-	switch name := filepath.Base(os.Args[0]); name {
-	case "claude", "opencode", "gh", "kubectl", "docker", "fake-mcp", fakeagent.Persona:
-		return fakeagent.Run(name, os.Args[1:])
-	}
-	dockerHost = resolveDockerHost()
-	code := testx.RunWithTempHomes(m)
-	removeTemplates()
-	removeRunnerBuild()
-	return code
+	return rig.Main(m)
 }

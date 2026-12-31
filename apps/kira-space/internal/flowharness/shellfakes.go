@@ -2,69 +2,17 @@ package flowharness
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/editorlaunch"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude"
 	"github.com/kirathecat/kira-studio/internal/shell"
+	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
-
-// Browser records OpenURL calls.
-type Browser struct {
-	mu   sync.Mutex
-	URLs []string
-	Err  error
-}
-
-func (b *Browser) OpenURL(url string) error {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	b.URLs = append(b.URLs, url)
-	return b.Err
-}
-
-func (b *Browser) Opened() []string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return append([]string(nil), b.URLs...)
-}
-
-type FileOpener struct {
-	mu       sync.Mutex
-	opened   []string
-	revealed []string
-}
-
-func (f *FileOpener) OpenFile(path string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.opened = append(f.opened, path)
-	return nil
-}
-
-func (f *FileOpener) RevealFile(path string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.revealed = append(f.revealed, path)
-	return nil
-}
-
-func (f *FileOpener) OpenedFiles() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]string(nil), f.opened...)
-}
-
-func (f *FileOpener) RevealedFiles() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]string(nil), f.revealed...)
-}
 
 // EditorLauncher records paths opened in the code editor; SetMissing makes Open fail as without VS
 // Code.
@@ -96,147 +44,23 @@ func (e *EditorLauncher) SetMissing(missing bool) {
 	e.missing = missing
 }
 
-type ClipImage struct {
-	Name string
-	Data []byte
-}
-
-// ImageClipboard records multi-image writes; multi is off by default.
-type ImageClipboard struct {
-	mu     sync.Mutex
-	multi  bool
-	fail   error
-	writes [][]ClipImage
-}
-
-// SetMulti turns multi-image support on or off.
-func (c *ImageClipboard) SetMulti(v bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.multi = v
-}
-
-func (c *ImageClipboard) SetFail(err error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.fail = err
-}
-
-func (c *ImageClipboard) MultiImage() bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.multi
-}
-
-// WriteImages reads each file now, as the real clipboard does.
-func (c *ImageClipboard) WriteImages(paths []string) error {
-	batch := make([]ClipImage, 0, len(paths))
-	for _, p := range paths {
-		data, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		batch = append(batch, ClipImage{Name: filepath.Base(p), Data: data})
-	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.fail != nil {
-		return c.fail
-	}
-	c.writes = append(c.writes, batch)
-	return nil
-}
-
-func (c *ImageClipboard) Writes() [][]ClipImage {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return append([][]ClipImage(nil), c.writes...)
-}
-
-// Dialogs answers the native pickers from queues; an empty queue answers like a cancel.
-type Dialogs struct {
-	mu          sync.Mutex
-	directories []string
-	files       [][]string
-	single      []string
-	// Requests records every call, in order.
-	Directory []bridge.OpenDirectoryRequest
-	Files     []bridge.OpenFilesRequest
-	File      []bridge.OpenFileRequest
-	Save      []bridge.SaveFileRequest
-	saves     []string
-}
-
-func (d *Dialogs) AnswerSave(path string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.saves = append(d.saves, path)
-}
+// Dialogs is rig.Dialogs behind the app's dialog seam.
+type Dialogs struct{ rig.Dialogs }
 
 func (d *Dialogs) SaveFile(req bridge.SaveFileRequest) (string, error) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.Save = append(d.Save, req)
-	if len(d.saves) == 0 {
-		return "", nil
-	}
-	p := d.saves[0]
-	d.saves = d.saves[1:]
-	return p, nil
-}
-
-func (d *Dialogs) AnswerFile(path string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.single = append(d.single, path)
+	return d.Dialogs.SaveFile(hostcall.SaveFileArgs(req)), nil
 }
 
 func (d *Dialogs) OpenFile(req bridge.OpenFileRequest) (string, error) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.File = append(d.File, req)
-	if len(d.single) == 0 {
-		return "", nil
-	}
-	p := d.single[0]
-	d.single = d.single[1:]
-	return p, nil
-}
-
-func (d *Dialogs) AnswerDirectory(path string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.directories = append(d.directories, path)
-}
-
-func (d *Dialogs) AnswerFiles(paths ...string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.files = append(d.files, paths)
+	return d.Dialogs.OpenFile(hostcall.OpenFileArgs(req)), nil
 }
 
 func (d *Dialogs) OpenDirectory(req bridge.OpenDirectoryRequest) (string, error) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.Directory = append(d.Directory, req)
-	if len(d.directories) == 0 {
-		return "", nil
-	}
-	p := d.directories[0]
-	d.directories = d.directories[1:]
-	return p, nil
+	return d.Dialogs.OpenDirectory(hostcall.OpenDirectoryArgs(req)), nil
 }
 
 func (d *Dialogs) OpenFiles(req bridge.OpenFilesRequest) ([]string, error) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	d.Files = append(d.Files, req)
-	if len(d.files) == 0 {
-		return nil, nil
-	}
-	p := d.files[0]
-	d.files = d.files[1:]
-	return p, nil
+	return d.Dialogs.OpenFiles(hostcall.OpenFileArgs(req)), nil
 }
 
 type WindowManager struct {
@@ -360,42 +184,6 @@ func (w *WindowManager) openNew() {
 	w.NewWindows++
 }
 
-type KeepAwakeDriver struct {
-	mu       sync.Mutex
-	held     bool
-	Acquires int
-	Releases int
-	// OnRelease runs inside Release. A test blocks it to hold a quit part-way through teardown.
-	OnRelease func()
-}
-
-func (k *KeepAwakeDriver) Acquire() error {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	k.held = true
-	k.Acquires++
-	return nil
-}
-
-func (k *KeepAwakeDriver) Release() {
-	k.mu.Lock()
-	k.held = false
-	k.Releases++
-	hook := k.OnRelease
-	k.mu.Unlock()
-	if hook != nil {
-		hook()
-	}
-}
-
-func (k *KeepAwakeDriver) Supported() bool { return true }
-
-func (k *KeepAwakeDriver) Held() bool {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	return k.held
-}
-
 // McpInstaller records installs, never touching the real claude config.
 type McpInstaller struct {
 	mu       sync.Mutex
@@ -457,42 +245,6 @@ func (o *OSAuth) isAvailable() bool {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	return o.available
-}
-
-// WindowFocus records window raises in order and keeps the focus state a raise sets.
-type WindowFocus struct {
-	mu      sync.Mutex
-	keys    []string
-	focused map[string]bool
-}
-
-func (w *WindowFocus) Focused(key string) bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.focused[key]
-}
-
-func (w *WindowFocus) Focus(key string) bool {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.focused == nil {
-		w.focused = map[string]bool{}
-	}
-	w.keys = append(w.keys, key)
-	w.focused[key] = true
-	return true
-}
-
-func (w *WindowFocus) Blur() {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.focused = nil
-}
-
-func (w *WindowFocus) Keys() []string {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return append([]string(nil), w.keys...)
 }
 
 // ProofShell stands in for the window manager under the proof window: it records opens and raises.

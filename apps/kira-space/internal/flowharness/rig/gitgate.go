@@ -1,10 +1,11 @@
-package flowharness
+package rig
 
 import (
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"testing"
 )
 
 // gitGateScript logs and holds worktree add and remove. Repo name is the basename of the -C
@@ -45,16 +46,18 @@ fi
 exec "$real" "$@"
 `
 
-func (a *App) writeGitGate(dir string) {
+// writeGitGate puts the git wrapper into binDir.
+func writeGitGate(t testing.TB, binDir, dir string) {
+	t.Helper()
 	real, err := exec.LookPath("git")
 	if err != nil {
-		a.t.Fatal(err)
+		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "log"), nil, 0o644); err != nil {
-		a.t.Fatal(err)
+		t.Fatal(err)
 	}
 	script := fmt.Sprintf(gitGateScript, real, dir)
-	if err := os.WriteFile(filepath.Join(a.BinDir, "git"), []byte(script), 0o755); err != nil {
-		a.t.Fatal(err)
+	if err := os.WriteFile(filepath.Join(binDir, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
 	}
 }

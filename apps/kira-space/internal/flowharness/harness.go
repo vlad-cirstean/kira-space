@@ -18,14 +18,11 @@ package flowharness
 
 import (
 	"database/sql"
-	"fmt"
 	"net/netip"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
-	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -36,6 +33,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/azure"
@@ -54,7 +52,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/docker"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/harness/claude"
 	"github.com/kirathecat/kira-studio/internal/harness/opencode"
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
@@ -78,7 +75,6 @@ type options struct {
 	fakeDocker      bool
 	azure           *azure.Options
 	gitHosts        []githost.Provider
-	noClaude        bool
 	openCode        bool
 	fileHandlers    filehandlers.Registry
 	trackerGrace    time.Duration
@@ -209,9 +205,9 @@ type App struct {
 	runnerVer string // daemon version of the next boot; "" is runnerVersion
 	// hostStandIn is the engine behind the Docker hosts; nil without WithHosts.
 	hostStandIn *standIn
-	// Root is the short temp root: t.TempDir paths on macOS exceed the 104-byte unix socket limit.
-	Root, Home, SpaceHome, Work, BinDir, FakeDir string
-	dbMcpPort                                    int
+	// Root, Home, SpaceHome, Work, BinDir and FakeDir are the temporary world's directories.
+	rig.Dirs
+	dbMcpPort int
 
 	W          *appwire.Wired
 	Events     *Events
@@ -260,57 +256,36 @@ func New(t *testing.T, opts ...Opt) *App {
 	}
 	runnerSrc := ""
 	if o.runner {
-		runnerSrc = buildRunner(t)
-	}
-	root, err := os.MkdirTemp("", "ksf")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(root) })
-	if o.noClaude {
-		t.Cleanup(claude.SetSystemPaths())
+		runnerSrc = rig.BuildRunner(t)
 	}
 	if !o.openCode {
 		t.Cleanup(opencode.SetSystemPaths())
 	}
+	home := rig.NewHome(t, rig.HomeOptions{NoGh: o.noGh, OpenCode: o.openCode, FakeDocker: o.fakeDocker, GitGate: o.gitGate})
 	a := &App{
-		t: t, Root: root, runnerSrc: runnerSrc,
-		Home: filepath.Join(root, "home"), SpaceHome: filepath.Join(root, "space"),
-		Work:   filepath.Join(root, "work"),
-		BinDir: filepath.Join(root, "bin"), FakeDir: filepath.Join(root, "fake"),
+		t: t, Dirs: *home, runnerSrc: runnerSrc,
 		Events: newEvents(), Browser: &Browser{}, FileOpener: &FileOpener{}, Editor: &EditorLauncher{}, ImageClipboard: &ImageClipboard{}, Dialogs: &Dialogs{}, WindowMgr: newWindowManager(),
 		KeepAwake: &KeepAwakeDriver{}, McpInstaller: &McpInstaller{}, OSAuth: &OSAuth{}, Focus: &WindowFocus{},
-		ProofWindows: &ProofShell{}, Clipboard: &Clipboard{}, Shortcuts: newShortcuts(),
-	}
-	for _, d := range []string{a.Home, a.Work, a.BinDir, a.FakeDir} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
-			t.Fatal(err)
-		}
+		ProofWindows: &ProofShell{}, Clipboard: &Clipboard{}, Shortcuts: &Shortcuts{},
 	}
 	if o.hosts {
-		if a.hostStandIn, err = newStandIn(root, runnerSrc); err != nil {
+		var err error
+		if a.hostStandIn, err = newStandIn(a.Root, runnerSrc); err != nil {
 			t.Fatal(err)
 		}
 	}
 	a.opts = o
-	a.writeHome()
-	a.writeBin(o)
-	t.Setenv("KIRA_SPACE_HOME", a.SpaceHome)
-	t.Setenv("HOME", a.Home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(a.Home, ".config"))
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(a.Home, ".gitconfig"))
-	t.Setenv("PATH", a.BinDir+string(os.PathListSeparator)+a.pathTail(o))
-	t.Setenv("TZ", "UTC")
+	for name, value := range home.Env() {
+		t.Setenv(name, value)
+	}
 	if a.opts.noSecretStore {
 		t.Setenv("KIRA_INSECURE_SECRETS", "")
 	} else {
 		t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	}
-	t.Setenv(fakeagent.EnvDir, a.FakeDir)
 	t.Setenv(fakeagent.EnvScenario, a.scenario.Encode())
 	a.writeScenarioFile()
-	useDockerHost(t)
+	rig.UseDockerHost(t)
 	a.build()
 	// Cleanups run last in, first out: the app stops first, then the daemons it left, so a stopping
 	// app cannot start a daemon again behind the kill.
@@ -320,91 +295,6 @@ func New(t *testing.T, opts ...Opt) *App {
 	t.Cleanup(a.stop)
 	return a
 }
-
-// writeHome writes a git identity and the PTY login-shell PATH fix: login shells reorder PATH,
-// losing an env prefix.
-func (a *App) writeHome() {
-	gitconfig := "[user]\n\tname = Test Author\n\temail = author@example.com\n[init]\n\tdefaultBranch = main\n" +
-		"[commit]\n\tgpgsign = false\n[protocol \"file\"]\n\tallow = always\n"
-	if err := os.WriteFile(filepath.Join(a.Home, ".gitconfig"), []byte(gitconfig), 0o644); err != nil {
-		a.t.Fatal(err)
-	}
-	profile := fmt.Sprintf("export PATH=%q:\"$PATH\"\n", a.BinDir)
-	for _, f := range []string{".bash_profile", ".zprofile", ".profile"} {
-		if err := os.WriteFile(filepath.Join(a.Home, f), []byte(profile), 0o644); err != nil {
-			a.t.Fatal(err)
-		}
-	}
-}
-
-// writeBin links the test binary as claude, gh and kubectl; Main plays the fake agent under either
-// name.
-func (a *App) writeBin(o options) {
-	self, err := os.Executable()
-	if err != nil {
-		a.t.Fatal(err)
-	}
-	tools := []string{"fake-mcp", "kubectl", fakeagent.Persona}
-	if !o.noClaude {
-		tools = append(tools, "claude")
-	}
-	if o.openCode {
-		tools = append(tools, "opencode")
-	}
-	if o.fakeDocker {
-		tools = append(tools, "docker")
-	}
-	if !o.noGh {
-		tools = append(tools, "gh")
-	}
-	for _, tool := range tools {
-		if err := os.Symlink(self, filepath.Join(a.BinDir, tool)); err != nil {
-			a.t.Fatal(err)
-		}
-	}
-	if o.gitGate != "" {
-		a.writeGitGate(o.gitGate)
-	}
-}
-
-// pathTail is the inherited PATH, or for WithoutGh/WithoutClaude a wrapper directory for every
-// executable except gh and claude.
-func (a *App) pathTail(o options) string {
-	inherited := os.Getenv("PATH")
-	if _, err := exec.LookPath("opencode"); err != nil || o.openCode {
-		if !o.noGh && !o.noClaude {
-			return inherited
-		}
-	}
-	clean := filepath.Join(a.Root, "pathbin")
-	if err := os.MkdirAll(clean, 0o755); err != nil {
-		a.t.Fatal(err)
-	}
-	for _, dir := range filepath.SplitList(inherited) {
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			name := e.Name()
-			if name == "gh" || name == "claude" || name == "opencode" || e.IsDir() {
-				continue
-			}
-			target := filepath.Join(dir, name)
-			if st, err := os.Stat(target); err != nil || st.Mode()&0o111 == 0 {
-				continue
-			}
-			wrapper := filepath.Join(clean, name)
-			if _, err := os.Lstat(wrapper); err == nil {
-				continue
-			}
-			_ = os.WriteFile(wrapper, []byte("#!/bin/sh\nexec "+shellQuote(target)+" \"$@\"\n"), 0o755)
-		}
-	}
-	return clean
-}
-
-func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 func loopbackNetwork() lannet.Network {
 	addr := netip.MustParsePrefix("127.0.0.1/8")
@@ -504,7 +394,7 @@ func (a *App) build() {
 	if err := a.W.Http.ClearCookies(); err != nil {
 		a.t.Fatalf("clear cookies: %v", err)
 	}
-	a.Shortcuts.reset()
+	a.Shortcuts.Reset()
 	a.W.BindShell(appwire.ShellHooks{
 		OpenPopup: a.WindowMgr.openPopup, Clipboard: a.Clipboard.Text, Shortcuts: a.Shortcuts,
 		Wayland:    func() bool { return a.opts.wayland },

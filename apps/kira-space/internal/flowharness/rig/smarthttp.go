@@ -1,4 +1,4 @@
-package flowharness
+package rig
 
 import (
 	"context"

@@ -1,4 +1,4 @@
-package flowharness
+package rig
 
 import (
 	"bytes"
@@ -316,7 +316,7 @@ func template(t testing.TB, key string, build func(dst string)) string {
 	return dst
 }
 
-func removeTemplates() {
+func RemoveTemplates() {
 	tmplMu.Lock()
 	defer tmplMu.Unlock()
 	if tmplRoot != "" {
