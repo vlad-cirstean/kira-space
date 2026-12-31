@@ -363,6 +363,18 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - Coverage gate (P236): `apps/<app>/internal/flows/coverage/` fails on a bound method with no flow call.
   Exempt one with a reason in `exempt.txt`.
 
+## Core measurements and flow compare
+
+- `bun run core:map [-json file]`: lines per area, what crosses each cut, app methods, tables, unit
+  and flow tests. Type checks the whole backend, about 30 s. Its area table is
+  `apps/kira-space/tools/coremap/areas.go`: a new package needs a line there.
+- `bun run flows:compare [base]`: fails when a flow test, assertion, subtest or contract value of
+  base is gone, a wait got longer, a skip appeared or a contract file changed. Base is where the
+  chapter branched off `main`. Syntax only, no build. Excuse a change in
+  `flows/compare-exempt.txt` (`package.Test: reason`).
+- `bun run flows:compare empty <package>...`: runs the tests with `KIRA_TEST_BACKEND=empty`; each
+  pass fails unless `flows/empty-exempt.txt` lists it.
+
 ## Kira runner (P842)
 
 - Build here: `CGO_ENABLED=0 go build -o "$TMPDIR/kira-runner" ./apps/kira-space/cmd/kira-runner`.

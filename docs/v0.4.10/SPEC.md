@@ -13,22 +13,19 @@ happens until the release is done. And i expect the migrated go code to be delet
 - One chapter, one release, v0.4.10. Everything except the Go block runs in Rust, inside the app's own process.
 - Go block: Studio, the API client, the agent database and command server, kept variables. One separate Go program
   with its own data file. About 77,000 lines, plus about 12,000 lines of helpers it uses. Ported in a later chapter.
-- About 163,000 other Go lines are replaced and deleted. Of these about 154,000 are ported in the areas below; the rest is
+- About 166,000 other Go lines are replaced and deleted. Of these about 158,000 are ported in the areas below; the rest is
   wiring that is no longer needed.
 - Nothing new, anywhere, until v0.4.10 is out: no features in the app, Studio, API client or phone.
 - Running agents need not survive the upgrade. User data must. Hard reliability matters.
 
 ## Start condition
 
-v0.4.9 is not finished. P994 to P1000 change task files, messaging, review threads and `state.yaml`.
-
-- No phase starts before v0.4.9 is merged. This branch is then rebased onto `main` once, before its first push.
-- Numbers here are from `8809be9de0` and `df1d9efa10`. P1001 measures again and corrects this file. The measuring scripts
-  are in a session scratch folder, not in git: keep them until P1001 commits them as a repo tool.
+- v0.4.9 is merged (`59bf798946`). This branch starts from it.
+- Numbers here come from `bun run core:map` on that code. `plans/analysis.md` keeps the older figures.
 
 ## When the Go code goes
 
-The task board calls 267 functions of other areas, so deleting area by area needs a bridge at every step. Compared:
+The task board calls 278 functions of other areas, so deleting area by area needs a bridge at every step. Compared:
 
 | Order | Same code in Go and Rust on the branch | Code written only to be deleted | App on the branch while porting |
 |---|---|---|---|
@@ -53,7 +50,7 @@ Go version to compare with, and that is a build, not source in the tree.
 | Flow tests, their harness and fake tools | Stay | They test from outside, so their language does not matter |
 | Release index and retention tools (221 lines) and the version rules they share with the updater | P1027 | Release workflow uses them; moved with the updater |
 
-- **Tests go first.** All flow tests are off the Go internals before P1022. About 1,300 unit tests cover code that moves.
+- **Tests go first.** All flow tests are off the Go internals before P1022. About 1,400 unit tests cover code that moves.
   They call Go functions, so they cannot run against Rust. P1022 may only delete a package when each of its unit tests
   has a row in the test ledger: target phase, and "port", "covered by flow test <name>" or "drop, with reason". Their data
   files move to the Rust side in P1022. The port phase closes only when its rows are done. The old tests stay runnable in
@@ -90,8 +87,8 @@ rewritten in Rust: that would be work with no gain.
   (dialogs, clipboard, browser, windows) with today's fakes.
 - **Own types.** Tests decode into Go types today owned by the core. Those types would go with it, so the harness gets
   its own test-only copy, made once from the wire definition.
-- **Inside access.** 512 of 2,607 uses reach inside Go, in at least 264 tests. Each becomes an app call, a look at files,
-  or a named test-only call. 190 uses of 33 harness options become one start-up options document both backends read.
+- **Inside access.** 547 of 2,686 uses reach inside Go, in at least 278 tests. Each becomes an app call, a look at files,
+  or a named test-only call. 198 uses of 33 harness options become one start-up options document both backends read.
   Test-only calls exist only in test builds; a packaging check refuses them in the app.
 - **Pending list.** Tests the Rust backend cannot serve yet, by name. A listed test that passes fails the run. No skips.
 - **Same values.** Recorded contract files (`apps/kira-space/tests/contract`) are never rewritten from the Rust side.
@@ -212,7 +209,7 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 | P1002: Test options and test-only calls | S1 | One options document for the 33 options (clocks, limits, fakes), read by the Go program; named test-only calls; packaging check that the app has neither | Options format in P1001's plan | Open |
 | P1003: Rust backend base | S1 | Backend library with no window code: runtime apart from the window thread, service router behind the `Backend` trait (Rust in process, the block's services to Go), events, errors, logging, cancel, clean stop. A panic in a service fails that call and leaves the app running. Headless program for tests. Pending list. Crate rules | | Open |
 | P1004: The two doors | S2 | Both door packages with full lists, message shapes for the wire, helper list, import check, call list and data check in report-only mode | P1001's numbers | Open |
-| P1005: Old data files, upgrade list, test ledger | S2 | Files written by the released v0.3.40 and v0.4.x programs, rows in every table; upgrade, interruption and compare harness; list of every upgrade step in the Go code; ledger of about 1,300 unit tests with target phase; a count check the owner can run on a copy of their own data | | Open |
+| P1005: Old data files, upgrade list, test ledger | S2 | Files written by the released v0.3.40 and v0.4.x programs, rows in every table; upgrade, interruption and compare harness; list of every upgrade step in the Go code; ledger of about 1,400 unit tests with target phase; a count check the owner can run on a copy of their own data | | Open |
 | P1006: Trials | S2 | Each with go or no-go: runner stream multiplexing (`smux` version 2) in Rust; static Linux builds of the runner for both processors; SQLite library on the old files; Docker library; shells and process groups on macOS; reading today's keychain key from the app; Touch ID from Rust | | Open |
 | P1007: Review 1 | both | Contracts and guards, before anything is built on them. Then harness, options, router and door lists are frozen: a change needs a request | P1001 to P1006 | Open |
 
@@ -220,12 +217,12 @@ S1 and S2 are the sessions. Every row is sized for one writer, ports at 3,000 to
 
 | Phase | S | Scope | Needs | Status |
 |---|---|---|---|---|
-| P1008: Task board tests, first half | S1 | `adeflow`, 133 tests | P1007 | Open |
-| P1009: Task board tests, second half | S1 | `adeflow`, 133 tests; file split fixed in both plans | P1007 | Open |
-| P1010: Agent, terminal, phone and window tests | S1 | `termflow`, `mobileflow`, `agentflow`, `claudeflow`, `harnessflow`, `usageflow`, `journeyflow`, `notifyflow`, `promptflow`, `llmpromptsflow`, `appflow`, `captureflow`, `windowflow`: 228 tests | P1007 | Open |
-| P1011: Agent database server tests | S2 | `dbmcpflow`, 164 tests | P1007 | Open |
-| P1012: Studio and API tests | S2 | `dbflow`, `apiflow`, `httpflow`, `grpcflow`, `envflow`: 146 tests | P1007 | Open |
-| P1013: Git, review, Docker and proof tests | S2 | `gitflow`, `repoflow`, `githostflow`, `reviewflow`, `proofflow`, `configflow`, `configsyncflow`, `dockerflow`, `coverage`: 210 tests | P1007 | Open |
+| P1008: Task board tests, first half | S1 | `adeflow`, 145 tests | P1007 | Open |
+| P1009: Task board tests, second half | S1 | `adeflow`, 145 tests; file split fixed in both plans | P1007 | Open |
+| P1010: Agent, terminal, phone and window tests | S1 | `termflow`, `mobileflow`, `agentflow`, `claudeflow`, `harnessflow`, `usageflow`, `journeyflow`, `notifyflow`, `promptflow`, `llmpromptsflow`, `appflow`, `captureflow`, `windowflow`: 216 tests. Also the 9 files of `apps/kira-space/tests/claude` that use the old harness | P1007 | Open |
+| P1011: Agent database server tests | S2 | `dbmcpflow`, 163 tests | P1007 | Open |
+| P1012: Studio and API tests | S2 | `dbflow`, `apiflow`, `httpflow`, `grpcflow`, `envflow`: 141 tests | P1007 | Open |
+| P1013: Git, review, Docker and proof tests | S2 | `gitflow`, `repoflow`, `githostflow`, `reviewflow`, `proofflow`, `configflow`, `configsyncflow`, `dockerflow`, `coverage`: 204 tests. Also the 5 test files of `internal/hosts/dockerhost` that use the old harness | P1007 | Open |
 | P1014: Review 2 | both | All flow tests green over the wire, complete suite included. No lost test or assertion. Old inside access deleted. Reviewers read samples and every weakened check, and seed breaks in Go code to see tests fail | P1008 to P1013 | Open |
 
 **Wave 3: boundary and shared base** (the only wave with the same code in both languages)
@@ -342,7 +339,7 @@ Measured on one machine, 2026-12-31: 12 GB free, Rust build folder 12 GB, Go bui
 |---|---|
 | Branch has no whole app from P1022 to P1056, so gaps between areas show late | Each area runs in the app the day it lands; flow tests name what is missing; three owner trials |
 | Largest release so far, all at once | 9 reviews of limited size, reference to compare with, real old data, P1057 and P1058 |
-| Subtle task board differences | 266 `adeflow` tests, recorded values from Go, 7 phases with one agreed module cut |
+| Subtle task board differences | 290 `adeflow` tests, recorded values from Go, 7 phases with one agreed module cut |
 | Data move damages user data | Backup first, compare before removal, interruption tests, deepest review, trial 1 in wave 4 |
 | Test conversion weakens a check | Compare script, seeded breaks, own review before anything is ported |
 | Unit test lost with the deleted Go code | Ledger row per test, checked by script; old tests runnable in the reference |

@@ -1,6 +1,7 @@
 # What stays in Go and what moves to Rust
 
-**Superseded in part, 2026-12-31:** the owner chose one release. The cut and the measurements stand; the release plan is in `../SPEC.md`.
+**Superseded in part, 2026-12-31:** the owner chose one release. The cut stands. The release plan and the current
+figures (measured again at v0.4.9, `bun run core:map`) are in `../SPEC.md`.
 
 Analysis only, 2026-12-31. Coupling is measured from the code. No app code was built, tested or ported.
 
