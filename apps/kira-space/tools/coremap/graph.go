@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"go/types"
+	"path"
 	"slices"
 	"strings"
 
@@ -12,6 +13,8 @@ import (
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/ssa"
 	"golang.org/x/tools/go/ssa/ssautil"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
 )
 
 // ref is a use of a symbol of another package of the module.
@@ -54,11 +57,11 @@ func loadGraph(root string) (*graph, error) {
 func (g *graph) collectRefs() {
 	seen := map[ref]bool{}
 	packages.Visit(g.pkgs, nil, func(p *packages.Package) {
-		if !strings.HasPrefix(p.PkgPath, modulePath) {
+		if !strings.HasPrefix(p.PkgPath, areas.ModulePath) {
 			return
 		}
 		for id, o := range p.TypesInfo.Uses {
-			if o == nil || o.Pkg() == nil || o.Pkg().Path() == p.PkgPath || !strings.HasPrefix(o.Pkg().Path(), modulePath) {
+			if o == nil || o.Pkg() == nil || o.Pkg().Path() == p.PkgPath || !strings.HasPrefix(o.Pkg().Path(), areas.ModulePath) {
 				continue
 			}
 			kind, name := describe(o)
@@ -129,7 +132,7 @@ func (g *graph) collectCalls() {
 	}
 	ext := map[extCall]bool{}
 	for f := range fns {
-		if strings.HasPrefix(pkgOf(f), modulePath) {
+		if strings.HasPrefix(pkgOf(f), areas.ModulePath) {
 			g.externalCalls(prog, f, ext)
 		}
 	}
@@ -140,7 +143,7 @@ func (g *graph) collectCalls() {
 
 func (g *graph) addEdge(prog *ssa.Program, seen map[edge]bool, e *callgraph.Edge) {
 	a, b := e.Caller.Func, e.Callee.Func
-	if !strings.HasPrefix(pkgOf(a), modulePath) || !strings.HasPrefix(pkgOf(b), modulePath) {
+	if !strings.HasPrefix(pkgOf(a), areas.ModulePath) || !strings.HasPrefix(pkgOf(b), areas.ModulePath) {
 		return
 	}
 	mode, iface := "static", ""
@@ -176,7 +179,7 @@ func (g *graph) externalCalls(prog *ssa.Program, f *ssa.Function, out map[extCal
 			if callee == nil {
 				continue
 			}
-			if to := pkgOf(callee); to != "" && !strings.HasPrefix(to, modulePath) {
+			if to := pkgOf(callee); to != "" && !strings.HasPrefix(to, areas.ModulePath) {
 				out[extCall{g.fileOf(prog, f), to, callee.String()}] = true
 			}
 		}
@@ -219,7 +222,7 @@ func (g *graph) fileOf(prog *ssa.Program, f *ssa.Function) string {
 func (g *graph) packageOf(rel string) *packages.Package {
 	var found *packages.Package
 	packages.Visit(g.pkgs, nil, func(p *packages.Package) {
-		if p.PkgPath == modulePath+rel {
+		if p.PkgPath == areas.ModulePath+rel {
 			found = p
 		}
 	})
@@ -227,7 +230,7 @@ func (g *graph) packageOf(rel string) *packages.Package {
 }
 
 // externalUses lists the os, exec and network functions each area of the block calls.
-func (g *graph) externalUses(areas *areaMap) map[string]map[string][]string {
+func (g *graph) externalUses(areaOf *areas.Map) map[string]map[string][]string {
 	kind := func(pkg string) string {
 		switch pkg {
 		case "os":
@@ -241,15 +244,15 @@ func (g *graph) externalUses(areas *areaMap) map[string]map[string][]string {
 	}
 	out := map[string]map[string][]string{}
 	for _, x := range g.ext {
-		area := areas.file(x.FromFile)
+		area := areaOf.File(x.FromFile)
 		k := kind(x.To)
-		if k == "" || !slices.Contains(blockAreas, area) {
+		if k == "" || !slices.Contains(areas.BlockAreas, area) {
 			continue
 		}
 		if out[area] == nil {
 			out[area] = map[string][]string{}
 		}
-		use := x.ToFn + " in " + strings.TrimPrefix(x.FromFile, appPrefix)
+		use := x.ToFn + " in " + strings.TrimPrefix(x.FromFile, areas.AppPrefix)
 		out[area][k] = append(out[area][k], use)
 	}
 	for _, byKind := range out {
@@ -257,6 +260,35 @@ func (g *graph) externalUses(areas *areaMap) map[string]map[string][]string {
 			slices.Sort(byKind[k])
 			byKind[k] = slices.Compact(byKind[k])
 		}
+	}
+	return out
+}
+
+// sameFolder lists, per block file of a folder that holds several areas, the core declarations of
+// that folder it uses. Imports cannot show these.
+func (g *graph) sameFolder(areaOf *areas.Map) map[string][]string {
+	out := map[string][]string{}
+	packages.Visit(g.pkgs, nil, func(p *packages.Package) {
+		if !areas.Mixed(strings.TrimPrefix(p.PkgPath, areas.ModulePath)) {
+			return
+		}
+		for id, o := range p.TypesInfo.Uses {
+			if o == nil || o.Pkg() != p.Types || !o.Pos().IsValid() {
+				continue
+			}
+			from := relTo(g.root, p.Fset.Position(id.Pos()).Filename)
+			to := relTo(g.root, p.Fset.Position(o.Pos()).Filename)
+			kind, name := describe(o)
+			if kind == "" || !areas.IsBlock(areaOf.File(from)) || areas.IsBlock(areaOf.File(to)) {
+				continue
+			}
+			from = strings.TrimPrefix(from, areas.AppPrefix)
+			out[from] = append(out[from], name+" ("+path.Base(to)+")")
+		}
+	})
+	for file, uses := range out {
+		slices.Sort(uses)
+		out[file] = slices.Compact(uses)
 	}
 	return out
 }

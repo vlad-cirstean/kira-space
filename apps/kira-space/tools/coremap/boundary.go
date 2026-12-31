@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
 )
 
 // shared are the helpers both sides of a cut keep, so a call into one crosses nothing. Entries are
@@ -37,7 +39,7 @@ func isShared(name string) bool {
 		return true
 	}
 	for _, entry := range shared {
-		l := modulePath + strings.Replace(entry, "@", appPrefix, 1)
+		l := areas.ModulePath + strings.Replace(entry, "@", areas.AppPrefix, 1)
 		if !strings.HasPrefix(s, l) {
 			continue
 		}
@@ -54,7 +56,7 @@ func shortName(f string) string {
 	for _, p := range providers {
 		f = p.re.ReplaceAllString(f, p.to)
 	}
-	return strings.Replace(strings.ReplaceAll(f, modulePath, ""), appPrefix, "@", 1)
+	return strings.Replace(strings.ReplaceAll(f, areas.ModulePath, ""), areas.AppPrefix, "@", 1)
 }
 
 type pair struct{ from, to string }
@@ -67,13 +69,13 @@ type links struct {
 }
 
 // linksOf groups the calls and the type uses of the programs by pair of areas.
-func linksOf(areas *areaMap, g *graph) links {
+func linksOf(areaOf *areas.Map, g *graph) links {
 	l := links{calls: map[pair]map[string]bool{}, types: map[pair]map[typeRef]bool{}}
 	for _, e := range g.edges {
-		if e.FromFile == "" || e.ToFile == "" || e.Mode == "funcval" || (e.Mode == "iface" && !strings.HasPrefix(e.Iface, modulePath)) {
+		if e.FromFile == "" || e.ToFile == "" || e.Mode == "funcval" || (e.Mode == "iface" && !strings.HasPrefix(e.Iface, areas.ModulePath)) {
 			continue
 		}
-		k := pair{areas.file(e.FromFile), areas.file(e.ToFile)}
+		k := pair{areaOf.File(e.FromFile), areaOf.File(e.ToFile)}
 		if k.from == k.to {
 			continue
 		}
@@ -83,7 +85,7 @@ func linksOf(areas *areaMap, g *graph) links {
 		l.calls[k][e.ToFn] = true
 	}
 	for _, r := range g.refs {
-		k := pair{areas.file(r.FromFile), areas.file(r.ToFile)}
+		k := pair{areaOf.File(r.FromFile), areaOf.File(r.ToFile)}
 		if k.from == k.to || (r.Kind != "type" && r.Kind != "iface") {
 			continue
 		}
@@ -115,7 +117,7 @@ func (l links) crossing(inside []string) cut {
 
 // crosses reports whether a use of k goes the asked way over the line around inside.
 func crosses(k pair, inside []string, out bool) bool {
-	skip := func(a string) bool { return a == areaTesting || a == areaUtil }
+	skip := func(a string) bool { return a == areas.Testing || a == areas.Util }
 	from := slices.Contains(inside, k.from)
 	return !skip(k.from) && !skip(k.to) && from != slices.Contains(inside, k.to) && from == out
 }
@@ -124,7 +126,7 @@ func (l links) side(inside []string, out bool) direction {
 	d := direction{ByPair: map[string][]string{}}
 	all := map[string]bool{}
 	for k, fns := range l.calls {
-		if !crosses(k, inside, out) || k.from == areaWiring {
+		if !crosses(k, inside, out) || k.from == areas.Wiring {
 			continue
 		}
 		if names := unshared(fns); len(names) > 0 {
@@ -152,7 +154,7 @@ func unshared(fns map[string]bool) []string {
 func (l links) typesAcross(inside []string, out bool) map[typeRef]bool {
 	types := map[typeRef]bool{}
 	for k, refs := range l.types {
-		if !crosses(k, inside, out) || k.from == areaWiring || k.to == areaWiring {
+		if !crosses(k, inside, out) || k.from == areas.Wiring || k.to == areas.Wiring {
 			continue
 		}
 		for t := range refs {
@@ -175,7 +177,7 @@ func (l links) matrix() map[string]string {
 		keys[k] = true
 	}
 	for k := range keys {
-		if k.from != areaTesting && k.to != areaTesting {
+		if k.from != areas.Testing && k.to != areas.Testing {
 			out[k.from+"->"+k.to] = itoa(len(l.calls[k])) + "/" + itoa(len(l.types[k]))
 		}
 	}

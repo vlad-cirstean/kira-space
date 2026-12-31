@@ -1,26 +1,29 @@
-package main
+// Package areas is the one assignment of the backend's files to areas, shared by coremap and the
+// block guard.
+package areas
 
 import (
 	"path"
+	"slices"
 	"strings"
 )
 
 const (
-	modulePath = "github.com/kirathecat/kira-studio/"
-	appPrefix  = "apps/kira-space/internal/"
+	ModulePath = "github.com/kirathecat/kira-studio/"
+	AppPrefix  = "apps/kira-space/internal/"
 
-	areaTesting = "testing"
-	areaUtil    = "util"
-	areaWiring  = "wiring"
-	areaStorage = "storage"
+	Testing = "testing"
+	Util    = "util"
+	Wiring  = "wiring"
+	Storage = "storage"
 )
 
-// blockAreas stay in Go.
-var blockAreas = []string{"studio", "api", "agentapi", "mcpexec"}
+// BlockAreas stay in Go.
+var BlockAreas = []string{"studio", "api", "agentapi", "mcpexec"}
 
-// areaTable is the one assignment of packages to areas. A package takes the longest matching
+// table is the one assignment of packages to areas. A package takes the longest matching
 // prefix. "@" stands for apps/kira-space/internal/. A package that matches nothing is an error.
-var areaTable = map[string]string{
+var table = map[string]string{
 	"studio":   "@adapterhost @adapters @connections @connfiles @datagrip @enginecache @mask @maskreview @maskrules @page @queryplan @tableref @tree @preconnect",
 	"api":      "@httpclient @grpcclient @apifiles @postman @environments",
 	"agentapi": "@agentapi @apiaccess @keptvars",
@@ -37,26 +40,26 @@ var areaTable = map[string]string{
 	"phone":      "@mobileweb @mobileterm @lannet internal/pairing",
 	"scripts":    "internal/scripts internal/scriptruns",
 	"configsync": "@configsync",
-	areaStorage:  "@storage @oplog internal/kiraschema internal/sqlitex internal/sqlb internal/appstorage internal/appsettings",
+	Storage:      "@storage @oplog internal/kiraschema internal/sqlitex internal/sqlb internal/appstorage internal/appsettings",
 	"files": "internal/fileservice internal/fswatch internal/configfs internal/filelock internal/embedded " +
 		"@filesearch @codeworkspace @openedfiles @filehandlers @filetypes @editorlaunch",
 	"process": "internal/procgroup internal/procroots internal/toolexec internal/loginshell internal/linewriter @cliprobe",
 	"os": "internal/shell internal/windowsvc internal/keepawake internal/metrics internal/imageclip @imageclip internal/startupfail " +
 		"internal/secrets internal/appupdate internal/releaseline internal/logging internal/desknotify @localauth internal/localsock",
 	"approve": "internal/approvals internal/prompts internal/notify",
-	areaWiring: "@bridge @appwire @appboot @appcore @buildinfo @config internal/sidecar internal/wireschema internal/boundmethods " +
+	Wiring: "@bridge @appwire @appboot @appcore @buildinfo @config internal/sidecar internal/wireschema internal/boundmethods " +
 		"internal/appevent internal/kirapaths apps/kira-space/cmd/kira-backend apps/kira-space/cmd/genwire apps/kira-space/frontend",
-	areaTesting: "@flowharness @flows @ipcfixture internal/flowtest internal/testx internal/conventiontest internal/layeringtest " +
+	Testing: "@flowharness @flows @ipcfixture @testseam internal/flowtest internal/testx internal/conventiontest internal/layeringtest " +
 		"apps/kira-space/cmd/wirerecord apps/kira-space/tools @adapters/testsupport internal/runner/runnertest " +
 		"internal/agentsandbox/sandboxtest internal/scripts/scriptstest @repocfg/repocfgtest @apifiles/apifilestest scripts " +
 		"internal/llmprompts/cmd internal/sidecar/client internal/wirereport",
-	areaUtil: "internal/ids internal/ipcerr internal/jsonx internal/kiratime internal/bytelru internal/lenframe internal/credshape " +
-		"internal/palette internal/textloss internal/tokenauth packages/theme/src/i18n",
+	Util: "internal/ids internal/ipcerr internal/jsonx internal/kiratime internal/bytelru internal/lenframe internal/credshape " +
+		"internal/palette internal/textloss internal/tokenauth packages/theme/src/i18n @door",
 }
 
 // exactAreas hold packages a prefix must not reach: the app's internal root holds only a layering
 // test.
-var exactAreas = map[string]string{"apps/kira-space/internal": areaTesting}
+var exactAreas = map[string]string{"apps/kira-space/internal": Testing}
 
 // Three folders hold one file per area, so their files are assigned one by one.
 var bridgeFiles = map[string]string{
@@ -64,7 +67,7 @@ var bridgeFiles = map[string]string{
 		"llmprompts repoconfig sessionrestore work windowlaunch capture",
 	"harness":  "agent agentcontext agentport agentsettings agentusage",
 	"api":      "apiconfig apidata collections environments grpc grpchistory http responsehistory variables",
-	"studio":   "connectionconfig connections console datagrip filters maskreview maskrules queries schema tree editwrite studio_events studio_stream app",
+	"studio":   "connectionconfig connections console datagrip filters maskreview maskrules queries schema tree studio_events studio_stream",
 	"mcpexec":  "clitools dbmcp dbmcp_api dbmcp_exec dbmcp_scripts dbmcp_tables prepared",
 	"agentapi": "keptvars",
 	"approve":  "approvals prompts",
@@ -80,7 +83,7 @@ var bridgeFiles = map[string]string{
 	"os":       "keepawake lifecycle update windows link browser",
 
 	"configsync": "configsync",
-	areaStorage:  "settings layout tabs ops",
+	Storage:      "settings layout tabs ops",
 }
 
 var repoFiles = map[string]string{
@@ -109,16 +112,28 @@ var modelFiles = map[string]string{
 	"scripts": "scriptref",
 }
 
-type areaMap struct {
+// IsBlock reports whether an area stays in Go.
+func IsBlock(area string) bool { return slices.Contains(BlockAreas, area) }
+
+// Mixed reports whether a folder, relative to the module, holds files of several areas.
+func Mixed(dir string) bool {
+	switch dir {
+	case AppPrefix + "bridge", AppPrefix + "storage/repos", AppPrefix + "storage/model":
+		return true
+	}
+	return false
+}
+
+type Map struct {
 	prefixes                 map[string]string
 	bridge, repos, modelData map[string]string
 }
 
-func newAreaMap() *areaMap {
-	m := &areaMap{prefixes: map[string]string{}, bridge: byName(bridgeFiles), repos: byName(repoFiles), modelData: byName(modelFiles)}
-	for area, list := range areaTable {
+func New() *Map {
+	m := &Map{prefixes: map[string]string{}, bridge: byName(bridgeFiles), repos: byName(repoFiles), modelData: byName(modelFiles)}
+	for area, list := range table {
 		for _, p := range strings.Fields(list) {
-			m.prefixes[strings.Replace(p, "@", appPrefix, 1)] = area
+			m.prefixes[strings.Replace(p, "@", AppPrefix, 1)] = area
 		}
 	}
 	return m
@@ -134,9 +149,9 @@ func byName(table map[string]string) map[string]string {
 	return out
 }
 
-// pkg returns the area of a package path relative to the module, or "" when none matches.
-func (m *areaMap) pkg(rel string) string {
-	rel = strings.TrimPrefix(rel, modulePath)
+// Pkg returns the area of a package path relative to the module, or "" when none matches.
+func (m *Map) Pkg(rel string) string {
+	rel = strings.TrimPrefix(rel, ModulePath)
 	if a := exactAreas[rel]; a != "" {
 		return a
 	}
@@ -148,19 +163,19 @@ func (m *areaMap) pkg(rel string) string {
 	return ""
 }
 
-// file returns the area of a .go file given by its path relative to the module root.
-func (m *areaMap) file(rel string) string {
+// File returns the area of a .go file given by its path relative to the module root.
+func (m *Map) File(rel string) string {
 	dir, name := path.Split(rel)
 	dir, name = strings.TrimSuffix(dir, "/"), strings.TrimSuffix(name, ".go")
 	switch dir {
-	case appPrefix + "bridge":
-		return orElse(m.bridge[name], areaWiring)
-	case appPrefix + "storage/repos":
-		return orElse(m.repos[name], areaStorage)
-	case appPrefix + "storage/model":
-		return orElse(m.modelData[name], areaStorage)
+	case AppPrefix + "bridge":
+		return orElse(m.bridge[name], Wiring)
+	case AppPrefix + "storage/repos":
+		return orElse(m.repos[name], Storage)
+	case AppPrefix + "storage/model":
+		return orElse(m.modelData[name], Storage)
 	}
-	return m.pkg(dir)
+	return m.Pkg(dir)
 }
 
 func orElse(a, b string) string {
@@ -169,3 +184,69 @@ func orElse(a, b string) string {
 	}
 	return b
 }
+
+// Doors are the packages of the only calls out of and into the block.
+var Doors = []string{AppPrefix + "door", AppPrefix + "door/in", AppPrefix + "door/out"}
+
+// Helpers are the packages outside the block that it may import, each with why. A helper imports
+// only helpers. The block's own files of storage/model and storage/repos move with it.
+var Helpers = map[string]string{
+	AppPrefix + "buildinfo": "version of the program",
+	AppPrefix + "cliprobe":  "finds a driven CLI",
+	AppPrefix + "config":    "environment switches",
+	AppPrefix + "gitpath":   "path of the git binary",
+	AppPrefix + "mcpauth":   "token check of an MCP server",
+
+	"internal/appevent":    "push event emitter",
+	"internal/appstorage":  "database open and migrate",
+	"internal/bytelru":     "byte-bounded cache",
+	"internal/configfs":    "file-backed records",
+	"internal/credshape":   "credential patterns to redact",
+	"internal/drainread":   "bounded read of a child",
+	"internal/embedded":    "files built into the program",
+	"internal/filelock":    "file locks",
+	"internal/fileservice": "file access",
+	"internal/fswatch":     "file watching",
+	"internal/ids":         "ids",
+	"internal/ipcerr":      "error codes of the wire",
+	"internal/jsonx":       "JSON helpers",
+	"internal/kirapaths":   "paths under the home",
+	"internal/kiraschema":  "table names",
+	"internal/kiratime":    "time format",
+	"internal/linewriter":  "line splitting",
+	"internal/llmprompts":  "prompt texts",
+	"internal/localsock":   "local socket",
+	"internal/loginshell":  "user's shell environment",
+	"internal/mcpcall":     "MCP call shapes",
+	"internal/mcphttp":     "MCP server over HTTP",
+	"internal/notify":      "change subscriptions",
+	"internal/palette":     "colour names",
+	"internal/procgroup":   "child process groups",
+	"internal/procroots":   "process roots for metrics",
+	"internal/ptyfile":     "pty file handling",
+	"internal/secrets":     "encryption at rest",
+	"internal/sqlb":        "SQL builder",
+	"internal/sqlitex":     "SQLite",
+	"internal/tokenauth":   "bearer tokens",
+	"internal/toolexec":    "runs a tool",
+
+	"packages/theme/src/i18n": "message catalog",
+
+	"internal/boundmethods":     "the program: method table",
+	"internal/lenframe":         "the program: framing",
+	"internal/logging":          "the program: logs",
+	"internal/sidecar":          "the program: transport",
+	"internal/sidecar/hostcall": "the program: calls to the shell",
+	"internal/wireschema":       "the program: schema hash",
+}
+
+// BlockTables are the tables of the block's data; every other table is the core's.
+var BlockTables = []string{
+	"ade_db_audit", "api_collections", "api_grpc_history", "api_items", "api_response_history", "api_variable_history",
+	"api_variables", "connection_filter_history", "connection_mask_reviewed", "connection_mask_rules",
+	"connection_metadata_cache", "connection_saved_queries", "connections", "environment_variable_history",
+	"environment_variables", "environments",
+}
+
+// SplitTables hold rows of both sides.
+var SplitTables = []string{"config_last_valid", "runner_grants", "secret_values"}

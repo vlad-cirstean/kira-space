@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
 	"github.com/kirathecat/kira-studio/apps/kira-space/tools/internal/gotests"
 	"github.com/kirathecat/kira-studio/apps/kira-space/tools/internal/toolout"
 )
@@ -82,11 +83,11 @@ func countLines(file string) (int, error) {
 func relTo(root, p string) string { return filepath.ToSlash(strings.TrimPrefix(p, root+"/")) }
 
 // lineCounts gives the lines of code per area, file by file, and the packages with no area.
-func lineCounts(root string, areas *areaMap, pkgs []listPackage) (map[string]int, error) {
+func lineCounts(root string, areaOf *areas.Map, pkgs []listPackage) (map[string]int, error) {
 	out := map[string]int{}
 	var unmapped []string
 	for _, p := range pkgs {
-		if areas.pkg(p.ImportPath) == "" {
+		if areaOf.Pkg(p.ImportPath) == "" {
 			unmapped = append(unmapped, p.ImportPath)
 			continue
 		}
@@ -95,7 +96,7 @@ func lineCounts(root string, areas *areaMap, pkgs []listPackage) (map[string]int
 			if err != nil {
 				return nil, err
 			}
-			out[areas.file(relTo(root, filepath.Join(p.Dir, f)))] += n
+			out[areaOf.File(relTo(root, filepath.Join(p.Dir, f)))] += n
 		}
 	}
 	if len(unmapped) > 0 {
@@ -107,7 +108,7 @@ func lineCounts(root string, areas *areaMap, pkgs []listPackage) (map[string]int
 
 // unitTests counts the test functions per area; flow tests have their own report. TestMain is no
 // test.
-func unitTests(root string, areas *areaMap, pkgs []listPackage) (map[string]int, error) {
+func unitTests(root string, areaOf *areas.Map, pkgs []listPackage) (map[string]int, error) {
 	out := map[string]int{}
 	for _, p := range pkgs {
 		if strings.Contains(p.ImportPath, "/internal/flows/") {
@@ -123,10 +124,28 @@ func unitTests(root string, areas *areaMap, pkgs []listPackage) (map[string]int,
 				continue
 			}
 			// repos and bridge tests take the area of the file they test.
-			out[areas.file(strings.TrimSuffix(relTo(root, file), "_test.go")+".go")] += len(names)
+			out[areaOf.File(strings.TrimSuffix(relTo(root, file), "_test.go")+".go")] += len(names)
 		}
 	}
 	return out, nil
+}
+
+// allowedLines counts the lines of the helper list.
+func allowedLines(pkgs []listPackage) (int, error) {
+	total := 0
+	for _, p := range pkgs {
+		if areas.Helpers[strings.TrimPrefix(p.ImportPath, areas.ModulePath)] == "" {
+			continue
+		}
+		for _, f := range p.sources() {
+			n, err := countLines(filepath.Join(p.Dir, f))
+			if err != nil {
+				return 0, err
+			}
+			total += n
+		}
+	}
+	return total, nil
 }
 
 // helper is a package outside the block that the block imports, directly or not.
@@ -135,17 +154,17 @@ type helper struct {
 	Lines         int
 }
 
-func blockHelpers(areas *areaMap, pkgs []listPackage) ([]helper, error) {
+func blockHelpers(areaOf *areas.Map, pkgs []listPackage) ([]helper, error) {
 	byPath := map[string]listPackage{}
 	for _, p := range pkgs {
 		byPath[p.ImportPath] = p
 	}
 	// The bridge and the repos hold one file per area, so their imports are not the block's.
-	skip := map[string]bool{modulePath + appPrefix + "bridge": true, modulePath + appPrefix + "storage/repos": true}
+	skip := map[string]bool{areas.ModulePath + areas.AppPrefix + "bridge": true, areas.ModulePath + areas.AppPrefix + "storage/repos": true}
 	seen := map[string]bool{}
 	var todo []string
 	for _, p := range pkgs {
-		if slices.Contains(blockAreas, areas.pkg(p.ImportPath)) && !strings.Contains(p.ImportPath, "testsupport") && !strings.Contains(p.ImportPath, "apifilestest") {
+		if slices.Contains(areas.BlockAreas, areaOf.Pkg(p.ImportPath)) && !strings.Contains(p.ImportPath, "testsupport") && !strings.Contains(p.ImportPath, "apifilestest") {
 			seen[p.ImportPath] = true
 			todo = append(todo, p.ImportPath)
 		}
@@ -162,11 +181,11 @@ func blockHelpers(areas *areaMap, pkgs []listPackage) ([]helper, error) {
 	}
 	var out []helper
 	for path := range seen {
-		area := areas.pkg(path)
-		if slices.Contains(blockAreas, area) {
+		area := areaOf.Pkg(path)
+		if slices.Contains(areas.BlockAreas, area) {
 			continue
 		}
-		h := helper{Package: strings.TrimPrefix(path, modulePath), Area: area}
+		h := helper{Package: strings.TrimPrefix(path, areas.ModulePath), Area: area}
 		for _, f := range byPath[path].sources() {
 			n, err := countLines(filepath.Join(byPath[path].Dir, f))
 			if err != nil {

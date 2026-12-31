@@ -15,12 +15,13 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
 	"github.com/kirathecat/kira-studio/apps/kira-space/tools/internal/gotests"
 )
 
 const (
-	flowsDir    = appPrefix + "flows"
-	harnessPath = modulePath + appPrefix + "flowharness"
+	flowsDir    = areas.AppPrefix + "flows"
+	harnessPath = areas.ModulePath + areas.AppPrefix + "flowharness"
 )
 
 // phaseOfFlows is the chapter's split of the flow tests into rows.

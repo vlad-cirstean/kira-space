@@ -13,6 +13,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
 )
 
 type report struct {
@@ -25,11 +27,13 @@ type report struct {
 	BlockPkgs    int                            `json:"blockPackages"`
 	Cuts         map[string]cut                 `json:"areaCuts"`
 	Helpers      []helper                       `json:"blockHelpers"`
+	Allowed      int                            `json:"allowedHelperLines"`
 	External     map[string]map[string][]string `json:"blockOutsideAccess"`
 	Services     []service                      `json:"services"`
 	Methods      int                            `json:"appMethods"`
 	BlockMethods int                            `json:"blockAppMethods"`
 	Tables       map[string]map[string][]string `json:"tables"`
+	SameFolder   map[string][]string            `json:"blockSameFolderUses"`
 	UnitTests    map[string]int                 `json:"unitTestsByArea"`
 	Flows        *flowReport                    `json:"flows"`
 }
@@ -67,58 +71,62 @@ func measure() (*report, error) {
 	if err != nil {
 		return nil, err
 	}
-	areas := newAreaMap()
+	areaOf := areas.New()
 	pkgs, err := listPackages(root)
 	if err != nil {
 		return nil, err
 	}
 	r := &report{Cuts: map[string]cut{}}
-	if r.Lines, err = lineCounts(root, areas, pkgs); err != nil {
+	if r.Lines, err = lineCounts(root, areaOf, pkgs); err != nil {
 		return nil, err
 	}
 	for area, n := range r.Lines {
 		r.TotalLines += n
-		if slices.Contains(blockAreas, area) {
+		if slices.Contains(areas.BlockAreas, area) {
 			r.BlockLines += n
 		}
 	}
-	r.Replaced = r.TotalLines - r.BlockLines - r.Lines[areaTesting] - r.Lines[areaUtil]
+	r.Replaced = r.TotalLines - r.BlockLines - r.Lines[areas.Testing] - r.Lines[areas.Util]
 	for _, p := range pkgs {
-		if slices.Contains(blockAreas, areas.pkg(p.ImportPath)) {
+		if slices.Contains(areas.BlockAreas, areaOf.Pkg(p.ImportPath)) {
 			r.BlockPkgs++
 		}
 	}
-	if r.UnitTests, err = unitTests(root, areas, pkgs); err != nil {
+	if r.UnitTests, err = unitTests(root, areaOf, pkgs); err != nil {
 		return nil, err
 	}
-	if r.Helpers, err = blockHelpers(areas, pkgs); err != nil {
+	if r.Helpers, err = blockHelpers(areaOf, pkgs); err != nil {
 		return nil, err
 	}
-	return r, r.measureGraph(root, areas)
+	if r.Allowed, err = allowedLines(pkgs); err != nil {
+		return nil, err
+	}
+	return r, r.measureGraph(root, areaOf)
 }
 
-func (r *report) measureGraph(root string, areas *areaMap) error {
+func (r *report) measureGraph(root string, areaOf *areas.Map) error {
 	g, err := loadGraph(root)
 	if err != nil {
 		return err
 	}
-	l := linksOf(areas, g)
+	l := linksOf(areaOf, g)
 	r.Matrix = l.matrix()
-	r.Block = l.crossing(blockAreas)
+	r.Block = l.crossing(areas.BlockAreas)
 	for _, a := range cutAreas {
 		r.Cuts[a] = l.crossing([]string{a})
 	}
-	r.External = g.externalUses(areas)
-	if r.Services, err = boundServices(areas, g); err != nil {
+	r.External = g.externalUses(areaOf)
+	r.SameFolder = g.sameFolder(areaOf)
+	if r.Services, err = boundServices(areaOf, g); err != nil {
 		return err
 	}
 	for _, s := range r.Services {
 		r.Methods += len(s.Methods)
-		if slices.Contains(blockAreas, s.Area) {
+		if slices.Contains(areas.BlockAreas, s.Area) {
 			r.BlockMethods += len(s.Methods)
 		}
 	}
-	if r.Tables, err = tableUses(root, areas, g); err != nil {
+	if r.Tables, err = tableUses(root, areaOf, g); err != nil {
 		return err
 	}
 	r.Flows, err = flows(root, r.Services)
@@ -177,10 +185,14 @@ func (r *report) print(w io.Writer) {
 		p("%s: %s", t, strings.Join(sortedKeys(r.Tables[t]), " "))
 	}
 	r.printHelpersAndOutside(p)
+	p("\n== Block files using core declarations of their folder: %d", len(r.SameFolder))
+	for _, file := range sortedKeys(r.SameFolder) {
+		p("%s: %s", file, strings.Join(r.SameFolder[file], ", "))
+	}
 	p("\n== Unit tests per area: %s", strings.Join(ranked(r.UnitTests), ", "))
 	moved := 0
 	for a, n := range r.UnitTests {
-		if a != areaTesting && a != areaUtil && !slices.Contains(blockAreas, a) {
+		if a != areas.Testing && a != areas.Util && !slices.Contains(areas.BlockAreas, a) {
 			moved += n
 		}
 	}
@@ -206,6 +218,7 @@ func (r *report) printHelpersAndOutside(p func(string, ...any)) {
 	for _, h := range r.Helpers {
 		total += h.Lines
 	}
+	p("\n== Helpers the block may import: %d, %d lines", len(areas.Helpers), r.Allowed)
 	p("\n== Packages outside the block it imports: %d, %d lines", len(r.Helpers), total)
 	for _, h := range r.Helpers {
 		p("%s %s %d", h.Package, h.Area, h.Lines)

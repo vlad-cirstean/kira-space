@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/tools/coremap/areas"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
@@ -27,8 +28,8 @@ type service struct {
 var hostHooks = map[string]bool{"ServiceName": true, "ServiceStartup": true, "ServiceShutdown": true, "ServeHTTP": true}
 
 // boundServices reads the services from appwire.Wired.Bound's list of fields.
-func boundServices(areas *areaMap, g *graph) ([]service, error) {
-	wired := g.packageOf(appPrefix + "appwire")
+func boundServices(areaOf *areas.Map, g *graph) ([]service, error) {
+	wired := g.packageOf(areas.AppPrefix + "appwire")
 	if wired == nil {
 		return nil, errors.New("appwire is not part of the backend program")
 	}
@@ -41,7 +42,7 @@ func boundServices(areas *areaMap, g *graph) ([]service, error) {
 			}
 			ast.Inspect(fn.Body, func(n ast.Node) bool {
 				if sel, ok := n.(*ast.SelectorExpr); ok {
-					if s, ok := describeService(areas, g, wired, sel); ok {
+					if s, ok := describeService(areaOf, g, wired, sel); ok {
 						out = append(out, s)
 					}
 				}
@@ -55,7 +56,7 @@ func boundServices(areas *areaMap, g *graph) ([]service, error) {
 	return out, nil
 }
 
-func describeService(areas *areaMap, g *graph, wired *packages.Package, sel *ast.SelectorExpr) (service, bool) {
+func describeService(areaOf *areas.Map, g *graph, wired *packages.Package, sel *ast.SelectorExpr) (service, bool) {
 	ptr, ok := wired.TypesInfo.TypeOf(sel).(*types.Pointer)
 	if !ok {
 		return service{}, false
@@ -65,7 +66,7 @@ func describeService(areas *areaMap, g *graph, wired *packages.Package, sel *ast
 		return service{}, false
 	}
 	s := service{Field: sel.Sel.Name, Type: named.Obj().Name()}
-	s.Area = areas.file(relTo(g.root, wired.Fset.Position(named.Obj().Pos()).Filename))
+	s.Area = areaOf.File(relTo(g.root, wired.Fset.Position(named.Obj().Pos()).Filename))
 	set := types.NewMethodSet(ptr)
 	for i := range set.Len() {
 		if m := set.At(i).Obj(); m.Exported() && !hostHooks[m.Name()] {
@@ -76,8 +77,8 @@ func describeService(areas *areaMap, g *graph, wired *packages.Package, sel *ast
 }
 
 // tableUses runs the migrations to list the tables, then records which areas name each one.
-func tableUses(root string, areas *areaMap, g *graph) (map[string]map[string][]string, error) {
-	tables, err := schemaTables(filepath.Join(root, appPrefix, "storage", "migrations"))
+func tableUses(root string, areaOf *areas.Map, g *graph) (map[string]map[string][]string, error) {
+	tables, err := schemaTables(filepath.Join(root, areas.AppPrefix, "storage", "migrations"))
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +96,7 @@ func tableUses(root string, areas *areaMap, g *graph) (map[string]map[string][]s
 		if !ok {
 			continue
 		}
-		area := areas.file(r.FromFile)
+		area := areaOf.File(r.FromFile)
 		out[table][area] = append(out[table][area], filepath.Base(r.FromFile))
 	}
 	for _, byArea := range out {
