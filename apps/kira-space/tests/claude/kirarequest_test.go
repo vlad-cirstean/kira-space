@@ -101,7 +101,7 @@ func (f *adeFixture) approvePrompts(t *testing.T, mark int, terminalID string) (
 }
 
 // TestAdeAgentSpawn has the orchestrator start a named agent on the test model with an effort;
-// Kira opens it and logs the spawn.
+// Kira opens it and logs the spawn, and the orchestrator reads its last message with agent.read.
 func TestAdeAgentSpawn(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	task := f.createTask(t, "Real spawn")
@@ -148,6 +148,16 @@ func TestAdeAgentSpawn(t *testing.T) {
 	}) {
 		t.Errorf("handovers %+v lack the helper's note", hs.Handovers)
 	}
+
+	read := f.Events.Mark()
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call the state tool once: action agent.read, " +
+		"args {name: helper}. Then reply with exactly the last message it reports, nothing else."}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	f.waitTurns(t, read, launch.TerminalID, 1)
+	testx.WaitUntil(t, 15*time.Second, func() bool {
+		return strings.Contains(strings.ToLower(f.session(t, launch.SessionID).LastMessage), "pong")
+	})
 	f.requireCostUnder(t)
 }
 

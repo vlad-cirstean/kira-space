@@ -12,10 +12,16 @@ import (
 )
 
 // TestAdeTimelineActions drives the state timeline actions from a task's TUI orchestrator: the
-// list, an enter, a finish, a goto with a reason, a status and a note.
+// list, an enter, a finish, a goto with a reason, a status, a note and a message to the parent task.
 func TestAdeTimelineActions(t *testing.T) {
 	f := newAdeFixture(t, nil)
-	task := f.createTask(t, "Real timeline")
+	parent := f.createTask(t, "Real parent")
+	child, err := f.W.AdeBoard.SpawnTask(ctx, agentmcp.SpaceCall{TaskID: parent.ID, Role: agentmcp.RoleOrchestrator},
+		agentmcp.CreateTaskArgs{Title: "Real timeline", Brief: "Wait for instructions.", Repos: []agentmcp.CreateTaskRepo{{Repo: "api"}}})
+	if err != nil || child.TaskID == "" {
+		t.Fatalf("SpawnTask = %+v, %v", child, err)
+	}
+	task := adewire.Task{ID: child.TaskID}
 	launch, mark := f.openOrchestrator(t, task, "feat/real-timeline")
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call the state tool once per line, in order, then reply done. " +
 		"1. action steps.set, args {steps: [{name: Plan}, {name: Build, onFail: Plan}, {name: Review}]}. " +
@@ -23,7 +29,8 @@ func TestAdeTimelineActions(t *testing.T) {
 		"3. action step.finish, args {status: done}. " +
 		"4. action step.goto, args {to: Review, reason: no build needed}. " +
 		"5. action note.add, args {text: timeline row ok}. " +
-		"6. action status.set, args {text: review}."}); err != nil {
+		"6. action status.set, args {text: review}. " +
+		"7. action message.send, args {to: parent, text: hello parent}."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
@@ -52,6 +59,11 @@ func TestAdeTimelineActions(t *testing.T) {
 			t.Errorf("events %v lack %s", kinds, k)
 		}
 	}
+	if !slices.ContainsFunc(f.timelineOf(t, parent.ID).Events, func(e adewire.TimelineEvent) bool {
+		return e.Kind == adewire.EventMessage && e.From == "child:"+task.ID && strings.Contains(e.Text, "hello parent")
+	}) {
+		t.Error("the parent's timeline lacks the child's message")
+	}
 	hs, err := f.W.AdeTask.Handovers(ctx, adewire.TaskArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatalf("Handovers: %v", err)
@@ -63,7 +75,8 @@ func TestAdeTimelineActions(t *testing.T) {
 }
 
 // TestAdeMailboxDelivery sends a message to a session mid-turn: it reaches the
-// agent as one paste at the turn end, which starts a second turn and marks it delivered.
+// agent as one paste at the turn end, which starts a second turn and marks it delivered once the
+// prompt hook reports its ref. A message folded into a launch is delivered the same way.
 func TestAdeMailboxDelivery(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	task := f.createTask(t, "Real mailbox")
@@ -80,14 +93,39 @@ func TestAdeMailboxDelivery(t *testing.T) {
 	if len(res.Delivered) != 1 || len(res.Queued) != 0 {
 		t.Fatalf("result = %+v, want delivered to the open session at its turn end", res)
 	}
+	if s := f.mailState(t, task.ID); s != adewire.MailQueued {
+		t.Fatalf("mid-turn message = %s, want queued", s)
+	}
 	f.waitTurns(t, mark, launch.TerminalID, 2)
-	testx.WaitUntil(t, 15*time.Second, func() bool {
-		for _, e := range f.timelineOf(t, task.ID).Events {
-			if e.Kind == adewire.EventMessage && e.DeliveredAt > 0 {
-				return true
-			}
-		}
-		return false
-	})
+	f.waitDelivered(t, task.ID)
+
+	folded := f.createTask(t, "Real folded mail")
+	call = agentmcp.SpaceCall{TaskID: folded.ID, Role: agentmcp.RoleOrchestrator}
+	if _, err := f.W.AdeBoard.SendMessage(ctx, call, "orchestrator", "Reply with the single word PONG.", ""); err != nil {
+		t.Fatalf("SendMessage: %v", err)
+	}
+	launch, mark = f.openOrchestrator(t, folded, "feat/real-mailfold")
+	if s := f.mailState(t, folded.ID); s == adewire.MailQueued {
+		t.Fatal("the launch left its mail queued")
+	}
+	f.waitTurns(t, mark, launch.TerminalID, 1)
+	f.waitDelivered(t, folded.ID)
 	f.requireCostUnder(t)
+}
+
+// mailState is the delivery state of the task's only message.
+func (f *adeFixture) mailState(t *testing.T, taskID string) string {
+	t.Helper()
+	for _, e := range f.timelineOf(t, taskID).Events {
+		if e.Kind == adewire.EventMessage {
+			return e.MailState
+		}
+	}
+	t.Fatalf("task %s has no message", taskID)
+	return ""
+}
+
+func (f *adeFixture) waitDelivered(t *testing.T, taskID string) {
+	t.Helper()
+	testx.WaitUntil(t, 15*time.Second, func() bool { return f.mailState(t, taskID) == adewire.MailDelivered })
 }

@@ -12,7 +12,8 @@ import (
 )
 
 // TestAdeOrchestrator drives a task's TUI orchestrator: create_task (made at once by
-// default), then the step list through state, then state.yaml.
+// default), then the step list through state, then state.yaml. Then the child is marked done and the
+// idle parent answers the message that tells it.
 func TestAdeOrchestrator(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	const brief = "Create hello.txt containing hi, commit it and hand back the file name."
@@ -62,6 +63,13 @@ func TestAdeOrchestrator(t *testing.T) {
 	if err != nil || len(hs.Handovers) != 1 || hs.Handovers[0].Source != "orchestrator" || !strings.Contains(hs.Handovers[0].Body, "hello.txt") {
 		t.Fatalf("child handovers = %+v, %v, want the brief", hs, err)
 	}
+
+	done, told := true, f.Events.Mark()
+	if _, err := f.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: children[0].ID, Patch: adewire.TaskPatch{Done: &done}}); err != nil {
+		t.Fatalf("UpdateTask: %v", err)
+	}
+	f.waitTurns(t, told, launch.TerminalID, 1)
+	f.waitDelivered(t, orch.ID)
 	f.requireCostUnder(t)
 }
 
