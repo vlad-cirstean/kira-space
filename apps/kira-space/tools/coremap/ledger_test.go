@@ -55,8 +55,9 @@ a/testdata: P1028
 		"git.txt: a/testdata: no such testdata folder",
 		"git.txt: b/testdata: testdata folder has no row",
 	}
-	if got := append(problems, found...); !slices.Equal(got, want) {
-		t.Errorf("got:\n%q\nwant:\n%q", got, want)
+	problems = append(problems, found...)
+	if !slices.Equal(problems, want) {
+		t.Errorf("got:\n%q\nwant:\n%q", problems, want)
 	}
 }
 
