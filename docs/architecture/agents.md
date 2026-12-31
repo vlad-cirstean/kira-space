@@ -214,6 +214,12 @@ Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
 Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
 WebFetch, MCP servers, any built-in) on any launch.
 
+One named exception (owner 2026-12-31): every task launch denies the built-in `Edit` and `Write` on the files only Kira
+writes (`taskfiles.ReadOnlyFiles`: `README.md`, `task.yaml`, `state.yaml`) in the task's folder and each granted child
+folder. Two parts: the rules (`ade.taskFolderDenies`, appended in `prepareWithGrant` before the owner's sandbox rules)
+and the watcher, which puts the files back after any other write. The rules name exact files; the rest of the folder
+stays writable.
+
 Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `stepAgentsSpawn`, count too):
 
 - the owner's own agent config files (`~/.claude/settings*.json`, project `.claude/settings*.json`, OpenCode config):

@@ -13,7 +13,7 @@ import (
 )
 
 // Grants an agent its task's file folder: --add-dir and a sandbox write allow; nothing else under
-// the tasks root. Kira adds no deny rule.
+// the tasks root. The files only Kira writes are denied to the built-in edit tools.
 
 // filesDir is the task's file folder, created; "" means no files root. A host task's is the path
 // in its host, which its store creates on first write.
@@ -71,6 +71,18 @@ func taskFolderDenyFiles(dir string) []string {
 func taskFolderAllows(dir string) []string {
 	g := "/" + filepath.ToSlash(dir) + "/**"
 	return []string{"Edit(" + g + ")", "Write(" + g + ")"}
+}
+
+// taskFolderDenies keep the built-in edit tools off the files Kira writes in each folder.
+func taskFolderDenies(dirs []string) []string {
+	var out []string
+	for _, dir := range dirs {
+		for _, f := range taskfiles.ReadOnlyFiles {
+			p := "/" + filepath.ToSlash(filepath.Join(dir, f))
+			out = append(out, "Edit("+p+")", "Write("+p+")")
+		}
+	}
+	return out
 }
 
 func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {

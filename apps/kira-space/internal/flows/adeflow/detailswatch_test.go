@@ -15,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -489,4 +490,27 @@ func TestDetailsWatchKiraFilesRestored(t *testing.T) {
 	}
 	_ = os.WriteFile(gate, nil, 0o644)
 	waitSession(t, app, f.sid, "stopped")
+}
+
+// A launch denies the edit tools on Kira's files in the task folder and its children's; the folder
+// itself stays allowed.
+func TestDetailsWatchLaunchDenies(t *testing.T) {
+	f := newORFixture(t, nil, nil)
+	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	f.orch = createTask(t, f.app, "Top", f.api)
+	childID := f.spawnApproved(t, createArgs("Child", "manual", "brief", agentmcp.CreateTaskRepo{Repo: "api"}))
+	launch := f.app.LaunchAgentOn(t, f.orch.ID, f.api, "feat/api-orch")
+	for _, id := range []string{f.orch.ID, childID} {
+		folder := filepath.ToSlash(dfFolder(t, f.app, id))
+		for _, file := range []string{"README.md", "task.yaml", "state.yaml"} {
+			for _, tool := range []string{"Edit", "Write"} {
+				if rule := tool + "(/" + folder + "/" + file + ")"; !strings.Contains(launch.Command, rule) {
+					t.Errorf("launch lacks %s:\n%s", rule, launch.Command)
+				}
+			}
+		}
+	}
+	if allow := "Edit(/" + filepath.ToSlash(dfFolder(t, f.app, f.orch.ID)) + "/**)"; !strings.Contains(launch.Command, allow) {
+		t.Errorf("launch lacks %s:\n%s", allow, launch.Command)
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
@@ -469,6 +470,8 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	pa.MCPConfig, pa.AllowedTools = cfg, withDbMcpTool(harness.ToolNames(agent, tools...))
 	if dir, derr := b.filesDir(tc.task.ID); derr == nil && dir != "" {
 		pa.AllowedTools = appendMissing(pa.AllowedTools, taskFolderAllows(dir)...)
+		denied := taskFolderDenies(append([]string{dir}, b.childFolders(tc.task.ID)...))
+		pa.DisallowedTools = append(slices.Clone(pa.DisallowedTools), denied...)
 	}
 	stem := ids.New(ids.TUI)
 	prep, err := b.prepareApp(ctx, agentcfg.Launch{Provider: agent, Kind: harness.LaunchInteractive, Dir: b.deps.AgentDir, Stem: stem})

@@ -602,6 +602,16 @@ describe('N25 Kira never blocks agent tools', () => {
       agentBlockHits(oc, 'perm["bash"] = &ruleSet{entries: []ruleEntry{{"*", "deny"}}}'),
     ).toHaveLength(1);
   });
+  test('the task folder read-only files pass their two lines only', () => {
+    const tf = 'apps/kira-space/internal/ade/taskfolder.go';
+    const rules = 'out = append(out, "Edit("+p+")", "Write("+p+")")';
+    expect(agentBlockHits(tf, rules)).toEqual([]);
+    expect(agentBlockHits(tf, 'out = append(out, "Bash("+p+")")')).toHaveLength(1);
+    const lg = 'apps/kira-space/internal/ade/launches.go';
+    const append = 'pa.DisallowedTools = append(slices.Clone(pa.DisallowedTools), denied...)';
+    expect(agentBlockHits(lg, append)).toEqual([]);
+    expect(agentBlockHits(lg, append.replace('denied...', 'extra...'))).toHaveLength(1);
+  });
   test('a tool rule built by concat hits', () => {
     const [hit] = agentBlockHits(p, 'out[i] = "Bash(git " + sub + ":*)"');
     expect(hit?.message).toContain('tool rule built by concat');

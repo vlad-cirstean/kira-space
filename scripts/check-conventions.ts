@@ -1321,6 +1321,16 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
     reason: 'allow rules for the task folder, not a block',
   },
   {
+    path: 'apps/kira-space/internal/ade/taskfolder.go',
+    line: /out = append\(out, "Edit\("\+p\+"\)", "Write\("\+p\+"\)"\)/,
+    reason: 'read-only files Kira writes in the task folder',
+  },
+  {
+    path: 'apps/kira-space/internal/ade/launches.go',
+    line: /pa\.DisallowedTools = append\(slices\.Clone\(pa\.DisallowedTools\), denied\.\.\.\)/,
+    reason: 'read-only files Kira writes in the task folder',
+  },
+  {
     path: 'internal/agentcfg/build.go',
     line: /out\.Allow, out\.Deny = s\.Permissions\.Allow, s\.Permissions\.Deny/,
     reason: "owner's settings.yaml",

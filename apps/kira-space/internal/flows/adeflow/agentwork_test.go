@@ -39,9 +39,16 @@ func TestSpaceLaunchNoKiraBlocks(t *testing.T) {
 			}
 			f.run(t, "feat/api-settings")
 
-			for _, flag := range []string{"--disallowedTools", "--permission-mode", "--dangerously-skip-permissions"} {
-				if args := fakeFile(t, f.app, "api-1.args"); strings.Contains(args, flag) {
+			args := fakeFile(t, f.app, "api-1.args")
+			for _, flag := range []string{"--permission-mode", "--dangerously-skip-permissions"} {
+				if strings.Contains(args, flag) {
 					t.Errorf("launch args = %q, want no %s", args, flag)
+				}
+			}
+			// Kira's sole own deny: the read-only files of the task folder.
+			for _, rule := range disallowedRules(t, args) {
+				if !strings.HasSuffix(rule, "/README.md)") && !strings.HasSuffix(rule, "/task.yaml)") && !strings.HasSuffix(rule, "/state.yaml)") {
+					t.Errorf("launch denies %q, want only Kira's task files", rule)
 				}
 			}
 			var doc struct {
@@ -147,4 +154,21 @@ func TestAgentCommitReachesBoard(t *testing.T) {
 	if !br.MergedIntoMain || br.MergedAt == nil {
 		t.Fatalf("branch after the merge on the remote = %+v, want merged into main", br)
 	}
+}
+
+// disallowedRules is the values of --disallowedTools in a fake launch's recorded arguments.
+func disallowedRules(t *testing.T, args string) []string {
+	t.Helper()
+	_, rest, ok := strings.Cut(args, "--disallowedTools\n")
+	if !ok {
+		t.Fatalf("launch args = %q, want the task file denies", args)
+	}
+	var rules []string
+	for _, a := range strings.Split(rest, "\n") {
+		if strings.HasPrefix(a, "-") || a == "" {
+			break
+		}
+		rules = append(rules, a)
+	}
+	return rules
 }
