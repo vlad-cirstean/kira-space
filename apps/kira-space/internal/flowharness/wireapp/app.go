@@ -1,0 +1,309 @@
+// Package wireapp runs a flow test against a backend process over the sidecar protocol, playing
+// the desktop shell: it opens and closes windows, answers host calls with fakes, acknowledges the
+// flush before a close or quit, and can quit, restart, kill and revive the backend. It imports no
+// package of the app under test.
+//
+//	func TestMain(m *testing.M) { os.Exit(rig.Main(m)) }
+//
+//	func TestSomething(t *testing.T) {
+//		app := wireapp.New(t)
+//		repo := app.NewRepo("proj")
+//		...
+//		app.Restart()
+//	}
+//
+// KIRA_TEST_BACKEND picks the backend; see EnvBackend.
+package wireapp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/rig"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+	"github.com/kirathecat/kira-studio/internal/appevent"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/sidecar"
+	"github.com/kirathecat/kira-studio/internal/sidecar/client"
+	"github.com/kirathecat/kira-studio/internal/testx"
+	"github.com/kirathecat/kira-studio/internal/wireschema"
+)
+
+// callTimeout is the limit of every call; past it the backend prints its goroutines and the test
+// fails.
+const callTimeout = 2 * time.Minute
+
+// ErrNoBackend is what a call gets between Kill or Quit and the next start.
+var ErrNoBackend = errors.New("wireapp: no backend is running")
+
+// CheckEvent, when set, checks each event's payload against its channel's type; an error fails the
+// test.
+var CheckEvent func(channel string, payload []byte) error
+
+// Event, Events are flowtest's; Data holds a json.RawMessage.
+type (
+	Event  = flowtest.Event
+	Events = flowtest.Events
+)
+
+// App is one backend and the shell that drives it.
+type App struct {
+	// Dirs holds Root, Home, SpaceHome, Work, BinDir and FakeDir.
+	*rig.Dirs
+
+	Events         *Events
+	Browser        *rig.Browser
+	FileOpener     *rig.FileOpener
+	ImageClipboard *rig.ImageClipboard
+	Dialogs        *rig.Dialogs
+	Clipboard      *rig.Clipboard
+	Shortcuts      *rig.Shortcuts
+	Notifications  *Notifications
+	WindowMgr      *WindowManager
+	// Focus is the window raises and focus state.
+	Focus *Focus
+
+	t       *testing.T
+	backend backend
+
+	noSecretStore bool
+	doc           testopts.Document
+	extraEnv      map[string]string
+
+	mu         sync.Mutex
+	cur        *process
+	procs      []*process
+	generation int
+	handlers   map[string]HostHandler
+	onCall     func()
+	holdFlush  int
+
+	watchers sync.WaitGroup
+	// tasks are the shell's own goroutines: flush acknowledgements and close handshakes.
+	tasks sync.WaitGroup
+}
+
+// New starts a backend on a fresh home, reports its first window open and focused and has a first
+// call answered. Cleanup quits it and removes everything.
+func New(t *testing.T, opts ...Opt) *App {
+	t.Helper()
+	testx.SkipWithoutGit(t)
+	s := settings{doc: testopts.Default(), handles: map[string]HostHandler{}}
+	for _, opt := range opts {
+		opt(&s)
+	}
+	runnerBin := ""
+	if s.runner {
+		runnerBin = rig.BuildRunner(t)
+	}
+	d := rig.NewHome(t, s.home)
+	s.fill(t, d, runnerBin)
+	dirs := []string{s.doc.Sandbox.Dir}
+	if in := s.doc.Runner.StandIn; in != nil {
+		dirs = append(dirs, in.State, in.Work)
+	}
+	for _, dir := range dirs {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := &App{
+		Dirs: d, t: t, doc: s.doc, handlers: s.handles, extraEnv: map[string]string{},
+		noSecretStore: s.doc.Secrets == testopts.SecretsUnavailable,
+		Events:        flowtest.NewEvents(), Browser: &rig.Browser{}, FileOpener: &rig.FileOpener{},
+		ImageClipboard: &rig.ImageClipboard{}, Dialogs: &rig.Dialogs{}, Clipboard: &rig.Clipboard{},
+		Shortcuts: &rig.Shortcuts{}, Notifications: &Notifications{},
+	}
+	a.WindowMgr = newWindowManager(a)
+	a.Focus = &Focus{a.WindowMgr}
+	a.backend = resolveBackend(t, d)
+	a.writeScenario(fakeagent.Scenario{})
+	t.Cleanup(a.end)
+	a.boot(false)
+	return a
+}
+
+// Host answers one host call of the backend, replacing the built-in fake if it has one. A test
+// seam the backend asks over the host lane is named test.<seam>.<operation>.
+func (a *App) Host(method string, h HostHandler) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.handlers[method] = h
+}
+
+// Setenv sets a variable of the next backend start.
+func (a *App) Setenv(name, value string) { a.extraEnv[name] = value }
+
+// Unregister drops the test providers from the next start.
+func (a *App) Unregister() { a.doc.Agents.Providers = nil }
+
+func (a *App) current() *process {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.cur == nil || a.cur.conn == nil {
+		return nil
+	}
+	return a.cur
+}
+
+// Call runs a bound method, "Service.Method", and decodes its result into result, which may be
+// nil. A backend error is an *ipcerr.Error. It always goes to the running backend, so a client
+// built on it survives a restart.
+func (a *App) Call(ctx context.Context, method string, args []any, result any) error {
+	p := a.current()
+	if p == nil {
+		return ErrNoBackend
+	}
+	guard := time.AfterFunc(callTimeout, func() { a.stuck(p, method+" was not answered in "+callTimeout.String()) })
+	defer guard.Stop()
+	return p.conn.Call(ctx, method, args, result)
+}
+
+// Test runs a call only test builds of the backend have.
+func (a *App) Test(t testing.TB, method string, arg, result any) {
+	t.Helper()
+	var args []any
+	if arg != nil {
+		args = []any{arg}
+	}
+	if err := a.Call(context.Background(), "Test."+method, args, result); err != nil {
+		t.Fatalf("Test.%s: %v", method, err)
+	}
+}
+
+// OpenStream opens a stream ("engine" or "gitgraph") on the running backend; it dies with it. The
+// returned value is also an io.Closer.
+func (a *App) OpenStream(name string) (sidecar.Stream, error) {
+	p := a.current()
+	if p == nil {
+		return nil, ErrNoBackend
+	}
+	return p.conn.Open(name)
+}
+
+func (a *App) clientOptions(p *process, gen int) client.Options {
+	return client.Options{
+		Schema: wireschema.Hash,
+		Event:  func(e client.Event) { a.event(gen, e) },
+		Host: func(ctx context.Context, method string, args json.RawMessage) (any, error) {
+			<-p.dialled
+			return a.host(ctx, method, args)
+		},
+		Tap: a.tap,
+	}
+}
+
+// event runs on the reading goroutine; events of an earlier backend are dropped.
+func (a *App) event(gen int, e client.Event) {
+	a.mu.Lock()
+	stale := gen != a.generation
+	a.mu.Unlock()
+	if stale {
+		return
+	}
+	if CheckEvent != nil {
+		if err := CheckEvent(e.Channel, e.Payload); err != nil {
+			a.t.Errorf("event %s: %v", e.Channel, err)
+		}
+	}
+	data := e.Payload
+	switch {
+	case e.Focused:
+		a.Events.EmitFocused(e.Channel, data)
+	case e.Window != "":
+		a.Events.EmitTo(e.Window, e.Channel, data)
+	default:
+		a.Events.Emit(e.Channel, data)
+	}
+	switch e.Channel {
+	case appevent.ChannelFlushBeforeClose:
+		a.ackFlush("LifecycleService.Flushed", a.WindowMgr.Keys()...)
+	case appevent.ChannelWindowFlushBeforeClose:
+		a.ackFlush("LifecycleService.WindowFlushed", e.Window)
+	}
+}
+
+// HoldFlush stops the shell from acknowledging flushes until the returned release is called, as
+// pages that never answer.
+func (a *App) HoldFlush() (release func()) {
+	a.mu.Lock()
+	a.holdFlush++
+	a.mu.Unlock()
+	return sync.OnceFunc(func() {
+		a.mu.Lock()
+		a.holdFlush--
+		a.mu.Unlock()
+	})
+}
+
+func (a *App) ackFlush(method string, keys ...string) {
+	a.mu.Lock()
+	held, p := a.holdFlush > 0, a.cur
+	a.mu.Unlock()
+	if held || p == nil {
+		return
+	}
+	a.tasks.Go(func() {
+		for _, key := range keys {
+			// A backend that quit on its flush timeout takes the answer with it.
+			_ = a.Call(context.Background(), method, []any{map[string]string{"windowKey": key}}, nil)
+		}
+	})
+}
+
+func (a *App) tap(dir client.Dir, lane sidecar.Lane, _ uint64, message []byte) {
+	if dir != client.Out || lane != sidecar.LaneControl || !bytes.HasPrefix(message, []byte(`{"t":"`+sidecar.TypeCall+`"`)) {
+		return
+	}
+	a.mu.Lock()
+	hook := a.onCall
+	a.onCall = nil
+	a.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
+}
+
+func (a *App) scenarioPath() string { return filepath.Join(a.FakeDir, "scenario.json") }
+
+func (a *App) optionsPath() string { return filepath.Join(a.Root, "options.json") }
+
+func (a *App) writeFile(path string, data []byte) {
+	a.t.Helper()
+	// Renamed into place: a fake CLI may be reading it.
+	tmp := path + ".new"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		a.t.Fatal(err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		a.t.Fatal(err)
+	}
+}
+
+func (a *App) writeOptions() {
+	a.t.Helper()
+	b, err := json.MarshalIndent(a.doc, "", "  ")
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	a.writeFile(a.optionsPath(), b)
+}
+
+func (a *App) writeScenario(s fakeagent.Scenario) {
+	a.t.Helper()
+	a.writeFile(a.scenarioPath(), []byte(s.Encode()))
+}
+
+// Scenario installs the fake agent's scenario; later processes read it.
+func (a *App) Scenario(s fakeagent.Scenario) {
+	a.t.Helper()
+	a.writeScenario(s)
+}

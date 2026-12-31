@@ -17,7 +17,7 @@
     "skip.go:apps/kira-space/internal/configsync/repos_test.go": 1,
     "skip.go:apps/kira-space/internal/datagrip/configdir_test.go": 1,
     "skip.go:apps/kira-space/internal/datagrip/real_test.go": 1,
-    "skip.go:apps/kira-space/internal/flowharness/docker.go": 1,
+    "skip.go:apps/kira-space/internal/flowharness/rig/docker.go": 1,
     "skip.go:apps/kira-space/internal/flows/adeflow/ramprobe_test.go": 1,
     "skip.go:apps/kira-space/internal/flows/configsyncflow/configsync_test.go": 1,
     "skip.go:apps/kira-space/internal/flows/dbmcpflow/timeout_test.go": 1,

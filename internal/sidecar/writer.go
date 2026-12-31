@@ -85,8 +85,8 @@ func (r *roundRobin) take() Frame {
 	return f
 }
 
-// Writer owns one end's output. Before each frame it takes from the main queue (control, events, host, in
-// order), then one chunk from the bulk queues round-robin.
+// Writer owns one end's output. Before each frame it takes from the main queue (control, events,
+// host, in order), then one chunk from the bulk queues round-robin.
 type Writer struct {
 	mu   sync.Mutex
 	cond *sync.Cond

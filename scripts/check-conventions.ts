@@ -65,8 +65,8 @@
  * no `data-testid` literal; a spec under `tests/ui` never mentions GPUI or a driver switch.
  *
  * N27 the `loopbacklan` build tag opens the phone server to loopback, so no build or packaging
- * file names it: only its two `network*.go` files, the Rust integration tests, docs and this
- * guard may.
+ * file names it: only its two `network*.go` files, the Rust integration tests, the Go flow test
+ * harness that builds the backend, docs and this guard may.
  *
  * N30 app crates of the GPUI app read no system time or zone (`SystemTime`, `Instant`, `Timestamp`,
  * `Zoned` `::now`, `TimeZone::system`): `kira-core/src/clock.rs` owns them. The backend crate and the
@@ -1608,7 +1608,7 @@ export function underTestHits(path: string, source: string): Hit[] {
 }
 
 const N27_OWNERS =
-  /^(?:apps\/kira-space\/cmd\/kira-backend\/network(?:_loopback)?\.go|apps\/kira-space-gpui\/crates\/kira-backend\/tests\/.+|docs\/.+|scripts\/check-conventions(?:\.spec)?\.ts)$/;
+  /^(?:apps\/kira-space\/cmd\/kira-backend\/network(?:_loopback)?\.go|apps\/kira-space-gpui\/crates\/kira-backend\/tests\/.+|apps\/kira-space\/internal\/flowharness\/wireapp\/process\.go|docs\/.+|scripts\/check-conventions(?:\.spec)?\.ts)$/;
 
 export function testTagHits(paths: readonly string[]): Hit[] {
   return paths

@@ -45,6 +45,21 @@ func Open(path string) (*sql.DB, error) {
 	return openDSN(path, BuildDSN(path))
 }
 
+// OpenReadOnly opens an existing database for reading beside the process that writes it: no pragma
+// that writes, no permission change.
+func OpenReadOnly(path string) (*sql.DB, error) {
+	db, err := sql.Open("sqlite", "file:"+escapeDSNPath(path)+"?mode=ro&_busy_timeout=5000")
+	if err != nil {
+		return nil, fmt.Errorf("sqlitex: open %s: %w", path, err)
+	}
+	db.SetMaxOpenConns(1)
+	if err := db.Ping(); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("sqlitex: open %s: %w", path, err)
+	}
+	return db, nil
+}
+
 func openDSN(path, dsn string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {

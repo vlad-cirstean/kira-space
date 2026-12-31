@@ -1,4 +1,4 @@
-//go:build !server
+//go:build !server && !kiratest
 
 package appboot
 
