@@ -8,7 +8,6 @@
 package main
 
 import (
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -28,6 +27,7 @@ import (
 	reviewsteps "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview/migrations"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/internal/filelock"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kirapaths"
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
@@ -271,11 +271,7 @@ func print(w io.Writer, before, after *oldhome.State, report oldhome.Report) {
 // writeDetails names each difference without its values: a key, or a file's path, only as a hash
 // with the salt written beside it, so the owner can find the row.
 func writeDetails(path string, report oldhome.Report) error {
-	random := make([]byte, 16)
-	if _, err := rand.Read(random); err != nil {
-		return err
-	}
-	salt := hex.EncodeToString(random)
+	salt := ids.Token(26)
 	hash := func(s string) string {
 		sum := sha256.Sum256([]byte(salt + s))
 		return hex.EncodeToString(sum[:8])
