@@ -18,6 +18,8 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_wire::gitreview::LineRange;
 use kira_wire::gitsession::CommentEntry;
 
+use kira_git_state::review_comments::CommentState;
+
 use super::source::{Concern, HunkStart, Loaded, ReviewSource, Reviewed};
 use super::thread::{Closed, Thread};
 
@@ -352,8 +354,12 @@ impl ReviewLayer {
 
     /// A commented line opens or closes its thread; another opens a composer.
     fn toggle(&mut self, line: usize, window: &mut Window, cx: &mut Context<Self>) {
-        // The last comment of a line is the one its number stands for.
-        let Some(comment) = self.comments.iter().rfind(|c| line_of(c) == line).cloned() else {
+        // A line's number stands for its newest comment still to be settled, else its newest.
+        let here = || self.comments.iter().filter(|c| line_of(c) == line);
+        let shown = here()
+            .rfind(|c| CommentState::of(c) != CommentState::Resolved)
+            .or_else(|| here().next_back());
+        let Some(comment) = shown.cloned() else {
             return self.compose(line, window, cx);
         };
         let shown = self

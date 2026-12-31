@@ -5789,18 +5789,30 @@
         "loadError": {
           "error": "Couldn’t load the comment list: {error}"
         },
-        "markAddressed": {
-          "label": "Mark addressed"
-        },
         "open": {
           "aria": "Open {path} {line}"
         },
         "refreshing": {
           "status": "Refreshing comments"
         },
+        "reply": {
+          "placeholder": "Write a reply"
+        },
+        "resolve": {
+          "label": "Resolve"
+        },
+        "resolvedGroup": {
+          "label": "Resolved · {count}"
+        },
         "state": {
-          "addressed": {
-            "label": "Addressed"
+          "answered": {
+            "label": "Answered"
+          },
+          "resolved": {
+            "label": "Resolved"
+          },
+          "sent": {
+            "label": "Sent"
           }
         }
       },

@@ -51,7 +51,7 @@ pub trait ReviewPane {
     fn committed_paths(&self, cx: &App) -> Vec<String>;
     fn set_working(&self, section: Option<WorkingSection>, cx: &mut App);
     /// The comments on the reviewed branch that still wait to be sent.
-    fn open_comments(&self, cx: &App) -> usize;
+    fn unsent_comments(&self, cx: &App) -> usize;
     fn reload_comments(&self, cx: &mut App);
     /// Runs when the comments change.
     fn on_comments(&self, run: Box<dyn Fn(&mut App)>, cx: &mut App) -> Subscription;

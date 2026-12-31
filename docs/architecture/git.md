@@ -226,7 +226,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 - Next/previous change past the end of a file opens the review list's adjacent file (`kira-core/src/work/review_nav.rs`).
 - All repo diff views follow one layout choice, `kira.repo.diffLayout` (side by side or inline).
 - A compose thread opens on Question (P464); Change is the second choice. In a review window, a committed tab of the window's branch adds a third tab, "{short} comment", while the branch's change request is readable: it posts one line comment through changeRequest.lineComment at the tab's branch tip, and Kira keeps no copy (nothing in the local review session). The tab is blocked, with the reason, when the request is merged or closed or the host head is not the tab's commit. Working tabs and repo view review tabs never show it.
-- review.comment.edit takes id, body and kind; it keeps range, state and reply and clears sentAt. Thread actions (send, edit, state, delete) show their error inline in the thread.
+- review.comment.edit takes id, body and kind; it keeps range, state and replies and clears sentAt. Thread actions (send, edit, reply, state, delete) show their error inline in the thread.
 - A partly reviewed file shows its reviewed lines as a gutter rail, never a content background: diff colours own the content area. A fully reviewed file shows no rail.
 - "AI-review feedback" has no AI integration: users write plain-text line comments, and review.comment.export formats them for pasting into an AI conversation.
 

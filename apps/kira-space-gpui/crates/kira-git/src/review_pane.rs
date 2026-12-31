@@ -12,6 +12,8 @@ use kira_core::work::review_pane::{
     FileOrigin, ReviewPane, ReviewPaneRef, ReviewPaneSlot, WorkingSection,
 };
 
+use kira_git_state::review_comments::is_unsent;
+
 use crate::review::{Lock, Place, ReviewView};
 
 pub(crate) fn provide(cx: &mut App) {
@@ -65,13 +67,9 @@ impl ReviewPane for Pane {
         self.0.update(cx, |view, cx| view.set_working(section, cx));
     }
 
-    fn open_comments(&self, cx: &App) -> usize {
+    fn unsent_comments(&self, cx: &App) -> usize {
         let comments = self.0.read(cx).comments.read(cx);
-        comments
-            .comments()
-            .iter()
-            .filter(|c| c.state == "open")
-            .count()
+        comments.comments().iter().filter(|c| is_unsent(c)).count()
     }
 
     fn reload_comments(&self, cx: &mut App) {

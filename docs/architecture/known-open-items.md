@@ -271,7 +271,8 @@ repo-wide).
 Performance:
 - **One comment mutation with N open review diff tabs on the same branch triggers N+1 redundant
   `review.comment.list` re-anchoring passes** (a server-side cost) — C13-12 fixed the diff-reload
-  fan-out (C14-2 fixed a regression in that same split) but not the comment-reload fan-out.
+  fan-out (C14-2 fixed a regression in that same split) but not the comment-reload fan-out. Sent comments
+  stay, so each pass grows longer over a session.
 
 - **No light theme; `ade`'s kept tone and palette values are dark-only (P138)**. Kira Space has
   one dark `:root`; design §7 has no light palette. Kept tone text measures 1.6-2.4:1 on white

@@ -133,6 +133,8 @@ pub(crate) struct ReviewView {
     /// The locked target until the repository is open.
     lock: Option<Lock>,
     pub(crate) working: Working,
+    /// Whether the resolved comments are unfolded.
+    pub(crate) resolved_open: bool,
     step_chords: Vec<Registration>,
     /// The phase last announced, and the words a screen reader heard for it.
     heard: Option<Phase>,
@@ -211,6 +213,7 @@ impl ReviewView {
             locked: lock.is_some(),
             lock,
             working: Working::new(window, cx),
+            resolved_open: false,
             step_chords: Vec::new(),
             heard: None,
             live: String::new(),

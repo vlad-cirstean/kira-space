@@ -148,6 +148,17 @@ pub trait ReviewSource {
         let edited = review_comments::edit(at.git, params, cx);
         said(edited, cx)
     }
+    fn reply(&self, id: String, body: String, cx: &mut App) -> Write {
+        let at = self.reviewing();
+        let params = gitrpc::ReviewCommentReplyParams {
+            repo_id: at.repo_id.to_owned(),
+            branch: at.branch.to_owned(),
+            id,
+            body,
+        };
+        let replied = review_comments::reply(at.git, params, cx);
+        said(replied, cx)
+    }
     fn set_state(&self, id: String, state: &'static str, cx: &mut App) -> Write {
         let at = self.reviewing();
         let params = gitrpc::ReviewCommentSetStateParams {

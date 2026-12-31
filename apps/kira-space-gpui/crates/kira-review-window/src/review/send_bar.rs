@@ -141,7 +141,7 @@ impl Render for SendBar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let copied = Copied::keyed("ade-review-copy", window, cx);
         let just_copied = copied.read(cx).on();
-        let count = self.pane.open_comments(cx);
+        let count = self.pane.unsent_comments(cx);
         let none = count == 0;
         let send = cx.listener(|this, approve: &bool, _, cx| this.send(*approve, cx));
         let approve = cx.listener(|this, approve: &bool, _, cx| this.send(*approve, cx));

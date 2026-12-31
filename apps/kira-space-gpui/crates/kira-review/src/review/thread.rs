@@ -6,6 +6,7 @@ use kira_ui::scale::Space;
 use kira_ui::{Ground, pane_root};
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Render,
@@ -16,6 +17,7 @@ use gpui_component::input::{InputEvent, TextareaState};
 use kira_core::shortcuts::{self, ShortcutId};
 use kira_core::text::short_sha;
 use kira_core::text::t;
+use kira_git_state::review_comments::{CommentState, author_label};
 use kira_git_state::review_request::{Post, ReviewRequest, closed_hint};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git, space};
@@ -43,6 +45,7 @@ enum Mode {
     View,
     Compose,
     Edit,
+    Reply,
 }
 
 /// The change request a line comment may post to.
@@ -223,6 +226,13 @@ impl Thread {
                 let edit = self.source.edit(id, body, kind, cx);
                 self.run(edit, cx, |this, _| this.mode = Mode::View);
             }
+            Mode::Reply => {
+                let Some(id) = self.comment.as_ref().map(|c| c.id.clone()) else {
+                    return;
+                };
+                let replied = self.source.reply(id, body, cx);
+                self.run(replied, cx, |this, _| this.mode = Mode::View);
+            }
             Mode::Compose if self.kind == HOST => self.post(body, cx),
             Mode::Compose => {
                 let draft = Draft {
@@ -276,18 +286,33 @@ impl Thread {
             CHANGE => CHANGE,
             _ => QUESTION,
         };
+        self.write(Mode::Edit, comment.body, window, cx);
+    }
+
+    fn start_reply(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.write(Mode::Reply, String::new(), window, cx);
+    }
+
+    /// Opens the compose box of `mode` holding `text`.
+    fn write(&mut self, mode: Mode, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        let hint = match mode {
+            Mode::Reply => git::REVIEW_COMMENTS_REPLY_PLACEHOLDER,
+            _ => space::REPO_VIEW_COMMENT_PLACEHOLDER,
+        };
+        let hint = t(cx, hint, &[]);
         self.input.update(cx, |input, cx| {
-            input.set_value(comment.body, window, cx);
+            input.set_placeholder(hint, window, cx);
+            input.set_value(text, window, cx);
         });
         window.focus(&self.input.focus_handle(cx), cx);
         self.error = None;
-        self.mode = Mode::Edit;
+        self.mode = mode;
         cx.notify();
     }
 
     fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.mode {
-            Mode::Edit => {
+            Mode::Edit | Mode::Reply => {
                 self.error = None;
                 self.mode = Mode::View;
                 window.focus(&self.focus, cx);
@@ -309,15 +334,12 @@ impl Thread {
     }
 
     fn state_button(&self, comment: &CommentEntry, cx: &mut Context<Self>) -> ActionButton {
-        let addressed = comment.state == "addressed";
-        let (next, icon, message) = match addressed {
-            true => ("open", "issue-reopened", common::ACTION_REOPEN_LABEL),
-            false => (
-                "addressed",
-                "check",
-                git::REVIEW_COMMENTS_MARK_ADDRESSED_LABEL,
-            ),
+        let state = CommentState::of(comment);
+        let (icon, message) = match state {
+            CommentState::Resolved => ("issue-reopened", common::ACTION_REOPEN_LABEL),
+            _ => ("check", git::REVIEW_COMMENTS_RESOLVE_LABEL),
         };
+        let next = state.toggled();
         let id = comment.id.clone();
         let press = cx.listener(move |this, (): &(), _, cx| {
             if this.running.is_none() {
@@ -335,10 +357,7 @@ impl Thread {
             CHANGE => git::REVIEW_COMMENTS_KIND_CHANGE_LABEL,
             _ => common::KIND_QUESTION_LABEL,
         };
-        let state = match comment.state.as_str() {
-            "addressed" => git::REVIEW_COMMENTS_STATE_ADDRESSED_LABEL,
-            _ => common::ACTION_OPEN_LABEL,
-        };
+        let state = CommentState::of(comment).label();
         let note = anchor_note(comment, self.source.branch(), cx)
             .map(|note| remark(Tone::Warn, note).into_any_element());
         let chips = kira_ui::row(Space::S2)
@@ -351,9 +370,21 @@ impl Thread {
             "review-thread-body",
             div().child(text(comment.body.clone())),
         );
-        let reply = comment.replies.last().map(|reply| {
-            mark("review-thread-reply", quoted(reply.body.clone())).into_any_element()
+        let replies = comment.replies.iter().map(|reply| {
+            let author = muted_sm(t(cx, author_label(&reply.author), &[]));
+            mark(
+                "review-thread-reply",
+                column(Space::S1)
+                    .child(author)
+                    .child(quoted(reply.body.clone())),
+            )
+            .data("author", reply.author.clone())
+            .into_any_element()
         });
+        let replies: Vec<_> = replies.collect();
+        // An unsent comment with no reply is edited instead.
+        let answers = comment.sent_at.is_some() || !comment.replies.is_empty();
+        let start = cx.listener(|this, (): &(), window, cx| this.start_reply(window, cx));
         let edit = cx.listener(|this, (): &(), window, cx| this.start_edit(window, cx));
         let id = comment.id.clone();
         let delete = cx.listener(move |this, (): &(), _, cx| {
@@ -365,6 +396,13 @@ impl Thread {
         let close = cx.listener(|_, (): &(), _, cx| cx.emit(Closed));
         let buttons = row()
             .child(self.state_button(comment, cx))
+            .when(answers, |el| {
+                let label = t(cx, space::COMMON_REPLY_LABEL, &[]);
+                el.child(
+                    button("review-thread-reply-open", "reply", label)
+                        .on_press(move |window, cx| start(&(), window, cx)),
+                )
+            })
             .child(
                 button(
                     "review-thread-edit",
@@ -393,7 +431,7 @@ impl Thread {
             );
         note.into_iter()
             .chain([chips.into_any_element(), body.into_any_element()])
-            .chain(reply)
+            .chain(replies)
             .chain(self.failure())
             .chain([buttons.into_any_element()])
             .collect()
@@ -426,7 +464,8 @@ impl Thread {
 
     fn compose(&mut self, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
         let editing = matches!(self.mode, Mode::Edit);
-        let host = (!editing).then(|| self.host(cx)).flatten();
+        let replying = matches!(self.mode, Mode::Reply);
+        let host = (!editing && !replying).then(|| self.host(cx)).flatten();
         if host.is_none() && self.kind == HOST {
             self.kind = QUESTION;
         }
@@ -475,7 +514,10 @@ impl Thread {
             mark("review-thread-host-hint", muted_sm(said)).into_any_element()
         });
         let blocked = to_host.is_some_and(|host| host.blocked.is_some());
-        let (testid, icon, label) = if editing {
+        let (testid, icon, label) = if replying {
+            let label = t(cx, space::COMMON_REPLY_LABEL, &[]);
+            ("review-thread-send", "reply", label)
+        } else if editing {
             let label = t(cx, common::ACTION_SAVE_LABEL, &[]);
             ("review-thread-save", "save", label)
         } else if let Some(host) = to_host {
@@ -514,8 +556,10 @@ impl Thread {
             common::COMMENT_LABEL,
             &[],
         ));
-        [kinds.into_any_element(), input.into_any_element()]
+        (!replying)
+            .then(|| kinds.into_any_element())
             .into_iter()
+            .chain([input.into_any_element()])
             .chain(hint)
             .chain(self.failure())
             .chain([buttons.into_any_element()])

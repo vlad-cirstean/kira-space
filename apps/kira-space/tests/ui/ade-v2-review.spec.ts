@@ -774,6 +774,7 @@ async function openForward(
       ...GIT,
       extraResults: {
         ...GIT.extraResults,
+        'review.comment.setState': { changed: true },
         'review.comment.list': Array.isArray(comments)
           ? { at: 'a'.repeat(40), comments }
           : comments,
@@ -820,7 +821,101 @@ reviewTest('contract: forward review comments', async ({ relaunch }) => {
   expect(Object.keys(args).sort()).toEqual(Object.keys(forwarded()[0]?.args as object).sort());
   expect(forwarded()[0]?.args).toEqual({ branchId: target.branchId, approve: false });
   await expect(button).toHaveText('Send to the orchestrator · 0');
+  // A sent comment stays.
+  await page.locator(t('review-pane-comments')).click();
+  const chips = page.locator(t('review-comment-chips'));
+  await expect(chips).toHaveCount(2);
+  await expect(chips.nth(0)).toHaveText(/ · Sent$/);
 });
+
+// Contract ade-review-threads, backend half: adeflow TestReviewCommentThreads.
+reviewTest(
+  'contract: agent replies answer and resolve comments, and a reopened one goes out again',
+  async ({ relaunch }) => {
+    type Entry = Record<string, unknown> & { id: string };
+    const replied = contract<{ comments: Entry[] }>(
+      'ade-review-threads',
+      'git:review.comment.list#replied',
+    ).comments;
+    const at = 'a'.repeat(40);
+    const sent = replied.map((c) => ({ ...c, state: 'open', replies: [], sentAt: 1 }));
+    const reopened = replied.map((c) => (c.id === '3' ? { ...c, state: 'open', sentAt: null } : c));
+    const { page } = await openForward(relaunch, {
+      __sequence: [
+        { at, comments: sent },
+        {
+          __afterCall: {
+            method: 'review.comment.setState',
+            before: { at, comments: replied },
+            after: { at, comments: reopened },
+          },
+        },
+      ],
+    });
+    const send = page.locator(t('ade-review-forward'));
+    await expect(send).toHaveText('Send to the orchestrator · 0');
+    await emitEvent(page, IPC.adeTaskReviewChanged, {
+      taskId: '',
+      branchId: target.branchId,
+    });
+    await expect(send).toHaveText('Send to the orchestrator · 1');
+
+    await page.locator(t('review-pane-comments')).click();
+    const chips = page.locator(t('review-comment-chips'));
+    await expect(chips).toHaveText(['Change · Open', 'Question · Answered']);
+    await expect(page.locator(t('review-comment-reply'))).toHaveText([
+      /Agent.*Renamed it\./,
+      /Agent.*Retries cover a flaky net\./,
+    ]);
+    const resolved = page.locator(t('review-comments-resolved'));
+    await expect(resolved).toContainText('Resolved · 2');
+    await resolved.click();
+    await expect(chips).toHaveCount(4);
+    await expect(chips.nth(2)).toHaveText('Change · Resolved');
+
+    await page.locator(t('review-comment-state-3')).click();
+    await expect
+      .poll(() => gitStreamParams(page, 'review.comment.setState'))
+      .toEqual([expect.objectContaining({ id: '3', state: 'open' })]);
+    await expect(send).toHaveText('Send to the orchestrator · 2');
+  },
+);
+
+reviewTest(
+  'a line shows its unsettled comment, and the owner replies under it',
+  async ({ relaunch }) => {
+    const answered = {
+      ...HUNK_COMMENT,
+      sentAt: 1,
+      replies: [{ id: 'r1', author: 'agent', body: 'It is the retry path.', at: 1 }],
+    };
+    const settled = { ...HUNK_COMMENT, id: '2', body: 'Old note.', state: 'addressed' };
+    const { page, modified } = await openHunkDiff(relaunch, {
+      comments: [answered, settled],
+      extraResults: { 'review.comment.reply': { comment: answered } },
+    });
+    const numbers = modified.locator(part('review-line-number-comment'));
+    await expect(numbers).toHaveText('12', { timeout: 15_000 });
+    await numbers.click();
+    const thread = page.locator(t('review-thread'));
+    await expect(thread.getByTestId('review-thread-body')).toHaveText('Why this?');
+    await expect(thread.getByTestId('review-thread-state-chip')).toHaveText('Answered');
+    const reply = thread.getByTestId('review-thread-reply');
+    await expect(reply).toHaveText(/Agent.*It is the retry path\./);
+    await expect(reply).toHaveAttribute('data-author', 'agent');
+
+    await thread.getByTestId('review-thread-reply-open').click();
+    await expect(thread.getByTestId('review-thread-kind-question')).toHaveCount(0);
+    const input = thread.getByTestId('review-thread-input');
+    await expect(input).toBeFocused();
+    await input.fill('Then test it');
+    await thread.getByTestId('review-thread-send').click();
+    await expect
+      .poll(() => gitStreamParams(page, 'review.comment.reply'))
+      .toEqual([expect.objectContaining({ id: '1', body: 'Then test it' })]);
+    await expect(thread.getByTestId('review-thread-body')).toHaveText('Why this?');
+  },
+);
 
 // Contract ade-review-forward, backend half: adeflow TestReviewForwardComments.
 reviewTest(
