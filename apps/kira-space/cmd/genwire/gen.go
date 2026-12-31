@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"go/types"
 	"maps"
 	"os"
 	"reflect"
@@ -16,6 +17,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
@@ -51,6 +53,8 @@ type input struct {
 type output struct {
 	modules  map[string]string
 	registry string
+	// goFiles renders the test copy of the wire types for a schema hash.
+	goFiles func(hash string) (map[string]string, error)
 }
 
 func load(dir string, patterns []string) ([]*packages.Package, error) {
@@ -116,7 +120,60 @@ func generate(in input) (*output, error) {
 	}
 	u.boxRecursive()
 	g.markSent()
-	return g.render(exprs)
+	out, err := g.render(exprs)
+	if err != nil {
+		return nil, err
+	}
+	roots, err := goRoots(u, in)
+	if err != nil {
+		return nil, err
+	}
+	fields, err := serviceFields(reflect.TypeFor[appwire.Wired](), in.services)
+	if err != nil {
+		return nil, err
+	}
+	rows := g.recordedRows()
+	out.goFiles = func(hash string) (map[string]string, error) {
+		return goFiles(u, goInput{services: in.services, fields: fields, roots: roots, recorded: rows, wire: in}, hash)
+	}
+	return out, nil
+}
+
+// goRoots are the wire types beside the bound methods' own.
+func goRoots(u *universe, in input) ([]types.Type, error) {
+	var out []types.Type
+	values := append([]any{}, in.hostReports...)
+	for _, m := range in.hostCalls {
+		values = append(values, m.Args, m.Result)
+	}
+	for _, r := range in.channels {
+		if r.Payload != nil {
+			values = append(values, r.Payload)
+		}
+	}
+	for _, v := range values {
+		t, err := u.fromReflect(reflect.TypeOf(v))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	for _, s := range in.streams {
+		cut := strings.LastIndexByte(s.name, '.')
+		t, err := u.lookup(s.name[:cut], s.name[cut+1:])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	for _, e := range in.exprs {
+		t, err := u.parse(e)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, nil
 }
 
 type generator struct {
@@ -365,49 +422,69 @@ func (g *generator) registry(exprs map[string]*rtype) string {
 	return out.String()
 }
 
-// recorded lists the rows of RECORDED, in the layout cmd/wirerecord writes.
-func (g *generator) recorded(m *module) string {
-	var out strings.Builder
-	row := func(file, name, dir, expr string) {
-		fmt.Fprintf(&out, "    (%q, %q, %q, rt::<%s>),\n", file, name, dir, expr)
+// recordedRow is one message and direction that carries data.
+type recordedRow struct {
+	file, name, dir string
+	types           []*rtype
+	// tuple marks a bound method's arguments, recorded as the whole array.
+	tuple bool
+}
+
+func (g *generator) recordedRows() []recordedRow {
+	var out []recordedRow
+	row := func(file, name, dir string, t *rtype) {
+		out = append(out, recordedRow{file: file, name: name, dir: dir, types: []*rtype{t}})
 	}
 	for _, c := range g.bound {
 		service, _, _ := strings.Cut(c.wire, ".")
 		if len(c.args) > 0 {
-			// The recorded arguments are the whole array, so one argument is a tuple of one.
-			parts := make([]string, len(c.args))
-			for i, a := range c.args {
-				parts[i] = m.expr(a)
-			}
-			tuple := strings.Join(parts, ", ")
-			if len(parts) == 1 {
-				tuple += ","
-			}
-			row(service+".json", c.wire, "args", "("+tuple+")")
+			out = append(out, recordedRow{file: service + ".json", name: c.wire, dir: "args", types: c.args, tuple: true})
 		}
 		// An empty struct result is still a value Go sends.
 		if c.result != nil {
-			row(service+".json", c.wire, "result", m.expr(c.result))
+			row(service+".json", c.wire, "result", c.result)
 		}
 	}
 	for _, c := range g.events {
 		if carries(c.result) {
-			row("events.json", c.wire, "payload", m.expr(c.result))
+			row("events.json", c.wire, "payload", c.result)
 		}
 	}
 	for _, c := range g.hosts {
 		if carries(c.args[0]) {
-			row("host.json", c.wire, "args", m.expr(c.args[0]))
+			row("host.json", c.wire, "args", c.args[0])
 		}
 		if carries(c.result) {
-			row("host.json", c.wire, "result", m.expr(c.result))
+			row("host.json", c.wire, "result", c.result)
 		}
 	}
 	for _, r := range g.reports {
-		row("host.json", r.name, r.dir, m.expr(r.typ))
+		row("host.json", r.name, r.dir, r.typ)
 	}
 	for _, s := range g.streams {
-		row("streams.json", s.name, s.dir, m.expr(s.typ))
+		row("streams.json", s.name, s.dir, s.typ)
+	}
+	return out
+}
+
+// recorded lists the rows of RECORDED, in the layout cmd/wirerecord writes.
+func (g *generator) recorded(m *module) string {
+	var out strings.Builder
+	for _, r := range g.recordedRows() {
+		parts := make([]string, len(r.types))
+		for i, t := range r.types {
+			parts[i] = m.expr(t)
+		}
+		expr := parts[0]
+		if r.tuple {
+			// One argument is a tuple of one.
+			expr = strings.Join(parts, ", ")
+			if len(parts) == 1 {
+				expr += ","
+			}
+			expr = "(" + expr + ")"
+		}
+		fmt.Fprintf(&out, "    (%q, %q, %q, rt::<%s>),\n", r.file, r.name, r.dir, expr)
 	}
 	return out.String()
 }
