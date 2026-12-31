@@ -122,8 +122,28 @@ func (a *App) env() []string {
 	return out
 }
 
-// spawn starts the backend and dials it. The exit watcher fails the test when it ends unasked.
+// spawn starts the backend and dials it.
 func (a *App) spawn(restarted bool) *process {
+	a.t.Helper()
+	p, out, in, gen := a.launch(restarted)
+	stuck := time.AfterFunc(helloTimeout, func() { _ = p.cmd.Process.Kill() })
+	conn, err := client.Dial(out, in, a.clientOptions(p, gen))
+	stuck.Stop()
+	if err != nil {
+		a.expectEnd(p)
+		_ = p.cmd.Process.Kill()
+		<-p.exited
+		a.t.Fatalf("dial backend: %v\n%s", err, tail(p.stderr))
+	}
+	a.mu.Lock()
+	p.conn = conn
+	a.mu.Unlock()
+	close(p.dialled)
+	return p
+}
+
+// launch starts the backend undialled. The exit watcher fails the test when it ends unasked.
+func (a *App) launch(restarted bool) (*process, *os.File, *os.File, int) {
 	a.t.Helper()
 	a.writeOptions()
 	a.mu.Lock()
@@ -179,21 +199,7 @@ func (a *App) spawn(restarted bool) *process {
 			a.t.Errorf("backend (pid %d) ended unasked with code %d: %v\n%s", p.pid, p.code, p.waitErr, tail(p.stderr))
 		}
 	})
-
-	stuck := time.AfterFunc(helloTimeout, func() { _ = p.cmd.Process.Kill() })
-	conn, err := client.Dial(outRead, inWrite, a.clientOptions(p, gen))
-	stuck.Stop()
-	if err != nil {
-		a.expectEnd(p)
-		_ = p.cmd.Process.Kill()
-		<-p.exited
-		a.t.Fatalf("dial backend: %v\n%s", err, tail(p.stderr))
-	}
-	a.mu.Lock()
-	p.conn = conn
-	a.mu.Unlock()
-	close(p.dialled)
-	return p
+	return p, outRead, inWrite, gen
 }
 
 func (a *App) expectEnd(p *process) {

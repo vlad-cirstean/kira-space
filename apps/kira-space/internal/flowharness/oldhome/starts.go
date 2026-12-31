@@ -39,6 +39,7 @@ var startRules = []startRule{
 	{name: "git-log", apply: logBackgroundGit, every: true},
 	{name: "folder-docs", apply: writeFolderDocs},
 	{name: "conflict-watch", apply: trackConflicts, every: true},
+	{name: "torn-write", apply: tornWrites, every: true},
 }
 
 // adopt copies cols of the row found into want, where the row is there.
@@ -227,6 +228,17 @@ func trackConflicts(want, after *State) {
 		key := br["task_id"] + "|rebase:" + br["id"]
 		if found := rows(after, "ade_tracked_items")[key]; found != nil && t.Rows[key] == nil && br["name"] != "" && br["archived_at"] == "NULL" {
 			t.Rows[key] = maps.Clone(found)
+		}
+	}
+}
+
+var tempName = regexp.MustCompile(`(^|/)\.[^/]+\d{6,}$`)
+
+// tornWrites allows the temporary file an atomic write leaves when the process dies inside it.
+func tornWrites(want, after *State) {
+	for name, sum := range after.Files {
+		if _, had := want.Files[name]; !had && tempName.MatchString(name) {
+			want.Files[name] = sum
 		}
 	}
 }
