@@ -20,7 +20,12 @@ func TestStatusGlanceEndedDirty(t *testing.T) {
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "done", Sh: work}})
 	l := f.run(t, "feat/glance")
 
-	br := branchOf(t, board(t, f.app), f.taskID, f.repoID)
+	// The state writer may have started the conflict check already: read the board once it settled.
+	var br adewire.Branch
+	testx.WaitUntil(t, waitFor, func() bool {
+		br = branchOf(t, board(t, f.app), f.taskID, f.repoID)
+		return br.ConflictCheck == "done"
+	})
 	if br.DiffStat == nil || *br.DiffStat != (adewire.BranchChanges{Files: 2, Added: 3, Deleted: 1}) {
 		t.Fatalf("diffStat = %+v, want 2 files, +3 -1", br.DiffStat)
 	}
