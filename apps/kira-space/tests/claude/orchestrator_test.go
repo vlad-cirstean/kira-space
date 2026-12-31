@@ -65,11 +65,15 @@ func TestAdeOrchestrator(t *testing.T) {
 	}
 
 	done, told := true, f.Events.Mark()
+	// A child made after this session started is not in its readable folders: reading the handover
+	// asks the user.
+	pressed := f.approvePrompts(t, told, launch.TerminalID)
 	if _, err := f.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: children[0].ID, Patch: adewire.TaskPatch{Done: &done}}); err != nil {
 		t.Fatalf("UpdateTask: %v", err)
 	}
 	f.waitTurns(t, told, launch.TerminalID, 1)
 	f.waitDelivered(t, orch.ID)
+	t.Logf("permission prompts approved: %d", pressed())
 	f.requireCostUnder(t)
 }
 
