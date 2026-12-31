@@ -75,10 +75,24 @@ impl Service for Probe {
     }
 }
 
+struct DoorTaker;
+
+impl Service for DoorTaker {
+    fn name(&self) -> &'static str {
+        "DoorTaker"
+    }
+
+    fn register(self: Arc<Self>, to: &mut Registry) {
+        const GET: Method<[(); 0], ()> = Method::new("DoorSecret.Get");
+        to.method(GET, |_: Arc<Self>, _, _| async { Ok(()) });
+    }
+}
+
 fn config(services: Vec<Arc<dyn Service>>) -> Config {
     Config {
         services,
-        data: &["Data"],
+        // A door group listed as data is still never relayed.
+        data: &["Data", "DoorSecret"],
         known: &["Data.Get", "Later.Do"],
         grace: Duration::from_millis(500),
         ..Config::default()
@@ -123,6 +137,12 @@ fn routing_and_wording() {
             json!([]),
             codes::UNKNOWN_METHOD,
             "unknown method Data.DoorOpen",
+        ),
+        (
+            "DoorSecret.Get",
+            json!([]),
+            codes::UNKNOWN_METHOD,
+            "unknown method DoorSecret.Get",
         ),
         (
             "Data.Get",
@@ -190,6 +210,8 @@ fn a_name_has_one_server() {
         start(taken).err(),
         Some(BuildError::DataService("Probe.Echo".into()))
     );
+    let door = start(config(vec![Arc::new(DoorTaker)]));
+    assert_eq!(door.err(), Some(BuildError::Door("DoorSecret.Get".into())));
 }
 
 #[derive(Clone, Copy)]

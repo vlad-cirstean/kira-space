@@ -70,7 +70,9 @@ impl std::error::Error for BuildError {}
 
 /// Whether the app may never call `method`.
 pub(crate) fn is_door(method: &str) -> bool {
+    // `door.<Name>`, `Door<Group>.<Method>` or `<Service>.Door<Name>`.
     method.starts_with("door.")
+        || method.starts_with("Door")
         || method
             .split_once('.')
             .is_some_and(|(_, name)| name.starts_with("Door"))
