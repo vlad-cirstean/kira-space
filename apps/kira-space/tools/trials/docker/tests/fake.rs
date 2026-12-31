@@ -1,11 +1,13 @@
 //! An engine older than the types, and one that says things the types do not know.
 
-mod common;
+mod common {
+    pub mod tmp;
+}
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use common::tmp;
+use common::tmp::tmp;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use trial_docker::{Endpoint, Engine};
 

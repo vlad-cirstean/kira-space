@@ -2,13 +2,85 @@
 
 mod common;
 
-use std::sync::Arc;
+use std::io;
 use std::time::{Duration, Instant};
 
-use common::*;
+use common::link::*;
+use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
 use tokio::time::timeout;
+use trial_mux::{Session, Stream};
+
+/// The control stream: one line per command and per reply.
+struct Control {
+    stream: Stream,
+    pending: Vec<u8>,
+}
+
+impl Control {
+    async fn new(side: &Session, client: bool) -> Self {
+        Control {
+            stream: control_stream(side, client).await,
+            pending: Vec::new(),
+        }
+    }
+
+    async fn send(&mut self, line: &str) {
+        let line = format!("{line}\n");
+        self.stream
+            .write_all(line.as_bytes())
+            .await
+            .expect("control write");
+    }
+
+    async fn line(&mut self) -> String {
+        loop {
+            if let Some(end) = self.pending.iter().position(|&b| b == b'\n') {
+                let line = String::from_utf8_lossy(&self.pending[..end]).into_owned();
+                self.pending.drain(..=end);
+                return line;
+            }
+            let mut buf = [0u8; 4096];
+            let n = self.stream.read(&mut buf).await.expect("control read");
+            assert!(n > 0, "control stream ended");
+            self.pending.extend_from_slice(&buf[..n]);
+        }
+    }
+
+    async fn call(&mut self, command: &str) -> String {
+        self.send(command).await;
+        self.line().await
+    }
+
+    async fn ping(&mut self) -> Duration {
+        let start = std::time::Instant::now();
+        assert_eq!(self.call("ping").await, "pong");
+        start.elapsed()
+    }
+}
+
+/// Reads to end of stream and returns the length and checksum.
+async fn drain(stream: &mut Stream) -> io::Result<(usize, String)> {
+    let mut buf = vec![0u8; 64 << 10];
+    let mut hash = Sha256::new();
+    let mut total = 0;
+    loop {
+        let n = stream.read(&mut buf).await?;
+        if n == 0 {
+            return Ok((total, hex(&hash.finalize())));
+        }
+        hash.update(&buf[..n]);
+        total += n;
+    }
+}
+
+/// Waits until the session reports closed.
+async fn ended(side: &Session) {
+    while !side.is_closed() {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
 
 macro_rules! both_roles {
     ($name:ident, $limit:expr) => {
@@ -42,7 +114,7 @@ async fn many_streams(client: bool) {
                 tasks.push(tokio::spawn(async move {
                     let data = read_all(&mut s).await.expect("read");
                     s.write_all(&data).await.expect("echo");
-                    s.close_write().await.expect("close");
+                    s.shutdown().await.expect("close");
                     s
                 }));
             }
@@ -59,11 +131,11 @@ async fn many_streams(client: bool) {
     for i in 0..500u32 {
         let side = side.clone();
         ours.push(tokio::spawn(async move {
-            let mut s = side.open().await.expect("open");
+            let mut s = side.open().expect("open");
             let want: Vec<u8> = (0..2048u32).map(|j| (i + j) as u8).collect();
             s.write_all(b"echo\n").await.expect("header");
             s.write_all(&want).await.expect("write");
-            s.close_write().await.expect("close");
+            s.shutdown().await.expect("close");
             assert_eq!(read_all(&mut s).await.expect("read"), want, "stream {i}");
         }));
     }
@@ -80,10 +152,10 @@ both_roles!(one_gib_up, 300);
 async fn one_gib_up(client: bool) {
     let (side, _peer) = connect(client, &[]).await;
     let _control = Control::new(&side, client).await;
-    let mut s = side.open().await.expect("open");
+    let mut s = side.open().expect("open");
     s.write_all(b"sink\n").await.expect("header");
     let sum = send(&mut s, GIB).await.expect("send");
-    s.close_write().await.expect("close");
+    s.shutdown().await.expect("close");
     let reply = String::from_utf8(read_all(&mut s).await.expect("reply")).expect("text");
     assert_eq!(reply.trim(), format!("{GIB} {sum}"));
 }
@@ -92,7 +164,7 @@ both_roles!(one_gib_down, 300);
 async fn one_gib_down(client: bool) {
     let (side, _peer) = connect(client, &[]).await;
     let mut control = Control::new(&side, client).await;
-    let mut s = side.open().await.expect("open");
+    let mut s = side.open().expect("open");
     s.write_all(format!("source {GIB}\n").as_bytes())
         .await
         .expect("header");
@@ -128,7 +200,7 @@ async fn slow_reader(client: bool) {
     assert!(worst < Duration::from_millis(100), "{worst:?}");
 
     // The other way: a Go stream nobody reads, and a writer blocked on its window.
-    let mut stalled = side.open().await.expect("open");
+    let mut stalled = side.open().expect("open");
     stalled.write_all(b"stall\n").await.expect("header");
     let writer = tokio::spawn(async move {
         let _ = stalled.write_all(&vec![0u8; 4 << 20]).await;
@@ -150,9 +222,9 @@ both_roles!(half_close_ours, 60);
 async fn half_close_ours(client: bool) {
     let (side, _peer) = connect(client, &[]).await;
     let mut control = Control::new(&side, client).await;
-    let mut s = side.open().await.expect("open");
+    let mut s = side.open().expect("open");
     s.write_all(b"source 8388608\n").await.expect("header");
-    s.close_write().await.expect("close");
+    s.shutdown().await.expect("close");
     let (n, sum) = drain(&mut s).await.expect("drain");
     assert_eq!(n, 8 << 20, "short answer after our half-close");
     assert_eq!(
@@ -171,7 +243,7 @@ async fn half_close_theirs(client: bool) {
     let sum = send(&mut s, 4 << 20)
         .await
         .expect("answer after their half-close");
-    s.close_write().await.expect("close");
+    s.shutdown().await.expect("close");
     assert_eq!(control.line().await, format!("ask {} {sum}", 4 << 20));
 }
 
@@ -183,7 +255,7 @@ async fn silent_peer(client: bool) {
         while theirs.read(&mut buf).await.is_ok_and(|n| n > 0) {}
     });
     let start = Instant::now();
-    let side = side(ours, client).await;
+    let side = side(ours, client);
     ended(&side).await;
     let took = start.elapsed();
     println!("silent peer detected after {took:?}");
@@ -248,13 +320,13 @@ async fn broken_download(
     let result = {
         let download = async {
             let stream = if client {
-                side.open().await
+                side.open()
             } else {
                 side.accept().await
             };
             // The control stream only exists so that both sides have opened in the right order.
             let _control = stream?;
-            let mut s = side.open().await?;
+            let mut s = side.open()?;
             s.write_all(b"source 1048576\n").await?;
             drain(&mut s).await
         };
@@ -321,13 +393,12 @@ async fn refused_frames(client: bool) {
     ];
     for (name, bytes) in bad {
         let (ours, mut theirs) = UnixStream::pair().expect("pair");
-        let side = side(ours, client).await;
+        let side = side(ours, client);
         theirs.write_all(&bytes).await.expect("write");
         assert!(
             timeout(Duration::from_secs(2), ended(&side)).await.is_ok(),
             "{name} was accepted"
         );
         drop(theirs);
-        let _: Arc<dyn Side> = side;
     }
 }

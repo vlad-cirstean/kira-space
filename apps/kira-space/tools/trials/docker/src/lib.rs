@@ -131,9 +131,7 @@ impl ServerCertVerifier for NoVerify {
 
 /// PEM files are read by the TLS library from their paths.
 fn tls_config(tls: &Tls) -> Result<rustls::ClientConfig, Error> {
-    // ring, not the recommended aws-lc-rs: no C build needed.
-    #[allow(deprecated)]
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let builder = rustls::ClientConfig::builder_with_provider(provider.clone())
         .with_safe_default_protocol_versions()?;
     let builder = if tls.skip_verify {

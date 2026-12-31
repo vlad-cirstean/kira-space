@@ -1,14 +1,15 @@
-//! Throughput against Go to Go on one machine. Run alone, in release:
-//! `build-gate.sh batch <binary> --ignored --nocapture --test-threads=1`.
+//! Throughput against Go to Go on one machine. Run alone:
+//! `cargo bench -p trial-mux --bench throughput`, or `build-gate.sh batch` on the built binary.
 
+#[path = "../tests/common/mod.rs"]
 mod common;
 
 use std::process::Stdio;
 use std::time::Instant;
 
-use common::*;
-use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::process::Command;
+use common::link::*;
+use common::peer::peer;
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
 const MIB: usize = 1024;
 
@@ -16,12 +17,9 @@ const MIB: usize = 1024;
 async fn go_to_go() -> (f64, f64) {
     let path = std::env::temp_dir().join(format!("mux-bench-{}.sock", std::process::id()));
     let _ = std::fs::remove_file(&path);
-    let mut server = Command::new(peer_binary())
-        .arg("-sock")
-        .arg(&path)
+    let mut server = peer(&path)
         .args(["-listen", "-role", "server"])
         .stdout(Stdio::piped())
-        .kill_on_drop(true)
         .spawn()
         .expect("server");
     let mut lines = BufReader::new(server.stdout.take().expect("stdout")).lines();
@@ -29,9 +27,7 @@ async fn go_to_go() -> (f64, f64) {
         lines.next_line().await.expect("line").as_deref(),
         Some("listening")
     );
-    let client = Command::new(peer_binary())
-        .arg("-sock")
-        .arg(&path)
+    let client = peer(&path)
         .args(["-role", "client", "-bench", &MIB.to_string()])
         .output()
         .await
@@ -46,19 +42,19 @@ async fn go_to_go() -> (f64, f64) {
 
 async fn rust_to_go(client: bool) -> (f64, f64) {
     let (side, _peer) = connect(client, &[]).await;
-    let _control = Control::new(&side, client).await;
+    let _control = control_stream(&side, client).await;
     let size = MIB << 20;
 
     let start = Instant::now();
-    let mut s = side.open().await.expect("open");
+    let mut s = side.open().expect("open");
     s.write_all(b"sink\n").await.expect("header");
     send(&mut s, size).await.expect("send");
-    s.close_write().await.expect("close");
+    s.shutdown().await.expect("close");
     read_all(&mut s).await.expect("reply");
     let up = start.elapsed().as_secs_f64();
 
     let start = Instant::now();
-    let mut s = side.open().await.expect("open");
+    let mut s = side.open().expect("open");
     s.write_all(format!("source {size}\n").as_bytes())
         .await
         .expect("header");
@@ -75,9 +71,8 @@ async fn rust_to_go(client: bool) -> (f64, f64) {
     (up, start.elapsed().as_secs_f64())
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "timing: runs alone"]
-async fn throughput() {
+#[tokio::main(flavor = "multi_thread", worker_threads = 4)]
+async fn main() {
     for round in 0..3 {
         let go = go_to_go().await;
         let client = rust_to_go(true).await;

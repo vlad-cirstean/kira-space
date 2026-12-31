@@ -6,7 +6,7 @@ Run from the repository root (`scripts/cargo.sh` changes into `apps/kira-space-g
 
     scripts/cargo.sh test --manifest-path ../kira-space/tools/trials/Cargo.toml -p trial-mux
     scripts/cargo.sh lint --manifest-path ../kira-space/tools/trials/Cargo.toml -p trial-mux
-    scripts/cargo.sh test --release --manifest-path ../kira-space/tools/trials/Cargo.toml -p trial-mux --test bench -- --ignored --nocapture
+    scripts/cargo.sh bench --manifest-path ../kira-space/tools/trials/Cargo.toml -p trial-mux --bench throughput
 
 `trial-shell check` runs every process rule; `trial-shell` alone asks your login shell for its
 environment and prints variable names and the time, never values:

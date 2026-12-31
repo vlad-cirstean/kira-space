@@ -10,10 +10,10 @@ bytes = "1.12.2"
 http-body-util = "0.1.5"
 hyper = { version = "1.13.1", features = ["client", "http1"] }
 hyper-util = { version = "0.1.22", features = ["client-legacy", "http1", "tokio"] }
-rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 rustls-pki-types = "1.16.0"
 tokio = { version = "1.55.0", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
-tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
 tower-service = "0.3.3"
 
 [dev-dependencies]

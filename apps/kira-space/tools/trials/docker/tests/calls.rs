@@ -1,8 +1,14 @@
 //! Every call the Go module makes, on the local engine and over dial-stdio.
 
-mod common;
+mod common {
+    pub mod engine;
+    pub mod run;
+    pub mod socket;
+    pub mod tmp;
+}
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use bollard::container::LogOutput;
@@ -17,10 +23,31 @@ use bollard::query_parameters::{
     ListVolumesOptionsBuilder, LogsOptionsBuilder, RenameContainerOptionsBuilder,
     StatsOptionsBuilder, UploadToContainerOptionsBuilder,
 };
-use common::{IMAGE, local, remove, ssh, start, tmp};
+use common::engine::{IMAGE, local, remove, start};
+use common::tmp::tmp;
 use futures_util::StreamExt as _;
 use tokio::io::AsyncWriteExt as _;
-use trial_docker::Engine;
+use trial_docker::{Endpoint, Engine};
+
+/// `ssh` for the dial-stdio route: drops the ssh flags and destination, runs the rest here.
+fn stand_in_ssh(dir: &Path) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt as _;
+    let path = dir.join("ssh");
+    std::fs::write(
+        &path,
+        "#!/bin/sh\nwhile [ \"$1\" != -- ]; do shift; done\nshift 2\nexec \"$@\"\n",
+    )
+    .expect("write");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    path
+}
+
+fn ssh(dir: &Path) -> Endpoint {
+    Endpoint::Ssh {
+        program: stand_in_ssh(dir),
+        destination: "trial@stand-in".into(),
+    }
+}
 
 async fn every_call(engine: &Engine, tag: &str) {
     let d = &engine.docker;
@@ -186,7 +213,7 @@ async fn every_call(engine: &Engine, tag: &str) {
     // Archive upload, as the runner install does it.
     let dir = tmp(&format!("tar-{tag}"));
     std::fs::write(dir.join("runner"), "bytes\n").expect("write");
-    common::run("tar", &["-cf", "a.tar", "runner"], &dir);
+    common::run::run("tar", &["-cf", "a.tar", "runner"], &dir);
     let tar = std::fs::read(dir.join("a.tar")).expect("tar");
     d.upload_to_container(
         &renamed,

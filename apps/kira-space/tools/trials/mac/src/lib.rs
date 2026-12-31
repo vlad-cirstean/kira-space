@@ -16,15 +16,18 @@ pub const TRIAL_ACCOUNT: &str = "Kira Space Trial";
 pub const KEY_LEN: usize = 32;
 
 /// The key. No `Debug` and no `Display`: it is never written anywhere.
-#[cfg_attr(not(feature = "db"), allow(dead_code))]
-pub struct Key([u8; KEY_LEN]);
+/// Without `db` nothing decrypts, so the bytes are not kept.
+pub struct Key(#[cfg(feature = "db")] [u8; KEY_LEN]);
 
 impl Key {
     pub fn new(bytes: &[u8]) -> Result<Self, ReadError> {
-        bytes
+        let _key: [u8; KEY_LEN] = bytes
             .try_into()
-            .map(Self)
-            .map_err(|_| ReadError::WrongLength(bytes.len()))
+            .map_err(|_| ReadError::WrongLength(bytes.len()))?;
+        Ok(Self(
+            #[cfg(feature = "db")]
+            _key,
+        ))
     }
 
     #[cfg(feature = "db")]

@@ -1,11 +1,17 @@
 //! The TLS rules of a context, against a proxy in front of the local engine.
 
-mod common;
+mod common {
+    pub mod run;
+    pub mod socket;
+    pub mod tmp;
+}
 
 use std::path::Path;
 use std::sync::Arc;
 
-use common::{SOCKET, run, tmp};
+use common::run::run;
+use common::socket::SOCKET;
+use common::tmp::tmp;
 use rustls_pki_types::pem::PemObject as _;
 use rustls_pki_types::{CertificateDer, PrivateKeyDer};
 use trial_docker::{Endpoint, Engine, Tls};
@@ -86,13 +92,12 @@ fn authority(dir: &Path, name: &str) {
 }
 
 /// TLS in front of the engine's socket; a client certificate of `ca` is required.
-#[allow(deprecated)]
 async fn proxy(dir: &Path) -> String {
     let mut roots = rustls::RootCertStore::empty();
     roots
         .add(CertificateDer::from_pem_file(dir.join("a-ca.pem")).expect("ca"))
         .expect("root");
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let verifier = rustls::server::WebPkiClientVerifier::builder_with_provider(
         Arc::new(roots),
         provider.clone(),

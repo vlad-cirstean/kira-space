@@ -230,7 +230,6 @@ pub fn run() {
 
     window.center();
     window.makeKeyAndOrderFront(None);
-    #[allow(deprecated)]
-    app.activateIgnoringOtherApps(true);
+    app.activate();
     app.run();
 }

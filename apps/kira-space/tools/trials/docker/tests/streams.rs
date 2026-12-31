@@ -1,11 +1,14 @@
 //! A slow log reader, and what dropping a stream closes.
 
-mod common;
+mod common {
+    pub mod engine;
+    pub mod socket;
+}
 
 use std::time::Duration;
 
 use bollard::query_parameters::LogsOptionsBuilder;
-use common::{local, remove, start};
+use common::engine::{local, remove, start};
 use futures_util::StreamExt as _;
 
 fn rss_kib() -> u64 {

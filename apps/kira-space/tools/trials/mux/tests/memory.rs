@@ -1,12 +1,14 @@
 //! A counting allocator, so this test binary holds nothing else.
 
-mod common;
+mod common {
+    pub mod peer;
+}
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use common::*;
+use common::peer::peer;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixListener;
 use trial_mux::{Config, Session};
@@ -35,11 +37,8 @@ static ALLOCATOR: Counting = Counting;
 async fn receive_memory_stays_under_the_session_bound() {
     let path = std::env::temp_dir().join(format!("mux-mem-{}.sock", std::process::id()));
     let listener = UnixListener::bind(&path).expect("bind");
-    let _peer = tokio::process::Command::new(peer_binary())
-        .arg("-sock")
-        .arg(&path)
+    let _peer = peer(&path)
         .args(["-role", "server"])
-        .kill_on_drop(true)
         .spawn()
         .expect("spawn muxpeer");
     let (conn, _) = listener.accept().await.expect("accept");
