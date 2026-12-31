@@ -64,10 +64,6 @@
  * module and test hosts, tracked Rust has no hook or `test-support` feature gate, no hook switch and
  * no `data-testid` literal; a spec under `tests/ui` never mentions GPUI or a driver switch.
  *
- * N27 the `loopbacklan` build tag opens the phone server to loopback, so no build or packaging
- * file names it: only its two `network*.go` files, the Rust integration tests, the Go flow test
- * harness that builds the backend, docs and this guard may.
- *
  * N30 app crates of the GPUI app read no system time or zone (`SystemTime`, `Instant`, `Timestamp`,
  * `Zoned` `::now`, `TimeZone::system`): `kira-core/src/clock.rs` owns them. The backend crate and the
  * test host are outside.
@@ -114,7 +110,6 @@ export type Rule =
   | 'N24'
   | 'N25'
   | 'N26'
-  | 'N27'
   | 'N28'
   | 'N29'
   | 'N30'
@@ -1607,19 +1602,6 @@ export function underTestHits(path: string, source: string): Hit[] {
   return hits;
 }
 
-const N27_OWNERS =
-  /^(?:apps\/kira-space\/cmd\/kira-backend\/network(?:_loopback)?\.go|apps\/kira-space-gpui\/crates\/kira-backend\/tests\/.+|apps\/kira-space\/internal\/flowharness\/wireapp\/process\.go|docs\/.+|scripts\/check-conventions(?:\.spec)?\.ts)$/;
-
-export function testTagHits(paths: readonly string[]): Hit[] {
-  return paths
-    .filter((path) => !N27_OWNERS.test(path))
-    .map((path) => ({
-      rule: 'N27',
-      path,
-      message: 'names the loopbacklan tag, which only the integration tests build with',
-    }));
-}
-
 /** Per-file entries whose file is gone. */
 export function staleAllowHits(tracked: ReadonlySet<string>): Hit[] {
   const lists = [['N23', 'N23_RUST_PENDING', N23_RUST_PENDING]] as const;
@@ -1674,8 +1656,6 @@ function collectHits(): Hit[] {
   hits.push(...selectionHits());
   hits.push(...styleHits());
   hits.push(...historyHits());
-  const tagged = Bun.spawnSync(['git', 'grep', '-l', '-z', 'loopbacklan'], { cwd: REPO_ROOT });
-  hits.push(...testTagHits(new TextDecoder().decode(tagged.stdout).split('\0').filter(Boolean)));
   hits.push(...shortcutHits());
   for (const { path, literal } of EVENT_FILES) {
     hits.push(...eventHits(path, readFileSync(join(REPO_ROOT, path), 'utf8'), literal));

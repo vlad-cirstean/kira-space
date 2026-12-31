@@ -85,6 +85,7 @@ func Start(reporter *startupfail.Reporter) (b *Boot, owned bool) {
 		slog.Info("kira-space: another instance already owns this home; exiting", "scope", "startup")
 		return nil, false
 	}
+	checkTestDocument()
 
 	db, err := storage.Open()
 	if err != nil {

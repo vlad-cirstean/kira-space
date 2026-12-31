@@ -60,6 +60,7 @@ func run() int {
 	server.Start()
 
 	options := buildOptions(boot, server)
+	test := newTestBuild(server)
 	options.UpdateWaitPID = shell
 	// After Start, which lets the hello out: a keychain prompt has no time limit, and no window
 	// exists yet, so a quit must still end the wait.
@@ -68,11 +69,14 @@ func run() int {
 	if !keyed {
 		return exitCode(err)
 	}
-	overrideNetwork(&options)
+	if err := test.options(&options); err != nil {
+		reporter.Fatal(startupfail.StepSettings, err)
+	}
 	wired, err := appwire.Build(options)
 	if err != nil {
 		reporter.Fatal(startupfail.StepSettings, err)
 	}
+	test.wire(wired)
 	quit := make(chan struct{})
 	var quitOnce sync.Once
 	wired.Quitter.Attach(func() {
@@ -82,7 +86,7 @@ func run() int {
 	})
 	wired.StartMobile()
 
-	handlers, windows := bind(boot, wired, server)
+	handlers, windows := bind(boot, wired, server, test)
 	// Register the windows before any report or OS event is handled: a restarted backend's shell
 	// already has them, so a close in between would skip the unsaved prompt, and on a fresh start a
 	// reopen or note click would find no window and open a second one.

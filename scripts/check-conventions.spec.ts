@@ -31,7 +31,6 @@ import {
   stateAndMenuNameHits,
   styleBlockHits,
   testSuffixHit,
-  testTagHits,
   underTestHits,
   wideCommentHits,
 } from './check-conventions';
@@ -753,19 +752,6 @@ describe('N29 message catalog', () => {
     expect(messageHits('apps/kira-space-gpui/crates/kira-i18n/src/messages.rs', line)).toEqual([]);
     expect(messageHits(view, 'tr.t(catalog::git::X, &[]);')).toEqual([]);
     expect(messageHits(view, '// Message::new(...) is not used')).toEqual([]);
-  });
-});
-
-describe('N27 loopback test tag', () => {
-  test('only the build files, the integration tests and docs may name it', () => {
-    expect(
-      testTagHits([
-        'apps/kira-space/cmd/kira-backend/network_loopback.go',
-        'apps/kira-space-gpui/crates/kira-backend/tests/sidecar/common.rs',
-        'docs/DEV_ENVIRONMENT.md',
-      ]),
-    ).toEqual([]);
-    expect(testTagHits(['apps/kira-space/build/darwin/Taskfile.yml'])[0]?.rule).toBe('N27');
   });
 });
 

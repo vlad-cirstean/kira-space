@@ -44,8 +44,8 @@ fn build() -> TestResult<PathBuf> {
     // Renamed into place, so a test running elsewhere never sees half a binary.
     let partial = out.with_extension(std::process::id().to_string());
     let status = Command::new("go")
-        // `loopbacklan`: see `network_loopback.go`.
-        .args(["build", "-tags", "server,loopbacklan", "-o"])
+        // `kiratest`: the backend reads its options document (`KIRA_TEST_OPTIONS`).
+        .args(["build", "-tags", "server,kiratest", "-o"])
         .arg(&partial)
         .arg("./apps/kira-space/cmd/kira-backend")
         .current_dir(repo_root()?)
@@ -89,6 +89,11 @@ impl Home {
             root.join("home/.gitconfig"),
             "[user]\n\tname = Flow Test\n\temail = flow@example.test\n[init]\n\tdefaultBranch = main\n",
         )?;
+        // The phone server takes loopback for the trusted LAN.
+        fs::write(
+            root.join("options.json"),
+            r#"{"version":1,"phone":{"network":"loopback"}}"#,
+        )?;
         Ok(Self { root })
     }
 
@@ -111,6 +116,8 @@ impl Home {
             entry("GIT_CONFIG_GLOBAL", self.root.join("home/.gitconfig")),
             "GIT_CONFIG_NOSYSTEM=1".into(),
             "KIRA_INSECURE_SECRETS=1".into(),
+            "KIRA_TEST_SIDECAR=1".into(),
+            entry("KIRA_TEST_OPTIONS", self.root.join("options.json")),
             "TZ=UTC".into(),
         ]
     }

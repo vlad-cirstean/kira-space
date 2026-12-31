@@ -37,9 +37,8 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 
 // bind gives wired its window manager over the shell and returns what answers the shell.
 // Window reports and OS events come on one goroutine, in the order the shell sent them.
-func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sidecar.Handlers, *hostadapter.Windows) {
-	services := wired.Bound()
-	bindings := sidecar.NewBindings(services)
+func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server, test testBuild) (sidecar.Handlers, *hostadapter.Windows) {
+	bindings := sidecar.NewBindings(test.services(wired.Bound()))
 
 	notifier := hostadapter.NewNotifier(server)
 	wired.AgentNotify.SetSink(agentnotify.SinkFor(notifier))
@@ -66,7 +65,7 @@ func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sid
 		rec.Bounds = nil
 		windows.Open(hostcall.WindowProof, rec)
 	})
-	wired.BindShell(appwire.ShellHooks{
+	hooks := appwire.ShellHooks{
 		OpenWindow: func(rec shell.WindowRecord) {
 			rec.Bounds = nil
 			windows.Open(hostcall.WindowNormal, rec)
@@ -85,7 +84,9 @@ func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sid
 		},
 		Clipboard: hostadapter.Clipboard{Host: server}.Text,
 		Shortcuts: shortcuts,
-	})
+	}
+	test.shell(&hooks)
+	wired.BindShell(hooks)
 	reopen := func() {
 		if len(wired.Windows.Keys()) > 0 {
 			return

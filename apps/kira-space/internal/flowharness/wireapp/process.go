@@ -39,7 +39,7 @@ const (
 
 var goBackend = &rig.Program{
 	Name: "kira-backend", Package: "github.com/kirathecat/kira-studio/apps/kira-space/cmd/kira-backend",
-	Tags: "kiratest,loopbacklan",
+	Tags: "kiratest",
 }
 
 // passEnv is what the backend inherits from the test process; everything else it gets is set by

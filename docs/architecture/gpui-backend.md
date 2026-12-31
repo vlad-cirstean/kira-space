@@ -137,10 +137,11 @@ Unknown fields are ignored by the app. Feature `strict` refuses them, for tests.
 ## Tests
 
 - The Go client of the protocol is `internal/sidecar/client`; the Go wire harness (`flowharness/wireapp`) drives the
-  built backend through it. The harness builds it with `kiratest,loopbacklan`; `kiratest` also resolves git off macOS.
+  built backend through it. The harness builds it with `kiratest`, which also resolves git off macOS.
 - `crates/kira-backend/tests/sidecar/` runs the real sidecar on a temporary home, started through `env -i`
   with a `PATH` holding only `git` and a shell.
-- The test build sets the Go tag `loopbacklan`: the phone server takes loopback for the trusted LAN,
-  so it serves on a machine without a private network. No packaging script sets the tag.
+- The test build sets the Go tag `kiratest`: the backend reads the options document `KIRA_TEST_OPTIONS` names and
+  serves the `Test` service (`testing.md`). `phone.network: loopback` takes loopback for the trusted LAN, so the
+  phone server runs on a machine without a private network. No packaging script sets the tag.
 - The latency test asserts an empty call's p95 under 2 ms idle and with one 1 MiB file read in flight. It prints the
   figures with four in flight too, which miss the limit: `known-open-items.md`.
