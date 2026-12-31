@@ -18,6 +18,7 @@ Test tiers, fixtures, real-container suites, CI entry points.
 - appwire.Options exposes test seams GhLocator and TrackerGrace, set via flowharness.WithoutGh and WithTrackerGrace.
 - The fake claude prints no stream init line under --output-format json, accepts an inline --mcp-config, and answers headless calls by --system-prompt through scenario prompts rules.
 - Space flow tests live in internal/flows/{gitflow,repoflow,editorflow,adeflow,termflow,appflow,mobileflow,githostflow}; bun run test:flows is the general suite, and test:flows:complete sets KIRA_FLOW_COMPLETE=1 and adds slow permutation coverage.
+- Test build (`-tags kiratest`, `internal/testseam`): the sidecar reads the options document `KIRA_TEST_OPTIONS` names (`flowharness/wireapp/testopts`; unset means product defaults) and serves the `Test` service (names and shapes in `testseam`). Stateful fakes stay in the test process and are reached by `test.*` host calls. A bad document ends it with exit 2 before storage opens. `verify-packaging.sh` checks that no packaged program holds it.
 - A server build (`-tags server`) and a `kiratest` build locate git through gitclient.NewHostLocator (`internal/appboot/locator_server.go`), not the darwin-only locator.
 - Contract fixtures: a scenario runs twice against the same JSON, as a Go flow test via app.Contract and as a UI spec via contract(scenario, key), both reading apps/<app>/tests/contract/<scenario>.json.
 - A backend change that moves a contract value fails the Go flow test; a hand edit of the contract JSON fails both halves.

@@ -44,6 +44,14 @@ binary_format() {
   esac
 }
 
+# Text only a test build holds: the options document's variable and a `Test` call.
+TEST_BUILD_RE='KIRA_TEST_OPTIONS|Test\.ClockAdvance'
+
+# test_build_hits <dir>...: programs, and any other file, holding test build text.
+test_build_hits() {
+  grep -rlaE -- "$TEST_BUILD_RE" "$@" 2>/dev/null || true
+}
+
 # check_bundle <app> <release|stage>: the bundle's contents against config.yml and the source
 # Info.plist. A stage tree is unsigned, holds host binaries and may carry the `server` tag.
 check_bundle() {
@@ -76,6 +84,9 @@ check_bundle() {
       fail "wrong runner format" "$_runner is not ${_pair#*:}"
     fi
   done
+
+  _hits="$(test_build_hits "$_app/Contents/MacOS" "$_app/Contents/Resources/runner")"
+  [ -z "$_hits" ] || fail "test build in the bundle" "$_hits"
 
   _backend="$_app/Contents/MacOS/kira-backend"
   if [ -x "$_backend" ]; then
@@ -289,6 +300,29 @@ S18_RESULT="$(
 rm -rf "$S18_DIR"
 if [ -n "$S18_RESULT" ]; then
   fail "S10 scan self-test" "$S18_RESULT"
+fi
+
+T1_DIR="$(mktemp -d)"
+printf '\317\372\355\376\0KIRA_TEST_OPTIONS\0' >"$T1_DIR/options"
+printf '\177ELF\0Test.ClockAdvance\0' >"$T1_DIR/calls"
+printf '\177ELF\0KIRA_SPACE_HOME\0ClockAdvance\0' >"$T1_DIR/clean"
+T1_GOT="$(test_build_hits "$T1_DIR" | sed 's|.*/||' | sort | tr '\n' ' ')"
+rm -rf "$T1_DIR"
+[ "$T1_GOT" = "calls options " ] || fail "test build scan self-test" "reported '$T1_GOT', want 'calls options '"
+
+# The packaged backend links no test package, on either platform's packaging tags. Listing needs
+# the built phone app the backend embeds.
+if command -v go >/dev/null 2>&1; then
+  for _pair in linux:production,server darwin:production; do
+    if ! _deps="$(GOOS="${_pair%:*}" CGO_ENABLED=1 go list -tags "${_pair#*:}" -deps ./apps/kira-space/cmd/kira-backend)"; then
+      fail "test package check" "go list failed for ${_pair%:*} (run 'bun run build:mobile' first)"
+      continue
+    fi
+    _hits="$(printf '%s\n' "$_deps" | grep -E '/(testseam|flowharness|flowtest|sandboxtest)(/|$)' || true)"
+    [ -z "$_hits" ] || fail "test package in the packaged backend" "${_pair%:*}: $_hits"
+  done
+else
+  note "skipped the test package check — go not on PATH"
 fi
 
 # scripts/install.sh and internal/appupdate/install.go hand off over a fd-3 line and a

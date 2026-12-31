@@ -299,6 +299,9 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 - macOS without the Keychain: add `-tags kiratest` to the build above (opt-in, never default). The binary uses the
   insecure cipher, prints that credentials are NOT protected, and exits 2 unless `KIRA_TEST_SIDECAR=1`. Combined
   with `-tags production` it fails to compile (`internal/appboot/cipher_kiratest_production.go`), so no release ships it.
+- A `kiratest` build also reads the options document `KIRA_TEST_OPTIONS` names (fields: `flowharness/wireapp/testopts`).
+  `{"version":1,"phone":{"network":"loopback"}}` serves the phone page on a machine without a private network.
+  Unset, the build behaves as the product does.
 
 ## Studio flow suites (P232)
 
