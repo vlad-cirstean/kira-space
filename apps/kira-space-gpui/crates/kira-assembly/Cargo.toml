@@ -10,6 +10,9 @@ kira-service.workspace = true
 kira-wire.workspace = true
 tracing.workspace = true
 
+[dev-dependencies]
+kira-backend = { workspace = true, features = ["fake"] }
+
 [lints]
 workspace = true
 

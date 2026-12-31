@@ -1,0 +1,25 @@
+//! The services the Go program serves: the data half of the app.
+
+pub(crate) const SERVICES: &[&str] = &[
+    "ApiConfigService",
+    "CollectionsService",
+    "ConnectionConfigService",
+    "ConnectionsService",
+    "ConsoleService",
+    "DataGripService",
+    "DbMcpService",
+    "EnvironmentsService",
+    "FiltersService",
+    "GrpcHistoryService",
+    "GrpcService",
+    "HttpService",
+    "KeptVarsService",
+    "MaskRulesService",
+    "PreparedService",
+    "QueriesService",
+    "ResponseHistoryService",
+    "SchemaService",
+    "TreeService",
+    "VariablesEditService",
+    "VariablesService",
+];
