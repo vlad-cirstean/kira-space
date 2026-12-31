@@ -10,10 +10,11 @@
  * dev-dependency turns on a `test-support` feature. Only `kira-backend` names the sidecar, and the
  * app where it starts it.
  *
- * The Rust backend (layers `service` and `assembly`, and the crates `kira-backend` and `kira-wire`)
- * reaches no `gpui` crate and no crate of a layer of the app, through any number of crates. Only
- * `app` and `test` depend on `assembly`; only `assembly`, `service` and `test` on `service`. A
- * `service` or `assembly` crate forbids `unsafe` in each crate root, and no profile aborts on panic.
+ * The Rust backend (layers `service` and `assembly`, and the crates `kira-backend` and
+ * `kira-wire`) reaches no `gpui` crate and no crate of a layer of the app, through any number of
+ * crates. Only `app` and `test` depend on `assembly`; only `assembly`, `service` and `test` on
+ * `service`. A `service` or `assembly` crate forbids `unsafe` in each crate root, and no profile
+ * aborts on panic.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
