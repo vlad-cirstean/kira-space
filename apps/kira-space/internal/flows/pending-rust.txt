@@ -1,0 +1,13 @@
+# Flow tests that do not pass against the Rust backend yet, and the phase that ports what each
+# needs: `package.Test: Pnn what is missing`. Read by `bun run flows:compare pending <package>...`,
+# which fails on a listed test that passes. The list only shrinks.
+wireapp.TestHideRepoAgainstContract: P1027 no window opens, so no app boots
+wireapp.TestKillDuringWrites: P1027 no window opens, so no app boots
+wireapp.TestKillWithSessions: P1027 no window opens, so no app boots
+wireapp.TestOptionsReachTheDocument: P1027 no window opens, so no app boots
+wireapp.TestRestartKeepsData: P1027 no window opens, so no app boots
+wireapp.TestShellSeams: P1027 no window opens, so no app boots
+wireapp.TestShortcutAndItsEvent: P1027 no window opens, so no app boots
+wireapp.TestSnapshotAndKillDuring: P1027 no window opens, so no app boots
+wireapp.TestStreams: P1027 no window opens, so no app boots
+wireapp.TestWindowsAndQuit: P1027 no window opens, so no app boots

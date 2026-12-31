@@ -375,3 +375,4 @@ the phone app (TypeScript, rows marked "(phone)").
 | Old home for upgrade tests | `apps/kira-space/internal/flowharness/oldhome` | - | A home a released version wrote (`Unpack`), all its rows and files (`Read`), the expected result of an upgrade (`Upgraded`, `Compare`): a new upgrade step is an entry in `steps.go` or `starts.go`, never a second row compare |
 | Read files of a git revision | `apps/kira-space/tools/internal/gittree` | - | A tool that needs the files of a commit or tag without a checkout (`Each`) |
 | Backend task in Rust | `apps/kira-space-gpui/crates/kira-service` | `backend-task` | Work of the Rust backend off the caller: `Ctx::spawn`, `Ctx::blocking`; never `tokio::spawn` or a runtime of its own |
+| Flow tests pending a backend | `apps/kira-space/tools/flowcompare` | - | A list of tests expected to fail against a backend under construction (`bun run flows:compare pending`, `flows/pending-rust.txt`); never a second runner of `go test -json` |

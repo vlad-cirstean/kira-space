@@ -2,6 +2,7 @@
 //
 //	bun run flows:compare [base]            compare the tree with base (default: the chapter start)
 //	bun run flows:compare empty <package>...  run tests against the empty backend; none may pass
+//	bun run flows:compare pending <package>...  run tests against the Rust backend; see the list
 package main
 
 import (
@@ -33,8 +34,13 @@ func run(args []string, w io.Writer) error {
 		return err
 	}
 	root := strings.TrimSpace(string(rootOut))
-	if len(args) > 0 && args[0] == "empty" {
-		return checkEmpty(root, args[1:], w)
+	if len(args) > 0 {
+		switch args[0] {
+		case "empty":
+			return checkEmpty(root, args[1:], w)
+		case "pending":
+			return checkPendingList(root, args[1:], w)
+		}
 	}
 	base, err := baseCommit(root, args)
 	if err != nil {
@@ -105,11 +111,34 @@ func checkEmpty(root string, packages []string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	res, err := runEmpty(root, packages, w)
+	res, err := runTests(root, "empty", packages, nil, w)
 	if err != nil {
 		return err
 	}
-	return report(w, res.check(exempt), "against the empty backend")
+	return report(w, res.checkPasses(exempt), "against the empty backend")
+}
+
+func checkPendingList(root string, packages []string, w io.Writer) error {
+	if len(packages) == 0 {
+		return errors.New("pending: name the packages to run")
+	}
+	listed, err := flowtest.ReadExempt(filepath.Join(root, flowsDir, "pending-rust.txt"))
+	if err != nil {
+		return err
+	}
+	declared, err := declaredTests(root, packages)
+	if err != nil {
+		return err
+	}
+	res, err := runTests(root, "rust", packages, nil, w)
+	if err != nil {
+		return err
+	}
+	goSkips, err := skipsOnGo(root, res, packages, w)
+	if err != nil {
+		return err
+	}
+	return report(w, res.checkPending(listed, declared, goSkips), "against the Rust backend")
 }
 
 func report(w io.Writer, found findings, what string) error {

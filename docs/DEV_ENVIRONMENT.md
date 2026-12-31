@@ -383,6 +383,9 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
   `flows/compare-exempt.txt` (`package.Test: reason`).
 - `bun run flows:compare empty <package>...`: runs the tests with `KIRA_TEST_BACKEND=empty`; each
   pass fails unless `flows/empty-exempt.txt` lists it.
+- `bun run flows:compare pending <package>...`: runs the tests with `KIRA_TEST_BACKEND=rust` against
+  `flows/pending-rust.txt` (`package.Test: Pnn what is missing`). Fails on an unlisted failure, a
+  listed pass or unknown name, a skip the Go backend does not make, and a package that ran no test.
 
 ## Old homes
 
