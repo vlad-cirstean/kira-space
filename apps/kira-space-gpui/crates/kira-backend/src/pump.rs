@@ -14,6 +14,8 @@ use crate::message::{Event, Events};
 /// Events [`Pump::run`] moves before it lets other work of its thread run.
 const BATCH: usize = 64;
 
+type Keep = Box<dyn Fn(&Event) -> bool + Send>;
+
 /// The one mover from a source queue to a sink queue. Clones are the same mover.
 #[derive(Clone)]
 pub struct Pump(Arc<Mutex<Ends>>);
@@ -22,6 +24,8 @@ struct Ends {
     /// Pinned: it is polled as a stream.
     source: Pin<Box<Events>>,
     sink: async_channel::Sender<Event>,
+    /// An event it refuses goes no further.
+    keep: Keep,
 }
 
 /// Holds back every move of its pump.
@@ -32,9 +36,19 @@ pub(crate) struct Held<'a> {
 impl Pump {
     /// Nothing else may receive from `source`, or order is lost.
     pub fn new(source: Events, sink: async_channel::Sender<Event>) -> Self {
+        Self::filtered(source, sink, |_| true)
+    }
+
+    /// [`Pump::new`] that moves only what `keep` accepts. `keep` runs under the pump's lock.
+    pub fn filtered(
+        source: Events,
+        sink: async_channel::Sender<Event>,
+        keep: impl Fn(&Event) -> bool + Send + 'static,
+    ) -> Self {
         Self(Arc::new(Mutex::new(Ends {
             source: Box::pin(source),
             sink,
+            keep: Box::new(keep),
         })))
     }
 
@@ -55,7 +69,9 @@ impl Pump {
                 return;
             };
             // It fails only when the sink's receivers are gone.
-            ends.sink.try_send(event).ok();
+            if (ends.keep)(&event) {
+                ends.sink.try_send(event).ok();
+            }
         }
     }
 
@@ -65,7 +81,7 @@ impl Pump {
             let mut ends = self.lock();
             match ends.source.poll_next_unpin(context) {
                 Poll::Ready(Some(event)) => {
-                    if ends.sink.try_send(event).is_err() {
+                    if (ends.keep)(&event) && ends.sink.try_send(event).is_err() {
                         return Poll::Ready(false);
                     }
                 }
@@ -113,6 +129,26 @@ mod tests {
             focused: false,
             payload: kira_wire::Json::Null,
         }
+    }
+
+    #[test]
+    fn a_refused_event_stops_at_drain_and_at_run() {
+        let (tx, source) = async_channel::unbounded();
+        let (sink, moved) = async_channel::unbounded();
+        let pump = Pump::filtered(source, sink, |event| event.channel != "1");
+        for number in 0..3 {
+            tx.try_send(event(number)).unwrap();
+        }
+        pump.drain();
+        for number in 0..3 {
+            tx.try_send(event(number)).unwrap();
+        }
+        drop(tx);
+        assert!(pump.run_blocking());
+        let got: Vec<_> = std::iter::from_fn(|| moved.try_recv().ok())
+            .map(|event| event.channel)
+            .collect();
+        assert_eq!(got, ["0", "2", "0", "2"]);
     }
 
     #[test]
