@@ -170,7 +170,7 @@ func TestSyncReminder(t *testing.T) {
 	if got := b.OnStop(orch); got == "" {
 		t.Fatal("an undecided finish: want a reminder")
 	}
-	if _, err := f.app.W.Repos.AdeTasks.SetDone(f.task.ID, true); err != nil {
+	if _, err := f.app.W.Repos.AdeTasks.SetDone(f.task.ID, true, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.OnStop(orch); got != "" {
@@ -365,8 +365,8 @@ func stopReminders(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
 	return out
 }
 
-// With the stop gate off the stop passes and the board carries one reminder; on, the stop gets the
-// gate text once and the next stop passes.
+// With the stop gate off the stop passes and the timeline carries one reminder; on, the stop gets
+// the gate text once and the next stop passes.
 func TestStopGateSetting(t *testing.T) {
 	f, _, step := stopGateFixture(t)
 	b := f.app.W.AdeBoard
@@ -385,19 +385,11 @@ func TestStopGateSetting(t *testing.T) {
 	if len(rems) != 1 || rems[0].Reminder != adewire.ReminderStep || rems[0].Step != "Ship" || rems[0].Actor.Role != model.AdeActorKira {
 		t.Fatalf("reminders = %+v, want one step reminder for Ship by kira", rems)
 	}
-	task := taskByID(t, f.app, f.task.ID)
-	if task.Reminder == nil || task.Reminder.Kind != adewire.ReminderStep || task.Reminder.Step != "Ship" {
-		t.Fatalf("task reminder = %+v, want the Ship step reminder", task.Reminder)
-	}
-	f.app.Contract(t, reminderScenario, "Task#reminder", task.Reminder, tlMask)
 	f.app.Contract(t, reminderScenario, "Event#reminder", rems[0], tlMask)
 
-	// A write by the orchestrator ends the standing reminder; the next stop writes a new one.
-	if err := b.SetWaiting(ctx, f.orch, "CI on api", ""); err != nil {
+	// After a write by the orchestrator, the next stop writes a new reminder.
+	if err := b.SetStatus(ctx, f.orch, "CI on api", ""); err != nil {
 		t.Fatal(err)
-	}
-	if taskByID(t, f.app, f.task.ID).Reminder != nil {
-		t.Fatal("reminder still stands after the orchestrator wrote")
 	}
 	b.StopAnswer(step)
 	if n := len(stopReminders(t, f)); n != 2 {

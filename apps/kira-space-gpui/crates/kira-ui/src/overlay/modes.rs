@@ -92,10 +92,9 @@ impl ChordGuard {
 
 const MIN_WIDTH: f32 = 320.0;
 const MIN_HEIGHT: f32 = 240.0;
-/// The share of the window a dialog may take, as its `max_w` and `max_h`.
-pub(super) const MAX_WIDTH_RATIO: f32 = 0.9;
-pub(super) const MAX_HEIGHT_RATIO: f32 = 0.8;
-const HANDLE: f32 = 6.0;
+use crate::scale::MODE_HANDLE as HANDLE;
+pub(super) use crate::scale::MODE_MAX_H_RATIO as MAX_HEIGHT_RATIO;
+pub(super) use crate::scale::MODE_MAX_W_RATIO as MAX_WIDTH_RATIO;
 const KEY_STEP: f32 = 32.0;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

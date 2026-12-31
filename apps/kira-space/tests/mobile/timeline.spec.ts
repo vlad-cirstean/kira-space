@@ -121,6 +121,36 @@ test('contract: badges and decision lines on the phone', async ({ page, server }
   await expect(events.filter({ hasText: 'Finish forwarded to orchestrator' })).toHaveCount(1);
 });
 
+test('contract: a message shows how far it got and its sender task on the phone', async ({
+  page,
+  server,
+}) => {
+  const states = ['queued', 'held', 'sent', 'unconfirmed', 'delivered'];
+  const tl = contract<{ events: { kind: string; at: number }[] }>('ade-timeline', 'TaskTimeline');
+  const msg = tl.events.find((e) => e.kind === 'message');
+  server.state.replies.timeline = {
+    ...tl,
+    events: states.map((mailState, i) => ({
+      ...msg,
+      id: `m_${i}`,
+      taskId: 'T',
+      at: Date.now() - i * 60_000,
+      mailState,
+      fromTitle: mailState === 'delivered' ? 'Alerts API' : undefined,
+    })),
+  };
+  await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
+  const chips = page.locator(t('ade-timeline-delivery'));
+  await expect(chips).toHaveCount(states.length);
+  expect(new Set(await chips.allTextContents())).toEqual(
+    new Set(['Queued', 'Waiting on unsent text', 'Sent', 'Not confirmed', 'Delivered']),
+  );
+  await expect(
+    page.locator(t('task-timeline-event')).filter({ hasText: 'From task Alerts API' }),
+  ).toHaveCount(1);
+});
+
 type LineEvent = { id: string; kind: string; step?: string; path?: string };
 const EVENT_LINES = [
   {
@@ -167,7 +197,9 @@ test('contract: Kira events and the last tool show on the phone', async ({ page,
     kira.events.map((e) => e.kind).reverse(),
   );
   await expect(events.first()).toContainText('Orchestrator closed');
-  await expect(events.filter({ hasText: 'CI failed on' })).toHaveAttribute('data-status', 'failed');
+  const failed = page.locator(`${t('task-timeline-event')}[data-status="failed"]`);
+  await expect(failed).toHaveCount(2);
+  for (const i of [0, 1]) await expect(failed.nth(i)).toContainText('CI failed on');
   await expect(events.filter({ hasText: 'PR #7 merged' })).toHaveCount(1);
   for (const line of ['Changes requested on PR #7', 'PR #7 approved', 'PR #7 closed without merge'])
     await expect(events.filter({ hasText: line })).toHaveCount(1);
@@ -189,4 +221,26 @@ test('contract: a session line shows its last tool on the phone', async ({ page,
   server.state.replies.log = contract('mobile-task', 'http:GET /api/ade/log#task-detail');
   await openTaskByRoute(page, server.url, FIX);
   await expect(page.locator(t('plan-session-last-tool'))).toHaveText('Last tool Bash');
+});
+
+// Contract ade-repo-wake; backend half: flows/adeflow TestRepoWake.
+test('contract: each notice Kira sends an agent has its own line on the phone', async ({
+  page,
+  server,
+}) => {
+  const wake = contract<{ events: object[] }>('ade-repo-wake', 'RepoWake#timeline');
+  server.state.replies.timeline = {
+    ...contract<object>('ade-timeline', 'TaskTimeline'),
+    events: wake.events.map((e, i) => ({ ...e, id: `w_${i}`, taskId: 'T', at: i + 1 })),
+  };
+  await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
+  const events = page.locator(t('task-timeline-event'));
+  for (const line of [
+    'CI failed on feat/api-sup',
+    'feat/api-sup has changes requested',
+    'feat/api-sup is approved',
+    'feat/api-sup conflicts with its base',
+  ])
+    await expect(events.filter({ hasText: `Kira told the agent: ${line}` }).first()).toBeVisible();
 });

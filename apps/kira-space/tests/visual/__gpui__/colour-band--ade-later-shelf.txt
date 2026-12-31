@@ -1,29 +1,29 @@
-"(root)" {"box":[0,0,394,802],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
-  text "Tasks taken off the plan wait here. Later is next in line; backlog holds work that may never be picked up. Drag a task between the lists or reorder it." {"x":12,"right":382,"cy":61,"runs":[[0,151,"#8e8e97",12,400,"ui"]]}
+"(root)" {"box":[0,0,400,802],"bg":"#1b1b1e","painted":true,"radius":[6,6,6,6]}
+  text "Tasks taken off the plan wait here. Later is next in line; backlog holds work that may never be picked up. Drag a task between the lists or reorder it." {"x":12,"right":388,"cy":61,"runs":[[0,151,"#8e8e97",12,400,"ui"]]}
   "ade-later-title" {"box":[6,8.5,35,16.5],"bg":"#1b1b1e"}
     text "LATER" {"x":6,"right":40.01,"cy":16.75,"runs":[[0,5,"#a1a1aa",11,500,"ui"]]}
-  "ade-shelf-later" {"box":[0,88,394,94],"bg":"#1b1b1e"}
+  "ade-shelf-later" {"box":[0,88,400,94],"bg":"#1b1b1e"}
     text "LATER" {"x":12,"right":45.67,"cy":108.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
-    "ade-shelf-list" {"box":[0,118,394,64],"bg":"#1b1b1e"}
-      "ade-shelf-row" {"box":[0,118,394,32],"bg":"#2b2005","painted":true,"borders":{"top":[1,"#d4d4d8"],"right":[1,"#d4d4d8"],"bottom":[1,"#d4d4d8"],"left":[1,"#d4d4d8"]}}
+    "ade-shelf-list" {"box":[0,118,400,64],"bg":"#1b1b1e"}
+      "ade-shelf-row" {"box":[0,118,400,32],"bg":"#2b2005","painted":true,"borders":{"top":[1,"#d4d4d8"],"right":[1,"#d4d4d8"],"bottom":[1,"#d4d4d8"],"left":[1,"#d4d4d8"]}}
         "ade-row-lead" {"box":[6,122,18,24],"bg":"#2b2005"}
           "ade-card-sessions" {"box":[6,122,18,24],"bg":"#2b2005"}
             "ade-sessions-glyph" {"box":[7,126,16,16],"bg":"#2b2005"}
               "icon" {"attrs":{"data-icon":"circle-large-outline"},"box":[7,126,16,16],"bg":"#2b2005","ink":"#8e8e97"}
-        "ade-shelf-title" {"box":[32,124,161,19.5],"bg":"#2b2005"}
+        "ade-shelf-title" {"box":[32,124,167,19.5],"bg":"#2b2005"}
           "ade-card-title" {"box":[32,124,140,19.5],"bg":"#2b2005"}
             text "Header redesign spike" {"x":32,"right":171.62,"cy":133.75,"runs":[[0,21,"#d4d4d8",13,500,"ui"]]}
-        "ade-card-est" {"box":[201,125,22,18],"bg":"#2b2005"}
-          text "1d" {"x":206,"right":217.21,"cy":133.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
-        "ade-shelf-facts" {"box":[239,125.5,47,16.5],"bg":"#2b2005"}
-          text "web-app" {"x":239,"right":285.66,"cy":133.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
-        "ade-shelf-ago" {"box":[294,125,64,18],"bg":"#2b2005"}
-          "relative-time" {"box":[294,125,64,18],"bg":"#2b2005"}
-            text "15d ago" {"x":294,"right":338.19,"cy":134,"runs":[[0,7,"#d4d4d8",12,400,"ui"]]}
-        "ade-shelf-more" {"box":[366,123,22,22],"bg":"#2b2005"}
-          "icon" {"attrs":{"data-icon":"ellipsis"},"box":[370.5,127.5,13,13],"bg":"#2b2005","ink":"#a1a1aa"}
-  "ade-shelf-backlog" {"box":[0,182,394,94],"bg":"#1b1b1e"}
+        "ade-card-est" {"box":[207,125,22,18],"bg":"#2b2005"}
+          text "1d" {"x":212,"right":223.21,"cy":133.75,"runs":[[0,2,"#a1a1aa",11,400,"ui"]]}
+        "ade-shelf-facts" {"box":[245,125.5,47,16.5],"bg":"#2b2005"}
+          text "web-app" {"x":245,"right":291.66,"cy":133.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+        "ade-shelf-ago" {"box":[300,125,64,18],"bg":"#2b2005"}
+          "relative-time" {"box":[300,125,64,18],"bg":"#2b2005"}
+            text "15d ago" {"x":300,"right":344.19,"cy":134,"runs":[[0,7,"#d4d4d8",12,400,"ui"]]}
+        "ade-shelf-more" {"box":[372,123,22,22],"bg":"#2b2005"}
+          "icon" {"attrs":{"data-icon":"ellipsis"},"box":[376.5,127.5,13,13],"bg":"#2b2005","ink":"#a1a1aa"}
+  "ade-shelf-backlog" {"box":[0,182,400,94],"bg":"#1b1b1e"}
     text "BACKLOG" {"x":12,"right":64.36,"cy":202.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
-    "ade-shelf-list" {"box":[0,212,394,64],"bg":"#1b1b1e"}
-      "inline-state" {"box":[0,212,394,24.5],"bg":"#1b1b1e"}
+    "ade-shelf-list" {"box":[0,212,400,64],"bg":"#1b1b1e"}
+      "inline-state" {"box":[0,212,400,24.5],"bg":"#1b1b1e"}
         text "Nothing on the backlog yet. Drag tasks here" {"x":6,"right":234.43,"cy":224.25,"runs":[[0,43,"#8e8e97",11,400,"ui"]]}

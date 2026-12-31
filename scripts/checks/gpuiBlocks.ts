@@ -5,18 +5,25 @@
  * and `kira-review`.
  *
  * - `library`: a `gpui_component` path outside the few types a screen holds.
- * - `draft-popover`: a `point_popover` with a form control in reach that never calls
- *   `holds_draft`.
+ * - `draft-popover`: a `point_popover` with a form control in reach that never says what a
+ *   dismissal does with it, by `draft(..)`.
  * - `form-submit`: a dialog with a form control in reach and neither `submits` nor `chorded`.
  * - `hand-submit`: a dialog primary button built by hand in a form, `primary_button` in a dialog
  *   that submits, or a popover form's Cancel outside `popover_footer`.
  * - `hand-label`: a text set beside a control without `field`.
  * - `bare-control`: a control of a dialog or popover that never goes into `field`.
- * - `hand-overlay`: a surface, scrim or anchored layer built by hand.
+ * - `hand-overlay`: a surface, scrim or anchored layer built by hand, an outside-press or
+ *   hover-card listener, or a layer order. It also reads the widget crates, for the layering
+ *   alone: `overlay/float.rs` owns it there.
  * - `error-words`: words coloured as an error by hand. `failure-words`: the sanctioned form,
  *   counted so it does not become the way round.
  * - `loading-words`: a `*_LOADING` message set as quiet text.
- * - `hand-press`: a press wired by hand.
+ * - `hand-press`: a press wired by hand. It and the three below also read the pressing widget
+ *   crates; `controls/press.rs` owns them.
+ * - `hand-state`: a hover, focus or pressed style set by hand. `panel/grip.rs` and `HoverActions`
+ *   own their own.
+ * - `hand-cursor`: a pointer cursor set by hand.
+ * - `hand-role`: the role of a pressed thing stated by hand, outside `kira-ui`'s bases.
  * - `raw-list`: a list drawn by the library.
  * - `key-const`: a list key name held in a const.
  */
@@ -37,6 +44,9 @@ export type BlockKind =
   | 'failure-words'
   | 'loading-words'
   | 'hand-press'
+  | 'hand-state'
+  | 'hand-cursor'
+  | 'hand-role'
   | 'raw-list'
   | 'key-const';
 
@@ -44,6 +54,21 @@ export type { Exception };
 
 export const inBlockScope = (c: Crate): boolean =>
   isScreen(c) || c.name === 'kira-core' || c.name === 'kira-review';
+
+/** The widget crates: they draw surfaces, and leave the layering to the float base. */
+const WIDGET_CRATES = new Set([
+  'kira-ui',
+  'kira-terminal',
+  'kira-editor',
+  'kira-grid',
+  'kira-graph',
+  'kira-markdown',
+]);
+/** Widget crates that take presses; the others only draw. */
+const PRESSING_CRATES = new Set(['kira-ui', 'kira-grid', 'kira-editor', 'kira-terminal']);
+const PRESS_BASE = /\/kira-ui\/src\/controls\/press\.rs$/;
+const GRIP_BASE = /\/kira-ui\/src\/panel\/grip\.rs$/;
+const FLOAT_BASE = /\/kira-ui\/src\/overlay\/float\.rs$/;
 
 interface Fn {
   name: string;
@@ -184,8 +209,8 @@ function judged(index: CrateIndex, at: Fn, returns: RegExp, seen = new Set<Fn>()
 const DIALOG_RETURN = /->[^{]*\bDialog\b/;
 const CONTROL =
   /(?<![\w.]|fn )(?:field|form_input|form_textarea|form_select|form_checkbox|form_radio_group|form_switch|secret_input|number_stepper|tags_input)\(/;
-const HOLDS_DRAFT = /\.holds_draft\(/;
-const HINT_DRAFT = 'holds_draft(true), or holds_draft(false) when a close drops no typed text';
+const STATES_DRAFT = /\.draft\((?!\))/;
+const HINT_DRAFT = 'draft(Draft::..): what a dismissal does with the typed text';
 const SUBMITS = /(?<![\w.]|fn )(?:submits|chorded)\(/;
 
 /** Calls of the shared `name` in the crate, a same-named local function not counted. */
@@ -262,7 +287,7 @@ function formHits(index: CrateIndex): Hit[] {
   }));
   for (const p of popoverRoots) {
     // Read in the root alone: a call on what it reaches is another popover's.
-    if (!has(p.in, CONTROL) || HOLDS_DRAFT.test(body(p.root))) continue;
+    if (!has(p.in, CONTROL) || STATES_DRAFT.test(body(p.root))) continue;
     out.push({ kind: 'draft-popover', file: p.root.file, at: p.root.start, hint: HINT_DRAFT });
   }
   const popovers = popoverRoots.map((p) => p.in);
@@ -532,7 +557,8 @@ function libraryCalls(file: SourceFile, names: string): number[] {
 
 const STOPS_ONLY = /^\s*(?:move\s+)?\|[^|]*\|\s*\{?\s*cx\.stop_propagation\(\);?\s*\}?\s*,?\s*$/;
 
-function pressHits(file: SourceFile): Hit[] {
+/** A widget crate's bases call `pressable`; only a press wired on an element counts there. */
+function pressHits(file: SourceFile, bases = false): Hit[] {
   const { code } = file;
   const hint = 'list_row, virtual_list or a kira-ui control';
   const at: number[] = [];
@@ -544,25 +570,78 @@ function pressHits(file: SourceFile): Hit[] {
     if (m[0].startsWith('.on_mouse_down')) args = args.slice(args.indexOf(',') + 1);
     if (!STOPS_ONLY.test(args)) at.push(m.index);
   }
-  for (const m of code.matchAll(/(?<![\w.]|fn )(?:pressable|row_press|row_focus_fill)\(/g))
-    at.push(m.index);
+  if (!bases) for (const m of code.matchAll(/(?<![\w.]|fn )pressable\(/g)) at.push(m.index);
   return at.map((i) => ({ kind: 'hand-press', file, at: i, hint }));
+}
+
+const STATE_STYLE =
+  /\.(?:hover|focus|focus_visible|active)\(\s*(?:move\s+)?\||\.group_hover\(\s*(?:[^,()|]|\([^()]*\))+,\s*(?:move\s+)?\|/g;
+const POINTER = /\.cursor_pointer\(\)/g;
+// `Role::X, label` is a mark's record for specs, not a role of the element.
+const ROLE = /\bRole::(?:Button|Tab|Link|RadioButton|CheckBox|ListBoxOption)\b(?!\s*,)/g;
+
+/** `hand-state`, `hand-cursor` and `hand-role`. */
+function faceHits(crate: Crate, file: SourceFile): Hit[] {
+  if (PRESS_BASE.test(file.path)) return [];
+  const found = (kind: BlockKind, re: RegExp, hint: string): Hit[] =>
+    [...file.code.matchAll(re)].map((m) => ({ kind, file, at: m.index, hint }));
+  return [
+    ...(GRIP_BASE.test(file.path)
+      ? []
+      : found('hand-state', STATE_STYLE, 'face(..) from kira-ui, or HoverActions')),
+    ...found('hand-cursor', POINTER, 'face(..): only a link takes the hand'),
+    // `kira-ui`'s bases state their own roles.
+    ...(crate.name === 'kira-ui'
+      ? []
+      : found('hand-role', ROLE, 'face(..) or a kira-ui control, which states it')),
+  ];
+}
+
+/** A layer placed, ordered or dismissed by hand. */
+function layeringHits(file: SourceFile): number[] {
+  const { code } = file;
+  const own =
+    /\.(?:on_mouse_down_out|hoverable_tooltip)\(|\bZ_[A-Z]+\b|(?<![\w.]|fn )over_window\(/g;
+  return [
+    ...[...code.matchAll(own)].map((m) => m.index),
+    ...libraryCalls(file, 'deferred|anchored'),
+  ];
 }
 
 function overlayHits(file: SourceFile): Hit[] {
   const { code } = file;
-  const at = [
-    ...[...code.matchAll(/\.(?:floating_surface|dialog_surface)\(|(?<![\w.]|fn )scrim\(/g)].map(
-      (m) => m.index,
-    ),
-    ...libraryCalls(file, 'deferred|anchored'),
-  ];
+  const surfaces = /\.(?:floating_surface|dialog_surface)\(|(?<![\w.]|fn )scrim\(/g;
+  const at = [...[...code.matchAll(surfaces)].map((m) => m.index), ...layeringHits(file)];
   return at.map((i) => ({
     kind: 'hand-overlay',
     file,
     at: i,
     hint: 'point_popover, the overlay widgets or framed',
   }));
+}
+
+/** `hand-overlay` and `library` for a widget crate. */
+function widgetHits(crate: Crate): Hit[] {
+  return crate.files.flatMap((file) => {
+    if (FLOAT_BASE.test(file.path)) return [];
+    const pressing = PRESSING_CRATES.has(crate.name)
+      ? [...(PRESS_BASE.test(file.path) ? [] : pressHits(file, true)), ...faceHits(crate, file)]
+      : [];
+    const layering = layeringHits(file).map(
+      (at): Hit => ({ kind: 'hand-overlay', file, at, hint: 'float, the base of every layer' }),
+    );
+    if (crate.name !== 'kira-ui') return [...layering, ...pressing];
+    const popups = /\bgpui_component::(?:\{[^}]*?)?\b(?:popover|hover_card|PopupMenu)\b/g;
+    const library = [...file.code.matchAll(popups)].map(
+      (m): Hit => ({
+        kind: 'library',
+        file,
+        at: m.index,
+        hint: 'point_popover, menu, delayed_card',
+      }),
+    );
+    return [...layering, ...library, ...pressing];
+  });
 }
 
 const ERROR_WORDS = [
@@ -607,12 +686,14 @@ export function blockSites(
   crates: readonly Crate[],
   except: ReturnType<typeof exceptions>,
 ): Site[] {
-  return crates.filter(inBlockScope).flatMap((crate) => {
+  const judged = (c: Crate) => inBlockScope(c) || WIDGET_CRATES.has(c.name);
+  return crates.filter(judged).flatMap((crate) => {
     const index = indexCrate(crate);
-    const hits = [
+    const screen = () => [
       ...crate.files.flatMap((file) => [
         ...libraryHits(file),
         ...pressHits(file),
+        ...faceHits(crate, file),
         ...overlayHits(file),
         ...wordHits(file),
         ...listHits(file),
@@ -621,6 +702,7 @@ export function blockSites(
       ...handLabels(index),
       ...bareControls(index),
     ];
+    const hits = inBlockScope(crate) ? screen() : widgetHits(crate);
     const seen = new Set<string>();
     return hits.flatMap(({ kind, file, at, hint }) => {
       const id = `${kind} ${file.path}:${at}`;

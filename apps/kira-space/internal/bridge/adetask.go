@@ -937,6 +937,16 @@ func (s *AdeTaskService) Sessions(ctx context.Context) (adewire.SessionsResult, 
 	return r, adeTaskError(err)
 }
 
+// SessionLastMessage reads one session's whole last reply. Not part of the phone or MCP surface.
+func (s *AdeTaskService) SessionLastMessage(ctx context.Context, args adewire.SessionLastMessageArgs) (adewire.SessionLastMessageResult, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.SessionID, "sessionId"); err != nil {
+		return adewire.SessionLastMessageResult{}, err
+	}
+	r, err := s.Engine.SessionLastMessage(ctx, args.SessionID)
+	return r, adeTaskError(err)
+}
+
 // MarkSessionSeen clears a finished session's unseen marker; idempotent, true when it was set.
 func (s *AdeTaskService) MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error) {
 	ctx = adeUserCtx(ctx)
@@ -1283,7 +1293,7 @@ func (s *AdeTaskService) ReviewWorkingDiff(ctx context.Context, args adewire.Rev
 	return d, adeTaskError(err)
 }
 
-// ForwardReviewComments sends open review comments, or an approval, to the task's orchestrator.
+// ForwardReviewComments sends unsent review comments, or an approval, to the task's orchestrator.
 func (s *AdeTaskService) ForwardReviewComments(ctx context.Context, args adewire.ForwardReviewArgs) (adewire.ForwardReviewResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -1319,6 +1329,16 @@ func (s *AdeTaskService) DismissPanelEdits(ctx context.Context, args adewire.Tas
 		return err
 	}
 	return adeTaskError(s.Engine.DismissPanelEdits(ctx, args.TaskID))
+}
+
+// TaskReviewComments lists the task's review comment threads.
+func (s *AdeTaskService) TaskReviewComments(ctx context.Context, args adewire.TaskArgs) (adewire.TaskReviewComments, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.TaskID, "taskId"); err != nil {
+		return adewire.TaskReviewComments{}, err
+	}
+	res, err := s.Engine.TaskReviewComments(ctx, args.TaskID)
+	return res, adeTaskError(err)
 }
 
 // ReviewForwardText returns the message ForwardReviewComments would send; it sends nothing.

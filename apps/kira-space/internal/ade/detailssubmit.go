@@ -12,16 +12,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-type submitMode int
-
-const (
-	explicitPass submitMode = iota
-	watchPass
-)
-
 // SubmitFiles walks the named paths (all when empty) as the calling session and returns each
-// outcome; a watch pass leaves the last sync alone.
-func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSession, paths []string, mode submitMode) (taskfiles.Result, error) {
+// outcome.
+func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSession, paths []string) (taskfiles.Result, error) {
 	if b.files == nil {
 		return taskfiles.Result{}, invalid("task files are off")
 	}
@@ -45,7 +38,7 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 		errsMoved = df.recordFileErrors(taskID, paths, res)
 		errsMoved = b.pruneGoneFileErrors(taskID) || errsMoved
 	}
-	if mode == watchPass && !errsMoved && !res.Touched() {
+	if !errsMoved && !res.Touched() {
 		return res, nil
 	}
 	b.mirrorTask(taskID, mirrorOpts{})
@@ -168,6 +161,28 @@ func (b *TaskBoard) clearFileErrors(taskID string) {
 	}
 }
 
+// reportUnapplied names in state.yaml the saves no agent is credited with.
+func (b *TaskBoard) reportUnapplied(ctx context.Context, taskID string, paths []string) error {
+	df := b.files
+	if df == nil {
+		return nil
+	}
+	mu := b.taskMu(taskID)
+	mu.Lock()
+	defer mu.Unlock()
+	res, err := df.svc.Unapplied(ctx, taskID, paths)
+	if err != nil {
+		return err
+	}
+	moved := df.recordFileErrors(taskID, paths, taskfiles.Result{Files: res})
+	moved = b.pruneGoneFileErrors(taskID) || moved
+	if moved {
+		b.markStateDirty(taskID, true)
+		b.notifyBoardNow(taskChanged(taskID))
+	}
+	return nil
+}
+
 // SyncTaskFiles applies the agent edits the watcher saw.
 func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, rels []string) (string, error) {
 	df := b.files
@@ -199,7 +214,7 @@ func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, 
 		return "", nil
 	}
 	sort.Strings(kept)
-	res, err := b.SubmitFiles(ctx, call.TaskID, b.submitSession(call), kept, watchPass)
+	res, err := b.SubmitFiles(ctx, call.TaskID, b.submitSession(call), kept)
 	if err != nil {
 		return "", err
 	}

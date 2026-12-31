@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -156,8 +157,51 @@ func TestStateWriterKeepsRevAcrossStoppedHost(t *testing.T) {
 		t.Fatal("rev marked loaded while the host was stopped")
 	}
 	host.started = true
-	b.writeState("t1", w)
+	b.writeState("t1", w, false)
 	if w.rev != 13 {
 		t.Fatalf("rev %d, want 13", w.rev)
+	}
+}
+
+// An archive finishes while the writer waits for a board build.
+func TestArchiveDuringHangingBoardBuild(t *testing.T) {
+	h, statePath := stateBoard(t)
+	b := h.board
+	_, dir := initQueueRepo(t)
+	h.addRepo("r", dir)
+	runGitQueue(t, dir, "branch", "feat-a", "main")
+	h.addTask("t2", model.AdeTaskKindTask, branchSpec{id: "b1", repo: "r", name: "feat-a", kind: "mine"})
+	statePath = filepath.Join(filepath.Dir(filepath.Dir(statePath)), "t2", "state.yaml")
+
+	entered, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	t.Cleanup(func() { close(release) })
+	b.facts.deadline = time.Hour
+	b.facts.hook = func(string) {
+		once.Do(func() { close(entered) })
+		<-release
+	}
+	b.markStateDirty("t2", true)
+	select {
+	case <-entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the writer never built the board")
+	}
+	if err := h.repos.AdeTasks.ArchiveTask("t2", 5); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		b.writeArchivedState("t2")
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("archive waits for the board build")
+	}
+	raw, err := os.ReadFile(statePath)
+	if err != nil || !bytes.Contains(raw, []byte("archived: true")) {
+		t.Fatalf("state.yaml after archive: %v\n%s", err, raw)
 	}
 }

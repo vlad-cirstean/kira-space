@@ -1,11 +1,13 @@
 //! Writes of a key or an object: edit, add, delete, the object body save and its download.
 
+use std::rc::Rc;
+
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, Pixels, Point, SharedString, Window, div};
+use gpui::{AnyElement, App, Context, Entity, EntityId, Pixels, Point, SharedString, Window, div};
 use gpui_component::input::{InputEvent, InputState, SelectAll, TextareaState};
 use kira_core::dialogs::confirm::{Question, Tone, irreversible};
 use kira_core::tabs::OpenTab;
-use kira_core::view::confirm::ask_view;
+use kira_core::view::confirm::{ask_discard, ask_view};
 use kira_core::view::dialog_host::{popover_footer, primary_button};
 use kira_i18n::Arg;
 use kira_i18n::format::bytes;
@@ -20,7 +22,7 @@ use kira_studio::{Connections, path};
 use kira_ui::controls::alert;
 use kira_ui::controls::error_alert;
 use kira_ui::forms::{InputSize, field_error, form_input, form_textarea};
-use kira_ui::overlay::point_popover;
+use kira_ui::overlay::{Draft as Dismissal, point_popover};
 use kira_ui::{Space, Width, row};
 use kira_ui::{mark, text};
 use kira_wire::RowValues;
@@ -42,6 +44,8 @@ pub(super) enum Draft {
     Value {
         at: Point<Pixels>,
         input: Entity<TextareaState>,
+        /// What the field opened with.
+        original: String,
     },
     Add {
         at: Point<Pixels>,
@@ -49,6 +53,16 @@ pub(super) enum Draft {
         value: Entity<InputState>,
         unnamed: bool,
     },
+}
+
+impl Draft {
+    /// Tells one opened form from the next.
+    fn form(&self) -> EntityId {
+        match self {
+            Self::Value { input, .. } => input.entity_id(),
+            Self::Add { name, .. } => name.entity_id(),
+        }
+    }
 }
 
 fn op(kind: &str, key: &[(&str, &str)], changes: &[(&str, &str)]) -> MutationRowOp {
@@ -178,8 +192,10 @@ impl KeyValuePane {
             TextareaState::new(window, cx)
                 .auto_grow(1, VALUE_MAX_ROWS)
                 .submit_on_enter(true)
-                .default_value(value)
+                .default_value(value.clone())
         });
+        let changed = cx.subscribe(&input, |_, _, _: &InputEvent, cx| cx.notify());
+        self.draft_subscriptions.push(changed);
         let entered = cx.subscribe_in(&input, window, |view, _, event, window, cx| {
             if matches!(event, InputEvent::PressEnter { shift: false, .. }) {
                 view.save_value(window, cx);
@@ -187,7 +203,16 @@ impl KeyValuePane {
         });
         self.draft_subscriptions.push(entered);
         let at = self.edit_at.get().bottom_left();
-        self.open_draft(Draft::Value { at, input }, window, cx);
+        let original = value;
+        self.open_draft(
+            Draft::Value {
+                at,
+                input,
+                original,
+            },
+            window,
+            cx,
+        );
     }
 
     /// Add: a popover for a key, the upload dialog for an object.
@@ -206,6 +231,14 @@ impl KeyValuePane {
             self.host
                 .uploads
                 .update(cx, |uploads, cx| uploads.show(upload, cx));
+            return;
+        }
+        if let Some((mut kept, subscriptions)) = self.kept_add.take() {
+            if let Draft::Add { at, .. } = &mut kept {
+                *at = self.add_at.get().bottom_left();
+            }
+            self.draft_subscriptions = subscriptions;
+            self.open_draft(kept, window, cx);
             return;
         }
         let name_hint = say(studio::KEY_VALUE_ADD_NAME_PLACEHOLDER_PLACEHOLDER, cx);
@@ -267,11 +300,38 @@ impl KeyValuePane {
         cx.notify();
     }
 
+    /// Closes the popover. A new key's text is kept for the next opening.
     fn close_draft(&mut self, cx: &mut Context<Self>) {
-        self.draft = None;
+        let subscriptions = std::mem::take(&mut self.draft_subscriptions);
+        if let Some(draft @ Draft::Add { .. }) = self.draft.take() {
+            self.kept_add = Some((draft, subscriptions));
+        }
         self.draft_error = None;
-        self.draft_subscriptions.clear();
         cx.notify();
+    }
+
+    /// A landed write takes its form with it, open or kept.
+    fn saved(&mut self, form: EntityId, cx: &mut Context<Self>) {
+        if self
+            .kept_add
+            .as_ref()
+            .is_some_and(|(d, _)| d.form() == form)
+        {
+            self.kept_add = None;
+        }
+        if self.draft.as_ref().is_some_and(|d| d.form() == form) {
+            self.draft = None;
+            self.draft_error = None;
+            self.draft_subscriptions.clear();
+            cx.notify();
+        }
+    }
+
+    fn form_failed(&mut self, form: EntityId, message: String) {
+        match &self.draft {
+            Some(draft) if draft.form() == form => self.draft_error = Some(message),
+            _ => self.action_error = Some(message),
+        }
     }
 
     /// Commits `op`, then `then` gets the outcome. A write that landed re-reads the key.
@@ -322,10 +382,11 @@ impl KeyValuePane {
             return;
         }
         let (name, value) = (self.key_name(), input.read(cx).value().to_string());
+        let form = input.entity_id();
         let update = op("update", &[("_key", &name)], &[("$value", &value)]);
-        self.commit(update, window, cx, |view, saved, _, cx| match saved {
-            Ok(()) => view.close_draft(cx),
-            Err(error) => view.draft_error = Some(error.message),
+        self.commit(update, window, cx, move |view, saved, _, cx| match saved {
+            Ok(()) => view.saved(form, cx),
+            Err(error) => view.form_failed(form, error.message),
         });
     }
 
@@ -352,13 +413,16 @@ impl KeyValuePane {
             cx.notify();
             return;
         }
+        let Some(form) = self.draft.as_ref().map(Draft::form) else {
+            return;
+        };
         let insert = op("insert", &[("_key", &new), ("$value", &value)], &[]);
         self.commit(insert, window, cx, move |view, saved, _, cx| match saved {
             Ok(()) => {
-                view.close_draft(cx);
+                view.saved(form, cx);
                 view.open_key(&new, cx);
             }
-            Err(error) => view.draft_error = Some(error.message),
+            Err(error) => view.form_failed(form, error.message),
         });
     }
 
@@ -476,19 +540,45 @@ impl KeyValuePane {
     pub(super) fn draft_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let view = cx.entity();
         let (close, cancel) = (view.clone(), view.clone());
-        let (testid, at, title) = match self.draft.as_ref()? {
-            Draft::Value { at, .. } => (
-                "keyvalue-edit-popover",
+        let (testid, at, title, field, toggle, dismissal) = match self.draft.as_ref()? {
+            Draft::Value {
+                at,
+                input,
+                original,
+            } => {
+                let discard = view.clone();
+                (
+                    "keyvalue-edit-popover",
+                    *at,
+                    studio::KEY_VALUE_EDIT_VALUE_LABEL,
+                    input.read(cx).presentation().focus_handle().clone(),
+                    self.edit_at.clone(),
+                    Dismissal::Asks {
+                        dirty: input.read(cx).value().as_str() != original,
+                        on_discard: Rc::new(move |window, cx| {
+                            let discard = discard.clone();
+                            ask_discard(window, cx, move |cx| {
+                                discard.update(cx, Self::close_draft);
+                            });
+                        }),
+                    },
+                )
+            }
+            Draft::Add { at, name, .. } => (
+                "keyvalue-add-popover",
                 *at,
-                studio::KEY_VALUE_EDIT_VALUE_LABEL,
+                studio::KEY_VALUE_ADD_TITLE,
+                name.read(cx).presentation().focus_handle().clone(),
+                self.add_at.clone(),
+                Dismissal::Kept,
             ),
-            Draft::Add { at, .. } => ("keyvalue-add-popover", *at, studio::KEY_VALUE_ADD_TITLE),
         };
         let mut popover = point_popover(testid, at)
             .width(f32::from(Width::W80.px()))
             // The popover's input holds the focus, not its surface.
-            .body_focus(true)
-            .holds_draft(true)
+            .initial_focus(&field)
+            .toggle(toggle)
+            .draft(dismissal)
             .on_close(move |_, cx| close.update(cx, Self::close_draft))
             .child(text(say(title, cx)));
         let (cancel_id, save_id, error_id, save): (

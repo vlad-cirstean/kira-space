@@ -1,6 +1,6 @@
 import { t } from '@theme/i18n';
 import { compareNatural } from '@workbench/behaviour/match';
-import { type ActivityKind, activityKind, agentSessionName, shortId } from '../activity';
+import { type ActivityKind, activityKind } from '../activity';
 import type { Branch, Session, Task } from '../wire';
 
 // A session as the Sessions tab shows it. Pure: an archived task's session
@@ -23,31 +23,56 @@ export interface SessionView {
   branch: string;
   /** The task's Docker host; '' runs on this computer. */
   hostId: string;
-  /** Strip tab name: `Implement · repo`. */
+  /** The session's short name: `reviewer`, `Orchestrator`, `reviewer 2`. */
   tabName: string;
-  shortId: string;
+  /** Codicon of the agent that ran it. */
+  agentIcon: string;
 }
 
-export function sessionView(s: Session, look: SessionLookup): SessionView {
+export interface SessionTitle {
+  /** A spawned agent's own name; null is the orchestrator. */
+  name: string | null;
+  /** From 2, when an earlier running session of the task has the same name. */
+  nth: number | null;
+}
+
+/** The session's title among `all` sessions. Only running ones are numbered, by start then id. */
+export function sessionTitle(s: Session, all: readonly Session[]): SessionTitle {
+  const name = s.name || null;
+  const earlier = (o: Session): boolean =>
+    o.startedAt < s.startedAt || (o.startedAt === s.startedAt && o.id < s.id);
+  const nth =
+    s.state === 'running'
+      ? 1 +
+        all.filter(
+          (o) =>
+            o.taskId === s.taskId &&
+            o.state === 'running' &&
+            (o.name || null) === name &&
+            earlier(o),
+        ).length
+      : 1;
+  return { name, nth: nth > 1 ? nth : null };
+}
+
+/** Codicons has no OpenCode mark, so it and any unknown provider read as a robot. */
+const agentIcon = (provider: string): string => (provider === 'claude' ? 'claude' : 'robot');
+
+export function sessionView(s: Session, look: SessionLookup, all: readonly Session[]): SessionView {
   const task = look.task(s.taskId);
   const branch = s.branchId ? look.branch(s.branchId) : undefined;
   const repo = branch ? look.repoLabel(branch.codeRepoId) : '';
   const branchName = branch?.name ?? '';
-  const stepName = s.stepId;
-  const specLabel = t('space.ade.needs.scope.spec.label');
-  const id = shortId(s.id);
-  const named = (...parts: string[]): string => parts.filter(Boolean).join(' · ');
-  const resumed = (name: string): string =>
-    s.resumes ? t('space.ade.sessionList.resumed.label', { name }) : name;
-  const tabName = resumed(named(stepName || agentSessionName(id), repo || specLabel));
+  const title = sessionTitle(s, all);
+  const name = title.name ?? t('space.ade.orchestrator.badge.label');
   return {
     session: s,
     kind: activityKind(s),
     repo,
     branch: branchName,
     hostId: task?.hostId ?? '',
-    tabName,
-    shortId: id,
+    tabName: title.nth ? `${name} ${title.nth}` : name,
+    agentIcon: agentIcon(s.provider),
   };
 }
 

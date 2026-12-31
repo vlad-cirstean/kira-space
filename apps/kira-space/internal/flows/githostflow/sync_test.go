@@ -1,6 +1,7 @@
 package githostflow_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"testing"
@@ -11,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // syncRig is a plain clone of the fake forge, no ADE task.
@@ -216,6 +218,91 @@ func TestChangeRequestIndexChecksAndDeletion(t *testing.T) {
 	if _, ok := r.byBranch()["feat/b"]; ok {
 		t.Fatalf("index still holds the deleted change request: %+v", r.byBranch())
 	}
+}
+
+// While an agent waits on checks, pending ones are read on the checks interval, drafts included,
+// whatever the window's focus; a rate limited host is still left alone.
+func TestChangeRequestIndexWatchedChecks(t *testing.T) {
+	forge := fakehost.New()
+	now := time.Now().UnixMilli()
+	for i, state := range []string{"open", "draft"} {
+		pending := cr(i+1, state, fmt.Sprintf("feat/%c", 'a'+i), now-int64(2000-i))
+		pending.ChecksState = "PENDING"
+		forge.AddChangeRequest(pending)
+	}
+	r := newSyncRig(t, forge, flowharness.WithChangeRequestSync(gitsession.CRSyncConfig{
+		StartDelay: time.Hour, MinGap: time.Nanosecond, ChecksInterval: 100 * time.Millisecond,
+		FocusedInterval: time.Hour, BlurredInterval: time.Hour, SweepInterval: time.Hour,
+	}))
+	r.sync()
+	entry, release, err := r.app.W.Git.Registry().Acquire(context.Background(), "git", r.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(release)
+	focus := func(on bool) { entry.SyncChangeRequests(context.Background(), &on, true) }
+	focus(false)
+	quiet := func(why string) {
+		t.Helper()
+		before := len(forge.Calls())
+		time.Sleep(350 * time.Millisecond)
+		if got := forge.Calls()[before:]; len(got) != 0 {
+			t.Fatalf("%s: host calls = %v, want none", why, got)
+		}
+	}
+	quiet("blurred and unwatched")
+
+	reads := func(want int) {
+		t.Helper()
+		seen := forge.Count("Checks:2")
+		testx.WaitUntil(t, waitFor, func() bool { return forge.Count("Checks:2") >= seen+want })
+	}
+	entry.FollowChecks(true)
+	reads(2)
+	focus(true)
+	focus(false)
+	reads(2)
+
+	forge.SetRateLimited(time.Now().Add(time.Hour))
+	testx.WaitUntil(t, waitFor, func() bool {
+		before := len(forge.Calls())
+		time.Sleep(250 * time.Millisecond)
+		return len(forge.Calls()) == before
+	})
+	quiet("rate limited")
+}
+
+// A new head with no checks yet counts as pending until the host reports them.
+func TestChangeRequestIndexAwaitsChecksOfNewHead(t *testing.T) {
+	forge := fakehost.New()
+	pushed := cr(1, "open", "feat/a", time.Now().UnixMilli()-2000)
+	pushed.ChecksState = "SUCCESS"
+	forge.AddChangeRequest(pushed)
+	r := newSyncRig(t, forge, flowharness.WithChangeRequestSync(gitsession.CRSyncConfig{
+		StartDelay: time.Hour, MinGap: time.Nanosecond, ChecksInterval: 100 * time.Millisecond,
+		FocusedInterval: time.Hour, BlurredInterval: time.Hour, SweepInterval: time.Hour,
+	}))
+	r.sync()
+	entry, release, err := r.app.W.Git.Registry().Acquire(context.Background(), "git", r.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(release)
+	if entry.ChecksAwaited(1) {
+		t.Fatal("the first ingest awaits checks, want none")
+	}
+
+	pushed.HeadSha, pushed.ChecksState, pushed.UpdatedAt = "def", "", time.Now().UnixMilli()
+	forge.SetChangeRequest(pushed)
+	r.sync()
+	if !entry.ChecksAwaited(1) {
+		t.Fatal("a new head with no checks is not awaited")
+	}
+	entry.FollowChecks(true)
+	forge.SetChecksState(1, "FAILURE")
+	testx.WaitUntil(t, waitFor, func() bool {
+		return !entry.ChecksAwaited(1) && r.byBranch()["feat/a"][0].ChecksState == "FAILURE"
+	})
 }
 
 // A different signed-in account drops and rebuilds the index.

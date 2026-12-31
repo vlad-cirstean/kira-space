@@ -126,8 +126,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -137,9 +136,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Fix login",
-        "waitingOn": ""
+        "title": "Fix login"
       },
       {
         "branchIds": [
@@ -157,8 +156,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -168,9 +166,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Second",
-        "waitingOn": ""
+        "title": "Second"
       },
       {
         "branchIds": [],
@@ -186,8 +184,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -197,9 +194,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Legacy",
-        "waitingOn": ""
+        "title": "Legacy"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

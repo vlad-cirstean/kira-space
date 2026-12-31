@@ -517,6 +517,10 @@ pub struct PanelProject {
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct PanelAde {
     pub width: f64,
+    #[serde(rename = "sideOpen")]
+    pub side_open: bool,
+    #[serde(rename = "sideWidth")]
+    pub side_width: f64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -605,6 +609,10 @@ pub struct PanelSizesPatch {
 pub struct PanelAdePatch {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub width: Option<f64>,
+    #[serde(rename = "sideOpen", skip_serializing_if = "Option::is_none")]
+    pub side_open: Option<bool>,
+    #[serde(rename = "sideWidth", skip_serializing_if = "Option::is_none")]
+    pub side_width: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

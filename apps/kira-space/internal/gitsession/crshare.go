@@ -17,6 +17,7 @@ type crKey struct {
 	peers map[*RepoEntry]struct{}
 	// lastPending spaces pending-checks refreshes across the key's syncers.
 	lastPending time.Time
+	await       crAwait
 }
 
 func newCRShared() *crShared { return &crShared{keys: map[string]*crKey{}} }
@@ -42,6 +43,13 @@ func (c *crShared) detach(key string, e *RepoEntry) {
 	if k, ok := c.keys[key]; ok {
 		delete(k.peers, e)
 	}
+}
+
+// find returns the key's state; nil when no syncer attached to it yet.
+func (c *crShared) find(key string) *crKey {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.keys[key]
 }
 
 // peers lists the entries attached to key, so a change reaches every window.

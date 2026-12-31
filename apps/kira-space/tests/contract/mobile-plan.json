@@ -50,8 +50,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -61,9 +60,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Ship login",
-        "waitingOn": ""
+        "title": "Ship login"
       },
       {
         "branchIds": [],
@@ -79,8 +78,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -90,9 +88,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Fix cart",
-        "waitingOn": ""
+        "title": "Fix cart"
       },
       {
         "branchIds": [],
@@ -108,8 +106,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -119,9 +116,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Write docs",
-        "waitingOn": ""
+        "title": "Write docs"
       },
       {
         "branchIds": [],
@@ -137,8 +134,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -148,9 +144,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Plan the sprint",
-        "waitingOn": ""
+        "title": "Plan the sprint"
       },
       {
         "branchIds": [],
@@ -166,8 +162,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -177,9 +172,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Old bug",
-        "waitingOn": ""
+        "title": "Old bug"
       },
       {
         "branchIds": [],
@@ -195,8 +190,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -206,9 +200,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Spike",
-        "waitingOn": ""
+        "title": "Spike"
       },
       {
         "branchIds": [],
@@ -224,8 +218,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -235,9 +228,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Triage",
-        "waitingOn": ""
+        "title": "Triage"
       },
       {
         "branchIds": [],
@@ -253,8 +246,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -264,9 +256,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Someday",
-        "waitingOn": ""
+        "title": "Someday"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

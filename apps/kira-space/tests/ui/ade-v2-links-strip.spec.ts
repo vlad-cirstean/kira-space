@@ -95,7 +95,7 @@ function ownPrControl(): ControlSnapshot[] {
   return [{ channel: IPC.adeTaskChangeRequests, response }, ...base([...listed(), OWN_PR])];
 }
 
-test('eight links stack in category sections; only the task own links sit in a card', async ({
+test('eight links stack in category sections; only the task own links are main tier', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, base());
@@ -110,16 +110,19 @@ test('eight links stack in category sections; only the task own links sit in a c
   ).resolves.toEqual(['changeRequest', 'issue', 'branch', 'docs', 'other']);
   await expect(strip.locator(t('ade-links-row'))).toHaveCount(8);
   await expect(strip.locator(`${t('ade-links-row')}[data-tier="main"]`)).toHaveCount(2);
-  await expect(strip.locator(t('ade-links-main'))).toHaveCount(2);
-  await expect(section(page, 'changeRequest').locator(t('ade-links-main'))).toHaveCount(1);
-  await expect(section(page, 'issue').locator(t('ade-links-main'))).toHaveCount(1);
-  await expect(section(page, 'docs').locator(t('ade-links-main'))).toHaveCount(0);
-  await expect(section(page, 'docs').locator(t('ade-links-related'))).toHaveCount(1);
+  const tier = (category: string, name: 'main' | 'related') =>
+    section(page, category).locator(`${t('ade-links-row')}[data-tier="${name}"]`);
+  await expect(tier('changeRequest', 'main')).toHaveCount(1);
+  await expect(tier('issue', 'main')).toHaveCount(1);
+  await expect(tier('docs', 'main')).toHaveCount(0);
+  await expect(tier('docs', 'related')).toHaveCount(
+    await section(page, 'docs').locator(t('ade-links-row')).count(),
+  );
   const panel = await page.locator(t('ade-main-tab')).boundingBox();
-  expect(panel?.width ?? 0).toBeGreaterThanOrEqual(340);
+  expect(panel?.width ?? 0).toBeGreaterThanOrEqual(300);
 });
 
-test('nine docs all show: no fold, no card', async ({ relaunch }) => {
+test('nine docs all show: no fold', async ({ relaunch }) => {
   const docs: ArtifactFx[] = Array.from({ length: 9 }, (_, i) => ({
     ...DETECTED_BRANCH,
     id: `d_${i}`,
@@ -135,7 +138,7 @@ test('nine docs all show: no fold, no card', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   const docsSection = section(page, 'docs');
   await expect(docsSection.locator(t('ade-links-row'))).toHaveCount(9);
-  await expect(docsSection.locator(t('ade-links-main'))).toHaveCount(0);
+  await expect(docsSection.locator(`${t('ade-links-row')}[data-tier="main"]`)).toHaveCount(0);
   await expect(page.locator(t('ade-links-more'))).toHaveCount(0);
 });
 

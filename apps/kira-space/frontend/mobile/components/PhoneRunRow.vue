@@ -4,6 +4,7 @@ import { t } from '@theme/i18n';
 import RunElapsed from '@workbench/automations/runs/RunElapsed.vue';
 import RunStatusBadge from '@workbench/automations/runs/RunStatusBadge.vue';
 import { computed } from 'vue';
+import PhoneListRow from './PhoneListRow.vue';
 
 // Never its command or output.
 const props = defineProps<{ run: PhoneRun }>();
@@ -19,12 +20,7 @@ const why = computed(() => {
 </script>
 
 <template>
-  <li
-    class="flex flex-col gap-1 border-b border-border px-3 py-3"
-    data-testid="phone-run"
-    :data-run-id="run.id"
-    :data-state="run.state"
-  >
+  <PhoneListRow data-testid="phone-run" :data-run-id="run.id" :data-state="run.state">
     <span class="flex items-center gap-2">
       <RunStatusBadge :state="run.state" />
       <span class="min-w-0 flex-1 truncate text-kira-md" data-testid="phone-run-name">{{
@@ -38,5 +34,5 @@ const why = computed(() => {
     <span v-if="why" class="text-kira-sm text-muted-foreground" data-testid="phone-run-why">{{
       why
     }}</span>
-  </li>
+  </PhoneListRow>
 </template>

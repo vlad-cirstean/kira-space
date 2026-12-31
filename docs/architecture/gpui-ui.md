@@ -97,12 +97,53 @@ Seams and their owners: `primitives.md`.
 - Backend reads: `kira-query`. A view never sees `Backend` or the cache library.
 - Writes that must keep order per id: `OrderedWrites`.
 
+## Layers
+
+Everything over the page is a `float` (`kira-ui/src/overlay/float.rs`): drawing order, place, backdrop, outside press,
+Escape and its place in the window's `LayerStack`. Rules every kind follows:
+
+1. One press or one Escape dismisses the top layer only. A window has one stack.
+2. Escape and an outside press do the same thing.
+3. Left, right and middle presses dismiss.
+4. Typed text is never lost silently: a popover states its `Draft` (`Asks` puts the discard question first).
+5. Focus goes back to what opened the layer, unless the press or the host put it elsewhere.
+6. A press on the button that opened a popover closes it and does not reopen it.
+7. Opening a layer hides tooltips and hover cards under it.
+
+Two press policies. A popover, picker or list lets the press through (`Press::Through`): one click closes it and acts on
+what is under it. A menu, dialog or sheet swallows it (`Press::Swallow`). A dialog with unsaved input stays on a press
+on its scrim.
+
+A dialog, prompt included, that no host holds a slot for joins the stack by itself. A popover, menu or list that was
+open before such a dialog draws under it.
+
+`gpui-component` draws the popups of its select, date picker, input and editor lists. `float` must know when one is open
+above a layer, so `patches/gpui-base/0006-deferred-popover-query.patch` makes `gpui-base`'s query public; the date field
+and the editor hold `popup_token` while theirs is open.
+
+## Pressed things
+
+`kira-ui/src/controls/press.rs` owns press, hover, focus, cursor, disabled fade and role: a `Face` of a `FaceKind`.
+Screens and widgets take it through a control or `press`, never by hand.
+
+| State | Rule |
+|---|---|
+| Hover fill | `BG_INPUT`. A filled button keeps its variant's hover fill |
+| Selected | chosen: `SELECT`; keyboard row of a popup list: `BG_INPUT`; active tab: `BG_ELEVATED` |
+| Focus ring | always `FOCUS`, on every focusable control. A resize grip fills instead |
+| Disabled | half alpha, no hover, no press |
+| Cursor | arrow. Hand only on links, text cursor on editable values, resize and grab on grips |
+| Keyboard | Enter and Space on key down, only when the element itself has focus |
+
+Presses that stay outside the core, each a named entry of `scripts/checks/gpuiExceptions.ts`: grid and log selection on
+press down, thumb and column drags, the window drag, and focus forwarding.
+
 ## Dependencies
 
 Versions and features: [`Cargo.toml`](../../apps/kira-space-gpui/Cargo.toml). Every dependency is fully open source;
 `bun run lint:licenses` reads `cargo metadata`.
 
-Two crates are patched: `gpui-component` and `gpui-base`. `apps/kira-space-gpui/patches/` holds one patch file per
+Three crates are patched: `gpui`, `gpui-component` and `gpui-base`; `gpui`'s patch serves the test host alone. `apps/kira-space-gpui/patches/` holds one patch file per
 concern, its commit message giving the reason and when to drop it; `scripts/patched-crates.sh` expands the published
 crates with them and `[patch.crates-io]` points there. Drop the `[patch.crates-io]` entry once a release covers every
 patch of a crate. `gpui`, `gpui-component`, `gpui-base` and `gpui-kit-assets` move together.

@@ -68,6 +68,7 @@
         "from": "ship",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "queued",
         "taskId": "<masked>",
         "text": "Step Ship finished: done.\nDecide with state step.decide.",
         "to": "orchestrator"
@@ -144,14 +145,15 @@
         "from": "orchestrator",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "queued",
         "taskId": "<masked>",
         "text": "Step Ship is back with you: validation missing. Fix it, then call state step.finish again.",
         "to": "ship"
       }
     ],
-    "needsYou": false,
     "playbook": "ship-book",
     "playbookFound": true,
+    "status": "",
     "steps": [
       {
         "closed": 0,
@@ -179,11 +181,11 @@
       }
     ],
     "stepsText": "[>] 1 Ship  x2  (matches the goal)\n[x] 2 Extra  (the user asked for it)\n[-] 3 Docs  (no docs change)",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   },
   "Mail#queued": {
     "Delivered": null,
+    "Note": "",
     "Queued": [
       "orchestrator"
     ]
@@ -351,6 +353,7 @@
         "from": "Build",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "queued",
         "taskId": "<masked>",
         "text": "Step Build finished: done.\nDecide with state step.decide.",
         "to": "orchestrator"
@@ -378,9 +381,9 @@
         "taskId": "<masked>"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [
       {
         "closed": 3,
@@ -430,10 +433,8 @@
       }
     ],
     "stepsText": "[x] 1 Build  (3/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [x] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 3/4",
-    "total": 4,
-    "waitingOn": ""
+    "total": 4
   },
-  "Task#needsYou": true,
   "TaskTimeline": {
     "closed": 0,
     "current": "",
@@ -556,6 +557,7 @@
         "from": "build",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "queued",
         "taskId": "<masked>",
         "text": "build is red, need a plan change",
         "to": "orchestrator"
@@ -569,6 +571,7 @@
         "from": "orchestrator",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "delivered",
         "taskId": "<masked>",
         "text": "Which login flow do you want?",
         "to": "user"
@@ -613,15 +616,15 @@
         },
         "at": 0,
         "id": "<masked>",
-        "kind": "waiting.set",
+        "kind": "status.set",
         "reason": "by name",
         "taskId": "<masked>",
-        "waitingOn": "the customer"
+        "text": "the customer"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
+    "status": "the customer",
     "steps": [
       {
         "closed": 0,
@@ -652,7 +655,6 @@
       }
     ],
     "stepsText": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[x] 3 review\n[-] 4 docs  (no docs change)",
-    "total": 0,
-    "waitingOn": "the customer"
+    "total": 0
   }
 }

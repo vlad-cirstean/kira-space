@@ -27,7 +27,7 @@ use kira_ui::scale::IconSize;
 use kira_ui::scale::REPO_HINT_SHARE;
 use kira_ui::scale::Space;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{Colour, colours};
 use kira_ui::tree::{RowShell, row_shell_marked, row_surface};
 use kira_wire::gitsession::WorktreeEntry;
 use kira_wire::model::CodeRepo;
@@ -156,7 +156,6 @@ pub(crate) fn repo_row(
         },
     )
     .role(Role::ListBoxOption)
-    .cursor_pointer()
     .track_focus(&view.focus(&repo.id, stop, cx))
     .child(icon("source-control").sized(IconSize::Sm).ink(if open {
         colours::FG.hsla()
@@ -192,7 +191,7 @@ pub(crate) fn repo_row(
             hint(head).max_w(gpui::relative(REPO_HINT_SHARE)).truncate(),
         ));
     }
-    body = terminals(body, &repo.root, cx);
+    body = terminals(body, &repo.root, colours::FG, cx);
     mark("repo-row", body)
         .roving(&view.focus(&repo.id, stop, cx))
         .data("repo-id", repo.id.clone())
@@ -228,16 +227,18 @@ pub(crate) fn worktree_row(
     let mut body = row_surface(&shell)
         .gap_by(Space::S2)
         .role(Role::ListBoxOption)
-        .cursor_pointer()
-        .track_focus(&focus)
-        .child(icon("git-branch").sized(IconSize::Sm));
-    let name = clipped(label)
+        .track_focus(&focus);
+    // A worktree that is neither current nor open is muted whole.
+    let ink = if entry.is_current || open || selected {
+        colours::FG
+    } else {
+        colours::FG_MUTED
+    };
+    body = body.child(icon("git-branch").sized(IconSize::Sm).ink(ink.hsla()));
+    let name = clipped_inked(ink, label)
         .id("name")
         .flex_1()
         .delayed_tooltip(tooltip(entry.path.clone(), None));
-    if !(entry.is_current || open || selected) {
-        body = body.text_color(colours::FG_MUTED.hsla());
-    }
     body = body.child(name);
     if entry.is_main {
         body = body.child(
@@ -247,10 +248,12 @@ pub(crate) fn worktree_row(
                 .child(mark("worktree-badge", hint(t(cx, common::MAIN_LABEL, &[])))),
         );
     }
-    body = terminals(body, &entry.path, cx);
+    body = terminals(body, &entry.path, ink, cx);
     if let Some(lock) = &entry.locked {
         let reason = lock.reason.clone();
-        let mut glyph = div().id("lock").child(icon("lock").sized(IconSize::Xs));
+        let mut glyph = div()
+            .id("lock")
+            .child(icon("lock").sized(IconSize::Xs).ink(ink.hsla()));
         if !reason.is_empty() {
             glyph = glyph.delayed_tooltip(tooltip(reason, None));
         }
@@ -268,6 +271,7 @@ pub(crate) fn worktree_row(
 fn terminals(
     body: gpui::Stateful<gpui::Div>,
     path: &str,
+    ink: Colour,
     cx: &mut App,
 ) -> gpui::Stateful<gpui::Div> {
     let count = Shared::<TerminalStore>::try_get(cx)
@@ -288,7 +292,7 @@ fn terminals(
             .delayed_tooltip(tooltip(tip, None))
             .child(mark(
                 "repo-terminal-indicator",
-                div().child(icon("terminal-bash").sized(IconSize::Xs)),
+                div().child(icon("terminal-bash").sized(IconSize::Xs).ink(ink.hsla())),
             )),
     )
 }

@@ -280,7 +280,7 @@ func (b *TaskBoard) askPrepare(ctx context.Context, call agentmcp.SpaceCall, tit
 	req, _ := b.openAgentRequest(approvals.KindWorktreePrepare, call.TaskID, branchIDs, maxOpenPrepareRequests, func(string) approvals.Item {
 		return approvals.Item{
 			CreatedAt: b.deps.Now().UnixMilli(), ExpiresAt: expires.UnixMilli(),
-			Origin:    approvals.Origin{Task: title, Step: step, Source: source},
+			Origin:    approvals.Origin{Task: title, TaskID: call.TaskID, Step: step, Source: source, Session: call.SessionID},
 			Target:    approvals.Target{Name: title, Kind: "task"},
 			Operation: approvals.Operation{Class: "run", Tone: "caution"},
 			Reason:    "request", Payload: raw,

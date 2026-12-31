@@ -13,14 +13,13 @@
     "branchIds": ["p_rate"],
     "createdAt": 1790067540000,
     "step": "",
-    "waitingOn": "",
+    "status": "",
     "done": false,
     "handoverDrafts": [],
     "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
     "sandboxDenial": null,
     "orchestrator": {
-      "state": "off",
-      "waiting": 0
+      "state": "off"
     }
   },
   "branch": {

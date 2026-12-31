@@ -348,6 +348,8 @@ var AdeTaskEvents = struct {
 	ActorName    string
 	Data         string
 	DeliveredAt  string
+	SentAt       string
+	MailRef      string
 }{
 	Table:        "ade_task_events",
 	ID:           "id",
@@ -359,6 +361,8 @@ var AdeTaskEvents = struct {
 	ActorName:    "actor_name",
 	Data:         "data",
 	DeliveredAt:  "delivered_at",
+	SentAt:       "sent_at",
+	MailRef:      "mail_ref",
 }
 
 // AdeTaskFoundLinkDismissals names table ade_task_found_link_dismissals.

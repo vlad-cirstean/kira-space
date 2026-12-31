@@ -40,6 +40,8 @@ U36 packages/workbench/src/approvals/ApprovalBox.vue # outlined focus box: Card 
 # apps/kira-space
 U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks pending approvals, not a tab count
 U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks agent requests awaiting the person
+U221 apps/kira-space/frontend/mobile/components/PhoneKiraAsks.vue # the ask row's headline, amber by design, not an error message
+U221 apps/kira-space/frontend/mobile/components/PhonePlanBand.vue # the overdue count in a day head, not a message
 PERMANENT
 
 # `(?&t)` = the inside of one tag, quote-aware so `=>` or `a > b` inside an attribute value does not
@@ -164,7 +166,7 @@ U118@@v@@@@DialogBody class other than min-h-* (only flush and min-h-*, RD.5); f
 U120@@v@@@@link Button not size inline (RB.1)@@<Button\b(?=(?&t)\svariant="link")(?!(?&t)\ssize="inline")
 U121@@v@@@@DialogDescription inside DialogBody (intro text is the header description, RD.4)@@(?s)<DialogBody\b(?&t)(?<!/)>(?:(?!</DialogBody>).)*?<DialogDescription\b
 U122@@v@@@@hand DropdownMenuItem (menus are built from a MenuItem[]; radio, checkbox and label blocks are other tags, RM.1)@@<DropdownMenuItem\b
-U124@@v@@PhoneTaskRow.vue@@Card class sets padding, gap, type, fill, border, opacity or row layout, or binds :class (variant inset, section or list; state shows through a Badge; a row is never a Card, RC.1-RC.3)@@<Card\b(?&t)\s:?class="[^"]*${TOK}(?:font-data|whitespace-pre|flex-row|justify-between|p-|px-|py-|pt-|pb-|gap-|text-kira|text-muted|text-subtle|border|opacity-|bg-|rounded|shadow)|<Card\b(?&t)\s:class=
+U124@@v@@PhoneTaskCard.vue@@Card class sets padding, gap, type, fill, border, opacity or row layout, or binds :class (variant inset, section or list; state shows through a Badge; a row is never a Card, RC.1-RC.3)@@<Card\b(?&t)\s:?class="[^"]*${TOK}(?:font-data|whitespace-pre|flex-row|justify-between|p-|px-|py-|pt-|pb-|gap-|text-kira|text-muted|text-subtle|border|opacity-|bg-|rounded|shadow)|<Card\b(?&t)\s:class=
 U123@@v@@@@plain-text Tooltip triple (use TextTooltip; text and kbd: TextTooltip :kbd, RT.1)@@(?s)<Tooltip(?:\s+(?:v-if|v-else-if|v-for|:key)="[^"]*"|\s+v-else(?![-\w]))*\s*>\s*<TooltipTrigger as-child>(?:(?!</TooltipTrigger>|<Tooltip\b).)*</TooltipTrigger>\s*<TooltipContent(?:\s+(?:v-if|data-testid|side)="[^"]*")*\s*>\s*(?:\{\{(?:(?!\}\}).)*\}\}|[^<{]+)\s*(?:<Kbd>\{\{(?:(?!\}\}).)*\}\}</Kbd>\s*)?</TooltipContent>\s*</Tooltip>
 U125@@vt@@/ade/v2/plan/|/ade/v2/tones.ts|/ade/v2/pr/PrGlyph.vue@@ADE pastel map, tone token or toned AdeChip off the plan board (theme tones, Badge, statusTone.ts; P672 D1)@@\b(?:TONE_TEXT_CLASS|TONE_TAG_CLASS|SOLID_CLASS)\b|${TOK}(?:ring|outline|fill|stroke)-tone-[a-z]|--color-tone-|<AdeChip\b(?![^>]*\s:color=)
 U126@@v@@@@SecondaryTabs tabs, segmented or text with a size (only choice sizes to its host; tabs and segmented keep the default, RTa.1)@@<SecondaryTabs\b(?!(?&t)\svariant="choice")(?&t)\s:?size=
@@ -233,6 +235,11 @@ U212@@v@@@@dismiss-only button in a dialog footer (the header X closes; keep but
 U213@@vt@@@@progress or success toast (the op chip and the Operations panel show progress and result; toast only errors, P698)@@\btoast(?:\.(?:loading|success|promise|info|warning|message|custom))?\(
 U215@@vt@@ade/v2/pr/prGlyph.ts@@PR status icon outside prGlyph (use PR_STATE_GLYPH, CHECK_GLYPH, REVIEW_GLYPH, P706)@@['\"](?:git-pull-request-(?:draft|closed)|request-changes)['\"]
 U216@@vm@@@@hand-rolled task ground in mobile (use ColourBand, rowVariants banded or @ade/plan/taskGrid)@@${TOK}BAND(?![\w-])|${TOK}(?:hover:)?bg-\(--band(?:-hover)?\)
+U217@@v@@@@raw <button>, <a>, <input> or <textarea> (use the shadcn-vue primitive; a link is Button as-child)@@(?s)<Button\b(?=(?&t)\sas-child)(?&t)>\s*<a\b(*SKIP)(*FAIL)|<(?:button|a|input|textarea)\b
+U218@@v@@/components/PhoneTaskCard.vue@@RouterLink with its own class, or outside Button as-child (PhoneTaskCard is the one pressed card)@@(?s)<Button\b(?=(?&t)\sas-child)(?&t)>\s*<RouterLink\b(?!(?&t)\s:?class=)(*SKIP)(*FAIL)|<RouterLink\b
+U219@@v@@/components/PhoneSection.vue@@hand section wrapper around SectionHeading (use PhoneSection)@@<div\b(?=(?&t)\sclass="[^"]*${TOK}px-1\.5 pt-3)(?&t)>(?:(?!</div>)[\s\S])*?<SectionHeading\b
+U220@@vm@@@@hand ruled row (use PhoneListRow)@@<(?!header\b)[\w-]+\b(?&t)\sclass="(?=[^"]*${TOK}border-b(?![\w-]))(?=[^"]*${TOK}px-3(?![\w-]))(?=[^"]*${TOK}py-3(?![\w-]))
+U221@@v@@@@span holding a whole error or warning (use Alert or InlineState)@@<span\b(?&t)\sclass="[^"]*${TOK}text-(?:error|warn)(?![\w-])
 GUARDS
 
 # hits: "U<n> path"

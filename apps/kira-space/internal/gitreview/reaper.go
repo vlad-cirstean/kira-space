@@ -69,11 +69,16 @@ func (s *Store) Purge(ctx context.Context, repoID, branch string) error {
 // Branches is the read-only seam: every branch with a stored review_session row for repoID; the
 // post-fetch re-resolve pass purges through Purge.
 func (s *Store) Branches(ctx context.Context, repoID string) ([]string, error) {
+	return s.branchNames(ctx, `SELECT branch FROM review_session WHERE repo_id = ?`, repoID)
+}
+
+// branchNames reads the one branch column of a per-repo query.
+func (s *Store) branchNames(ctx context.Context, query, repoID string) ([]string, error) {
 	db, err := s.conn()
 	if err != nil {
 		return nil, err
 	}
-	rows, err := db.QueryContext(ctx, `SELECT branch FROM review_session WHERE repo_id = ?`, repoID)
+	rows, err := db.QueryContext(ctx, query, repoID)
 	if err != nil {
 		return nil, fmt.Errorf("gitreview: query branches: %w", err)
 	}

@@ -22,7 +22,7 @@ use kira_core::external;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::studio;
-use kira_ui::mark::{RECORDING, mark, unseen};
+use kira_ui::mark::{RECORDING, mark, painted, unseen};
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
 
@@ -270,6 +270,13 @@ fn prose() -> TextViewStyle {
         })
 }
 
+/// States the runs of `text` a text view shapes on their own, so none is text no spec can read.
+fn state_apart(text: &str) {
+    if RECORDING {
+        source::apart(text).iter().for_each(|run| painted(run));
+    }
+}
+
 /// A text view records no text, so a recording build also states it, unseen, with `extra`.
 fn block_box(view: AnyElement, text: &str, extra: Option<AnyElement>) -> AnyElement {
     let block = div().relative().w_full().flex_none().child(view);
@@ -297,6 +304,7 @@ impl Render for Markdown {
             .map(|block| match block {
                 Shown::Part { state, text, table } => {
                     let view = self.view(TextView::new(state), cx);
+                    state_apart(text);
                     let said = RECORDING.then(|| match table {
                         true => stated::table(state.clone(), text),
                         false => stated::prose(state.clone(), text),
@@ -321,6 +329,7 @@ impl Render for Markdown {
                         Flavour::Note => stated::note(state.clone(), plain),
                         _ => stated::placed(state.clone(), stated::anchors(plain)),
                     });
+                    state_apart(plain);
                     block_box(view, plain, spots)
                 }
                 Shown::Diagram(diagram) => div()

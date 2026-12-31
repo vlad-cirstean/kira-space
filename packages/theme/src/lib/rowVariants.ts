@@ -11,6 +11,8 @@ export const rowVariants = cva('', {
       double:
         'relative flex items-start gap-1 min-h-row py-1 pr-1.5 text-kira-md whitespace-nowrap select-none cursor-default outline-none focus-visible:focus-ring',
       nav: 'h-control-lg px-2 rounded-kira-sm text-kira-md',
+      // A phone list row under a section heading: ruled off, touch padding.
+      ruled: 'border-b border-border px-3 py-3',
     },
     selected: { true: '', false: '' },
     // On a hue band (--band, colour.ts): the row takes the band instead of the neutral grounds.

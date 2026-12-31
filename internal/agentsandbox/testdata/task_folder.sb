@@ -85,7 +85,6 @@
 ;; read-only files
 (deny file-write*
   (literal "/Users/ada/Library/Application Support/Kira/tasks/t1/README.md")
-  (literal "/Users/ada/Library/Application Support/Kira/tasks/t1/task.yaml")
   (literal "/Users/ada/Library/Application Support/Kira/tasks/t1/state.yaml"))
 
 ;; protections

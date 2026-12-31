@@ -116,7 +116,6 @@ test('a history row opens the archived panel with its sessions', async ({ relaun
   await expect(page.locator(t('ade-history-row'))).toHaveCount(5);
   await page.locator(t('ade-history-row')).first().click();
   await expect(page.locator(t('ade-panel-title'))).toBeVisible();
-  await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-takeover'))).toHaveCount(0);
   await expect(page.locator(t('ade-sessions-row')).first()).toBeVisible();

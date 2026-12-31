@@ -1,6 +1,10 @@
 package harness
 
-import "path/filepath"
+import (
+	"path/filepath"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
+)
 
 type Sandboxed interface {
 	// SandboxNeeds is what the agent itself needs inside a confined run. bin is the resolved CLI
@@ -71,11 +75,15 @@ func SandboxDenies(in SandboxDenyInput) []string {
 		out = append(out, "WebFetch", "WebSearch")
 	}
 	if in.Harden && in.Home != "" {
-		for _, d := range HardenReadDirs(in.Home) {
-			out = append(out, "Read(/"+filepath.ToSlash(d)+"/**)")
+		for _, dir := range HardenReadDirs(in.Home) {
+			for _, d := range fileservice.Spellings(dir) {
+				out = append(out, "Read(/"+filepath.ToSlash(d)+"/**)")
+			}
 		}
-		for _, f := range HardenReadFiles(in.Home) {
-			out = append(out, "Read(/"+filepath.ToSlash(f)+")")
+		for _, file := range HardenReadFiles(in.Home) {
+			for _, f := range fileservice.Spellings(file) {
+				out = append(out, "Read(/"+filepath.ToSlash(f)+")")
+			}
 		}
 	}
 	return out

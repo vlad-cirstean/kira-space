@@ -85,7 +85,8 @@ impl PlanView {
             let translator = Translator::new(kira_core::clock::Clock::locale(cx).clone());
             format::duration(&translator, ms as f64)
         });
-        let head = row(Space::S4)
+        let head = row(Space::S3)
+            .flex_wrap()
             .min_w_0()
             .child(icon("database").sized(IconSize::Sm))
             .child(kira_ui::controls::muted(relative(e.started_at, cx)))
@@ -105,7 +106,7 @@ impl PlanView {
                 "ade-details-dbaudit-error",
                 inline_state(InlineKind::Error)
                     .flush()
-                    .child(text(e.error.clone())),
+                    .child(div().min_w_0().child(text(e.error.clone()))),
             ));
         }
         if !e.statement.is_empty() {

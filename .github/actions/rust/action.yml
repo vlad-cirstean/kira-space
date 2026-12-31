@@ -5,6 +5,9 @@ inputs:
   target:
     description: Set of compiled dependencies to restore, built and saved on a miss (scripts/rust-deps.sh dev, release or ci). Empty restores none.
     default: ""
+  deps-save:
+    description: Build and save `target` on a miss. With "false" the job's own build compiles what the restored set lacks, so workspace crates build once; another job of the run must save.
+    default: "true"
   cache-save:
     description: Save the download cache at job end. Only cache-warm.yml does, into main's scope, which every PR restores.
     default: "false"
@@ -81,14 +84,14 @@ runs:
         key: ${{ steps.deps.outputs.key }}
         restore-keys: ${{ github.event_name == 'pull_request' && steps.deps.outputs.prefix || '' }}
     - name: Build the compiled dependencies on a miss
-      if: inputs.target != '' && steps.target.outputs.cache-hit != 'true'
+      if: inputs.target != '' && inputs.deps-save == 'true' && steps.target.outputs.cache-hit != 'true'
       shell: bash
       env:
         SET: ${{ inputs.target }}
       run: sh scripts/rust-deps.sh "$SET"
     # Saved at once, so a job that fails later has still saved; a PR's entry stays in its scope.
     - name: Save compiled dependencies
-      if: inputs.target != '' && steps.target.outputs.cache-hit != 'true'
+      if: inputs.target != '' && inputs.deps-save == 'true' && steps.target.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       with:
         path: ${{ steps.deps.outputs.path }}

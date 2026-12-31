@@ -165,7 +165,7 @@ CREATE TABLE ade_task_events (
   actor_name TEXT NOT NULL DEFAULT '',
   data TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data)),
   delivered_at INTEGER CHECK (delivered_at IS NULL OR delivered_at >= 0)
-) STRICT;
+, sent_at INTEGER NULL, mail_ref TEXT NULL) STRICT;
 
 CREATE TABLE ade_task_found_link_dismissals (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
@@ -836,8 +836,6 @@ CREATE UNIQUE INDEX ade_task_branches_live_name ON ade_task_branches (code_repo_
 CREATE INDEX ade_task_branches_repo ON ade_task_branches (code_repo_id);
 
 CREATE INDEX ade_task_branches_task ON ade_task_branches (task_id);
-
-CREATE INDEX ade_task_events_session ON ade_task_events (actor_session, kind);
 
 CREATE INDEX ade_task_events_task ON ade_task_events (task_id, at);
 

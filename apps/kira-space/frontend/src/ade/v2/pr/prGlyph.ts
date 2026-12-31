@@ -1,5 +1,4 @@
 import { type MessageKey, type MessageParams, t } from '@theme/i18n';
-import { ICON } from '@theme/icons';
 import type { StatusTone } from '@theme/lib/statusTone';
 import type { Tone } from '../board/actions';
 
@@ -38,53 +37,35 @@ export const prStateLabel = (state: string): string =>
 type CheckKey = 'success' | 'failure' | 'error' | 'pending' | 'expected' | 'skipped' | 'neutral';
 type DotTone = 'ok' | 'error' | 'warn';
 
-/** One CI state: `icon`, `tone`, `label` draw a check row; `rollup`/`dot` draw the glyph's checks
- * part (neither: no badge). */
-const CHECK_GLYPH: Record<
-  CheckKey,
-  { icon: string; tone: StatusTone; label: MessageKey; rollup?: MessageKey; dot?: DotTone }
-> = {
+/** One CI state: `tone`, `rollup` and `dot` draw the glyph's checks part (neither: no badge). */
+const CHECK_GLYPH: Record<CheckKey, { tone: StatusTone; rollup?: MessageKey; dot?: DotTone }> = {
   success: {
-    icon: ICON.success,
     tone: 'ok',
-    label: 'space.common.changeRequest.check.passed.status',
     rollup: 'space.common.changeRequest.checks.passed.status',
     dot: 'ok',
   },
   failure: {
-    icon: ICON.error,
     tone: 'error',
-    label: 'common.state.failed.status',
     rollup: 'space.common.changeRequest.checks.failed.status',
     dot: 'error',
   },
   error: {
-    icon: ICON.error,
     tone: 'error',
-    label: 'space.common.changeRequest.check.errored.status',
     rollup: 'space.common.changeRequest.checks.failed.status',
     dot: 'error',
   },
   pending: {
-    icon: 'clock',
     tone: 'warn',
-    label: 'common.state.pending.status',
     rollup: 'space.common.changeRequest.checks.running.status',
     dot: 'warn',
   },
   expected: {
-    icon: 'clock',
     tone: 'warn',
-    label: 'common.state.pending.status',
     rollup: 'space.common.changeRequest.checks.expected.status',
     dot: 'warn',
   },
-  skipped: { icon: 'debug-step-over', tone: 'neutral', label: 'common.skipped.status' },
-  neutral: {
-    icon: 'circle-outline',
-    tone: 'neutral',
-    label: 'space.common.changeRequest.check.neutral.status',
-  },
+  skipped: { tone: 'neutral' },
+  neutral: { tone: 'neutral' },
 };
 
 function checkKey(raw: string | undefined): CheckKey | null {
@@ -94,19 +75,16 @@ function checkKey(raw: string | undefined): CheckKey | null {
 
 type ReviewKey = 'approved' | 'changesRequested' | 'reviewRequired';
 
-const REVIEW_GLYPH: Record<ReviewKey, { icon: string; tone: StatusTone; label: MessageKey }> = {
+const REVIEW_GLYPH: Record<ReviewKey, { tone: StatusTone; label: MessageKey }> = {
   approved: {
-    icon: ICON.success,
     tone: 'ok',
     label: 'space.common.changeRequest.review.approved.status',
   },
   changesRequested: {
-    icon: 'request-changes',
     tone: 'warn',
     label: 'space.common.changeRequest.review.changesRequested.status',
   },
   reviewRequired: {
-    icon: 'eye',
     tone: 'neutral',
     label: 'space.common.changeRequest.review.required.status',
   },
@@ -145,7 +123,7 @@ export interface PrGlyphModel {
   autoMerge: boolean;
   comments: number | null;
   reviews: number | null;
-  /** Reported parts after the state, in tooltip order: checks, review, conflicts, auto-merge, then
+  /** Reported parts after the state, in order: checks, review, conflicts, auto-merge, then
    * comment and review totals (every state). */
   lines: {
     part: PrPart;
@@ -153,9 +131,6 @@ export interface PrGlyphModel {
     label: MessageKey;
     tone: StatusTone;
     vars?: MessageParams;
-    /** Tooltip row: the fact's name and its short value. */
-    rowLabel: MessageKey;
-    rowValue: string;
   }[];
 }
 
@@ -178,26 +153,13 @@ export function prGlyph(s: PrStatus): PrGlyphModel {
     lines: [],
   };
   if (live) addLiveLines(out, s);
-  const totals: [PrPart, number | null, MessageKey, MessageKey][] = [
-    ['comments', out.comments, 'git.review.comments.count.label', 'git.review.pane.comments.label'],
-    [
-      'reviews',
-      out.reviews,
-      'space.common.changeRequest.reviews.status',
-      'space.ade.pr.row.reviews.label',
-    ],
+  const totals: [PrPart, number | null, MessageKey][] = [
+    ['comments', out.comments, 'git.review.comments.count.label'],
+    ['reviews', out.reviews, 'space.common.changeRequest.reviews.status'],
   ];
-  for (const [part, count, label, rowLabel] of totals) {
+  for (const [part, count, label] of totals) {
     if (count !== null) {
-      out.lines.push({
-        part,
-        value: String(count),
-        label,
-        tone: 'neutral',
-        vars: { count },
-        rowLabel,
-        rowValue: String(count),
-      });
+      out.lines.push({ part, value: String(count), label, tone: 'neutral', vars: { count } });
     }
   }
   return out;
@@ -214,8 +176,6 @@ function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
       value: ck,
       label: g.rollup,
       tone: g.tone,
-      rowLabel: 'space.ade.pr.row.checks.label',
-      rowValue: t(g.label),
     });
   }
   out.review = reviewKey(s.reviewDecision);
@@ -226,8 +186,6 @@ function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
       value: out.review,
       label: r.label,
       tone: r.tone,
-      rowLabel: 'common.review.label',
-      rowValue: t(r.label),
     });
   }
   if (isMergeable(s.mergeable)) {
@@ -238,8 +196,6 @@ function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
       value: s.mergeable,
       label: m.label,
       tone: m.tone,
-      rowLabel: 'common.merge.label',
-      rowValue: t(m.label),
     });
   }
   if (s.autoMerge) {
@@ -249,8 +205,6 @@ function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
       value: 'on',
       label: AUTO_MERGE_LABEL,
       tone: 'info',
-      rowLabel: 'space.ade.pr.row.autoMerge.label',
-      rowValue: t('common.on.status'),
     });
   }
 
@@ -262,11 +216,3 @@ function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
 
 /** A total worth a line: positive; zero and unknown are `null`. */
 const positive = (n: number | undefined): number | null => (n && n > 0 ? n : null);
-
-/** State and every status line as one sentence, for an accessible name. */
-export function prStatusText(s: PrStatus): string {
-  return prGlyph(s).lines.reduce(
-    (acc, l) => t('common.dotPair.label', { first: acc, second: t(l.label, l.vars) }),
-    prStateLabel(s.state),
-  );
-}

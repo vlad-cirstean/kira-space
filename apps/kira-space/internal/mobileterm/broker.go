@@ -38,6 +38,8 @@ type Deps struct {
 	Now       func() time.Time
 	AfterFunc func(d time.Duration, f func()) Timer
 	OnChange  func([]Hold)
+	// OnInput, when set, gets the bytes a phone typed once the pty took them.
+	OnInput func(terminalID string, data []byte)
 }
 
 type Hold struct {
@@ -338,7 +340,13 @@ func (b *Broker) Input(c *phoneConn, data []byte) bool {
 	if !held {
 		return false
 	}
-	return b.deps.Registry.Write(e.id, data) == nil
+	if b.deps.Registry.Write(e.id, data) != nil {
+		return false
+	}
+	if b.deps.OnInput != nil {
+		b.deps.OnInput(e.id, data)
+	}
+	return true
 }
 
 func (b *Broker) Resize(c *phoneConn, cols, rows int) bool {

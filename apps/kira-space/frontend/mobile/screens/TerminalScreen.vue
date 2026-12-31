@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import CodiconIcon from '@theme/CodiconIcon.vue';
 import DetailHeader from '@theme/components/DetailHeader.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
-import { ICON } from '@theme/icons';
 import { useDebounceFn, useEventListener, useResizeObserver } from '@vueuse/core';
 import { usePersistedState } from '@workbench/behaviour/persisted';
 import { TIMING } from '@workbench/behaviour/timing';
@@ -15,6 +13,7 @@ import { storeToRefs } from 'pinia';
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import PermissionHint from '../components/PermissionHint.vue';
+import PhoneBackButton from '../components/PhoneBackButton.vue';
 import { useAuthStore } from '../state/auth';
 import KeyBar from '../terminal/KeyBar.vue';
 import { useRemoteTerminal } from '../terminal/useRemoteTerminal';
@@ -145,15 +144,7 @@ function leave(): void {
       :title="t('common.module.terminal.label')"
     >
       <template #leading>
-        <Button
-          size="touch-icon"
-          variant="toolbar"
-          :aria-label="t('common.action.back.label')"
-          data-testid="term-back"
-          @click="leave"
-        >
-          <CodiconIcon :name="ICON.back" :size="16" />
-        </Button>
+        <PhoneBackButton data-testid="term-back" @click="leave" />
       </template>
       <template #meta>
         <span role="status" data-testid="term-status">
@@ -194,14 +185,9 @@ function leave(): void {
       <Alert v-if="remote.status.value === 'ended'" variant="info" strip data-testid="term-ended">
         <AlertDescription>{{ remote.endReason.value }}</AlertDescription>
       </Alert>
-      <p
-        v-if="remote.notice.value"
-        class="m-0 px-3 py-1 text-kira-sm text-warn"
-        data-testid="term-notice"
-        >{{
-          remote.notice.value
-        }}</p
-      >
+      <Alert v-if="remote.notice.value" variant="warn" strip data-testid="term-notice">
+        <AlertDescription>{{ remote.notice.value }}</AlertDescription>
+      </Alert>
       <div ref="container" class="min-h-0 flex-1 overflow-hidden" data-testid="term-host" />
       <KeyBar v-model:ctrl="ctrl" :app-cursor="appCursor" @key="(seq) => remote.sendText(seq)" />
       <form

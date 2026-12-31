@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
 // StartTask opens the task's orchestrator with no first message and no branch required. It works
@@ -31,7 +30,6 @@ func (b *TaskBoard) StartTask(ctx context.Context, args adewire.StartTaskArgs) (
 		return adewire.Launch{}, err
 	}
 	provider := func(*taskCtx) string { return args.Provider }
-	noMessage := func(*taskCtx, model.AdeTaskBranch, string) string { return "" }
 	cache := b.newAttachCache()
 	for _, sb := range tc.branches {
 		if sb.Name == "" {
@@ -42,7 +40,7 @@ func (b *TaskBoard) StartTask(ctx context.Context, args adewire.StartTaskArgs) (
 		} else if path != "" {
 			// Spawned agents may hold the row; checkSingleOrchestrator already refuses a second
 			// orchestrator.
-			return b.launchOnBranchLocked(ctx, tr, tc, sb, opStart, provider, noMessage)
+			return b.launchOnBranchLocked(ctx, tr, tc, sb, opStart, provider, noFirstMessage)
 		}
 	}
 	cwd, err := b.startCwd(ctx, tc)

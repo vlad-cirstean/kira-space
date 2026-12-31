@@ -1,5 +1,5 @@
 import { expect, test } from '../ui/fixtures';
-import { adeBoard, openPlan, openTask } from '../ui/support/adeV2';
+import { adeBoard, openPlan, openTask, sideAt } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { shot } from './support/shot';
 
@@ -214,8 +214,8 @@ const control = (taskId: string, rows: Row[] = ROWS) => [
   { channel: IPC.adeTaskArtifacts, response: { artifacts: artifacts(rows), gaps: [] } },
 ];
 
-test('links: wide Main tab', async ({ relaunch }) => {
-  const { window: page } = await open(relaunch, control('T_alerts'), {
+test('links: wide Details', async ({ relaunch }) => {
+  const { window: page } = await open(relaunch, [...control('T_alerts'), sideAt(480)], {
     width: 1500,
     height: 1000,
   });
@@ -228,9 +228,9 @@ test('links: wide Main tab', async ({ relaunch }) => {
   await shot(page, strip, 'links-wide-details');
 });
 
-test('links: wide Main tab, ten pull requests', async ({ relaunch }) => {
+test('links: wide Details, ten pull requests', async ({ relaunch }) => {
   const rows = [...ROWS.slice(0, 2), ...MORE_PRS, ...ROWS.slice(2)];
-  const { window: page } = await open(relaunch, control('T_alerts', rows), {
+  const { window: page } = await open(relaunch, [...control('T_alerts', rows), sideAt(480)], {
     width: 1500,
     height: 1000,
   });

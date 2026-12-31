@@ -1,0 +1,276 @@
+{
+  "AdeTaskService.TaskReviewComments": {
+    "branches": [
+      {
+        "branch": "feat/api-threads",
+        "branchId": "<id:2>",
+        "comments": [
+          {
+            "anchor": "exact",
+            "anchorSha": "<masked>",
+            "body": "rename this to isValid",
+            "createdAt": 0,
+            "id": "1",
+            "kind": "change",
+            "origin": "commit",
+            "path": "r.txt",
+            "range": {
+              "end": 1,
+              "start": 1
+            },
+            "replies": [
+              {
+                "at": 0,
+                "author": "agent",
+                "body": "Renamed it.",
+                "id": "r1"
+              }
+            ],
+            "sentAt": null,
+            "state": "open"
+          },
+          {
+            "anchor": "exact",
+            "anchorSha": "<masked>",
+            "body": "why twice?",
+            "createdAt": 0,
+            "id": "2",
+            "kind": "question",
+            "origin": "commit",
+            "path": "r.txt",
+            "range": {
+              "end": 2,
+              "start": 2
+            },
+            "replies": [
+              {
+                "at": 0,
+                "author": "agent",
+                "body": "Retries cover a flaky net.",
+                "id": "r2"
+              }
+            ],
+            "sentAt": 0,
+            "state": "open"
+          },
+          {
+            "anchor": "exact",
+            "anchorSha": "<masked>",
+            "body": "drop this log line",
+            "createdAt": 0,
+            "id": "3",
+            "kind": "change",
+            "origin": "commit",
+            "path": "r.txt",
+            "range": {
+              "end": 3,
+              "start": 3
+            },
+            "replies": [
+              {
+                "at": 0,
+                "author": "agent",
+                "body": "Dropped the line.",
+                "id": "r3"
+              }
+            ],
+            "sentAt": 0,
+            "state": "addressed"
+          },
+          {
+            "anchor": "exact",
+            "anchorSha": "<masked>",
+            "body": "typo",
+            "createdAt": 0,
+            "id": "4",
+            "kind": "change",
+            "origin": "commit",
+            "path": "r.txt",
+            "range": {
+              "end": 4,
+              "start": 4
+            },
+            "replies": [
+              {
+                "at": 0,
+                "author": "agent",
+                "body": "Already gone.",
+                "id": "r4"
+              }
+            ],
+            "sentAt": 0,
+            "state": "addressed"
+          }
+        ],
+        "gitRepoId": "<masked>",
+        "repo": "api",
+        "sendBlocked": "",
+        "unsent": 1
+      }
+    ]
+  },
+  "args:AdeTaskService.TaskReviewComments": {
+    "taskId": "<id:1>"
+  },
+  "git:review.comment.list#replied": {
+    "at": "<masked>",
+    "comments": [
+      {
+        "anchor": "exact",
+        "anchorSha": "<masked>",
+        "body": "rename this to isValid",
+        "createdAt": 0,
+        "id": "1",
+        "kind": "change",
+        "origin": "commit",
+        "path": "r.txt",
+        "range": {
+          "end": 1,
+          "start": 1
+        },
+        "replies": [
+          {
+            "at": 0,
+            "author": "agent",
+            "body": "Renamed it.",
+            "id": "r1"
+          }
+        ],
+        "sentAt": null,
+        "state": "open"
+      },
+      {
+        "anchor": "exact",
+        "anchorSha": "<masked>",
+        "body": "why twice?",
+        "createdAt": 0,
+        "id": "2",
+        "kind": "question",
+        "origin": "commit",
+        "path": "r.txt",
+        "range": {
+          "end": 2,
+          "start": 2
+        },
+        "replies": [
+          {
+            "at": 0,
+            "author": "agent",
+            "body": "Retries cover a flaky net.",
+            "id": "r2"
+          }
+        ],
+        "sentAt": 0,
+        "state": "open"
+      },
+      {
+        "anchor": "exact",
+        "anchorSha": "<masked>",
+        "body": "drop this log line",
+        "createdAt": 0,
+        "id": "3",
+        "kind": "change",
+        "origin": "commit",
+        "path": "r.txt",
+        "range": {
+          "end": 3,
+          "start": 3
+        },
+        "replies": [
+          {
+            "at": 0,
+            "author": "agent",
+            "body": "Dropped the line.",
+            "id": "r3"
+          }
+        ],
+        "sentAt": 0,
+        "state": "addressed"
+      },
+      {
+        "anchor": "exact",
+        "anchorSha": "<masked>",
+        "body": "typo",
+        "createdAt": 0,
+        "id": "4",
+        "kind": "change",
+        "origin": "commit",
+        "path": "r.txt",
+        "range": {
+          "end": 4,
+          "start": 4
+        },
+        "replies": [
+          {
+            "at": 0,
+            "author": "agent",
+            "body": "Already gone.",
+            "id": "r4"
+          }
+        ],
+        "sentAt": 0,
+        "state": "addressed"
+      }
+    ]
+  },
+  "http:GET /api/ade/tasks/review-comments": {
+    "branches": [
+      {
+        "branch": "feat/api-work",
+        "branchId": "<masked>",
+        "comments": [
+          {
+            "anchor": "exact",
+            "anchorSha": "<masked>",
+            "body": "why twice?",
+            "createdAt": 0,
+            "id": "<masked>",
+            "kind": "question",
+            "origin": "commit",
+            "path": "r.txt",
+            "range": {
+              "end": 2,
+              "start": 2
+            },
+            "replies": [],
+            "sentAt": null,
+            "state": "open"
+          }
+        ],
+        "gitRepoId": "<masked>",
+        "repo": "api",
+        "sendBlocked": "",
+        "unsent": 1
+      }
+    ]
+  },
+  "http:POST /api/ade/review-comments/reply": {
+    "comment": {
+      "anchor": "exact",
+      "anchorSha": "<masked>",
+      "body": "why twice?",
+      "createdAt": 0,
+      "id": "<masked>",
+      "kind": "question",
+      "origin": "commit",
+      "path": "r.txt",
+      "range": {
+        "end": 2,
+        "start": 2
+      },
+      "replies": [
+        {
+          "at": 0,
+          "author": "user",
+          "body": "the retry path too",
+          "id": "<masked>"
+        }
+      ],
+      "sentAt": null,
+      "state": "open"
+    }
+  },
+  "http:POST /api/ade/review-comments/send": {
+    "count": 1
+  }
+}

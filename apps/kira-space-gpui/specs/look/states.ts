@@ -169,6 +169,7 @@ export const STATES: readonly string[] = [
   'workbench--workbench-shell',
   'ade-screens--ade-panel-activity',
   'ade-screens--ade-panel-sessions',
+  'ade-screens--ade-panel-side-hidden',
   'ade-screens--ade-panel-setup',
   'ade-screens--ade-archived-find',
   'ade-screens--ade-archived-task',

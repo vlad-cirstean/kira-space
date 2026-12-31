@@ -48,8 +48,12 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   after launch.
 - A normal script's terminal launch token (`Start`, also what `Restore` issues) lives `LaunchTTL` (60 s), single-use, in memory. The window opens the terminal when it opens the tab, not at view mount, so a restored script starts at the restore click.
 - Hook events carry a neutral `harness.EventKind` (`SessionStart`, `SessionEnd`, `UserPromptSubmit`,
-  `PreToolUse`, `PostToolUse`, `Notification`, `Stop`); the values equal the wire strings, so the bridge
-  and frontend see no change. The provider maps its own names (Claude: table in `claude/hooks/http.go`,
+  `PreToolUse`, `PostToolUse`, `Notification`, `Stop`, `PermissionRequest`); the values equal the wire strings, so the bridge
+  and frontend see no change. A main `UserPromptSubmit` of a provider that echoes prompts
+  (`harness.PromptEchoer`; Claude) sets `PromptSeen` and the mail refs found in `prompt`; the text is kept
+  nowhere. Probed on claude 2.1.358: `prompt` holds the launch message and a short paste verbatim; a long
+  paste (200 lines) arrives whole, wrapped in `<pasted_content id="…">` tags, its lines intact. So a ref on
+  its own line is receipt. The provider maps its own names (Claude: table in `claude/hooks/http.go`,
   unknown names dropped) and sets the Go-only flags `Wakes` (tool start that arms a self-wake) and
   `NeedsInput` (notification asks the user). `agentnotify` and `Tracker.HandleEvent` read only kinds and
   flags. The frontend still reads Claude's `WAKE_TOOLS` and `notification_type` rules itself.
@@ -204,6 +208,7 @@ easier, or its error clearer.
   `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
   posts `session.compacting` and pushes the text into `output.context`). Any session of a task with a folder
   gets it; headless runs have no listener and get none. An orchestrator session also gets the playbooks folder and an `agent.spawn` line (vars `Orchestrator`, `Playbooks`); the same folder rides the task-files line at its start. Real test `TestCompactReminder`.
+- Session start brief, prompt `space.session.brief` (task title, role, step, repo, branch and worktree, task folder, worktree folder, handover draft, playbooks, parent task; at most 8 KiB). `harness.Answerable` takes a `SessionStart` whose source is `startup` or `clear` (`compact` gets the reminder, `resume` nothing: the conversation holds it). `Tracker.Answer` calls `TaskBoard.OnBrief` (`ade/brief.go`). The `startup` of an unedited branch Start stays unanswered: its first message already says it (`PrepareArgs.Briefed`). It lands as tail text and starts no turn. OpenCode takes no answer at start, so each launch writes the text to `<stem>.brief.md` (0600, removed with the launch, swept by `Recover`) and `instructions` lists it after the agent context file. Real test `TestAdeSessionBrief`.
 
 ## Kira never blocks agent tools (P901)
 
@@ -211,8 +216,18 @@ Owner 2026-12-17: Kira only tracks what happens. Prompts offer, never forbid: `c
 a Space default with never, only through, not in Bash or change nothing; `TestSpacePromptsOffer` checks the rendered
 prompts. An agent may use any tool or command the owner has not denied.
 Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
+One hook answer allows: a `PermissionRequest` (`harness.EventReadRequest`) of an orchestrator's `Read` or `Grep`
+inside a folder of a child task on this computer is answered `allow` (`ade.TaskBoard.OnReadRequest`), so a child
+created after launch is readable without a prompt. Any other request gets no answer, never `deny`. The request
+changes no activity state and records nothing. An owner `deny` rule still wins (probed on claude 2.1.358).
 Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
 WebFetch, MCP servers, any built-in) on any launch.
+
+One named exception (owner 2026-12-31): every task launch denies the built-in `Edit` and `Write` on the files only Kira
+writes (`taskfiles.ReadOnlyFiles`: `README.md`, `state.yaml`) in the task's folder and each granted child
+folder. Two parts: the rules (`ade.taskFolderDenies`, appended in `prepareWithGrant` before the owner's sandbox rules)
+and the watcher, which puts the files back after any other write. The rules name exact files; the rest of the folder
+stays writable.
 
 Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `stepAgentsSpawn`, count too):
 

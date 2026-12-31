@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
-	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -37,15 +36,8 @@ func validReviewScope(branch, at string) error {
 	return nil
 }
 
-// normalizeCommentBody normalises \r\n and \r to \n, then trims; an empty result is refused.
-func normalizeCommentBody(raw string) string {
-	normalized := strings.ReplaceAll(raw, "\r\n", "\n")
-	normalized = strings.ReplaceAll(normalized, "\r", "\n")
-	return strings.TrimSpace(normalized)
-}
-
 func (r *Router) handleReviewCommentAdd(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-	var body string // set by resolve, read by call — normalizeCommentBody need run only once.
+	var body string // set by resolve, read by call — the body is normalised once.
 	return handleRepoCall(ctx, c, "review.comment.add", params,
 		func(p ReviewCommentAddParams) (string, error) {
 			if err := requireNonEmpty("review.comment.add", "repoId", p.RepoID, "path", p.Path); err != nil {
@@ -63,7 +55,7 @@ func (r *Router) handleReviewCommentAdd(ctx context.Context, c *gitsession.Conn,
 			if p.Kind != "" && p.Kind != gitreview.CommentKindChange && p.Kind != gitreview.CommentKindQuestion {
 				return "", ipcerr.Contract("gitrpc: review.comment.add: kind must be change or question")
 			}
-			body = normalizeCommentBody(p.Body)
+			body = gitreview.NormalizeBody(p.Body)
 			if body == "" {
 				return "", ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentEmpty.body", nil)
 			}
@@ -164,6 +156,38 @@ func (r *Router) handleReviewCommentSetState(ctx context.Context, c *gitsession.
 	)
 }
 
+func (r *Router) handleReviewCommentReply(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
+	var body string // set by resolve, read by call.
+	return handleRepoCall(ctx, c, "review.comment.reply", params,
+		func(p ReviewCommentReplyParams) (string, error) {
+			if err := requireNonEmpty("review.comment.reply", "repoId", p.RepoID); err != nil {
+				return "", err
+			}
+			if err := validRefArg("branch", p.Branch); err != nil {
+				return "", err
+			}
+			if p.ID == "" {
+				return "", ipcerr.Contract("gitrpc: review.comment.reply: id must not be empty")
+			}
+			body = gitreview.NormalizeBody(p.Body)
+			if body == "" {
+				return "", ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentEmpty.body", nil)
+			}
+			if len(body) > gitreview.MaxCommentBytes {
+				return "", ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentTooLong.body", nil)
+			}
+			return p.RepoID, nil
+		},
+		func(ctx context.Context, entry *gitsession.RepoEntry, p ReviewCommentReplyParams) (ReviewCommentReplyResult, error) {
+			comment, err := entry.ReplyComment(ctx, p.Branch, p.ID, body)
+			if err != nil {
+				return ReviewCommentReplyResult{}, mapDetailError(err)
+			}
+			return ReviewCommentReplyResult{Comment: comment}, nil
+		},
+	)
+}
+
 func (r *Router) handleReviewCommentEdit(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var body string // set by resolve, read by call.
 	return handleRepoCall(ctx, c, "review.comment.edit", params,
@@ -180,7 +204,7 @@ func (r *Router) handleReviewCommentEdit(ctx context.Context, c *gitsession.Conn
 			if p.Kind != gitreview.CommentKindChange && p.Kind != gitreview.CommentKindQuestion {
 				return "", ipcerr.Contract("gitrpc: review.comment.edit: kind must be change or question")
 			}
-			body = normalizeCommentBody(p.Body)
+			body = gitreview.NormalizeBody(p.Body)
 			if body == "" {
 				return "", ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentEmpty.body", nil)
 			}

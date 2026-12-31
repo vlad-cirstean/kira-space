@@ -1,38 +1,25 @@
 <script setup lang="ts">
-import CodiconIcon from '@theme/CodiconIcon.vue';
 import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
-import { type NeedsItem, needsKindLabel, statusChips } from './board/needsYou';
 import type { StepLine } from './board/stepLine';
 
-// A task's status cell: the step it is on, then up to three distinct wait chips, most urgent
-// first, then `+N`. With no step and no wait a parked task reads "No git tracking". A watch icon
-// marks a typed waiting line; its text sits in the tooltip with every wait. `waits` arrive most
-// urgent first. Read-only: the step follows the agent and the waiting line is edited in the panel.
-const props = defineProps<{ line: StepLine; waits: readonly NeedsItem[]; parked?: boolean }>();
+// A task's status cell: the step it is on, its status in plain words and "No git tracking" for a
+// parked task with no step. Read-only: the step follows the agent, the status is edited in the
+// panel. The step alone gives way to the width.
+const props = defineProps<{ line: StepLine; parked?: boolean }>();
 
-const shown = computed(() => statusChips(props.waits));
-const first = computed(() => shown.value.chips[0]);
 const parkedLabel = computed(() =>
-  props.parked && !props.line.step && !first.value ? t('space.ade.board.noTracking.label') : '',
+  props.parked && !props.line.step ? t('space.ade.board.noTracking.label') : '',
 );
 const rows = computed(() =>
-  props.waits.map((w) => ({
-    label: needsKindLabel(w.kind),
-    key: w.id,
-    value: w.subject || w.what,
-    class: w.subject ? 'font-data' : undefined,
-  })),
-);
-const hint = computed(() =>
-  props.line.waitingOn
-    ? t('space.ade.waitingOn.what.label', { what: props.line.waitingOn })
+  props.line.status
+    ? [{ label: t('common.field.status.label'), value: props.line.status }]
     : undefined,
 );
-const hasTip = computed(() => !!(props.line.step || rows.value.length || hint.value));
+const hasTip = computed(() => !!(props.line.step || rows.value));
 </script>
 
 <template>
@@ -42,26 +29,28 @@ const hasTip = computed(() => !!(props.line.step || rows.value.length || hint.va
         <span class="flex min-w-0 items-center gap-1">
           <span
             v-if="line.step"
-            class="max-w-[20ch] shrink-0 truncate text-kira-sm text-fg"
+            class="min-w-0 max-w-[20ch] truncate text-kira-sm text-fg"
             data-testid="ade-task-step"
             >{{
               line.step
             }}</span
           >
-          <Badge
-            v-for="(c, i) in shown.chips"
-            :key="c.kind"
-            :variant="c.tone"
-            class="min-w-0 truncate"
-            :data-testid="i === 0 ? 'ade-task-status' : 'ade-task-status-extra'"
-            :data-kind="c.kind"
-            :data-tone="c.tone"
+          <span
+            v-if="line.step && line.status"
+            class="shrink-0 text-muted-foreground"
+            aria-hidden="true"
+            >·</span
+          >
+          <span
+            v-if="line.status"
+            class="max-w-[20ch] shrink-0 truncate text-kira-sm font-medium text-fg"
+            data-testid="ade-task-status-text"
             >{{
-              c.label
-            }}</Badge
+              line.status
+            }}</span
           >
           <Badge
-            v-if="!first && parkedLabel"
+            v-if="parkedLabel"
             class="min-w-0 truncate text-muted-foreground"
             data-testid="ade-task-status"
             data-kind="parked"
@@ -70,20 +59,10 @@ const hasTip = computed(() => !!(props.line.step || rows.value.length || hint.va
               parkedLabel
             }}</Badge
           >
-          <Badge v-if="shown.more" class="shrink-0" data-testid="ade-task-status-more"
-            >+{{ shown.more }}</Badge
-          >
-          <CodiconIcon
-            v-if="line.waitingOn"
-            name="watch"
-            :size="12"
-            class="shrink-0 text-muted-foreground"
-            data-testid="ade-task-waiting-on"
-          />
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        <TooltipDetails :title="line.step || undefined" :hint="hint" :rows="rows" />
+        <TooltipDetails :title="line.step || undefined" :rows="rows" />
       </TooltipContent>
     </Tooltip>
   </span>

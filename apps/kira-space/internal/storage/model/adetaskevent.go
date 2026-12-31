@@ -8,7 +8,6 @@ const (
 	AdeEventStepFinish   = "step.finish"
 	AdeEventWorkflowPick = "workflow.pick"
 	AdeEventStatusSet    = "status.set"
-	AdeEventWaitingSet   = "waiting.set"
 	AdeEventMessage      = "message"
 	AdeEventStopReminder = "stop.reminder"
 	AdeEventAutoAccept   = "auto.accept"
@@ -58,13 +57,11 @@ type AdeTaskEvent struct {
 	ActorSession string
 	ActorName    string
 	Data         string
-	// DeliveredAt is set on a message once it is pasted to its recipient (0 until then).
+	// DeliveredAt is set on a message once its recipient reports a prompt holding it (0 until
+	// then).
 	DeliveredAt int64
+	// SentAt is when the message was last pasted (0 while queued); MailRef is the receipt ref that
+	// paste carried, "" when any turn activity confirms it.
+	SentAt  int64
+	MailRef string
 }
-
-// AdeWaiting is a waiting line: the newest waiting.set (or legacy status.set) event's text and
-// writer.
-type AdeWaiting struct{ WaitingOn, ByRole, BySession, ByName string }
-
-// AdeWaitingOnMax is the limit of a waiting line, in runes.
-const AdeWaitingOnMax = 40

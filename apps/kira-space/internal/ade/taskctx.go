@@ -181,14 +181,25 @@ func (b *TaskBoard) Sessions(_ context.Context) (adewire.SessionsResult, error) 
 		out.Sessions[i] = toWireSession(s)
 		if s.Mode == model.AdeSessionModeTUI && s.State == model.AdeSessionStateRunning && b.deps.Tracker != nil {
 			out.Sessions[i].Background = b.deps.Tracker.Background(s.ID)
-			if tool, at := b.deps.Tracker.LastTool(s.ID); tool != "" {
-				out.Sessions[i].LastTool, out.Sessions[i].LastToolAt = tool, at
+			if tool, _ := b.deps.Tracker.LastTool(s.ID); tool != "" {
+				out.Sessions[i].LastTool = tool
 			}
 		}
 	}
 	b.badgeSessions(out.Sessions)
-	b.sessionWaits(out.Sessions)
 	return out, nil
+}
+
+// SessionLastMessage is the session's whole stored reply, empty before any.
+func (b *TaskBoard) SessionLastMessage(_ context.Context, sessionID string) (adewire.SessionLastMessageResult, error) {
+	text, at, found, err := b.deps.Sessions.LastMessage(sessionID)
+	if err != nil {
+		return adewire.SessionLastMessageResult{}, err
+	}
+	if !found {
+		return adewire.SessionLastMessageResult{}, ErrSessionNotFound
+	}
+	return adewire.SessionLastMessageResult{Text: text, At: at, Cut: harness.WasCut(text, harness.MaxReplyBytes)}, nil
 }
 
 // MarkSessionSeen clears a session's unseen marker and tells the windows when it changed.
@@ -205,11 +216,11 @@ func (b *TaskBoard) MarkSessionSeen(_ context.Context, sessionID string) (bool, 
 
 func toWireSession(s model.AdeSession) adewire.Session {
 	w := adewire.Session{
-		ID: s.ID, AgentSessionID: s.AgentSessionID, Provider: s.Provider, Mode: s.Mode, State: s.State, TerminalID: s.TerminalID,
+		ID: s.ID, AgentSessionID: s.AgentSessionID, Provider: s.Provider, Name: s.Name, Mode: s.Mode, State: s.State, TerminalID: s.TerminalID,
 		TaskID: s.TaskID, BranchID: s.BranchID, Resumes: s.Resumes,
 		Cwd: s.Cwd, StartedAt: s.StartedAt, LastActiveAt: s.LastActiveAt, Unseen: s.UnseenAt > 0,
-		LastTool: s.LastTool, LastToolAt: s.LastToolAt,
-		LastMessage: s.LastMessage, LastMessageAt: s.LastMessageAt,
+		LastTool:    s.LastTool,
+		LastMessage: harness.TruncateMessage(s.LastMessage), LastMessageAt: s.LastMessageAt,
 	}
 	return w
 }

@@ -14,7 +14,7 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::Width;
-use kira_ui::controls::clipped;
+use kira_ui::controls::{clipped, muted_of};
 use kira_ui::overlay::tooltip::{TooltipCard, tooltip_card};
 use kira_ui::panel::{Toolbar, toolbar};
 use kira_ui::picker::panel_popover;
@@ -27,7 +27,6 @@ use kira_ui::{
         split_button_at, tool_button,
     },
     mark::mark,
-    tokens::colours,
 };
 use kira_wire::gitpreflight::{PullStrategy, PullStrategySource};
 
@@ -147,10 +146,6 @@ impl RepoGraphView {
         .max_height(Height::ListXl)
         .open(self.refs_open)
         .on_open_change(move |open, window, cx| {
-            // A row's menu lies outside the popup; the popup stays under it.
-            if !open && overlays::menu_open(window, cx) {
-                return;
-            }
             this.update(cx, |this, cx| this.set_refs_open(open, window, cx))
                 .ok();
         });
@@ -521,7 +516,6 @@ impl RepoGraphView {
         };
         let name = t(cx, stuck.unwrap_or(common::ACTION_CANCEL_LABEL), &[]);
         let row = kira_ui::row(Space::S2)
-            .text_color(colours::FG_MUTED.hsla())
             .child(spinner(SPINNER, SpinnerIcon::Loading, None))
             .child(clipped(line).max_w(px(REMOTE_LINE_MAX_W)))
             .child(
@@ -535,6 +529,6 @@ impl RepoGraphView {
                         ops.update(cx, |ops, cx| ops.cancel_remote(cx)).detach();
                     })),
             );
-        Some(mark("remote-progress", row).into_any_element())
+        Some(mark("remote-progress", muted_of(row)).into_any_element())
     }
 }

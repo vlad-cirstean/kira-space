@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { defaultLayout } from '@shared/domain/layout';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
@@ -371,8 +372,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
         steps: [],
         stepsText: '',
         current: '',
-        waitingOn: '',
-        needsYou: false,
+        status: '',
         closed: 0,
         total: 0,
         playbook: '',
@@ -465,13 +465,28 @@ export async function selectTask(page: UiPage, id: string): Promise<void> {
 
 export async function openSessions(page: UiPage, taskId: string): Promise<void> {
   await selectTask(page, taskId);
-  await page.locator('[data-testid="ade-panel-tab-sessions"]').click();
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
+}
+
+/** A stored layout with the side panel this wide. */
+export const sideAt = (sideWidth: number): ControlSnapshot => ({
+  channel: IPC.layoutGetAll,
+  response: {
+    ...defaultLayout,
+    panel: { ...defaultLayout.panel, ade: { ...defaultLayout.panel.ade, sideWidth } },
+  },
+});
+
+/** Shows the side panel when hidden, then its Details or Activity tab. */
+export async function showSide(page: UiPage, tab: 'main' | 'activity'): Promise<void> {
+  const strip = page.locator(`[data-testid="ade-panel-tab-${tab}"]`);
+  if ((await strip.count()) === 0) await page.locator('[data-testid="ade-side-toggle"]').click();
+  await strip.click();
 }
 
 type CallLog = Parameters<typeof calls>[0];
 
-/** The launch opened one agent terminal running `command`, and the Sessions tab shows. */
+/** The launch opened one agent terminal running `command`, and the task's sessions show. */
 export async function expectAgentLaunched(page: UiPage, control: CallLog, command: unknown) {
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
   expect(calls(control, IPC.terminalOpen)[0]?.args).toMatchObject({
@@ -488,7 +503,16 @@ export async function expectLaunchRefused(page: UiPage, control: CallLog, text: 
   expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
 }
 
-/** The plan with `sessions` on the task's Sessions tab and its sessions menu open. */
+/** Opens the launch menu from the session button: through New session when the task has a list. */
+export async function openLaunchMenu(page: UiPage): Promise<void> {
+  await page.locator('[data-testid="ade-sessions-menu-trigger"]').click();
+  const row = page.locator('[data-testid="ade-sessions-new"]');
+  const menu = page.locator('[data-testid="context-menu"]');
+  await expect.poll(async () => (await row.count()) + (await menu.count())).toBeGreaterThan(0);
+  if ((await row.count()) > 0) await row.click();
+}
+
+/** The plan with `sessions` on the task and its sessions menu open. */
 export async function openSessionsMenu(
   relaunch: Parameters<typeof openPlan>[0],
   sessions: unknown[],
@@ -640,7 +664,7 @@ export async function openTask(page: UiPage, id: string): Promise<void> {
   await page.locator('[data-testid="ade-main-tab"]').waitFor();
 }
 
-/** Opens the task and returns the branch's Main tab row. */
+/** Opens the task and returns the branch's Details row. */
 export async function openBranchRow(
   page: UiPage,
   taskId: string,
@@ -650,7 +674,7 @@ export async function openBranchRow(
   return page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`);
 }
 
-/** Opens the task and hovers the branch's Main tab row; resolves its tooltip. */
+/** Opens the task and hovers the branch's Details row; resolves its tooltip. */
 export async function openBranchTip(
   page: UiPage,
   taskId: string,
@@ -673,7 +697,7 @@ export async function openActivity(page: UiPage, id = 'T_alerts'): Promise<void>
   await expect(page.locator('[data-testid="ade-activity-tab"]')).toBeVisible();
 }
 
-/** Finds archived task `H_1` and opens its Activity tab. */
+/** Finds archived task `H_1` and opens its Activity. */
 export async function openArchivedActivity(page: UiPage): Promise<void> {
   await page.locator('[data-testid="ade-archived-find"]').click();
   await page.locator('[data-testid="ade-archived-find-option-H_1"]').click();
@@ -904,3 +928,125 @@ export async function openPlanWithTuiActivity(
 export const adeCard = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 export const adeHead = (id: string) => `${adeCard(id)} [data-testid="ade-card-head"]`;
 export const menuItem = (id: string) => `[data-testid="menu-item-${id}"]`;
+
+/** A task whose Details has everything long: names, several environments, failures and steps. */
+export function crowdedDetails(taskId = 'T_bill'): ControlSnapshot[] {
+  const deploy = (env: string, status: string, error = '') => ({
+    env,
+    deployedSha: '33cc44d',
+    checkedAt: FIXED_NOW - 36e5,
+    status,
+    missingCommits: status === 'stale' ? 12 : 0,
+    note: '',
+    error,
+  });
+  const integration = (target: string, status: string) => ({
+    target,
+    status,
+    note: '',
+    recorded: false,
+  });
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === taskId);
+    const parent = b.tasks.find((x) => x.id === 'T_auth');
+    const child = b.tasks.find((x) => x.id === 'T_cart');
+    if (!task || !parent || !child) throw new Error('fixture tasks missing');
+    Object.assign(parent, {
+      title: 'Move every billing flow onto the usage metering service before the fourth quarter',
+    });
+    Object.assign(task, {
+      parentId: parent.id,
+      status: 'ready to merge',
+    });
+    Object.assign(child, {
+      parentId: task.id,
+      title: 'Stabilise the cart total test that fails under parallel runs on the build machine',
+      step: 'Review the handover notes',
+    });
+    for (const branch of b.branches.filter((x) => x.taskId === taskId)) {
+      Object.assign(branch, {
+        name: `feature/${branch.id.slice(2)}-usage-billing-invoice-line-rounding-and-export`,
+        remoteTip: branch.tip,
+        deployments: [
+          deploy('development-europe', 'deployed'),
+          deploy('staging-europe', 'stale'),
+          deploy('production-north-america', 'stale', 'The deploy check timed out.'),
+        ],
+        integration: [
+          integration('develop', 'merged'),
+          integration('release/2026-q4-hardening', 'stale'),
+        ],
+      });
+    }
+  });
+  const step = (name: string, mark: string, extra: Record<string, unknown> = {}) => ({
+    name,
+    mark,
+    repeats: 1,
+    closed: 0,
+    ...extra,
+  });
+  const link = (id: string, kind: string, title: string, url: string, status: string) => ({
+    createdAt: FIXED_NOW - 36e5,
+    id,
+    kind,
+    ref: id,
+    repo: 'acme-platform-core-api-service',
+    sessionId: '',
+    source: 'host',
+    status,
+    title,
+    url,
+    category: kind,
+    face: {
+      host: new URL(url).host,
+      hostKind: 'web',
+      primary: title,
+      mono: false,
+      secondary: '',
+    },
+  });
+  const artifacts = [
+    link(
+      'a_pr',
+      'changeRequest',
+      'Meter every usage event before the invoice totals are rounded',
+      'https://github.com/acme/api/pull/218',
+      'open',
+    ),
+    link(
+      'a_issue',
+      'issue',
+      'PAY-102-usage-billing-invoice-line-rounding-rules',
+      'https://acme-platform-engineering.atlassian.net/browse/PAY-102',
+      'open',
+    ),
+  ];
+  return [
+    { channel: IPC.adeTaskBoard, response: board },
+    { channel: IPC.adeTaskArtifacts, response: { artifacts, gaps: [] } },
+    {
+      channel: IPC.adeTaskTimeline,
+      response: {
+        events: [],
+        steps: [
+          step('Write the specification and agree it with the payments team', 'done'),
+          step('Implement the metering pipeline and the invoice export', 'current', {
+            goal: 'Every paid order reaches the invoice with its usage lines.',
+            repeats: 3,
+            onFail: 'Write the specification and agree it with the payments team',
+            steps: [step('Run the end-to-end suite against the staging database', 'failed')],
+          }),
+          step('Review', 'pending'),
+        ],
+        stepsText: '',
+        current: 'Implement',
+        status: '',
+        closed: 1,
+        total: 3,
+        playbook: 'ship',
+        playbookFound: true,
+      },
+    },
+  ];
+}

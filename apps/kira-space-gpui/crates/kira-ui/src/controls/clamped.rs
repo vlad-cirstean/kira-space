@@ -14,7 +14,7 @@ use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::colours;
 
 use super::measured_flag::keep_measured;
-use super::{Press, focus_for, pressable};
+use super::{Face, FaceKind, Press, focus_for};
 
 type OnToggle = Box<dyn Fn(&mut Window, &mut App)>;
 
@@ -88,14 +88,17 @@ impl RenderOnce for Clamped {
         let focus = focus_for(&self.key, window, cx);
         let press: Press = Rc::new(move |window: &mut Window, cx: &mut App| on_toggle(window, cx));
         let toggle = overflows.then(|| {
-            let link = pressable("clamped-toggle", &focus, false, Some(press))
-                .role(Role::Button)
-                .aria_expanded(self.expanded)
-                .cursor_pointer()
-                .text_scale(TextSize::Sm)
-                .text_color(colours::INFO.hsla())
-                .focus_visible(|style| style.border_1().border_color(colours::FOCUS.hsla()))
-                .child(text(label));
+            let link = super::press(
+                "clamped-toggle",
+                &focus,
+                Face::new(FaceKind::Link),
+                Some(press),
+            )
+            .role(Role::Button)
+            .aria_expanded(self.expanded)
+            .text_scale(TextSize::Sm)
+            .text_color(colours::INFO.hsla())
+            .child(text(label));
             mark(self.testid.clone(), link).focus(&focus)
         });
         div()

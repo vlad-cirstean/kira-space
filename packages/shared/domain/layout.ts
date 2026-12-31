@@ -13,8 +13,12 @@ const panelSizesSchema = /*#__PURE__*/ z.object({
 });
 const panelProjectSchema = /*#__PURE__*/ z.object({ visible: z.boolean() });
 const panelOperationsSchema = /*#__PURE__*/ z.object({ visible: z.boolean() });
-// ADE panel width; 0 = the list's own.
-const panelAdeSchema = /*#__PURE__*/ z.object({ width: z.number() });
+// ADE task pane width (0 = the list keeps its own) and its details side (width 0 = 320).
+const panelAdeSchema = /*#__PURE__*/ z.object({
+  width: z.number(),
+  sideOpen: z.boolean(),
+  sideWidth: z.number(),
+});
 // Height stays user-adjustable and persisted like the other panels.
 const panelCellEditorSchema = /*#__PURE__*/ z.object({ height: z.number() });
 
@@ -39,7 +43,7 @@ export const defaultLayout: Layout = {
   panel: {
     project: { visible: true },
     operations: { visible: false },
-    ade: { width: 0 },
+    ade: { width: 0, sideOpen: true, sideWidth: 0 },
     cellEditor: { height: 180 },
   },
   modes: {},

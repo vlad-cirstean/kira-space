@@ -1,12 +1,10 @@
 //! The task's links as category sections on the Main tab, and every change to them.
 
-use kira_ui::controls::clipped_tip;
-use kira_ui::controls::{Tone, icon_button, inked_of, note, sized_of, subtle, tint, toned_of};
+use kira_ui::controls::{Tone, icon_button, inked_of, muted_of, note, sized_of, subtle, toned_of};
+use kira_ui::controls::{clipped, clipped_tip, measured};
 use kira_ui::forms::{field_error, section_heading};
-use kira_ui::mark::caps;
-use kira_ui::scale::{
-    HAIRLINE, Height, LINK_LINE_MIN_H, LINKS_FOOT, LINKS_GAP_X, Leading, Radius, Space, Width,
-};
+use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
+use kira_ui::scale::{Height, IconSize, Radius, Space, Width};
 use kira_ui::{Side, column, row, ruled_row, sr_only};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -16,7 +14,7 @@ use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, AppContext as _, Bounds, Context, Div, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point,
-    SharedString, Stateful, Styled as _, Subscription, Window, canvas, div, px,
+    SharedString, Stateful, Styled as _, Subscription, Window, canvas, div,
 };
 use gpui_component::input::{InputEvent, InputState, Paste as PasteAction};
 use kira_ade_state::links::{LinkItem, LinkSection, Origin, Tier, link_sections};
@@ -25,6 +23,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::clock::Clock;
 use kira_core::external;
 use kira_core::text::{filled, t};
+use kira_core::view::confirm::ask_discard;
 use kira_core::view::inline_edit::inline_edit;
 use kira_core::view::query_state::{QueryVariant, query_failed, query_state};
 use kira_i18n::Arg;
@@ -36,6 +35,7 @@ use kira_ui::controls::{BadgeVariant, InlineKind, badge, copy_button, inline_sta
 use kira_ui::controls::{DATA_FONT, LinkLook, Press, is_popup_key, link_words};
 use kira_ui::forms::{InlineEdit, ToggleItem, ToggleSize, ToggleVariant, form_input, single_pick};
 use kira_ui::list::{RowLook, list_row};
+use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::nav::{Step, step};
 use kira_ui::overlay::point_popover;
 use kira_ui::style::{KiraStyle as _, TextSize};
@@ -47,9 +47,9 @@ use kira_wire::adewire::{
 };
 use kira_wire::bridge;
 
+use crate::panel::Panel;
 use crate::plan::{PlanView, watched};
 
-const BOX_MAX: usize = 5;
 const KINDS: [&str; 6] = [
     "issue",
     "changeRequest",
@@ -59,47 +59,9 @@ const KINDS: [&str; 6] = [
     "link",
 ];
 
-/// A section's rows in boxes of at most `BOX_MAX`, split evenly.
-fn split_boxes(section: &LinkSection) -> impl Iterator<Item = (&'static str, Vec<&LinkItem>)> {
-    let items: Vec<&LinkItem> = section.main.iter().chain(&section.related).collect();
-    let size = items.len().div_ceil(items.len().div_ceil(BOX_MAX).max(1));
-    let boxes: Vec<_> = items.chunks(size.max(1)).map(<[_]>::to_vec).collect();
-    boxes.into_iter().map(|items| (section.id, items))
-}
-
-/// How many of `weights`, in order, each of `count` columns takes, for the lowest tallest column.
-fn balanced(weights: &[usize], count: usize) -> Vec<usize> {
-    let fill = |limit: usize| {
-        let mut taken = Vec::new();
-        let (mut held, mut height) = (0, 0);
-        for weight in weights {
-            if height + weight > limit && held > 0 {
-                taken.push(held);
-                (held, height) = (0, 0);
-            }
-            held += 1;
-            height += weight;
-        }
-        taken.push(held);
-        taken
-    };
-    // Weights are pixel heights: a search, not a step per pixel.
-    let mut low = weights.iter().copied().max().unwrap_or(0);
-    let mut high = weights.iter().sum::<usize>().max(low);
-    while low < high {
-        let middle = low + (high - low) / 2;
-        if fill(middle).len() > count {
-            low = middle + 1;
-        } else {
-            high = middle;
-        }
-    }
-    let mut taken = fill(low);
-    taken.resize(count, 0);
-    taken
-}
-
 struct AddLine {
+    /// The task the line is for.
+    task: String,
     input: Entity<InputState>,
     _events: Subscription,
 }
@@ -118,8 +80,9 @@ pub(crate) struct Links {
     card: Option<(String, Point<Pixels>)>,
     editing: Option<Entity<InlineEdit>>,
     add: Option<AddLine>,
-    add_at: Rc<RefCell<Point<Pixels>>>,
-    /// The flow's last drawn width, which sets the column count.
+    /// The add button as last drawn: where its popover hangs.
+    add_button: Rc<Cell<Bounds<Pixels>>>,
+    /// The flow's last drawn width, which decides how much a row says.
     width: Rc<Cell<Pixels>>,
     known: bool,
     focus: HashMap<String, FocusHandle>,
@@ -137,10 +100,36 @@ pub(crate) struct LinkWrites {
     writing: AsyncAction,
 }
 
+impl Panel {
+    /// Keeps an open add line for its task's next opening.
+    fn keep_link_draft(&mut self, cx: &App) {
+        let Some(add) = self.links.add.take() else {
+            return;
+        };
+        let line = add.input.read(cx).value().to_string();
+        if line.is_empty() {
+            self.link_drafts.remove(&add.task);
+        } else {
+            self.link_drafts.insert(add.task, line);
+        }
+    }
+
+    /// Every replacement of the strip goes through here, so no typed line goes with it.
+    pub(crate) fn reset_links(&mut self, next: Links, cx: &App) {
+        self.keep_link_draft(cx);
+        self.links = next;
+    }
+}
+
 impl Links {
-    /// Drops the card open on `task_id` without moving focus; another task's card stays.
-    pub(crate) fn drop_card(&mut self, task_id: &str) {
-        if self.task != task_id {
+    /// Drops the card open on `task_id` without moving focus; another task's card stays, and so
+    /// does one with a changed edit.
+    pub(crate) fn drop_card(&mut self, task_id: &str, cx: &App) {
+        let changed = self
+            .editing
+            .as_ref()
+            .is_some_and(|edit| edit.read(cx).is_changed());
+        if self.task != task_id || changed {
             return;
         }
         self.card = None;
@@ -199,6 +188,56 @@ fn category(id: &str) -> (Message, &'static str) {
         "design" => (space::ADE_LINKS_CATEGORY_DESIGN_LABEL, "symbol-color"),
         _ => (space::ADE_LINKS_CATEGORY_OTHER_LABEL, "link"),
     }
+}
+
+/// The category's name for one link of it.
+fn category_one(id: &str) -> Message {
+    match id {
+        "changeRequest" => space::ADE_LINKS_ONE_CHANGE_REQUEST_LABEL,
+        "issue" => space::ADE_LINKS_ONE_ISSUE_LABEL,
+        "branch" => common::FIELD_BRANCH_LABEL,
+        "deployment" => space::ADE_ARTIFACTS_KIND_DEPLOYMENT_LABEL,
+        "docs" => space::ADE_LINKS_ONE_DOCS_LABEL,
+        _ => category(id).0,
+    }
+}
+
+/// A row's glyph, which says the category and main or related: a main link's is tinted with the
+/// accent, a related one's is grey. The tooltip and the spoken text say both.
+fn category_glyph(section: &str, tier: Tier, id: SharedString, cx: &App) -> AnyElement {
+    let main = tier == Tier::Main;
+    let name = [("category", Arg::Text(t(cx, category_one(section), &[])))];
+    let said = if main {
+        t(cx, space::ADE_LINKS_GLYPH_MAIN_LABEL, &name)
+    } else {
+        t(cx, space::ADE_LINKS_GLYPH_RELATED_LABEL, &name)
+    };
+    let ink = if main {
+        colours::ACCENT
+    } else {
+        colours::FG_SUBTLE
+    };
+    let drawn = div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(Space::S6.px())
+        .child(
+            icon(category(section).1)
+                .sized(IconSize::Xs)
+                .ink(ink.hsla()),
+        );
+    let glyph = div()
+        .id(id)
+        .flex_none()
+        .delayed_tooltip(tooltip_of(tooltip_card(said.clone())))
+        .child(drawn)
+        .child(sr_only(said));
+    mark("ade-links-row-glyph", glyph)
+        .data("tier", if main { "main" } else { "related" })
+        .data("ink", if main { "accent" } else { "muted" })
+        .into_any_element()
 }
 
 fn kind_glyph(kind: &str) -> &'static str {
@@ -298,12 +337,13 @@ impl PlanView {
                 task_id: task.id.clone(),
             };
             let query = watched!(bridge::ADE_TASK_SERVICE_ARTIFACTS, &(args,), cx);
-            self.panel.links = Links {
+            let links = Links {
                 task: task.id.clone(),
                 archived,
                 query,
                 ..Links::default()
             };
+            self.panel.reset_links(links, cx);
         }
         let state = self.panel.links.query.as_ref().map(|q| q.0.state(cx));
         let data = state.as_ref().and_then(|s| s.data.cloned());
@@ -496,7 +536,13 @@ impl PlanView {
             return;
         }
         let placeholder = t(cx, space::ADE_DETAILS_ADD_LINE_PLACEHOLDER, &[]);
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let task = self.panel.links.task.clone();
+        let held = self.panel.link_drafts.get(&task).cloned();
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(placeholder)
+                .default_value(held.unwrap_or_default())
+        });
         let events = cx.subscribe_in(
             &input,
             window,
@@ -526,6 +572,7 @@ impl PlanView {
             writes.adding.reset();
         }
         self.panel.links.add = Some(AddLine {
+            task,
             input,
             _events: events,
         });
@@ -543,8 +590,9 @@ impl PlanView {
         if writes.adding.pending() {
             return;
         }
+        let filed = lines.join(" ");
         if let Some(add) = &self.panel.links.add {
-            let value = lines.join(" ");
+            let value = filed.clone();
             add.input
                 .update(cx, |input, cx| input.set_value(value, window, cx));
         }
@@ -579,6 +627,10 @@ impl PlanView {
             },
             move |known, this, cx| {
                 refetch(cx);
+                // Only the filed text goes: what was typed since stays.
+                if this.panel.link_drafts.get(&task_id) == Some(&filed) {
+                    this.panel.link_drafts.remove(&task_id);
+                }
                 if this.panel.links.task != task_id {
                     return;
                 }
@@ -588,11 +640,21 @@ impl PlanView {
                 };
                 handle
                     .update(cx, |_, window, cx| {
-                        input.update(cx, |input, cx| input.set_value("", window, cx));
+                        input.update(cx, |input, cx| {
+                            if input.value().as_ref() == filed {
+                                input.set_value("", window, cx);
+                            }
+                        });
                     })
                     .ok();
             },
         );
+        cx.notify();
+    }
+
+    /// Closes the add popover; its line waits for the task's next opening.
+    fn close_link_add(&mut self, cx: &mut Context<Self>) {
+        self.panel.keep_link_draft(cx);
         cx.notify();
     }
 
@@ -662,7 +724,7 @@ impl PlanView {
                 this.panel.links.editing = None;
                 cx.notify();
             },
-            |field| field.allow_empty(true),
+            |field| field.allow_empty(true).commits_on_blur(false),
             window,
             cx,
         );
@@ -728,23 +790,20 @@ impl PlanView {
         let links = &self.panel.links;
         let view = cx.entity();
         let title = t(cx, space::ADE_DETAILS_LINKS_TITLE, &[]);
-        let add_at = links.add_at.clone();
+        let add_button = links.add_button.clone();
         let open = view.clone();
         let label = t(cx, space::ADE_DETAILS_ADD_LINE_ARIA, &[]);
         let add = icon_button("ade-links-add", "add", label)
             .on_press(move |window, cx| open.update(cx, |this, cx| this.open_link_add(window, cx)));
-        let anchor = canvas(
-            move |bounds, _, _| *add_at.borrow_mut() = bounds.bottom_left(),
-            |_, _, _, _| {},
-        )
-        .absolute()
-        .size_full();
-        let heading = (!links.archived).then(|| div().relative().child(add).child(anchor));
+        let heading = (!links.archived).then(|| measured(add_button, add));
+        let count = links.items().count();
+        let title = section_heading(title).flush();
+        let title = if count > 0 { title.count(count) } else { title };
         let head = mark(
             "ade-links-title",
             heading
                 .into_iter()
-                .fold(section_heading(title).flush(), |head, add| head.action(add)),
+                .fold(title, |head, add| head.action(add)),
         );
         let gaps = (!links.gaps.is_empty()).then(|| {
             let lines = links.gaps.iter().map(|gap| {
@@ -824,53 +883,23 @@ impl PlanView {
         .into_any_element()
     }
 
-    /// The sections in columns of at least `W50`, filled in order and balanced by height.
+    /// One row per link, the categories one after another.
     fn flow(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         let links = &self.panel.links;
-        let measured = links.width.get();
-        let gap = LINKS_GAP_X;
-        let count = ((f32::from(measured) + gap) / (f32::from(Width::W50.px()) + gap))
-            .floor()
-            .max(1.0) as usize;
-        // Drawn heights, as the web balances: a tier's block adds its pad, so two tiers of one row
-        // stand taller than two rows of one tier.
-        let line = f32::from(Leading::L18.px()) + LINK_LINE_MIN_H + 2.0 * f32::from(Space::S1.px());
-        let block = 2.0 * f32::from(Space::S3.px()) + 2.0 * HAIRLINE;
-        let head = f32::from(Height::Control.px()) + f32::from(Space::S2.px()) + LINKS_FOOT;
-        // Columns break between boxes, as the web's, so a long section's boxes stand side by side.
-        let boxes: Vec<(&'static str, Vec<&LinkItem>)> =
-            links.sections.iter().flat_map(split_boxes).collect();
-        let weights: Vec<usize> = boxes
+        let wide = links.width.get() >= Width::W100.px();
+        let sections: Vec<AnyElement> = links
+            .sections
             .iter()
-            .map(|(_, items)| {
-                let main = items.iter().any(|item| item.tier == Tier::Main);
-                let related = items.iter().any(|item| item.tier == Tier::Related);
-                let tiers = usize::from(main) + usize::from(related);
-                (line * items.len() as f32 + block * tiers as f32 + head).ceil() as usize
-            })
-            .collect();
-        // A definite width: a flex pass would cut the words at a width that is never drawn.
-        let each = (f32::from(measured) - gap * (count - 1) as f32) / count as f32;
-        let mut boxes = boxes.iter();
-        let columns: Vec<Div> = balanced(&weights, count)
-            .into_iter()
-            .map(|taken| {
-                let held: Vec<_> = boxes.by_ref().take(taken).collect();
-                let sections = held.chunk_by(|a, b| a.0 == b.0).map(|run| {
-                    let drawn: Vec<AnyElement> = run
-                        .iter()
-                        .map(|(id, items)| self.link_box(id, items, cx))
-                        .collect();
-                    mark("ade-links-section", column(Space::S0).children(drawn))
-                        .data("category", run[0].0)
-                        .into_any_element()
-                });
-                let column = column(Space::S0).children(sections.collect::<Vec<_>>());
-                if each > 0.0 {
-                    column.w(px(each)).flex_none()
-                } else {
-                    column.flex_1().min_w_0()
-                }
+            .map(|section| {
+                let rows: Vec<AnyElement> = section
+                    .main
+                    .iter()
+                    .chain(&section.related)
+                    .map(|item| self.link_row(section.id, item, wide, cx))
+                    .collect();
+                mark("ade-links-section", column(Space::S0).children(rows))
+                    .data("category", section.id)
+                    .into_any_element()
             })
             .collect();
         let width = links.width.clone();
@@ -889,64 +918,25 @@ impl PlanView {
             .id("ade-links-keys")
             .relative()
             .flex()
+            .flex_col()
+            // One category from the next; the rows of one sit together.
+            .gap(Space::S4.px())
             .w_full()
-            .items_start()
-            .gap_x(px(gap))
             .capture_key_down(cx.listener(Self::link_key))
             .child(probe)
-            .children(columns)
+            .children(sections)
     }
 
-    /// One box of a section, under the section's header.
-    fn link_box(&self, id: &str, items: &[&LinkItem], cx: &mut Context<Self>) -> AnyElement {
-        let (title, glyph) = category(id);
-        let title = t(cx, title, &[]);
-        let head = row(Space::S3)
-            .mb(Space::S2.px())
-            .whitespace_nowrap()
-            .text_scale(TextSize::Sm)
-            .line_height(Leading::L18.px())
-            .text_color(colours::FG_SUBTLE.hsla())
-            .child(icon(glyph).ink(colours::FG_MUTED.hsla()))
-            .child(div().min_w_0().truncate().child(caps(title)));
-        let blocks = [Tier::Main, Tier::Related].into_iter().filter_map(|tier| {
-            let rows: Vec<AnyElement> = items
-                .iter()
-                .filter(|item| item.tier == tier)
-                .map(|item| self.link_row(item, cx))
-                .collect();
-            if rows.is_empty() {
-                return None;
-            }
-            let block = kira_ui::column(Space::S0).pad(Space::S3).framed();
-            Some(if tier == Tier::Main {
-                mark(
-                    "ade-links-main",
-                    block
-                        .round(Radius::Md)
-                        .border_color(colours::BORDER.hsla())
-                        .children(rows),
-                )
-                .into_any_element()
-            } else {
-                mark(
-                    "ade-links-related",
-                    block.border_color(tint(colours::BG, 0.0)).children(rows),
-                )
-                .into_any_element()
-            })
-        });
-        mark(
-            "ade-links-box",
-            kira_ui::column(Space::S0)
-                .pb(px(LINKS_FOOT))
-                .child(mark("ade-links-section-title", head))
-                .children(blocks),
-        )
-        .into_any_element()
-    }
-
-    fn link_row(&self, item: &LinkItem, cx: &mut Context<Self>) -> AnyElement {
+    /// One line: the category's glyph, tinted for a main link, the link's name, and at the right
+    /// end its state or host.
+    /// `wide` has room for both; otherwise the row's tooltip says the host.
+    fn link_row(
+        &self,
+        section: &str,
+        item: &LinkItem,
+        wide: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let links = &self.panel.links;
         let main = item.tier == Tier::Main;
         let open = links.card.as_ref().is_some_and(|c| c.0 == item.key);
@@ -956,39 +946,58 @@ impl PlanView {
         } else {
             item.face.host.clone()
         };
-        let line = |left: AnyElement, right: Option<AnyElement>| {
-            div()
-                .flex()
-                .justify_between()
-                .gap_by(Space::S4)
-                .child(left)
-                .children(right)
+        let host_shown = !host.is_empty() && (wide || state.is_none());
+        let host_hidden = !host.is_empty() && !host_shown;
+        let id = |part: &str| SharedString::from(format!("ade-link-{part}-{}", item.key));
+        let glyph = category_glyph(section, item.tier, id("glyph"), cx);
+        // A row that keeps the host to its tooltip names itself there whole.
+        let primary = if host_hidden {
+            clipped(item.face.primary.clone()).into_any_element()
+        } else {
+            clipped_tip(id("primary"), item.face.primary.clone()).into_any_element()
         };
         let primary = div()
-            .min_w_0()
-            .line_height(Leading::L18.px())
+            .flex_auto()
+            .min_w(Width::W24.px())
             .when(item.face.mono, |el| el.font_family(DATA_FONT))
-            .child(clipped_tip(
-                format!("ade-links-primary-{}", item.key),
-                item.face.primary.clone(),
-            ));
-        let primary = mark("ade-links-row-primary", primary).into_any_element();
-        let state = state.map(|(words, tone)| {
-            let words = note(tone, words).flex_none();
-            mark("ade-links-row-state", words).into_any_element()
-        });
-        let mono_host = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
-        let host = div()
-            .min_w_0()
-            .when(mono_host, |el| el.font_data())
-            .child(clipped_tip(format!("ade-links-host-{}", item.key), host));
-        let host = mark("ade-links-row-host", host)
-            .data("host-kind", item.face.host_kind.clone())
-            .into_any_element();
+            .when(!main, |el| el.text_color(colours::FG_MUTED.hsla()))
+            .child(primary);
+        let primary = mark("ade-links-row-primary", primary);
         let secondary = (!item.face.secondary.is_empty()).then(|| {
-            let words = kira_ui::controls::data_text(item.face.secondary.clone()).flex_none();
-            mark("ade-links-row-secondary", words).into_any_element()
+            let words = muted_of(clipped_tip(id("secondary"), item.face.secondary.clone()))
+                .flex_none()
+                .max_w(Width::W24.px())
+                .font_data();
+            mark("ade-links-row-secondary", words)
         });
+        let state =
+            state.map(|(words, tone)| mark("ade-links-row-state", note(tone, words).flex_none()));
+        let host_words = host_shown.then(|| {
+            let mono = !matches!(item.face.host_kind.as_str(), "repo" | "jira");
+            // The host takes what the name leaves, and gives way with it.
+            let words = div()
+                .min_w_0()
+                .max_w(Width::W48.px())
+                .when(mono, |el| el.font_data())
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(clipped_tip(id("host"), host.clone()));
+            mark("ade-links-row-host", words).data("host-kind", item.face.host_kind.clone())
+        });
+        let mut line = row(Space::S3)
+            .id(id("line"))
+            .w_full()
+            .text_scale(TextSize::Sm)
+            .child(glyph)
+            .child(primary)
+            .children(secondary)
+            .children(state)
+            .children(host_words);
+        if host_hidden {
+            let card = tooltip_card(item.face.primary.clone())
+                .titled()
+                .hint(host.clone());
+            line = line.delayed_tooltip(tooltip_of(card));
+        }
         let bounds = links.bounds.clone();
         let key = item.key.clone();
         let anchor = canvas(
@@ -1008,24 +1017,14 @@ impl PlanView {
         let click = item.key.clone();
         let menu_view = cx.weak_entity();
         let menu = item.key.clone();
-        let mut lines = div().flex().flex_col().child(line(primary, state)).child(
-            line(host, secondary)
-                .min_h(px(LINK_LINE_MIN_H))
-                .text_scale(TextSize::Sm)
-                .line_height(Leading::L16H.px())
-                .text_color(colours::FG_SUBTLE.hsla()),
-        );
-        if !main {
-            lines = lines.text_color(colours::FG_MUTED.hsla());
-        }
         let row = list_row("ade-links-row", item.face.primary.clone())
             .focus_key(format!("ade-link:{}", item.key))
             .focus_handle(&handle)
+            .height(Height::Control)
+            .inset(Space::S2)
             .look(RowLook {
-                hover: Some(colours::BG_ELEVATED.hsla()),
                 focus: Some(colours::BG_ELEVATED.hsla()),
                 radius: Some(Radius::Sm),
-                pad_y: Some(Space::S2),
                 ..RowLook::default()
             })
             .expanded(open)
@@ -1043,7 +1042,7 @@ impl PlanView {
             })
             // The card popover hangs from the row's own box, not its padded content.
             .leading(kira_ui::ring_over(open, anchor))
-            .body(lines)
+            .body(line)
             .data("tier", if main { "main" } else { "related" })
             .data("category", item.category.clone())
             .data("origin", origin_name(item.origin))
@@ -1051,6 +1050,7 @@ impl PlanView {
             .data("mono", if item.face.mono { "true" } else { "false" })
             .data("url", item.url.clone())
             .data("key", item.key.clone())
+            .data("host", host)
             .data("describedby", "ade-links-hint");
         row.into_any_element()
     }
@@ -1083,16 +1083,12 @@ impl PlanView {
             .child(form_input("ade-links-paste", &add.input))
             .children(known)
             .children(error);
-        let at = *links.add_at.borrow();
+        let opener = links.add_button.clone();
         Some(
-            point_popover("ade-links-add-popover", at)
-                .holds_draft(true)
-                .on_close(move |_, cx| {
-                    view.update(cx, |this, cx| {
-                        this.panel.links.add = None;
-                        cx.notify();
-                    });
-                })
+            point_popover("ade-links-add-popover", opener.get().bottom_left())
+                .draft(Draft::Kept)
+                .toggle(opener)
+                .on_close(move |_, cx| view.update(cx, |this, cx| this.close_link_add(cx)))
                 .child(body)
                 .into_any_element(),
         )
@@ -1102,16 +1098,61 @@ impl PlanView {
         let (key, at) = self.panel.links.card.as_ref()?;
         let item = self.panel.links.item(key)?;
         let view = cx.entity();
-        Some(
-            point_popover("ade-links-card", *at)
-                .width(f32::from(Width::W80.px()))
-                .holds_draft(self.panel.links.editing.is_some())
-                .on_close(move |window, cx| {
-                    view.update(cx, |this, cx| this.close_card(true, window, cx));
-                })
-                .child(mark("ade-links-card-body", self.card_body(&item, cx)))
-                .into_any_element(),
-        )
+        let mut popover = point_popover("ade-links-card", *at)
+            .width(f32::from(Width::W80.px()))
+            .draft(self.card_draft(cx))
+            .on_close(move |window, cx| {
+                view.update(cx, |this, cx| this.close_card(true, window, cx));
+            })
+            .child(mark("ade-links-card-body", self.card_body(&item, cx)));
+        // A row without a URL opens its card: pressing it again closes it.
+        let drawn = self.panel.links.bounds.borrow().get(key).copied();
+        if let Some(row) = drawn.filter(|_| item.url.is_empty()) {
+            popover = popover.toggle(Rc::new(Cell::new(row)));
+        }
+        Some(popover.into_any_element())
+    }
+
+    /// A changed field is asked about before the card drops it.
+    fn card_draft(&self, cx: &mut Context<Self>) -> Draft {
+        let Some(edit) = self.panel.links.editing.clone() else {
+            return Draft::None;
+        };
+        let view = cx.entity();
+        Draft::Asks {
+            // Read when the dismissal comes: typing redraws the field, not this view.
+            dirty: true,
+            on_discard: Rc::new(move |window, cx| {
+                let view = view.clone();
+                let close = in_view(view, window, |this, window, cx| {
+                    this.close_card(true, window, cx);
+                });
+                if edit.read(cx).is_changed() {
+                    ask_discard(window, cx, close);
+                } else {
+                    close(cx);
+                }
+            }),
+        }
+    }
+
+    /// Asks before `then` drops a changed link card edit; `false` when there is none to ask about.
+    pub(crate) fn ask_link_edit(
+        &self,
+        then: fn(&mut Self, &mut Window, &mut Context<Self>),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let edit = self.panel.links.editing.as_ref();
+        if !edit.is_some_and(|edit| edit.read(cx).is_changed()) {
+            return false;
+        }
+        let discard = in_view(cx.entity(), window, move |this, window, cx| {
+            this.close_card(true, window, cx);
+            then(this, window, cx);
+        });
+        ask_discard(window, cx, discard);
+        true
     }
 
     fn card_body(&self, item: &LinkItem, cx: &mut Context<Self>) -> gpui::Div {
@@ -1289,6 +1330,24 @@ impl PlanView {
             );
         }
         row
+    }
+}
+
+/// Runs `work` on the view after the current update, which may be the view's own.
+fn in_view(
+    view: Entity<PlanView>,
+    window: &Window,
+    work: impl FnOnce(&mut PlanView, &mut Window, &mut Context<PlanView>) + 'static,
+) -> impl FnOnce(&mut App) + 'static {
+    let handle = window.window_handle();
+    move |cx: &mut App| {
+        cx.defer(move |cx| {
+            handle
+                .update(cx, |_, window, cx| {
+                    view.update(cx, |this, cx| work(this, window, cx));
+                })
+                .ok();
+        });
     }
 }
 

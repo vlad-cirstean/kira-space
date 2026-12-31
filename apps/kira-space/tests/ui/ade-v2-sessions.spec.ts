@@ -1,12 +1,5 @@
 import { expect, test } from './fixtures';
-import {
-  adeFixture,
-  emitOpenSession,
-  openPlan,
-  openSessions,
-  openSessionsMenu,
-  selectTask,
-} from './support/adeV2';
+import { adeFixture, emitOpenSession, openPlan, openSessions, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -25,17 +18,20 @@ test('the task strip lists sessions by recency', async ({ relaunch }) => {
     ),
   );
   expect(ids).toEqual(['b1c2', 'tk01', 'm111', '9d10']);
-  await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('(resumed)');
   await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveAttribute('data-selected', 'true');
 });
 
-test('tabs are named after the agent session; the tab menu copies the full Claude session id', async ({
+test('a tab reads its name alone, numbered when two running share it; the menu copies the id', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('Claude ');
-  await expect(page.locator(t('ade-session-tab-b1c2'))).toContainText('Claude ');
+  await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveText('writer-api');
+  await expect(page.locator(t('ade-session-tab-9d10'))).toHaveText('reviewer');
+  await expect(page.locator(t('ade-session-tab-tk01'))).toHaveText('reviewer 2');
+  await expect(page.locator(`${t('ade-session-tab-tk01')} ${t('ade-session-agent')}`)).toHaveCount(
+    1,
+  );
   await expect(page.locator(t('ade-session-id'))).toHaveCount(0);
 
   const written = await stubClipboard(page);
@@ -44,11 +40,33 @@ test('tabs are named after the agent session; the tab menu copies the full Claud
   await expect.poll(written).toEqual(['claude-tk01']);
 });
 
-test('a TUI tab shows its state and age on hover', async ({ relaunch }) => {
+test('a narrow bar cuts a tab name and keeps its number whole', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  await page.setViewportSize({ width: 1100, height: 720 });
+  const tab = page.locator(t('ade-session-tab-tk01'));
+  const nth = tab.locator(t('ade-session-nth'));
+  await expect(tab).toHaveText('reviewer 2');
+  await expect(nth).toHaveText('2');
+  const outer = await tab.boundingBox();
+  const number = await nth.boundingBox();
+  expect(number?.width).toBeGreaterThan(8);
+  expect((number?.x ?? 0) + (number?.width ?? 0)).toBeLessThanOrEqual(
+    (outer?.x ?? 0) + (outer?.width ?? 0),
+  );
+});
+
+test('a tab tooltip carries what the name leaves out', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
   await page.locator(t('ade-session-tab-tk01')).hover();
-  await expect(page.locator(t('ade-session-tip'))).toContainText('Interactive · ');
+  const tip = page.locator(t('ade-session-tip'));
+  await expect(tip).toContainText('reviewer 2');
+  await expect(tip).toContainText('Agent');
+  await expect(tip).toContainText('Claude');
+  await expect(tip).toContainText('State');
+  await expect(tip).toContainText('Branch');
+  await expect(tip).toContainText('Resumed');
   await expect(page.locator(`${t('ade-tui-pane')} ${t('ade-tui-label')}`)).toHaveCount(0);
 });
 
@@ -195,7 +213,7 @@ test('a refused Show toasts the error', async ({ relaunch }) => {
   await expect(page.locator(t('ade-tui-missing'))).toHaveCount(0);
 });
 
-test('opening the Sessions tab gives the keyboard to the agent terminal; reselecting does not', async ({
+test('a launched agent takes the keyboard; selecting a task does not, a strip pick does', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -213,10 +231,10 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   await selectTask(page, 'T_bill');
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(input).not.toBeFocused();
-  await page.locator(t('ade-panel-tab-main')).click();
-  await expect(page.locator(t('repo-terminal-host'))).toHaveCount(0);
-  await page.locator(t('ade-panel-tab-sessions')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
+  await page.locator(`${t('ade-session-strip')} [data-selected="true"]`).click();
   await expect(input).toBeFocused();
 
   const head = (id: string) =>
@@ -225,19 +243,4 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   await head('T_bill').click();
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(input).not.toBeFocused();
-});
-
-test('contract: a session row shows what the step agent waits on', async ({ relaunch }) => {
-  const own = contract<{ waitingOn: string }>(
-    'ade-task-step',
-    'AdeTaskService.Sessions#stepWaiting',
-  );
-  const base = adeFixture<{ sessions: { taskId: string }[] }>('sessions').sessions.find(
-    (x) => x.taskId === 'T_bill',
-  );
-  const page = await openSessionsMenu(relaunch, [
-    { ...base, id: 'st01', state: 'running', waitingOn: own.waitingOn },
-  ]);
-  const status = page.locator(`${t('ade-sessions-menu-popover')} ${t('ade-session-status')}`);
-  await expect(status).toContainText(own.waitingOn);
 });

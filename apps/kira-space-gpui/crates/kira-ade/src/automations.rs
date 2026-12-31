@@ -156,10 +156,7 @@ impl PlanView {
             .button()
             .expanded(expanded)
             .inset(Space::S0)
-            .look(RowLook {
-                ring: true,
-                ..RowLook::default()
-            })
+            .look(RowLook::default())
             .on_press(move |_, cx| {
                 view.update(cx, |this, cx| this.toggle_run(&toggled, cx))
                     .ok();

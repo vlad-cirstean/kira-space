@@ -64,6 +64,18 @@ func taskFileOne(q sqlb.Querier, sb *sqlbuilder.SelectBuilder, taskID, relPath s
 	}, query, args...)
 }
 
+// TasksWith lists the tasks, archived ones too, with an index row for relPath.
+func (r *TaskFilesRepo) TasksWith(relPath string) ([]string, error) {
+	c := kiraschema.TaskFiles
+	sb := r.Dialect.Select(c.TaskID).From(c.Table)
+	sb.Where(sb.Equal(c.RelPath, relPath)).OrderBy(c.TaskID)
+	rows, err := sqlb.Query(r.DB, sb)
+	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (string, bool, error) {
+		var id string
+		return id, true, rows.Scan(&id)
+	})
+}
+
 // Pending lists the task's rows waiting on the user or invalid, in path order.
 func (r *TaskFilesRepo) Pending(taskID string) ([]model.TaskFile, error) {
 	c := kiraschema.TaskFiles

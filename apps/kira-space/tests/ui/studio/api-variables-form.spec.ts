@@ -232,7 +232,7 @@ test('a collection file opens on YAML from the default column menu', async ({ re
   await expect(page.locator('[data-testid="api-tab-environment"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="api-tab-variables"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="api-tab-yaml"]')).toHaveAttribute(
-    'aria-pressed',
+    'aria-selected',
     'true',
   );
   await expect(page.locator('[data-testid="api-variables-text"]')).toBeVisible();

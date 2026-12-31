@@ -11,13 +11,15 @@ use std::rc::Rc;
 use gpui::Toggled;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Bounds, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, px,
+    AnyElement, App, Bounds, FocusHandle, FontWeight, Hsla, IntoElement, ParentElement as _,
+    Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    px,
 };
 
 use super::kbd::{Chord, chip};
-use super::press::{Press, bounds_probe, focus_for, press_at, pressable};
+use super::press::{
+    Face, FaceKind, Faced as _, Press, bounds_probe, focus_for, press_at, pressable,
+};
 use super::status::status_dot;
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
@@ -25,8 +27,9 @@ use crate::mark::{Widget, mark, text};
 use crate::overlay::TooltipCard;
 use crate::overlay::tooltip::{DelayedTooltip as _, tooltip_of};
 use crate::overlay::tooltip::{focus_tipped, tip_column};
+use crate::scale;
 use crate::scale::{IconSize, Space};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only};
+use crate::style::{KiraStyle as _, TextSize, faded, sr_only};
 use crate::tokens::{Colour, colours, lengths};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -74,6 +77,8 @@ impl ButtonVariant {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum ButtonSize {
     IconSm,
+    /// An icon button as small as its glyph, inside a tab or a line of text.
+    IconDense,
     #[default]
     Kira,
     /// `Kira` with the web's `px-1.5`, for a narrow pane's header.
@@ -100,6 +105,7 @@ impl ButtonSize {
     pub fn name(self) -> &'static str {
         match self {
             Self::IconSm => "icon-sm",
+            Self::IconDense => "icon-dense",
             Self::Kira | Self::KiraSnug | Self::KiraRow => "kira",
             Self::KiraLg => "kira-lg",
             Self::KiraIcon => "kira-icon",
@@ -548,7 +554,7 @@ impl RenderOnce for ActionButton {
             .justify_center()
             .whitespace_nowrap()
             .radius_sm()
-            .border_1()
+            .framed()
             .border_color(look.border.unwrap_or_default())
             .text_color(look.text)
             .font_weight(
@@ -569,7 +575,6 @@ impl RenderOnce for ActionButton {
                 (_, ButtonSize::Touch | ButtonSize::TouchIcon) => TextSize::Lg,
                 _ => TextSize::Md,
             })
-            .focus_ring()
             .when(self.align_start, |el| el.justify_start())
             .when(self.bare, |el| el.border_0())
             .when(self.ring && focus.is_focused(window), |el| {
@@ -577,6 +582,7 @@ impl RenderOnce for ActionButton {
             });
         el = match size {
             ButtonSize::IconSm => el.size(px(lengths::ROW_HEIGHT)),
+            ButtonSize::IconDense => el.size(px(scale::DENSE_BOX)),
             ButtonSize::Kira => el
                 .h(px(lengths::CONTROL_H))
                 .gap(px(lengths::S_3))
@@ -625,28 +631,23 @@ impl RenderOnce for ActionButton {
         if self.variant == ButtonVariant::LinkMeta {
             el = el.underline().text_decoration_color(colours::BORDER.hsla());
         }
-        let (hover_text, hover_fill, link) =
-            (look.hover_text, look.hover_fill, self.variant.is_link());
-        // Only a link takes the pointing hand: a desktop control keeps the arrow.
-        if !disabled && link {
-            el = el.cursor_pointer();
-        }
-        if !disabled {
-            el = el.hover(move |style| {
-                let style = style.text_color(hover_text);
-                let style = if let Some(fill) = hover_fill {
-                    style.bg(fill)
-                } else {
-                    style
-                };
-                if link { style.underline() } else { style }
-            });
-        }
+        let face = if self.variant.is_link() {
+            Face::new(FaceKind::Link)
+        } else {
+            Face::new(FaceKind::Control)
+        };
+        // A pressed or open button keeps the fill its variant gave it, so `selected` stays unset.
+        el = el.face(
+            face.disabled(disabled)
+                .hover(look.hover_fill)
+                .hover_ink(look.hover_text),
+        );
         // A square button with an icon draws no words; `label` still names it.
         let icon_only = self.icon.is_some()
             && matches!(
                 size,
                 ButtonSize::IconSm
+                    | ButtonSize::IconDense
                     | ButtonSize::KiraIcon
                     | ButtonSize::TouchIcon
                     | ButtonSize::Title
@@ -654,6 +655,8 @@ impl RenderOnce for ActionButton {
         // The status bar draws its glyphs one smaller.
         let glyph_size = if self.size == ButtonSize::Status && self.icon_size == GLYPH {
             f32::from(IconSize::Xs.px())
+        } else if self.size == ButtonSize::IconDense && self.icon_size == GLYPH {
+            lengths::T_LG
         } else {
             self.icon_size
         };

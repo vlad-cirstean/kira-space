@@ -18,6 +18,8 @@ use kira_ui::style::KiraStyle as _;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{AckSandboxDenialArgs, Board, Task};
 use kira_wire::bridge;
+use std::cell::Cell;
+use std::rc::Rc;
 
 use super::PlanView;
 use crate::activity::relative;
@@ -145,10 +147,9 @@ impl PlanView {
             .name(name)
             .content(content)
             .on_press_at(move |bounds, _, cx| {
-                let at = bounds.bottom_left();
                 view.update(cx, |this, cx| {
                     this.sandbox_ack.reset();
-                    this.sandbox_popover_at = Some((id.clone(), at));
+                    this.sandbox_popover_at = Some((id.clone(), bounds));
                     cx.notify();
                 });
             });
@@ -156,7 +157,7 @@ impl PlanView {
     }
 
     pub(super) fn sandbox_popover(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let (task_id, at) = self.sandbox_popover_at.clone()?;
+        let (task_id, button) = self.sandbox_popover_at.clone()?;
         let board = self.board(cx)?;
         let task = board.tasks.iter().find(|task| task.id == task_id)?;
         let model = chip(task, &board, cx)?;
@@ -210,7 +211,8 @@ impl PlanView {
             .children(ack);
         let view = cx.entity();
         Some(
-            point_popover("ade-sandbox-popover", at)
+            point_popover("ade-sandbox-popover", button.bottom_left())
+                .toggle(Rc::new(Cell::new(button)))
                 .width(f32::from(Width::W80.px()))
                 .on_close(move |_, cx| {
                     view.update(cx, |this, cx| {

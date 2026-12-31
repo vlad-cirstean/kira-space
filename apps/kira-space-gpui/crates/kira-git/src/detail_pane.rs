@@ -365,7 +365,7 @@ impl CommitPane {
                 &[],
                 row_metrics(cx),
                 |_, badge| badge,
-                |_, badge| badge,
+                |_, badge| badge.into_any_element(),
                 cx,
             ) {
                 let name = t(cx, git::COMMON_REFS_LABEL, &[]);

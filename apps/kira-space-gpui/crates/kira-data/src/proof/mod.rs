@@ -35,13 +35,14 @@ use kira_query::query::{Answer as _, Query};
 use kira_query::{client, hub};
 use kira_ui::ScrollThumbs as _;
 use kira_ui::column;
-use kira_ui::controls::muted_sm;
-use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, DATA_FONT, action_button, alert};
+use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
+use kira_ui::controls::{data_of, muted_sm};
+use kira_ui::layout::body_box;
 use kira_ui::overlay::tooltip_card;
 use kira_ui::panel::{TabSpec, tabs};
-use kira_ui::scale::{BODY_LINE, PREVIEW_BOX_H};
+use kira_ui::panel::{pane_frame, pane_well};
+use kira_ui::scale::PREVIEW_BOX_H;
 use kira_ui::style::KiraStyle as _;
-use kira_ui::tokens::colours;
 use kira_ui::{Ground, IconSize, Space, pane_root};
 use kira_ui::{mark, selectable, text};
 use kira_wire::adewire::Board;
@@ -317,7 +318,7 @@ impl ProofWindow {
         .when_some(date, |bar, date| bar.meta(fact(date)))
         .meta(mark(
             "proof-path",
-            clipped(format!("proofs/{}", detail.slug)).font_family(DATA_FONT),
+            data_of(clipped(format!("proofs/{}", detail.slug))),
         ))
         .action(shot)
         .action(
@@ -398,7 +399,7 @@ impl ProofWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut column = column(Space::S0).flex_1().min_h_0();
+        let mut column = column(Space::S0).size_full();
         if let Some(strip) = ShotRun::strip(&self.shot, cx) {
             column = column.child(strip);
         }
@@ -434,8 +435,8 @@ impl ProofWindow {
                 }
                 None => query_state(QueryVariant::Pane, QueryState::Loading, cx).element(),
             };
-            let column = column.child(shown).bg(colours::BG.hsla());
-            return framed(mark("proof-centre", column.radius().overflow_hidden()));
+            let column = column.child(shown);
+            return framed(mark("proof-centre", pane_frame(column)));
         };
         if !detail.summary.is_empty() {
             let summary = div()
@@ -503,27 +504,14 @@ impl ProofWindow {
         let measure = canvas(move |bounds, _, _| pane.set(bounds), |_, _, _, _| {})
             .absolute()
             .size_full();
-        framed(mark(
-            "proof-centre",
-            column
-                .relative()
-                .child(measure)
-                .radius()
-                .overflow_hidden()
-                .bg(colours::BG.hsla()),
-        ))
+        let column = column.relative().child(measure);
+        framed(mark("proof-centre", pane_frame(column)))
     }
 }
 
 /// The window body: a rounded pane in a chrome gutter.
 fn framed(pane: impl IntoElement) -> AnyElement {
-    pane_root(Ground::Chrome)
-        .flex_1()
-        .min_h_0()
-        .pad_x(Space::S3)
-        .pb(Space::S1.px())
-        .child(pane)
-        .into_any_element()
+    pane_well(pane).flex_1().into_any_element()
 }
 
 impl Render for ProofWindow {
@@ -531,12 +519,7 @@ impl Render for ProofWindow {
         let detail = self.detail().cloned();
         let header = self.header(detail.as_ref(), cx);
         let centre = self.centre(detail.as_ref(), window, cx);
-        let column = column(Space::S0)
-            .size_full()
-            .line_height(gpui::relative(BODY_LINE))
-            .bg(colours::BG_CHROME.hsla())
-            .child(header)
-            .child(centre);
-        mark("proof-window", column)
+        let window = pane_root(Ground::Chrome).child(header).child(centre);
+        mark("proof-window", body_box().size_full().child(window))
     }
 }

@@ -5,24 +5,28 @@
 //! only draws. `gpui-component`'s completion menu is tied to its code editor.
 
 use crate::ThumbsOf as _;
-use gpui::prelude::FluentBuilder as _;
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, anchored, deferred, div, px,
+    Anchor, AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 
+use crate::controls::Press;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
+use crate::overlay::float::{Order, anchored_at, raised};
+use crate::overlay::list_panel::{OptionState, option_row};
 use crate::overlay::nav::{Step, step};
 use crate::overlay::surface::Surface as _;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
-use crate::tokens::{colours, lengths, numbers};
+use crate::tokens::{colours, lengths};
 
 type OnPick = std::rc::Rc<dyn Fn(usize, &mut Window, &mut App)>;
 
-const WIDTH: f32 = 288.0;
-const LIST_MAX_H: f32 = 224.0;
+use crate::scale::AUTOCOMPLETE_MAX_H as LIST_MAX_H;
+use crate::scale::AUTOCOMPLETE_W as WIDTH;
 
 #[derive(Clone)]
 pub struct Completion {
@@ -153,35 +157,36 @@ impl RenderOnce for Autocomplete {
             .map(|(at, item)| {
                 let on_pick = self.on_pick.clone();
                 let on = self.selected == Some(at);
-                let el = div()
-                    .id(SharedString::from(format!("completion:{at}")))
-                    .flex()
-                    .items_center()
-                    .list_row()
-                    .cursor_pointer()
-                    .when(on, |el| el.bg(colours::BG_INPUT.hsla()))
-                    .children(item.kind.map(|kind| div().flex_none().child(icon(kind))))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncated(Truncate::End)
-                            .child(text(item.label.clone())),
-                    )
-                    .children(item.detail.map(|detail| {
-                        div()
-                            .flex_none()
-                            .text_scale(TextSize::Sm)
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(detail))
-                    }))
-                    .on_click(move |_, window, cx| {
-                        if let Some(pick) = &on_pick {
-                            pick(at, window, cx);
-                        }
-                    })
-                    .role(Role::ListBoxOption)
-                    .aria_selected(on);
+                let state = OptionState {
+                    active: on,
+                    ..OptionState::default()
+                };
+                let pick: Press = Rc::new(move |window, cx| {
+                    if let Some(pick) = &on_pick {
+                        pick(at, window, cx);
+                    }
+                });
+                let el = option_row(
+                    SharedString::from(format!("completion:{at}")),
+                    state,
+                    Some(pick),
+                )
+                .list_row()
+                .children(item.kind.map(|kind| div().flex_none().child(icon(kind))))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncated(Truncate::End)
+                        .child(text(item.label.clone())),
+                )
+                .children(item.detail.map(|detail| {
+                    div()
+                        .flex_none()
+                        .text_scale(TextSize::Sm)
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(detail))
+                }));
                 mark("completion-item", el)
                     .selected(on)
                     .widget(Widget {
@@ -213,13 +218,10 @@ impl RenderOnce for Autocomplete {
             ..Widget::default()
         });
         match self.at {
-            Some(at) => deferred(
-                anchored()
-                    .position(at)
-                    .snap_to_window_with_margin(px(lengths::S_1))
-                    .child(list),
+            Some(at) => raised(
+                Order::List,
+                anchored_at(at, Anchor::TopLeft, px(lengths::S_1)).child(list),
             )
-            .priority(numbers::Z_AUTOCOMPLETE as usize)
             .into_any_element(),
             None => list.into_any_element(),
         }

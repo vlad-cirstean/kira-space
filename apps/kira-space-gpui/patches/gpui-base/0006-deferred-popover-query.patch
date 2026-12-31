@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: kira <kira@localhost>
+Date: Wed, 30 Dec 2026 06:41:33 +0000
+Subject: deferred popover query
+
+
+diff --git a/src/global_state.rs b/src/global_state.rs
+index fccb19018555d2bbe26edd251d4c74aa3d9ee82c..64dde77ac7bb45ec33f6345795983d5cc9317fd1 100644
+--- a/src/global_state.rs
++++ b/src/global_state.rs
+@@ -16,12 +16,14 @@ use crate::text::TextViewState;
+ /// Handed out by [`GlobalState::register_deferred_popover`]; drop it to close
+ /// the context again. The registry only ever weighs the token's liveness and
+ /// its place among the others, so there is nothing inside to read.
+-pub struct DeferredPopover(Rc<()>);
++pub struct DeferredPopover(Rc<u64>);
+ 
+ /// Application-wide state shared by Base behaviors.
+ pub struct GlobalState {
+     app_menus: Vec<OwnedMenu>,
+-    deferred_popovers: Vec<Weak<()>>,
++    deferred_popovers: Vec<Weak<u64>>,
++    /// How many popups have registered, so one can be told from those before it.
++    registered: u64,
+     suppress_text_selection: bool,
+     /// The text views being prepainted or painted, innermost last. Kept
+     /// apart from what views read of this global: pushing and popping as
+@@ -41,6 +43,7 @@ impl GlobalState {
+         Self {
+             app_menus: Vec::new(),
+             deferred_popovers: Vec::new(),
++            registered: 0,
+             suppress_text_selection: false,
+             text_view_state_stack: RefCell::new(Vec::new()),
+             table_cell_stack: RefCell::new(Vec::new()),
+@@ -161,6 +164,23 @@ impl GlobalState {
+             .any(|other| other.strong_count() > 0)
+     }
+ 
++    /// A point in the order of registrations, to hand to
++    /// [`Self::has_deferred_popover_since`].
++    pub fn popover_mark(cx: &App) -> u64 {
++        cx.try_global::<Self>().map_or(0, |state| state.registered)
++    }
++
++    /// Whether a deferred popup registered after `mark` is still open, which is
++    /// how a layer the registry does not hold learns that one lies above it.
++    pub fn has_deferred_popover_since(mark: u64, cx: &App) -> bool {
++        cx.try_global::<Self>().is_some_and(|state| {
++            state
++                .deferred_popovers
++                .iter()
++                .any(|popover| popover.upgrade().is_some_and(|place| *place > mark))
++        })
++    }
++
+     /// Registers an open deferred popup, which stays registered for as long as
+     /// the returned token is held.
+     ///
+@@ -173,8 +193,9 @@ impl GlobalState {
+     /// steps aside for open popups (the native context menu of a text input,
+     /// say) would stay disabled for the rest of the session.
+     pub fn register_deferred_popover(cx: &mut App) -> DeferredPopover {
+-        let token = Rc::new(());
+         let state = Self::global_mut(cx);
++        state.registered += 1;
++        let token = Rc::new(state.registered);
+         state
+             .deferred_popovers
+             .retain(|popover| popover.strong_count() > 0);

@@ -1,11 +1,12 @@
-import type { Locator, Page } from '@playwright/test';
+import type { ApprovalItem } from '@shared/domain/approvals';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import type { MobileServer } from './support/mockServer';
 import { idOf } from './support/taskRoute';
 
 // Frontend half of adeflow TestStatusGlanceEndedDirty: the same ended-and-dirty branch, read on
-// the phone.
+// the phone. A held request lights the sessions indicator; flows/dbmcpflow
+// e2e_approvals_sessions_test.go is its backend half.
 
 const SCENARIO = 'ade-status-glance';
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -61,69 +62,36 @@ function withSession(server: MobileServer, patch: Wire): void {
   server.state.replies.sessions = { sessions: [session(br, patch)] };
 }
 
-/** Opens the task and returns its wait row of `kind`. */
-async function needOf(page: Page, url: string, kind: string): Promise<Locator> {
-  await page.goto(`${url}task/${encodeURIComponent(taskId)}`);
-  return page.locator(`${t('task-needs')}[data-kind="${kind}"]`);
+/** A queued request as the orchestrator flow records it, asked by `asking`. */
+function held(asking: string): ApprovalItem {
+  const [item] = contract<ApprovalItem[]>('ade-orchestrator', 'ApprovalsService.List#taskCreate');
+  if (!item) throw new Error('contract has no approval');
+  return { ...item, origin: { ...item.origin, session: asking, taskId } };
 }
 
-test('contract: dirty files after the session ended wait as uncommitted work, without a button, and the branch row shows its diffstat', async ({
-  page,
-  server,
-  app,
-}) => {
-  await app();
-  const need = await needOf(page, server.url, 'uncommitted');
-  await expect(need).toContainText('uncommitted file');
-  await expect(need.locator(t('needs-terminal'))).toHaveCount(0);
-  await expect(need.locator(t('needs-reply'))).toHaveCount(0);
-  await expect(page.locator(t('ade-task-status')).first()).toHaveText('Uncommitted work');
-  await expect(page.locator(t('phone-branch-diffstat'))).toHaveText('2 files, +3 −1');
-});
-
-test('a finished session nobody viewed waits as finished, with a Terminal link', async ({
+test('contract: a dirty, finished task raises no chip and the branch row shows its diffstat', async ({
   page,
   server,
   app,
 }) => {
   withSession(server, { unseen: true });
   await app();
-  const need = await needOf(page, server.url, 'finished');
-  await expect(need).toContainText('not viewed yet');
-  await expect(need.locator(t('needs-terminal'))).toBeVisible();
+  await page.goto(`${server.url}task/${encodeURIComponent(taskId)}`);
+  await expect(page.locator(t('phone-branch-diffstat'))).toHaveText('2 files, +3 −1');
+  await expect(page.locator(t('ade-task-status'))).toHaveCount(0);
 });
 
-test('a busy session with no hook event for 30 minutes waits as no recent activity, with a Terminal link', async ({
+test('contract: a held request lights the session and leaves the answer to Approvals', async ({
   page,
   server,
   app,
 }) => {
   withSession(server, { state: 'running', mode: 'tui', unseen: false });
   server.state.agentSessions = [{ terminalId: TERMINAL, cwd: '' }];
+  server.state.replies.approvals = [held('gl01')];
   await app();
-  const need = await needOf(page, server.url, 'idle long');
-  await expect(page.locator(t('task-title'))).toBeVisible();
-  const prompt = {
-    terminalId: TERMINAL,
-    event: 'UserPromptSubmit',
-    sessionId: '',
-    cwd: '',
-    toolName: '',
-    toolUseId: '',
-    notificationType: '',
-    message: '',
-    source: '',
-    reason: '',
-    lastAssistantMessage: '',
-    agentId: '',
-    background: 0,
-  };
-  await expect(async () => {
-    server.emit('kira:agent:event', prompt);
-    await expect(page.locator('[data-activity="working"]').first()).toBeVisible({ timeout: 500 });
-  }).toPass();
-  await expect(need).toHaveCount(0);
-  await page.clock.fastForward(31 * 60_000);
-  await expect(need).toContainText('no activity');
-  await expect(need.locator(t('needs-terminal'))).toBeVisible();
+  await page.goto(`${server.url}task/${encodeURIComponent(taskId)}`);
+  await expect(page.locator(t('plan-session'))).toHaveAttribute('data-kind', 'input');
+  await expect(page.locator(t('plan-reply'))).toHaveCount(0);
+  await expect(page.locator(t('plan-terminal'))).toBeVisible();
 });

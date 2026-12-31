@@ -16,7 +16,8 @@
         "session": "sess-a",
         "source": "",
         "step": "step-a",
-        "task": "task-a"
+        "task": "task-a",
+        "taskId": "task-a"
       },
       "payload": {
         "declared": "read",
@@ -109,7 +110,8 @@
         "session": "sess-a",
         "source": "",
         "step": "step-a",
-        "task": "task-a"
+        "task": "task-a",
+        "taskId": "task-a"
       },
       "payload": {
         "declared": "read",
@@ -202,7 +204,8 @@
         "session": "sess-b",
         "source": "",
         "step": "step-b",
-        "task": "task-b"
+        "task": "task-b",
+        "taskId": "task-b"
       },
       "payload": {
         "declared": "read",
@@ -295,7 +298,8 @@
         "session": "sess-b",
         "source": "",
         "step": "step-b",
-        "task": "task-b"
+        "task": "task-b",
+        "taskId": "task-b"
       },
       "payload": {
         "declared": "read",

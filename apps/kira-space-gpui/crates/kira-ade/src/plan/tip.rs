@@ -1,6 +1,7 @@
 //! The hover card of a branch row: its state and the facts behind it.
 
 use kira_ui::controls::inked;
+use kira_ui::controls::{muted_sm_of, sized_of};
 use kira_ui::scale::{Space, Width};
 use kira_ui::{Side, column, row, ruled};
 use std::cell::Cell;
@@ -219,10 +220,7 @@ fn sentence_of(parts: &[Part], testid: &'static str) -> Div {
 /// The review button's tooltip: its label, then what it compares.
 pub(crate) fn review_card(title: String, parts: Vec<Part>) -> TooltipCard {
     tooltip_card(title).body(move || {
-        let line = sentence_of(&parts, "ade-review-var")
-            .max_wide(Width::W90)
-            .text_scale(TextSize::Sm)
-            .text_color(colours::FG_MUTED.hsla());
+        let line = muted_sm_of(sentence_of(&parts, "ade-review-var").max_wide(Width::W90));
         mark("tooltip-details-hint", line).into_any_element()
     })
 }
@@ -519,7 +517,6 @@ impl BranchTip {
         let repo_hue = Hue::from_name(&self.repo_hue);
         let repo = named_colour_chip("ade-repo-tag", repo_hue, self.repo.clone()).data_font(false);
         let card = column(Space::S2)
-            .text_scale(TextSize::Sm)
             .max_wide(Width::W90)
             .child(
                 row(Space::S3)
@@ -537,7 +534,7 @@ impl BranchTip {
                     .data("density", "compact"),
             )
             .children(hint);
-        mark("ade-branch-tip", card).into_any_element()
+        mark("ade-branch-tip", sized_of(TextSize::Sm, card)).into_any_element()
     }
 }
 

@@ -29,7 +29,6 @@ use kira_ui::forms::{
     Field, FormInput, field, field_legend, form_input, form_textarea, sync_placeholder,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::tokens::colours;
 use kira_wire::Json;
 
 use crate::choice::choice;
@@ -645,7 +644,6 @@ impl RepoFile {
     pub(super) fn fields(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         self.choices = Rc::new(Choices::read(cx));
         let out = column(Space::S6)
-            .text_color(colours::FG.hsla())
             .child(self.repository(window, cx))
             .child(self.worktrees(window, cx))
             .child(self.branches(window, cx))

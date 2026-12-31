@@ -6,7 +6,8 @@ func isFailed(checks string) bool { return checks == "FAILURE" || checks == "ERR
 
 // Transitions names what moved between two stored change request snapshots, in a fixed order:
 // opened, merged, closed, checksFailed, checksPassed, changesRequested, approved. It is nil when
-// either snapshot is unreadable or of an unknown version. A v1 prev has no review decision, so the
+// either snapshot is unreadable or of an unknown version. A failure on a new head counts as failed
+// again, as no pass may see it pending in between. A v1 prev has no review decision, so the
 // review transitions are skipped for it.
 func Transitions(prev, cur string) []string {
 	var a, b CRSnap
@@ -30,7 +31,8 @@ func Transitions(prev, cur string) []string {
 	if a.State != "closed" && b.State == "closed" {
 		out = append(out, "closed")
 	}
-	if !isFailed(a.ChecksState) && isFailed(b.ChecksState) {
+	newHead := a.Head != "" && b.Head != "" && a.Head != b.Head
+	if isFailed(b.ChecksState) && (!isFailed(a.ChecksState) || newHead) {
 		out = append(out, "checksFailed")
 	}
 	if a.ChecksState != "SUCCESS" && b.ChecksState == "SUCCESS" {
@@ -46,4 +48,10 @@ func Transitions(prev, cur string) []string {
 		out = append(out, "approved")
 	}
 	return out
+}
+
+// ConflictStarted reports a branch going from a clean rebase to a conflicting one.
+func ConflictStarted(prev, cur string) bool {
+	var a, b ConflictSnap
+	return DecodeConflict(prev, &a) && DecodeConflict(cur, &b) && !a.Conflict && b.Conflict
 }

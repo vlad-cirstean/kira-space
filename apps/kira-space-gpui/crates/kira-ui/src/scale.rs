@@ -58,6 +58,8 @@ scale!(
         ListMd = 224.0,
         ListTall = 256.0,
         ListLg = 420.0,
+        /// A hover card holding a long text.
+        HoverCard = 360.0,
         /// The refs popover: the web's `max-h-[min(520px,…)]`.
         ListXl = 520.0,
     }
@@ -222,14 +224,6 @@ pub const LEAD_INDENT: f32 = 86.0;
 /// The column of a card's head: `w-6`.
 pub const CARD_GRIP_W: f32 = 24.0;
 
-/// The gap between the columns of the links grid: `gap-x-7`, and the foot of its main column:
-/// `pb-5.5`.
-pub const LINKS_GAP_X: f32 = 28.0;
-pub const LINKS_FOOT: f32 = 22.0;
-
-/// The line of the main link's repo rows: `min-h-4`.
-pub const LINK_LINE_MIN_H: f32 = 16.0;
-
 /// The inset of a history dot: `mx-[5.5px]`.
 pub const HISTORY_DOT_X: f32 = 5.5;
 /// How much of the text colour a day's rule takes over the border: today's, then any other day
@@ -253,6 +247,21 @@ pub const TIME_COL_W: f32 = 96.0;
 pub const PANEL_MIN_W: f32 = 340.0;
 pub const PANEL_MIN_PAGE_W: f32 = 360.0;
 pub const PANEL_LIST_W: f32 = 400.0;
+/// A task pane narrower than this draws its header actions as icons.
+pub const TASK_HEADER_COMPACT_W: f32 = 760.0;
+/// A sessions pane narrower than this shortens its tabs and menu trigger.
+pub const SESSION_BAR_COMPACT_W: f32 = 480.0;
+/// The side width from which the estimate words its span beside the units.
+pub const TASK_SPANS_MIN_SIDE_W: f32 = 360.0;
+/// The part of a task pane its header's status text may take.
+pub const TASK_STATUS_SHARE: f32 = 0.4;
+/// What the page keeps and the side takes of the window while neither was dragged.
+pub const TASK_LIST_ROOM: f32 = 800.0;
+pub const TASK_SIDE_ROOM: f32 = 880.0;
+/// The task details beside the sessions: default width and drag range.
+pub const TASK_SIDE_W: f32 = 320.0;
+pub const TASK_SIDE_MIN_W: f32 = 300.0;
+pub const TASK_SIDE_MAX_W: f32 = 480.0;
 
 /// A jump to today: the room left below, the slack at the top and the room opened above.
 pub const JUMP_BELOW: f32 = 30.0;
@@ -262,8 +271,8 @@ pub const JUMP_OPENED: f32 = 60.0;
 /// Where a card head's menu opens from its right edge.
 pub const CARD_MENU_X: f32 = 48.0;
 
-/// The sessions menu: `w-120`, and the filter over `max-h-120` of rows.
-pub const SESSIONS_MENU_W: f32 = 480.0;
+/// The sessions menu: its width, and the height its filter and rows take before they scroll.
+pub const SESSIONS_MENU_W: f32 = 340.0;
 pub const SESSIONS_MENU_MAX_H: f32 = 516.0;
 
 /// The line of a wrapping title or help text, as a share of its font size.
@@ -455,10 +464,9 @@ pub const SCRIPT_ROW_EXTRA: f32 = 14.5;
 pub const SCRIPT_ROW_LINE: f32 = 16.0;
 /// `max-w-224`: the repository configuration form.
 pub const FORM_MAX_W: f32 = 896.0;
-/// Docker: `max-w-120` titles, `max-w-105` notes, `max-w-52` exec chips.
+/// Docker: `max-w-120` titles, `max-w-105` notes.
 pub const TITLE_MAX_W: f32 = 480.0;
 pub const NOTE_MAX_W: f32 = 420.0;
-pub const EXEC_CHIP_MAX_W: f32 = 208.0;
 /// The loading bars of a container detail: `w-1/3`, `w-2/3`, `h-4`.
 pub const SKELETON_TITLE_W: f32 = 220.0;
 pub const SKELETON_TITLE_H: f32 = lengths::H_MD;
@@ -480,6 +488,8 @@ pub const CONTAINER_SHARES: [f32; 3] = [1.2, 1.4, 0.8];
 pub const CONTAINER_ROW_H: f32 = 30.0;
 /// One nesting step: a compose group's rows, a task panel's branch rows.
 pub const GROUP_INDENT: f32 = 14.0;
+/// One level of stacked branches in the task panel: an elbow and no more.
+pub const BRANCH_INDENT: f32 = 12.0;
 /// The filter box of the container log.
 pub const LOG_SEARCH_W: f32 = 235.0;
 /// A Markdown diagram's source before it is drawn (`h-48`); more than any label of it is wide.
@@ -545,6 +555,9 @@ pub const SWATCH_RING_INSET: f32 = -4.0;
 /// A colour swatch of a picker.
 pub const SWATCH: f32 = 16.0;
 
+/// The box of a button inside a tab or a line of text.
+pub const DENSE_BOX: f32 = 16.0;
+
 /// The placeholder of a window title still loading.
 pub const TITLE_SKELETON_W: f32 = 160.0;
 pub const TITLE_SKELETON_H: f32 = 14.0;
@@ -554,7 +567,6 @@ pub const TITLE_SHARE: f32 = 0.5;
 
 /// A ref badge's text truncates here; the full name is its tooltip.
 pub const REF_BADGE_MAX_W: f32 = 190.0;
-pub const REF_BADGE_PAD_X: f32 = 3.0;
 
 /// The most of the commit detail its message takes, opened.
 pub const MESSAGE_SHARE_OPEN: f32 = 0.7;
@@ -677,6 +689,101 @@ pub const OPERATIONS_PANEL_H: f32 = 200.0;
 pub const CELL_EDITOR_PANEL_H: f32 = 180.0;
 /// The most of its window one file of a multi-file diff takes.
 pub const DIFF_EDITOR_SHARE: f32 = 0.6;
+
+pub const STATUS_SLASH: f32 = 1.5;
+
+/// The web's `w-105`.
+pub const START_W: f32 = 420.0;
+
+pub const RADIO_SIZE: f32 = 14.0;
+
+pub const RADIO_DOT: f32 = 6.0;
+
+/// The web switch: `h-3.5 w-6.5`, a `size-2.5` knob moved by `translate-x` inside its edge.
+pub const SWITCH_W: f32 = 26.0;
+
+pub const SWITCH_H: f32 = 14.0;
+
+pub const SWITCH_KNOB: f32 = 10.0;
+
+/// Width of the label column of a responsive field (`7.5rem` at the default size).
+pub const LABEL_COLUMN: f32 = 120.0;
+
+/// The side inset `Textarea` keeps inside its box at `Size::XSmall`, its smallest.
+pub const TEXTAREA_INSET: f32 = 4.0;
+
+/// The command palette's box and its glyph.
+pub const SEARCH_H: f32 = 32.0;
+
+pub const SEARCH_GLYPH: f32 = 16.0;
+
+/// The web's step button column: as wide as its glyph.
+pub const STEPPER_BUTTON_W: f32 = 12.0;
+
+/// How near an edge a drag scrolls, and by how much a frame.
+pub const DRAG_EDGE: f32 = 56.;
+
+pub const DRAG_EDGE_STEP: f32 = 14.;
+
+pub const AUTOCOMPLETE_W: f32 = 288.0;
+
+pub const AUTOCOMPLETE_MAX_H: f32 = 224.0;
+
+pub const SUBMENU_OFFSET: f32 = 2.0;
+
+pub const MENU_MIN_W: f32 = 192.0;
+
+/// The share of the window a dialog may take, as its `max_w` and `max_h`.
+pub const MODE_MAX_W_RATIO: f32 = 0.9;
+
+pub const MODE_MAX_H_RATIO: f32 = 0.8;
+
+pub const MODE_HANDLE: f32 = 6.0;
+
+pub const PALETTE_W: f32 = 420.0;
+
+pub const PALETTE_MAX_H: f32 = 288.0;
+
+pub const POPOVER_W: f32 = 288.0;
+
+pub const POPOVER_GAP: f32 = 4.0;
+
+/// The width the hint of a detailed card wraps at.
+pub const HINT_MAX_W: f32 = 280.0;
+
+pub const SETTINGS_NAV_W: f32 = 176.0;
+
+pub const CENTRE_MIN: f32 = 200.0;
+
+pub const MAIN_MIN: f32 = 80.0;
+
+/// The chrome showing between the panes of a window.
+pub const PANE_GAP: f32 = 6.0;
+
+/// The widest a tab grows before its title truncates, as the web's chip.
+pub const TAB_MAX_W: f32 = 208.0;
+
+/// Glyph sizes of a chip: its own icon, a file's, and the close button's box.
+pub const STRIP_GLYPH: f32 = 13.0;
+
+pub const STRIP_FILE_GLYPH: f32 = 14.0;
+
+/// The room the web's scrollbar takes from a scroller that overflows.
+pub const SCROLL_GUTTER: f32 = 12.0;
+
+pub const DOUBLE_EXTRA: f32 = 16.0;
+
+/// The line of a single-line editor and of a text area, at the default font size.
+pub const EDITOR_LINE: f32 = 16.0;
+
+/// One depth of indent; depth 0 lines up with the panel header.
+pub const TREE_INDENT: f32 = 14.0;
+
+pub const TREE_INDENT_BASE: f32 = 6.0;
+
+pub const TREE_TWISTY: f32 = 14.0;
+
+pub const TREE_CHEVRON: f32 = 13.0;
 
 #[cfg(test)]
 mod tests {

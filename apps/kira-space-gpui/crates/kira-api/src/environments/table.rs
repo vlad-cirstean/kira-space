@@ -6,10 +6,10 @@ use kira_ui::Space;
 use kira_ui::ThumbsOf as _;
 use kira_ui::Width;
 use kira_ui::controls::inked;
-use kira_ui::controls::muted;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{MenuAt, RowMenu as _, measured};
 use kira_ui::controls::{clipped, data_of};
+use kira_ui::controls::{muted, muted_sm};
 use kira_ui::layout::{Side, ruled_row};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tipped;
@@ -34,9 +34,9 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_studio::environments::matrix::{Lock, Matrix, Owner};
 use kira_ui::controls::{BadgeVariant, badge};
 use kira_ui::forms::{InlineEdit, InputSize, form_input, form_radio};
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::style::{KiraStyle as _, TextSize, revealed};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{Colour, colours};
 
 use super::actions;
 use super::data::refresh;
@@ -863,8 +863,8 @@ impl EnvironmentsView {
     }
 
     /// A cell of the Name column, which stays put while the value columns scroll under it.
-    fn pinned(&self) -> Div {
-        ruled_row(Side::Right, Space::S0, None)
+    fn pinned(&self, fill: Colour) -> Div {
+        ruled_row(Side::Right, Space::S0, fill.hsla())
             .flex_none()
             .wide(NAME_WIDTH)
             .h_full()
@@ -940,12 +940,11 @@ impl EnvironmentsView {
         let chord_focus = focus.clone();
         mark(
             format!("matrix-name-{name}"),
-            self.pinned()
+            self.pinned(colours::BG)
                 .group(NAME_GROUP)
                 .id(SharedString::from(format!("matrix-name-{name}")))
                 .key_context(Scope::Grid.key_context().unwrap_or_default())
                 .track_focus(&focus)
-                .bg(colours::BG.hsla())
                 .on_key_down(Self::cell_keys((row, 0), names.clone(), columns, cx))
                 .on_action(Self::cell_chords(chord_focus, chord_name, None, cx))
                 .child(inner)
@@ -1111,9 +1110,8 @@ impl EnvironmentsView {
             }
         });
         let name = self
-            .pinned()
+            .pinned(colours::BG)
             .id("matrix-new-row")
-            .bg(colours::BG.hsla())
             .on_key_down(escape)
             .child(
                 form_input("matrix-new-name", &self.new_name)
@@ -1173,13 +1171,11 @@ impl EnvironmentsView {
             .items_stretch()
             .flex_none()
             .tall(Height::Row)
-            .child(
-                self.pinned()
-                    .bg(colours::BG_ELEVATED.hsla())
-                    .text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-                    .child(text(t(cx, common::FIELD_NAME_LABEL, &[]))),
-            );
+            .child(self.pinned(colours::BG_ELEVATED).child(muted_sm(t(
+                cx,
+                common::FIELD_NAME_LABEL,
+                &[],
+            ))));
         let head = self.scrolled(head, heads);
         let mut rows: Vec<AnyElement> = Vec::with_capacity(names.len() + 2);
         rows.push(head.into_any_element());

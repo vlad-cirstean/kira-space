@@ -10,13 +10,14 @@ use gpui::{
 };
 
 use crate::controls::{
-    DISABLED_ALPHA, MenuAt, Press, RowMenu as _, focus_for, muted_sm, pressable,
+    DISABLED_ALPHA, Face, FaceKind, Faced as _, MenuAt, Press, RowMenu as _, focus_for, muted_sm,
+    pressable,
 };
 use crate::forms::check_square;
 use crate::layout::row;
 use crate::mark::{Widget, mark, text};
 use crate::scale::{HAIRLINE, Height, Radius, Space};
-use crate::style::{FocusRing as _, KiraStyle as _, Truncate};
+use crate::style::{KiraStyle as _, Truncate};
 use crate::tokens::{Colour, colours};
 
 type OnCheck = Rc<dyn Fn(bool, &mut Window, &mut App)>;
@@ -42,15 +43,6 @@ pub fn row_editor(element: impl IntoElement) -> Div {
         .child(element)
 }
 
-/// The pointer half of a row's press, on the part of a row that toggles it while the row holds
-/// the focus and its list reads the keys (`roving`, `virtual_list`): no second focus stop.
-pub fn row_press<E: StatefulInteractiveElement>(
-    element: E,
-    press: impl Fn(&mut Window, &mut App) + 'static,
-) -> E {
-    element.on_click(move |_, window, cx| press(window, cx))
-}
-
 /// The look of a row of a card or panel rather than of a list. Such a row takes no option role,
 /// label, selected fill, border ring or default height: only what is set here.
 #[derive(Clone, Copy, Default)]
@@ -63,8 +55,6 @@ pub struct RowLook {
     pub pad_y: Option<Space>,
     /// Between its pieces, in place of the list row's.
     pub gap: Option<Space>,
-    /// The border ring while it holds the focus from the keys.
-    pub ring: bool,
     /// A hairline under it.
     pub rule: bool,
     /// The rule's colour, where it is not the border colour.
@@ -75,8 +65,6 @@ pub struct RowLook {
     /// The option role, named by the title, with [`ItemRow::selected`] stated. A card row that
     /// only presses is [`ItemRow::button`].
     pub option: bool,
-    /// Keeps the arrow pointer, as a web row with `cursor-default` does.
-    pub plain_cursor: bool,
     /// As wide as its content, not its container.
     pub hug: bool,
 }
@@ -336,6 +324,7 @@ impl RenderOnce for ItemRow {
             (None, None) => Some(Role::ListBoxOption),
         };
         let disabled = self.disabled;
+        let pressed = press.is_some();
         let height = self
             .height
             .or_else(|| look.is_none().then(|| Height::Row.px()));
@@ -366,11 +355,30 @@ impl RenderOnce for ItemRow {
                 Some(height) => el.h(height),
                 None => el,
             })
-            .map(|el| match look {
-                Some(look) => el
+            .map(|el| {
+                let face = Face::new(FaceKind::Row).disabled(disabled);
+                let Some(look) = look else {
+                    return match band {
+                        // A band takes the place of the neutral selected fill, so a ring says it.
+                        Some((rest, over)) => {
+                            let rest = if selected { over } else { rest };
+                            let el = el.face(face.hover(over.hsla())).bg(rest.hsla());
+                            el.when(selected, |el| {
+                                el.px(self.inset.px() - px(HAIRLINE))
+                                    .border(px(HAIRLINE))
+                                    .border_color(colours::FG.hsla())
+                                    .round(Radius::Sm)
+                            })
+                        }
+                        None => el.face(face.selected(selected)),
+                    };
+                };
+                // A row on a ground of its own takes only the hover its caller gave it.
+                let hover = look.hover.or_else(|| {
+                    (look.ground.is_none() && pressed).then(|| colours::BG_INPUT.hsla())
+                });
+                el.face(face.hover(hover))
                     .min_w_0()
-                    .when(!look.plain_cursor, |el| el.cursor_pointer())
-                    .when(look.ring, |el| el.focus_ring())
                     .when(look.rule, |el| {
                         let ink = look.rule_ink.unwrap_or_else(|| colours::BORDER.hsla());
                         el.rule_bottom().border_color(ink)
@@ -386,31 +394,11 @@ impl RenderOnce for ItemRow {
                     })
                     .when_some(look.radius, |el, radius| el.round(radius))
                     .when_some(look.ground, |el, fill| el.bg(fill))
-                    .when_some(look.hover, |el, fill| el.hover(move |el| el.bg(fill)))
-                    .when_some(look.focus, |el, fill| el.focus(move |el| el.bg(fill))),
-                None => match band {
-                    Some((rest, over)) => {
-                        let rest = if selected { over } else { rest };
-                        let el = el
-                            .focus_ring()
-                            .bg(rest.hsla())
-                            .hover(move |el| el.bg(over.hsla()));
-                        // A band takes the place of the neutral selected fill, so a ring says it.
-                        el.when(selected, |el| {
-                            el.px(self.inset.px() - px(HAIRLINE))
-                                .border(px(HAIRLINE))
-                                .border_color(colours::FG.hsla())
-                                .round(Radius::Sm)
-                        })
-                    }
-                    None if selected => el.focus_ring().bg(colours::SELECT.hsla()),
-                    None if disabled => el.focus_ring(),
-                    None => el.focus_ring().hover(|el| el.bg(colours::BG_INPUT.hsla())),
-                },
+                    .when_some(look.focus, |el, fill| el.focus(move |el| el.bg(fill)))
             })
             .children(self.before.into_iter().map(row_action))
             .children(state.map(|state| {
-                let square = check_square(state).when(disabled, |el| el.opacity(DISABLED_ALPHA));
+                let square = check_square(state);
                 mark(format!("{}-check", self.testid), square)
                     .data("slot", "checkbox")
                     .widget(Widget {
@@ -437,6 +425,9 @@ impl RenderOnce for ItemRow {
             .children(self.overlay)
             .when_some(self.menu, |el, open| el.row_menu(&focus, open));
         let mut marked = mark(self.testid, line).focus(&focus);
+        if disabled {
+            marked = marked.alpha(DISABLED_ALPHA);
+        }
         if role.is_some() || look.is_none() {
             if look.is_none() || role == Some(Role::ListBoxOption) {
                 marked = marked.selected(selected);

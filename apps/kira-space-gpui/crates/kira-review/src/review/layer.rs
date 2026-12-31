@@ -9,6 +9,8 @@ use gpui::{
 use gpui_component::diff::DiffSide;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::text::t;
+use kira_core::view::confirm::ask_discard;
+use kira_core::view::dialog_host::run_later;
 use kira_core::view::overlays;
 use kira_editor::{DiffLineAction, DiffMarkIds, DiffMarks, DiffNote, DiffRow, DiffView};
 use kira_git_state::review_ranges::{self, Coverage, clamp_ranges, coverage};
@@ -17,6 +19,8 @@ use kira_git_state::review_request::ReviewRequest;
 use kira_i18n::messages::catalog::{common, space};
 use kira_wire::gitreview::LineRange;
 use kira_wire::gitsession::CommentEntry;
+
+use kira_git_state::review_comments::CommentState;
 
 use super::source::{Concern, HunkStart, Loaded, ReviewSource, Reviewed};
 use super::thread::{Closed, Thread};
@@ -352,18 +356,38 @@ impl ReviewLayer {
 
     /// A commented line opens or closes its thread; another opens a composer.
     fn toggle(&mut self, line: usize, window: &mut Window, cx: &mut Context<Self>) {
-        // The last comment of a line is the one its number stands for.
-        let Some(comment) = self.comments.iter().rfind(|c| line_of(c) == line).cloned() else {
+        // A line's number stands for its newest comment still to be settled, else its newest.
+        let here = || self.comments.iter().filter(|c| line_of(c) == line);
+        let shown = here()
+            .rfind(|c| CommentState::of(c) != CommentState::Resolved)
+            .or_else(|| here().next_back());
+        let Some(comment) = shown.cloned() else {
             return self.compose(line, window, cx);
         };
         let shown = self
             .open
             .as_ref()
             .and_then(|open| open.thread.read(cx).comment_id());
-        if shown == Some(comment.id.as_str()) {
-            return self.close(window, cx);
+        let again = shown == Some(comment.id.as_str());
+        self.unless_unsent(window, cx, move |this, window, cx| match again {
+            true => this.close(window, cx),
+            false => this.open(line, comment.range.clone(), Some(comment), window, cx),
+        });
+    }
+
+    /// Runs `then` at once, or after the owner drops the open thread's unsent text.
+    fn unless_unsent(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        let open = self.open.as_ref();
+        if !open.is_some_and(|open| open.thread.read(cx).has_unsent(cx)) {
+            return then(self, window, cx);
         }
-        self.open(line, comment.range.clone(), Some(comment), window, cx);
+        let (layer, handle) = (cx.weak_entity(), window.window_handle());
+        ask_discard(window, cx, move |cx| run_later(layer, handle, cx, then));
     }
 
     fn compose(&mut self, line: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -371,7 +395,9 @@ impl ReviewLayer {
             start: line as i64,
             end: line as i64,
         };
-        self.open(line, range, None, window, cx);
+        self.unless_unsent(window, cx, move |this, window, cx| {
+            this.open(line, range, None, window, cx);
+        });
     }
 
     fn open(

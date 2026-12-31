@@ -7,6 +7,7 @@
 
 mod pairs;
 
+use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 use std::time::Duration;
@@ -15,7 +16,7 @@ use gpui::{
     AnyElement, App, Bounds, ContentMask, Context, Entity, FontFeatures, Hsla,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, MouseMoveEvent,
     ParentElement as _, Pixels, Point, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Subscription, UnderlineStyle, Window, anchored, canvas, deferred, div, point, px,
+    Styled as _, Subscription, UnderlineStyle, Window, canvas, div, point, px,
 };
 use gpui_base::input::InputBaseState;
 use gpui_component::input::{
@@ -26,7 +27,7 @@ use gpui_component::input::{
 use crate::forms::{FormTextarea, InputSize, form_input, form_textarea};
 use crate::mark::mark;
 use crate::overlay::autocomplete::{AutocompleteState, Reply};
-use crate::overlay::{Completion, autocomplete, tooltip_card};
+use crate::overlay::{Completion, autocomplete, list_panel, pointed_tip, tooltip_card};
 use crate::timer::Debounce;
 use crate::tokens::{colours, lengths};
 
@@ -581,18 +582,20 @@ impl<M: SuggestMode> SuggestField<M> {
                 .update(cx, |field, cx| field.accept(at, window, cx))
                 .ok();
         });
+        let held = Rc::new(Cell::new(self.input.read(cx).input_bounds()));
+        let content = div()
+            .occlude()
+            // A click on the list must not blur the input.
+            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+            .child(list);
+        let closing = cx.entity().downgrade();
         Some(
-            deferred(
-                div()
-                    .absolute()
-                    .top_full()
-                    .left_0()
-                    .occlude()
-                    // A click on the list must not blur the input.
-                    .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-                    .child(list),
-            )
-            .into_any_element(),
+            list_panel(content)
+                .keep(held)
+                .on_close(move |_, cx| {
+                    closing.update(cx, SuggestField::close).ok();
+                })
+                .into_any_element(),
         )
     }
 
@@ -605,16 +608,7 @@ impl<M: SuggestMode> SuggestField<M> {
             card = card.details(rest.join("\n"));
         }
         // Above the field, so it never covers the pointer.
-        Some(
-            deferred(
-                anchored()
-                    .anchor(gpui::Anchor::BottomLeft)
-                    .position(hover.at)
-                    .snap_to_window_with_margin(px(4.0))
-                    .child(card),
-            )
-            .into_any_element(),
-        )
+        Some(pointed_tip(card, hover.at))
     }
 }
 

@@ -1,14 +1,16 @@
 //! The archived-task finder beside the history toggle.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{Context, IntoElement, ParentElement as _, Pixels, Point, Styled as _, div};
+use gpui::{Bounds, Context, IntoElement, ParentElement as _, Pixels, Styled as _, div};
 use kira_ade_state::board::calendar::iso_to_offset;
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_i18n::format::date_time;
 use kira_i18n::messages::catalog::{common, space};
 use kira_ui::controls::{ButtonSize, action_button};
+use kira_ui::overlay::float::Draft;
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{PickerOption, combobox};
 use kira_ui::scale::Width;
@@ -20,7 +22,7 @@ use super::model::repo_label;
 
 /// The open finder. Its options are fixed when it opens, so the list is ranked once.
 pub(super) struct Finder {
-    at: Point<Pixels>,
+    button: Bounds<Pixels>,
     options: Rc<Vec<PickerOption>>,
 }
 
@@ -33,7 +35,7 @@ impl PlanView {
             .unwrap_or_default()
     }
 
-    fn open_finder(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+    fn open_finder(&mut self, button: Bounds<Pixels>, cx: &mut Context<Self>) {
         let repos = self.repos(cx);
         let options = self
             .archived(cx)
@@ -64,7 +66,7 @@ impl PlanView {
             })
             .collect();
         self.finder = Some(Finder {
-            at,
+            button,
             options: Rc::new(options),
         });
         cx.notify();
@@ -106,8 +108,7 @@ impl PlanView {
             .label(label.clone())
             .size(ButtonSize::KiraIcon)
             .on_press_at(move |bounds, _, cx| {
-                let at = bounds.bottom_left();
-                view.update(cx, |this, cx| this.open_finder(at, cx));
+                view.update(cx, |this, cx| this.open_finder(bounds, cx));
             });
         let list = self.finder.as_ref().map(|finder| {
             let view = cx.entity();
@@ -128,7 +129,9 @@ impl PlanView {
                 });
             })
             .on_close(move |_, cx| close.update(cx, |this, cx| this.close_finder(cx)));
-            point_popover("ade-archived-finder", finder.at)
+            point_popover("ade-archived-finder", finder.button.bottom_left())
+                .draft(Draft::None)
+                .toggle(Rc::new(Cell::new(finder.button)))
                 .width(f32::from(Width::W96.px()))
                 .flush(true)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_finder(cx)))

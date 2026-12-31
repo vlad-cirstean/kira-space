@@ -9,10 +9,5 @@
     "reminder": "step",
     "step": "Ship",
     "taskId": "<masked>"
-  },
-  "Task#reminder": {
-    "at": 0,
-    "kind": "step",
-    "step": "Ship"
   }
 }

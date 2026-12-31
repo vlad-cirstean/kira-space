@@ -30,7 +30,7 @@ pub mod tokens;
 pub mod tree;
 mod wrap;
 
-pub use icon::{KiraIcon, icon};
+pub use icon::{KiraIcon, app_icon, icon};
 pub use layout::{
     Ground, Separator, Side, column, data_line, dialog_row, drop_slot, elbow, grow, hatch,
     pane_root, rail_bar, ring_over, row, rule_line, ruled, ruled_row, separator, spacer,
@@ -40,5 +40,5 @@ pub use mark::{Mark, Pending, Text, mark, selectable, text};
 pub use scale::{Height, IconSize, Radius, Space, Width};
 pub use scroll::{ScrollThumbs, ThumbsOf};
 pub use setters::Fit;
-pub use style::{Density, FocusRing, KiraStyle, TextSize, Truncate, faded, search_match};
+pub use style::{Density, KiraStyle, TextSize, Truncate, faded, search_match};
 pub use style::{one_line, sr_only};

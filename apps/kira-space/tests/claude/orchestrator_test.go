@@ -11,10 +11,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestAdeOrchestrator drives a task's TUI orchestrator: create_task (made at once by
-// default), then the step list through state, then state.yaml.
+// TestAdeOrchestrator drives a task's TUI orchestrator: create_task (made at once by default),
+// then the step list through state, then state.yaml. Then the child is marked done and the idle
+// parent answers the message that tells it.
 func TestAdeOrchestrator(t *testing.T) {
-	f := newAdeFixture(t, nil)
+	// Bash is allowed: a shell read outside the session's folders asks by design, and the woken
+	// parent may pick one.
+	f := newAdeFixture(t, allowShell)
 	const brief = "Create hello.txt containing hi, commit it and hand back the file name."
 	orch := f.createTask(t, "Real orchestrator")
 	launch, mark := f.openOrchestrator(t, orch, "feat/real-orchestrator")
@@ -61,6 +64,22 @@ func TestAdeOrchestrator(t *testing.T) {
 	hs, err := f.W.AdeTask.Handovers(ctx, adewire.TaskArgs{TaskID: children[0].ID})
 	if err != nil || len(hs.Handovers) != 1 || hs.Handovers[0].Source != "orchestrator" || !strings.Contains(hs.Handovers[0].Body, "hello.txt") {
 		t.Fatalf("child handovers = %+v, %v, want the brief", hs, err)
+	}
+
+	done, told := true, f.Events.Mark()
+	if _, err := f.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: children[0].ID, Patch: adewire.TaskPatch{Done: &done}}); err != nil {
+		t.Fatalf("UpdateTask: %v", err)
+	}
+	f.waitTurns(t, told, launch.TerminalID, 1)
+	f.waitDelivered(t, orch.ID)
+	// The child was made after this session started: Kira answers the read of its folder.
+	for _, e := range f.agentEvents(t, told, launch.TerminalID) {
+		if e.Event == "PreToolUse" {
+			t.Logf("woken parent used %s", e.ToolName)
+		}
+		if e.Event == "Notification" && e.NotificationType == "permission_prompt" {
+			t.Fatalf("the woken parent asked the user: %s", e.Message)
+		}
 	}
 	f.requireCostUnder(t)
 }

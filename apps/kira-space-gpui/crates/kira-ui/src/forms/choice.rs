@@ -10,8 +10,8 @@ use std::rc::Rc;
 use gpui::InteractiveElement as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Context, Div, ElementId, Entity, FontWeight, Hsla, IntoElement, ParentElement,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
+    AnyElement, App, Context, Div, ElementId, Entity, Hsla, IntoElement, ParentElement, RenderOnce,
+    Role, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_base::{Switch, SwitchThumb, SwitchTrack};
@@ -19,7 +19,8 @@ use gpui_component::IconName;
 use gpui_component::select::{Select, SelectState};
 
 use crate::controls::{
-    BadgeVariant, DISABLED_ALPHA, Press, badge, chip, focus_for, pressable, tint,
+    BadgeVariant, DISABLED_ALPHA, Face, FaceKind, Faced as _, Press, badge, chip, focus_for,
+    pressable, radio_press, segment, tint,
 };
 use crate::forms::framed;
 use crate::forms::input::frame;
@@ -29,7 +30,7 @@ use crate::mark::{Widget, mark, selectable, text};
 use crate::overlay::{tooltip_card, tooltip_of};
 use crate::scale::{HAIRLINE, IconSize, SWITCH_RING, Space};
 use crate::setters::{Fit, fit_method, fitted};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded, sr_only, unpainted};
+use crate::style::{KiraStyle as _, TextSize, faded, sr_only, unpainted};
 use crate::tokens::{colours, lengths};
 
 /// Runs with the new state of a control.
@@ -50,7 +51,7 @@ fn boxed<E: Styled + ParentElement>(el: E, on: bool, edge: Hsla, glyph: Option<&
         .justify_center()
         .size(px(lengths::CONTROL_INLINE_H))
         .radius_sm()
-        .border_1()
+        .framed()
         .border_color(edge)
         .bg(if on {
             colours::TOGGLE_ON.hsla()
@@ -260,9 +261,9 @@ impl gpui::RenderOnce for FormCheckbox {
             let dash = div().absolute().top_0().left_0().size_full();
             mark("checkbox-mixed-mark", dash)
         };
-        let el = pressable(self.testid.clone(), &focus, self.disabled, press)
-            .cursor_default()
-            .focus_ring();
+        // Its box and label carry the fade, so the face takes no disabled state.
+        let face = Face::new(FaceKind::Control).hover(None);
+        let el = pressable(self.testid.clone(), &focus, self.disabled, press).face(face);
         // A bare box is the control itself: a frame would take room the web's ring has not.
         if self.bare {
             let el = boxed(el, on, edge, glyph)
@@ -289,7 +290,7 @@ impl gpui::RenderOnce for FormCheckbox {
             div()
                 .text_scale(TextSize::Md)
                 .line_height(TextSize::Md.size())
-                .when(!self.plain, |el| el.font_weight(FontWeight::MEDIUM))
+                .when(!self.plain, |el| el.medium())
                 .when(self.field_label, |el| {
                     el.text_color(colours::FG_MUTED.hsla())
                 })
@@ -426,21 +427,16 @@ impl gpui::RenderOnce for FormRadioGroup {
                     focuses[next].focus(w, c);
                 }
             });
-            let el = pressable(ids[index].clone(), &focuses[index], self.disabled, press)
-                .role(Role::RadioButton)
+            let face = Face::new(FaceKind::Control)
+                .hover(None)
+                .disabled(self.disabled);
+            let el = radio_press(ids[index].clone(), &focuses[index], checked, face, press)
                 .aria_label(label.clone())
-                .aria_toggled(if checked {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                })
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_4))
-                .cursor_default()
-                .focus_ring()
                 .text_scale(TextSize::Md)
-                .font_weight(FontWeight::MEDIUM)
+                .medium()
                 .when_some(step, |el, step| el.on_key_down(step))
                 .child(radio_circle(checked))
                 .child(text(label.clone()));
@@ -495,7 +491,7 @@ fn radio_circle(checked: bool) -> Div {
         .justify_center()
         .size(px(RADIO_SIZE))
         .rounded_full()
-        .border_1()
+        .framed()
         .border_color(edge.hsla())
         .bg(fill.hsla())
         .when(checked, |el| {
@@ -504,8 +500,8 @@ fn radio_circle(checked: bool) -> Div {
         })
 }
 
-const RADIO_SIZE: f32 = 14.0;
-const RADIO_DOT: f32 = 6.0;
+use crate::scale::RADIO_DOT;
+use crate::scale::RADIO_SIZE;
 
 /// One radio standing alone, its name read out and not drawn: a table's "active" column.
 #[derive(IntoElement)]
@@ -545,15 +541,18 @@ impl gpui::RenderOnce for FormRadio {
         } else {
             Toggled::False
         };
-        let el = pressable(self.testid.clone(), &focus, false, self.on_press)
-            .role(Role::RadioButton)
-            .aria_label(self.label.clone())
-            .aria_toggled(toggled)
-            .flex_none()
-            .rounded_full()
-            .cursor_default()
-            .focus_ring()
-            .child(radio_circle(self.checked));
+        let face = Face::new(FaceKind::Control).hover(None);
+        let el = radio_press(
+            self.testid.clone(),
+            &focus,
+            self.checked,
+            face,
+            self.on_press,
+        )
+        .aria_label(self.label.clone())
+        .flex_none()
+        .rounded_full()
+        .child(radio_circle(self.checked));
         mark(self.testid, el).focus(&focus).widget(Widget {
             role: Some(Role::RadioButton),
             label: Some(self.label),
@@ -633,7 +632,7 @@ impl gpui::RenderOnce for FormSwitch {
             .flex_none()
             .items_center()
             .rounded_full()
-            .border_1()
+            .framed()
             .border_color(edge.hsla())
             .bg(fill.hsla())
             .child(
@@ -689,10 +688,9 @@ impl gpui::RenderOnce for FormSwitch {
     }
 }
 
-/// The web switch: `h-3.5 w-6.5`, a `size-2.5` knob moved by `translate-x` inside its edge.
-const SWITCH_W: f32 = 26.0;
-const SWITCH_H: f32 = 14.0;
-const SWITCH_KNOB: f32 = 10.0;
+use crate::scale::SWITCH_H;
+use crate::scale::SWITCH_KNOB;
+use crate::scale::SWITCH_W;
 const SWITCH_OFF_X: f32 = 2.0;
 const SWITCH_ON_X: f32 = 12.0;
 
@@ -813,7 +811,6 @@ fn joined_toggle(
         None => label.clone(),
     };
     let el = pressable(testid.clone(), &focus, disabled, on_press)
-        .role(Role::Button)
         .aria_label(name.clone())
         .flex()
         .items_center()
@@ -822,15 +819,32 @@ fn joined_toggle(
         .h(px(extent))
         .min_w(px(extent))
         .px(px(lengths::S_4))
-        .radius_sm()
         // Only the outline variant has a border, as the web's: a clear one would still take room.
         .when(variant == ToggleVariant::Outline, |el| {
-            el.border_1().border_color(colours::BORDER.hsla())
+            el.framed().border_color(colours::BORDER.hsla())
         })
-        .text_scale(TextSize::Md)
-        .font_weight(FontWeight::MEDIUM)
-        .cursor_default()
-        .focus_ring()
+        .map(|el| match variant {
+            // A toggle in a line of text takes no fill: the chosen one is underlined.
+            ToggleVariant::Text => {
+                let ink = if pressed {
+                    colours::FG
+                } else {
+                    colours::FG_SUBTLE
+                };
+                let face = Face::new(FaceKind::Control)
+                    .hover(None)
+                    .hover_ink(colours::FG.hsla())
+                    .disabled(disabled);
+                el.text_color(ink.hsla()).face(face).when(pressed, |el| {
+                    el.underline()
+                        .text_decoration_color(colours::SELECT_EDGE.hsla())
+                })
+            }
+            ToggleVariant::Default | ToggleVariant::Outline => {
+                segment(el, FaceKind::Control, pressed, disabled, colours::FG_MUTED)
+            }
+        })
+        .role(Role::Button)
         .when_some(tooltip, |el, line| {
             el.delayed_tooltip(tooltip_of(tooltip_card(line)))
         })
@@ -845,24 +859,6 @@ fn joined_toggle(
         // An outline group shares one edge per pair and rounds only its ends.
         .when(joined.0, |el| el.rounded_l_none().border_l_0())
         .when(joined.1, |el| el.rounded_r_none())
-        .when(pressed && variant != ToggleVariant::Text, |el| {
-            el.bg(colours::SELECT.hsla()).text_color(colours::FG.hsla())
-        })
-        .when(pressed && variant == ToggleVariant::Text, |el| {
-            el.text_color(colours::FG.hsla())
-                .underline()
-                .text_decoration_color(colours::SELECT_EDGE.hsla())
-        })
-        .when(!pressed, |el| {
-            el.text_color(if variant == ToggleVariant::Text {
-                colours::FG_SUBTLE.hsla()
-            } else {
-                colours::FG_MUTED.hsla()
-            })
-            .when(!disabled, |el| {
-                el.hover(|style| style.text_color(colours::FG.hsla()))
-            })
-        })
         .when_some(glyph, |el, glyph| el.child(icon(glyph).size(lengths::T_LG)))
         .map(|el| {
             if icon_only {

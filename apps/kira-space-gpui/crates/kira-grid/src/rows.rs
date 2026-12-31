@@ -1,23 +1,27 @@
 //! The body rows in view: gutter and cells.
 
 use kira_ui::scale::{CHANGED_BAR_W, HAIRLINE, ICON_BOX};
+use std::cell::Cell;
 use std::ops::Range;
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, Div, ElementId, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, MouseMoveEvent, ParentElement as _, SharedString, Stateful, Styled as _, div,
-    prelude::FluentBuilder as _, px,
+    MouseDownEvent, MouseMoveEvent, ParentElement as _, Point, SharedString, Stateful, Styled as _,
+    canvas, div, prelude::FluentBuilder as _, px,
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::studio;
-use kira_ui::controls::{TINT, tint};
+use kira_ui::controls::{ButtonSize, TINT, icon_button, tint};
+use kira_ui::layout::backed;
+use kira_ui::list::row_action;
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::search_match;
 use kira_ui::tokens::{Colour, colours, lengths};
-use kira_ui::{KiraStyle as _, TextSize, Truncate, faded, icon, mark, text};
+use kira_ui::{KiraStyle as _, TextSize, Truncate, faded, mark, text};
 
 use crate::selection::Pos;
 use crate::selection::Selection;
@@ -91,31 +95,41 @@ impl GridView {
                 NavKind::Fk => ("fk", "arrow-right"),
                 NavKind::Pk => ("pk", "references"),
             };
-            let button = div()
+            let label = match kind {
+                NavKind::Fk => studio::GRID_NAV_FK_LABEL,
+                NavKind::Pk => studio::GRID_NAV_PK_LABEL,
+            };
+            let focus = self.nav_focus.get_or_init(|| cx.focus_handle()).clone();
+            let grid = cx.weak_entity();
+            // Where the button was drawn: a key press follows from there, as a click does.
+            let drawn_at = Rc::new(Cell::new(Point::default()));
+            let held = drawn_at.clone();
+            let button = icon_button("cell-nav-button", glyph, t(cx, label, &[]))
+                .size(ButtonSize::IconDense)
+                .data("nav-kind", name)
+                .focus_handle(&focus)
+                .on_press(move |_, cx| {
+                    let event = GridEvent::Nav {
+                        row: at.row,
+                        column: at.column,
+                        at: held.get(),
+                    };
+                    grid.update(cx, |_, cx| cx.emit(event)).ok();
+                });
+            row_action(backed(colours::BG_ELEVATED, button).radius_sm())
                 .id(("nav", at.column))
                 .absolute()
                 .left(px(lengths::S_2))
                 .top(px((row_height() as f32 - HAIRLINE - NAV_SIZE) / 2.0))
-                .size(px(NAV_SIZE))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(px(lengths::RADIUS_SM))
-                .bg(colours::BG_ELEVATED.hsla())
-                .text_color(colours::FG_MUTED)
-                .child(icon(glyph).size(lengths::T_LG))
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |_, event: &MouseDownEvent, _, cx| {
-                        cx.stop_propagation();
-                        cx.emit(GridEvent::Nav {
-                            row: at.row,
-                            column: at.column,
-                            at: event.position,
-                        });
-                    }),
-                );
-            mark("cell-nav-button", button).data("nav-kind", name)
+                .capture_any_mouse_down(|_, window, _| window.prevent_default())
+                .child(
+                    canvas(
+                        move |bounds, _, _| drawn_at.set(bounds.center()),
+                        |_, (), _, _| {},
+                    )
+                    .absolute()
+                    .size_full(),
+                )
         });
         let body = div()
             .flex_1()

@@ -4,7 +4,6 @@ pub mod calendar;
 pub mod drop;
 pub mod fold;
 pub mod graph;
-pub mod needs;
 pub mod order;
 pub mod rebase;
 pub mod review;

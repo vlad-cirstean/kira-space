@@ -26,7 +26,19 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 49] = [
+const NOT_WIDGETS: [(&str, &str); 54] = [
+    ("press", "the face of a pressed thing, added to an element"),
+    ("radio_press", "press of one radio, under the radio widgets"),
+    (
+        "pointer_press",
+        "the click half of a press, added to any element",
+    ),
+    ("split_press", "a press whose pointer and keys differ"),
+    (
+        "popup_token",
+        "token a popup the library does not register holds",
+    ),
+    ("raised", "draws a child in its order over the page"),
     (
         "press_at",
         "press behaviour handed the pressed box's bounds",
@@ -58,7 +70,6 @@ const NOT_WIDGETS: [(&str, &str); 49] = [
         "row_editor",
         "keeps the press on a row's inline editor off the row",
     ),
-    ("row_press", "the click of a row, added to a part of it"),
     ("delayed", "timing rule of the spinner"),
     ("tint", "colour helper"),
     ("navigate", "key table of a list"),

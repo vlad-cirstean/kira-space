@@ -179,7 +179,7 @@ pub fn save<H: ConfigPane>(
     }
 }
 
-/// The frame of a file's dialog, which a click outside leaves open.
+/// The frame of a file's dialog.
 pub fn frame<V: 'static>(
     (testid, close_testid): (&'static str, &'static str),
     title: String,
@@ -189,7 +189,6 @@ pub fn frame<V: 'static>(
         .close_testid(close_testid)
         .size(DialogSize::Xxl)
         .fixed_height(true)
-        .keep_on_outside_click()
 }
 
 /// The YAML editor of a file and the stored file it follows.

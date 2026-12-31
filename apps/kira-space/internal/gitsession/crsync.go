@@ -42,10 +42,12 @@ type CRSyncConfig struct {
 	MinGap          time.Duration
 	FocusedInterval time.Duration
 	BlurredInterval time.Duration
-	// ChecksInterval refreshes pending checks while focused; SweepInterval, every open change
-	// request.
+	// ChecksInterval refreshes pending checks while focused or watched; SweepInterval, every open
+	// change request.
 	ChecksInterval time.Duration
 	SweepInterval  time.Duration
+	// AwaitChecks is how long a new head with no checks yet counts as pending.
+	AwaitChecks time.Duration
 	// Skew re-reads before the watermark: updatedAt is not monotonic within one second.
 	Skew           time.Duration
 	PageCap        int
@@ -69,6 +71,7 @@ func (c CRSyncConfig) withDefaults() CRSyncConfig {
 	def(&c.BlurredInterval, 15*time.Minute)
 	def(&c.ChecksInterval, 2*time.Minute)
 	def(&c.SweepInterval, 15*time.Minute)
+	def(&c.AwaitChecks, 10*time.Minute)
 	def(&c.Skew, 2*time.Minute)
 	def(&c.ContinueDelay, 5*time.Second)
 	def(&c.BackoffInitial, 30*time.Second)
@@ -100,6 +103,8 @@ type crSyncer struct {
 	done    chan struct{}
 	timer   *time.Timer
 	focused bool
+	// watched: an agent waits on pending checks, whatever the window's focus says.
+	watched bool
 	// notBefore is the backoff after a failure; rateUntil is the host's rate-limit reset, which
 	// even an explicit request waits for.
 	lastStart time.Time
@@ -143,10 +148,27 @@ func (s *crSyncer) stop() {
 }
 
 func (s *crSyncer) interval() time.Duration {
-	if s.focused {
+	switch {
+	case s.watched:
+		return s.cfg.ChecksInterval
+	case s.focused:
 		return s.cfg.FocusedInterval
 	}
 	return s.cfg.BlurredInterval
+}
+
+// follow records whether an agent waits on the pending checks and rearms the timer on a change. It
+// starts no run; a run in flight, not yet started or with pages left keeps its own schedule.
+func (s *crSyncer) follow(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.watched == on {
+		return
+	}
+	s.watched = on
+	if !s.running && !s.more && !s.lastStart.IsZero() {
+		s.armLocked(s.waitLocked(time.Now()))
+	}
 }
 
 func (s *crSyncer) armLocked(d time.Duration) {
@@ -268,6 +290,7 @@ type crRun struct {
 	st      model.GitHostSyncState
 	nowMs   int64
 	changed bool
+	tips    map[string][]string
 }
 
 func (s *crSyncer) runOnce() {
@@ -476,6 +499,9 @@ func (r *crRun) noteBudget(rl githost.RateLimit) {
 }
 
 func (r *crRun) store(items []githost.ChangeRequest) bool {
+	if !r.noteHeads(items) {
+		return false
+	}
 	rows := make([]model.GitHostChangeRequest, 0, len(items))
 	for _, cr := range items {
 		rows = append(rows, crRow(cr, r.nowMs))
@@ -618,34 +644,48 @@ func deltaStop(items []githost.ChangeRequest, watermark int64, skew time.Duratio
 	return len(items), false
 }
 
-// refreshChecks re-reads review and checks state, which updatedAt does not reflect: pending ones
-// while focused, all open on the sweep.
-func (r *crRun) refreshChecks() bool {
-	s := r.s
-	now := time.Now()
-	s.mu.Lock()
-	focused := s.focused
-	s.mu.Unlock()
-	pendingDue := focused && now.Sub(r.k.lastPending) >= s.cfg.ChecksInterval
-	sweepDue := r.nowMs-r.st.LastChecksAt >= s.cfg.SweepInterval.Milliseconds()
-	if !pendingDue && !sweepDue {
-		return true
-	}
-	open, err := s.store.OpenChangeRequests(r.key)
-	if err != nil {
-		return r.storeErr(err)
-	}
-	var ids []string
-	byID := map[string]int{}
+// checksDue is which open rows a refresh reads.
+type checksDue struct {
+	pending, sweep, watched bool
+	pushed                  map[int]bool
+}
+
+// dueRows is the node ids to read, with their numbers.
+func (r *crRun) dueRows(open []model.GitHostChangeRequest, due checksDue, now time.Time) (ids []string, byID map[string]int) {
+	byID = map[string]int{}
 	for _, row := range open {
 		if row.NodeID == "" {
 			continue
 		}
-		if sweepDue || (!row.Draft && (row.ChecksState == "PENDING" || row.ChecksState == "EXPECTED")) {
+		pending := row.ChecksState == "PENDING" || row.ChecksState == "EXPECTED" || r.k.await.has(row.Number, now)
+		if due.sweep || due.pushed[row.Number] || (due.pending && (due.watched || !row.Draft) && pending) {
 			ids = append(ids, row.NodeID)
 			byID[row.NodeID] = row.Number
 		}
 	}
+	return ids, byID
+}
+
+// refreshChecks re-reads review and checks state, which updatedAt does not reflect: pending and
+// awaited ones while focused or watched (watched reads drafts too), a just pushed one at once, all
+// open on the sweep.
+func (r *crRun) refreshChecks() bool {
+	s := r.s
+	now := time.Now()
+	s.mu.Lock()
+	focused, watched := s.focused, s.watched
+	s.mu.Unlock()
+	pendingDue := (focused || watched) && now.Sub(r.k.lastPending) >= s.cfg.ChecksInterval
+	sweepDue := r.nowMs-r.st.LastChecksAt >= s.cfg.SweepInterval.Milliseconds()
+	open, err := s.store.OpenChangeRequests(r.key)
+	if err != nil {
+		return r.storeErr(err)
+	}
+	pushed := r.pushed(open)
+	if !pendingDue && !sweepDue && len(pushed) == 0 {
+		return true
+	}
+	ids, byID := r.dueRows(open, checksDue{pending: pendingDue, sweep: sweepDue, watched: watched, pushed: pushed}, now)
 	if len(ids) > 0 {
 		found, status := r.sp.Checks(r.ctx, r.repo, ids)
 		if !status.OK() {
@@ -665,7 +705,9 @@ func (r *crRun) refreshChecks() bool {
 			r.changed = r.changed || gone
 		}
 	}
-	r.k.lastPending = now
+	if pendingDue || sweepDue {
+		r.k.lastPending = now
+	}
 	if sweepDue {
 		r.st.LastChecksAt = r.nowMs
 	}
@@ -770,6 +812,18 @@ func (e *RepoEntry) SyncChangeRequests(ctx context.Context, focused *bool, wait 
 	}
 }
 
+// FollowChecks reads pending checks on the checks interval while on, whatever the focus.
+func (e *RepoEntry) FollowChecks(on bool) {
+	if e.crSync != nil {
+		e.crSync.follow(on)
+	}
+}
+
+// ChecksAwaited reports a change request whose new head has no checks yet.
+func (e *RepoEntry) ChecksAwaited(number int) bool {
+	return e.crSync != nil && e.crSync.awaits(number)
+}
+
 func (e *RepoEntry) crStore() ChangeRequestStore {
 	if e.crSync == nil {
 		return nil
@@ -790,24 +844,29 @@ func (e *RepoEntry) noteChangeRequests() {
 }
 
 // indexedBranch answers from the persisted index when complete; ok is false for no sync,
-// incomplete, or no row.
-func (e *RepoEntry) indexedBranch(p githost.Provider, repo githost.Repo, branch string) (githost.ChangeRequest, bool) {
+// incomplete, or no row. at is the later of the row's last change and the last checks sweep.
+func (e *RepoEntry) indexedBranch(p githost.Provider, repo githost.Repo, branch string) (githost.ChangeRequest, time.Time, bool) {
 	store := e.crStore()
 	if store == nil {
-		return githost.ChangeRequest{}, false
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
 	if _, ok := p.(githost.ChangeRequestSync); !ok {
-		return githost.ChangeRequest{}, false
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
 	key := crRepoKey(p, repo)
-	if st, have, err := store.SyncState(key); err != nil || !have || !st.BackfillComplete {
-		return githost.ChangeRequest{}, false
+	st, have, err := store.SyncState(key)
+	if err != nil || !have || !st.BackfillComplete {
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
 	rows, err := store.ChangeRequestsForBranch(key, repo.Owner, branch)
 	if err != nil || len(rows) == 0 {
-		return githost.ChangeRequest{}, false
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
-	return crFromRow(rows[0]), true
+	var at time.Time
+	if ms := max(rows[0].SyncedAt, st.LastChecksAt); ms > 0 {
+		at = time.UnixMilli(ms)
+	}
+	return crFromRow(rows[0]), at, true
 }
 
 // indexedOpen is the open snapshot read from the persisted index when complete.

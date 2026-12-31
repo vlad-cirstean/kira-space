@@ -124,7 +124,7 @@ func newEnv(t *testing.T) *env {
 	e := &env{t: t, h: newTextHandler(), st: &countStore{Store: local}, local: local,
 		repo: &repos.TaskFilesRepo{DB: db.DB}, now: time.UnixMilli(1_000_000), taskID: testTask}
 	handlers := map[Kind]Handler{}
-	for _, k := range []Kind{KindReadme, KindTask, KindState, KindLinks, KindNote, KindDraft, KindHandover, KindProof, KindProofData, KindProofImage} {
+	for _, k := range []Kind{KindReadme, KindState, KindLinks, KindNote, KindDraft, KindHandover, KindProof, KindProofData, KindProofImage} {
 		handlers[k] = e.h
 	}
 	e.svc = New(Config{Index: RepoIndex(e.repo), Open: func(string) (store.Store, error) { return e.st, nil },

@@ -2,13 +2,14 @@
 //! narrow, and actions on the right. A hue paints the task's band behind it.
 
 use gpui::{
-    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, RenderOnce, ScrollHandle, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, ScrollHandle, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
 };
 use kira_ui::controls::{medium_of, muted_of, muted_sm, skeleton};
 use kira_ui::icon::icon;
 use kira_ui::layout::{backed, window_band};
+use kira_ui::list::row_action;
 use kira_ui::mark::{mark, text};
 use kira_ui::scale::IconSize;
 use kira_ui::scale::TITLE_SHARE;
@@ -127,15 +128,13 @@ impl RenderOnce for TaskBar {
         }
         if !self.actions.is_empty() {
             let actions = div()
-                .id("window-actions")
                 .flex()
-                .flex_none()
-                .ml_auto()
                 .items_center()
                 .gap(px(lengths::S_2))
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .children(self.actions);
-            row = row.child(mark("window-actions", actions).data("slot", "window-actions"));
+            let actions = mark("window-actions", actions).data("slot", "window-actions");
+            // A press on an action must not drag the window.
+            row = row.child(row_action(actions).ml_auto());
         }
         let scroll = window
             .use_keyed_state(ElementId::Name(self.testid.into()), cx, |_, _| {

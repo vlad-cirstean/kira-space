@@ -19,8 +19,9 @@ use kira_ui::controls::badge;
 use kira_ui::controls::data_text;
 use kira_ui::controls::failure_words;
 use kira_ui::controls::muted;
+use kira_ui::controls::sized_of;
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, CopyButton, DATA_FONT, Hue, KeyValueColumns, KeyValueDensity, TINT,
+    ButtonSize, ButtonVariant, CopyButton, Hue, KeyValueColumns, KeyValueDensity, TINT,
     action_button, copy_button, key_value_list, named_colour_chip, tint,
 };
 use kira_ui::controls::{clipped_tip, failure_words_of};
@@ -30,7 +31,6 @@ use kira_ui::icon::icon;
 use kira_ui::list::{RowLook, list_row, measured_list};
 use kira_ui::log::op_log_code_block;
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::menu::context_menu;
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Height;
@@ -187,7 +187,7 @@ impl OpsPanel {
             )
             .into_any_element(),
         };
-        mark("op-command-cell", line.font_family(DATA_FONT).child(body))
+        mark("op-command-cell", data_of(line.child(body)))
             .font_data()
             .into_any_element()
     }
@@ -230,7 +230,7 @@ impl OpsPanel {
             menued
                 .update(cx, |this: &mut Self, cx| {
                     this.select(&secondary, window, cx);
-                    this.open_menu(Some(secondary.clone()), at, cx);
+                    this.open_menu(Some(secondary.clone()), at, window, cx);
                 })
                 .ok();
         };
@@ -350,7 +350,6 @@ impl OpsPanel {
             .look(RowLook {
                 ground,
                 gap: Some(Space::S4),
-                plain_cursor: true,
                 ..RowLook::default()
             })
             .body(cells)
@@ -477,7 +476,6 @@ impl OpsPanel {
             let spent = words::millis(step.duration_ms).map(|ms| format::duration(&self.tr, ms));
             let line = row(Space::S3)
                 .child(icon(name).sized(IconSize::Xs).ink(tone))
-                .font_family(DATA_FONT)
                 .child(div().flex_1().min_w_0().child(clipped_tip(
                     format!("op-step-words:{index}"),
                     step.argv.clone(),
@@ -486,7 +484,7 @@ impl OpsPanel {
                 .children(spent.map(muted_value));
             let mut block = column(Space::S1)
                 .id(("op-step", index))
-                .child(mark("op-detail-line", line));
+                .child(mark("op-detail-line", data_of(line)));
             if step.status == "error"
                 && let Some(stderr) = step.stderr.clone().filter(|s| !s.is_empty())
             {
@@ -607,20 +605,6 @@ impl OpsPanel {
         }
         mark(testid, body).into_any_element()
     }
-
-    fn menu_layer(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let menu = self.menu.clone()?;
-        let entries = match &menu.row {
-            Some(id) => self.row_entries(id, cx),
-            None => self.facet_entries(cx),
-        };
-        let close = cx.listener(|this: &mut Self, (), window, cx| this.close_menu(window, cx));
-        Some(
-            context_menu(menu.at, entries)
-                .on_close(move |w, cx| close(&(), w, cx))
-                .into_any_element(),
-        )
-    }
 }
 
 impl Render for OpsPanel {
@@ -666,7 +650,6 @@ impl Render for OpsPanel {
         let panel = column(Space::S0)
             .size_full()
             .min_h_0()
-            .text_scale(TextSize::Md)
             .on_children_prepainted(move |bounds, _, cx| {
                 let width = bounds
                     .iter()
@@ -699,8 +682,8 @@ impl Render for OpsPanel {
                     .min_h_0()
                     .on_key_down(move |event, window, cx| keys.key_down(event, window, cx))
                     .child(body),
-            )
-            .children(self.menu_layer(cx));
-        mark("operations-panel", panel)
+            );
+        let sized = sized_of(TextSize::Md, panel).size_full().min_h_0();
+        mark("operations-panel", sized)
     }
 }

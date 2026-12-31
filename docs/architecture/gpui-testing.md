@@ -31,8 +31,13 @@ on a single worker under the build gate. A frame-gap budget reads another test's
 `kira-testhost [--blank]`. One process per Playwright worker, a fresh app context per test. One JSON object per line:
 requests on stdin, replies on stdout, one reply per request, in order. Stderr is log text. End of stdin quits.
 
-The host never sleeps and never polls. After each command it runs until parked, runs next-frame callbacks until
-none is left (more than 120 frames is error `animating`), draws, then replies.
+The host never sleeps and never polls. After each command it runs until parked, draws the dirty windows, runs
+next-frame callbacks until none is left (more than 120 frames is error `animating`), then replies.
+
+It draws once per frame, as a real window does, not after every task as a GPUI test app would:
+`App::set_hold_draws` of `apps/kira-space-gpui/patches/gpui/`. The answers of one `answers` batch are parked one by
+one, then drawn once, so no frame shows the state between two of them. `slowestMs` of that reply counts the final
+draw with the last answer. A mark reads layout at paint: a value read at render is one frame old.
 
 `--blank` draws an empty root for every view name, so only an assertion can fail a test.
 
@@ -233,6 +238,7 @@ In-page mocks run unchanged in a Node `vm` realm per context, with virtual timer
 | Selector | `data-*`, `role`, `value`, `disabled`, `aria-label`, `aria-selected`, `aria-expanded`, `aria-checked`, `aria-disabled`. A class, id, tag, `data-state`, other attribute or XPath throws; so does `getAttribute` of one |
 | `focus`, `press` on a locator | Clicks first when it is not focused |
 | `blur`, `selectOption` | Throws |
+| `fill` | One commit of the whole string, as an input method. `type`, `pressSequentially` send a key per character |
 | `clock.setFixedTime`, `clock.setSystemTime` | Throws |
 | `timezoneId`, `locale` options | The window's clock takes them; UTC and `en-US` when absent |
 | `goto`, `reload` | Fresh view and mocks, same backend answers |

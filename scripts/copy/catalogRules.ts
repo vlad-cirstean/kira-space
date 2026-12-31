@@ -71,6 +71,7 @@ export const PROPER_NOUNS: readonly string[] = [
   'PR',
   'ID',
   'API',
+  'CI',
   'DDL',
   'TLS',
   'SSL',

@@ -24,6 +24,9 @@ impl Painting {
     }
 }
 
+/// A window that a draw leaves dirty forever must not hang the host.
+const MAX_DRAWS: usize = 120;
+
 pub(crate) enum Cx {
     Plain(TestAppContext),
     Pixels(Painting),
@@ -56,12 +59,19 @@ impl Cx {
         text_system: Arc<dyn PlatformTextSystem>,
         with_pixels: bool,
     ) -> Result<Self, Error> {
-        if with_pixels {
-            return pixels(text_system);
-        }
-        let dispatcher = TestDispatcher::new(0);
-        let cx = TestAppContext::build_with_text_system(dispatcher, None, text_system);
-        Ok(Self::Plain(cx))
+        let mut cx = if with_pixels {
+            pixels(text_system)?
+        } else {
+            let dispatcher = TestDispatcher::new(0);
+            Self::Plain(TestAppContext::build_with_text_system(
+                dispatcher,
+                None,
+                text_system,
+            ))
+        };
+        // A window draws once per frame, not after every task as a test app would.
+        cx.update(|app| app.set_hold_draws(true));
+        Ok(cx)
     }
 
     /// Tells the app it runs on macOS.
@@ -82,7 +92,18 @@ impl Cx {
         }
     }
 
+    /// Parks, draws the dirty windows, and repeats while a draw leaves work.
     pub(crate) fn run_until_parked(&mut self) {
+        for _ in 0..MAX_DRAWS {
+            self.park();
+            if self.update(|app| app.draw_dirty_windows()) == 0 {
+                break;
+            }
+        }
+    }
+
+    /// Runs the tasks without drawing.
+    pub(crate) fn park(&mut self) {
         match self {
             Self::Plain(cx) => cx.run_until_parked(),
             Self::Pixels(painting) => painting.cx.run_until_parked(),

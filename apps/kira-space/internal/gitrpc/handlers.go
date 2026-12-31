@@ -209,6 +209,9 @@ var requestHandlers = map[string]requestHandler{
 	"review.comment.setState": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleReviewCommentSetState(ctx, c, params)
 	},
+	"review.comment.reply": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
+		return r.handleReviewCommentReply(ctx, c, params)
+	},
 	"review.comment.edit": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleReviewCommentEdit(ctx, c, params)
 	},

@@ -3,7 +3,8 @@
 use kira_core::view::toasts::toast_error;
 use kira_ui::column;
 use kira_ui::drop_slot;
-use kira_ui::scale::{DRAG_END_H, DROP_SLOT_H, Height, Radius, Space, Width};
+use kira_ui::list::drag_ghost;
+use kira_ui::scale::{DRAG_END_H, DROP_SLOT_H, Height, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -22,7 +23,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::common;
 use kira_query::client;
 use kira_query::error::error_text;
-use kira_ui::controls::{ButtonVariant, action_button, clipped, error_alert};
+use kira_ui::controls::{ButtonVariant, action_button, error_alert};
 use kira_ui::list::edge_scroll;
 use kira_ui::mark;
 use kira_ui::tokens::colours;
@@ -41,15 +42,11 @@ pub(super) struct Dragged {
 
 impl Render for Dragged {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .pad_x(Space::S4)
-            .pad_y(Space::S2)
+        drag_ghost(self.title.clone())
+            .flex()
+            .items_center()
             .max_wide(Width::W70)
-            .round(Radius::Sm)
-            .framed()
-            .border_color(colours::ACCENT.hsla())
-            .bg(colours::BG_ELEVATED.hsla())
-            .child(clipped(self.title.clone()))
+            .truncate()
     }
 }
 

@@ -10,6 +10,15 @@ use super::porcelain;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct CommentReply {
+    pub id: String,
+    pub author: String,
+    pub body: String,
+    pub at: i64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct CommentEntry {
     pub id: String,
     pub path: String,
@@ -22,9 +31,8 @@ pub struct CommentEntry {
     pub created_at: i64,
     pub kind: String,
     pub state: String,
-    pub reply: String,
-    #[serde(rename = "repliedAt", deserialize_with = "crate::required")]
-    pub replied_at: Option<i64>,
+    #[serde(deserialize_with = "crate::null_default")]
+    pub replies: Vec<CommentReply>,
     #[serde(rename = "sentAt", deserialize_with = "crate::required")]
     pub sent_at: Option<i64>,
     pub origin: String,

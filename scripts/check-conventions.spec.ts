@@ -24,6 +24,7 @@ import {
   piniaHits,
   rawIdHits,
   rawSqlHits,
+  rustSetupHits,
   rustShortcutDisplayHits,
   selectionClassHits,
   specHelperHits,
@@ -601,6 +602,16 @@ describe('N25 Kira never blocks agent tools', () => {
       agentBlockHits(oc, 'perm["bash"] = &ruleSet{entries: []ruleEntry{{"*", "deny"}}}'),
     ).toHaveLength(1);
   });
+  test('the task folder read-only files pass their two lines only', () => {
+    const tf = 'apps/kira-space/internal/ade/taskfolder.go';
+    const rules = 'return []string{"Edit(" + pattern + ")", "Write(" + pattern + ")"}';
+    expect(agentBlockHits(tf, rules)).toEqual([]);
+    expect(agentBlockHits(tf, 'return []string{"Bash(" + cmd + ")"}')).toHaveLength(1);
+    const lg = 'apps/kira-space/internal/ade/launches.go';
+    const append = 'pa.DisallowedTools = append(slices.Clone(pa.DisallowedTools), denied...)';
+    expect(agentBlockHits(lg, append)).toEqual([]);
+    expect(agentBlockHits(lg, append.replace('denied...', 'extra...'))).toHaveLength(1);
+  });
   test('a tool rule built by concat hits', () => {
     const [hit] = agentBlockHits(p, 'out[i] = "Bash(git " + sub + ":*)"');
     expect(hit?.message).toContain('tool rule built by concat');
@@ -782,5 +793,22 @@ describe('N30 clock reads', () => {
     expect(clockReadHits('apps/kira-space-gpui/crates/kira-testhost/src/main.rs', line)).toEqual(
       [],
     );
+  });
+});
+
+describe('N31 Rust action in CI', () => {
+  const setup = '      - uses: ./.github/actions/setup';
+  const rust = '      - uses: ./.github/actions/rust';
+  const hits = (...steps: string[]) =>
+    rustSetupHits(
+      '.github/workflows/x.yml',
+      ['jobs:', '  build:', '    steps:', ...steps].join('\n'),
+    ).length;
+
+  test('the setup action installs packages first', () => {
+    expect(hits(rust)).toBe(1);
+    expect(hits(rust, setup)).toBe(1);
+    expect(hits(setup, '        with:', '          bun: "false"', rust)).toBe(1);
+    expect(hits(setup, rust)).toBe(0);
   });
 });

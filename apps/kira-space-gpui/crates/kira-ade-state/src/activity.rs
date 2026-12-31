@@ -1,6 +1,7 @@
 //! What a session is doing, and the order its states are urgent in.
 
 use kira_wire::adewire::Session;
+use kira_wire::approvals::Item;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ActivityKind {
@@ -94,20 +95,31 @@ pub fn with_tui_activity(session: &mut Session, hook: Option<&HookState>) {
     }
 }
 
-/// The last four characters of a UUID (a v7 head is a timestamp), else the first four of a
-/// prefixed id's body.
-pub fn short_id(id: &str) -> &str {
-    let uuid = id.len() == 36
-        && id.bytes().enumerate().all(|(i, b)| match i {
-            8 | 13 | 18 | 23 => b == b'-',
-            _ => b.is_ascii_hexdigit(),
-        });
-    if uuid {
-        &id[32..]
-    } else {
-        let body = id.split_once('_').map_or(id, |(_, body)| body);
-        body.char_indices()
-            .nth(4)
-            .map_or(body, |(end, _)| &body[..end])
+/// A tool call held for approval reads `working` to the agent's hooks; its session asks for the
+/// user.
+pub fn with_held(sessions: &mut [Session], queue: &[Item]) {
+    for session in sessions {
+        if session.state == "running" && queue.iter().any(|i| i.origin.session == session.id) {
+            session.activity = "input".to_string();
+        }
     }
+}
+
+/// Tasks with a held request that no running session covers: the asking one is not among them, and
+/// none of the task's asks already.
+pub fn held_uncovered(running: &[Session], queue: &[Item]) -> Vec<String> {
+    let mut tasks: Vec<String> = queue
+        .iter()
+        .filter(|item| !item.origin.task_id.is_empty())
+        .filter(|item| !running.iter().any(|s| s.id == item.origin.session))
+        .map(|item| item.origin.task_id.clone())
+        .filter(|task| {
+            !running
+                .iter()
+                .any(|s| s.task_id == *task && activity_kind(s) == ActivityKind::Input)
+        })
+        .collect();
+    tasks.sort();
+    tasks.dedup();
+    tasks
 }

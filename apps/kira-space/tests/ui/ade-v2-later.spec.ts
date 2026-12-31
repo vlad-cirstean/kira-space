@@ -95,7 +95,10 @@ test('the Jira key sits right of the title column at the estimate whatever the t
       },
     });
   }
-  const widened = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } };
+  const widened = {
+    ...defaultLayout,
+    panel: { ...defaultLayout.panel, ade: { width: 340, sideOpen: false, sideWidth: 0 } },
+  };
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: keyed },
     { channel: IPC.layoutGetAll, response: widened },

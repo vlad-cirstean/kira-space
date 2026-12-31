@@ -4,8 +4,8 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, AppContext as _, Axis, Div, ElementId, Empty, FocusHandle, InteractiveElement as _,
-    IntoElement, KeyDownEvent, ParentElement as _, RenderOnce, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Window, div,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, RenderOnce, Role, SharedString,
+    Stateful, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 
 use crate::mark::mark;
@@ -28,7 +28,12 @@ pub enum GripKey {
 pub enum GripPaint {
     Whole,
     Line,
+    /// A line of this width in the middle of the grip, under this test id.
+    Centred(Pixels, &'static str),
 }
+
+/// The hover group of a grip with a centred line: the nearest one wins.
+const GROUP: &str = "resize-grip";
 
 /// A double click on a grip puts its split or column back.
 pub fn on_reset(
@@ -69,7 +74,8 @@ impl RenderOnce for DragFill {
 /// and takes Left and Right, [`Axis::Vertical`] on a row's lower edge and takes Up and Down.
 ///
 /// [`GripPaint::Whole`] turns grey under the pointer and a step lighter while dragged, as the web's
-/// handle; [`GripPaint::Line`] leaves that to a narrower line the caller draws.
+/// handle; [`GripPaint::Centred`] paints a narrower line so, and [`GripPaint::Line`] leaves the
+/// paint to the caller.
 pub fn resize_grip<T: Clone + 'static>(
     (axis, paint): (Axis, GripPaint),
     id: impl Into<ElementId>,
@@ -115,6 +121,18 @@ pub fn resize_grip<T: Clone + 'static>(
         });
     match paint {
         GripPaint::Line => grip,
+        GripPaint::Centred(width, testid) => {
+            let line = div()
+                .relative()
+                .w(width)
+                .h_full()
+                .group_hover(GROUP, |style| style.bg(colours::RESIZE_HOVER.hsla()))
+                .child(drag_fill(focus));
+            grip.group(GROUP)
+                .flex()
+                .justify_center()
+                .child(mark(testid, line))
+        }
         GripPaint::Whole => grip
             .hover(|style| style.bg(colours::RESIZE_HOVER.hsla()))
             .active(|style| style.bg(colours::RESIZE_ACTIVE.hsla()))

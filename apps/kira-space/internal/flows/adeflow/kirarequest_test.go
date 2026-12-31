@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -82,7 +83,7 @@ func requestEvents(t *testing.T, f *rbFx, taskID string) []adewire.TimelineEvent
 	return out
 }
 
-// A request queues for an absent orchestrator, shows as waiting, and is refused a second time.
+// A request queues for an absent orchestrator and is refused a second time.
 func TestKiraRequestQueuesWithoutOrchestrator(t *testing.T) {
 	f, task, br := newRbFx(t)
 	f.waitBoardBehind(t, task.ID, 1)
@@ -97,8 +98,8 @@ func TestKiraRequestQueuesWithoutOrchestrator(t *testing.T) {
 	if !strings.Contains(evs[0].Text, "feat/a") || !strings.Contains(evs[0].Text, "origin/main") {
 		t.Fatalf("request text = %q, want the branch and its base", evs[0].Text)
 	}
-	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.State != adewire.OrchestratorOff || o.Waiting != 1 {
-		t.Fatalf("orchestrator = %+v, want off with 1 waiting", o)
+	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.State != adewire.OrchestratorOff {
+		t.Fatalf("orchestrator = %+v, want off", o)
 	}
 	if _, err := f.app.W.AdeTask.AskOrchestrator(ctx, adewire.AskArgs{BranchID: br.ID, Request: adewire.RequestRebase}); err == nil {
 		t.Fatal("a second identical request was accepted")
@@ -167,17 +168,16 @@ func (f *rbFx) startOrchestrator(t *testing.T, br adewire.Branch) adewire.Launch
 // A queued request waits, then goes to the orchestrator with its brief when it starts.
 func TestKiraRequestDeliveredOnStart(t *testing.T) {
 	f, task, br := newRbFx(t)
+	// The default fake finishes its step on its own, at a time the timeline read cannot fix.
+	f.app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{Name: "nofinish"}}}})
 	f.waitBoardBehind(t, task.ID, 1)
 	f.ask(t, br, adewire.AskArgs{})
-	f.app.Contract(t, krScenario, "Board#waiting", taskOf(t, board(t, f.app), task.ID).Orchestrator)
-	f.startOrchestrator(t, br)
+	l := f.startOrchestrator(t, br)
 	testx.WaitUntil(t, waitFor, func() bool {
+		confirmMail(f.app, l.TerminalID)
 		evs := requestEvents(t, f, task.ID)
 		return len(evs) == 1 && evs[0].DeliveredAt != 0
 	})
-	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.Waiting != 0 {
-		t.Fatalf("orchestrator = %+v, want no waiting request", o)
-	}
 	tl, err := f.app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -197,6 +197,7 @@ func TestKiraRequestDeliveredAtTurnEnd(t *testing.T) {
 	}
 	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
 	testx.WaitUntil(t, waitFor, func() bool {
+		confirmMail(f.app, l.TerminalID)
 		evs := requestEvents(t, f, task.ID)
 		return len(evs) == 1 && evs[0].DeliveredAt != 0
 	})
@@ -229,7 +230,7 @@ func TestKiraRequestNoOpChangeBaseKeepsQueuedTarget(t *testing.T) {
 	}
 }
 
-// Mail folded into a launch stays queued until the launch composes, and returns to the queue when
+// Mail folded into a launch counts sent once the launch composes, and returns to the queue when
 // the launch is aborted.
 func TestKiraRequestStaysQueuedUntilLaunchComposes(t *testing.T) {
 	f, task, br := newRbFx(t)
@@ -239,18 +240,17 @@ func TestKiraRequestStaysQueuedUntilLaunchComposes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	waiting := func() int { return taskOf(t, board(t, f.app), task.ID).Orchestrator.Waiting }
-	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 || waiting() != 1 {
-		t.Fatalf("prepared launch consumed the request: %+v waiting %d", evs, waiting())
+	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 {
+		t.Fatalf("prepared launch consumed the request: %+v", evs)
 	}
 	if _, _, err := f.app.W.Tracker.Compose(l.TerminalID, l.Cwd, l.Command); err != nil {
 		t.Fatal(err)
 	}
-	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt == 0 {
-		t.Fatalf("composed launch left the request undelivered: %+v", evs)
+	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].MailState != adewire.MailSent {
+		t.Fatalf("composed launch left the request unsent: %+v", evs)
 	}
 	f.app.W.Tracker.Abort(l.TerminalID)
-	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 || waiting() != 1 {
-		t.Fatalf("aborted launch lost the request: %+v waiting %d", evs, waiting())
+	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].MailState != adewire.MailQueued {
+		t.Fatalf("aborted launch lost the request: %+v", evs)
 	}
 }

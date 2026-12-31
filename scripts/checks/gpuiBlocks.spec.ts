@@ -52,11 +52,23 @@ describe('gpui block guard', () => {
       ['hand-press'],
     ],
     [
+      'a hover, a cursor and a role by hand',
+      'fn a() { x.hover(|s| s.bg(c)).group_hover(g.clone(), move |s| s.bg(c)).cursor_pointer().role(Role::Button); }',
+      ['hand-cursor', 'hand-role', 'hand-state', 'hand-state'],
+    ],
+    ['a mark that records a role', 'fn a() { mark("x", b).role(Role::Button, name); }', []],
+    ['methods that share a state name', 'fn a() { s.active(cx); h.focus(window, cx); }', []],
+    [
       'a library list',
       'use gpui::{list, uniform_list};\nfn a() { list(s); uniform_list(id); }',
       ['raw-list', 'raw-list'],
     ],
     ['a local list', 'fn a() { let list = |x| x; list(1); deferred(2); }', []],
+    [
+      'a listener for an outside press and a hover card of its own',
+      'fn a() { x.on_mouse_down_out(f).hoverable_tooltip(g); }',
+      ['hand-overlay', 'hand-overlay'],
+    ],
     ['a local deferred', 'fn deferred() {}\nfn a() { deferred(); }', []],
     [
       'an anchored layer',
@@ -150,7 +162,7 @@ describe('gpui block guard', () => {
     ).toEqual(['hand-submit']);
     expect(
       one(`fn add(at: Point) -> AnyElement {
-             point_popover("p", at).holds_draft(true).child(field("n")).child(action_button("s").variant(ButtonVariant::DialogPrimary))
+             point_popover("p", at).draft(Draft::Kept).child(field("n")).child(action_button("s").variant(ButtonVariant::DialogPrimary))
            }`),
     ).toEqual(['hand-submit']);
   });
@@ -158,25 +170,25 @@ describe('gpui block guard', () => {
   test('flags a control outside field in a popover, a wrapper closure left out', () => {
     expect(
       one(
-        'fn add(at: Point) { point_popover("p", at).holds_draft(true).child(form_input("n", &s)); }',
+        'fn add(at: Point) { point_popover("p", at).draft(Draft::Kept).child(form_input("n", &s)); }',
       ),
     ).toEqual(['bare-control']);
     expect(
       one(`fn add(at: Point) {
              let labelled = |l| field(l);
-             point_popover("p", at).holds_draft(true).child(labelled("n").child(form_input("n", &s)));
+             point_popover("p", at).draft(Draft::Kept).child(labelled("n").child(form_input("n", &s)));
              let tags = tags_input("t", v, form_input("x", &s));
-             point_popover("q", at).holds_draft(true).child(labelled("t").child(tags));
+             point_popover("q", at).draft(Draft::Kept).child(labelled("t").child(tags));
            }`),
     ).toEqual([]);
   });
 
-  test('wants a popover with a form control to say whether it holds a draft', () => {
+  test('wants a popover with a form control to say what its dismissal does', () => {
     expect(one('fn add(at: Point) { point_popover("p", at).child(field("n")); }')).toEqual([
       'draft-popover',
     ]);
     expect(
-      one('fn add(at: Point) { point_popover("p", at).holds_draft(false).child(field("n")); }'),
+      one('fn add(at: Point) { point_popover("p", at).draft(Draft::None).child(field("n")); }'),
     ).toEqual([]);
     expect(one('fn add(at: Point) { point_popover("p", at).child(text("n")); }')).toEqual([]);
   });
@@ -184,9 +196,31 @@ describe('gpui block guard', () => {
   test('reads a child added later to a field held in a let', () => {
     expect(
       one(
-        'fn add(at: Point) { let mut b = field("n"); b = b.child(form_input("n", &s)); point_popover("p", at).holds_draft(true).child(b); }',
+        'fn add(at: Point) { let mut b = field("n"); b = b.child(form_input("n", &s)); point_popover("p", at).draft(Draft::Kept).child(b); }',
       ),
     ).toEqual([]);
+  });
+
+  test('judges the layering of a widget crate, outside the float base', () => {
+    const text =
+      'use gpui::deferred;\nfn a() { deferred(x.floating_surface()); priority(Z_MENU); }';
+    const found = (name: string, path: string) =>
+      blockSites([crate({ [path]: text }, name, 'widgets')], exceptions([])).map((s) => s.kind);
+    expect(found('kira-ui', 'overlay/menu.rs')).toEqual(['hand-overlay', 'hand-overlay']);
+    expect(found('kira-ui', 'overlay/float.rs')).toEqual([]);
+    expect(found('kira-grid', 'view.rs')).toEqual(['hand-overlay', 'hand-overlay']);
+    expect(
+      blockSites(
+        [
+          crate(
+            { 'view.rs': 'use gpui_component::popover::Popover;\nfn a() {}' },
+            'kira-ui',
+            'widgets',
+          ),
+        ],
+        exceptions([]),
+      ).map((s) => s.kind),
+    ).toEqual(['library']);
   });
 
   test('takes a named exception out, and reports one that matches nothing', () => {
@@ -201,5 +235,22 @@ describe('gpui block guard', () => {
     );
     expect(sites.map((s) => s.line)).toEqual([2]);
     expect(except.stale(() => true)).toEqual(['hand-press kira-x/src/view.rs#gone']);
+  });
+});
+
+describe('a widget crate', () => {
+  const widget = (files: Record<string, string>) =>
+    blockSites([crate(files, 'kira-ui', 'widget')], exceptions([]))
+      .map((s) => s.kind)
+      .sort();
+
+  test('counts a press or hover wired on an element, not its bases', () => {
+    expect(widget({ 'a.rs': 'fn a() { pressable(id); x.on_click(f).hover(|s| s); }' })).toEqual([
+      'hand-press',
+      'hand-state',
+    ]);
+    expect(widget({ 'controls/press.rs': 'fn a() { x.on_click(f).cursor_pointer(); }' })).toEqual(
+      [],
+    );
   });
 });

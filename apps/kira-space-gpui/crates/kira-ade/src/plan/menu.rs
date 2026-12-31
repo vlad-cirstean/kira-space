@@ -28,7 +28,7 @@ use kira_wire::bridge::{self, AdeTaskFileArgs};
 
 use super::PlanView;
 use super::model::{self, Card};
-use crate::panel::PanelTab;
+use crate::sessions::agent_glyph;
 use kira_ade_state::board::rebase::RowAction;
 
 type Run = Box<dyn Fn(&mut PlanView, WindowId, &mut Context<PlanView>)>;
@@ -307,22 +307,26 @@ impl PlanView {
         out
     }
 
-    /// The running agents to jump to, then the task's Sessions tab.
+    /// The running agents to jump to, then the task's sessions.
     fn session_entries(&self, to: &Target, cx: &mut Context<Self>) -> Vec<MenuItem> {
-        let running: Vec<MenuItem> = self
-            .sessions(cx)
+        let sessions = self.sessions(cx);
+        let running: Vec<MenuItem> = sessions
             .iter()
             .filter(|s| s.task_id == to.task.id && s.state == "running" && s.mode == "tui")
             .map(|session| {
                 let (task_id, session_id) = (to.task.id.clone(), session.id.clone());
-                let label = self.tab_name(session, cx);
+                let label = self.tab_name(session, &sessions, cx);
                 item(
                     to.view,
                     to.window,
-                    Entry::plain(format!("ade-task-open-session-{session_id}"), label),
+                    Entry::new(
+                        format!("ade-task-open-session-{session_id}"),
+                        label,
+                        agent_glyph(&session.provider),
+                    ),
                     move |this, _, cx| {
                         this.open_sessions(&task_id, cx);
-                        this.panel.show_session(&task_id, &session_id);
+                        this.panel.show_session(&task_id, &session_id, cx);
                     },
                 )
             })
@@ -343,10 +347,11 @@ impl PlanView {
         out
     }
 
-    /// Selects the task on its Sessions tab.
+    /// Selects the task and hands its sessions the keyboard.
     pub(crate) fn open_sessions(&mut self, task_id: &str, cx: &mut Context<Self>) {
         self.selected = Some(task_id.to_string());
-        self.pick_tab(task_id, PanelTab::Sessions, cx);
+        self.panel.take_sessions(task_id, cx);
+        cx.notify();
     }
 
     /// Reveal and Open in VS Code per branch worktree; one with none targets the repo main.

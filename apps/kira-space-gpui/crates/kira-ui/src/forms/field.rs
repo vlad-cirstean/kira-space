@@ -6,19 +6,18 @@ use crate::overlay::DelayedTooltip as _;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
-    SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled, Window, div, px,
-    relative,
+    SharedString, StyleRefinement, Styled, Window, div, px, relative,
 };
 
 use super::input::error_text;
-use crate::controls::{Tone, focus_for, pressable, status_dot, text_with_data};
+use crate::controls::{Tone, focus_for, fold_head, status_dot, text_with_data};
 use crate::icon::icon;
 use crate::layout::{row, spacer};
 use crate::mark::{caps, mark, text};
 use crate::overlay::{tooltip_card, tooltip_of};
 use crate::scale::{Height, IconSize, Space};
 use crate::setters::{Fit, fit_method, fitted};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -115,6 +114,13 @@ impl SectionHeading {
         self
     }
 
+    /// Actions that do not fit beside the label drop to a line of their own.
+    #[must_use]
+    pub fn wrapping(mut self) -> Self {
+        self.base = self.base.flex_wrap().h_auto().min_h(Height::ControlSm.px());
+        self
+    }
+
     /// On the chrome fill, the head of one group of a long list.
     #[must_use]
     pub fn banded(mut self) -> Self {
@@ -167,9 +173,13 @@ impl RenderOnce for SectionHeading {
             None => base.child(label),
         };
         if let Some(count) = self.count {
-            base = base
-                .child(spacer())
-                .child(div().child(text(count.to_string())));
+            // Beside actions the count stays with its label; alone it takes the far end.
+            let count = div().child(text(count.to_string()));
+            base = if self.actions.is_empty() {
+                base.child(spacer()).child(count)
+            } else {
+                base.child(count.pl(Space::S3.px()))
+            };
         }
         if !self.actions.is_empty() {
             base = base
@@ -181,11 +191,7 @@ impl RenderOnce for SectionHeading {
             return base.into_any_element();
         };
         let focus = focus_for(&testid, window, cx);
-        let pressed = pressable(testid.clone(), &focus, false, Some(on_toggle))
-            .role(gpui::Role::Button)
-            .aria_expanded(expanded)
-            .focus_ring()
-            .child(base);
+        let pressed = fold_head(testid.clone(), &focus, expanded, Some(on_toggle)).child(base);
         mark(testid, pressed).focus(&focus).into_any_element()
     }
 }
@@ -195,8 +201,7 @@ pub fn field_legend(label: impl Into<SharedString>) -> gpui::Div {
     heading_text(label.into()).pt(px(lengths::S_2))
 }
 
-/// Width of the label column of a responsive field (`7.5rem` at the default size).
-const LABEL_COLUMN: f32 = 120.0;
+use crate::scale::LABEL_COLUMN;
 
 #[derive(IntoElement)]
 pub struct Field {
@@ -211,6 +216,7 @@ pub struct Field {
     orientation: Orientation,
     narrow: bool,
     label_column: Option<f32>,
+    label_top: bool,
     changed: Option<SharedString>,
     key: Option<SharedString>,
     action: Option<AnyElement>,
@@ -231,6 +237,7 @@ pub fn field(label: impl Into<SharedString>) -> Field {
         orientation: Orientation::Vertical,
         narrow: false,
         label_column: None,
+        label_top: false,
         changed: None,
         key: None,
         action: None,
@@ -273,6 +280,14 @@ impl Field {
     #[must_use]
     pub fn label_column(mut self, width: f32) -> Self {
         self.label_column = Some(width);
+        self
+    }
+
+    /// With [`Self::label_column`], the label on the first line's height, for a value of several
+    /// lines.
+    #[must_use]
+    pub fn label_top(mut self) -> Self {
+        self.label_top = true;
         self
     }
 
@@ -414,12 +429,24 @@ impl RenderOnce for Field {
                 Orientation::Responsive => !self.narrow,
             };
         let el = div().flex().text_scale(TextSize::Md);
+        let top = self.label_top;
         let el = if let Some(width) = column {
-            el.items_center().gap(px(lengths::S_3)).children(
-                label.map(|label| {
-                    slot_label(label.w(px(width)).flex_none().overflow_hidden(), data)
-                }),
-            )
+            el.map(|el| {
+                if top {
+                    el.items_start()
+                } else {
+                    el.items_center()
+                }
+            })
+            .gap(px(lengths::S_3))
+            .children(label.map(|label| {
+                let label = label
+                    .w(px(width))
+                    .flex_none()
+                    .overflow_hidden()
+                    .when(top, |el| el.h(Height::Control.px()));
+                slot_label(label, data)
+            }))
         } else if side_by_side {
             let el = el.gap(px(if self.orientation == Orientation::Horizontal {
                 lengths::S_3

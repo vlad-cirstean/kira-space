@@ -4,10 +4,12 @@
 use gpui::{
     AnyElement, App, Div, ElementId, HighlightStyle, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Role, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _,
-    Window, div, px, relative,
+    Window, div, prelude::FluentBuilder as _, px, relative,
 };
 
-use crate::controls::{DISABLED_ALPHA, SpinnerIcon, spinner};
+use crate::controls::{
+    DISABLED_ALPHA, Face, FaceKind, Faced as _, SpinnerIcon, pointer_press, spinner,
+};
 use crate::icon::icon;
 use crate::layout::row;
 use crate::mark::{Text, mark, text};
@@ -15,11 +17,10 @@ use crate::scale::{BODY_LINE, Space, Width};
 use crate::style::KiraStyle as _;
 use crate::tokens::{Colour, colours, lengths};
 
-/// One depth of indent; depth 0 lines up with the panel header.
-const INDENT: f32 = 14.0;
-const INDENT_BASE: f32 = 6.0;
-const TWISTY: f32 = 14.0;
-const CHEVRON: f32 = 13.0;
+use crate::scale::TREE_CHEVRON as CHEVRON;
+use crate::scale::TREE_INDENT as INDENT;
+use crate::scale::TREE_INDENT_BASE as INDENT_BASE;
+use crate::scale::TREE_TWISTY as TWISTY;
 
 pub struct RowShell {
     pub key: SharedString,
@@ -92,18 +93,18 @@ fn filled_box(
         .pr(px(INDENT_BASE))
         .whitespace_nowrap()
         .overflow_hidden();
+    let face = Face::new(FaceKind::Row);
     match band {
         // The edge lies over the row, so selecting it moves nothing.
-        Some((_, hover)) if selected => row.bg(hover.hsla()).child(
+        Some((_, hover)) if selected => row.face(face.hover(None)).bg(hover.hsla()).child(
             div()
                 .absolute()
                 .inset_0()
                 .framed()
                 .border_color(colours::FG.hsla()),
         ),
-        Some((rest, hover)) => row.bg(rest.hsla()).hover(move |el| el.bg(hover.hsla())),
-        None if selected => row.bg(colours::SELECT.hsla()),
-        None => row.hover(|el| el.bg(colours::BG_INPUT.hsla())),
+        Some((rest, hover)) => row.face(face.hover(hover.hsla())).bg(rest.hsla()),
+        None => row.face(face.selected(selected)),
     }
 }
 
@@ -115,12 +116,13 @@ pub fn pick_row(
     selected: bool,
     active: bool,
 ) -> Stateful<Div> {
+    let face = Face::new(FaceKind::Row).selected(selected);
     let mut body = row(Space::S2)
         .id(id.into())
+        .face(if active { face.hover(None) } else { face })
         .size_full()
         .pl(Space::S4.px() + Space::S5.px() * depth as f32)
-        .pr(Space::S4.px())
-        .cursor_pointer();
+        .pr(Space::S4.px());
     // The web rings the keyboard stop while the list holds focus; over the row, it moves nothing.
     if active {
         let ring = div().absolute().inset_0().framed();
@@ -128,13 +130,10 @@ pub fn pick_row(
             .relative()
             .child(ring.border_color(colours::FOCUS.hsla()));
     }
-    if selected {
-        body.bg(colours::SELECT.hsla())
-    } else if active {
-        body.bg(colours::BG_ELEVATED.hsla())
-    } else {
-        body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
+    if active && !selected {
+        body = body.bg(colours::BG_ELEVATED.hsla());
     }
+    body
 }
 
 /// A tree row with the wider gap and line of a list that shows one line of mixed pieces.
@@ -176,7 +175,7 @@ pub fn twisty_button(
         testid,
         div()
             .id(ElementId::Name(id.into()))
-            .role(Role::Button)
+            .face(Face::new(FaceKind::Control).hover(None))
             .aria_label(label)
             .flex()
             .flex_none()
@@ -184,9 +183,11 @@ pub fn twisty_button(
             .justify_center()
             .size(px(TWISTY))
             .text_color(colours::FG_MUTED.hsla())
-            .on_click(move |_, window: &mut Window, cx: &mut App| {
-                cx.stop_propagation();
-                on_toggle(window, cx);
+            .map(|el| {
+                pointer_press(el, move |_, window, cx| {
+                    cx.stop_propagation();
+                    on_toggle(window, cx);
+                })
             })
             .child(glyph),
     )

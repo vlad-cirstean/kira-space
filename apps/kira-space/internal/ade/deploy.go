@@ -128,6 +128,7 @@ func (b *TaskBoard) RunEnvScripts(ctx context.Context, codeRepoID string) error 
 		if err := b.deps.Facts.SetEnvState(st); err != nil {
 			return err
 		}
+		b.repoMoved(codeRepoID)
 	}
 	return nil
 }

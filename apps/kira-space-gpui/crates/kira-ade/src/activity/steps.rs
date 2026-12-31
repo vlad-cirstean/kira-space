@@ -7,20 +7,20 @@ use gpui::{
 };
 use kira_core::text::t;
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::messages::catalog::space;
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::inked;
 use kira_ui::controls::ring_mark;
 use kira_ui::controls::{BadgeVariant, badge, progress};
-use kira_ui::controls::{muted, muted_sm};
+use kira_ui::controls::{clipped_tip, muted, muted_of, muted_sm, muted_sm_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::tooltip::tooltip;
 use kira_ui::scale::{IconSize, Radius, STEP_MARK, SUB_STEP_MARK, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::{Colour, colours};
-use kira_ui::{column, row};
+use kira_ui::{column, row, spacer};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{TaskArgs, TaskTimeline, TimelineStep};
 use kira_wire::bridge;
@@ -112,16 +112,16 @@ impl PlanView {
         self.panel.activity.rail.0 = Some((task_id.to_string(), query));
     }
 
-    /// Nothing while the task has no steps and waits on no one.
+    /// Nothing while the task has no steps.
     pub(crate) fn step_rail(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (_, query) = self.panel.activity.rail.0.as_ref()?;
         let data = query.as_ref()?.0.state(cx).data?.clone();
-        if data.steps.is_empty() && !data.needs_you {
+        if data.steps.is_empty() {
             return None;
         }
-        let mut head = row(Space::S4).child(
-            kira_ui::controls::muted_sm(t(cx, space::ADE_TIMELINE_STEPS_LABEL, &[])).flex_1(),
-        );
+        let mut head = row(Space::S3)
+            .child(muted_sm(t(cx, space::ADE_TIMELINE_STEPS_LABEL, &[])).flex_none())
+            .child(spacer());
         if data.total > 0 {
             let args = [
                 ("closed", Arg::Count(data.closed)),
@@ -130,15 +130,12 @@ impl PlanView {
             let words = t(cx, space::ADE_TIMELINE_TOTAL_LABEL, &args);
             let done = data.closed as f32 / data.total as f32 * 100.;
             head = head
-                .child(mark("ade-step-rail-total", div().child(text(words))))
-                .child(div().wide(Width::W24).child(progress(done)));
-        }
-        if data.needs_you {
-            let words = t(cx, common::NEEDS_YOU_STATUS, &[]);
-            let chip = badge("ade-needs-you-badge")
-                .variant(BadgeVariant::Warn)
-                .label(words);
-            head = head.child(mark("ade-needs-you", div().child(chip)));
+                .child(mark(
+                    "ade-step-rail-total",
+                    div().flex_none().child(text(words)),
+                ))
+                // The bar gives way before any word does.
+                .child(div().w(Width::W12.px()).min_w_0().child(progress(done)));
         }
         let top = Level {
             depth: 0,
@@ -146,7 +143,7 @@ impl PlanView {
             playbook_found: data.playbook_found,
         };
         let rows = self.steps(&data.steps, &top, cx);
-        let list = mark("ade-step-rail", kira_ui::column(Space::S0).children(rows));
+        let list = mark("ade-step-rail", kira_ui::column(Space::S2).children(rows));
         Some(
             mark(
                 "ade-task-steps",
@@ -208,16 +205,21 @@ impl PlanView {
         let marker = ring_mark(size, face.colour, false)
             .children((step.mark != "pending").then(|| icon(face.glyph).sized(IconSize::Xs)))
             .child(state);
-        let name = mark("ade-step-rail-name", inked(name_colour, step.name.clone()));
+        let name = mark(
+            "ade-step-rail-name",
+            inked(name_colour, step.name.clone()).min_w_0(),
+        );
+        let number = muted(if level.depth == 0 {
+            n.to_string()
+        } else {
+            path.clone()
+        });
+        // The name and its chips wrap beside the number, not under it.
         let mut line = kira_ui::row(Space::S0)
             .flex_wrap()
+            .flex_1()
             .min_w_0()
             .gap_x(Space::S3.px())
-            .child(muted(if level.depth == 0 {
-                n.to_string()
-            } else {
-                path.clone()
-            }))
             .child(name);
         if off {
             let chip = badge(SharedString::from(format!("ade-step-off-{path}")))
@@ -256,21 +258,28 @@ impl PlanView {
             line = line.child(mark(
                 "ade-step-rail-on-fail",
                 row(Space::S2)
+                    .min_w_0()
                     .child(
                         icon("reply")
                             .sized(IconSize::Xs)
                             .ink(colours::FG_MUTED.hsla()),
                     )
-                    .child(muted(words)),
+                    .child(
+                        muted_of(clipped_tip(format!("ade-step-on-fail-{path}"), words)).min_w_0(),
+                    ),
             ));
         }
         let note = match (current, step.reason.is_empty()) {
             (false, false) => &step.reason,
             _ => &step.goal,
         };
+        let line = row(Space::S3).items_start().child(number).child(line);
         let mut body = column(Space::S1).min_w_0().flex_1().child(line);
-        if !note.is_empty() {
+        if current && !note.is_empty() {
             body = body.child(muted_sm(note.clone()));
+        } else if !note.is_empty() {
+            let id = format!("ade-step-note-{path}");
+            body = body.child(muted_sm_of(clipped_tip(id, note.clone())));
         }
         if !step.steps.is_empty() {
             let below = Level {
@@ -281,7 +290,7 @@ impl PlanView {
             let rows = self.steps(&step.steps, &below, cx);
             body = body.child(mark(
                 "ade-step-rail-sub",
-                column(Space::S2).pt(Space::S2.px()).children(rows),
+                column(Space::S1).pt(Space::S1.px()).children(rows),
             ));
         }
         let mut row = row(Space::S4)

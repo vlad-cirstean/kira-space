@@ -1,4 +1,9 @@
 {
+  "AdeTaskService.SessionLastMessage#long": {
+    "at": 0,
+    "cut": false,
+    "text": "Line 1: the café build passes, word for word €1.\nLine 2: the café build passes, word for word €2.\nLine 3: the café build passes, word for word €3.\nLine 4: the café build passes, word for word €4.\nLine 5: the café build passes, word for word €5.\nLine 6: the café build passes, word for word €6.\nLine 7: the café build passes, word for word €7.\nLine 8: the café build passes, word for word €8.\nLine 9: the café build passes, word for word €9.\nLine 10: the café build passes, word for word €10.\nLine 11: the café build passes, word for word €11.\nLine 12: the café build passes, word for word €12.\nLine 13: the café build passes, word for word €13.\nLine 14: the café build passes, word for word €14.\nLine 15: the café build passes, word for word €15.\nLine 16: the café build passes, word for word €16.\nLine 17: the café build passes, word for word €17.\nLine 18: the café build passes, word for word €18.\nLine 19: the café build passes, word for word €19.\nLine 20: the café build passes, word for word €20.\nLine 21: the café build passes, word for word €21.\nLine 22: the café build passes, word for word €22.\nLine 23: the café build passes, word for word €23.\nLine 24: the café build passes, word for word €24.\nLine 25: the café build passes, word for word €25.\nLine 26: the café build passes, word for word €26.\nLine 27: the café build passes, word for word €27.\nLine 28: the café build passes, word for word €28.\nLine 29: the café build passes, word for word €29.\nLine 30: the café build passes, word for word €30.\nLine 31: the café build passes, word for word €31.\nLine 32: the café build passes, word for word €32.\nLine 33: the café build passes, word for word €33.\nLine 34: the café build passes, word for word €34.\nLine 35: the café build passes, word for word €35.\nLine 36: the café build passes, word for word €36.\nLine 37: the café build passes, word for word €37.\nLine 38: the café build passes, word for word €38.\nLine 39: the café build passes, word for word €39.\nLine 40: done."
+  },
   "AdeTaskService.Sessions#first": {
     "sessions": [
       {
@@ -33,7 +38,7 @@
         "cwd": "<masked>",
         "id": "<masked>",
         "lastActiveAt": 0,
-        "lastMessage": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word wo…",
+        "lastMessage": "Line 1: the café build passes, word for word €1.\nLine 2: the café build passes, word for word €2.\nLine 3: the café build passes, word for word €3.\nLine 4: the café build passes, word for …",
         "lastMessageAt": 0,
         "mode": "tui",
         "provider": "claude",

@@ -1,4 +1,4 @@
-import { clipboard, codicon, expect, settle, test } from './fixtures';
+import { clipboard, codicon, expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -214,7 +214,7 @@ test('a title typed before a pasted link stays; Enter sends both', async ({ rela
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ ...addArgs, taskId: 'T_alerts' });
 });
 
-test('Escape closes the add popover without a call; reopening starts empty', async ({
+test('Escape closes the add popover without a call; reopening shows the line', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, base());
@@ -225,19 +225,84 @@ test('Escape closes the add popover without a call; reopening starts empty', asy
   await expect(page.locator(t('ade-links-add-popover'))).toHaveCount(0);
   expect(calls(control, IPC.adeTaskAddLink)).toHaveLength(0);
   await openAdd(page);
+  await expect(paste(page)).toHaveValue('half a thought');
+  await paste(page).press('Enter');
+  await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
+  await expect(paste(page)).toHaveValue('');
+  await paste(page).press('Escape');
+  await openAdd(page);
   await expect(paste(page)).toHaveValue('');
 });
 
-test('a press on the panel outside the links keeps the add popover and its text', async ({
+test('a press outside the links closes the add popover; reopening shows the line', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, base());
   await openTask(page, 'T_alerts');
   await openAdd(page);
   await paste(page).fill('half a thought');
-  await page.locator(t('ade-main-tab')).click({ position: { x: 24, y: 8 } });
-  await settle(page, 'a close would draw in the next frame');
+  await page.locator(t('titlebar-app-title')).click();
+  await expect(page.locator(t('ade-links-add-popover'))).toHaveCount(0);
+  await openAdd(page);
   await expect(paste(page)).toHaveValue('half a thought');
+  await page.locator(t('ade-links-add')).click();
+  await expect(page.locator(t('ade-links-add-popover'))).toHaveCount(0);
+});
+
+test('the line waits for its task through another task and a hidden side', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, base());
+  await openTask(page, 'T_alerts');
+  await openAdd(page);
+  await paste(page).fill('half a thought');
+  await paste(page).press('Escape');
+  await openTask(page, 'T_bill');
+  await openTask(page, 'T_alerts');
+  await openAdd(page);
+  await expect(paste(page)).toHaveValue('half a thought');
+  await page.keyboard.press('ControlOrMeta+Alt+b');
+  await expect(page.locator(t('ade-links-add-popover'))).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+Alt+b');
+  await openAdd(page);
+  await expect(paste(page)).toHaveValue('half a thought');
+});
+
+test('the side chord asks before it drops a changed link card', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, base());
+  await openTask(page, 'T_alerts');
+  const card = await openCard(page, 'Runbook');
+  await card.locator(t('ade-links-card-edit')).click();
+  const input = page.locator(t('ade-links-edit-input'));
+  await input.fill('Rollback steps');
+  await page.keyboard.press('ControlOrMeta+Alt+b');
+  const ask = page.locator(t('confirm-dialog'));
+  await ask.locator(t('confirm-dialog-close')).click();
+  await expect(input).toHaveValue('Rollback steps');
+  await page.keyboard.press('ControlOrMeta+Alt+b');
+  await ask.locator(t('confirm-dialog-confirm')).click();
+  await expect(page.locator(t('ade-links-card'))).toHaveCount(0);
+  await expect(page.locator(t('ade-task-side'))).toHaveCount(0);
+});
+
+test('a changed link card asks on an outside press and Cancel keeps the text', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, base());
+  await openTask(page, 'T_alerts');
+  const card = await openCard(page, 'Runbook');
+  await card.locator(t('ade-links-card-edit')).click();
+  const input = page.locator(t('ade-links-edit-input'));
+  await input.fill('Rollback steps');
+  await page.locator(t('titlebar-app-title')).click();
+  const ask = page.locator(t('confirm-dialog'));
+  await expect(ask).toBeVisible();
+  await ask.locator(t('confirm-dialog-close')).click();
+  await expect(ask).toHaveCount(0);
+  await expect(input).toHaveValue('Rollback steps');
+  expect(calls(control, IPC.adeTaskEditLink)).toHaveLength(0);
+  await page.locator(t('titlebar-app-title')).click();
+  await ask.locator(t('confirm-dialog-confirm')).click();
+  await expect(page.locator(t('ade-links-card'))).toHaveCount(0);
+  expect(calls(control, IPC.adeTaskEditLink)).toHaveLength(0);
 });
 
 test('a refused line shows the error and keeps the text', async ({ relaunch }) => {

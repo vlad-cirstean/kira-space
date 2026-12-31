@@ -4,6 +4,7 @@ use kira_ui::column;
 use kira_ui::controls::data_text;
 use kira_ui::controls::inked;
 use kira_ui::controls::medium_of;
+use kira_ui::controls::{muted_of, muted_sm_of};
 use kira_ui::grow;
 use kira_ui::scale;
 use kira_ui::scale::Height;
@@ -112,14 +113,9 @@ fn row(
     glyph: Option<AnyElement>,
     cell: AnyElement,
 ) -> gpui::Div {
-    let caption = div()
-        .flex()
-        .justify_end()
+    let caption = muted_sm_of(div().flex().justify_end().children(caption))
         .flex_none()
-        .w(px(width))
-        .text_scale(TextSize::Sm)
-        .text_color(colours::FG_MUTED.hsla())
-        .children(caption);
+        .w(px(width));
     let glyph = kira_ui::row(Space::S0)
         .justify_center()
         .flex_none()
@@ -176,15 +172,15 @@ impl ExecCard {
     /// The note of one line, or below `scale::NOTES_FIT_W` the button that shows it.
     fn note(&self, key: &str, words: &str, tone: &str, cx: &mut Context<Self>) -> AnyElement {
         let found = exec::tone(tone).0;
-        let body = kira_ui::row(Space::S1)
+        let line = kira_ui::row(Space::S1)
             .items_start()
-            .text_color(colours::FG_MUTED.hsla())
             .child(
                 icon(exec::glyph(found))
                     .sized(IconSize::Xs)
                     .ink(tone_colour(found).hsla()),
             )
             .child(grow().child(text(words.to_owned())));
+        let body = muted_of(line);
         // Kept in the tree when narrow, so a reader of the card still finds the words.
         let body = if self.narrow {
             body.w(px(0.0)).h(px(0.0)).overflow_hidden()

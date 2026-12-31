@@ -432,13 +432,10 @@ impl RefsPopover {
         self.order.push(id.clone());
         let main = kira_ui::row(Space::S3)
             .id(gpui::ElementId::Name(format!("ref-row-{id}").into()))
-            .role(Role::Button)
             .flex_1()
             .min_w_0()
             .tall(Height::Control)
             .pad_x(Space::S3)
-            .cursor_pointer()
-            .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
             .children(content);
         let tab = if stop { "0" } else { "-1" };
         let main = match &parts.tip {
@@ -452,7 +449,6 @@ impl RefsPopover {
             .look(RowLook {
                 gap: Some(Space::S1),
                 focus: Some(colours::SELECT.hsla()),
-                plain_cursor: true,
                 ..RowLook::default()
             })
             .body(mark("branch-row-main", main))

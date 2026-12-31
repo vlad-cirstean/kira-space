@@ -458,15 +458,6 @@ pub struct ReviewEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
-pub struct TaskReminder {
-    pub kind: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub step: String,
-    pub at: i64,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct Handover {
     pub id: String,
     #[serde(rename = "taskId")]
@@ -509,7 +500,6 @@ pub struct Handover {
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct OrchestratorInfo {
     pub state: String,
-    pub waiting: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -533,8 +523,7 @@ pub struct Task {
     #[serde(rename = "createdAt")]
     pub created_at: i64,
     pub step: String,
-    #[serde(rename = "waitingOn")]
-    pub waiting_on: String,
+    pub status: String,
     pub done: bool,
     #[serde(rename = "handoverDrafts", deserialize_with = "crate::null_default")]
     pub handover_drafts: Vec<Handover>,
@@ -557,14 +546,6 @@ pub struct Task {
     pub sandbox: LaunchSandbox,
     #[serde(rename = "sandboxDenial", deserialize_with = "crate::required")]
     pub sandbox_denial: Option<SandboxDenial>,
-    #[serde(
-        rename = "needsYou",
-        default,
-        skip_serializing_if = "std::ops::Not::not"
-    )]
-    pub needs_you: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reminder: Option<TaskReminder>,
     pub orchestrator: OrchestratorInfo,
 }
 
@@ -646,12 +627,6 @@ pub struct TimelineEvent {
     pub workflow: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub status: String,
-    #[serde(
-        rename = "waitingOn",
-        default,
-        skip_serializing_if = "String::is_empty"
-    )]
-    pub waiting_on: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub text: String,
     #[serde(
@@ -660,6 +635,20 @@ pub struct TimelineEvent {
         skip_serializing_if = "crate::is_zero"
     )]
     pub delivered_at: i64,
+    #[serde(rename = "sentAt", default, skip_serializing_if = "crate::is_zero")]
+    pub sent_at: i64,
+    #[serde(
+        rename = "mailState",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
+    pub mail_state: String,
+    #[serde(
+        rename = "fromTitle",
+        default,
+        skip_serializing_if = "String::is_empty"
+    )]
+    pub from_title: String,
     #[serde(
         rename = "offRoute",
         default,
@@ -751,10 +740,7 @@ pub struct TaskTimeline {
     pub closed: i64,
     pub total: i64,
     pub current: String,
-    #[serde(rename = "waitingOn")]
-    pub waiting_on: String,
-    #[serde(rename = "needsYou")]
-    pub needs_you: bool,
+    pub status: String,
     pub playbook: String,
     #[serde(rename = "playbookFound")]
     pub playbook_found: bool,
@@ -1202,6 +1188,8 @@ pub struct Session {
     #[serde(rename = "agentSessionId")]
     pub agent_session_id: String,
     pub provider: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
     pub mode: String,
     pub state: String,
     pub activity: String,
@@ -1220,8 +1208,6 @@ pub struct Session {
     pub background: i64,
     #[serde(rename = "lastTool", default, skip_serializing_if = "String::is_empty")]
     pub last_tool: String,
-    #[serde(rename = "lastToolAt", default, skip_serializing_if = "crate::is_zero")]
-    pub last_tool_at: i64,
     #[serde(
         rename = "lastMessage",
         default,
@@ -1235,12 +1221,6 @@ pub struct Session {
     )]
     pub last_message_at: i64,
     pub unseen: bool,
-    #[serde(
-        rename = "waitingOn",
-        default,
-        skip_serializing_if = "String::is_empty"
-    )]
-    pub waiting_on: String,
     #[serde(deserialize_with = "crate::required")]
     pub sandbox: Option<RunSandboxBadge>,
 }
@@ -1250,6 +1230,22 @@ pub struct Session {
 pub struct SessionsResult {
     #[serde(deserialize_with = "crate::null_default")]
     pub sessions: Vec<Session>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
+pub struct SessionLastMessageArgs {
+    #[serde(rename = "sessionId")]
+    pub session_id: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct SessionLastMessageResult {
+    pub text: String,
+    pub at: i64,
+    pub cut: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1339,8 +1335,7 @@ pub struct TaskPatch {
     pub est: Option<String>,
     pub color: Option<i64>,
     pub kind: Option<String>,
-    #[serde(rename = "waitingOn")]
-    pub waiting_on: Option<String>,
+    pub status: Option<String>,
     pub done: Option<bool>,
     pub sandbox: Option<LaunchSandbox>,
 }
@@ -1851,6 +1846,29 @@ pub struct ForwardReviewArgs {
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 pub struct ForwardReviewResult {
     pub count: i64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct ReviewBranchComments {
+    #[serde(rename = "branchId")]
+    pub branch_id: String,
+    pub repo: String,
+    pub branch: String,
+    #[serde(rename = "gitRepoId")]
+    pub git_repo_id: String,
+    pub unsent: i64,
+    #[serde(rename = "sendBlocked")]
+    pub send_blocked: String,
+    #[serde(deserialize_with = "crate::null_default")]
+    pub comments: Vec<gitsession::CommentEntry>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+pub struct TaskReviewComments {
+    #[serde(deserialize_with = "crate::null_default")]
+    pub branches: Vec<ReviewBranchComments>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

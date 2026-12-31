@@ -1,8 +1,6 @@
-//! A popover opened at a point of the window, as the context menu is. Placement flips and clamps
-//! to the window (`anchored`); a backdrop closes it on an outside press and Escape closes it when
-//! it is the top layer. The backdrop covers the window, closes on a left, right or middle press
-//! and lets it through to what is under it. A popover that holds a draft has a backdrop only as
-//! large as the box its host drew it in, and only a left press closes it.
+//! A popover opened at a point of the window, as the context menu is: a `float` that flips and
+//! clamps to the window, closes on an outside press or Escape while it is the top layer, and lets
+//! the press through to what is under it. `Draft` says what a dismissal does with typed text.
 //!
 //! `gpui-component`'s `Popover` anchors to a trigger element, not to a point, so a popover opened
 //! by a right click or a cell has no trigger to give it.
@@ -11,24 +9,23 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    Anchor, AnyElement, App, Bounds, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Pixels, Point, RenderOnce, SharedString, Styled as _, Window, anchored,
-    deferred, div, px,
+    Anchor, AnyElement, App, Bounds, FocusHandle, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Point, RenderOnce, SharedString, Styled as _, Window, div, px,
 };
 
 use crate::mark::mark;
 use crate::overlay::Callback;
-use crate::overlay::chrome::open_focus;
-use crate::overlay::parts::plain_key;
-use crate::overlay::surface::{Surface as _, dismisses, over_window};
+use crate::overlay::chrome::{open_focus, open_focus_if_empty};
+use crate::overlay::float::{Draft, Order, Place, float};
+use crate::overlay::surface::Surface as _;
 use crate::scale::SURFACE_PAD;
 use crate::setters::setters;
 use crate::style::KiraStyle as _;
 use crate::style::TextSize;
-use crate::tokens::{lengths, numbers};
+use crate::tokens::lengths;
 
-const WIDTH: f32 = 288.0;
-const GAP: f32 = 4.0;
+use crate::scale::POPOVER_GAP as GAP;
+use crate::scale::POPOVER_W as WIDTH;
 
 #[derive(IntoElement)]
 pub struct PointPopover {
@@ -36,12 +33,15 @@ pub struct PointPopover {
     at: Point<Pixels>,
     width: f32,
     flush: bool,
-    body_focus: bool,
-    top: bool,
     align_end: bool,
     above: bool,
     inline: bool,
-    holds_draft: bool,
+    /// The space between `at` and the surface.
+    pub(crate) gap: Pixels,
+    /// How far inside the window the surface stays.
+    pub(crate) margin: Pixels,
+    draft: Draft,
+    initial_focus: Option<FocusHandle>,
     toggles: Vec<Rc<Cell<Bounds<Pixels>>>>,
     children: Vec<AnyElement>,
     on_close: Option<Callback>,
@@ -53,12 +53,13 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
         at,
         width: WIDTH,
         flush: false,
-        body_focus: false,
-        top: true,
         align_end: false,
         above: false,
         inline: false,
-        holds_draft: false,
+        gap: px(GAP),
+        margin: px(lengths::S_1),
+        draft: Draft::None,
+        initial_focus: None,
         toggles: Vec::new(),
         children: Vec::new(),
         on_close: None,
@@ -69,18 +70,12 @@ setters!(PointPopover {
     /// A list popover with its own header, scroll list and footer rows: no padding or gap.
     flush: val(bool),
     width: val(f32),
-    /// The body takes the keyboard itself, not the surface.
-    body_focus: val(bool),
-    top: val(bool),
     /// `at` is the surface's top right corner, not its top left one.
     align_end: val(bool),
     /// `at` is under the surface: it opens upward, as from a button of the status bar.
     above: val(bool),
     /// Draws the surface where it stands: the gallery.
     inline: val(bool),
-    /// It holds typed text or an unapplied selection, which a stray press must not drop: only a
-    /// left press inside the host's box closes it.
-    holds_draft: val(bool),
     on_close: cb,
 });
 
@@ -93,6 +88,21 @@ impl PointPopover {
         self
     }
 
+    /// What a dismissal does with what it holds.
+    #[must_use]
+    pub fn draft(mut self, draft: Draft) -> Self {
+        self.draft = draft;
+        self
+    }
+
+    /// The control that takes the focus at the first draw. Without one the surface takes it,
+    /// unless something in it already did.
+    #[must_use]
+    pub fn initial_focus(mut self, handle: &FocusHandle) -> Self {
+        self.initial_focus = Some(handle.clone());
+        self
+    }
+
     #[must_use]
     pub fn child(mut self, child: impl IntoElement) -> Self {
         self.children.push(child.into_any_element());
@@ -102,8 +112,11 @@ impl PointPopover {
 
 impl RenderOnce for PointPopover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = open_focus(&self.testid, !self.inline && !self.body_focus, window, cx);
-        let (top, on_key, on_back) = (self.top, self.on_close.clone(), self.on_close);
+        let focus = if self.inline || self.initial_focus.is_some() {
+            open_focus(&self.testid, false, window, cx)
+        } else {
+            open_focus_if_empty(&self.testid, window, cx)
+        };
         let surface = div()
             .id(SharedString::from(format!("{}:surface", self.testid)))
             .track_focus(&focus)
@@ -115,64 +128,30 @@ impl RenderOnce for PointPopover {
             .text_scale(TextSize::Md)
             .when_flush(self.flush)
             .occlude()
-            .on_key_down(move |event, window, cx| {
-                if top
-                    && plain_key(event) == Some("escape")
-                    && let Some(close) = &on_key
-                {
-                    cx.stop_propagation();
-                    close(window, cx);
-                }
-            })
             .children(self.children);
+        let id = self.testid.clone();
         let marked = mark(self.testid, surface).focus(&focus);
         if self.inline {
             return marked.into_any_element();
         }
-        let (toggles, holds_draft) = (self.toggles, self.holds_draft);
-        let backdrop = div()
-            .id("popover-backdrop")
-            .on_any_mouse_down(move |event, window, cx| {
-                let left = event.button == MouseButton::Left;
-                if !left && (holds_draft || !dismisses(event.button)) {
-                    return;
-                }
-                if let Some(close) = &on_back {
-                    close(window, cx);
-                }
-                // Only a left press becomes the click that would reopen it.
-                if left
-                    && toggles
-                        .iter()
-                        .any(|held| held.get().contains(&event.position))
-                {
-                    cx.stop_propagation();
-                }
-            })
-            .child(
-                anchored()
-                    .anchor(match (self.above, self.align_end) {
-                        (false, false) => Anchor::TopLeft,
-                        (false, true) => Anchor::TopRight,
-                        (true, false) => Anchor::BottomLeft,
-                        (true, true) => Anchor::BottomRight,
-                    })
-                    .position(self.at)
-                    .offset(gpui::point(
-                        px(0.0),
-                        px(if self.above { -GAP } else { GAP }),
-                    ))
-                    .snap_to_window_with_margin(px(lengths::S_1))
-                    .child(marked),
-            );
-        let layer = if self.holds_draft {
-            backdrop.absolute().inset_0().into_any_element()
-        } else {
-            over_window(backdrop, window).into_any_element()
+        let place = Place::At {
+            point: self.at,
+            corner: match (self.above, self.align_end) {
+                (false, false) => Anchor::TopLeft,
+                (false, true) => Anchor::TopRight,
+                (true, false) => Anchor::BottomLeft,
+                (true, true) => Anchor::BottomRight,
+            },
+            gap: if self.above { -self.gap } else { self.gap },
+            margin: Some(self.margin),
         };
-        deferred(layer)
-            .priority(numbers::Z_POPOVER as usize)
-            .into_any_element()
+        let mut floating = float(id, Order::Popover, place)
+            .draft(self.draft)
+            .closes(self.on_close)
+            .child(marked);
+        floating.initial_focus = self.initial_focus;
+        floating.outside.toggles = self.toggles;
+        floating.into_any_element()
     }
 }
 
@@ -194,7 +173,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{
-        Context, Modifiers, Render, StatefulInteractiveElement as _, TestAppContext,
+        Context, Modifiers, MouseButton, Render, StatefulInteractiveElement as _, TestAppContext,
         VisualTestContext, point,
     };
 
@@ -215,7 +194,6 @@ mod tests {
     struct Host {
         seen: Rc<Seen>,
         open: bool,
-        holds_draft: bool,
         menu: bool,
         indent: f32,
         toggle: Rc<Cell<Bounds<Pixels>>>,
@@ -254,7 +232,6 @@ mod tests {
             let popover = self.open.then(|| {
                 point_popover("p", point(px(200.0), px(100.0)))
                     .width(120.0)
-                    .holds_draft(self.holds_draft)
                     .toggle(self.toggle.clone())
                     .on_close(move |_, cx| {
                         host.update(cx, |this, cx| {
@@ -286,7 +263,6 @@ mod tests {
                     }
                 })
                 .child(mark("toggle", toggle))
-                .child(mark("inside", area("inside")))
                 .children(popover)
                 .children(menu);
             let outside = counts_aux(area("far"), &self.seen)
@@ -300,10 +276,7 @@ mod tests {
         }
     }
 
-    fn open(
-        cx: &mut TestAppContext,
-        holds_draft: bool,
-    ) -> (Rc<Seen>, VisualTestContext, gpui::Entity<Host>) {
+    fn open(cx: &mut TestAppContext) -> (Rc<Seen>, VisualTestContext, gpui::Entity<Host>) {
         cx.update(|app| {
             gpui_component::init(app);
             app.set_reduce_motion(true);
@@ -314,7 +287,6 @@ mod tests {
         let window = cx.add_window(|_, _| Host {
             seen: held,
             open: true,
-            holds_draft,
             menu: false,
             indent: 0.0,
             toggle: Rc::default(),
@@ -329,7 +301,7 @@ mod tests {
 
     #[gpui::test]
     fn a_press_anywhere_outside_closes_it_and_reaches_what_is_under(cx: &mut TestAppContext) {
-        let (seen, mut cx, host) = open(cx, false);
+        let (seen, mut cx, host) = open(cx);
 
         click(&mut cx, "body");
         assert!(drawn(&mut cx, "p").is_some(), "a press inside keeps it");
@@ -376,7 +348,7 @@ mod tests {
 
     #[gpui::test]
     fn a_right_or_middle_press_outside_closes_it_too(cx: &mut TestAppContext) {
-        let (seen, mut cx, host) = open(cx, false);
+        let (seen, mut cx, host) = open(cx);
         let show = |cx: &mut VisualTestContext, menu: bool| {
             host.update(cx, |this, cx| {
                 this.open = true;
@@ -407,21 +379,5 @@ mod tests {
             assert!(drawn(&mut cx, "p").is_some(), "the menu took the press");
             assert_eq!(seen.aux.get(), aux + 2);
         }
-    }
-
-    #[gpui::test]
-    fn a_draft_is_dropped_only_by_a_press_inside_the_host(cx: &mut TestAppContext) {
-        let (seen, mut cx, _) = open(cx, true);
-
-        click(&mut cx, "far");
-        assert!(drawn(&mut cx, "p").is_some());
-        for button in [MouseButton::Right, MouseButton::Middle] {
-            press(&mut cx, "far", button);
-            press(&mut cx, "inside", button);
-            assert!(drawn(&mut cx, "p").is_some(), "{button:?} keeps a draft");
-        }
-        click(&mut cx, "inside");
-        assert!(drawn(&mut cx, "p").is_none());
-        assert_eq!(seen.closed.get(), 1);
     }
 }

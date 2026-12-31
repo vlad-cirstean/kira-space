@@ -92,6 +92,9 @@ func wireTracker(
 	hooks := harness.NewHooks(agents.Registry, harness.HookOptions{
 		OnEvent: func(ev harness.AgentEvent) {
 			tracker.HandleEvent(ev)
+			// Only the store keeps the whole reply: windows, the phone and notifications get the
+			// excerpt.
+			ev.LastAssistantMessage = harness.TruncateMessage(ev.LastAssistantMessage)
 			bridge.EmitAgentEvent(emitter, ev)
 			notifier.HandleEvent(ev)
 		},
@@ -232,11 +235,12 @@ func wireAdeTask(
 	tracker.SetStoppedHandler(board.OnTUIStopped)
 	tracker.SetCrashHandler(board.OnTUICrashed)
 	tracker.SetMailHandler(board.OnTUIMail)
+	tracker.SetReceiptHandlers(board.OnReceipt, board.OnDraft)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetTurnEndHandler(board.OnTurnEnd)
 	tracker.SetShellHandler(board.OnShell)
 	tracker.SetFactHandler(board.OnFact)
-	tracker.SetAnswerHandlers(board.StopAnswer, board.OnCompact)
+	tracker.SetAnswerHandlers(board.StopAnswer, board.OnCompact, board.OnBrief, board.OnReadRequest)
 	board.ReattachRuns(context.Background())
 	board.RestoreRunnerGrants(tracker.Reattached(), runs.AdoptedIDs())
 	if err := board.Recover(tracker.Reattached()...); err != nil {
@@ -370,6 +374,7 @@ func wireTermBroker(tracker *ade.Tracker, registry *terminal.Registry, emitter a
 			return tid, true
 		},
 		OnChange: func(h []mobileterm.Hold) { emitter.Emit(bridge.ChannelMobileTerminals, h) },
+		OnInput:  tracker.NoteInput,
 	})
 }
 

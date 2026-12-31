@@ -103,9 +103,9 @@
                             "browse-row" {"box":[272,170,320,28],"bg":"#1b1b1e"}
                               text "logs" {"x":300,"right":323.79,"cy":184,"runs":[[0,4,"#d4d4d8",12,400,"ui"]]}
                               "icon" {"attrs":{"data-icon":"folder"},"box":[281.5,177.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
-                            "browse-row" {"box":[272,198,320,28],"bg":"#27272c","painted":true}
+                            "browse-row" {"box":[272,198,320,28],"bg":"#36363c","painted":true}
                               text "a.txt" {"x":300,"right":324.83,"cy":212,"runs":[[0,5,"#d4d4d8",12,400,"ui"]]}
-                              "icon" {"attrs":{"data-icon":"file"},"box":[281.5,205.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+                              "icon" {"attrs":{"data-icon":"file"},"box":[281.5,205.5,13,13],"bg":"#36363c","ink":"#a1a1aa"}
                       "browse-split-handle-0" {"box":[592,136,1,794],"bg":"#1b1b1e"}
                       "browse-split-pane-1" {"box":[593,136,841,794],"bg":"#1b1b1e"}
                         "browse-detail-pane" {"box":[593,136,841,794],"bg":"#1b1b1e"}

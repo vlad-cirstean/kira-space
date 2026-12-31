@@ -7,17 +7,16 @@ use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::{Chunk, StreamPage};
 use kira_studio::view_op::Status;
-use kira_ui::controls::{Tone, badge, empty_state, remark, unbroken};
+use kira_ui::controls::{Tone, badge, empty_state, muted_sm_of, remark, unbroken};
+use kira_ui::mark;
 use kira_ui::scale::STREAM_COLUMN_MIN_W;
 use kira_ui::scale::STREAM_COLUMN_WIDTHS;
 use kira_ui::scale::{LIST_CELL_H, LIST_CELL_SM_H, NUMBER_GUTTER_W};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::table::{
     Cell, ColumnDrag, ColumnGrip, ColumnSizes, ColumnWidth, ListTable, list_table, table_column,
 };
-use kira_ui::tokens::colours;
 use kira_ui::{Height, Space};
-use kira_ui::{mark, text};
 use serde_json::json;
 
 use super::StreamView;
@@ -114,7 +113,8 @@ impl StreamView {
             let null = remark(Tone::Muted, null);
             content = content.child(mark("stream-body-null", null));
         } else if empty && name == "key" {
-            content = content.child(text(say(common::STATE_NONE_OPTION, cx)));
+            let none = say(common::STATE_NONE_OPTION, cx);
+            content = content.child(remark(Tone::Muted, none));
         } else {
             if chunk.is_binary(row) && (name == "key" || name == "body") {
                 let id = if name == "key" {
@@ -131,14 +131,11 @@ impl StreamView {
                 content = content.child(truncated_badge(id, row, badge(id), cx));
             }
         }
-        let content = content
-            .when(name == "body", |el| {
-                el.text_scale(TextSize::Sm)
-                    .text_color(colours::FG_MUTED.hsla())
-            })
-            .when(empty && name == "key", |el| {
-                el.italic().text_color(colours::FG_SUBTLE.hsla())
-            });
+        let content = if name == "body" {
+            muted_sm_of(content).min_w_0().into_any_element()
+        } else {
+            content.into_any_element()
+        };
         // The web centres each cell as one line of text, not the row's height.
         let line = if name == "body" {
             LIST_CELL_SM_H

@@ -12,7 +12,7 @@ use gpui::{
     Styled as _, Window, div, px,
 };
 
-use super::press::{Press, focus_for, pressable};
+use super::press::{Face, FaceKind, Press, focus_for};
 use super::quiet::clipped_tip;
 use super::tone::{DATA_FONT, TINT, Tone, tint};
 use crate::{
@@ -21,7 +21,7 @@ use crate::{
     mark::{Widget, mark, text},
     overlay::{tooltip_card, tooltip_of},
     scale::{Radius, Space},
-    style::{FocusRing as _, KiraStyle as _, TextSize, Truncate},
+    style::{KiraStyle as _, TextSize, Truncate},
     tokens::{Colour, colours, lengths},
 };
 
@@ -85,7 +85,7 @@ impl BadgeVariant {
 pub fn chip(fill: Option<Hsla>, ink: Hsla, edge: Option<Hsla>) -> Div {
     row(Space::S1)
         .round(Radius::Sm)
-        .border_1()
+        .framed()
         .border_color(edge.unwrap_or_else(gpui::transparent_black))
         .when_some(fill, |el, fill| el.bg(fill))
         .text_color(ink)
@@ -100,6 +100,7 @@ pub struct Badge {
     attrs: Vec<(&'static str, SharedString)>,
     fill: Option<Hsla>,
     truncate: bool,
+    wrap: bool,
     large: bool,
     icon_size: Option<IconSize>,
     weight: Option<FontWeight>,
@@ -107,6 +108,7 @@ pub struct Badge {
     edge: Option<Hsla>,
     tip: Option<SharedString>,
     remove: Option<(SharedString, Press)>,
+    press: Option<Press>,
     key: Option<SharedString>,
     /// The words of `label`, and how many children come before them.
     words: Option<(usize, SharedString)>,
@@ -123,6 +125,7 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         attrs: Vec::new(),
         fill: None,
         truncate: false,
+        wrap: false,
         large: false,
         icon_size: None,
         weight: None,
@@ -130,6 +133,7 @@ pub fn badge(testid: impl Into<SharedString>) -> Badge {
         edge: None,
         tip: None,
         remove: None,
+        press: None,
         key: None,
         words: None,
         children: Vec::new(),
@@ -205,6 +209,27 @@ impl Badge {
         self
     }
 
+    /// The owner band of `hue` and the ink that reads on it: `None` is no colour, grey sits on the
+    /// field ground.
+    #[must_use]
+    pub fn hue(mut self, hue: Option<Hue>) -> Self {
+        let (fill, ink) = match hue {
+            None => (colours::BG_INPUT.hsla(), colours::FG_MUTED.hsla()),
+            Some(Hue::Grey) => (colours::BG_INPUT.hsla(), colours::FG.hsla()),
+            Some(hue) => (hue.band().hsla(), colours::FG.hsla()),
+        };
+        self.fill = Some(fill);
+        self.ink = Some(ink);
+        self.attr("hue", hue.map_or("", Hue::name))
+    }
+
+    /// The pill is a button: it takes the focus and presses.
+    #[must_use]
+    pub fn on_press(mut self, press: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.press = Some(std::rc::Rc::new(press));
+        self
+    }
+
     /// A one-pixel border.
     #[must_use]
     pub fn edge(mut self, edge: Hsla) -> Self {
@@ -245,6 +270,13 @@ impl Badge {
         self
     }
 
+    /// The pill takes as many lines as its words need when the row has no room for them.
+    #[must_use]
+    pub fn wrap(mut self, wrap: bool) -> Self {
+        self.wrap = wrap;
+        self
+    }
+
     #[must_use]
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         let label = label.into();
@@ -274,12 +306,9 @@ fn remove_control(
     let testid = SharedString::from(format!("{owner}-remove"));
     let id = SharedString::from(format!("{key}-remove"));
     let focus = focus_for(&id, window, cx);
-    let control = pressable(id, &focus, false, Some(press))
-        .role(Role::Button)
+    let control = super::press(id, &focus, Face::new(FaceKind::Control), Some(press))
         .aria_label(label.clone())
         .flex_none()
-        .cursor_default()
-        .focus_ring()
         .child(icon("close").size(lengths::T_MD))
         .delayed_tooltip(tooltip_of(tooltip_card(label.clone())));
     mark(testid, control).focus(&focus).widget(Widget {
@@ -319,7 +348,7 @@ impl RenderOnce for Badge {
                 TextSize::Sm
             })
             .text_color(self.ink.unwrap_or(colour))
-            .when_some(self.edge, |el, edge| el.border_1().border_color(edge))
+            .when_some(self.edge, |el, edge| el.framed().border_color(edge))
             .when_some(self.weight, |el, weight| el.font_weight(weight))
             .when_some(self.fill.or(fill), |el, fill| el.bg(fill))
             .when(count, |el| {
@@ -342,6 +371,19 @@ impl RenderOnce for Badge {
             }
             .flex_shrink(1.0);
         }
+        if self.wrap {
+            let height = if self.large {
+                lengths::CONTROL_H_LG
+            } else {
+                lengths::CONTROL_H_SM
+            };
+            el = el
+                .h_auto()
+                .min_h(px(height))
+                .min_w_0()
+                .flex_shrink(1.0)
+                .whitespace_normal();
+        }
         if let Some(name) = self.icon {
             let size = if self.large {
                 14.0
@@ -359,23 +401,42 @@ impl RenderOnce for Badge {
         if let Some((at, words)) = self.words {
             let shown = if self.truncate && self.tip.is_none() {
                 clipped_tip(format!("{key}-words:{words}"), words).into_any_element()
+            } else if self.wrap {
+                div().min_w_0().child(text(words)).into_any_element()
             } else {
                 text(words).into_any_element()
             };
             children.insert(at, shown);
         }
         let el = el.children(children).children(remove);
-        // A tooltip needs an id; an untipped pill stays a plain box.
-        let el = match self.tip {
-            Some(tip) => el
+        // A press or a tooltip needs an id; a plain pill stays a plain box.
+        let mut focus = None;
+        let el = match (self.press, self.tip) {
+            (Some(press), tip) => {
+                let held = focus_for(&key, window, cx);
+                // Filled: no hover.
+                let face = Face::new(FaceKind::Control).hover(None);
+                let el = super::press(key, &held, face, Some(press)).child(el);
+                focus = Some(held);
+                match tip {
+                    Some(tip) => el
+                        .delayed_tooltip(tooltip_of(tooltip_card(tip)))
+                        .into_any_element(),
+                    None => el.into_any_element(),
+                }
+            }
+            (None, Some(tip)) => el
                 .id(key)
                 .delayed_tooltip(tooltip_of(tooltip_card(tip)))
                 .into_any_element(),
-            None => el.into_any_element(),
+            (None, None) => el.into_any_element(),
         };
         let mut marked = mark(self.testid, el)
             .variant(self.variant.name())
             .flag("data", self.data);
+        if let Some(focus) = &focus {
+            marked = marked.focus(focus);
+        }
         if self.data {
             marked = marked.font_data();
         }
@@ -545,15 +606,9 @@ pub fn named_colour_chip(
     hue: Option<Hue>,
     label: impl Into<SharedString>,
 ) -> Badge {
-    let (fill, text_colour) = match hue {
-        None => (colours::BG_INPUT.hsla(), colours::FG_MUTED.hsla()),
-        Some(Hue::Grey) => (colours::BG_INPUT.hsla(), colours::FG.hsla()),
-        Some(hue) => (hue.band().hsla(), colours::FG.hsla()),
-    };
     badge(testid)
         .variant(BadgeVariant::Chip)
-        .fill(fill)
         .data_font(true)
-        .attr("hue", hue.map_or("", Hue::name))
-        .child(div().text_color(text_colour).child(text(label)))
+        .hue(hue)
+        .child(text(label))
 }

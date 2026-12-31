@@ -1,28 +1,31 @@
 //! Gallery page of the `controls` family: every widget in every state.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui::{
-    AnyElement, Context, FocusHandle, IntoElement, ParentElement as _, Render, SharedString,
-    Styled as _, Window, div, px,
+    AnyElement, Context, FocusHandle, Image, ImageFormat, IntoElement, ParentElement as _, Render,
+    SharedString, Styled as _, Window, div, px,
 };
 
 use crate::controls::{
-    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
-    InlineKind, KeyValueColumns, KeyValueDensity, Outline, Press, QueryLabels, QueryState,
-    QueryVariant, ScriptState, SpinnerIcon, Tone, action_button, alert, badge, branch_chip, card,
-    chip, clamped, clipped_inked, clipped_medium, code_block, colour_chip, colour_dot,
-    detail_section, disclosure, empty_state, error_alert, error_alert_around, error_chip,
-    flush_detail_section, focus_for, full_error, glyph_line_sm, icon_button, inked_of,
-    inline_state, kbd, key_value_list, key_value_row, medium_of, meter, module_start, muted_label,
-    muted_label_noted, muted_of, muted_sm_of, muted_xs_of, named_value_chip, note_of, path_chip,
-    path_line, picker_trigger, progress, progress_toned, query_view, quoted, remark, row_error,
-    save_error, script_progress, sized_of, skeleton, spinner, split_button, status_dot,
-    status_letter, subtle, swatch, toned_of, ui_of, unbroken, value_button, value_chip,
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant,
+    DISABLED_ALPHA, DotShape, Face, FaceKind, Hue, InlineKind, KeyValueColumns, KeyValueDensity,
+    Outline, Press, QueryLabels, QueryState, QueryVariant, ScriptState, SpinnerIcon, Tone,
+    action_button, alert, badge, branch_chip, card, chip, clamped, clipped_inked, clipped_medium,
+    code_block, colour_chip, colour_dot, detail_section, disclosure, empty_state, error_alert,
+    error_alert_around, error_chip, flush_detail_section, focus_for, full_error, glyph_line_sm,
+    icon_button, inked_of, inline_state, kbd, key_value_list, key_value_row, medium_of, meter,
+    module_start, muted_label, muted_label_noted, muted_of, muted_sm_of, muted_xs_of,
+    named_value_chip, note_of, path_chip, path_line, picker_trigger, press, progress,
+    progress_toned, query_view, quoted, remark, row_error, save_error, script_progress, shaped_dot,
+    sized_of, skeleton, sparkline, spinner, split_button, status_dot, status_letter, subtle,
+    swatch, toned_of, ui_of, unbroken, value_button, value_chip,
 };
+use crate::icon::app_icon;
 use crate::mark::{mark, text};
 use crate::scale::{Height, SHARE_BAR_H, USAGE_BAR_H, Width};
-use crate::style::{KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize, row_height};
 use crate::table::{
     Cell, ColumnWidth, column_heads, table, table_column, table_head, table_line, table_row,
 };
@@ -42,6 +45,8 @@ pub const WIDGETS: &[&str] = &[
     "colour_chip",
     "colour_dot",
     "status_dot",
+    "shaped_dot",
+    "sparkline",
     "kbd",
     "spinner",
     "progress",
@@ -115,11 +120,16 @@ pub(crate) fn section(title: &'static str, items: Vec<AnyElement>) -> impl IntoE
 
 pub struct ControlsGallery {
     open: bool,
+    /// The cell of "States" pressed last.
+    last: Option<&'static str>,
 }
 
 impl ControlsGallery {
     pub fn new() -> Self {
-        Self { open: true }
+        Self {
+            open: true,
+            last: None,
+        }
     }
 }
 
@@ -723,11 +733,87 @@ impl Render for ControlsGallery {
                         ],
                     ))
                     .child(section("query_view", query_states()))
+                    .child(section("States", states(self.last, window, cx)))
+                    .child(section("shaped_dot, sparkline, app_icon", shapes()))
                     .child(section("quiet words", quiet_words(&value_focus)))
                     .child(section("row errors", row_errors())),
             )
     }
 }
+
+/// One control of every face kind at rest, chosen and disabled. A spec adds hover and focus.
+fn states(
+    last: Option<&'static str>,
+    window: &mut Window,
+    cx: &mut Context<ControlsGallery>,
+) -> Vec<AnyElement> {
+    const KINDS: [(FaceKind, &str); 6] = [
+        (FaceKind::Control, "control"),
+        (FaceKind::Row, "row"),
+        (FaceKind::Cell, "cell"),
+        (FaceKind::Tab, "tab"),
+        (FaceKind::Link, "link"),
+        (FaceKind::Text, "text"),
+    ];
+    const IDS: [[&str; 3]; 6] = [
+        ["control-rest", "control-selected", "control-disabled"],
+        ["row-rest", "row-selected", "row-disabled"],
+        ["cell-rest", "cell-selected", "cell-disabled"],
+        ["tab-rest", "tab-selected", "tab-disabled"],
+        ["link-rest", "link-selected", "link-disabled"],
+        ["text-rest", "text-selected", "text-disabled"],
+    ];
+    let view = cx.entity();
+    let mut cells = Vec::new();
+    for ((kind, name), ids) in KINDS.into_iter().zip(IDS) {
+        for (at, id) in ids.into_iter().enumerate() {
+            let testid = format!("gallery-state-{id}");
+            let focus = focus_for(&testid.clone().into(), window, cx);
+            let face = Face::new(kind).selected(at == 1).disabled(at == 2);
+            let held = view.clone();
+            let pick: Press = Rc::new(move |_, cx| {
+                held.update(cx, |page, cx| {
+                    page.last = Some(id);
+                    cx.notify();
+                });
+            });
+            let pick = (at != 2).then_some(pick);
+            let cell = press(testid.clone(), &focus, face, pick)
+                .px(px(lengths::S_3))
+                .py(px(lengths::S_1))
+                .child(text(format!("{name} {at}")));
+            let mut marked = mark(testid, cell).focus(&focus);
+            if at == 2 {
+                marked = marked.alpha(DISABLED_ALPHA);
+            }
+            cells.push(marked.into_any_element());
+        }
+    }
+    let shown = last.unwrap_or("none");
+    cells.push(mark("gallery-state-last", text(shown)).into_any_element());
+    cells
+}
+
+fn shapes() -> Vec<AnyElement> {
+    let dots = [DotShape::Filled, DotShape::Ring, DotShape::Square]
+        .into_iter()
+        .map(|shape| shaped_dot(Tone::Info, shape, false, None).into_any_element());
+    let line = sparkline(
+        vec![1.0, 4.0, 2.0, 6.0, 3.0],
+        None,
+        colours::INFO.hsla(),
+        row_height(),
+    );
+    let icon = Image::from_bytes(ImageFormat::Svg, APP_ICON_SVG.to_vec());
+    dots.chain([
+        div().wide(Width::W40).child(line).into_any_element(),
+        app_icon(Arc::new(icon)).into_any_element(),
+    ])
+    .collect()
+}
+
+/// Stands in for the app's icon, which the shell holds.
+const APP_ICON_SVG: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#2d9cdb"/></svg>"##;
 
 fn quiet_words(focus: &FocusHandle) -> Vec<AnyElement> {
     let press: Press = Rc::new(|_, _| {});

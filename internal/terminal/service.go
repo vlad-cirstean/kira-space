@@ -51,6 +51,7 @@ func DefaultCwd() string {
 type Service struct {
 	Emit     appevent.Emitter
 	Registry *Registry
+	OnInput  func(terminalID string, data []byte)
 }
 
 // Write decodes dataB64 into the pty; a no-op for an id with no live session (a keystroke can race
@@ -65,6 +66,9 @@ func (s *Service) Write(terminalID, dataB64 string) error {
 	}
 	if err := s.Registry.Write(terminalID, data); err != nil {
 		return ipcerr.Internal(err.Error())
+	}
+	if s.OnInput != nil {
+		s.OnInput(terminalID, data)
 	}
 	return nil
 }

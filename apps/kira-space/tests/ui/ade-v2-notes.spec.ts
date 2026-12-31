@@ -113,14 +113,14 @@ test('Add note reveals the composer; Mod+Enter sends AddNote with Markdown and h
   await expect(page.locator(t('ade-note-composer'))).toHaveCount(0);
 });
 
-test('the composer draft survives a switch to the Sessions tab and back', async ({ relaunch }) => {
+test('the composer draft survives a switch to Details and back', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
   await openActivity(page);
   await page.locator(t('ade-note-add')).click();
   await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
   await page.keyboard.type('half a thought');
-  await page.locator(t('ade-panel-tab-sessions')).click();
-  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
+  await page.locator(t('ade-panel-tab-main')).click();
+  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`)).toHaveText(
     'half a thought',

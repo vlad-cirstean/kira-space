@@ -5,6 +5,7 @@ import {
   adeCard as card,
   expectAgentLaunched,
   expectLaunchRefused,
+  openLaunchMenu,
   openPlan,
   selectTask,
 } from './support/adeV2';
@@ -37,7 +38,7 @@ function freshBoard(state = 'off') {
       id: 'T_fresh',
       branchIds: ['b_fresh'],
       createdAt: 1_789_808_400_000,
-      orchestrator: { state, waiting: 0 },
+      orchestrator: { state },
     };
     const row = {
       ...fresh.branches[0],
@@ -68,7 +69,7 @@ function startedMocks() {
   ];
 }
 
-test('a fresh task shows Start in the panel action bar, not the card; the Sessions plus offers an agent on the new branch', async ({
+test('a fresh task shows Start in the panel action bar, not the card; the session button offers an agent on the new branch', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -78,10 +79,8 @@ test('a fresh task shows Start in the panel action bar, not the card; the Sessio
   await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(0);
   await selectTask(page, 'T_fresh');
   await expect(page.locator(`${t('ade-panel')} ${start}`)).toBeEnabled();
-  await page.locator(t('ade-panel-tab-sessions')).click();
-  const plus = page.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`);
-  await expect(plus).toBeEnabled();
-  await plus.click();
+  await expect(page.locator(t('ade-sessions-menu-trigger'))).toBeEnabled();
+  await openLaunchMenu(page);
   await expect(
     page.locator('[data-testid^="menu-item-ade-task-launch-agent-"]').first(),
   ).not.toHaveAttribute('data-disabled', '');
@@ -106,7 +105,7 @@ test('Start sits before Archive, Files and the more menu in the action bar', asy
   expect(xs).toEqual([...xs].sort((x, y) => x - y));
 });
 
-test('the header Start calls StartTask once and opens the agent in the Sessions tab', async ({
+test('the header Start calls StartTask once and opens the agent in the sessions tab', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, startedMocks());
@@ -128,13 +127,18 @@ test('the header Start calls StartTask once and opens the agent in the Sessions 
 test('Start shows in the panel while the orchestrator is off, never for a running orchestrator', async ({
   relaunch,
 }) => {
-  for (const [state, shown] of [
-    ['off', 1],
-    ['live', 0],
-    ['busy', 0],
+  const fx = adeFixture<{ sessions: Record<string, unknown>[] }>('sessions');
+  const ended = { ...fx.sessions[0], taskId: 'T_fresh', branchId: '', state: 'stopped' };
+  // Running is what the backend derives the state from; a stopped session leaves it off.
+  for (const [state, sessions, shown] of [
+    ['off', [], 1],
+    ['off', [ended], 1],
+    ['live', [], 0],
+    ['busy', [], 0],
   ] as const) {
     const { window: page } = await openPlan(relaunch, [
       { channel: IPC.adeTaskBoard, response: freshBoard(state) },
+      { channel: IPC.adeTaskSessions, response: { sessions } },
     ]);
     await selectTask(page, 'T_fresh');
     await expect(page.locator(t('ade-panel'))).toBeVisible();

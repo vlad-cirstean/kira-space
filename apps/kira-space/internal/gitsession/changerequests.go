@@ -512,7 +512,7 @@ func (e *RepoEntry) resolveBranchChangeRequest(ctx context.Context, branch strin
 
 	// A complete persisted index answers a held branch with no host call.
 	if !fresh {
-		if cr, ok := e.indexedBranch(p, repo, branch); ok {
+		if cr, _, ok := e.indexedBranch(p, repo, branch); ok {
 			e.maybePurgeClosed(ctx, branch, &cr)
 			return okResult([]githost.ChangeRequest{cr})
 		}
@@ -554,26 +554,36 @@ func (e *RepoEntry) resolveBranchChangeRequest(ctx context.Context, branch strin
 }
 
 // CachedBranchChangeRequest is the change request already known for branch, of any age; it never
-// calls the host.
-func (e *RepoEntry) CachedBranchChangeRequest(ctx context.Context, branch string) (githost.ChangeRequest, bool) {
+// calls the host. The time is that of the host answer, zero when unknown.
+func (e *RepoEntry) CachedBranchChangeRequest(ctx context.Context, branch string) (githost.ChangeRequest, time.Time, bool) {
 	p, repo, ok := e.hostRepo(ctx)
 	if !ok {
-		return githost.ChangeRequest{}, false
+		return githost.ChangeRequest{}, time.Time{}, false
 	}
-	if cr, ok := e.indexedBranch(p, repo, branch); ok {
-		return cr, true
+	if cr, at, ok := e.indexedBranch(p, repo, branch); ok {
+		return cr, at, true
 	}
 	if snapshot, state := e.host.snapshotGet(); state != cacheMiss {
 		for _, cr := range snapshot {
 			if cr.HeadRef == branch && cr.HeadOwner == repo.Owner {
-				return cr, true
+				return cr, e.host.fetchedAt(""), true
 			}
 		}
 	}
 	if cr, state := e.host.branchCacheGet(branch); state != cacheMiss && cr != nil {
-		return *cr, true
+		return *cr, e.host.fetchedAt(branch), true
 	}
-	return githost.ChangeRequest{}, false
+	return githost.ChangeRequest{}, time.Time{}, false
+}
+
+// fetchedAt is when branch's cache entry was stored; the snapshot's time for "".
+func (s *hostState) fetchedAt(branch string) time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if branch == "" {
+		return s.snapshotAt
+	}
+	return s.branch[branch].cachedAt
 }
 
 func branchResult(cr *githost.ChangeRequest) ChangeRequestLookup {

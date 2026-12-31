@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AdeWaitingOnMax } from '@ade/board/stepLine';
+import { AdeTaskStatusMax } from '@ade/board/stepLine';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { Input } from '@theme/components/ui/input';
@@ -12,7 +12,7 @@ import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import type { PhoneTask } from '../state/usePhoneBoard';
 import PermissionHint from './PermissionHint.vue';
 
-// What fits a phone: set what the task waits on, mark done, shelve the task. Title, estimate
+// What fits a phone: set the task status, mark done, shelve the task. Title, estimate
 // and planning a day stay on the computer.
 const props = defineProps<{ task: PhoneTask }>();
 
@@ -25,19 +25,19 @@ const shelves = computed(() =>
   (['later', 'backlog'] as const).filter((s) => s !== props.task.shelf),
 );
 
-const waitingText = ref(props.task.task.waitingOn);
+const statusText = ref(props.task.task.status);
 watch(
-  () => props.task.task.waitingOn,
-  (waitingOn) => {
-    waitingText.value = waitingOn;
+  () => props.task.task.status,
+  (status) => {
+    statusText.value = status;
   },
 );
 
-async function saveWaiting(): Promise<void> {
+async function saveStatus(): Promise<void> {
   await surface.run(() =>
-    writes.setTaskWaiting.mutateAsync({
+    writes.setTaskStatus.mutateAsync({
       taskId: props.task.task.id,
-      waitingOn: waitingText.value.trim(),
+      status: statusText.value.trim(),
       key: newIntentKey(),
     }),
   );
@@ -68,15 +68,15 @@ function shelve(shelf: 'later' | 'backlog'): void {
 <template>
   <PermissionHint v-if="!permissions.write" :what="t('mobile.task.actions.writeOff.hint')" />
   <div v-else class="flex flex-col gap-3 px-3 py-3" data-testid="task-actions">
-    <form class="flex flex-col gap-2 text-kira-md" @submit.prevent="saveWaiting">
+    <form class="flex flex-col gap-2 text-kira-md" @submit.prevent="saveStatus">
       <Input
-        v-model="waitingText"
-        class="min-h-touch"
-        :maxlength="AdeWaitingOnMax"
-        :aria-label="t('space.ade.waitingOn.label')"
-        data-testid="task-waiting-on-input"
+        v-model="statusText"
+        size="touch"
+        :maxlength="AdeTaskStatusMax"
+        :aria-label="t('common.field.status.label')"
+        data-testid="task-status-input"
       />
-      <Button type="submit" size="touch" variant="dialog" data-testid="task-waiting-save">{{
+      <Button type="submit" size="touch" variant="dialog" data-testid="task-status-save">{{
         t('common.action.save.label')
       }}</Button>
     </form>

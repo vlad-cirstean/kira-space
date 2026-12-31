@@ -48,6 +48,7 @@ runs:
       # Worst case 3 x 120 s + 30 s sleeps = 390 s, inside the caller's 10-minute step.
       run: sh scripts/retry.sh 3 120 go mod download
     # No restore-keys: each saved entry holds one clean build and does not grow.
+    # scripts/trim-go-caches.sh parses this key's shape.
     - name: Cache Go build and test results (saved per commit; setup-go's go.sum-keyed entry is never refreshed and goes stale)
       if: inputs.go-cache != '' && inputs.cache-save == 'true'
       uses: actions/cache@v6

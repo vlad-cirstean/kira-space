@@ -25,7 +25,7 @@ const orScenario = "ade-orchestrator"
 var (
 	orBoardMask = flowharness.Mask("id", "taskId", "runId", "branchId", "sessionId", "startedAt", "finishedAt", "exitCode",
 		"createdAt", "updatedAt", "addedAt", "repliedAt", "sentAt", "attempt", "parentId", "branchIds", "fromTaskId", "codeRepoId")
-	orItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId")
+	orItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId", "taskId")
 )
 
 type orFixture struct {
@@ -175,7 +175,7 @@ func TestOrchestratorSpawn(t *testing.T) {
 		flowharness.WithTaskRequestWait(3*time.Second))
 	first := f.spawn(createArgs("API login", "flow", brief, agentmcp.CreateTaskRepo{Repo: "api", Base: "main"}))
 	it := waitTaskItem(t, f.app)
-	if it.Origin.Task != "Ship login" || it.Target.Name != "API login" || it.Operation.Class != "create" {
+	if it.Origin.Task != "Ship login" || it.Origin.TaskID != f.orch.ID || it.Target.Name != "API login" || it.Operation.Class != "create" {
 		t.Fatalf("item = %+v, want the parent's request for API login", it)
 	}
 	pl := itemPayload(t, it)
@@ -351,16 +351,13 @@ func TestStateYAMLSteps(t *testing.T) {
 	if got := doc["task"].(map[string]any)["steps"]; strings.TrimSpace(got.(string)) != text {
 		t.Fatalf("state.yaml task.steps = %q, want %q", got, text)
 	}
-	if err := f.app.W.AdeBoard.SetWaiting(ctx, agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator}, "CI on api", ""); err != nil {
+	if err := f.app.W.AdeBoard.SetStatus(ctx, agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator}, "CI on api", ""); err != nil {
 		t.Fatal(err)
 	}
-	doc = stateYAML(t, f.app, f.orch.ID, func(d map[string]any) bool {
+	stateYAML(t, f.app, f.orch.ID, func(d map[string]any) bool {
 		task, _ := d["task"].(map[string]any)
-		return task["waitingOn"] == "CI on api"
+		return task["status"] == "CI on api"
 	})
-	if task := doc["task"].(map[string]any); task["status"] != nil {
-		t.Fatalf("state.yaml task = %v, want no status key", task)
-	}
 }
 
 // One parent holds at most three create_task approvals open: a fourth call is refused with an

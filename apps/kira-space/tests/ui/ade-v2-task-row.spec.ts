@@ -312,19 +312,18 @@ async function headGeometry(card: UiLocator, h: UiLocator) {
       titleRight: titleBox ? titleBox.x + titleBox.width : null,
       clipped,
     },
-    meta: (await boxOf(h.locator(t('ade-card-meta'))))?.x,
+    meta: await boxOf(h.locator(t('ade-card-meta'))),
     headH: (await boxOf(h))?.height,
     row: (await rows.count()) > 0 ? rows.first() : null,
   };
 }
 
 async function branchRowGeometry(row: UiLocator) {
-  const cell = (i: number) => boxOf(row.locator(`:scope > :nth-child(2) > :nth-child(${i + 1})`));
-  const tag = await cell(4);
+  const tag = await boxOf(row.locator(t('ade-branch-tag-slot')));
   // A foreign branch leads with the owner pill, so its name sits right of the others.
   const foreign = (await row.locator(t('ade-owner-pill')).count()) > 0;
   return {
-    pr: (await cell(3))?.x,
+    pr: (await boxOf(row.locator(t('ade-branch-pr-slot'))))?.x,
     tagRight: tag ? tag.x + tag.width : null,
     tag: tag ? tag.x + tag.width / 2 : null,
     name: foreign ? null : (await boxOf(row.locator(t('ade-branch-name'))))?.x,
@@ -386,7 +385,10 @@ async function openColumns(
   height: number,
   open: string,
 ): Promise<UiPage> {
-  const widened = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } };
+  const widened = {
+    ...defaultLayout,
+    panel: { ...defaultLayout.panel, ade: { width: 340, sideOpen: false, sideWidth: 0 } },
+  };
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: gridBoard },
     ...(open ? [] : [{ channel: IPC.layoutGetAll, response: widened }]),
@@ -430,7 +432,10 @@ for (const [name, width, height, open] of [
     expect(geo.keys.T_notif?.text).toBeNull();
     expect(geo.keys.T_bill?.text).toBeNull();
     for (const k of Object.values(geo.keys)) expect(k.clipped).toBe(false);
-    same(geo.meta);
+    // The schedule ends before the time cell.
+    for (const meta of geo.meta) {
+      if (meta) expect(meta.x + meta.width).toBeLessThanOrEqual((timed[0]?.x ?? 0) + 1);
+    }
     same(geo.name);
     same(geo.tag);
     expect(new Set(geo.headH)).toEqual(new Set([44]));

@@ -103,7 +103,7 @@ test('contract: an inferred base is marked in the row tip', async ({ relaunch })
   await expect(tip.locator(t('ade-branch-tip-base-inferred'))).toHaveText('Base inferred');
 });
 
-test('contract: an unattached worktree waits on each candidate and Attach posts its args', async ({
+test('contract: an unattached worktree shows on each candidate and Attach posts its args', async ({
   relaunch,
 }) => {
   const [un] = contract<
@@ -117,9 +117,6 @@ test('contract: an unattached worktree waits on each candidate and Attach posts 
     { channel: IPC.adeTaskBoard, response: withIt },
     { channel: IPC.adeTaskAttachWorktree, response: null },
   ]);
-  await expect(
-    page.locator(`[data-testid="ade-card"][data-task-id="${TASK}"] ${t('ade-task-status')}`),
-  ).toHaveAttribute('data-kind', 'worktree unattached');
   await openTask(page, TASK);
   const bar = page.locator(t('ade-unattached-row'));
   await expect(bar).toContainText(un.branch);

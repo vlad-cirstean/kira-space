@@ -20,11 +20,10 @@ const TASK = 'T_alerts';
 
 interface Orchestrator {
   state: string;
-  waiting: number;
 }
 
 interface TimelineFx {
-  events: { id: string; taskId: string; kind?: string; request?: string; deliveredAt?: number }[];
+  events: { id: string; taskId: string; kind?: string; request?: string; mailState?: string }[];
 }
 
 function timeline(key: string, edit: (tl: TimelineFx) => void = () => {}): ControlSnapshot {
@@ -40,12 +39,10 @@ const entries = (page: UiPage, kind: string) =>
 async function openOrchestrator(
   relaunch: Parameters<typeof openPlan>[0],
   orchestrator: Orchestrator,
-  extra: Record<string, unknown> = {},
 ): Promise<UiPage> {
   const board = adeBoard((b) => {
     const task = b.tasks.find((x) => x.id === TASK) as unknown as Record<string, unknown>;
     task.orchestrator = orchestrator;
-    Object.assign(task, extra);
   });
   const { window } = await openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }]);
   return window;
@@ -53,41 +50,12 @@ async function openOrchestrator(
 
 const cardOf = (page: UiPage) => page.locator(`${t('ade-card')}[data-task-id="${TASK}"]`);
 
-test('contract: a request waits for an orchestrator that is off', async ({ relaunch }) => {
-  const page = await openOrchestrator(
-    relaunch,
-    contract<Orchestrator>('ade-kira-requests', 'Board#waiting'),
-  );
-  const chip = cardOf(page).locator(t('ade-task-status'));
-  await expect(chip).toHaveAttribute('data-kind', 'request queued');
-  await expect(chip).toHaveAttribute('data-tone', 'warn');
-  await expect(chip).toHaveText('Request queued');
-  await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toHaveCount(0);
-  await openTask(page, TASK);
-  const head = page.locator(`${t('ade-panel')} ${t('ade-task-status')}`).first();
-  await expect(head).toHaveAttribute('data-kind', 'request queued');
-  await expect(page.locator(`${t('ade-panel')} ${t('ade-orchestrator-start')}`)).toBeVisible();
-});
-
-test('contract: a request for a running orchestrator is no wait', async ({ relaunch }) => {
-  const queued = contract<Orchestrator>('ade-kira-requests', 'Board#waiting');
-  const page = await openOrchestrator(relaunch, { ...queued, state: 'busy' });
+test('contract: a given-up orchestrator raises no chip and offers Start', async ({ relaunch }) => {
+  const gaveUp = contract<{ orchestrator: Orchestrator }>('ade-kira-requests', 'Board#gaveUp');
+  const page = await openOrchestrator(relaunch, gaveUp.orchestrator);
   await expect(cardOf(page).locator(t('ade-task-status'))).toHaveCount(0);
-  await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toHaveCount(0);
-});
-
-test('contract: a given-up orchestrator shows one review requested chip and Start', async ({
-  relaunch,
-}) => {
-  const gaveUp = contract<{ needsYou: boolean; orchestrator: Orchestrator }>(
-    'ade-kira-requests',
-    'Board#gaveUp',
-  );
-  const page = await openOrchestrator(relaunch, gaveUp.orchestrator, { needsYou: gaveUp.needsYou });
-  const chip = cardOf(page).locator(t('ade-task-status'));
-  await expect(chip).toHaveCount(1);
-  await expect(chip).toHaveAttribute('data-kind', 'review requested');
   await openTask(page, TASK);
+  await expect(page.locator(`${t('ade-panel')} ${t('ade-task-status')}`)).toHaveCount(0);
   await expect(page.locator(`${t('ade-panel')} ${t('ade-orchestrator-start')}`)).toBeVisible();
 });
 
@@ -96,7 +64,7 @@ test('contract: a request is a message to the orchestrator, queued until it take
 }) => {
   const { window: page } = await openPlan(relaunch, [
     timeline('Timeline#requests', (tl) => {
-      for (const e of tl.events) if (e.request) e.deliveredAt = 0;
+      for (const e of tl.events) if (e.request) e.mailState = 'queued';
     }),
   ]);
   await openActivity(page, TASK);
@@ -108,13 +76,9 @@ test('contract: a request is a message to the orchestrator, queued until it take
   await expect(requests.locator(t('ade-timeline-delivery'))).toHaveText('Queued');
 });
 
-test('contract: each restart of a crashed orchestrator is logged, then the task needs you', async ({
-  relaunch,
-}) => {
+test('contract: each restart of a crashed orchestrator is logged', async ({ relaunch }) => {
   const fx = contract<TimelineFx>('ade-kira-requests', 'Timeline#restarts');
   const { window: page } = await openPlan(relaunch, [timeline('Timeline#restarts')]);
-  await openTask(page, TASK);
-  await expect(page.locator(t('ade-needs-you'))).toBeVisible();
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
   await expect(entries(page, 'restart')).toHaveCount(

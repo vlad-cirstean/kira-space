@@ -3,7 +3,6 @@
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _, Window, div,
-    relative,
 };
 use kira_core::behaviour::answer::answered_in;
 use kira_core::clock::Clock;
@@ -24,10 +23,10 @@ use kira_ui::Width;
 use kira_ui::controls::muted_sm_of;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::controls::{inked, muted};
+use kira_ui::layout::body_box;
 use kira_ui::layout::{column, row};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::DialogSize;
-use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::Extent;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, Table, TableRow, table, table_column, table_row};
@@ -321,12 +320,11 @@ impl CompareDialog {
     }
 
     fn content(&self, loaded: &Loaded, cx: &mut Context<Self>) -> AnyElement {
-        let mut column = div()
+        let mut column = body_box()
             .flex()
             .flex_col()
             .size_full()
             .min_h_0()
-            .line_height(relative(BODY_LINE))
             .child(self.summary(loaded, cx))
             .child(self.headers(loaded, cx));
         let note = |testid: &'static str, message: String| {

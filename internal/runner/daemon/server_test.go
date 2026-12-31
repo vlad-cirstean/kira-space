@@ -379,15 +379,15 @@ func TestHookRelayDecision(t *testing.T) {
 	}
 }
 
-// Kira never answers a permission request: the hook is journaled like a status hook and returns
-// at once with no body, so the agent's own permission flow decides.
+// A permission request waits for the desktop like any decision hook; with none it gets {}, so the
+// agent's own permission flow decides.
 func TestHookRelayPermissionRequest(t *testing.T) {
 	s := startServer(t, nil)
 	sess := spawn(t, s.Manager(), sh("t4", proto.ModePipe, "sleep 30"))
 	start := time.Now()
-	code, body := postHook(t, s, s.HookToken("t4"), "t4", []byte(`{"hook_event_name":"PermissionRequest","tool_name":"Bash"}`), nil)
-	if code != http.StatusOK || len(bytes.TrimSpace(body)) != 0 || time.Since(start) > 5*time.Second {
-		t.Fatalf("permission request: %d %q after %v, want an immediate empty 200", code, body, time.Since(start))
+	code, body := postHook(t, s, s.HookToken("t4"), "t4", []byte(`{"hook_event_name":"PermissionRequest","tool_name":"Bash"}`), map[string]string{HeaderHookTimeout: "1"})
+	if code != http.StatusOK || !failsOpen(body) || time.Since(start) < time.Second || time.Since(start) > 5*time.Second {
+		t.Fatalf("permission request: %d %q after %v, want {}", code, body, time.Since(start))
 	}
 	_ = sess.Kill()
 	recs, _, _ := startAttach(t, sess, 1).finish(t)

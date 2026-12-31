@@ -80,6 +80,9 @@ const (
 	EventNotification EventKind = "Notification"
 	EventTurnEnd      EventKind = "Stop"
 	EventSubagentEnd  EventKind = "SubagentStop"
+	// EventReadRequest is a provider asking before it reads ReadPath. It ends at Answer: never
+	// delivered, stored or logged.
+	EventReadRequest EventKind = "PermissionRequest"
 	// EventUsage is Kira's own name, never a provider hook name: the status line shim carries a
 	// rate-limit reading through the hook endpoint.
 	EventUsage EventKind = "KiraUsage"
@@ -98,6 +101,10 @@ type AgentEvent struct {
 	Source               string    `json:"source"`
 	Reason               string    `json:"reason"`
 	LastAssistantMessage string    `json:"lastAssistantMessage"`
+	// PromptSeen reports that a prompt event's payload held the prompt; MailRefs are the delivery
+	// refs found in it. The prompt text itself is never kept.
+	PromptSeen bool     `json:"-"`
+	MailRefs   []string `json:"-"`
 	// AgentID is set when a subagent fired the event; "" for the main session.
 	AgentID string `json:"agentId"`
 	// Background is the live background task count after a Stop or SubagentStop, else 0.
@@ -107,20 +114,26 @@ type AgentEvent struct {
 	NeedsInput bool `json:"-"`
 	// Usage is the reading of an EventUsage.
 	Usage *RateLimits `json:"-"`
+	// ReadPath is the absolute path an EventReadRequest asks about.
+	ReadPath string `json:"-"`
 }
 
 // IsShellTool reports whether a hook's tool name is the agent's shell: Claude `Bash`, OpenCode
 // `bash`.
 func IsShellTool(name string) bool { return strings.EqualFold(name, "bash") }
 
-// Answerable reports whether the agent can take text back from ev: a main-session turn end (it
-// continues instead of stopping) or the start of a compacted session (the text joins its context).
+// Answerable reports whether the agent can take something back from ev: a main-session turn end (it
+// continues instead of stopping), the start of a new, cleared or compacted session (the text joins
+// its context and starts no turn; a resumed session keeps what it was told), or a read request (the
+// answer allows that one call).
 func Answerable(ev AgentEvent) bool {
 	switch ev.Event {
 	case EventTurnEnd:
 		return ev.AgentID == ""
 	case EventSessionStart:
-		return ev.Source == "compact"
+		return ev.Source == "compact" || ev.Source == "startup" || ev.Source == "clear"
+	case EventReadRequest:
+		return true
 	}
 	return false
 }
@@ -287,14 +300,21 @@ func ReportsUsage(p Provider) bool {
 // MaxHookMessageBytes bounds an agent message a hook event carries.
 const MaxHookMessageBytes = 200
 
-// TruncateMessage bounds s to MaxHookMessageBytes, ending a cut text with "…", on the nearest
-// earlier rune boundary so a multi-byte UTF-8 character is never split in half.
-func TruncateMessage(s string) string {
-	if len(s) <= MaxHookMessageBytes {
+// MaxReplyBytes bounds the reply a Stop hook keeps for reading in full.
+const MaxReplyBytes = 32 << 10
+
+const ellipsis = "…"
+
+// TruncateMessage bounds s to MaxHookMessageBytes, as TruncateTo does.
+func TruncateMessage(s string) string { return TruncateTo(s, MaxHookMessageBytes) }
+
+// TruncateTo bounds s to limit bytes, ending a cut text with "…", on the nearest earlier rune
+// boundary so a multi-byte UTF-8 character is never split in half.
+func TruncateTo(s string, limit int) string {
+	if len(s) <= limit {
 		return s
 	}
-	const ellipsis = "…"
-	b := s[:MaxHookMessageBytes-len(ellipsis)]
+	b := s[:limit-len(ellipsis)]
 	for len(b) > 0 {
 		r, size := utf8.DecodeLastRuneInString(b)
 		if r != utf8.RuneError || size != 1 {
@@ -303,4 +323,22 @@ func TruncateMessage(s string) string {
 		b = b[:len(b)-size]
 	}
 	return b + ellipsis
+}
+
+// KeepEnd bounds s to limit bytes keeping its end, on a rune boundary, and returns how many bytes
+// were dropped from the start.
+func KeepEnd(s string, limit int) (string, int) {
+	if len(s) <= limit {
+		return s, 0
+	}
+	from := len(s) - limit
+	for from < len(s) && !utf8.RuneStart(s[from]) {
+		from++
+	}
+	return s[from:], from
+}
+
+// WasCut reports whether TruncateTo(_, limit) cut s: it ends in "…" within one rune of limit.
+func WasCut(s string, limit int) bool {
+	return len(s) > limit-utf8.UTFMax && strings.HasSuffix(s, ellipsis)
 }

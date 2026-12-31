@@ -36,10 +36,10 @@ func TestRestartChecklist(t *testing.T) {
 		}
 	}
 
-	// Layout: ADE panel width and the cell editor dock height.
-	width, height := 520.0, 300.0
+	// Layout: ADE panel width, its closed details side and the cell editor dock height.
+	width, height, side := 520.0, 300.0, false
 	layout, err := app.W.Layout.Set(bridge.LayoutSetArgs{Patch: model.LayoutPatch{Panel: &model.PanelsPatch{
-		Ade: &model.PanelAdePatch{Width: &width}, CellEditor: &model.PanelCellEditorPatch{Height: &height},
+		Ade: &model.PanelAdePatch{Width: &width, SideOpen: &side}, CellEditor: &model.PanelCellEditorPatch{Height: &height},
 	}}})
 	if err != nil {
 		t.Fatal(err)

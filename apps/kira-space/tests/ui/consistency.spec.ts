@@ -115,7 +115,10 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
 });
 
 test('the ADE panel width comes back from the stored layout', async ({ relaunch }) => {
-  const layout = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 520 } } };
+  const layout = {
+    ...defaultLayout,
+    panel: { ...defaultLayout.panel, ade: { width: 520, sideOpen: false, sideWidth: 0 } },
+  };
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.layoutGetAll, response: layout },
   ]);

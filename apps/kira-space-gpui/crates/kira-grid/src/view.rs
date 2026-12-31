@@ -1,5 +1,7 @@
 //! The grid view: only the rows and columns in the viewport become elements.
 
+use kira_ui::panel::GripKey;
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use unicode_width::UnicodeWidthChar as _;
@@ -92,6 +94,10 @@ pub struct GridView {
     pub(crate) revealed: Option<u64>,
     pub(crate) selection: Selection,
     pub(crate) resize: Option<Resize>,
+    /// The resize grips' focus, by column key.
+    pub(crate) grips: RefCell<HashMap<SharedString, FocusHandle>>,
+    /// Shared by the cells' nav buttons, which take no Tab stop.
+    pub(crate) nav_focus: OnceCell<FocusHandle>,
     pub(crate) drag: Option<Drag>,
     pub(crate) thumb: Option<scrollbar::Grab>,
     /// The pointer is inside the body: the thumbs show.
@@ -112,6 +118,8 @@ pub(crate) fn row_height() -> f64 {
 }
 
 const CONTEXT: &str = "DataGrid";
+/// What one arrow on a resize grip moves.
+const GRIP_STEP: f64 = 10.0;
 
 /// The widths a source gets before the user drags any: measured, then floored by their headers.
 pub fn natural_widths(source: &dyn RowSource) -> Vec<f64> {
@@ -205,6 +213,8 @@ impl GridView {
             revealed: None,
             selection: Selection::None,
             resize: None,
+            grips: RefCell::default(),
+            nav_focus: OnceCell::new(),
             drag: None,
             thumb: None,
             hovered: false,
@@ -709,6 +719,26 @@ impl GridView {
         }
     }
 
+    /// A grip's keys step a column as a drag does: Home takes the floor, End has no bound.
+    pub(crate) fn step_width(&mut self, column: usize, key: GripKey, cx: &mut Context<Self>) {
+        let (Some(&width), Some(meta)) =
+            (self.widths.get(column), self.source.columns().get(column))
+        else {
+            return;
+        };
+        let floor = header_floor(self.source.as_ref(), column);
+        let next = match key {
+            GripKey::Back => (width - GRIP_STEP).max(floor),
+            GripKey::On => width + GRIP_STEP,
+            GripKey::Home => floor,
+            GripKey::End => return,
+        };
+        self.dragged.insert(meta.key.clone(), next);
+        self.widths[column] = next;
+        cx.emit(GridEvent::Resized);
+        cx.notify();
+    }
+
     pub(crate) fn take_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus_handle(cx), cx);
     }
@@ -910,6 +940,7 @@ pub(crate) fn test_columns(names: [&str; 2]) -> Vec<crate::GridColumn> {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use kira_core::clock::Clock;
 
     use super::*;
     use crate::{Cell, GridColumn};
@@ -952,6 +983,7 @@ mod tests {
     /// Keys reach the far end of a large source, and the view follows the cursor there.
     #[gpui::test]
     fn keys_move_the_selection_and_the_view(cx: &mut TestAppContext) {
+        cx.update(Clock::install_system);
         let columns = test_columns(["a", "b"]);
         let (grid, cx) = cx.add_window_view(|window, cx| {
             let mut grid = GridView::new(Rc::new(Million(columns.clone())));

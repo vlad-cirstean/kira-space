@@ -18,7 +18,7 @@ use kira_ui::overlay::DialogSize;
 use kira_ui::tokens::colours;
 use kira_wire::bridge::{CONNECTIONS_SERVICE_UPDATE_CREDENTIALS, ConnectionsCredentialsArgs};
 
-use crate::dialogs::Dialogs;
+use crate::dialogs::{Dialogs, guarded};
 use crate::paste_panel::{Apply, PastePanel};
 
 pub(crate) struct CredentialsDialog {
@@ -62,6 +62,10 @@ impl CredentialsDialog {
         }
     }
 
+    fn close(&mut self, cx: &mut Context<Self>) {
+        self.dialogs.update(cx, |d, cx| d.close_credentials(cx));
+    }
+
     fn send(&mut self, username: Option<String>, password: Option<Secret>, cx: &mut Context<Self>) {
         let args = ConnectionsCredentialsArgs {
             id: self.id.clone(),
@@ -101,12 +105,11 @@ impl Render for CredentialsDialog {
             studio::PROJECT_CREDENTIALS_DIALOG_TITLE,
             &[("name", name.into())],
         );
-        let dialogs = self.dialogs.clone();
-        let mut view = framed("credentials-update-dialog", title, cx)
+        let view = framed("credentials-update-dialog", title, cx);
+        let mut view = guarded(view, Self::close, cx)
             .size(DialogSize::Md)
             .top(self.top)
-            .keep_on_outside_click()
-            .on_close(move |_, cx| dialogs.update(cx, |d, cx| d.close_credentials(cx)))
+            .dirty(self.panel.read(cx).typed(cx))
             .body(self.panel.clone());
         if live {
             view = view.body(mark(

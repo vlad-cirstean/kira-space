@@ -74,7 +74,7 @@ func TestInteractiveSessions(t *testing.T) {
 	first := f.start(t, "feat/api-work")
 	br := branchOf(t, board(t, app), task, f.repoID)
 	tui := waitSession(t, app, first.SessionID, "running")
-	if tui.Mode != "tui" || tui.TaskID != task || tui.TerminalID != first.TerminalID {
+	if tui.Mode != "tui" || tui.TaskID != task || tui.TerminalID != first.TerminalID || tui.Name != "" {
 		t.Fatalf("session = %+v", tui)
 	}
 	if _, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: tui.ID}); err == nil {
@@ -256,7 +256,7 @@ func TestRunningSessionsList(t *testing.T) {
 // A session started on one row of a task belongs to that row only: the Main tab shows its glyph
 // on that row. Contract ade-branch-sessions: tests/ui/ade-v2-branch-sessions.spec.ts and
 // tests/mobile/task-detail.spec.ts read these.
-var branchSessionsMask = flowharness.Mask("worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken", "agentSessionId", "terminalId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastToolAt")
+var branchSessionsMask = flowharness.Mask("worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken", "agentSessionId", "terminalId", "resumes", "cwd", "startedAt", "lastActiveAt")
 
 func TestBranchSessions(t *testing.T) {
 	dir := t.TempDir()

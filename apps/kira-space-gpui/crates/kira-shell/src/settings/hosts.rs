@@ -2,12 +2,11 @@
 //! outside the dialog's draft.
 
 use kira_ui::controls::data_text;
-use kira_ui::controls::failure_words;
 use kira_ui::controls::hint;
+use kira_ui::controls::{InlineKind, inline_state};
 use kira_ui::row;
 use kira_ui::scale;
 use kira_ui::scale::Space;
-use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::table::{Cell, ColumnWidth, TableRow, table, table_column, table_row};
 use std::rc::Rc;
 use std::time::Duration;
@@ -315,7 +314,9 @@ impl HostsPane {
                 .child(text(t(cx, state_label(&host.state), &[]))),
         );
         if host.state == "error" && !host.reason.is_empty() {
-            let reason = failure_words(host.reason.clone()).text_scale(TextSize::Sm);
+            let reason = inline_state(InlineKind::Error)
+                .flush()
+                .child(text(host.reason.clone()));
             status = status.child(mark("host-reason", reason));
         }
         if host.recreate_pending {

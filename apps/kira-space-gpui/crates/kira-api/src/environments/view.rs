@@ -10,8 +10,8 @@ use kira_ui::controls::error_alert;
 use kira_ui::controls::note_of;
 use kira_ui::controls::{Tone as UiTone, toned, toned_icon};
 use kira_ui::layout::row;
+use kira_ui::layout::{Ground, body_box, pane_root};
 use kira_ui::panel::toolbar;
-use kira_ui::scale::BODY_LINE;
 use kira_ui::scale::MATRIX_ONE_COLUMN_W;
 use kira_ui::spacer;
 use kira_ui::{Side, ruled_row};
@@ -22,7 +22,7 @@ use std::rc::Rc;
 use gpui::{
     AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
     InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render, ScrollHandle,
-    Styled as _, Subscription, Window, canvas, div, px, relative,
+    Styled as _, Subscription, Window, canvas, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::slices::SliceWindow;
@@ -734,15 +734,10 @@ impl Render for EnvironmentsView {
         )
         .absolute()
         .size_full();
-        let mut view = div()
+        let mut view = pane_root(Ground::Base)
             .id("variables-root")
-            .bg(colours::BG.hsla())
             .relative()
-            .flex()
-            .flex_col()
-            .size_full()
             .min_h_0()
-            .line_height(relative(BODY_LINE))
             .child(probe)
             .child(self.head(&matrix, cx))
             .child(self.toolbar(&matrix, cx))
@@ -756,6 +751,6 @@ impl Render for EnvironmentsView {
                 .child(self.footer(&matrix, cx));
         }
         view = view.children(self.history_popover(cx));
-        mark("variables-matrix", view)
+        mark("variables-matrix", body_box().size_full().child(view))
     }
 }

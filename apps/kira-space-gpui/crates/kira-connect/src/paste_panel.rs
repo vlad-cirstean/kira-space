@@ -3,7 +3,9 @@
 
 use kira_ui::Space;
 use kira_ui::controls::tool_button;
-use kira_ui::controls::{data_text, hint as hint_line, muted, muted_label, muted_of, muted_sm};
+use kira_ui::controls::{
+    data_text, hint as hint_line, muted, muted_label, muted_of, muted_sm, muted_sm_of,
+};
 use kira_ui::scale::PASTE_BOX_H;
 use std::rc::Rc;
 use std::time::Duration;
@@ -25,9 +27,8 @@ use kira_ui::controls::{
 };
 use kira_ui::forms::{ToggleItem, form_textarea, single_pick};
 use kira_ui::mark::{mark, text};
-use kira_ui::style::{KiraStyle as _, TextSize};
+use kira_ui::style::KiraStyle as _;
 use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
 
 /// How long typed text rests before it is read; a paste is read at once.
 const PARSE_DELAY: Duration = Duration::from_millis(250);
@@ -126,6 +127,11 @@ impl PastePanel {
             apply,
             _subscription: subscription,
         }
+    }
+
+    /// Whether the box holds text, which closing the dialog would lose.
+    pub(crate) fn typed(&self, cx: &App) -> bool {
+        !self.input.read(cx).value().is_empty()
     }
 
     fn parse_now(&mut self, cx: &mut Context<Self>) {
@@ -312,8 +318,6 @@ impl PastePanel {
         }
         if !read.notes.is_empty() || read.unrecognised > 0 {
             let mut notes = div()
-                .text_color(colours::FG_MUTED.hsla())
-                .text_scale(TextSize::Sm)
                 .flex()
                 .flex_col()
                 .children(read.notes.iter().map(|note| {
@@ -330,7 +334,7 @@ impl PastePanel {
                 );
                 notes = notes.child(div().child(text(line)));
             }
-            out.push(mark("paste-credentials-notes", notes).into_any_element());
+            out.push(mark("paste-credentials-notes", muted_sm_of(notes)).into_any_element());
         }
         out
     }

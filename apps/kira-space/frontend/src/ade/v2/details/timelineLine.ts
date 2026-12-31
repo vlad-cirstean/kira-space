@@ -16,6 +16,10 @@ const REQUEST_KEYS = {
   changeBase: 'space.ade.timeline.kind.kiraRequestChangeBase.label',
   review: 'space.ade.timeline.kind.kiraRequestReview.label',
   approve: 'space.ade.timeline.kind.kiraRequestApprove.label',
+  ciFailed: 'space.ade.timeline.kind.kiraNoticeCiFailed.label',
+  changesRequested: 'space.ade.timeline.kind.kiraNoticeChangesRequested.label',
+  approved: 'space.ade.timeline.kind.kiraNoticeApproved.label',
+  conflicts: 'space.ade.timeline.kind.kiraNoticeConflicts.label',
 } as const;
 
 function finishLine(e: TimelineEvent): string {
@@ -141,14 +145,13 @@ export function eventLine(e: TimelineEvent): string {
         : t('space.ade.timeline.kind.stepGoto.label', { to: e.to ?? '' });
     case 'workflow.pick':
       return t('space.ade.timeline.kind.workflowPick.label', { workflow: e.workflow ?? '' });
-    case 'status.set':
-      return t('space.ade.timeline.kind.statusSet.label', {
-        status: e.status ?? '',
-      });
-    case 'waiting.set':
-      return e.waitingOn
-        ? t('space.ade.waitingOn.what.label', { what: e.waitingOn })
-        : t('space.ade.timeline.kind.waitingCleared.label');
+    case 'status.set': {
+      // Events from before the text field keep their words in `status`.
+      const status = e.text || e.status;
+      return status
+        ? t('space.ade.timeline.kind.statusSet.label', { status })
+        : t('space.ade.timeline.kind.statusCleared.label');
+    }
     case 'spawn':
       return t('space.ade.timeline.kind.spawn.label', {
         name: e.spawn?.name ?? '',
@@ -205,7 +208,6 @@ const ICONS: Record<'created' | 'branch' | 'artifact' | TimelineEvent['kind'], s
   'step.finish': 'check',
   'workflow.pick': 'type-hierarchy',
   'status.set': 'tag',
-  'waiting.set': 'watch',
   divergence: 'git-compare',
   spawn: 'rocket',
   restart: 'refresh',

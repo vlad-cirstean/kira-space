@@ -24,8 +24,9 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_ui::controls::{
-    ButtonVariant, MenuAt, RowMenu as _, action_button, inked, pressable, tint,
+    ButtonVariant, Face, FaceKind, MenuAt, RowMenu as _, action_button, clipped, inked, press, tint,
 };
+use kira_ui::overlay::tooltip_card;
 use kira_ui::style::{KiraStyle as _, TextSize};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -150,12 +151,14 @@ impl PlanView {
         if let Some(over) = &band.overflow {
             let (view, ids, to) = (cx.entity(), over.ids.clone(), over.to);
             let button = action_button("ade-band-overflow-move")
-                .label(over.label.clone())
+                .content(clipped(over.label.clone()))
+                .name(over.label.clone())
+                .tooltip(tooltip_card(over.label.clone()))
                 .variant(ButtonVariant::DialogDanger)
                 .on_press(move |_, cx| {
                     view.update(cx, |this, cx| this.shift_tasks(&ids, Some(to), cx));
                 });
-            let body = line(colours::STATUS_RED, &over.note).child(button);
+            let body = line(colours::STATUS_RED, &over.note).child(div().min_w_0().child(button));
             lines.push(body.into_any_element());
         }
         lines
@@ -186,7 +189,8 @@ impl PlanView {
     fn band_label(&self, band: &BandModel, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let focus = self.stop(format!("day:{}", band.key), cx);
         let open = self.day_menu_opener(band, cx);
-        let body = pressable(("ade-band-label", band.key as u64), &focus, false, None)
+        let face = Face::new(FaceKind::Row).hover(None);
+        let body = press(("ade-band-label", band.key as u64), &focus, face, None)
             .row_menu(&focus, open)
             .child(text(band.label.clone()));
         mark("ade-band-label", body)

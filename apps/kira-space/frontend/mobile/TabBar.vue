@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import StatusDot from '@theme/components/StatusDot.vue';
 import { Badge } from '@theme/components/ui/badge';
+import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { useApprovals } from '@workbench/approvals/approvalsQueries';
 import { computed } from 'vue';
@@ -26,28 +27,31 @@ const TABS = [
     class="flex border-t border-border bg-chrome pb-[env(safe-area-inset-bottom)]"
     :aria-label="t('mobile.tabs.nav.aria')"
   >
-    <RouterLink
+    <Button
       v-for="tab in TABS"
       :key="tab.id"
-      :to="tab.to"
-      class="flex min-h-12 flex-1 items-center justify-center gap-1.5 text-kira-md text-muted-foreground no-underline aria-[current=page]:font-medium aria-[current=page]:text-fg"
-      :data-testid="`tab-${tab.id}`"
+      as-child
+      variant="toolbar"
+      size="touch"
+      class="h-auto min-h-12 flex-1 gap-1.5 rounded-none px-0 text-kira-md font-normal aria-[current=page]:font-medium aria-[current=page]:text-fg"
     >
-      {{ t(tab.label) }}
-      <Badge
-        v-if="tab.id === 'plan' && approvalCount > 0"
-        variant="count"
-        data-testid="tab-plan-badge"
-        >{{
-          approvalCount
-        }}</Badge
-      >
-      <StatusDot
-        v-if="tab.id === 'activity' && runAlert"
-        tone="warn"
-        :label="t('mobile.tabs.activity.runAlert.label')"
-        data-testid="tab-activity-dot"
-      />
-    </RouterLink>
+      <RouterLink :to="tab.to" :data-testid="`tab-${tab.id}`">
+        {{ t(tab.label) }}
+        <Badge
+          v-if="tab.id === 'plan' && approvalCount > 0"
+          variant="count"
+          data-testid="tab-plan-badge"
+          >{{
+            approvalCount
+          }}</Badge
+        >
+        <StatusDot
+          v-if="tab.id === 'activity' && runAlert"
+          tone="warn"
+          :label="t('mobile.tabs.activity.runAlert.label')"
+          data-testid="tab-activity-dot"
+        />
+      </RouterLink>
+    </Button>
   </nav>
 </template>

@@ -1,10 +1,10 @@
 import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture';
 import type { PortSnapshot } from '../../ipc/support/types';
-import { expect, settle, studioTest as test, type UiPage } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
-import { acceptConfirm } from './support/dialogs';
+import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { readSnapshot } from './support/engineFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { openBrowseLeaf } from './support/tree';
@@ -80,15 +80,35 @@ test('Save is held while the write is out and sends once', async ({ relaunch }) 
   expect(await sentMutates(stream)).toHaveLength(1);
 });
 
-test('a press outside the key view keeps the edit popover and its text', async ({ relaunch }) => {
+test('a press outside asks before a changed value is dropped', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: redisControl, stream: [read] });
   await openBrowseNamespace(page);
   await openKey(page);
   await page.click('[data-testid="keyvalue-edit"]');
   await page.fill('[data-testid="keyvalue-edit-input"]', 'new');
   await page.click('[data-testid="status-bar"]');
-  await settle(page, 'a close would draw in the next frame');
+  await cancelConfirm(page);
   await expect(page.locator('[data-testid="keyvalue-edit-input"]')).toHaveValue('new');
+  await page.click('[data-testid="status-bar"]');
+  await acceptConfirm(page);
+  await expect(page.locator('[data-testid="keyvalue-edit-popover"]')).toHaveCount(0);
+
+  await page.click('[data-testid="keyvalue-edit"]');
+  await expect(page.locator('[data-testid="keyvalue-edit-input"]')).toHaveValue('old');
+  await page.click('[data-testid="status-bar"]');
+  await expect(page.locator('[data-testid="keyvalue-edit-popover"]')).toHaveCount(0);
+});
+
+test('a new key typed and left is there at the next opening', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: redisControl, stream: [read] });
+  await openBrowseNamespace(page);
+  await openKey(page);
+  await page.click('[data-testid="keyvalue-add"]');
+  await page.fill('[data-testid="keyvalue-add-name"]', 'typed');
+  await page.click('[data-testid="status-bar"]');
+  await expect(page.locator('[data-testid="keyvalue-add-popover"]')).toHaveCount(0);
+  await page.click('[data-testid="keyvalue-add"]');
+  await expect(page.locator('[data-testid="keyvalue-add-name"]')).toHaveValue('typed');
 });
 
 test('a delete answered after its tab closed still re-reads the listing', async ({

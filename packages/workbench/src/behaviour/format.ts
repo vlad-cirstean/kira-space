@@ -5,7 +5,6 @@ import type { MaybeRefOrGetter } from 'vue';
 // Formatting lives in `@theme/format`; this module re-exports it and keeps the reactive helper.
 export {
   formatCompactDuration,
-  formatDuration,
   formatElapsed,
   monthNames,
   weekdayNames,

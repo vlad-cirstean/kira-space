@@ -58,6 +58,8 @@
     },
     "panel": {
       "ade": {
+        "sideOpen": true,
+        "sideWidth": 0,
         "width": 0
       },
       "cellEditor": {

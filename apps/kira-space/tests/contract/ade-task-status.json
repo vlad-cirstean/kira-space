@@ -13,8 +13,7 @@
     "kind": "task",
     "notes": "",
     "orchestrator": {
-      "state": "off",
-      "waiting": 0
+      "state": "off"
     },
     "owner": "",
     "sandbox": {
@@ -24,9 +23,9 @@
       "network": "on"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "Ship login",
-    "waitingOn": ""
+    "title": "Ship login"
   },
   "args:AdeTaskService.UpdateTask#done=false": {
     "patch": {
@@ -38,8 +37,8 @@
       "jira": null,
       "kind": null,
       "sandbox": null,
-      "title": null,
-      "waitingOn": null
+      "status": null,
+      "title": null
     },
     "taskId": "<id:1>"
   },
@@ -53,8 +52,8 @@
       "jira": null,
       "kind": null,
       "sandbox": null,
-      "title": null,
-      "waitingOn": null
+      "status": null,
+      "title": null
     },
     "taskId": "<id:1>"
   }

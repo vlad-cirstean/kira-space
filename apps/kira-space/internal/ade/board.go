@@ -147,6 +147,8 @@ type TaskBoardDeps struct {
 	AutofetchMinutes func() int
 	// AgentRules reads the owner's agent rule settings fresh; nil means defaults.
 	AgentRules func() model.AgentSettings
+	// WatchFolder watches a task folder; nil is the file service's watcher.
+	WatchFolder func(fileservice.WatchOptions) (*fileservice.Watcher, error)
 	// HomeDir is the user home; worktrees go under WorktreesBase(HomeDir).
 	HomeDir string
 	Now     func() time.Time
@@ -191,16 +193,15 @@ type TaskBoard struct {
 	afterImport func(codeRepoID string)
 	folderWMu   sync.Mutex
 	folderW     map[string]*folderWatcher
-	// watches holds folder watchers of tasks with a live agent grant.
 	// seededLogs marks the branches whose setup log holds a host seed that the next setup keeps.
 	seededLogs sync.Map
 	watchMu    sync.Mutex
-	watches    map[string]*taskWatch
-	grants     map[string]int // live Space grants per task, watched or not
-	watchWG    sync.WaitGroup // final passes of stopped watchers
-	stopFlowW  func()
-	wfTimer    *time.Timer
-	startOnce  sync.Once
+	// watches holds the folder trackers of tasks with a live agent grant.
+	watches   map[string]*taskWatch
+	watchWG   sync.WaitGroup // final passes of stopped watchers
+	stopFlowW func()
+	wfTimer   *time.Timer
+	startOnce sync.Once
 
 	mu       sync.Mutex
 	repoMus  keyedMus
@@ -254,8 +255,10 @@ type TaskBoard struct {
 	envScriptMus sync.Map                   // one env-script pass per repo
 	claims       map[string]string          // smart script working in a branch's worktree
 	agent        *agentmcp.Server
-	agentReqs    agentRequests  // open agent approval requests
-	stateFiles   stateFiles     // state.yaml writers
+	agentReqs    agentRequests // open agent approval requests
+	stateFiles   stateFiles    // state.yaml writers
+	mailMu       sync.Mutex
+	mail         mailState
 	wg           sync.WaitGroup // background setups and runs; Close waits
 	busy         atomic.Int64   // tracked tasks in flight, for Idle
 	closeMu      sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
@@ -281,6 +284,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
 		caches: map[string]*repoCaches{}, rebase: map[string]*rebaseCache{}, live: map[string]*liveRun{}, tuiGrants: map[string]tuiBinding{}, tuiSandbox: map[string]*liveTUISandbox{}, setupLive: map[string]*liveRun{},
 		archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
+		mail: mailState{tries: map[string]int{}, weak: map[string]map[string]bool{}},
 	}
 	if deps.Approvals != nil {
 		for _, kind := range []string{approvals.KindTaskCreate, approvals.KindWorktreePrepare} {
@@ -653,8 +657,6 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 		tasks = append(tasks, wt)
 	}
 	b.applyParents(tasks)
-	b.applyNeedsYou(tasks)
-	b.applyReminders(tasks)
 	b.applySandboxDenial(tasks)
 	b.applyStepLine(tasks)
 	b.applyOrchestrator(tasks)

@@ -20,6 +20,7 @@ impl<E: IntoElement> IntoElement for Mark<E> {
                 focus: self.focus,
                 scroll: self.scroll,
                 scrolled: self.scrolled,
+                list: self.list,
                 widget: self.widget,
                 alpha: self.alpha,
                 element: (),
@@ -109,6 +110,17 @@ impl Mark<()> {
                         width: view.size.width + max.x,
                         height: view.size.height + max.y,
                     }
+                })
+                .or_else(|| {
+                    self.list.as_ref().map(|list| {
+                        let view = list.viewport_bounds().size;
+                        Scroll {
+                            left: px(0.0),
+                            top: -list.scroll_px_offset_for_scrollbar().y,
+                            width: view.width,
+                            height: view.height + list.max_offset_for_scrollbar().y,
+                        }
+                    })
                 })
                 .or_else(|| {
                     self.scrolled.map(|at| {

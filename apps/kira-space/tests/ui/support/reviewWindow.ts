@@ -29,16 +29,24 @@ function comment(id: number, over: Wire = {}): Wire {
     createdAt: 1_790_036_500_000,
     kind: 'change',
     state: 'open',
-    reply: '',
-    repliedAt: null,
+    replies: [],
     sentAt: null,
     origin: 'user',
     ...over,
   };
 }
 const ANSWERED = [
-  comment(1, { state: 'addressed', reply: 'Renamed to chargeFor.', sentAt: 1 }),
-  comment(2, { kind: 'question', state: 'addressed', reply: 'The API returns cents.', sentAt: 1 }),
+  comment(1, {
+    state: 'addressed',
+    replies: [{ id: 'r1', author: 'agent', body: 'Renamed to chargeFor.', at: 1 }],
+    sentAt: 1,
+  }),
+  comment(2, {
+    kind: 'question',
+    state: 'addressed',
+    replies: [{ id: 'r2', author: 'agent', body: 'The API returns cents.', at: 1 }],
+    sentAt: 1,
+  }),
   comment(3),
 ];
 const GIT = (comments: Wire[], listed?: unknown) => ({

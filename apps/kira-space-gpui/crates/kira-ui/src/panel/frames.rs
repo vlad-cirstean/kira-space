@@ -5,19 +5,19 @@ use crate::ScrollThumbs as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Axis, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
-    Window, div, px,
+    AnyElement, App, Axis, Div, ElementId, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
 };
 use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
 use super::split::{SplitPane, split_panes};
 use super::toolbar::{ToolbarKind, toolbar};
-use crate::controls::{ActionButton, tool_button};
+use crate::controls::{ActionButton, Face, FaceKind, Press, press, tool_button};
 use crate::forms::{search_field, sync_placeholder};
 use crate::mark::{caps, mark, text};
 use crate::scale::FIND_FIELD_W;
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
 /// A titled region: a heading row with action slots, then the body.
@@ -87,7 +87,7 @@ impl RenderOnce for Panel {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_scale(TextSize::Sm)
-                    .font_weight(FontWeight::MEDIUM)
+                    .medium()
                     .text_color(colours::FG_MUTED.hsla())
                     .child(title),
             )
@@ -176,7 +176,7 @@ impl RenderOnce for StatusBar {
     }
 }
 
-const NAV_WIDTH: f32 = 176.0;
+use crate::scale::SETTINGS_NAV_W as NAV_WIDTH;
 
 /// One entry of the settings navigation.
 #[derive(Clone, Debug)]
@@ -248,34 +248,33 @@ impl RenderOnce for SettingsFrame {
                 .read(cx)
                 .clone();
             let (id, on_select) = (entry.id.clone(), self.on_select.clone());
-            let mut item = div()
-                .id(ElementId::Name(format!("settings-{}", entry.id).into()))
-                // Enter and Space click a focused element.
-                .track_focus(&focus)
-                .focus_ring()
-                .flex()
-                .items_center()
-                .h(px(lengths::CONTROL_H_LG))
-                // A list longer than the dialog squeezes its rows before it scrolls.
-                .min_h(px(lengths::CONTROL_H))
-                .radius_sm()
-                .pl(px(lengths::S_4 * (entry.depth + 1) as f32))
-                .pr(px(lengths::S_4))
-                .text_scale(TextSize::Md)
-                .text_color(if on {
-                    colours::FG.hsla()
-                } else {
-                    colours::FG_MUTED.hsla()
-                })
-                .child(text(entry.label.clone()))
-                .on_click(move |_, window, cx| {
-                    if let Some(f) = &on_select {
-                        f(&id, window, cx);
-                    }
-                });
-            if on {
-                item = item.bg(colours::SELECT.hsla());
-            }
+            let pick: Press = Rc::new(move |window, cx| {
+                if let Some(f) = &on_select {
+                    f(&id, window, cx);
+                }
+            });
+            let item = press(
+                ElementId::Name(format!("settings-{}", entry.id).into()),
+                &focus,
+                Face::new(FaceKind::Row).selected(on),
+                Some(pick),
+            )
+            .role(Role::Button)
+            .flex()
+            .items_center()
+            .h(px(lengths::CONTROL_H_LG))
+            // A list longer than the dialog squeezes its rows before it scrolls.
+            .min_h(px(lengths::CONTROL_H))
+            .radius_sm()
+            .pl(px(lengths::S_4 * (entry.depth + 1) as f32))
+            .pr(px(lengths::S_4))
+            .text_scale(TextSize::Md)
+            .text_color(if on {
+                colours::FG.hsla()
+            } else {
+                colours::FG_MUTED.hsla()
+            })
+            .child(text(entry.label.clone()));
             nav = nav.child(
                 mark(format!("{}-section-{}", self.testid, entry.id), item)
                     .focus(&focus)
@@ -326,10 +325,9 @@ type OnSize = Rc<dyn Fn(f32, &mut Window, &mut App)>;
 /// The ranges a drag may take the side panel and the bottom panel to, as the web shell's.
 const SIDEBAR_RANGE: (f32, f32) = (180.0, 480.0);
 const BOTTOM_RANGE: (f32, f32) = (100.0, 500.0);
-const CENTRE_MIN: f32 = 200.0;
-const MAIN_MIN: f32 = 80.0;
-/// The chrome showing between the panes of a window.
-pub const PANE_GAP: f32 = 6.0;
+use crate::scale::CENTRE_MIN;
+use crate::scale::MAIN_MIN;
+pub use crate::scale::PANE_GAP;
 
 pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
     WorkbenchFrame {
@@ -432,6 +430,19 @@ pub fn pane_frame(content: impl IntoElement) -> gpui::Div {
         .overflow_hidden()
         .rounded(px(lengths::RADIUS))
         .bg(colours::BG.hsla())
+        .child(content)
+}
+
+/// The chrome ground around the [`pane_frame`] boxes of a view that fills the window: their gap at
+/// the sides and below.
+pub fn pane_well(content: impl IntoElement) -> gpui::Div {
+    div()
+        .size_full()
+        .min_w_0()
+        .min_h_0()
+        .px(px(PANE_GAP))
+        .pb(px(lengths::S_1))
+        .bg(colours::BG_CHROME.hsla())
         .child(content)
 }
 

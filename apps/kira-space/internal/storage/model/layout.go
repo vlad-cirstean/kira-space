@@ -6,9 +6,12 @@ type PanelProject struct {
 	Visible bool `json:"visible"`
 }
 
-// PanelAde is the ADE side panel's width in px; 0 means half the window, not zero width.
+// PanelAde is the ADE task pane and the task details beside its sessions. A width of 0 is the
+// default, not zero width: Width leaves the list its own, SideWidth is 320.
 type PanelAde struct {
-	Width float64 `json:"width"`
+	Width     float64 `json:"width"`
+	SideOpen  bool    `json:"sideOpen"`
+	SideWidth float64 `json:"sideWidth"`
 }
 
 // PanelCellEditor is the DB grid's cell editor dock height in px.
@@ -46,9 +49,14 @@ func DefaultPanelSizes() PanelSizes {
 	return PanelSizes{Project: ProjectSize{Width: 260}, Operations: OperationsSize{Height: 200}}
 }
 
-// ValidAdePanelWidth accepts 0 (="half the window") or an explicit 340..4000 drag width.
+// ValidAdePanelWidth accepts 0 (the list keeps its own width) or a 340..4000 drag width.
 func ValidAdePanelWidth(v float64) bool {
 	return v == 0 || (v >= 340 && v <= 4000)
+}
+
+// ValidAdeSideWidth accepts 0 (the default) or a 300..480 drag width.
+func ValidAdeSideWidth(v float64) bool {
+	return v == 0 || (v >= 300 && v <= 480)
 }
 
 // ValidCellEditorHeight accepts the dock's 120..480 resize range.
@@ -60,6 +68,7 @@ func ValidCellEditorHeight(v float64) bool {
 func DefaultLayout() Layout {
 	var l Layout
 	l.Panel.Project = PanelProject{Visible: true}
+	l.Panel.Ade = PanelAde{SideOpen: true}
 	l.Panel.CellEditor = PanelCellEditor{Height: 180}
 	l.Modes = make(map[string]PanelSizes, len(WindowModes.Valid))
 	for _, m := range WindowModes.Valid {
@@ -88,7 +97,9 @@ type PanelSizesPatch struct {
 }
 
 type PanelAdePatch struct {
-	Width *float64 `json:"width,omitempty"`
+	Width     *float64 `json:"width,omitempty"`
+	SideOpen  *bool    `json:"sideOpen,omitempty"`
+	SideWidth *float64 `json:"sideWidth,omitempty"`
 }
 
 type PanelCellEditorPatch struct {

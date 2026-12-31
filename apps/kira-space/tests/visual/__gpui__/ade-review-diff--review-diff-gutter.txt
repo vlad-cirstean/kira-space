@@ -8,9 +8,9 @@
           text "Open" {"x":425,"right":453.06,"cy":112.25,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
         "review-thread-body" {"box":[380,124.5,314,108],"bg":"#212125"}
           text "Review note 1: keep this branch free of the fallback. Review note 2: keep this branch free of the fallback. Review note 3: keep this branch free of the fallback. Review note 4: keep this branch free of the fallback. Review note 5: keep this branch free of the fallback. Review note 6: keep this branch free of the fallback." {"x":380,"right":694,"cy":178.5,"runs":[[0,323,"#d4d4d8",12,400,"ui"]]}
-        "review-thread-state" {"box":[402,236.5,139,22],"bg":"#212125"}
-          text "Mark addressed" {"x":434,"right":527.01,"cy":247.5,"runs":[[0,14,"#a1a1aa",12,500,"ui"]]}
-          "icon" {"attrs":{"data-icon":"check"},"box":[415,241,13,13],"bg":"#212125","ink":"#a1a1aa"}
+        "review-thread-state" {"box":[450,236.5,91,22],"bg":"#212125"}
+          text "Resolve" {"x":482,"right":527.19,"cy":247.5,"runs":[[0,7,"#a1a1aa",12,500,"ui"]]}
+          "icon" {"attrs":{"data-icon":"check"},"box":[463,241,13,13],"bg":"#212125","ink":"#a1a1aa"}
         "review-thread-edit" {"box":[545,236.5,67,22],"bg":"#212125"}
           text "Edit" {"x":577,"right":598.76,"cy":247.5,"runs":[[0,4,"#a1a1aa",12,500,"ui"]]}
           "icon" {"attrs":{"data-icon":"edit"},"box":[558,241,13,13],"bg":"#212125","ink":"#a1a1aa"}

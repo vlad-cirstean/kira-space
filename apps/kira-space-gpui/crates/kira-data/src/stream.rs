@@ -9,10 +9,11 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::view::confirm::ask_view;
 use kira_core::view::dialog_host::run_later;
 use kira_ui::{Space, column};
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Context, Entity, Subscription, Window, div};
+use gpui::{AnyElement, App, Bounds, Context, Entity, Pixels, Subscription, Window, div};
 use gpui_component::input::InputState;
 use kira_core::dialogs::confirm::Question;
 use kira_core::layout::LayoutStore;
@@ -104,6 +105,12 @@ pub(crate) struct StreamView {
     filter_row: filter::FilterRow,
     kafka: bool,
     compose: Option<write::Compose>,
+    /// A message typed and not sent, for the next opening.
+    kept_compose: Option<write::Compose>,
+    /// A message closed before its send was answered.
+    sent_compose: Option<write::Compose>,
+    /// The live box of the button that toggles the compose popover.
+    compose_button: Rc<Cell<Bounds<Pixels>>>,
     /// A mutation is on its way.
     writing: AsyncAction,
     removing: AsyncAction,
@@ -183,6 +190,9 @@ impl StreamView {
             filter_row,
             kafka,
             compose: None,
+            kept_compose: None,
+            sent_compose: None,
+            compose_button: Rc::default(),
             writing: AsyncAction::default(),
             removing: AsyncAction::default(),
             find,

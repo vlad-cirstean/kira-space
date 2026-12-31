@@ -10,7 +10,7 @@ defineProps<{ task: PhoneTask }>();
 </script>
 
 <template>
-  <AdeTaskStatus :line="task.line" :waits="task.waits" :parked="task.task.kind === 'parked'" />
+  <AdeTaskStatus :line="task.line" :parked="task.task.kind === 'parked'" />
   <AdeSandboxBadge v-if="task.sandbox" :model="task.sandbox" />
   <Badge v-if="task.task.kind === 'review'" variant="info" data-testid="task-kind">{{
     t('common.review.label')

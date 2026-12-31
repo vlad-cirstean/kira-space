@@ -51,6 +51,7 @@ import {
   selectTask,
   taskFilesControl,
 } from './support/adeV2';
+import { gitOp } from './support/dbOps';
 import { gitStreamParams } from './support/gitStreamMock';
 import { BASE_RESULTS, PORT_CONTROL, PORT_REPO, SHA_A, SHA_B } from './support/gitUiPortFixtures';
 import { calls } from './support/ipcCalls';
@@ -650,7 +651,7 @@ studioTest.describe('databases module', () => {
   });
 
   studioTest(
-    'tree rows and toolbar buttons use the default cursor; a link button uses pointer',
+    'rows, tabs and toolbar buttons use the default cursor; a link button uses pointer',
     async ({ relaunch }) => {
       const { window: page } = await relaunch({
         control: [
@@ -659,6 +660,19 @@ studioTest.describe('databases module', () => {
             response: [postgresConnectionSummary('conn-ul-1', 'Alpha DB', 'blue')],
           },
           { channel: IPC.tabsList, response: [httpRequestTab({ requestPane: 'settings' })] },
+          {
+            channel: IPC.opsRecent,
+            response: [
+              gitOp({
+                id: 'op-cursor',
+                startedAt: '2026-01-01T00:00:00.000Z',
+                durationMs: 12,
+                kind: 'fetch',
+                status: 'ok',
+                command: 'git fetch',
+              }),
+            ],
+          },
         ],
       });
       const cursor = (loc: UiLocator) => style(loc, 'cursor');
@@ -675,6 +689,16 @@ studioTest.describe('databases module', () => {
       await expect
         .poll(() => cursor(page.locator('[data-testid="http-settings-edit-global"]')))
         .toBe('pointer');
+
+      await expect.poll(() => cursor(page.locator('[data-testid="tab"]').first())).toBe('default');
+      await page.click('[data-testid="toggle-operations-panel"]');
+      await expect
+        .poll(() => cursor(page.locator('[data-testid="op-row"]').first()))
+        .toBe('default');
+      await emitEvent(page, IPC.commandPalette, undefined);
+      await expect
+        .poll(() => cursor(page.locator('[data-testid="command-palette-item"]').first()))
+        .toBe('default');
     },
   );
 

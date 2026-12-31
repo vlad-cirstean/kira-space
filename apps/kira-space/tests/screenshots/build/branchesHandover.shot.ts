@@ -62,6 +62,8 @@ test('build handover and artifacts', async ({ relaunch, consoleErrors }) => {
   await expect(chain.locator(t('ade-note-row'))).toHaveCount(1);
   await shoot(win, 'build-handover-notes', consoleErrors);
   await win.locator(t('ade-panel-tab-main')).click();
+  // The whole strip has to be inside the side for the crop.
+  await win.setViewportSize({ width: 1024, height: 1400 });
   await win.locator(t('ade-main-tab')).hover();
   await win.mouse.wheel(0, 2000);
   await expect(win.locator(t('ade-links'))).toBeVisible();

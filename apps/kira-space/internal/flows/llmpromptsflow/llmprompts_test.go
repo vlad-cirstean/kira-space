@@ -66,8 +66,8 @@ func failure(t *testing.T, err error) map[string]any {
 func TestList(t *testing.T) {
 	app := flowharness.New(t)
 	l := list(t, app)
-	if len(l.Prompts) != 133 {
-		t.Fatalf("listed %d prompts, want 133", len(l.Prompts))
+	if len(l.Prompts) != 140 {
+		t.Fatalf("listed %d prompts, want 140", len(l.Prompts))
 	}
 	for _, p := range l.Prompts {
 		if p.Overridden || p.Text != p.DefaultText || p.Hash != llmprompts.Hash(p.Text) {
@@ -75,6 +75,12 @@ func TestList(t *testing.T) {
 		}
 	}
 	app.Contract(t, scenario, "LlmPromptsService.List#entry", find(t, l, editID), flowharness.Omit("defaultText", "text"))
+	app.Contract(t, scenario, "LlmPromptsService.List#brief", find(t, l, "space.session.brief"), flowharness.Omit("defaultText", "text"))
+	preview, err := app.W.LlmPromptsSvc.Preview(llmprompts.PreviewArgs{ID: "space.session.brief"})
+	if err != nil || len(preview.Errors) != 0 {
+		t.Fatalf("preview of the brief = %+v, %v", preview, err)
+	}
+	app.Contract(t, scenario, "LlmPromptsService.Preview#brief", preview)
 }
 
 // Preview renders a draft without saving it and reports a broken one without failing.
@@ -218,7 +224,7 @@ func previewText(t *testing.T, app *flowharness.App, args llmprompts.PreviewArgs
 var forbids = regexp.MustCompile(`(?i)\bnever\b|only through|not in bash|change nothing`)
 
 // Space prompts offer paths and forbid none; the task worktree folder is offered where a task
-// starts or an agent compacts.
+// starts, a session begins or an agent compacts.
 func TestSpacePromptsOffer(t *testing.T) {
 	app := flowharness.New(t)
 	for _, in := range llmprompts.All() {
@@ -231,6 +237,7 @@ func TestSpacePromptsOffer(t *testing.T) {
 	}
 	for id, want := range map[llmprompts.ID]bool{
 		"headless.space.suffix": false, "space.compact.reminder": true, "ade.start.message": true,
+		"space.session.brief": true,
 	} {
 		if got := strings.Contains(previewText(t, app, llmprompts.PreviewArgs{ID: id}), "Task worktree folder:"); got != want {
 			t.Errorf("%s offers the worktree folder = %v, want %v", id, got, want)

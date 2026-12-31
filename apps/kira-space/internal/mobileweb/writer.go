@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
@@ -19,13 +20,18 @@ type LaunchResult struct {
 type Writer interface {
 	CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error)
 	ShelveTask(ctx context.Context, args adewire.ShelveTaskArgs) error
-	SetTaskWaiting(ctx context.Context, taskID, waitingOn string) (adewire.Task, error)
+	SetTaskStatus(ctx context.Context, taskID, status string) (adewire.Task, error)
 	SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error)
 	// AckSandboxDenial clears the standing sandbox denial; the phone never edits the sandbox.
 	AckSandboxDenial(ctx context.Context, args adewire.AckSandboxDenialArgs) error
 	// AttachWorktree gives an unattached worktree to a task.
 	AttachWorktree(ctx context.Context, args adewire.AttachWorktreeArgs) error
 	Send(ctx context.Context, args adewire.SendArgs) error
+	// SetReviewCommentState resolves or reopens a review comment; ReplyReviewComment answers it.
+	SetReviewCommentState(ctx context.Context, args adewire.ReviewCommentStateArgs) error
+	ReplyReviewComment(ctx context.Context, args adewire.ReviewCommentReplyArgs) (gitsession.CommentEntry, error)
+	// SendReviewComments posts a branch's unsent comments to the orchestrator.
+	SendReviewComments(ctx context.Context, branchID string) (adewire.ForwardReviewResult, error)
 	TakeOver(ctx context.Context, args adewire.TakeOverArgs) (LaunchResult, error)
 	// StartTask starts the task's orchestrator, opened in a desktop window.
 	StartTask(ctx context.Context, taskID string) (LaunchResult, error)

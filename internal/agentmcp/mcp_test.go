@@ -193,8 +193,8 @@ func (f *fakeSpace) PickWorkflow(_ context.Context, call SpaceCall, workflow, re
 	return nil
 }
 
-func (f *fakeSpace) SetWaiting(_ context.Context, call SpaceCall, waitingOn, reason string) error {
-	f.rec("setwaiting|" + call.TaskID + "|" + waitingOn + "|" + reason)
+func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, text, reason string) error {
+	f.rec("setstatus|" + call.TaskID + "|" + text + "|" + reason)
 	return nil
 }
 
@@ -206,6 +206,16 @@ func (f *fakeSpace) RecordNote(_ context.Context, call SpaceCall, text string) e
 func (f *fakeSpace) SendMessage(_ context.Context, call SpaceCall, to, text, _ string) (MessageResult, error) {
 	f.rec("sendmessage|" + call.TaskID + "|" + to + "|" + text)
 	return MessageResult{Delivered: []string{to}}, nil
+}
+
+func (f *fakeSpace) ReplyComment(_ context.Context, _ SpaceCall, id, _ string, resolve bool) (CommentReplyResult, error) {
+	f.rec("comment.reply " + id)
+	return CommentReplyResult{Resolved: resolve, Open: !resolve}, nil
+}
+
+func (f *fakeSpace) ReadAgent(_ context.Context, call SpaceCall, name string, limit int) (string, error) {
+	f.rec(fmt.Sprintf("readagent|%s|%s|%d", call.TaskID, name, limit))
+	return name + ": idle.", nil
 }
 
 func (f *fakeSpace) ListArtifacts(_ context.Context, task string) (TaskArtifacts, error) {
@@ -312,8 +322,8 @@ func TestGrantScopes(t *testing.T) {
 	if res, reply := stateCall(t, both, "branch.switch", map[string]any{"branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "invalid" || !strings.Contains(fmt.Sprint(firstItem(t, reply)["fix"]), "Bash") {
 		t.Fatalf("a removed action must be an invalid item whose fix names Bash: %v", reply)
 	}
-	if res, reply := stateCall(t, both, "status.set", map[string]any{"status": "wip"}); res.IsError || firstItem(t, reply)["status"] != "invalid" || !strings.Contains(fmt.Sprint(firstItem(t, reply)["fix"]), "waiting.set") {
-		t.Fatalf("the removed status.set must be an invalid item whose fix names waiting.set: %v", reply)
+	if res, reply := stateCall(t, both, "waiting.set", map[string]any{"waitingOn": "CI"}); res.IsError || firstItem(t, reply)["status"] != "invalid" || !strings.Contains(fmt.Sprint(firstItem(t, reply)["fix"]), "status.set {text}") {
+		t.Fatalf("the removed waiting.set must be an invalid item whose fix names status.set: %v", reply)
 	}
 	if res, reply := stateCall(t, sp, "operation.cancel", map[string]any{"opId": "op-1"}); res.IsError || firstItem(t, reply)["status"] != "done" {
 		t.Fatalf("operation.cancel: %v", reply)
@@ -386,11 +396,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 277},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 277},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 313},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 761},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 387},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 368},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 368},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 421},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 962},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 605},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
@@ -411,6 +421,39 @@ func TestToolSchemaBudget(t *testing.T) {
 		t.Logf("%s: %d tokens (budget %d)", c.name, tokens, c.budget)
 		if tokens > c.budget {
 			t.Errorf("%s: tools/list is %d tokens, budget %d", c.name, tokens, c.budget)
+		}
+		rel()
+	}
+}
+
+// create_task says it waits for the user only while the setting asks them.
+func TestCreateTaskText(t *testing.T) {
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
+	t.Cleanup(func() { _ = srv.Close() })
+	for _, confirm := range []bool{false, true} {
+		cfg, rel, err := srv.Register(Grant{Agent: claude.New(), TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true, ConfirmCreate: confirm})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sess, err := connect(t, cfg, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := sess.ListTools(context.Background(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var text string
+		for _, tool := range res.Tools {
+			if tool.Name == "create_task" {
+				text = tool.Description
+			}
+		}
+		if waits := strings.Contains(text, "Ask the user to approve"); waits != confirm {
+			t.Errorf("confirm=%v: create_task = %q", confirm, text)
+		}
+		if atOnce := strings.Contains(text, "It is created at once"); atOnce == confirm {
+			t.Errorf("confirm=%v: create_task = %q", confirm, text)
 		}
 		rel()
 	}
@@ -633,8 +676,8 @@ func TestAgentSpawnListing(t *testing.T) {
 	}
 }
 
-// A step session may set its own status and finish as failed, each with no reason; the four
-// timeline moves stay the orchestrator's.
+// A step session finishes as failed with no reason; the status and the four timeline moves stay
+// the orchestrator's.
 func TestStepGrantOpenActions(t *testing.T) {
 	space := &fakeSpace{}
 	srv := NewServer(Options{Dir: t.TempDir(), Space: space})
@@ -653,21 +696,35 @@ func TestStepGrantOpenActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw, _ := json.Marshal(res.Tools)
-	if !strings.Contains(string(raw), "waiting.set:") {
-		t.Error("step grant does not list waiting.set")
-	}
-	for _, a := range []string{"step.enter", "step.goto", "step.decide", "workflow.pick"} {
+	for _, a := range []string{"waiting.set", "status.set", "step.enter", "step.goto", "step.decide", "workflow.pick"} {
 		if strings.Contains(string(raw), a+":") {
 			t.Errorf("step grant lists %s", a)
 		}
 	}
-	for action, args := range map[string]map[string]any{
-		"waiting.set": {"waitingOn": "CI"},
-		"step.finish": {"status": "failed"},
-	} {
-		_, reply := stateCall(t, sess, action, args)
-		if it := firstItem(t, reply); it["status"] == "invalid" {
-			t.Errorf("%s refused: %v", action, it)
+	if _, reply := stateCall(t, sess, "step.finish", map[string]any{"status": "failed"}); firstItem(t, reply)["status"] == "invalid" {
+		t.Errorf("failed without a reason refused: %v", reply)
+	}
+	if _, reply := stateCall(t, sess, "status.set", map[string]any{"text": "review"}); firstItem(t, reply)["status"] != "invalid" || !strings.Contains(fmt.Sprint(firstItem(t, reply)["message"]), "message.send") {
+		t.Errorf("status.set from a step agent: %v", reply)
+	}
+
+	orch, relOrch, err := srv.Register(Grant{Agent: claude.New(), TaskID: "task-1", Space: true, Role: RoleOrchestrator})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer relOrch()
+	lead, err := connect(t, orch, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed, err := lead.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, _ := json.Marshal(listed.Tools)
+	for _, want := range []string{"status.set:", fmt.Sprintf("Max %d characters", MaxStatusRunes)} {
+		if !strings.Contains(string(lines), want) {
+			t.Errorf("orchestrator list lacks %q", want)
 		}
 	}
 	if _, reply := stateCall(t, sess, "step.finish", map[string]any{"status": "skipped"}); firstItem(t, reply)["status"] == "invalid" {

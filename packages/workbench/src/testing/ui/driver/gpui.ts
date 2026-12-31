@@ -1004,7 +1004,7 @@ export class GpuiLocator implements UiLocator {
     await this.editable(options);
     await this.session.input('key', { key: 'secondary-a' });
     if (value === '') await this.session.input('key', { key: 'backspace' });
-    else await this.session.input('text', { text: value });
+    else await this.session.input('text', { text: value, whole: true });
   }
 
   clear(options: ClickOptions = {}): Promise<void> {

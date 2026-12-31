@@ -1,6 +1,7 @@
 //! What a host draws over the modified side of a diff: cards under lines and marks on line numbers.
 
 use kira_ui::Space;
+use kira_ui::controls::{Face, FaceKind, Press, focus_for, press};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::scale::DIFF_RULER_LANE_W;
 use kira_ui::style::KiraStyle as _;
@@ -154,24 +155,25 @@ fn row_above(
     view: Entity<DiffView>,
 ) -> DiffRowAbove {
     let id = ElementId::NamedInteger("diff-row".into(), index as u64);
-    DiffRowAbove::new(id.clone(), at, move |_, _| {
+    DiffRowAbove::new(id.clone(), at, move |window, cx| {
         let view = view.clone();
         let glyph = match row.done {
             true => "pass-filled",
             false => "circle-large-outline",
         };
         // The whole half is the target, over the side a mark speaks of.
-        let button = div()
-            .id(id.clone())
+        let focus = focus_for(&format!("diff-row-{index}").into(), window, cx);
+        let emit: Press = Rc::new(move |_, cx| {
+            view.update(cx, |_, cx| cx.emit(DiffLineAction::Row(index)));
+        });
+        let face = Face::new(FaceKind::Control);
+        let button = press(id.clone(), &focus, face, Some(emit))
+            .aria_label(row.hint.clone())
             .flex_1()
             .flex()
             .items_center()
             .pad_x(Space::S4)
-            .cursor_pointer()
             .delayed_tooltip(tooltip(row.hint.clone(), None))
-            .on_click(move |_: &ClickEvent, _, cx| {
-                view.update(cx, |_, cx| cx.emit(DiffLineAction::Row(index)));
-            })
             .child(icon(glyph));
         div()
             .flex()
@@ -200,7 +202,6 @@ fn number(
         .flex()
         .items_center()
         .justify_end()
-        .cursor_pointer()
         .delayed_tooltip(tooltip(hint, None))
         // The mark takes no focus, as in the web's editor gutter.
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())

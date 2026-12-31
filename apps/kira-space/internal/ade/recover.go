@@ -39,13 +39,15 @@ func (b *TaskBoard) Recover(keep ...string) error {
 	b.fillRestoreOffer()
 	if b.deps.AgentDir != "" {
 		stale, _ := fileservice.Host().Glob(filepath.Join(b.deps.AgentDir, "*.mcp.json"))
+		// A brief's reader is never on the runner, so no surviving agent holds one.
+		briefs, _ := fileservice.Host().Glob(filepath.Join(b.deps.AgentDir, "*"+briefSuffix))
 		kept := b.keptTaskConfigs(keep)
-		for _, f := range stale {
+		for _, f := range slices.Concat(stale, briefs) {
 			if slices.ContainsFunc(kept, func(p string) bool { return strings.HasPrefix(filepath.Base(f), p) }) {
 				continue // a surviving agent may still read its config
 			}
 			if err := fileservice.Host().Remove(f); err != nil && !os.IsNotExist(err) {
-				slog.Warn("ade: recover: remove mcp config", "scope", "ade", "file", f, "err", err)
+				slog.Warn("ade: recover: remove launch file", "scope", "ade", "file", f, "err", err)
 			}
 		}
 	}

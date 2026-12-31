@@ -25,7 +25,8 @@ test('ade bound calls per action', async ({ relaunch }) => {
     await quiet();
     counted(action, from, most);
   };
-  await act('task-open', 5, () => openTask(page, 'T_alerts'));
+  // One more than the web app: the shown session's terminal is claimed and resized on open.
+  await act('task-open', 6, () => openTask(page, 'T_alerts'));
   await act('task-switch', 5, () => openTask(page, 'T_cart'));
   await act('task-switch-back', 5, () => openTask(page, 'T_alerts'));
   await act('panel-tab-activity', 3, () => page.click('[data-testid="ade-panel-tab-activity"]'));

@@ -1,37 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Locator } from '@playwright/test';
 import { contract } from '../ui/support/contract';
 import { keyGeometry } from '../ui/support/taskKey';
 import { expect, test } from './fixtures';
-import type { MobileServer } from './support/mockServer';
+import { asking, waitForQuestion } from './support/asking';
 import { openTaskByRoute } from './support/taskRoute';
 
 // Touch targets and shared empty states on the phone.
 
 const t = (id: string) => `[data-testid="${id}"]`;
-
-const ASK = {
-  terminalId: 'term-9ab0',
-  event: 'Notification',
-  sessionId: 'claude-9ab0',
-  cwd: '',
-  toolName: '',
-  toolUseId: '',
-  notificationType: 'permission_prompt',
-  message: 'Run the migration?',
-  source: '',
-  reason: '',
-  lastAssistantMessage: '',
-  agentId: '',
-  background: 0,
-};
-
-const waitForQuestion = (server: MobileServer, item: Locator) =>
-  expect(async () => {
-    server.emit('kira:agent:event', ASK);
-    await expect(item).toBeVisible({ timeout: 500 });
-  }).toPass();
 
 test('the reply sheet buttons are at least 44px tall', async ({ page, server, app }) => {
   server.state.auth = 'ok';
@@ -42,9 +19,9 @@ test('the reply sheet buttons are at least 44px tall', async ({ page, server, ap
   ];
   await app();
   await page.goto(`${server.url}task/T_auth`);
-  const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
+  const item = asking(page);
   await waitForQuestion(server, item);
-  await item.locator(t('needs-reply')).click();
+  await item.locator(t('plan-reply')).click();
   for (const id of ['reply-close', 'reply-send']) {
     const box = await page.locator(t(id)).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

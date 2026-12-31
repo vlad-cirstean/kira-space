@@ -13,14 +13,19 @@ import (
 // ade-status-glance: tests/ui/ade-v2-status-glance.spec.ts and tests/mobile/status-glance.spec.ts
 // read it.
 
-var glanceMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastToolAt", "codeRepoId", "worktree", "addedAt", "tip", "remoteTip", "setup", "lastCommitAt", "mergedAt", "dirtyToken")
+var glanceMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "codeRepoId", "worktree", "addedAt", "tip", "remoteTip", "setup", "lastCommitAt", "mergedAt", "dirtyToken")
 
 func TestStatusGlanceEndedDirty(t *testing.T) {
 	work := "printf 'one\\ntwo\\nthree\\n' > a.txt && git rm -q base.txt && git add -A && git commit -q -m work && echo wip > wip.txt"
 	f := newTaskFixture(t, []fakeagent.Action{{Name: "done", Sh: work}})
 	l := f.run(t, "feat/glance")
 
-	br := branchOf(t, board(t, f.app), f.taskID, f.repoID)
+	// The state writer may have started the conflict check already: read the board once it settled.
+	var br adewire.Branch
+	testx.WaitUntil(t, waitFor, func() bool {
+		br = branchOf(t, board(t, f.app), f.taskID, f.repoID)
+		return br.ConflictCheck == "done"
+	})
 	if br.DiffStat == nil || *br.DiffStat != (adewire.BranchChanges{Files: 2, Added: 3, Deleted: 1}) {
 		t.Fatalf("diffStat = %+v, want 2 files, +3 -1", br.DiffStat)
 	}

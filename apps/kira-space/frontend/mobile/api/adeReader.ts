@@ -7,6 +7,7 @@ import type {
   HostProviders,
   LogPage,
   SessionsResult,
+  TaskReviewComments,
   TaskTimeline,
   WorkflowsResult,
 } from '@ade/wire';
@@ -22,6 +23,8 @@ export const httpAdeReader: AdeReader = {
   hostProviders: () => getJson<HostProviders>('/api/ade/hosts'),
   archivedTask: (args) => getJson<ArchivedTask>('/api/ade/archived-task', { taskId: args.taskId }),
   timeline: (args) => getJson<TaskTimeline>('/api/ade/tasks/timeline', { taskId: args.taskId }),
+  taskReviewComments: (args) =>
+    getJson<TaskReviewComments>('/api/ade/tasks/review-comments', { taskId: args.taskId }),
   readLog: (args) =>
     getJson<LogPage>('/api/ade/log', { kind: args.kind, id: args.id, afterSeq: args.afterSeq }),
 };

@@ -77,6 +77,8 @@ export type {
   ReviewFileStatus,
   ReviewRangeState,
   ReviewRemovedEntry,
+  ReviewReply,
+  ReviewReplyAuthor,
   ReviewSessionSnapshot,
   SearchMatchField,
   SearchQueryParams,

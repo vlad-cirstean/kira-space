@@ -353,6 +353,17 @@ type Wired struct {
 	teardownOnce     func()
 }
 
+// emitScriptRun pushes a script run change to windows, notifications and the task state files.
+func (w *Wired) emitScriptRun(emitter appevent.Emitter) func(scriptruns.Run) {
+	return func(r scriptruns.Run) {
+		emitter.Emit(bridge.ChannelScriptRunsChanged, r)
+		w.AgentNotify.HandleScriptRun(r)
+		if w.AdeBoard != nil {
+			w.AdeBoard.ScriptRunsChanged()
+		}
+	}
+}
+
 // Build wires every service; only a Studio settings read failure errors, which main treats as
 // fatal.
 func Build(opts Options) (*Wired, error) {
@@ -526,10 +537,7 @@ func Build(opts Options) (*Wired, error) {
 	}
 	runs := &scriptruns.Service{
 		Runs: repositories.ScriptRuns, Scripts: repositories.CustomScripts, Registry: terminalRegistry, Home: deps.Home, App: "Space",
-		Emit: func(r scriptruns.Run) {
-			emitter.Emit(bridge.ChannelScriptRunsChanged, r)
-			w.AgentNotify.HandleScriptRun(r)
-		},
+		Emit:         w.emitScriptRun(emitter),
 		EmitLog:      func(p scriptruns.LogPush) { emitter.Emit(bridge.ChannelScriptRunLog, p) },
 		SmartTimeout: opts.SmartTimeout, ScheduleTimeout: opts.ScheduleTimeout, Prompts: w.Prompts, LlmPrompts: promptStore,
 		Agent: w.Agents, ContextFile: w.AgentContext.ContextFile, AgentConfig: w.agentConfig(),
@@ -557,6 +565,7 @@ func Build(opts Options) (*Wired, error) {
 	w.ScriptRuns = &bridge.ScriptRunsService{Runs: &scriptruns.Bound{Svc: runs}}
 	w.Terminal = &bridge.TerminalService{BoundService: &terminal.BoundService{
 		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted, AgentExited: adeTracker.OnAgentExit,
+		OnInput: adeTracker.NoteInput,
 		Arbiter: termBroker, Scripts: runs, Agent: w.Agents,
 		InHost: inHost(adeTracker, repositories),
 	}}

@@ -179,19 +179,6 @@ func permissionDoc(s harness.HeadlessSpec, users []harness.UserServer) (map[stri
 }
 
 func baseRules(s harness.HeadlessSpec) (map[string]*ruleSet, error) {
-	perm := map[string]*ruleSet{}
-	merge := func(rules map[string]*ruleSet) {
-		for k, r := range rules {
-			dst := perm[k]
-			if dst == nil {
-				dst = &ruleSet{}
-				perm[k] = dst
-			}
-			for _, e := range r.entries {
-				dst.add(e.pattern, e.action)
-			}
-		}
-	}
 	allow, err := translateRules(s.AllowedTools, "allow")
 	if err != nil {
 		return nil, err
@@ -200,9 +187,9 @@ func baseRules(s harness.HeadlessSpec) (map[string]*ruleSet, error) {
 	if err != nil {
 		return nil, err
 	}
-	merge(allow)
-	merge(deny)
-	return perm, nil
+	// Deny goes last: it wins over an allow of the same pattern.
+	mergeRules(allow, deny)
+	return allow, nil
 }
 
 // disabledBuiltins turns off every built-in outside s.Tools; nil Tools leaves all on.

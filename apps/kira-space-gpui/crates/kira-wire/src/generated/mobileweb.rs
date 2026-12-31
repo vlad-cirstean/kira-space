@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::gitsession;
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
@@ -87,11 +89,10 @@ pub struct MeBody {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
 #[serde(default)]
-pub struct TaskWaitingResult {
+pub struct TaskStatusResult {
     #[serde(rename = "taskId")]
     pub task_id: String,
-    #[serde(rename = "waitingOn")]
-    pub waiting_on: String,
+    pub status: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -110,4 +111,11 @@ pub struct TaskDoneResult {
     #[serde(rename = "taskId")]
     pub task_id: String,
     pub done: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "strict", serde(deny_unknown_fields))]
+#[serde(default)]
+pub struct ReviewReplyResult {
+    pub comment: gitsession::CommentEntry,
 }

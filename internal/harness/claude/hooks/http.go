@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/hookhttp"
@@ -53,8 +55,22 @@ type hookRequest struct {
 	Source               string           `json:"source"`
 	Reason               string           `json:"reason"`
 	LastAssistantMessage string           `json:"last_assistant_message"`
+	Prompt               *promptRefs      `json:"prompt"`
 	AgentID              string           `json:"agent_id"`
 	BackgroundTasks      []backgroundTask `json:"background_tasks"`
+}
+
+// promptRefs decodes the prompt field into its delivery refs only: the user's text is never kept,
+// logged or passed on.
+type promptRefs struct{ refs []string }
+
+func (p *promptRefs) UnmarshalJSON(b []byte) error {
+	var text string
+	if json.Unmarshal(b, &text) != nil {
+		return nil // another shape never fails the whole hook
+	}
+	p.refs = harness.MailRefs(text)
+	return nil
 }
 
 // backgroundTask decodes id, type and status only. command and description can carry user text:
@@ -94,6 +110,35 @@ var eventKinds = map[string]harness.EventKind{
 	"Notification":       harness.EventNotification,
 	"Stop":               harness.EventTurnEnd,
 	"SubagentStop":       harness.EventSubagentEnd,
+	"PermissionRequest":  harness.EventReadRequest,
+}
+
+// readInput decodes the one path a permission request reads, per tool; the rest of tool_input stays
+// undecoded.
+type readInput struct {
+	ToolInput struct {
+		FilePath string `json:"file_path"`
+		Path     string `json:"path"`
+	} `json:"tool_input"`
+}
+
+// readPath is the absolute path a permission request for Read or Grep names; "" for any other.
+func readPath(tool string, body []byte) string {
+	var in readInput
+	if json.Unmarshal(body, &in) != nil {
+		return ""
+	}
+	var p string
+	switch tool {
+	case "Read":
+		p = in.ToolInput.FilePath
+	case "Grep":
+		p = in.ToolInput.Path
+	}
+	if !filepath.IsAbs(p) {
+		return ""
+	}
+	return p
 }
 
 // wakeTools are the tools that arm a wake-up: a session that armed one waits, so its Stop is not
@@ -133,12 +178,18 @@ func (s *Server) hookHandler() http.Handler {
 type Codec struct{}
 
 // EncodeAnswer is the reply that hands text to Claude: a Stop is blocked with it as the reason, so
-// the agent continues; a compacted session starts with it as added context.
+// the agent continues; a compacted session starts with it as added context. A read request is only
+// ever allowed: no updated permissions, as an added directory would also open edits.
 func (Codec) EncodeAnswer(ev harness.AgentEvent, text string) []byte {
 	var body any
-	if ev.Event == harness.EventTurnEnd {
+	switch ev.Event {
+	case harness.EventReadRequest:
+		body = map[string]any{"hookSpecificOutput": map[string]any{
+			"hookEventName": string(harness.EventReadRequest), "decision": map[string]string{"behavior": "allow"},
+		}}
+	case harness.EventTurnEnd:
 		body = map[string]string{"decision": "block", "reason": text}
-	} else {
+	default:
 		body = map[string]any{"hookSpecificOutput": map[string]string{
 			"hookEventName": string(harness.EventSessionStart), "additionalContext": text,
 		}}
@@ -189,7 +240,22 @@ func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
 	if !known {
 		return harness.AgentEvent{}, ErrUnknownEvent
 	}
+	var path string
+	if kind == harness.EventReadRequest {
+		if path = readPath(req.ToolName, body); path == "" {
+			return harness.AgentEvent{}, ErrUnknownEvent
+		}
+	}
+	var mailRefs []string
+	seen := kind == harness.EventPrompt && req.Prompt != nil
+	if seen {
+		mailRefs = req.Prompt.refs
+	}
+	// The reply is trimmed before the cut, so WasCut still holds after the tracker trims.
 	return harness.AgentEvent{
+		PromptSeen:           seen,
+		MailRefs:             mailRefs,
+		ReadPath:             path,
 		TerminalID:           terminalID,
 		Event:                kind,
 		SessionID:            req.SessionID,
@@ -200,7 +266,7 @@ func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
 		Message:              harness.TruncateMessage(req.Message),
 		Source:               req.Source,
 		Reason:               req.Reason,
-		LastAssistantMessage: harness.TruncateMessage(req.LastAssistantMessage),
+		LastAssistantMessage: harness.TruncateTo(strings.TrimSpace(req.LastAssistantMessage), harness.MaxReplyBytes),
 		AgentID:              req.AgentID,
 		Background:           liveBackground(req, kind),
 		Wakes:                req.AgentID == "" && kind == harness.EventToolStart && wakeTools[req.ToolName],

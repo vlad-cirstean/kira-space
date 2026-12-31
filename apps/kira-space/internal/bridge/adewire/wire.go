@@ -345,13 +345,6 @@ type ReviewEvent struct {
 	Branch    string `json:"branch,omitempty"`
 }
 
-// TaskReminder is a standing stop reminder: Kind step or sync, Step the open step, At its time.
-type TaskReminder struct {
-	Kind string `json:"kind"`
-	Step string `json:"step,omitempty"`
-	At   int64  `json:"at"`
-}
-
 type Task struct {
 	ID      string    `json:"id"`
 	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked'
@@ -367,10 +360,10 @@ type Task struct {
 	Color     int      `json:"color"`
 	BranchIDs []string `json:"branchIds"`
 	CreatedAt int64    `json:"createdAt"`
-	// Step is the name of the step the task is on, "" when none; WaitingOn is the newest waiting
-	// line by an orchestrator or the user, "" before any.
-	Step      string `json:"step"`
-	WaitingOn string `json:"waitingOn"`
+	// Step is the name of the step the task is on, "" when none; Status is the newest status by
+	// the orchestrator or the user, "" before any.
+	Step   string `json:"step"`
+	Status string `json:"status"`
 	// Done is set when the orchestrator finished the task or the user marked it done.
 	Done bool `json:"done"`
 	// HandoverDrafts are open drafts, never nil.
@@ -386,10 +379,6 @@ type Task struct {
 	Sandbox LaunchSandbox `json:"sandbox"`
 	// SandboxDenial is the standing sandbox refusal; nil when none.
 	SandboxDenial *SandboxDenial `json:"sandboxDenial"`
-	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
-	NeedsYou bool `json:"needsYou,omitempty"`
-	// Reminder is derived: the newest stop reminder nobody but Kira wrote after.
-	Reminder *TaskReminder `json:"reminder,omitempty"`
 	// Orchestrator is derived: whether an orchestrator can take a Kira request now.
 	Orchestrator OrchestratorInfo `json:"orchestrator"`
 }
@@ -402,10 +391,9 @@ const (
 	OrchestratorOff  = "off"
 )
 
-// OrchestratorInfo is the orchestrator's state; Waiting counts Kira requests it has not received.
+// OrchestratorInfo is the orchestrator's state.
 type OrchestratorInfo struct {
-	State   string `json:"state"`
-	Waiting int    `json:"waiting"`
+	State string `json:"state"`
 }
 
 // BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or
@@ -466,8 +454,7 @@ const (
 	EventStepGoto     = "step.goto"
 	EventStepFinish   = "step.finish"
 	EventWorkflowPick = "workflow.pick"
-	EventStatusSet    = "status.set" // legacy; read for its waitingOn
-	EventWaitingSet   = "waiting.set"
+	EventStatusSet    = "status.set"
 	EventMessage      = "message"
 	EventDivergence   = "divergence"
 	EventSpawn        = "spawn"
@@ -554,23 +541,29 @@ type TimelineActor struct {
 // TimelineEvent is one append-only record of a task; the fields a kind does not use are empty.
 // OffRoute is derived: the event left the declared route.
 type TimelineEvent struct {
-	ID          string          `json:"id"`
-	TaskID      string          `json:"taskId"`
-	At          int64           `json:"at"`
-	Kind        string          `json:"kind"`
-	Actor       TimelineActor   `json:"actor"`
-	Steps       []StepListEntry `json:"steps,omitempty"`
-	Step        string          `json:"step,omitempty"`
-	From        string          `json:"from,omitempty"`
-	To          string          `json:"to,omitempty"`
-	Outcome     string          `json:"outcome,omitempty"`
-	Reason      string          `json:"reason,omitempty"`
-	Workflow    string          `json:"workflow,omitempty"`
-	Status      string          `json:"status,omitempty"`
-	WaitingOn   string          `json:"waitingOn,omitempty"`
-	Text        string          `json:"text,omitempty"`
-	DeliveredAt int64           `json:"deliveredAt,omitempty"`
-	OffRoute    bool            `json:"offRoute,omitempty"`
+	ID       string          `json:"id"`
+	TaskID   string          `json:"taskId"`
+	At       int64           `json:"at"`
+	Kind     string          `json:"kind"`
+	Actor    TimelineActor   `json:"actor"`
+	Steps    []StepListEntry `json:"steps,omitempty"`
+	Step     string          `json:"step,omitempty"`
+	From     string          `json:"from,omitempty"`
+	To       string          `json:"to,omitempty"`
+	Outcome  string          `json:"outcome,omitempty"`
+	Reason   string          `json:"reason,omitempty"`
+	Workflow string          `json:"workflow,omitempty"`
+	Status   string          `json:"status,omitempty"`
+	Text     string          `json:"text,omitempty"`
+	// Head is the commit a ci.change saw; internal to the repeat test, never sent.
+	Head        string `json:"-"`
+	DeliveredAt int64  `json:"deliveredAt,omitempty"`
+	// SentAt is when a message was last pasted; MailState is one of the Mail* values. FromTitle
+	// names the other task a message came from.
+	SentAt    int64  `json:"sentAt,omitempty"`
+	MailState string `json:"mailState,omitempty"`
+	FromTitle string `json:"fromTitle,omitempty"`
+	OffRoute  bool   `json:"offRoute,omitempty"`
 	// Decision is the orchestrator's answer to a finished step: accept, sendBack, skip or
 	// divergence. FinishOf is the finish event id a decision or a forwarded message answers.
 	Decision string `json:"decision,omitempty"`
@@ -645,8 +638,7 @@ type TaskTimeline struct {
 	Closed    int             `json:"closed"`
 	Total     int             `json:"total"`
 	Current   string          `json:"current"`
-	WaitingOn string          `json:"waitingOn"`
-	NeedsYou  bool            `json:"needsYou"`
+	Status    string          `json:"status"`
 	// Playbook is the latest workflow.pick value; PlaybookFound says it names a playbook file
 	// (off-playbook marks need it).
 	Playbook      string `json:"playbook"`
@@ -962,28 +954,27 @@ type Session struct {
 	ID             string `json:"id"`
 	AgentSessionID string `json:"agentSessionId"`
 	Provider       string `json:"provider"`
-	Mode           string `json:"mode"`     // 'tui'
-	State          string `json:"state"`    // 'running' | 'stopped'
-	Activity       string `json:"activity"` // '' | 'input' | 'working' | 'waiting' | 'idle'
-	TerminalID     string `json:"terminalId"`
-	TaskID         string `json:"taskId"`
-	BranchID       string `json:"branchId"`
-	Resumes        string `json:"resumes"`
-	Cwd            string `json:"cwd"`
-	StartedAt      int64  `json:"startedAt"`
-	LastActiveAt   int64  `json:"lastActiveAt"`
+	// Name is what a spawned agent was spawned under; "" for every other session.
+	Name         string `json:"name,omitempty"`
+	Mode         string `json:"mode"`     // 'tui'
+	State        string `json:"state"`    // 'running' | 'stopped'
+	Activity     string `json:"activity"` // '' | 'input' | 'working' | 'waiting' | 'idle'
+	TerminalID   string `json:"terminalId"`
+	TaskID       string `json:"taskId"`
+	BranchID     string `json:"branchId"`
+	Resumes      string `json:"resumes"`
+	Cwd          string `json:"cwd"`
+	StartedAt    int64  `json:"startedAt"`
+	LastActiveAt int64  `json:"lastActiveAt"`
 	// Background is a running TUI session's live background task count.
 	Background int `json:"background"`
-	// LastTool is the last tool name the session ran and LastToolAt its ms time.
-	LastTool   string `json:"lastTool,omitempty"`
-	LastToolAt int64  `json:"lastToolAt,omitempty"`
+	// LastTool is the last tool name the session ran.
+	LastTool string `json:"lastTool,omitempty"`
 	// LastMessage is the newest main Stop text at LastMessageAt ms.
 	LastMessage   string `json:"lastMessage,omitempty"`
 	LastMessageAt int64  `json:"lastMessageAt,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
-	// WaitingOn is the session's own newest waiting line; "" before any.
-	WaitingOn string `json:"waitingOn,omitempty"`
 	// Sandbox is the badge of the session's sandbox; null if none.
 	Sandbox *RunSandboxBadge `json:"sandbox"`
 }
@@ -999,6 +990,18 @@ type RunSandboxBadge struct {
 
 type SessionsResult struct {
 	Sessions []Session `json:"sessions"`
+}
+
+type SessionLastMessageArgs struct {
+	SessionID string `json:"sessionId"`
+}
+
+// SessionLastMessageResult is a session's newest main Stop text as stored; Cut marks one cut at the
+// store's bound. Text is "" before any.
+type SessionLastMessageResult struct {
+	Text string `json:"text"`
+	At   int64  `json:"at"`
+	Cut  bool   `json:"cut"`
 }
 
 type Launch struct {
@@ -1058,8 +1061,8 @@ type TaskPatch struct {
 	Est       *string `json:"est"`
 	Color     *int    `json:"color"`
 	Kind      *string `json:"kind"` // 'task' | 'review' | 'parked'
-	// WaitingOn appends a waiting line by hand; "" clears it.
-	WaitingOn *string `json:"waitingOn"`
+	// Status appends the task's status by hand; "" clears it.
+	Status *string `json:"status"`
 	// Done marks the task done or open again by hand.
 	Done *bool `json:"done"`
 	// Sandbox sets the task's sandbox, for the sessions started after it.
@@ -1409,16 +1412,47 @@ type ReviewFetchResult struct {
 	Error *RemoteOpError `json:"error"`
 }
 
-// ForwardReviewArgs sends a branch's open review comments to the orchestrator; Approve also
+// ForwardReviewArgs sends a branch's unsent review comments to the orchestrator; Approve also
 // approves the branch, with or without comments.
 type ForwardReviewArgs struct {
 	BranchID string `json:"branchId"`
 	Approve  bool   `json:"approve"`
 }
 
-// ForwardReviewResult counts the open review comments sent to the orchestrator.
+// ForwardReviewResult counts the unsent review comments sent to the orchestrator.
 type ForwardReviewResult struct {
 	Count int `json:"count"`
+}
+
+// TaskReviewComments is a task's review comment threads, per branch that holds any.
+type TaskReviewComments struct {
+	Branches []ReviewBranchComments `json:"branches"`
+}
+
+// ReviewBranchComments is one branch's threads. SendBlocked is why Send is refused, "" when it
+// works.
+type ReviewBranchComments struct {
+	BranchID    string                    `json:"branchId"`
+	Repo        string                    `json:"repo"`
+	Branch      string                    `json:"branch"`
+	GitRepoID   string                    `json:"gitRepoId"`
+	Unsent      int                       `json:"unsent"`
+	SendBlocked string                    `json:"sendBlocked"`
+	Comments    []gitsession.CommentEntry `json:"comments"`
+}
+
+// ReviewCommentStateArgs resolves (addressed) or reopens (open) one comment of a branch row.
+type ReviewCommentStateArgs struct {
+	BranchID string `json:"branchId"`
+	ID       string `json:"id"`
+	State    string `json:"state"`
+}
+
+// ReviewCommentReplyArgs adds the owner's reply to one comment of a branch row.
+type ReviewCommentReplyArgs struct {
+	BranchID string `json:"branchId"`
+	ID       string `json:"id"`
+	Text     string `json:"text"`
 }
 
 // PanelForwardItem is one pending panel edit: note, handover, link or field.
@@ -1566,6 +1600,11 @@ const (
 	RequestChangeBase = "changeBase"
 	RequestReview     = "review"
 	RequestApprove    = "approve"
+	// Kira's own notices about a row's pull request and base.
+	RequestCIFailed         = "ciFailed"
+	RequestChangesRequested = "changesRequested"
+	RequestApproved         = "approved"
+	RequestConflicts        = "conflicts"
 )
 
 // AskArgs asks the orchestrator to run a git operation. Onto, QueueWith, Push, Autostash and
@@ -1696,3 +1735,12 @@ type DismissFoundLinkArgs struct {
 	TaskID string `json:"taskId"`
 	URL    string `json:"url"`
 }
+
+// TimelineEvent.MailState values: how far a message got.
+const (
+	MailQueued      = "queued"
+	MailHeld        = "held"
+	MailSent        = "sent"
+	MailUnconfirmed = "unconfirmed"
+	MailDelivered   = "delivered"
+)

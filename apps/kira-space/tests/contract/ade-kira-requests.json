@@ -10,7 +10,7 @@
       "basePendingFrom": "",
       "behind": 0,
       "codeRepoId": "<masked>",
-      "conflictCheck": "checking",
+      "conflictCheck": "done",
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
@@ -59,11 +59,9 @@
     "id": "<masked>",
     "jira": null,
     "kind": "task",
-    "needsYou": true,
     "notes": "",
     "orchestrator": {
-      "state": "off",
-      "waiting": 0
+      "state": "off"
     },
     "owner": "",
     "sandbox": {
@@ -73,13 +71,9 @@
       "network": "on"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "Supervised",
-    "waitingOn": ""
-  },
-  "Board#waiting": {
-    "state": "off",
-    "waiting": 1
+    "title": "Supervised"
   },
   "Timeline#requests": {
     "closed": 0,
@@ -96,7 +90,9 @@
         "from": "kira",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "delivered",
         "request": "rebase",
+        "sentAt": 0,
         "taskId": "<masked>",
         "text": "Kira asks you to rebase feat/a.\n\nRebase feat/a (repo api) onto main:\n1. In <home>/kira-space-wts/<id:1>/api/<wt>: git fetch origin, then git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.\n\nDo the work with your own tools, then answer with state message.send to kira.",
         "to": "orchestrator"
@@ -112,13 +108,12 @@
         "taskId": "<masked>"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   },
   "Timeline#restarts": {
     "closed": 0,
@@ -254,18 +249,18 @@
         "from": "kira",
         "id": "<masked>",
         "kind": "message",
+        "mailState": "delivered",
         "taskId": "<masked>",
         "text": "The orchestrator stopped and Kira could not restart it (exit code 1). Start it again or check its terminal.",
         "to": "user"
       }
     ],
-    "needsYou": true,
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   },
   "Timeline#spawn": {
     "closed": 0,
@@ -309,12 +304,11 @@
         "taskId": "<masked>"
       }
     ],
-    "needsYou": false,
     "playbook": "",
     "playbookFound": false,
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0,
-    "waitingOn": ""
+    "total": 0
   }
 }

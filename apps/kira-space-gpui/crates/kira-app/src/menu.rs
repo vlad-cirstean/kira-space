@@ -224,6 +224,10 @@ fn menus(cx: &App) -> [Menu; 4] {
             backend::SPACE_MENU_REVIEW_CODE_LABEL,
             ShortcutId::AdeReviewCode,
         ),
+        chord(
+            backend::MENU_TOGGLE_TASK_DETAILS_LABEL,
+            ShortcutId::AdeToggleTaskPanel,
+        ),
         chord(backend::MENU_REFRESH_LABEL, ShortcutId::ViewRefresh),
         chord(backend::MENU_RUN_STATEMENT_LABEL, ShortcutId::ViewRun),
         chord(backend::MENU_RUN_ALL_LABEL, ShortcutId::ViewRunAll),

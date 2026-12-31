@@ -7,13 +7,14 @@ use kira_ui::controls::icon_button;
 use kira_ui::controls::{clipped, error_alert, subtle};
 use kira_ui::scale::{ADD_POPOVER_W, Extent, Space};
 use kira_ui::style::KiraStyle as _;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Window, div,
+    AnyElement, AppContext as _, Bounds, Context, Div, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription,
+    Window, div,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState};
@@ -25,6 +26,7 @@ use kira_core::text::t;
 use kira_core::view::dialog_host::primary_button;
 use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::format;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_query::error::error_text;
@@ -36,7 +38,9 @@ use kira_query::{
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Listed, Orientation, Pick, SelectSize, field, form_input, form_select};
 use kira_ui::mark;
+use kira_ui::overlay::float::Draft as Dismiss;
 use kira_ui::overlay::popover::point_popover;
+use kira_ui::panel::{TabSpec, tabs};
 use kira_ui::picker::{
     ComboboxLabels, PickerGroup, PickerOption, ProjectItem, combobox, project_options,
     project_picker,
@@ -51,7 +55,6 @@ use kira_wire::bridge::{self, HostView};
 use super::PlanView;
 use super::add_link::LinkSearch;
 use super::model::{Card, repo_label};
-use super::shell::tab_button;
 use crate::ops::OpKind;
 
 /// How long typing rests before a pasted link is read.
@@ -63,6 +66,22 @@ const RECENT: &str = "ade.branch";
 pub(super) enum AddTab {
     New,
     Branch,
+}
+
+impl AddTab {
+    fn testid(self) -> &'static str {
+        match self {
+            Self::New => "ade-add-tab-new",
+            Self::Branch => "ade-add-tab-branch",
+        }
+    }
+
+    fn label(self) -> Message {
+        match self {
+            Self::New => space::ADE_BOARD_NEW_TASK_LABEL,
+            Self::Branch => space::ADE_ADD_TAB_BRANCH_LABEL,
+        }
+    }
 }
 
 /// The candidate list as the picker takes it, rebuilt only when the answer changes.
@@ -118,7 +137,7 @@ pub(crate) use watched;
 /// The menu under a card's add button.
 pub(super) struct CardAdd {
     pub(super) task_id: String,
-    at: Point<Pixels>,
+    button: Bounds<Pixels>,
 }
 
 impl PlanView {
@@ -652,6 +671,40 @@ impl PlanView {
         )
     }
 
+    fn add_tabs(&self, current: AddTab, attaching: bool, cx: &mut Context<Self>) -> Div {
+        let spec = |tab: AddTab, cx: &mut Context<Self>| {
+            let label = t(cx, tab.label(), &[]);
+            TabSpec::new(tab.testid(), label).testid(tab.testid())
+        };
+        let mut specs = Vec::new();
+        if !attaching {
+            specs.push(spec(AddTab::New, cx));
+        }
+        specs.push(spec(AddTab::Branch, cx));
+        let view = cx.weak_entity();
+        let row = tabs("ade-add-tabs", specs, current.testid()).on_select(move |id, _, cx| {
+            let tab = if id == AddTab::New.testid() {
+                AddTab::New
+            } else {
+                AddTab::Branch
+            };
+            view.update(cx, |this, cx| this.pick_add_tab(tab, cx)).ok();
+        });
+        div().pad_x(Space::S4).pt(Space::S2.px()).child(row)
+    }
+
+    fn pick_add_tab(&mut self, tab: AddTab, cx: &mut Context<Self>) {
+        if let Some(add) = &mut self.add
+            && add.tab != tab
+        {
+            add.tab = tab;
+            if tab == AddTab::Branch {
+                self.list_candidates(cx);
+            }
+            cx.notify();
+        }
+    }
+
     pub(super) fn add_popover(
         &mut self,
         window: &mut Window,
@@ -668,39 +721,7 @@ impl PlanView {
             AddTab::New => self.new_tab(self.add.as_ref()?, cx),
             AddTab::Branch => self.branch_tab(cx),
         };
-        let tab = |testid: &'static str, message, tab: AddTab, cx: &mut Context<Self>| {
-            let label = t(cx, message, &[]);
-            tab_button(testid, label, current == tab, cx, move |this, _, cx| {
-                if let Some(add) = &mut this.add
-                    && add.tab != tab
-                {
-                    add.tab = tab;
-                    if tab == AddTab::Branch {
-                        this.list_candidates(cx);
-                    }
-                    cx.notify();
-                }
-            })
-        };
-        let tabs = div()
-            .flex()
-            .flex_row()
-            .pad_x(Space::S4)
-            .pt(Space::S2.px())
-            .when(!attaching, |tabs| {
-                tabs.child(tab(
-                    "ade-add-tab-new",
-                    space::ADE_BOARD_NEW_TASK_LABEL,
-                    AddTab::New,
-                    cx,
-                ))
-            })
-            .child(tab(
-                "ade-add-tab-branch",
-                space::ADE_ADD_TAB_BRANCH_LABEL,
-                AddTab::Branch,
-                cx,
-            ));
+        let tab_row = self.add_tabs(current, attaching, cx);
         let error = self.adding.error().map(|error| {
             mark(
                 "ade-add-error",
@@ -710,14 +731,26 @@ impl PlanView {
             )
         });
         let view = cx.entity();
+        let button = self.add_anchor.get();
+        let at = if button == Bounds::default() {
+            at
+        } else {
+            button.bottom_right()
+        };
+        let draft = if attaching {
+            Dismiss::None
+        } else {
+            Dismiss::Kept
+        };
         Some(
-            point_popover("ade-add-popover", self.add_anchor.get().unwrap_or(at))
+            point_popover("ade-add-popover", at)
                 .align_end(true)
                 .width(ADD_POPOVER_W)
                 .flush(true)
-                .holds_draft(true)
+                .draft(draft)
+                .toggle(self.add_anchor.clone())
                 .on_close(move |_, cx| view.update(cx, |this, cx| this.close_add(cx)))
-                .child(tabs)
+                .child(tab_row)
                 .child(body)
                 .child(div().children(error))
                 .into_any_element(),
@@ -727,11 +760,11 @@ impl PlanView {
     pub(super) fn open_card_add(
         &mut self,
         task_id: String,
-        at: Point<Pixels>,
+        button: Bounds<Pixels>,
         cx: &mut Context<Self>,
     ) {
         self.card_repo.reset();
-        self.card_add = Some(CardAdd { task_id, at });
+        self.card_add = Some(CardAdd { task_id, button });
         cx.notify();
     }
 
@@ -747,8 +780,9 @@ impl PlanView {
         icon_button("ade-card-add", "add", label)
             .focus_key(format!("ade-card-add-{}", card.task_id))
             .on_press_at(move |bounds, _, cx| {
-                let at = bounds.bottom_left();
-                view.update(cx, |this, cx| this.open_card_add(task_id.clone(), at, cx));
+                view.update(cx, |this, cx| {
+                    this.open_card_add(task_id.clone(), bounds, cx)
+                });
             })
             .into_any_element()
     }
@@ -794,7 +828,8 @@ impl PlanView {
         let model = self.model(cx)?;
         let (_, card) = model.card(&open.task_id)?;
         let projects = self.repo_projects(&open.task_id, cx);
-        let (task_id, title, at) = (open.task_id.clone(), card.title.clone(), open.at);
+        let (task_id, title, at) = (open.task_id.clone(), card.title.clone(), open.button);
+        let (at, opener) = (at.bottom_left(), Rc::new(Cell::new(at)));
         let view = cx.entity();
         let (picked, close, branch) = (view.clone(), view.clone(), view.clone());
         let picker = project_picker(
@@ -829,6 +864,8 @@ impl PlanView {
         Some(
             point_popover("ade-card-add-menu", at)
                 .flush(true)
+                .draft(Dismiss::None)
+                .toggle(opener)
                 .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_card_add(cx)))
                 .child(picker.max_height(f32::from(Extent::H60.px())))
                 .child(div().children(error))

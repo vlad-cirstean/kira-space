@@ -106,8 +106,7 @@ export const HUNK_COMMENT = {
   createdAt: 1_790_036_500_000,
   kind: 'change',
   state: 'open',
-  reply: '',
-  repliedAt: null,
+  replies: [],
   sentAt: null,
   origin: 'user',
 };

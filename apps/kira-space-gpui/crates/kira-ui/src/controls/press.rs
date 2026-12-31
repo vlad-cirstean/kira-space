@@ -4,11 +4,12 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    App, Bounds, ClickEvent, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
-    KeyDownEvent, Keystroke, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
-    Stateful, StatefulInteractiveElement, Styled as _, Window, canvas, div,
+    App, Bounds, ClickEvent, Div, ElementId, FocusHandle, Hsla, InteractiveElement as _,
+    IntoElement, KeyDownEvent, Keystroke, MouseButton, ParentElement as _, Pixels, Point, Role,
+    SharedString, Stateful, StatefulInteractiveElement, Styled as _, Toggled, Window, canvas, div,
 };
 
+use super::DISABLED_ALPHA;
 use super::quiet::single_line;
 use crate::mark::{mark, text};
 use crate::style::{FocusRing as _, KiraStyle as _};
@@ -28,6 +29,166 @@ pub fn focus_for(id: &SharedString, window: &mut Window, cx: &mut App) -> FocusH
         .clone()
 }
 
+/// The kind of a pressed thing, which fixes its cursor, chosen fill and role.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FaceKind {
+    Control,
+    Row,
+    Cell,
+    Tab,
+    Link,
+    /// A value that a press turns into its editor.
+    Text,
+}
+
+/// How a pressed thing answers the pointer and the keyboard.
+#[derive(Clone, Copy, Debug)]
+pub struct Face {
+    kind: FaceKind,
+    selected: bool,
+    disabled: bool,
+    hover: Option<Hsla>,
+    hover_ink: Option<Hsla>,
+}
+
+impl Face {
+    /// The resting face of a kind: a link and an editable value have no hover fill.
+    pub fn new(kind: FaceKind) -> Self {
+        let hover = match kind {
+            FaceKind::Control | FaceKind::Row | FaceKind::Cell | FaceKind::Tab => {
+                Some(colours::BG_INPUT.hsla())
+            }
+            FaceKind::Link | FaceKind::Text => None,
+        };
+        Self {
+            kind,
+            selected: false,
+            disabled: false,
+            hover,
+            hover_ink: None,
+        }
+    }
+
+    /// Fills it with the chosen colour of its kind and drops the hover fill.
+    #[must_use]
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+
+    /// Fades it; it takes no hover, ring or cursor.
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Replaces the hover fill, as a filled button does, or removes it.
+    #[must_use]
+    pub fn hover(mut self, fill: impl Into<Option<Hsla>>) -> Self {
+        self.hover = fill.into();
+        self
+    }
+
+    /// The text colour under the pointer.
+    #[must_use]
+    pub fn hover_ink(mut self, ink: Hsla) -> Self {
+        self.hover_ink = Some(ink);
+        self
+    }
+}
+
+pub trait Faced {
+    /// Hover, chosen fill, focus ring, cursor, disabled fade and role of a pressed thing. It is
+    /// the one caller of `hover` on an element: a second call on it panics in a debug build.
+    #[must_use]
+    fn face(self, face: Face) -> Self;
+}
+
+impl Faced for Stateful<Div> {
+    fn face(self, face: Face) -> Self {
+        let el = match face.kind {
+            FaceKind::Control => self.role(Role::Button),
+            FaceKind::Tab => self.role(Role::Tab),
+            FaceKind::Link => self.role(Role::Link),
+            // A row's role depends on what it holds; its caller states it.
+            FaceKind::Row | FaceKind::Cell | FaceKind::Text => self,
+        };
+        if face.disabled {
+            return el.opacity(DISABLED_ALPHA);
+        }
+        let mut el = el.focus_ring();
+        el = match face.kind {
+            FaceKind::Link => el.cursor_pointer(),
+            FaceKind::Text => el.cursor_text(),
+            _ => el,
+        };
+        if face.selected {
+            el = el.bg(match face.kind {
+                FaceKind::Tab => colours::BG_ELEVATED.hsla(),
+                _ => colours::SELECT.hsla(),
+            });
+        }
+        let fill = face.hover.filter(|_| !face.selected);
+        let (ink, underline) = (face.hover_ink, face.kind == FaceKind::Link);
+        if fill.is_none() && ink.is_none() && !underline {
+            return el;
+        }
+        el.hover(move |mut style| {
+            if let Some(fill) = fill {
+                style = style.bg(fill);
+            }
+            if let Some(ink) = ink {
+                style = style.text_color(ink);
+            }
+            if underline {
+                style = style.underline();
+            }
+            style
+        })
+    }
+}
+
+/// [`pressable`] with its [`Face`]: what nearly every control calls.
+pub fn press(
+    id: impl Into<ElementId>,
+    focus: &FocusHandle,
+    face: Face,
+    on_press: Option<Press>,
+) -> Stateful<Div> {
+    pressable(id, focus, face.disabled, on_press).face(face)
+}
+
+/// [`press`] for one radio of a set.
+pub fn radio_press(
+    id: impl Into<ElementId>,
+    focus: &FocusHandle,
+    checked: bool,
+    face: Face,
+    on_press: Option<Press>,
+) -> Stateful<Div> {
+    press(id, focus, face, on_press)
+        .role(Role::RadioButton)
+        .aria_toggled(if checked {
+            Toggled::True
+        } else {
+            Toggled::False
+        })
+}
+
+/// The pointer half of a press, with the click count, for an element that keys reach another way:
+/// its list, its strip or its grid.
+pub fn pointer_press<E: StatefulInteractiveElement>(
+    element: E,
+    press: impl Fn(usize, &mut Window, &mut App) + 'static,
+) -> E {
+    element.on_click(move |event, window, cx| {
+        if !matches!(event, ClickEvent::Keyboard(_)) {
+            press(event.click_count(), window, cx);
+        }
+    })
+}
+
 /// An element that takes focus and presses on click, or on Enter or Space while it is focused
 /// itself: a focused child keeps its keys. A disabled one does neither.
 pub fn pressable(
@@ -41,22 +202,31 @@ pub fn pressable(
         return el;
     }
     let el = el.track_focus(focus);
-    let Some(press) = on_press else { return el };
-    let on_click = press.clone();
+    match on_press {
+        None => el,
+        Some(press) => split_press(el, focus, press.clone(), press),
+    }
+}
+
+/// A press whose pointer and keys do different things, such as a tab title: a click gives its
+/// strip the focus back, a key activates the tab.
+pub fn split_press(
+    el: Stateful<Div>,
+    focus: &FocusHandle,
+    by_pointer: Press,
+    by_key: Press,
+) -> Stateful<Div> {
     let own = focus.clone();
     // GPUI also clicks on the key's release; the key press below is the one that counts.
-    el.on_click(move |event, window, cx| {
-        if !matches!(event, ClickEvent::Keyboard(_)) {
-            on_click(window, cx);
-        }
-    })
-    .on_key_down(move |event: &KeyDownEvent, window, cx| {
-        // Stopping a child's key would also keep a space out of a text box in the row.
-        if own.is_focused(window) && matches!(event.keystroke.key.as_str(), "enter" | "space") {
-            cx.stop_propagation();
-            press(window, cx);
-        }
-    })
+    pointer_press(el, move |_, window, cx| by_pointer(window, cx)).on_key_down(
+        move |event: &KeyDownEvent, window, cx| {
+            // Stopping a child's key would also keep a space out of a text box in the row.
+            if own.is_focused(window) && matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                cx.stop_propagation();
+                by_key(window, cx);
+            }
+        },
+    )
 }
 
 /// A press on a part of a pressable row, by pointer only: the row sees neither the button nor the
@@ -108,13 +278,13 @@ pub fn value_button(
     disabled: bool,
     press: Press,
 ) -> Stateful<Div> {
+    // Read only is not disabled: the value stays at full strength.
     pressable(id.into(), focus, disabled, Some(press))
+        .face(Face::new(FaceKind::Text))
         .flex_1()
         .min_w_0()
         .truncate()
         .font_data()
-        .cursor_text()
-        .focus_ring()
         .text_color(colours::FG_MUTED.hsla())
         .child(text(single_line(value.into())))
 }
@@ -152,11 +322,8 @@ pub fn press_face(
         cx.stop_propagation();
         press(window, cx);
     });
-    pressable(id, focus, false, Some(press))
-        .focus_ring()
-        .cursor_pointer()
-        .role(Role::Button)
-        .aria_label(name.into())
+    let face = Face::new(FaceKind::Control).hover(None);
+    self::press(id, focus, face, Some(press)).aria_label(name.into())
 }
 
 /// A right click opens a menu at the pointer, for a target that takes no focus: the empty space
@@ -230,6 +397,8 @@ pub fn double_press<E: StatefulInteractiveElement>(
 pub enum LinkLook {
     /// On one line, in the accent.
     Line,
+    /// In the accent, on as many lines as the words need.
+    Wrap,
     /// The title of its card: two lines at most, in the info colour.
     Heading,
 }
@@ -244,17 +413,16 @@ pub fn link_words(
     press: Press,
 ) -> impl IntoElement {
     let words = words.into();
-    let link = pressable(key.into(), focus, false, Some(press))
+    let link = self::press(key.into(), focus, Face::new(FaceKind::Link), Some(press))
         .min_w_0()
-        .cursor_pointer()
         .child(text(words.clone()));
     let link = match look {
         LinkLook::Line => link.truncate().text_color(colours::ACCENT.hsla()),
+        LinkLook::Wrap => link.text_color(colours::ACCENT.hsla()),
         LinkLook::Heading => link
             .flex_1()
             .clamp_lines(2)
             .medium()
-            .focus_ring()
             .text_color(colours::INFO.hsla()),
     };
     mark(testid, link).role(Role::Link, words).focus(focus)

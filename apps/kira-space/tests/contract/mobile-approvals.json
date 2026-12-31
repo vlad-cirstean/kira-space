@@ -35,8 +35,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -46,9 +45,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Ship login",
-        "waitingOn": ""
+        "title": "Ship login"
       },
       {
         "branchIds": [],
@@ -64,8 +63,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "parentId": "<masked>",
@@ -77,9 +75,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "API login",
-        "waitingOn": ""
+        "title": "API login"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"
@@ -101,7 +99,8 @@
         "cwd": "",
         "source": "session",
         "step": "",
-        "task": "Ship login"
+        "task": "Ship login",
+        "taskId": "<id:2>"
       },
       "payload": {
         "brief": "Wire the login form to the API.\n\nHand back the endpoint list.",
@@ -136,7 +135,8 @@
         "cwd": "",
         "source": "session",
         "step": "",
-        "task": "sara/topic"
+        "task": "sara/topic",
+        "taskId": "<id:2>"
       },
       "payload": {
         "owner": "Test Author",

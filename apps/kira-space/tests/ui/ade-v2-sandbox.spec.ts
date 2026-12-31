@@ -31,9 +31,7 @@ function boardOf(which: 'Task#denied' | 'Task#acked', coverage?: Coverage): AdeB
   });
 }
 
-test('contract: the chip shows the sandbox, its coverage and the denial wait', async ({
-  relaunch,
-}) => {
+test('contract: the chip shows the sandbox, its coverage and the denial', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: boardOf('Task#denied') },
   ]);
@@ -42,10 +40,6 @@ test('contract: the chip shows the sandbox, its coverage and the denial wait', a
   await expect(el).toHaveAttribute('data-network', 'allowlist');
   await expect(el).toHaveAttribute('data-coverage', 'enforced');
   await expect(el).toHaveAttribute('data-denied', 'true');
-  await expect(page.locator(`${card} ${t('ade-task-status')}`)).toHaveAttribute(
-    'data-kind',
-    'sandbox blocked',
-  );
   await el.click();
   const pop = page.locator(t('ade-sandbox-popover'));
   await expect(pop).toContainText('example.com');
@@ -54,7 +48,7 @@ test('contract: the chip shows the sandbox, its coverage and the denial wait', a
   await expect(pop.locator(t('ade-sandbox-denial'))).toContainText('evil.test:443');
 });
 
-test('contract: Acknowledge posts the flow test args once and clears the wait', async ({
+test('contract: Acknowledge posts the flow test args once and clears the denial', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, [
@@ -71,7 +65,6 @@ test('contract: Acknowledge posts the flow test args once and clears the wait', 
     taskId: TASK,
   });
   await expect(page.locator(chip)).not.toHaveAttribute('data-denied');
-  await expect(page.locator(`${card} ${t('ade-task-status')}`)).toHaveCount(0);
   await expect(page.locator(t('ade-sandbox-popover'))).toHaveCount(0);
 });
 

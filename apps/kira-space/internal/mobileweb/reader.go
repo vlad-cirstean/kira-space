@@ -19,6 +19,7 @@ type Reader interface {
 	Repos(ctx context.Context) (adewire.ReposResult, error)
 	ReadLog(ctx context.Context, args adewire.ReadLogArgs) (adewire.LogPage, error)
 	Timeline(ctx context.Context, args adewire.TaskArgs) (adewire.TaskTimeline, error)
+	TaskReviewComments(ctx context.Context, args adewire.TaskArgs) (adewire.TaskReviewComments, error)
 	ArchivedTask(ctx context.Context, args adewire.TaskArgs) (adewire.ArchivedTask, error)
 	HostProviders(ctx context.Context) (githost.Providers, error)
 }

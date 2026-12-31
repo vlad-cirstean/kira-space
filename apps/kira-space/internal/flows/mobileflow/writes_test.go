@@ -211,6 +211,8 @@ func TestPhonePermissionMatrix(t *testing.T) {
 		{"/api/ade/tasks/done", map[string]any{"taskId": f.task.ID, "done": true}},
 		{"/api/ade/tasks/sandbox/ack", map[string]string{"taskId": f.task.ID}},
 		{"/api/ade/worktrees/attach", map[string]string{"taskId": f.task.ID, "codeRepoId": "r", "path": "/p"}},
+		{"/api/ade/review-comments/state", map[string]string{"branchId": f.branch.ID, "id": "c", "state": "addressed"}},
+		{"/api/ade/review-comments/reply", map[string]string{"branchId": f.branch.ID, "id": "c", "text": "no"}},
 	}
 	agent := []struct {
 		path string
@@ -220,6 +222,7 @@ func TestPhonePermissionMatrix(t *testing.T) {
 		{"/api/agent/sessions/" + launch.SessionID + "/take-over", map[string]string{}},
 		{"/api/ade/tasks/start", map[string]string{"taskId": f.task.ID}},
 		{"/api/approvals/answer", map[string]any{"ids": []string{"task.create:none"}, "approve": true}},
+		{"/api/ade/review-comments/send", map[string]string{"branchId": f.branch.ID}},
 	}
 
 	// Write flag off: every write row is refused, whatever the agent flags say.

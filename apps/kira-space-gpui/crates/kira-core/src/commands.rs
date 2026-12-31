@@ -102,7 +102,7 @@ impl Commands {
                 // The submit chord saves a pane; under an overlay the key is the overlay's.
                 let covered = action.id == ShortcutId::FormSubmit
                     && OverlayRegistry::of(window.window_id(), cx)
-                        .is_some_and(|o| !o.layers.read(cx).is_empty());
+                        .is_some_and(|o| o.layers.read(cx).covers_page());
                 !covered && Self::run(window, action.id, cx)
             });
             if !handled {

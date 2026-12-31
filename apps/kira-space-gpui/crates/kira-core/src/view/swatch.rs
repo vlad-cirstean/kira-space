@@ -21,16 +21,16 @@ pub fn swatch_row(
     let dots = hue::CHOICES.map(|name| {
         let label = t(cx, hue::label(name), &[]);
         let pick = pick.clone();
-        let face = swatch(
-            name,
+        swatch(
+            format!("{testid}-{name}"),
             hue::dot(name),
             chosen == name,
             label,
             move |window, cx| {
                 pick(name, window, cx);
             },
-        );
-        mark(format!("color-{name}"), face)
+        )
+        .testid(format!("color-{name}"))
     });
     mark(
         testid.to_owned(),

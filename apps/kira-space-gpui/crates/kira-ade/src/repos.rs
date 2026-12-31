@@ -7,6 +7,7 @@ use kira_ui::controls::colour_dot;
 use kira_ui::controls::error_alert;
 use kira_ui::controls::muted;
 use kira_ui::controls::{clipped_tip, data_of};
+use kira_ui::layout::backed;
 use kira_ui::scale::{Dot, HAIRLINE, Space, Width};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::{column, row};
@@ -680,12 +681,11 @@ impl ReposPage {
             .child(kira_ui::spacer())
             .child(toggle)
             .child(remove);
-        let head = head
-            .pad_x(Space::S2)
-            .pad_y(Space::S1)
-            .when_some(kira_core::view::hue::band(&repo.color), |el, (rest, _)| {
-                el.bg(rest.hsla())
-            });
+        let head = head.pad_x(Space::S2).pad_y(Space::S1);
+        let head = match kira_core::view::hue::band(&repo.color) {
+            Some((rest, _)) => backed(rest, head),
+            None => head,
+        };
         mark("ade-repos-repo-head", head)
             .data("repo-id", repo.id.clone())
             .data(

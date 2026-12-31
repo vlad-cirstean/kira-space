@@ -112,11 +112,9 @@ impl BoxLook {
     }
 }
 
-/// The side inset `Textarea` keeps inside its box at `Size::XSmall`, its smallest.
-const TEXTAREA_INSET: f32 = 4.0;
-/// The command palette's box and its glyph.
-const SEARCH_H: f32 = 32.0;
-const SEARCH_GLYPH: f32 = 16.0;
+use crate::scale::SEARCH_GLYPH;
+use crate::scale::SEARCH_H;
+use crate::scale::TEXTAREA_INSET;
 /// The web's `--grow-lh`, the line of a field that starts one row tall.
 const GROW_LINE: f32 = 1.45;
 
@@ -127,7 +125,7 @@ pub(crate) fn frame(border: gpui::Hsla) -> gpui::Div {
         .items_center()
         .w_full()
         .radius_sm()
-        .border_1()
+        .framed()
         .border_color(border)
 }
 
@@ -1270,8 +1268,7 @@ impl RenderOnce for NumberStepper {
     }
 }
 
-/// The web's step button column: as wide as its glyph.
-const STEP_W: f32 = 12.0;
+use crate::scale::STEPPER_BUTTON_W as STEP_W;
 
 /// One half of the step column.
 fn step_button(button: Button, testid: &'static str, glyph: &'static str) -> Button {
@@ -1284,7 +1281,7 @@ fn step_button(button: Button, testid: &'static str, glyph: &'static str) -> But
     button
         .w(px(STEP_W))
         .text_color(colours::FG_MUTED.hsla())
-        .hover(|style| style.bg(colours::BG_ELEVATED.hsla()))
+        .hover(|style| style.bg(colours::BG_INPUT.hsla()))
         .child(mark(testid, glyph))
 }
 

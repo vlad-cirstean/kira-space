@@ -234,6 +234,8 @@ pub(crate) struct CellPanel {
     time: timestamp::Time,
     /// Where the generator menu is open.
     generating: Option<gpui::Point<gpui::Pixels>>,
+    /// The live box of the button that toggles the generator menu.
+    generate_button: std::rc::Rc<std::cell::Cell<gpui::Bounds<gpui::Pixels>>>,
     body: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
@@ -321,6 +323,7 @@ impl CellPanel {
             find,
             time,
             generating: None,
+            generate_button: Default::default(),
             body,
             _subscriptions: subscriptions,
         }

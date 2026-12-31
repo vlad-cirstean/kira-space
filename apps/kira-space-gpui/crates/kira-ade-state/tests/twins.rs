@@ -1,16 +1,16 @@
 //! The rules the phone's TypeScript and this crate both hold, over one case file. The TypeScript
 //! half is `apps/kira-space/tests/twins/twins.spec.ts`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use kira_ade_state::activity::{HookState, activity_kind, with_tui_activity};
 use kira_ade_state::board::fold::{FoldRow, fold_rows, keep_shown};
 use kira_ade_state::board::graph::BranchGraph;
-use kira_ade_state::board::needs::{NeedsInput, needs_you};
 use kira_ade_state::board::shelf::{Shelf, shelf_ids, shelve};
 use kira_ade_state::board::tags::{TagInput, branch_tag};
+use kira_ade_state::sessions::{SessionName, session_title};
 use kira_ade_state::task_sessions::{TaskSessionState, last_said_of, task_sessions_of};
-use kira_wire::adewire::{Board, Branch, ChangeRequest, Plan, Session, Task};
+use kira_wire::adewire::{Board, Branch, Plan, Session, Task};
 use serde_json::{Value, json};
 
 fn cases() -> Value {
@@ -87,63 +87,6 @@ fn branch_fold() {
 }
 
 #[test]
-fn waits_and_their_labels() {
-    let cases = cases();
-    for case in list(&cases["needsYou"]) {
-        let board = Board {
-            tasks: list(&case["tasks"])
-                .iter()
-                .map(|t| filled!(Task, t))
-                .collect(),
-            branches: list(&case["branches"])
-                .iter()
-                .map(|b| filled!(Branch, b))
-                .collect(),
-            unattached: serde_json::from_value(case["unattached"].clone()).unwrap(),
-            ..Board::default()
-        };
-        let sessions: Vec<Session> = list(&case["sessions"])
-            .iter()
-            .map(|s| filled!(Session, s))
-            .collect();
-        let change_requests: HashMap<String, ChangeRequest> = case["changeRequests"]
-            .as_object()
-            .unwrap()
-            .iter()
-            .map(|(id, request)| (id.clone(), filled!(ChangeRequest, request)))
-            .collect();
-        let approval_tasks: HashSet<String> = list(&case["approvalTaskIds"])
-            .iter()
-            .map(|id| text(id).to_string())
-            .collect();
-        let items = needs_you(&NeedsInput {
-            board: &board,
-            sessions: &sessions,
-            change_requests: &change_requests,
-            approval_tasks: &approval_tasks,
-            now_ms: case["nowMs"].as_i64().unwrap(),
-        });
-        let got: Vec<Value> = items
-            .iter()
-            .map(|i| {
-                json!({
-                    "id": i.id,
-                    "action": i.kind.action().name(),
-                    "branchId": i.branch_id,
-                    "sessionId": i.session_id,
-                    "ageMs": i.age_ms,
-                })
-            })
-            .collect();
-        assert_eq!(json!(got), case["expect"], "{case}");
-        for item in &items {
-            let key = &cases["waitKinds"][item.kind.name()];
-            assert_eq!(item.kind.label_key(), text(key));
-        }
-    }
-}
-
-#[test]
 fn branch_tags() {
     for case in list(&cases()["branchTags"]) {
         let task = filled!(Task, json!({ "id": "t", "branchIds": ["x"] }));
@@ -162,6 +105,24 @@ fn branch_tags() {
         });
         assert_eq!(tag.kind(), text(&case["kind"]), "{case}");
         assert_eq!(tag.tone().name(), text(&case["tone"]), "{case}");
+    }
+}
+
+#[test]
+fn session_titles() {
+    for case in list(&cases()["sessionTitles"]) {
+        let sessions: Vec<Session> = list(&case["sessions"])
+            .iter()
+            .map(|s| filled!(Session, s))
+            .collect();
+        for (session, want) in sessions.iter().zip(list(&case["titles"])) {
+            let title = session_title(session, &sessions);
+            let name = match title.name {
+                SessionName::Orchestrator => None,
+                SessionName::Named(name) => Some(name),
+            };
+            assert_eq!(json!([name, title.nth]), *want, "{case}");
+        }
     }
 }
 

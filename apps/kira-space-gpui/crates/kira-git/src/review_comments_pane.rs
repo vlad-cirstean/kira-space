@@ -9,7 +9,7 @@ use kira_core::announce;
 use kira_core::text::{short_sha, t};
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_core::work::review_pane::FileOrigin;
-use kira_git_state::review_comments::ReviewComments;
+use kira_git_state::review_comments::{CommentState, ReviewComments, author_label};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::ScrollThumbs as _;
@@ -21,7 +21,8 @@ use kira_ui::controls::muted_sm;
 use kira_ui::controls::toned;
 use kira_ui::controls::toned_icon;
 use kira_ui::controls::{
-    ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, inline_state, spinner,
+    ButtonSize, ButtonVariant, InlineKind, SpinnerIcon, action_button, disclosure, error_alert,
+    inline_state, spinner,
 };
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::tooltip::tipped;
@@ -133,17 +134,12 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
             .flex_1()
             .min_h_0()
             .overflow_y_scroll();
-        let mut path = None;
-        for comment in &comments {
-            if path != Some(&comment.path) {
-                path = Some(&comment.path);
-                list = list.child(
-                    data_text(comment.path.clone())
-                        .pad_x(Space::S4)
-                        .pt(Space::S2.px()),
-                );
-            }
-            list = list.child(row(comment, pending, cx));
+        let (resolved, live): (Vec<_>, Vec<_>) = comments
+            .iter()
+            .partition(|c| CommentState::of(c) == CommentState::Resolved);
+        list = list.children(grouped(view, &live, pending, cx));
+        if !resolved.is_empty() {
+            list = list.child(resolved_group(view, &resolved, pending, cx));
         }
         list.thumbs().into_any_element()
     };
@@ -152,6 +148,54 @@ pub(crate) fn render(view: &mut ReviewView, cx: &mut Context<ReviewView>) -> Any
         .min_h_0()
         .child(bar)
         .child(body)
+        .into_any_element()
+}
+
+/// The rows of `comments`, each path named once.
+fn grouped(
+    view: &ReviewView,
+    comments: &[&CommentEntry],
+    pending: bool,
+    cx: &mut Context<ReviewView>,
+) -> Vec<AnyElement> {
+    let mut rows = Vec::new();
+    let mut path = None;
+    for comment in comments {
+        if path != Some(&comment.path) {
+            path = Some(&comment.path);
+            rows.push(
+                data_text(comment.path.clone())
+                    .pad_x(Space::S4)
+                    .pt(Space::S2.px())
+                    .into_any_element(),
+            );
+        }
+        rows.push(row(view, comment, pending, cx));
+    }
+    rows
+}
+
+fn resolved_group(
+    view: &ReviewView,
+    comments: &[&CommentEntry],
+    pending: bool,
+    cx: &mut Context<ReviewView>,
+) -> AnyElement {
+    let count = [("count", Arg::Count(comments.len() as i64))];
+    let this = cx.weak_entity();
+    let rows = grouped(view, comments, pending, cx);
+    disclosure("review-comments-resolved")
+        .section()
+        .label(t(cx, common::REVIEW_THREAD_RESOLVED_GROUP_LABEL, &count))
+        .open(view.resolved_open)
+        .on_toggle(move |open, _, cx| {
+            this.update(cx, |this, cx| {
+                this.resolved_open = open;
+                cx.notify();
+            })
+            .ok();
+        })
+        .children(rows)
         .into_any_element()
 }
 
@@ -182,14 +226,19 @@ fn anchor_hint(comment: &CommentEntry, cx: &gpui::App) -> Option<String> {
     Some(t(cx, message, &params))
 }
 
-fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> AnyElement {
+fn row(
+    view: &ReviewView,
+    comment: &CommentEntry,
+    pending: bool,
+    cx: &mut Context<ReviewView>,
+) -> AnyElement {
     let start = Arg::Count(comment.range.start);
     let line = if comment.range.start == comment.range.end {
-        t(cx, git::REVIEW_COMMENTS_LINE_EXAMPLE, &[("start", start)])
+        t(cx, common::REVIEW_THREAD_LINE_EXAMPLE, &[("start", start)])
     } else {
         t(
             cx,
-            git::REVIEW_COMMENTS_LINE_RANGE_EXAMPLE,
+            common::REVIEW_THREAD_LINE_RANGE_EXAMPLE,
             &[("start", start), ("end", Arg::Count(comment.range.end))],
         )
     };
@@ -198,11 +247,8 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
     } else {
         git::REVIEW_COMMENTS_KIND_CHANGE_LABEL
     };
-    let state = if comment.state == "addressed" {
-        git::REVIEW_COMMENTS_STATE_ADDRESSED_LABEL
-    } else {
-        common::ACTION_OPEN_LABEL
-    };
+    let standing = CommentState::of(comment);
+    let state = standing.label();
     let chips = t(
         cx,
         common::DOT_PAIR_LABEL,
@@ -221,6 +267,20 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
     let remove = cx.listener(move |this, (): &(), _, cx| {
         let id = id.clone();
         this.comments.update(cx, |c, cx| c.remove(id, cx));
+    });
+    let write = view.comments.read(cx).state_write(&comment.id);
+    let writing = write.is_some_and(|write| write.pending());
+    let failed = write.and_then(|write| write.error()).map(str::to_owned);
+    let (icon, message) = match standing {
+        CommentState::Resolved => ("issue-reopened", common::ACTION_REOPEN_LABEL),
+        _ => ("check", common::REVIEW_THREAD_RESOLVE_LABEL),
+    };
+    let next = standing.toggled();
+    let id = comment.id.clone();
+    let settle = cx.listener(move |this, (): &(), _, cx| {
+        let id = id.clone();
+        this.comments
+            .update(cx, |c, cx| c.set_comment_state(id, next, cx));
     });
     let opens = t(
         cx,
@@ -259,6 +319,14 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
         }))
         .child(mark("review-comment-chips", muted(chips).flex_1()))
         .child(
+            action_button(format!("review-comment-state-{}", comment.id))
+                .size(ButtonSize::KiraIcon)
+                .icon(icon)
+                .name(t(cx, message, &[]))
+                .pending(writing)
+                .on_press(move |window, cx| settle(&(), window, cx)),
+        )
+        .child(
             action_button(format!("review-comment-delete-{}", comment.id))
                 .size(ButtonSize::KiraIcon)
                 .icon("trash")
@@ -278,11 +346,17 @@ fn row(comment: &CommentEntry, pending: bool, cx: &mut Context<ReviewView>) -> A
             "review-comment-body",
             div().pl(Space::S4.px()).child(text(comment.body.clone())),
         ))
-        .when(!comment.reply.is_empty(), |el| {
-            el.child(mark(
+        .children(comment.replies.iter().map(|reply| {
+            let author = muted_sm(t(cx, author_label(&reply.author), &[]));
+            mark(
                 "review-comment-reply",
-                muted(comment.reply.clone()).pl(Space::S4.px()),
-            ))
-        })
+                v_flex()
+                    .pl(Space::S4.px())
+                    .child(author)
+                    .child(muted(reply.body.clone())),
+            )
+            .data("author", reply.author.clone())
+        }))
+        .children(error_alert("review-comment-error", failed))
         .into_any_element()
 }

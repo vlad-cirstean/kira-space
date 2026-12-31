@@ -23,37 +23,40 @@ const maxTimelineEvents = 1000
 
 // eventData is the JSON object stored in ade_task_events.data; each kind uses a few fields.
 type eventData struct {
-	Steps     []adewire.StepListEntry `json:"steps,omitempty"`
-	Step      string                  `json:"step,omitempty"`
-	From      string                  `json:"from,omitempty"`
-	To        string                  `json:"to,omitempty"`
-	Outcome   string                  `json:"outcome,omitempty"`
-	Reason    string                  `json:"reason,omitempty"`
-	Workflow  string                  `json:"workflow,omitempty"`
-	Status    string                  `json:"status,omitempty"`
-	WaitingOn string                  `json:"waitingOn,omitempty"`
-	Text      string                  `json:"text,omitempty"`
-	Decision  string                  `json:"decision,omitempty"`
-	FinishOf  string                  `json:"finishOf,omitempty"`
-	Spawn     *adewire.Spawned        `json:"spawn,omitempty"`
-	Request   string                  `json:"request,omitempty"`
-	BranchID  string                  `json:"branchId,omitempty"`
-	Branch    string                  `json:"branch,omitempty"`
-	Attempt   int                     `json:"attempt,omitempty"`
-	Count     int                     `json:"count,omitempty"`
-	Reminder  string                  `json:"reminder,omitempty"`
-	Cause     string                  `json:"cause,omitempty"`
-	ChildID   string                  `json:"childId,omitempty"`
-	Title     string                  `json:"title,omitempty"`
-	Agent     string                  `json:"agent,omitempty"`
-	Tool      string                  `json:"tool,omitempty"`
-	Resumed   bool                    `json:"resumed,omitempty"`
-	Ended     string                  `json:"ended,omitempty"`
-	Code      int                     `json:"code,omitempty"`
-	Number    int                     `json:"number,omitempty"`
-	Op        string                  `json:"op,omitempty"`
-	Target    string                  `json:"target,omitempty"`
-	Sandbox   *adewire.LaunchSandbox  `json:"sandbox,omitempty"`
+	Steps    []adewire.StepListEntry `json:"steps,omitempty"`
+	Step     string                  `json:"step,omitempty"`
+	From     string                  `json:"from,omitempty"`
+	To       string                  `json:"to,omitempty"`
+	Outcome  string                  `json:"outcome,omitempty"`
+	Reason   string                  `json:"reason,omitempty"`
+	Workflow string                  `json:"workflow,omitempty"`
+	Status   string                  `json:"status,omitempty"`
+	Head     string                  `json:"head,omitempty"`
+	Text     string                  `json:"text,omitempty"`
+	Decision string                  `json:"decision,omitempty"`
+	FinishOf string                  `json:"finishOf,omitempty"`
+	Spawn    *adewire.Spawned        `json:"spawn,omitempty"`
+	Request  string                  `json:"request,omitempty"`
+	BranchID string                  `json:"branchId,omitempty"`
+	Branch   string                  `json:"branch,omitempty"`
+	Attempt  int                     `json:"attempt,omitempty"`
+	Count    int                     `json:"count,omitempty"`
+	Reminder string                  `json:"reminder,omitempty"`
+	Cause    string                  `json:"cause,omitempty"`
+	ChildID  string                  `json:"childId,omitempty"`
+	Title    string                  `json:"title,omitempty"`
+	Agent    string                  `json:"agent,omitempty"`
+	Tool     string                  `json:"tool,omitempty"`
+	Resumed  bool                    `json:"resumed,omitempty"`
+	Ended    string                  `json:"ended,omitempty"`
+	Code     int                     `json:"code,omitempty"`
+	Number   int                     `json:"number,omitempty"`
+	Op       string                  `json:"op,omitempty"`
+	Target   string                  `json:"target,omitempty"`
+	Sandbox  *adewire.LaunchSandbox  `json:"sandbox,omitempty"`
+	// FromTaskID and FromTitle name the task a message came from, when not the recipient's own.
+	FromTaskID string `json:"fromTaskId,omitempty"`
+	FromTitle  string `json:"fromTitle,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -89,12 +92,13 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		ID: e.ID, TaskID: e.TaskID, At: e.At, Kind: e.Kind,
 		Actor: adewire.TimelineActor{Role: e.ActorRole, SessionID: e.ActorSession, Name: e.ActorName},
 		Steps: d.Steps, Step: d.Step, From: d.From, To: d.To, Outcome: d.Outcome, Reason: d.Reason,
-		Workflow: d.Workflow, Status: d.Status, WaitingOn: d.WaitingOn, Text: d.Text, DeliveredAt: e.DeliveredAt,
+		Workflow: d.Workflow, Status: d.Status, Head: d.Head, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
 		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title,
 		Op: d.Op, Target: d.Target, Sandbox: d.Sandbox,
 		Agent: d.Agent, Tool: d.Tool, Resumed: d.Resumed, Ended: d.Ended, Code: d.Code, Number: d.Number,
+		SentAt: e.SentAt, FromTitle: d.FromTitle,
 	}
 }
 
@@ -105,8 +109,8 @@ type timelineView struct {
 	current string
 	// listed names the entries of the orchestrator's latest list, the ones a replacement must keep.
 	listed []string
-	// waitingOn is the line of the latest waiting.set (or legacy status.set).
-	waitingOn    string
+	// status is the text of the latest status.set.
+	status       string
 	enters       int
 	hasStepsList bool
 	// closed and total count the substeps of every step; closed is done or skipped.
@@ -345,14 +349,15 @@ func (f *timelineFold) apply(ev *adewire.TimelineEvent, i int) {
 		f.rs.outcomes[ev.Step] = model.AdeOutcomeDone
 	case adewire.EventWorkflowPick:
 		f.v.picked = ev.Workflow
-	case adewire.EventWaitingSet, adewire.EventStatusSet:
-		if ev.Actor.Role != model.AdeActorStep { // a step agent's wait is its session's
-			f.v.waitingOn = ev.WaitingOn
+	case adewire.EventStatusSet:
+		// A step agent's old line is no task status. Drop at v0.5.
+		if ev.Actor.Role != model.AdeActorStep {
+			f.v.status = ev.Text
 		}
 	}
 }
 
-// deriveTimeline folds the events into the rail, the current step and the waiting line.
+// deriveTimeline folds the events into the rail, the current step and the status.
 func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 	f := &timelineFold{
 		rs:         routeState{outcomes: map[string]string{}},
@@ -542,14 +547,11 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	if err != nil {
 		return adewire.TaskTimeline{}, err
 	}
-	needs, err := b.deps.Tasks.NeedsYou([]string{taskID})
-	if err != nil {
-		return adewire.TaskTimeline{}, err
-	}
 	events := v.events
 	if len(events) > maxTimelineEvents {
 		events = events[len(events)-maxTimelineEvents:]
 	}
+	b.mailStates(taskID, events)
 	pb, found := b.pickedPlaybook(v.picked)
 	if found && len(pb.Bodies) > 0 {
 		for i := range v.steps {
@@ -559,52 +561,11 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	}
 	return adewire.TaskTimeline{
 		Events: events, Steps: v.steps, StepsText: FormatSteps(v.steps), Closed: v.closed, Total: v.total, Current: v.current,
-		WaitingOn: v.waitingOn, NeedsYou: needs[taskID], Playbook: v.picked, PlaybookFound: found,
+		Status: v.status, Playbook: v.picked, PlaybookFound: found,
 	}, nil
 }
 
-// applyNeedsYou sets the needs-you flag of each task with one grouped query.
-func (b *TaskBoard) applyNeedsYou(tasks []adewire.Task) {
-	if len(tasks) == 0 {
-		return
-	}
-	taskIDs := make([]string, len(tasks))
-	for i, t := range tasks {
-		taskIDs[i] = t.ID
-	}
-	needs, err := b.deps.Tasks.NeedsYou(taskIDs)
-	if err != nil {
-		slog.Warn("ade board: needs you", "scope", "ade", "err", err)
-		return
-	}
-	for i := range tasks {
-		tasks[i].NeedsYou = needs[tasks[i].ID]
-	}
-}
-
-// applyReminders sets each task's standing stop reminder with one grouped query.
-func (b *TaskBoard) applyReminders(tasks []adewire.Task) {
-	if len(tasks) == 0 {
-		return
-	}
-	taskIDs := make([]string, len(tasks))
-	for i, t := range tasks {
-		taskIDs[i] = t.ID
-	}
-	rem, err := b.deps.Tasks.Reminders(taskIDs)
-	if err != nil {
-		slog.Warn("ade board: reminders", "scope", "ade", "err", err)
-		return
-	}
-	for i := range tasks {
-		if e, ok := rem[tasks[i].ID]; ok {
-			ev := decodeEvent(e)
-			tasks[i].Reminder = &adewire.TaskReminder{Kind: ev.Reminder, Step: ev.Step, At: ev.At}
-		}
-	}
-}
-
-// applyOrchestrator sets each task's orchestrator state and its count of waiting Kira requests.
+// applyOrchestrator sets each task's orchestrator state.
 func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	taskIDs := make([]string, len(tasks))
 	for i, t := range tasks {
@@ -612,11 +573,6 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 		tasks[i].Orchestrator = adewire.OrchestratorInfo{State: adewire.OrchestratorOff}
 	}
 	if len(tasks) == 0 || b.deps.Sessions == nil {
-		return
-	}
-	waiting, err := b.deps.Tasks.UndeliveredRequests(taskIDs)
-	if err != nil {
-		slog.Warn("ade board: kira requests", "scope", "ade", "err", err)
 		return
 	}
 	running, err := b.deps.Sessions.ListRunningTUI()
@@ -632,7 +588,7 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	tr, _ := b.tracker()
 	for i := range tasks {
 		id := tasks[i].ID
-		info := adewire.OrchestratorInfo{State: adewire.OrchestratorOff, Waiting: waiting[id]}
+		info := adewire.OrchestratorInfo{State: adewire.OrchestratorOff}
 		for _, rec := range live[id] {
 			info.State = adewire.OrchestratorBusy
 			if tr != nil && tr.Idle(rec.ID) {

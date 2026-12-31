@@ -1,17 +1,9 @@
-import {
-  type QueryClient,
-  type UseMutationReturnType,
-  useIsMutating,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/vue-query';
+import { type QueryClient, useIsMutating, useMutation, useQueryClient } from '@tanstack/vue-query';
 import { type ComputedRef, computed, shallowRef } from 'vue';
 import { type CodedError, errorText, toCodedError } from '../bridge/codedError';
 
-/** Pending and error come from a TanStack mutation, never a hand ref: `useMutationAction(m)`,
- * `useAsyncAction(fn)`, or `useTaskAction()` for one error surface over several writes. Never
- * wrap one mutation call in `useAsyncAction` (two observers for one write). Needs the app's
- * `VueQueryPlugin`. */
+/** Pending and error come from a TanStack mutation, never a hand ref: `useAsyncAction(fn)`, or
+ * `useTaskAction()` for one error surface over several writes. Needs the app's `VueQueryPlugin`. */
 export interface AsyncAction<Args extends unknown[]> {
   /** `false` after a failure; never throws. */
   run: (...args: Args) => Promise<boolean>;
@@ -112,29 +104,5 @@ export function useTaskAction(
     fail: (err) => {
       failure.value = { err };
     },
-  };
-}
-
-export function useMutationAction<TData, TVars>(
-  mutation: UseMutationReturnType<TData, unknown, TVars, unknown>,
-  opts: Pick<AsyncActionOptions, 'describe'> = {},
-): AsyncAction<[vars: TVars]> {
-  async function run(vars: TVars): Promise<boolean> {
-    try {
-      await mutation.mutateAsync(vars);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  return {
-    run,
-    pending: computed(() => mutation.isPending.value),
-    ...derive(
-      () => mutation.error.value,
-      () => mutation.isError.value,
-      opts.describe ?? errorText,
-    ),
-    reset: mutation.reset,
   };
 }

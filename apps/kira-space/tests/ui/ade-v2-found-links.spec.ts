@@ -48,7 +48,9 @@ test('contract: found links draw as related rows in their category sections', as
     await expect(row(section(page, category), url)).toHaveAttribute('data-origin', 'found');
   }
   await expect(row(section(page, 'docs'), 'Spec')).toHaveAttribute('data-origin', 'stored');
-  await expect(section(page, 'changeRequest').locator(t('ade-links-main'))).toHaveCount(0);
+  await expect(
+    section(page, 'changeRequest').locator(`${t('ade-links-row')}[data-tier="main"]`),
+  ).toHaveCount(0);
 });
 
 test('contract: the card lists the sources; adding to links sends AddLink and main takes over', async ({

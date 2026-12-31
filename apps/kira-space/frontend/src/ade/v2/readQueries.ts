@@ -17,6 +17,7 @@ export const sessionsKey = ['adetask', 'sessions'] as const;
 export const panelForwardPrefix = ['adetask', 'panelForward'] as const;
 export const timelinePrefix = ['adetask', 'timeline'] as const;
 export const repoNamesKey = ['adetask', 'repoNames'] as const;
+export const taskReviewPrefix = ['adetask', 'taskReview'] as const;
 const hostProvidersKey = ['adetask', 'hostProviders'] as const;
 
 export function useBoard() {
@@ -70,5 +71,14 @@ export function useTaskTimeline(taskId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: [...timelinePrefix, taskId] as const,
     queryFn: () => reader.timeline({ taskId: toValue(taskId) }),
+  });
+}
+
+/** The task's review comment threads; a review push refetches it. */
+export function useTaskReviewComments(taskId: MaybeRefOrGetter<string>) {
+  const reader = useAdeReader();
+  return useQuery({
+    queryKey: [...taskReviewPrefix, taskId] as const,
+    queryFn: () => reader.taskReviewComments({ taskId: toValue(taskId) }),
   });
 }

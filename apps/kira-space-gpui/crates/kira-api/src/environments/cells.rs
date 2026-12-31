@@ -17,12 +17,12 @@ use kira_ui::Space;
 use kira_ui::controls::subtle;
 use kira_ui::controls::tool_button;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Tone, action_button};
-use kira_ui::controls::{clipped_inked, clipped_tip, data_of};
+use kira_ui::controls::{clipped_inked, clipped_tip, data_of, remark, toned, toned_of};
 use kira_ui::forms::{InlineEdit, secret_input};
 use kira_ui::layout::focus_cell;
-use kira_ui::mark::{mark, text};
+use kira_ui::mark::mark;
 use kira_ui::overlay::tooltip::tipped;
-use kira_ui::style::{TextSize, revealed};
+use kira_ui::style::{TextSize, Truncate, one_line, revealed};
 use kira_ui::tokens::colours;
 
 use super::actions;
@@ -504,8 +504,10 @@ impl EnvironmentsView {
                         ("environment", owner.name.clone().into()),
                     ],
                 );
-                let value = data_of(clipped_inked(colours::FG_SUBTLE, value));
-                let line = div().min_w_0().italic().child(value);
+                let line = remark(Tone::Muted, single(value))
+                    .min_w_0()
+                    .font_data()
+                    .truncated(Truncate::End);
                 let id = part("inherited");
                 content.child(tipped(
                     id,
@@ -516,9 +518,11 @@ impl EnvironmentsView {
                 ))
             }
             "missing" => content
-                .text_color(colours::WARN.hsla())
-                .child(kira_ui::icon("warning").sized(IconSize::Xs))
-                .child(text(t(cx, common::UNSET_STATUS, &[]))),
+                .child(toned_of(
+                    Tone::Warn,
+                    kira_ui::icon("warning").sized(IconSize::Xs),
+                ))
+                .child(toned(Tone::Warn, t(cx, common::UNSET_STATUS, &[]))),
             _ => {
                 let line = subtle(t(
                     cx,
@@ -534,6 +538,15 @@ impl EnvironmentsView {
                 })
             }
         }
+    }
+}
+
+/// A value on one line, as `clipped` draws it.
+fn single(value: String) -> String {
+    if value.contains('\n') {
+        one_line(&value)
+    } else {
+        value
     }
 }
 

@@ -978,8 +978,7 @@
           "end": 4,
           "start": 2
         },
-        "repliedAt": null,
-        "reply": "",
+        "replies": [],
         "sentAt": null,
         "state": "open"
       }
@@ -1038,7 +1037,7 @@
           "branch": "feat",
           "repoId": "<work>/proj"
         },
-        "windowKey": "flow-git-35"
+        "windowKey": "flow-git-36"
       }
     ],
     "result": {
@@ -1047,56 +1046,74 @@
         {
           "anchor": "exact",
           "anchorSha": "0000000000000000000000000000000000000001",
-          "body": "a line 1, first",
+          "body": "rename this to isValid",
           "createdAt": 1700000000000,
-          "id": "<id:1>",
+          "id": "1",
           "kind": "change",
           "origin": "commit",
-          "path": "a.txt",
+          "path": "r.txt",
           "range": {
             "end": 1,
             "start": 1
           },
-          "repliedAt": null,
-          "reply": "",
+          "replies": [
+            {
+              "at": 1700000000000,
+              "author": "agent",
+              "body": "Renamed it.",
+              "id": "r1"
+            }
+          ],
           "sentAt": null,
           "state": "open"
         },
         {
           "anchor": "exact",
           "anchorSha": "0000000000000000000000000000000000000001",
-          "body": "a line 1, second",
+          "body": "why twice?",
           "createdAt": 1700000000000,
-          "id": "<id:2>",
-          "kind": "change",
+          "id": "2",
+          "kind": "question",
           "origin": "commit",
-          "path": "a.txt",
+          "path": "r.txt",
           "range": {
-            "end": 1,
-            "start": 1
+            "end": 2,
+            "start": 2
           },
-          "repliedAt": null,
-          "reply": "",
-          "sentAt": null,
+          "replies": [
+            {
+              "at": 1700000000000,
+              "author": "agent",
+              "body": "Retries cover a flaky net.",
+              "id": "r2"
+            }
+          ],
+          "sentAt": 1700000000000,
           "state": "open"
         },
         {
           "anchor": "exact",
           "anchorSha": "0000000000000000000000000000000000000001",
-          "body": "a line 4",
+          "body": "drop this log line",
           "createdAt": 1700000000000,
-          "id": "<id:3>",
+          "id": "3",
           "kind": "change",
           "origin": "commit",
-          "path": "a.txt",
+          "path": "r.txt",
           "range": {
-            "end": 4,
-            "start": 4
+            "end": 3,
+            "start": 3
           },
-          "repliedAt": null,
-          "reply": "",
-          "sentAt": null,
-          "state": "open"
+          "replies": [
+            {
+              "at": 1700000000000,
+              "author": "agent",
+              "body": "Dropped the line.",
+              "id": "r3"
+            }
+          ],
+          "sentAt": 1700000000000,
+          "state": "addressed"
         }
       ]
     }
@@ -1114,6 +1131,51 @@
     ],
     "result": {
       "removed": true
+    }
+  },
+  "GitService.ReviewCommentReply": {
+    "args": [
+      {
+        "params": {
+          "body": "  the test too\r\n",
+          "branch": "feature",
+          "id": "<id:1>",
+          "repoId": "<work>/proj"
+        },
+        "windowKey": "flow-git-11"
+      }
+    ],
+    "result": {
+      "comment": {
+        "anchor": "exact",
+        "anchorSha": "0000000000000000000000000000000000000001",
+        "body": "why twice?",
+        "createdAt": 1700000000000,
+        "id": "2",
+        "kind": "question",
+        "origin": "commit",
+        "path": "r.txt",
+        "range": {
+          "end": 2,
+          "start": 2
+        },
+        "replies": [
+          {
+            "at": 1700000000000,
+            "author": "agent",
+            "body": "Retries cover a flaky net.",
+            "id": "r2"
+          },
+          {
+            "at": 1700000000000,
+            "author": "user",
+            "body": "Once is enough.",
+            "id": "r5"
+          }
+        ],
+        "sentAt": null,
+        "state": "open"
+      }
     }
   },
   "GitService.ReviewCommentSetState": {

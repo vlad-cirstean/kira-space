@@ -16,7 +16,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
-    Render, Styled as _, Subscription, Window, deferred, div,
+    Render, Styled as _, Subscription, Window, div,
 };
 use kira_core::slices::{Contributions, PromptFactory, RoutedPrompt, SliceWindow};
 use kira_core::terminals::store::TerminalStore;
@@ -29,7 +29,6 @@ use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::hub;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_ui::mark::mark;
-use kira_ui::tokens::numbers;
 use kira_wire::bridge::PROMPTS_SERVICE_LIST;
 use kira_wire::channels::{PROMPTS_CHANGED, PROMPTS_REVEAL};
 use kira_wire::prompts::{Kind, Routed};
@@ -304,13 +303,11 @@ impl Render for PromptHost {
         chips.extend(self.shared_config.update(cx, |host, cx| host.chip(cx)));
         let shown = !chips.is_empty();
         let column = Corner::block(&self.corner, CornerSlot::Prompts, chips, cx);
-        // Above a dialog's scrim, as each chip stays its own surface.
         let column = if shown {
             mark("corner-stack", column).into_any_element()
         } else {
             column.into_any_element()
         };
-        host.children(approvals.dialog)
-            .child(deferred(column).priority(numbers::Z_POPOVER as usize))
+        host.children(approvals.dialog).child(column)
     }
 }

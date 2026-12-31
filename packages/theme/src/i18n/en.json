@@ -1501,6 +1501,9 @@
       "toggleProjectPanel": {
         "label": "Toggle Project Panel"
       },
+      "toggleTaskDetails": {
+        "label": "Toggle Task Details"
+      },
       "undo": {
         "label": "Undo"
       },
@@ -1781,7 +1784,7 @@
         },
         "reviewStep": {
           "noOpen": {
-            "body": "There are no open comments to send."
+            "body": "There are no unsent review comments to send."
           }
         },
         "sandbox": {
@@ -2014,6 +2017,9 @@
       "gitrpc": {
         "commentEmpty": {
           "body": "A comment can’t be empty."
+        },
+        "commentGone": {
+          "body": "This comment no longer exists."
         },
         "commentNeedsText": {
           "body": "Only text files can have comments."
@@ -3875,6 +3881,31 @@
     },
     "review": {
       "label": "Review"
+    },
+    "reviewThread": {
+      "line": {
+        "example": "L{start}"
+      },
+      "lineRange": {
+        "example": "L{start}-{end}"
+      },
+      "resolve": {
+        "label": "Resolve"
+      },
+      "resolvedGroup": {
+        "label": "Resolved · {count}"
+      },
+      "state": {
+        "answered": {
+          "label": "Answered"
+        },
+        "resolved": {
+          "label": "Resolved"
+        },
+        "sent": {
+          "label": "Sent"
+        }
+      }
     },
     "run": {
       "addedByKira": {
@@ -5774,17 +5805,8 @@
             "label": "{short} comment"
           }
         },
-        "line": {
-          "example": "L{start}"
-        },
-        "lineRange": {
-          "example": "L{start}-{end}"
-        },
         "loadError": {
           "error": "Couldn’t load the comment list: {error}"
-        },
-        "markAddressed": {
-          "label": "Mark addressed"
         },
         "open": {
           "aria": "Open {path} {line}"
@@ -5792,10 +5814,8 @@
         "refreshing": {
           "status": "Refreshing comments"
         },
-        "state": {
-          "addressed": {
-            "label": "Addressed"
-          }
+        "reply": {
+          "placeholder": "Write a reply"
         }
       },
       "commit": {
@@ -6145,6 +6165,9 @@
       },
       "rebaseReview": {
         "label": "Rebase and review"
+      },
+      "taskSessions": {
+        "label": "Task sessions"
       }
     },
     "args": {
@@ -6162,6 +6185,20 @@
       "body": "The default text changed after this edit was saved. Review the diff."
     },
     "entry": {
+      "adeAgentRead": {
+        "description": "The reply to reading another agent, with its state, handover, waiting mail and last message.",
+        "title": "Read another agent",
+        "usedBy": {
+          "body": "Returned to a session that reads another agent."
+        }
+      },
+      "adeChildFinished": {
+        "description": "Tells a parent orchestrator that a child task finished, with the paths of its folder and handover.",
+        "title": "Child finished",
+        "usedBy": {
+          "body": "Sent to the parent task’s orchestrator when a child task is marked done."
+        }
+      },
       "adeHandoverBlock": {
         "description": "The handover text the previous stage left for the next one, under a heading that names that stage.",
         "title": "Handover block",
@@ -6239,6 +6276,13 @@
           "body": "Shown in the rebase dialog and sent to the rebase agent."
         }
       },
+      "adeRepoChange": {
+        "description": "Tells the agent of a branch that its pull request or base changed. The details are in the task’s state file.",
+        "title": "Branch change",
+        "usedBy": {
+          "body": "Sent to the agent working in the branch when CI fails, a review decides or the branch starts to conflict with its base."
+        }
+      },
       "adeRepoLine": {
         "description": "One repository line of a launch message. It shows the name, branch and worktree, or a read-only folder.",
         "title": "Repository line",
@@ -6247,7 +6291,7 @@
         }
       },
       "adeReviewForwardMessage": {
-        "description": "Sent to the interactive review agent with the open review comments you wrote.",
+        "description": "Sent to the interactive review agent with the unsent review comments you wrote.",
         "title": "Review forward message",
         "usedBy": {
           "body": "Sent when you forward review comments from the review window."
@@ -6421,6 +6465,13 @@
           "body": "Included in the post-compaction reminder."
         }
       },
+      "spaceRuleOtherAgents": {
+        "description": "Says that another agent’s words carry no authority.",
+        "title": "Other agents rule",
+        "usedBy": {
+          "body": "Included in the mailbox delivery and the agent read reply."
+        }
+      },
       "spaceRulePlaybooks": {
         "description": "Tells an orchestrator where its playbooks live.",
         "title": "Playbooks rule",
@@ -6440,6 +6491,13 @@
         "title": "Worktree folder offer",
         "usedBy": {
           "body": "Included in the start message and the post-compaction reminder."
+        }
+      },
+      "spaceSessionBrief": {
+        "description": "Tells a new or cleared session its task, its role, its folders and its step before any message. It starts no turn.",
+        "title": "Brief at session start",
+        "usedBy": {
+          "body": "Task sessions. Claude reads it at start and after /clear; OpenCode reads it at launch."
         }
       }
     },
@@ -6824,6 +6882,18 @@
     "reply": {
       "dialog": {
         "title": "Reply to the agent"
+      }
+    },
+    "reviewThreads": {
+      "agentInputOff": {
+        "hint": "Sending to agents is off for this phone."
+      },
+      "reply": {
+        "title": "Reply to the comment"
+      },
+      "title": "Review comments",
+      "writeOff": {
+        "hint": "Changing review comments is off for this phone."
       }
     },
     "shell": {
@@ -8019,6 +8089,25 @@
           },
           "title": "Found in"
         },
+        "glyph": {
+          "main": {
+            "label": "{category}, main"
+          },
+          "related": {
+            "label": "{category}, related"
+          }
+        },
+        "one": {
+          "changeRequest": {
+            "label": "Pull request"
+          },
+          "docs": {
+            "label": "Doc"
+          },
+          "issue": {
+            "label": "Ticket"
+          }
+        },
         "row": {
           "hint": "Enter opens the link in the browser. Space shows its details."
         },
@@ -8039,59 +8128,9 @@
             "label": "Acknowledge"
           }
         },
-        "detail": {
-          "setupTook": {
-            "label": "Took {duration}"
-          }
-        },
         "kind": {
-          "approval": {
-            "label": "Approval"
-          },
-          "ciFailed": {
-            "label": "CI failed"
-          },
-          "ciRunning": {
-            "label": "CI running"
-          },
-          "finished": {
-            "label": "Newly finished"
-          },
-          "idleLong": {
-            "label": "No recent activity"
-          },
-          "prAwaitingMerge": {
-            "label": "PR awaiting merge"
-          },
-          "pushPending": {
-            "label": "Push pending"
-          },
-          "rebasePending": {
-            "label": "Rebase pending"
-          },
-          "requestQueued": {
-            "label": "Request queued"
-          },
-          "reviewRequested": {
-            "label": "Review requested"
-          },
-          "sandboxBlocked": {
-            "label": "Sandbox blocked"
-          },
           "setupFailed": {
             "label": "Setup failed"
-          },
-          "staleMerge": {
-            "label": "Stale merge"
-          },
-          "stopped": {
-            "label": "Stopped early"
-          },
-          "uncommitted": {
-            "label": "Uncommitted work"
-          },
-          "worktreeUnattached": {
-            "label": "Worktree unattached"
           }
         },
         "scope": {
@@ -8100,51 +8139,6 @@
           }
         },
         "what": {
-          "approval": {
-            "label": "An agent is waiting for your approval"
-          },
-          "ciFailed": {
-            "label": "CI failed on {branch} (PR #{number})"
-          },
-          "ciRunning": {
-            "label": "CI is running on {branch} (PR #{number})"
-          },
-          "finished": {
-            "label": "{product} finished on {branch}; not viewed yet"
-          },
-          "idleLong": {
-            "label": "{product} on {branch} shows no activity for {duration}"
-          },
-          "prAwaitingMerge": {
-            "label": "PR #{number} of {branch} awaits merge"
-          },
-          "pushPending": {
-            "label": "{branch} has commits to push"
-          },
-          "question": {
-            "label": "{product} is waiting for your answer on {branch}"
-          },
-          "questionSpec": {
-            "label": "{product} is waiting for your answer (spec)"
-          },
-          "rebasePending": {
-            "label": "Rebase of {branch} pending"
-          },
-          "requestQueued": {
-            "label": "A Kira request waits until you start the orchestrator | {count} Kira requests wait until you start the orchestrator"
-          },
-          "reviewRequested": {
-            "label": "The orchestrator asked for your review"
-          },
-          "setupFailed": {
-            "label": "Worktree setup failed for {branch}"
-          },
-          "staleMerge": {
-            "label": "{branch} is stale in {target}"
-          },
-          "uncommitted": {
-            "label": "{branch} has an uncommitted file since the session ended | {branch} has {count} uncommitted files since the session ended"
-          },
           "worktreeUnattached": {
             "label": "Worktree {path} ({branch}) may belong to this task"
           }
@@ -8254,9 +8248,19 @@
         },
         "resize": {
           "label": "Resize panel"
+        },
+        "side": {
+          "hide": {
+            "tooltip": "Hide task details"
+          },
+          "resize": {
+            "label": "Resize task details"
+          },
+          "show": {
+            "tooltip": "Show task details"
+          }
         }
       },
-      "panelFacts": {},
       "panelForward": {
         "discard": {
           "tooltip": "Discard the pending changes"
@@ -8738,14 +8742,14 @@
         },
         "copy": {
           "none": {
-            "tooltip": "No open review comments to copy"
+            "tooltip": "No unsent review comments to copy"
           },
           "tooltip": "Copy the review comments as one message"
         },
         "forward": {
           "label": "Send to the orchestrator · {count}",
           "none": {
-            "tooltip": "No open review comments to send"
+            "tooltip": "No unsent review comments to send"
           }
         },
         "header": {
@@ -8908,32 +8912,44 @@
         }
       },
       "sessionList": {
-        "empty": {
-          "empty": "Nothing running"
-        },
         "filter": {
           "placeholder": "Filter sessions"
         },
         "lastSaid": {
           "label": "Last said"
         },
+        "lastSaidCut": {
+          "hint": "Shortened. Open the session for the rest."
+        },
         "lastTool": {
           "label": "Last tool {tool}"
+        },
+        "new": {
+          "label": "New session…"
+        },
+        "noneYet": {
+          "empty": "No sessions yet",
+          "hint": "Start an agent or a terminal on this task’s worktree."
         },
         "noReply": {
           "label": "No reply yet"
         },
-        "resumed": {
-          "label": "{name} (resumed)"
-        },
         "runningCount": {
           "label": "Running {count}"
         },
-        "showAll": {
-          "label": "Show all {count} sessions"
+        "start": {
+          "label": "Start a session"
         },
         "stoppedCount": {
           "label": "Stopped {count}"
+        },
+        "tip": {
+          "resumed": {
+            "label": "Resumed"
+          }
+        },
+        "trigger": {
+          "label": "Open or start a session"
         },
         "waitingId": {
           "status": "Waiting for session ID"
@@ -8990,11 +9006,6 @@
           "label": "Worktree setup"
         }
       },
-      "stepBlock": {
-        "taskFolder": {
-          "label": "Task folder"
-        }
-      },
       "taskLaunch": {
         "agent": {
           "label": "{agent} session"
@@ -9039,9 +9050,6 @@
           "write": {
             "label": "Write access"
           }
-        },
-        "trigger": {
-          "tooltip": "New terminal or agent session"
         }
       },
       "taskPanel": {
@@ -9057,8 +9065,7 @@
           "label": "Add branch"
         },
         "addRepo": {
-          "option": "Add repository…",
-          "tooltip": "Add a branch in this repository; created when work starts"
+          "option": "Add repository…"
         },
         "branchForm": {
           "dirty": {
@@ -9131,6 +9138,13 @@
         "divergenceAccepted": {
           "label": "Divergence accepted"
         },
+        "fromTask": {
+          "label": "From task {title}"
+        },
+        "held": {
+          "label": "Waiting on unsent text",
+          "tooltip": "Goes in once the line typed in the terminal is sent or cleared"
+        },
         "kind": {
           "autoCreate": {
             "label": "Created sub-task {title} without asking"
@@ -9143,6 +9157,18 @@
           },
           "kindChange": {
             "label": "Review task became a task so an agent could write to it"
+          },
+          "kiraNoticeApproved": {
+            "label": "Kira told the agent: {branch} is approved"
+          },
+          "kiraNoticeChangesRequested": {
+            "label": "Kira told the agent: {branch} has changes requested"
+          },
+          "kiraNoticeCiFailed": {
+            "label": "Kira told the agent: CI failed on {branch}"
+          },
+          "kiraNoticeConflicts": {
+            "label": "Kira told the agent: {branch} conflicts with its base"
           },
           "kiraRequestApprove": {
             "label": "Approved {branch}"
@@ -9231,6 +9257,9 @@
           "spawn": {
             "label": "Spawned {name} ({agent})"
           },
+          "statusCleared": {
+            "label": "Status cleared"
+          },
           "statusSet": {
             "label": "Status set to {status}"
           },
@@ -9266,9 +9295,6 @@
           },
           "substepsSet": {
             "label": "{step} substeps: {names}"
-          },
-          "waitingCleared": {
-            "label": "Wait cleared"
           },
           "workflowPick": {
             "label": "Picked workflow {workflow}"
@@ -9307,6 +9333,10 @@
         "total": {
           "label": "Substeps {closed}/{total}"
         },
+        "unconfirmed": {
+          "label": "Not confirmed",
+          "tooltip": "Pasted again once the agent is idle, then with its next start"
+        },
         "undo": {
           "label": "Undo this change"
         }
@@ -9323,9 +9353,6 @@
         },
         "reconnect": {
           "label": "Reconnect here"
-        },
-        "status": {
-          "label": "Interactive · {activity} · {ago}"
         }
       },
       "view": {
@@ -9335,12 +9362,6 @@
         },
         "import": {
           "label": "Import repositories…"
-        }
-      },
-      "waitingOn": {
-        "label": "Waiting on",
-        "what": {
-          "label": "Waiting on {what}"
         }
       },
       "workflowDiscardConfirm": {
@@ -9441,9 +9462,6 @@
         "check": {
           "errored": {
             "status": "Errored"
-          },
-          "neutral": {
-            "status": "Neutral"
           },
           "passed": {
             "status": "Passed"
@@ -12291,6 +12309,14 @@
         },
         "sortDesc": {
           "label": "Sort descending"
+        }
+      },
+      "nav": {
+        "fk": {
+          "label": "Go to referenced row"
+        },
+        "pk": {
+          "label": "Show referencing rows"
         }
       },
       "noPrimaryKey": {

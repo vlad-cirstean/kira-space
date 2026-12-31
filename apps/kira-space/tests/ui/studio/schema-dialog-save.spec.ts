@@ -80,3 +80,20 @@ test('a Save answered after the dialog closed still updates the document', async
   await expect.poll(() => editorText(again)).toBe(DDL);
   await expect(again.locator('[data-testid="schema-save-error"]')).toHaveCount(0);
 });
+
+test('a press on the scrim closes an unchanged dialog, not a changed one', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control });
+  await createConnection(page, 'postgres', 'Schema Save');
+  await connectFirst(page);
+  const dialog = await openDialog(page);
+  await page.mouse.click(5, 5);
+  await expect(dialog).toHaveCount(0);
+
+  await openDialog(page);
+  await dialog.locator(part('editor-lines')).click();
+  await page.keyboard.type(DDL);
+  await page.mouse.click(5, 5);
+  await settle(page, 'a close would draw in the next frame');
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('[data-testid="confirm-dialog"]')).toHaveCount(0);
+});

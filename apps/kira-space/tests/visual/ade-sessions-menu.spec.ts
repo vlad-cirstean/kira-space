@@ -9,7 +9,6 @@ test('sessions dropdown with a stopped row highlighted', async ({ relaunch }) =>
   await window
     .locator('[data-testid="ade-card"][data-task-id="T_bill"] [data-testid="ade-card-head"]')
     .click();
-  await window.locator('[data-testid="ade-panel-tab-sessions"]').click();
   await window.locator('[data-testid="ade-sessions-menu-trigger"]').click();
   const row = window.locator('[data-testid="ade-sessions-row"][data-session-id="sp11"]');
   await row.hover();

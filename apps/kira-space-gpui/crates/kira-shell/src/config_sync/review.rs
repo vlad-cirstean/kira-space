@@ -235,8 +235,6 @@ impl ReviewWindow {
             .focus_key(SharedString::from(format!("config-sync-select:{id}")))
             .inset(Space::S0)
             .look(RowLook {
-                ring: true,
-                plain_cursor: true,
                 ..RowLook::default()
             })
             .body(lines)

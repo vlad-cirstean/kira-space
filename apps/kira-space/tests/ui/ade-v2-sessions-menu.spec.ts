@@ -11,8 +11,8 @@ import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The Sessions dropdown of a task: sessions in scope, Running then Finished, a filter from 6 rows,
-// keyboard, row menu. UI only.
+// The one session button of a task: New session, then sessions Running and Stopped, a filter from 6
+// sessions, keyboard, row menu. UI only.
 
 const rowOf = (id: string) => `${t('ade-sessions-row')}[data-session-id="${id}"]`;
 
@@ -21,28 +21,50 @@ async function rowIds(page: UiPage): Promise<(string | null)[]> {
   return Promise.all((await rows.all()).map((e) => e.getAttribute('data-session-id')));
 }
 
-test('the trigger counts every session; the popover groups Running, then Stopped', async ({
+test('one button without a label opens New session, then Running and Stopped', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  await expect(page.locator(t('ade-sessions-menu-count'))).toHaveText('6');
-  await page.locator(t('ade-sessions-menu-trigger')).click();
+  const trigger = page.locator(t('ade-sessions-menu-trigger'));
+  await expect(trigger).toHaveText('');
+  await trigger.click();
   await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
+  await expect(page.locator(t('ade-sessions-new'))).toHaveText('New session…');
+  await expect(page.locator(rowOf('b1c2'))).toHaveAttribute('data-highlighted', '');
   expect(await rowIds(page)).toEqual(['b1c2', 'tk01', 'm111', '9d10', 'rv01', 'sp11']);
   await expect(page.locator('[data-slot="command-group-heading"]')).toHaveText([
     'Running 4',
     'Stopped 2',
   ]);
+  // A tight list: the names and their places, no empty half.
+  const popover = await page.locator(t('ade-sessions-menu-popover')).boundingBox();
+  expect(Math.round(popover?.width ?? 0)).toBe(340);
+  await expect(page.locator(rowOf('b1c2'))).toContainText('web-app');
 });
 
-test('no session in scope, no dropdown', async ({ relaunch }) => {
+test('New session opens the launch menu', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openSessions(page, 'T_bill');
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await page.locator(t('ade-sessions-new')).click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+  await expect(
+    page.locator('[data-testid^="menu-item-ade-task-launch-agent-"]').first(),
+  ).toBeVisible();
+});
+
+test('with no session the button opens the launch menu at once', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: { sessions: [] } },
   ]);
   await openSessions(page, 'T_bill');
-  await expect(page.locator(t('ade-sessions-menu-trigger'))).toHaveCount(0);
   await expect(page.locator(t('ade-sessions-empty'))).toBeVisible();
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await expect(page.locator(t('ade-sessions-menu-popover'))).toHaveCount(0);
+  await expect(
+    page.locator('[data-testid^="menu-item-ade-task-launch-agent-"]').first(),
+  ).toBeVisible();
 });
 
 test('the dropdown works from the keyboard and Take over runs on Enter', async ({ relaunch }) => {
@@ -145,6 +167,9 @@ test('the filter shows from 6 rows and narrows by id; no match says so', async (
   const filter = page.locator(t('ade-sessions-menu-filter'));
   await filter.fill('sp11');
   expect(await rowIds(page)).toEqual(['sp11']);
+  await expect(page.locator(t('ade-sessions-new'))).toBeVisible();
+  await filter.fill('reviewer');
+  expect(await rowIds(page)).toEqual(['tk01', '9d10']);
   await filter.fill('zzzz');
   await expect(page.locator(t('ade-sessions-menu-empty'))).toHaveText('No matches');
   expect(await rowIds(page)).toEqual([]);

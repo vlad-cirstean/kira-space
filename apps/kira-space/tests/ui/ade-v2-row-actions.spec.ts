@@ -81,6 +81,12 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   await page.locator(card('T_notif')).click({ button: 'right', position: { x: 60, y: 30 } });
   await page.locator(item('ade-task-estimate')).click();
   await expect(field).toBeVisible();
+  // A press outside the plan applies what was typed.
+  await field.fill('5');
+  await page.locator(t('titlebar-app-title')).click();
+  await expect(field).toHaveCount(0);
+  await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(2);
+  expect(calls(control, IPC.adeTaskUpdateTask)[1]?.args).toMatchObject({ patch: { est: '5h' } });
 });
 
 // Backend half: adeflow panelforward_test.go, ids_test.go (Title).

@@ -1,56 +1,72 @@
-"(root)" {"box":[0,0,480,518],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
-  "ade-sessions-list" {"box":[1,1,478,516],"bg":"#212125"}
-    "ade-sessions-menu" {"box":[1,1,478,516],"bg":"#212125"}
-      "ade-sessions-menu-filter" {"box":[5,5,470,32],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
+"(root)" {"box":[0,0,340,337],"bg":"#212125","painted":true,"borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
+  "ade-sessions-list" {"box":[1,1,338,335],"bg":"#212125"}
+    "ade-sessions-menu" {"box":[1,1,338,335],"bg":"#212125"}
+      "ade-sessions-menu-filter" {"box":[5,5,330,32],"bg":"#27272c","painted":true,"radius":[4,4,4,4]}
         text "Filter sessions" {"x":38,"right":122.21,"cy":21,"runs":[[0,15,"#a1a1aa",12,400,".SystemUIFont"]]}
         "icon" {"attrs":{"data-icon":"search"},"box":[14,13,16,16],"bg":"#27272c","opacity":0.5,"ink":"#7e7e82~"}
-      "ade-sessions-menu-scroll" {"box":[1,37,478,480],"bg":"#212125"}
-        "ade-sessions-row" {"box":[1,-48,478,90.5],"cut":[1,37,478,5.5],"bg":"#212125"}
-          "ade-session-last-said" {"box":[9,-7.5,382,48],"cut":[9,37,382,3.5],"bg":"#212125"}
-        "ade-sessions-row" {"box":[1,42.5,478,90.5],"bg":"#212125"}
-          text "Claude tk01 · web-app (resumed)" {"x":23,"right":246.2,"cy":53.5,"runs":[[0,31,"#d4d4d8",12,400,"data"]]}
-          text "40m ago" {"x":344,"right":390.29,"cy":53.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
-          text "feat/billing-dashboard · tk01" {"x":34,"right":179.64,"cy":72.75,"runs":[[0,29,"#a1a1aa",11,400,"ui"]]}
-          "ade-activity" {"box":[9,49.5,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
-          "ade-sessions-row-state" {"box":[9,64.5,19,16.5],"bg":"#212125"}
-            text "Idle" {"x":9,"right":27.77,"cy":72.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
-          "ade-session-last-said" {"box":[9,83,382,48],"bg":"#212125"}
-        "ade-sessions-row" {"box":[1,133,478,90.5],"bg":"#212125"}
-          text "Claude m111 · api" {"x":23,"right":145.4,"cy":144,"runs":[[0,17,"#d4d4d8",12,400,"data"]]}
-          text "42m ago" {"x":344,"right":390.06,"cy":143.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
-          text "feat/usage-metering · m111" {"x":34,"right":172.87,"cy":163.25,"runs":[[0,26,"#a1a1aa",11,400,"ui"]]}
-          "ade-activity" {"box":[9,140,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
-          "ade-sessions-row-state" {"box":[9,155,19,16.5],"bg":"#212125"}
-            text "Idle" {"x":9,"right":27.77,"cy":163.25,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
-          "ade-session-last-said" {"box":[9,173.5,382,48],"bg":"#212125"}
-        "ade-sessions-row" {"box":[1,223.5,478,90.5],"bg":"#212125"}
-          text "Claude 9d10 · web-app" {"x":23,"right":174.2,"cy":234.5,"runs":[[0,21,"#d4d4d8",12,400,"data"]]}
-          text "44m ago" {"x":344,"right":390.46,"cy":234.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
-          text "feat/billing-dashboard · 9d10" {"x":34,"right":183.56,"cy":253.75,"runs":[[0,29,"#a1a1aa",11,400,"ui"]]}
-          "ade-activity" {"box":[9,230.5,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
-          "ade-sessions-row-state" {"box":[9,245.5,19,16.5],"bg":"#212125"}
-            text "Idle" {"x":9,"right":27.77,"cy":253.75,"runs":[[0,4,"#a1a1aa",11,400,"ui"]]}
-          "ade-session-last-said" {"box":[9,264,382,48],"bg":"#212125"}
-        "ade-sessions-group" {"box":[1,314,478,22],"bg":"#212125"}
-          text "Stopped 2" {"x":5,"right":63.44,"cy":327,"runs":[[0,9,"#d4d4d8",12,400,"ui"]]}
-        "ade-sessions-row" {"box":[1,336,478,90.5],"bg":"#212125"}
-          text "Claude rv01 · Spec" {"x":21,"right":150.6,"cy":347,"runs":[[0,18,"#d4d4d8",12,400,"data"]]}
-          text "38m ago" {"x":345,"right":390.85,"cy":346.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
-          text "Spec · rv01" {"x":59,"right":116.76,"cy":366.25,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
-          "ade-activity" {"box":[9,344,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
-          "ade-sessions-row-state" {"box":[9,358,44,16.5],"bg":"#212125"}
-            text "Stopped" {"x":9,"right":52.76,"cy":366.25,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
-          "ade-session-last-said" {"box":[9,376.5,382,48],"bg":"#212125"}
-        "ade-sessions-row" {"box":[1,426.5,478,90.5],"bg":"#36363c","painted":true}
-          text "Claude sp11 · Spec" {"x":21,"right":150.6,"cy":437.5,"runs":[[0,18,"#d4d4d8",12,400,"data"]]}
-          text "3d ago" {"x":354,"right":390.14,"cy":437.25,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
-          text "Spec · sp11" {"x":59,"right":115.97,"cy":456.75,"runs":[[0,11,"#a1a1aa",11,400,"ui"]]}
-          "ade-activity" {"box":[9,434.5,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
-          "ade-sessions-row-state" {"box":[9,448.5,44,16.5],"bg":"#36363c"}
-            text "Stopped" {"x":9,"right":52.76,"cy":456.75,"runs":[[0,7,"#a1a1aa",11,400,"ui"]]}
-          "ade-sessions-row-hint" {"box":[340,448.5,51,16.5],"bg":"#36363c"}
-            text "Take over" {"x":340,"right":390.67,"cy":456.75,"runs":[[0,9,"#a1a1aa",11,400,"ui"]]}
-          "ade-session-last-said" {"box":[9,467,382,48],"bg":"#36363c"}
-          "ade-sessions-row-more" {"box":[431,428.5,28,28],"bg":"#36363c"}
-            "icon" {"attrs":{"data-icon":"ellipsis"},"box":[438.5,436,13,13],"bg":"#36363c","ink":"#a1a1aa"}
-        "scroll-thumb-y" {"box":[471,124.5,8,392.5],"bg":"#323237","painted":true}
+      "ade-sessions-menu-scroll" {"box":[1,37,338,299],"bg":"#212125"}
+        "ade-sessions-new" {"box":[1,37,338,27],"bg":"#212125"}
+          text "New session…" {"x":28,"right":110.58,"cy":48,"runs":[[0,12,"#3b6ed1",12,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"add"},"box":[9,41.5,13,13],"bg":"#212125","ink":"#3b6ed1"}
+        "ade-sessions-group" {"box":[1,64,338,20.5],"bg":"#212125"}
+          text "Running 4" {"x":9,"right":61.69,"cy":76.25,"runs":[[0,9,"#8e8e97",11,400,"ui"]]}
+        "ade-sessions-row" {"box":[1,84.5,338,38.5],"bg":"#212125"}
+          text "writer-api" {"x":50,"right":122,"cy":95.5,"runs":[[0,10,"#d4d4d8",12,400,"data"]]}
+          text "40m ago" {"x":280,"right":330.5,"cy":95.5,"runs":[[0,7,"#8e8e97",12,400,"ui"]]}
+          text "feat/usage-billing" {"x":50,"right":141.35,"cy":112.75,"runs":[[0,18,"#a1a1aa",11,400,"ui"]]}
+          text "web-app" {"x":148,"right":194.66,"cy":112.75,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+          text "Idle" {"x":201,"right":202,"cy":120.75,"cut":[201,112.5,1,1],"runs":[[0,4,"#212125~",11,400,"ui"]]}
+          "ade-activity" {"box":[13,91.5,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
+          "ade-session-agent" {"box":[31,89,13,13],"bg":"#212125"}
+            "icon" {"attrs":{"data-icon":"claude"},"box":[31,89,13,13],"bg":"#212125","ink":"#d4d4d8"}
+        "ade-sessions-row" {"box":[1,123,338,38.5],"bg":"#212125"}
+          text "reviewer 2" {"x":50,"right":122,"cy":134,"runs":[[0,10,"#d4d4d8",12,400,"data"]]}
+          text "40m ago" {"x":280,"right":330.5,"cy":134,"runs":[[0,7,"#8e8e97",12,400,"ui"]]}
+          text "feat/billing-dashboard" {"x":50,"right":165.24,"cy":151.25,"runs":[[0,22,"#a1a1aa",11,400,"ui"]]}
+          text "web-app" {"x":172,"right":218.66,"cy":151.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+          text "Idle" {"x":225,"right":226,"cy":159.25,"cut":[225,151,1,1],"runs":[[0,4,"#212125~",11,400,"ui"]]}
+          "ade-activity" {"box":[13,130,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
+          "ade-session-agent" {"box":[31,127.5,13,13],"bg":"#212125"}
+            "icon" {"attrs":{"data-icon":"claude"},"box":[31,127.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+        "ade-sessions-row" {"box":[1,161.5,338,38.5],"bg":"#212125"}
+          text "writer-meter" {"x":50,"right":136.4,"cy":172.5,"runs":[[0,12,"#d4d4d8",12,400,"data"]]}
+          text "42m ago" {"x":280,"right":330.25,"cy":172.5,"runs":[[0,7,"#8e8e97",12,400,"ui"]]}
+          text "feat/usage-metering" {"x":50,"right":156.89,"cy":189.75,"runs":[[0,19,"#a1a1aa",11,400,"ui"]]}
+          text "api" {"x":163,"right":178.58,"cy":189.75,"runs":[[0,3,"#8e8e97",11,400,"ui"]]}
+          text "Idle" {"x":185,"right":186,"cy":197.75,"cut":[185,189.5,1,1],"runs":[[0,4,"#212125~",11,400,"ui"]]}
+          "ade-activity" {"box":[13,168.5,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
+          "ade-session-agent" {"box":[31,166,13,13],"bg":"#212125"}
+            "icon" {"attrs":{"data-icon":"claude"},"box":[31,166,13,13],"bg":"#212125","ink":"#d4d4d8"}
+        "ade-sessions-row" {"box":[1,200,338,38.5],"bg":"#212125"}
+          text "reviewer" {"x":50,"right":107.6,"cy":211,"runs":[[0,8,"#d4d4d8",12,400,"data"]]}
+          text "44m ago" {"x":280,"right":330.68,"cy":211,"runs":[[0,7,"#8e8e97",12,400,"ui"]]}
+          text "feat/billing-dashboard" {"x":50,"right":165.24,"cy":228.25,"runs":[[0,22,"#a1a1aa",11,400,"ui"]]}
+          text "web-app" {"x":172,"right":218.66,"cy":228.25,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
+          text "Idle" {"x":225,"right":226,"cy":236.25,"cut":[225,228,1,1],"runs":[[0,4,"#212125~",11,400,"ui"]]}
+          "ade-activity" {"box":[13,207,8,8],"bg":"#212125","borders":{"top":[2,"#8e8e97"],"right":[2,"#8e8e97"],"bottom":[2,"#8e8e97"],"left":[2,"#8e8e97"]},"radius":[4,4,4,4]}
+          "ade-session-agent" {"box":[31,204.5,13,13],"bg":"#212125"}
+            "icon" {"attrs":{"data-icon":"claude"},"box":[31,204.5,13,13],"bg":"#212125","ink":"#d4d4d8"}
+        "ade-sessions-group" {"box":[1,238.5,338,20.5],"bg":"#212125"}
+          text "Stopped 2" {"x":9,"right":62.57,"cy":250.75,"runs":[[0,9,"#8e8e97",11,400,"ui"]]}
+        "ade-sessions-row" {"box":[1,259,338,38.5],"bg":"#212125"}
+          text "Orchestrator" {"x":50,"right":136.4,"cy":270,"runs":[[0,12,"#a1a1aa",12,400,"data"]]}
+          text "38m ago" {"x":280,"right":330.02,"cy":270,"runs":[[0,7,"#8e8e97",12,400,"ui"]]}
+          text "Spec" {"x":50,"right":76.49,"cy":287.25,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+          text "Stopped" {"x":83,"right":84,"cy":295.25,"cut":[83,287,1,1],"runs":[[0,7,"#212125~",11,400,"ui"]]}
+          "ade-activity" {"box":[14,267,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+            "status-dot" {"box":[14,267,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+          "ade-session-agent" {"box":[31,263.5,13,13],"bg":"#212125"}
+            "icon" {"attrs":{"data-icon":"claude"},"box":[31,263.5,13,13],"bg":"#212125","ink":"#a1a1aa"}
+        "ade-sessions-row" {"box":[1,297.5,338,38.5],"bg":"#27272c","painted":true}
+          text "Orchestrator" {"x":50,"right":136.4,"cy":308.5,"runs":[[0,12,"#a1a1aa",12,400,"data"]]}
+          text "3d ago" {"x":291,"right":330.43,"cy":308.5,"runs":[[0,6,"#8e8e97",12,400,"ui"]]}
+          text "Spec" {"x":50,"right":76.49,"cy":325.75,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
+          text "Stopped" {"x":83,"right":84,"cy":333.75,"cut":[83,325.5,1,1],"runs":[[0,7,"#27272c~",11,400,"ui"]]}
+          "ade-activity" {"box":[14,305.5,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+            "status-dot" {"box":[14,305.5,6,6],"bg":"#8e8e97","painted":true,"radius":[3,3,3,3]}
+          "ade-session-agent" {"box":[31,302,13,13],"bg":"#27272c"}
+            "icon" {"attrs":{"data-icon":"claude"},"box":[31,302,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+          "ade-sessions-row-more" {"box":[269,300.5,16,16],"bg":"#27272c"}
+            "icon" {"attrs":{"data-icon":"ellipsis"},"box":[270.5,302,13,13],"bg":"#27272c","ink":"#a1a1aa"}
+          "ade-sessions-row-hint" {"box":[280,317.5,51,16.5],"bg":"#27272c"}
+            text "Take over" {"x":280,"right":330.67,"cy":325.75,"runs":[[0,9,"#3b6ed1",11,400,"ui"]]}

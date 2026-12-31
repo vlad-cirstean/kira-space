@@ -574,7 +574,8 @@ impl DataView {
         self.filters
             .order_box
             .update(cx, |field, cx| field.set_prefix_active(sorted, cx));
-        let history = history_button("filter-history-button", cx).pressed(self.history.is_open());
+        let history = history_button("filter-history-button", &self.history, cx)
+            .pressed(self.history.is_open());
         let bar = toolbar()
             .testid("filter-toolbar")
             .child(history)

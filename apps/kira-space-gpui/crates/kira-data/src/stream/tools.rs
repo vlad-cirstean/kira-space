@@ -101,6 +101,7 @@ impl StreamView {
             let view = cx.entity();
             let add = tool_button("stream-add-message", "add", tip)
                 .disabled(stale)
+                .bounds_into(self.compose_button.clone())
                 .on_press_at(move |drawn, window, cx| {
                     view.update(cx, |view, cx| {
                         view.toggle_compose(drawn.bottom_left(), window, cx);

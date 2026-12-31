@@ -16,7 +16,7 @@ import (
 
 const tlScenario = "ade-timeline"
 
-var tlMask = flowharness.Mask("id", "taskId", "at", "deliveredAt", "sessionId")
+var tlMask = flowharness.Mask("id", "taskId", "at", "deliveredAt", "sentAt", "sessionId")
 
 type tlFixture struct {
 	app  *flowharness.App
@@ -85,9 +85,9 @@ func TestTaskTimeline(t *testing.T) {
 	if !strings.HasPrefix(replies[1], "[>] 1 plan") {
 		t.Fatalf("step.enter reply = %q", replies[1])
 	}
-	// Entering a step sets no wait: Kira applies none by itself.
-	if got := f.timeline(t).WaitingOn; got != "" {
-		t.Fatalf("waiting on after first enter = %q, want none", got)
+	// Entering a step sets no status: Kira applies none by itself.
+	if got := f.timeline(t).Status; got != "" {
+		t.Fatalf("status after first enter = %q, want none", got)
 	}
 
 	text, err = b.FinishStep(ctx, f.orch, agentmcp.FinishStepArgs{Outcome: "done"})
@@ -129,14 +129,9 @@ func TestTaskTimeline(t *testing.T) {
 	}
 	f.app.Contract(t, tlScenario, "Mail#queued", res)
 
-	// Messages to the user make the task need the user until the orchestrator or user acts.
 	if _, err := b.SendMessage(ctx, f.orch, "user", "Which login flow do you want?", ""); err != nil {
 		t.Fatalf("SendMessage to user: %v", err)
 	}
-	if !f.timeline(t).NeedsYou {
-		t.Fatal("needsYou = false after a message to the user")
-	}
-	f.app.Contract(t, tlScenario, "Task#needsYou", taskByID(t, f.app, f.task.ID).NeedsYou)
 
 	if _, err := b.SendMessage(ctx, f.orch, "nobody-here", "hi", ""); err == nil || !strings.Contains(err.Error(), "Recipients:") {
 		t.Fatalf("SendMessage unknown = %v, want a ToolError naming recipients", err)
@@ -178,11 +173,11 @@ func TestTaskTimeline(t *testing.T) {
 		t.Fatalf("finish reply = %q, want review done", last)
 	}
 
-	if err := b.SetWaiting(ctx, f.orch, "the customer", "by name"); err != nil {
-		t.Fatalf("SetWaiting = %v", err)
+	if err := b.SetStatus(ctx, f.orch, "the customer", "by name"); err != nil {
+		t.Fatalf("SetStatus = %v", err)
 	}
-	if got := f.timeline(t).WaitingOn; got != "the customer" {
-		t.Fatalf("waitingOn = %q, want the customer", got)
+	if got := f.timeline(t).Status; got != "the customer" {
+		t.Fatalf("status = %q, want the customer", got)
 	}
 	for i, r := range replies {
 		f.app.Contract(t, tlScenario, "State#reply["+strconv.Itoa(i)+"]", r)

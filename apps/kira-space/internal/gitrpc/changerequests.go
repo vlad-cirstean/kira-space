@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -170,7 +171,7 @@ func (r *Router) handleChangeRequestSubmitReview(ctx context.Context, c *gitsess
 			if err := validObjectID("headSha", p.HeadSha); err != nil {
 				return "", err
 			}
-			body = normalizeCommentBody(p.Body)
+			body = gitreview.NormalizeBody(p.Body)
 			if body == "" && p.Event != githost.ReviewApprove {
 				return "", ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.reviewNeedsText.body", nil)
 			}
@@ -196,7 +197,7 @@ func (r *Router) handleChangeRequestComment(ctx context.Context, c *gitsession.C
 			if p.Number <= 0 {
 				return "", ipcerr.Contract("gitrpc: changeRequest.comment: a positive number is required")
 			}
-			body = normalizeCommentBody(p.Body)
+			body = gitreview.NormalizeBody(p.Body)
 			if body == "" {
 				return "", ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentEmpty.body", nil)
 			}
@@ -232,7 +233,7 @@ func (r *Router) handleChangeRequestLineComment(ctx context.Context, c *gitsessi
 			if err := validObjectID("headSha", p.HeadSha); err != nil {
 				return "", err
 			}
-			body = normalizeCommentBody(p.Body)
+			body = gitreview.NormalizeBody(p.Body)
 			if body == "" {
 				return "", ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.commentEmpty.body", nil)
 			}

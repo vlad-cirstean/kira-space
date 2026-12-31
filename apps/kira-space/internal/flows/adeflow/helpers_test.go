@@ -111,6 +111,19 @@ func board(t *testing.T, app *flowharness.App) adewire.Board {
 	return b
 }
 
+// settledBoard is the first board showing repoID's facts current: a slow repo shows its last facts,
+// flagged updating, until the new ones land.
+func settledBoard(t *testing.T, app *flowharness.App, repoID string) adewire.Board {
+	t.Helper()
+	var b adewire.Board
+	testx.WaitUntil(t, waitFor, func() bool {
+		b = board(t, app)
+		st, ok := repoState(b, repoID)
+		return ok && !st.Updating
+	})
+	return b
+}
+
 // history is the archived tasks, read apart from the board.
 func history(t *testing.T, app *flowharness.App) []adewire.HistoryEntry {
 	t.Helper()

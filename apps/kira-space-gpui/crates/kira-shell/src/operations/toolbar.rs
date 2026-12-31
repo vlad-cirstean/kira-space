@@ -7,13 +7,16 @@ use kira_ui::style::KiraStyle as _;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _, Pixels,
-    Point, SharedString, Styled as _, Window, div,
+    AnyElement, AnyWindowHandle, Context, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Pixels, Point, SharedString, Styled as _, Window, div,
 };
 use kira_core::clock::Clock;
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::oplog::{self, StatusFilter};
 use kira_core::persisted::Persisted;
 use kira_core::text::t;
+use kira_core::view::dialog_host::run_later;
+use kira_core::view::overlays;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
@@ -21,7 +24,6 @@ use kira_ui::forms::{
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, search_field, single_pick, toggle_button,
 };
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::tokens::lengths;
 
@@ -67,38 +69,50 @@ impl OpsPanel {
         modules.chain(connections).chain(automations).collect()
     }
 
-    pub(super) fn facet_entries(&self, cx: &mut Context<Self>) -> Vec<MenuEntry> {
+    /// A facet toggle keeps the menu open, so it opens again with the new marks.
+    pub(super) fn facet_items(
+        &self,
+        at: Point<Pixels>,
+        handle: AnyWindowHandle,
+        cx: &mut Context<Self>,
+    ) -> Vec<MenuItem> {
         let selected = self.view.facet_values.clone();
-        let mut row = MenuRow::new("facet-all", t(cx, common::STATE_ALL_OPTION, &[]));
-        row.test_id = Some("ops-facet-all".into());
-        let all = cx.listener(|this: &mut Self, (), _, cx| {
-            this.edit(cx, |view| view.facet_values.clear());
-        });
-        let mut entries = vec![
-            MenuEntry::item(row, move |w, cx| all(&(), w, cx)),
-            MenuEntry::Separator,
+        let mut all = Entry::plain("facet-all", t(cx, common::STATE_ALL_OPTION, &[]));
+        all.test_id = Some("ops-facet-all".into());
+        let view = cx.weak_entity();
+        let mut items = vec![
+            MenuItem::on_view(all, view, handle, |this: &mut Self, _, cx| {
+                this.edit(cx, |view| view.facet_values.clear());
+            }),
+            MenuItem::Separator,
         ];
         for (value, label) in self.facets(cx) {
-            let mut row = MenuRow::new(format!("facet-{value}"), label);
-            row.test_id = Some(format!("ops-facet-{value}").into());
+            let mut entry = Entry::plain(format!("facet-{value}"), label);
+            entry.test_id = Some(format!("ops-facet-{value}").into());
             let checked = selected.contains(&value);
-            let toggle = cx.listener(move |this: &mut Self, (), _, cx| {
-                let value = value.clone();
-                this.edit(cx, |view| {
-                    if let Some(at) = view.facet_values.iter().position(|v| *v == value) {
-                        view.facet_values.remove(at);
-                    } else {
-                        view.facet_values.push(value);
-                    }
-                });
+            let view = cx.weak_entity();
+            items.push(MenuItem::Checkbox {
+                entry,
+                checked,
+                keep_open: true,
+                run: Rc::new(move |cx| {
+                    let value = value.clone();
+                    run_later(view.clone(), handle, cx, move |this, window, cx| {
+                        this.edit(cx, |view| {
+                            match view.facet_values.iter().position(|v| *v == value) {
+                                Some(found) => {
+                                    view.facet_values.remove(found);
+                                }
+                                None => view.facet_values.push(value),
+                            }
+                        });
+                        let items = this.facet_items(at, handle, cx);
+                        overlays::open_menu(window, at, items, cx);
+                    });
+                }),
             });
-            let mut entry = MenuEntry::checkbox(row, checked, move |w, cx| toggle(&(), w, cx));
-            if let MenuEntry::Checkbox { keep_open, .. } = &mut entry {
-                *keep_open = true;
-            }
-            entries.push(entry);
         }
-        entries
+        items
     }
 
     fn tabs_bar(&self, status: StatusFilter, running: usize, cx: &mut Context<Self>) -> AnyElement {
@@ -187,8 +201,8 @@ impl OpsPanel {
         if selected > 0 {
             facet_label.push(' ');
         }
-        let open = cx.listener(|this: &mut Self, at: &Point<Pixels>, _, cx| {
-            this.open_menu(None, *at, cx);
+        let open = cx.listener(|this: &mut Self, at: &Point<Pixels>, window, cx| {
+            this.open_menu(None, *at, window, cx);
         });
         let facet = action_button("ops-facet")
             .content(

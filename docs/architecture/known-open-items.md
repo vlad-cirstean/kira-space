@@ -4,27 +4,28 @@ Known open items: real, currently-true limitations, one list.
 
 ## Known open items
 
-- **GPUI: two library crates are patched (P959).** `gpui-component` and `gpui-base` are 1.1.0 plus the patch files under `apps/kira-space-gpui/patches/`, wired by `[patch.crates-io]`. Drop a patch when a release covers it.
+- **GPUI: three library crates are patched (P959).** `gpui` is 0.3.0, `gpui-component` and `gpui-base` are 1.1.0, plus the patch files under `apps/kira-space-gpui/patches/`, wired by `[patch.crates-io]`. Drop a patch when a release covers it.
 - **GPUI seam: four big results in flight delay small calls past 2 ms (P958).** With four 1 MiB file reads in flight on an idle 4-core Linux box, an empty call's p95 is 4.6 to 5.6 ms (p50 0.7 to 0.9 ms); with one it is 0.5 to 0.6 ms, idle 0.2 to 0.4 ms (2026-12-26, five runs). The cost is per result, spread over Go (producing and encoding it) and Rust (decoding it): CPU contention, not profiled; `GOGC` and `GOMAXPROCS` did not help. The latency test holds four in flight to 10 ms and one to 2 ms (`crates/kira-backend/tests/sidecar/latency.rs`, `--nocapture`). Beside a heavy build (load about 20) it fails: four in flight 11 to 22 ms, one in flight up to 8 ms in single rounds.
 - **GPUI: the review window file list scrolls over its limit (P965).** `gpui/review.spec.ts` `review-files-scroll` p50 21 to 26 ms against 16 on Linux (software GPU, release test host), max about 35 ms against 80. An earlier run recorded 9.2 ms. Analysis found nothing avoidable; limit unchanged, macOS unmeasured.
 - **GPUI: a 5 MB diff holds about 330 MiB (P971).** `bench-gpui.sh` `diff-split` and `diff-unified` RSS 328 to 331 MiB on Linux (limit 430), about 125 MiB over `editor-small` (203 MiB). About 117 MiB of that is live heap, mostly in the patched `gpui-component` `DiffState` and the overlay colours of `DiffView`; neither is narrowed further. Opening peaks at about 590 MiB. macOS releases no freed heap and is unmeasured. `editor-large` on 5 MB held 444 MiB when last measured (P965 Part 1).
 - **GPUI: a textarea with hidden text shows no caret or selection, and its dots do not scroll.** The dots are a sheet over the editor, whose own layout follows the real characters, so its caret would not sit on a dot. Affects the paste panel with text hidden.
 - **A transformed environment secret is not masked in a bound script (P862).** The masker matches the secret value verbatim; a script that base64-encodes or splits it prints it unmasked in the run log.
-- **The complete flow suite has no CI job.** `test:flows:complete` (`KIRA_FLOW_COMPLETE`) runs only by hand. PR CI runs `go-containers` and the `test-matrix` complete adapter matrix (`KIRA_TEST_MATRIX`).
+- **The complete flow suite has no CI job.** `test:flows:complete` (`KIRA_FLOW_COMPLETE`) runs only by hand. PR CI's `test-matrix` job runs the other container packages and the complete adapter matrix (`KIRA_TEST_MATRIX`).
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
-- **The GPUI app package is not checked on a Mac (P967).** `release.yml` built and published v0.4.6, but its `install smoke (macOS)`
-  job failed. Update and reopen, keychain prompt, file handlers and `test:claude:db` are not checked by hand. The signed app is
-  unchecked without the unsigned-executable-memory entitlement (P972), and the P973 text weight, keychain prompt
-  wait and trackpad axis hold cannot be proven on Linux. Delete once checked on a signed Mac build.
+- **The GPUI app package is not checked on a Mac (P967).** v0.4.7's `install smoke (macOS)` passed install, start
+  and self-update on a runner. Update and reopen, keychain prompt, file handlers and `test:claude:db` are not checked
+  by hand. The signed app is unchecked without the unsigned-executable-memory entitlement (P972), and the P973 text
+  weight, keychain prompt wait and trackpad axis hold cannot be proven on Linux. Delete once checked on a signed Mac
+  build.
 - **macOS keychain access stays in the backend (P973).** Its prompts are not in the name of Kira Space. The move to
   the app is on hold for the owner's backend port.
 - **Cross-window tab drop is unverified on real macOS, Windows and Linux X11 (P722).** Manual checklist in the P722 plan.
 - **A truncated hold loses output (P722).** Over 1 MiB produced while a terminal moves drops the middle; the target shows a notice.
 - **Overlapping windows resolve to the most recently focused (P722).** No z-order API exists.
 
-- **An outside-editor save is credited to the live agent (P703).** With one live Space grant on a task the watcher cannot tell the agent's save from the user's own editor save. The save lands as that agent's write (`accepted_by`, handover `source`). With no live agent the save is not applied.
+- **A user's editor save can land as an agent's (P703, P994).** It does when an agent's tool window is open or the agent has no hook signal; with several, its session is unknown. In an unwatched task, or after dropped events, the user's edits since the grant land the same way. Any other outside save is unapplied and in `fileErrors`.
 - **Non-NFC file names on Linux are reported in NFC (P699).** `fswatch` reports Clean, NFC paths; the backend watches the on-disk spelling. A task file or watched folder whose on-disk name is NFD on Linux (a macOS-made archive) is reported under a spelling that does not exist there, so its task-file pass fails to read it. macOS is unaffected (APFS is normalisation-insensitive).
 - **Temporary variables: non-secret values are not masked when a server echoes them (P678).** Only secret entries are masked in a response; a plain value a server returns reaches the agent. The same holds for a value bound into SQL: a database echo in rows or an error message is not masked (P680).
 - **Orphaned connection secrets (P670).** Deleting a connection, or removing its `password:`/`uri:` line, leaves the sealed value in `secret_values`. No UI deletes it.
@@ -87,6 +88,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **OpenCode user skills leak under hermetic (P455, H-OC3).** No env drops `~/.claude/skills` and `~/.agents/skills` while keeping project skills; Kira keeps project skills (Q6).
 - **Hermetic OpenCode does not load project `CLAUDE.md` (P455, H-OC4).** `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` is required with the redirect and also drops it. Project `AGENTS.md` loads.
 - **OpenCode applies no common hook (P453).** Plugin hooks have no user-command form; the settings view shows each common hook as not applied.
+- **OpenCode gets the start brief at launch only.** It reads `instructions` at launch, so `/new` inside OpenCode keeps the launch-time step.
 - **OpenCode answer path is unverified (P824, U12).** The plugin awaits the hook reply for `session.idle` (then `client.session.prompt` with the text) and `experimental.session.compacting` (text into `output.context`); the event names, the hook's presence in the pinned version and the SDK call shape are unchecked, no OpenCode binary in the dev sandbox. A wrong guess drops the answer quietly. Delete once a probe confirms or the hook is dropped.
 - **Saved script secrets show in a live terminal (P447).** A terminal-run script prints into its live tab and the Space phone terminal ring unmasked; only the run tail and log are masked. A process that echoes its secret shows it there.
 - **OpenCode facts without a model key are unverified (P449).** `facts.go` marks each with its probe id: the lost-session error text (U5), the MCP tool permission key `<server>_<tool>` (U7), plugin event names and `fetch` over a unix socket (U12), install paths (U15), the model API host list for network-off runs (U16), and the tool and cost event shapes of `run --format json` (`step_start`, `text` with `part.text` and `step_finish` with `part.reason` are verified). A wrong guess degrades quietly: a lost session reads as a plain failure, a MCP grant may not match, activity icons may stay idle. Run the probes in `docs/DEV_ENVIRONMENT.md` with a key, then fix `facts.go` and delete this item.
@@ -172,7 +174,9 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
   real phone.
 - **Console reads on PostgreSQL and MySQL/MariaDB drain past the cap (P174).** At the cap `rows.Close()` discards the remaining rows off the wire: memory is bounded, server and network time are not. The Stop button ends a long drain. Delete once a driver offers a cheap server-side stop that keeps later statements in the batch intact.
 - **Some Redis console commands are read whole before the cap (P174).** `SUNION`, `SINTER`, `SDIFF`, `EVAL`/`FCALL`, module commands and `GET` of a huge string have no bounded form; go-redis reads the reply whole, then the page is capped. Delete once those commands get bounded rewrites or a streaming reader.
-- **Parts of an interactive `claude` turn are unobserved (P147, P149).** The real suite (`bun run test:claude`) launches the TUI, sees hooks including `Stop`, and drives `Send` into a session. Never seen against a real `claude`: the folder-trust prompt (the suite pre-trusts the folder), `claude --resume` of a stopped session, the initial ` -- ` message, send-then-archive completing after the turn, and a paste into a `working` turn (a forwarded panel edit or mail). Delete once checked on an authenticated desktop build.
+- **Parts of an interactive `claude` turn are unobserved (P147, P149).** The real suite (`bun run test:claude`) launches the TUI, sees hooks including `Stop`, and drives `Send` into a session. Never seen against a real `claude`: the folder-trust prompt (the suite pre-trusts the folder), `claude --resume` of a stopped session, the initial ` -- ` message, send-then-archive completing after the turn, and a forwarded panel edit pasted into a `working` turn. Delete once checked on an authenticated desktop build.
+- **Some reads of a later child's folder still ask.** A launch grants the folders of the children that exist then. For a later child Kira answers only an orchestrator's `Read` or `Grep` permission request. Still asked: `cat` or `ls` in Bash, any write, a grandchild's folder, an OpenCode session, a child on another host. A macOS sandbox fixes its read list at launch. An owner `ask` rule matching such a read is answered too; an owner `deny` still wins. Delete once a running session can be granted a new folder.
+- **Weak mail receipts and a stale draft count.** An agent whose prompt event has no text (OpenCode), or an owner mailbox template without the ref, confirms mail by the next turn activity, which proves the turn ran, not that it read the paste. Word delete and history recall leave the typed-text count wrong, so mail waits until Enter or Ctrl-C. Delete once OpenCode reports prompt text and the count follows the input line.
 
 
 - **A backgrounded `Bash` tool call cannot arm the `waiting` activity phase (agent-hooks rule, §4.8)**.
@@ -270,7 +274,8 @@ repo-wide).
 Performance:
 - **One comment mutation with N open review diff tabs on the same branch triggers N+1 redundant
   `review.comment.list` re-anchoring passes** (a server-side cost) — C13-12 fixed the diff-reload
-  fan-out (C14-2 fixed a regression in that same split) but not the comment-reload fan-out.
+  fan-out (C14-2 fixed a regression in that same split) but not the comment-reload fan-out. Sent comments
+  stay, so each pass grows longer over a session.
 
 - **No light theme; `ade`'s kept tone and palette values are dark-only (P138)**. Kira Space has
   one dark `:root`; design §7 has no light palette. Kept tone text measures 1.6-2.4:1 on white
@@ -316,12 +321,16 @@ Performance:
 - **The upgrade hold covers only connections Kira had already loaded (v0.4.6).** A restricted file first seen
   after the upgrade (a new device, or one synced from an older version) keeps the query modes it says
   (`connfiles/upgrade.go`). Delete at v0.5.0.
-- **The faster PR CI is unmeasured (v0.4.7).** Nothing of it had run in CI when the chapter closed. Unmeasured: job
-  times, cache hits, the size of the macOS `ci` Rust cache, the macOS steps, and `db-compat` disk use and time. The
-  draft PR measures them; `cache-warm.yml` on `main` runs only after the merge. A second push to the PR should compile
-  no dependency. Trim the caches if one warm generation sends over 6.5 GB (GitHub's limit is 10 GB). If
-  `checks (Linux)` passes 8 min, move its Go compile to `go-linux`. Delete once measured.
-- **The `install smoke (macOS)` fix is unmeasured (v0.4.7).** It runs only in `release.yml`, so the first run is the
-  release after the merge. Delete once it passes.
+- **`main` has never saved the Linux `release` Rust set (v0.4.7).** The warm failed on its first run; `dev` is on
+  `main`, saved by the Pages run. Check: `warm rust release` passes on `main`, then the next PR's first run logs
+  `Cache hit for: rust-target-Linux-…-release-` in `app-stage (Linux)`. Delete then.
+- **The Go cache trim has not deleted a real entry (v0.4.9).** `scripts/trim-go-caches.sh` deletes only on `main`;
+  branch runs dry-run. Check: once an OS holds a third entry, the `trim-go-caches` job on `main` deletes the oldest
+  with no warning. Delete then.
 - **A PR does not compile optimised macOS code (v0.4.7).** `app (macOS)` builds with the unoptimised `ci` profile. An
   error that shows only when macOS-only code is optimised appears first in `release.yml`, after the merge.
+- **`state.yaml` can lag the host on a repo without a change request index (P997).** A stale cache refreshes in the
+  background after the watcher pass, so the file trails by one pass (5 min). After a restart such a repo's row has no `pr`
+  until the first pass. GitHub and Azure both have an index once the first load ends.
+- **`task.yaml` copies on a host that never starts stay (v0.4.9).** `ade/taskyamlcleanup.go` deletes them at start and
+  skips a stopped host. Delete at v0.5.0.

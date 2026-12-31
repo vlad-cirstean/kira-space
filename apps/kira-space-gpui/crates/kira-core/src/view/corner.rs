@@ -2,9 +2,10 @@
 //! so a block is placed by the heights the blocks above it reported.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Div, Entity, ParentElement as _, Pixels, Styled as _, Window,
-    div, px,
+    AnyElement, App, AppContext as _, Div, Entity, InteractiveElement as _, ParentElement as _,
+    Pixels, Styled as _, Window, div, px,
 };
+use kira_ui::overlay::{Order, raised};
 use kira_ui::tokens::lengths;
 
 use super::overlays::OverlayRegistry;
@@ -42,7 +43,7 @@ impl Corner {
             })
     }
 
-    /// The column of one block. Draw it even when it holds nothing, so its room is given back.
+    /// One block's column, over dialogs. Draw it even when empty, so its room is given back.
     pub fn block(
         corner: &Entity<Self>,
         slot: CornerSlot,
@@ -50,10 +51,11 @@ impl Corner {
         cx: &App,
     ) -> Div {
         let measured = corner.clone();
-        div()
-            .absolute()
-            .top(corner.read(cx).top(slot))
-            .right(px(lengths::S_6))
+        // A press on a notice is not one on what lies under it, a dialog's scrim included.
+        let children = children
+            .into_iter()
+            .map(|child| div().occlude().child(child));
+        let column = div()
             .flex()
             .flex_col()
             .items_end()
@@ -76,6 +78,11 @@ impl Corner {
                         cx.notify();
                     });
                 });
-            })
+            });
+        div()
+            .absolute()
+            .top(corner.read(cx).top(slot))
+            .right(px(lengths::S_6))
+            .child(raised(Order::Notice, column))
     }
 }

@@ -1,0 +1,194 @@
+{
+  "RepoWake#timeline": {
+    "closed": 0,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.finished",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "ci.change",
+        "number": 7,
+        "status": "failed",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "deliveredAt": 0,
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "delivered",
+        "request": "ciFailed",
+        "sentAt": 0,
+        "taskId": "<masked>",
+        "text": "CI failed on api feat/api-sup. See repos[] in state.yaml.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "ci.change",
+        "number": 7,
+        "status": "failed",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "deliveredAt": 0,
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "delivered",
+        "request": "ciFailed",
+        "sentAt": 0,
+        "taskId": "<masked>",
+        "text": "CI failed on api feat/api-sup. See repos[] in state.yaml.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "ci.change",
+        "number": 7,
+        "status": "passed",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "pr.change",
+        "number": 7,
+        "status": "changesRequested",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "deliveredAt": 0,
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "delivered",
+        "request": "changesRequested",
+        "sentAt": 0,
+        "taskId": "<masked>",
+        "text": "Changes requested on api feat/api-sup. See repos[] in state.yaml.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "pr.change",
+        "number": 7,
+        "status": "approved",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "deliveredAt": 0,
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "delivered",
+        "request": "approved",
+        "sentAt": 0,
+        "taskId": "<masked>",
+        "text": "Pull request approved on api feat/api-sup. See repos[] in state.yaml.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/api-sup",
+        "branchId": "<masked>",
+        "deliveredAt": 0,
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "mailState": "delivered",
+        "request": "conflicts",
+        "sentAt": 0,
+        "taskId": "<masked>",
+        "text": "api feat/api-sup now conflicts with its base. See repos[] in state.yaml.",
+        "to": "orchestrator"
+      }
+    ],
+    "playbook": "",
+    "playbookFound": false,
+    "status": "",
+    "steps": [],
+    "stepsText": "No steps yet.",
+    "total": 0
+  }
+}

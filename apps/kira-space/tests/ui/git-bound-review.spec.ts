@@ -68,7 +68,8 @@ reviewTest(
     const { page } = await openWindow(relaunch);
     const key = await pageKey(page);
     await page.locator(t('review-pane-comments')).click();
-    await expect(page.locator(t('review-comment-chips'))).toHaveCount(3);
+    // The two resolved comments wait in their closed group.
+    await expect(page.locator(t('review-comment-chips'))).toHaveCount(1);
     expect(await count(page, 'repo.open')).toBeGreaterThan(0);
     expect(new Set(await gitBoundWindowKeys(page))).toEqual(new Set([key]));
 
@@ -76,7 +77,7 @@ reviewTest(
     await page.getByRole('button', { name: 'Delete comment' }).first().click();
     await expect
       .poll(() => gitStreamParams(page, 'review.comment.remove'))
-      .toEqual([expect.objectContaining({ id: '1' })]);
+      .toEqual([expect.objectContaining({ id: '3' })]);
     await expect.poll(() => count(page, 'review.comment.list')).toBeGreaterThan(listed);
   },
 );

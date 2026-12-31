@@ -308,10 +308,8 @@ impl DataView {
             .focus_handle(&stop)
             .look(RowLook {
                 ground: chosen.then_some(fill),
-                hover: Some(fill),
                 focus: Some(fill),
                 radius: Some(Radius::Sm),
-                plain_cursor: true,
                 ..RowLook::default()
             })
             .inset(Space::S3)

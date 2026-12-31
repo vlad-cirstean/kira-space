@@ -24,6 +24,8 @@ pub struct PickerOption {
     pub group: Option<SharedString>,
     pub current: bool,
     pub disabled: bool,
+    /// The row's test id, instead of the one a drawn list gives all rows.
+    pub testid: Option<SharedString>,
 }
 
 setters!(PickerOption {
@@ -32,6 +34,7 @@ setters!(PickerOption {
     group: opt_text,
     current: val(bool),
     disabled: val(bool),
+    testid: opt_text,
 });
 
 impl PickerOption {

@@ -140,6 +140,17 @@ func (s *GitService) ReviewCommentSetState(ctx context.Context, a GitReviewComme
 	return callGit[gitrpc.ReviewCommentSetStateResult](ctx, s.windows, a.WindowKey, "review.comment.setState", a.Params)
 }
 
+// GitReviewCommentReplyArgs is ReviewCommentReply's request.
+type GitReviewCommentReplyArgs struct {
+	WindowKey string                          `json:"windowKey"`
+	Params    gitrpc.ReviewCommentReplyParams `json:"params"`
+}
+
+// ReviewCommentReply answers review.comment.reply.
+func (s *GitService) ReviewCommentReply(ctx context.Context, a GitReviewCommentReplyArgs) (gitrpc.ReviewCommentReplyResult, error) {
+	return callGit[gitrpc.ReviewCommentReplyResult](ctx, s.windows, a.WindowKey, "review.comment.reply", a.Params)
+}
+
 // GitReviewCommentEditArgs is ReviewCommentEdit's request.
 type GitReviewCommentEditArgs struct {
 	WindowKey string                         `json:"windowKey"`

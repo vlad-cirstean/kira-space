@@ -1,6 +1,7 @@
 //! One item's card: what it targets, what it does, the kind's body, the risks and the asker.
 
 use kira_ui::column;
+use kira_ui::controls::{data_of, inked_of, medium_of, muted_of};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::row;
 use kira_ui::scale::CHIP_EDGE_ALPHA;
@@ -11,7 +12,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    SharedString, Styled as _, Window, div, prelude::FluentBuilder as _,
+    SharedString, Styled as _, Window, div,
 };
 use kira_core::approvals::{ApprovalKind, Risk, Tone, Verdict, WherePart};
 use kira_core::clock::Clock;
@@ -22,7 +23,7 @@ use kira_core::view::hue;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{
-    Badge, BadgeVariant, ButtonSize, ButtonVariant, DATA_FONT, TINT, action_button, badge, tint,
+    Badge, BadgeVariant, ButtonSize, ButtonVariant, TINT, action_button, badge, tint,
 };
 use kira_ui::controls::{inked, sized_of};
 use kira_ui::icon::icon;
@@ -110,11 +111,11 @@ fn where_part(part: WherePart) -> AnyElement {
         }
         chip.into_any_element()
     } else {
-        let mut words = div().min_w_0().child(text(part.text));
         if part.data {
-            words = words.font_data();
+            data_of(text(part.text)).into_any_element()
+        } else {
+            div().min_w_0().child(text(part.text)).into_any_element()
         }
-        words.into_any_element()
     };
     let mut marked = mark("approval-target-part", div().flex().min_w_0().child(words));
     if let Some(label) = part.label {
@@ -127,13 +128,13 @@ fn risk_line(risk: Risk, at: usize) -> AnyElement {
     let testid: SharedString = risk.testid.unwrap_or_else(|| "approval-risk".into());
     let mut line = row(Space::S2)
         .id(("approval-risk", at))
-        .text_color(tone_colour(risk.tone).hsla())
         .child(icon(glyph(risk.tone)).sized(IconSize::Sm))
         .child(text(risk.text.clone()));
     if let Some(tip) = risk.tooltip {
         line = line.delayed_tooltip(tooltip(tip, None));
     }
     let said = risk.text.clone();
+    let line = inked_of(tone_colour(risk.tone), line);
     let mut marked = mark(testid, line).data("tone", risk.tone.name());
     if let Some(limit) = risk.limit {
         marked = marked.data("limit", limit);
@@ -254,6 +255,12 @@ impl Approvals {
                 .collect(),
         };
         let glyph = kind.and_then(|kind| kind.target_icon(item));
+        let name = selectable("approval-target-name-text", item.target.name.clone());
+        let name = if kind.is_some_and(|kind| kind.target_data()) {
+            data_of(name).into_any_element()
+        } else {
+            name.into_any_element()
+        };
         let mut row = div()
             .flex()
             .flex_wrap()
@@ -264,17 +271,7 @@ impl Approvals {
             )
             .child(mark(
                 "approval-target-name",
-                div()
-                    .min_w_0()
-                    .text_scale(TextSize::Lg)
-                    .medium()
-                    .when(kind.is_some_and(|kind| kind.target_data()), |el| {
-                        el.font_family(DATA_FONT)
-                    })
-                    .child(selectable(
-                        "approval-target-name-text",
-                        item.target.name.clone(),
-                    )),
+                medium_of(sized_of(TextSize::Lg, name)).min_w_0(),
             ));
         if !parts.is_empty() {
             let kinds = div()
@@ -282,9 +279,8 @@ impl Approvals {
                 .flex_wrap()
                 .items_center()
                 .gap_x(Space::S3.px())
-                .text_color(colours::FG_MUTED.hsla())
                 .children(parts.into_iter().map(where_part));
-            row = row.child(mark("approval-target-kind", kinds));
+            row = row.child(mark("approval-target-kind", muted_of(kinds)));
         }
         mark("approval-target", row).into_any_element()
     }

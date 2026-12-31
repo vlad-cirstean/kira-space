@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 // 12 chips and steppers, 13 default, 16 mode tabs and title bar, 24 empty-state media.
-export type CodiconSize = 12 | 13 | 16 | 24;
+type CodiconSize = 12 | 13 | 16 | 24;
 
 const props = defineProps<{
   name: string;

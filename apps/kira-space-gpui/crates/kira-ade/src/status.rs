@@ -4,7 +4,7 @@ use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Subscription,
     Window, div,
 };
-use kira_ade_state::activity::{ActivityKind, activity_kind, count_kinds};
+use kira_ade_state::activity::{ActivityKind, activity_kind, count_kinds, held_uncovered};
 use kira_core::agents::AgentSessions;
 use kira_core::clock::Clock;
 use kira_core::mode::ModeStore;
@@ -23,9 +23,10 @@ use kira_ui::mark::text;
 use kira_ui::overlay::tooltip_card;
 use kira_wire::NoArgs;
 use kira_wire::adewire::{FocusSessionArgs, Session, SessionsResult};
+use kira_wire::approvals::Item;
 use kira_wire::bridge::{
-    ADE_TASK_SERVICE_FOCUS_SESSION, ADE_TASK_SERVICE_SESSIONS, MOBILE_ACCESS_SERVICE_LAUNCH_OPENED,
-    MobileLaunchOpenedArgs, WindowOpenLaunchEvent,
+    ADE_TASK_SERVICE_FOCUS_SESSION, ADE_TASK_SERVICE_SESSIONS, APPROVALS_SERVICE_LIST,
+    MOBILE_ACCESS_SERVICE_LAUNCH_OPENED, MobileLaunchOpenedArgs, WindowOpenLaunchEvent,
 };
 use kira_wire::channels::{ADETASK_OPEN_SESSION, MOBILE_OPEN_LAUNCH};
 
@@ -35,6 +36,7 @@ use crate::text::keyed;
 
 pub(crate) struct AgentsItem {
     sessions: Option<Query<SessionsResult>>,
+    approvals: Option<Query<Vec<Item>>>,
     hooks: Entity<AgentSessions>,
     mode: Entity<ModeStore>,
     window_key: String,
@@ -45,6 +47,8 @@ impl AgentsItem {
     pub(crate) fn new(win: &SliceWindow, cx: &mut Context<Self>) -> Self {
         let method: kira_wire::Method<NoArgs, SessionsResult> = ADE_TASK_SERVICE_SESSIONS;
         let sessions = Query::open(method, &[(); 0], Keep::Idle, cx);
+        let method: kira_wire::Method<NoArgs, Vec<Item>> = APPROVALS_SERVICE_LIST;
+        let approvals = Query::open(method, &[(); 0], Keep::Idle, cx);
         let hooks = cx.new(|cx| {
             let mut hooks = AgentSessions::default();
             hooks.follow(cx);
@@ -71,8 +75,10 @@ impl AgentsItem {
             }
         }));
         subscriptions.extend(sessions.as_ref().map(|query| query.observe(cx)));
+        subscriptions.extend(approvals.as_ref().map(|query| query.observe(cx)));
         Self {
             sessions,
+            approvals,
             hooks,
             mode: win.stores.mode.clone(),
             window_key: win.key.clone(),
@@ -102,13 +108,16 @@ impl AgentsItem {
         .detach();
     }
 
-    fn running(&self, cx: &App) -> Vec<Session> {
-        let Some(data) = self.sessions.data(cx) else {
-            return Vec::new();
-        };
-        let mut sessions = crate::plan::with_hooks(&data.sessions, self.hooks.read(cx));
+    /// The running sessions, and the tasks asking through none of them.
+    fn running(&self, cx: &App) -> (Vec<Session>, Vec<String>) {
+        let queue = self.approvals.as_ref().and_then(|q| q.state(cx).data);
+        let queue = queue.map_or(&[][..], Vec::as_slice);
+        let mut sessions = self.sessions.data(cx).map_or_else(Vec::new, |data| {
+            crate::plan::live_sessions(&data.sessions, self.hooks.read(cx), queue)
+        });
         sessions.retain(|s| s.state == "running");
-        sessions
+        let held = held_uncovered(&sessions, queue);
+        (sessions, held)
     }
 }
 
@@ -118,6 +127,12 @@ fn most_urgent(running: &[Session], top: ActivityKind) -> Option<&Session> {
         .iter()
         .filter(|s| activity_kind(s) == top)
         .min_by(|a, b| (a.last_active_at, &a.id).cmp(&(b.last_active_at, &b.id)))
+}
+
+/// Switches to the agents module and opens the task.
+fn open_task(task_id: String, mode: &Entity<ModeStore>, window_key: String, cx: &mut App) {
+    mode.update(cx, |mode, cx| mode.set_mode("ade", cx));
+    BoardTasks::ask(window_key, task_id, cx);
 }
 
 /// Switches to the agents module and brings the session up: the window holding its terminal
@@ -145,8 +160,10 @@ fn open(session: &Session, mode: &Entity<ModeStore>, window_key: String, cx: &mu
 
 impl Render for AgentsItem {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let running = self.running(cx);
-        let kinds = count_kinds(running.iter().map(activity_kind));
+        let (running, held) = self.running(cx);
+        let asking = std::iter::repeat_n(ActivityKind::Input, held.len());
+        let kinds = count_kinds(running.iter().map(activity_kind).chain(asking));
+        let agents = running.len() + held.len();
         let Some(&(top, _)) = kinds.first() else {
             return div().into_any_element();
         };
@@ -155,18 +172,14 @@ impl Render for AgentsItem {
             .find(|(kind, _)| *kind == ActivityKind::Input)
             .map_or(0, |(_, count)| *count);
         let count = |n: usize| [("count", Arg::Count(i64::try_from(n).unwrap_or(i64::MAX)))];
-        let mut parts = vec![t(
-            cx,
-            common::RUNNING_WORK_AGENTS_LABEL,
-            &count(running.len()),
-        )];
+        let mut parts = vec![t(cx, common::RUNNING_WORK_AGENTS_LABEL, &count(agents))];
         if input > 0 {
             parts.push(t(cx, space::STATUS_BAR_AGENTS_INPUT_LABEL, &count(input)));
         }
         let locale = Clock::locale(cx);
         let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
         let summary = format::join_list(locale, &parts);
-        let total = format::count(locale, i64::try_from(running.len()).unwrap_or(i64::MAX));
+        let total = format::count(locale, i64::try_from(agents).unwrap_or(i64::MAX));
         let aria = t(
             cx,
             space::STATUS_BAR_AGENTS_ARIA,
@@ -190,6 +203,8 @@ impl Render for AgentsItem {
             .on_press(move |_, cx| {
                 if let Some(session) = &target {
                     open(session, &mode, window_key.clone(), cx);
+                } else if let Some(task) = held.first() {
+                    open_task(task.clone(), &mode, window_key.clone(), cx);
                 }
             });
         let item = if input > 0 {

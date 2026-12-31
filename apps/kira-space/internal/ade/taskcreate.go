@@ -40,6 +40,8 @@ type childPlan struct {
 	brief       string
 	source      string
 	step        string
+	// session is the asking agent's, whose indicator the pending request lights.
+	session string
 }
 
 // maxOpenTaskRequests caps the create_task approvals one orchestrator holds open at once, so a
@@ -62,7 +64,7 @@ func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.T
 	r, open := b.openAgentRequest(approvals.KindTaskCreate, parentID, nil, maxOpenTaskRequests, func(string) approvals.Item {
 		return approvals.Item{
 			CreatedAt: b.deps.Now().UnixMilli(), ExpiresAt: expires.UnixMilli(),
-			Origin:    approvals.Origin{Task: p.parentTitle, Step: p.step, Source: p.source},
+			Origin:    approvals.Origin{Task: p.parentTitle, TaskID: parentID, Step: p.step, Source: p.source, Session: p.session},
 			Target:    approvals.Target{Name: p.title, Kind: "task"},
 			Operation: approvals.Operation{Class: "create", Tone: "caution"},
 			Reason:    "request", Payload: raw,
@@ -137,7 +139,7 @@ func (b *TaskBoard) planChildTask(ctx context.Context, call agentmcp.SpaceCall, 
 	}
 	p := childPlan{
 		parentTitle: taskTitle(tc.task, tc.branches), title: args.Title, workflow: args.Workflow, brief: args.Brief,
-		bases: map[string]adewire.BaseChoice{},
+		bases: map[string]adewire.BaseChoice{}, session: call.SessionID,
 	}
 	p.source, p.step = b.callSource(tc, call)
 	cands, _, err := b.registeredCandidates()
@@ -225,7 +227,7 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 	b.mirrorTask(child.ID, userMirror)
 	b.notifyBoard()
 	res.Outcome, res.TaskID = agentmcp.TaskCreated, child.ID
-	res.Next = "Task created. The user starts it and you are not woken when it finishes, so do not wait: carry on or finish your step. In a later pass, read its handovers in ../" + pathSegment(child.ID) + "/handovers/ (state.yaml chain lists it)."
+	res.Next = "Task created. The user starts it and you get a message when it finishes, so do not wait: carry on or finish your step. In a later pass, read its handovers in ../" + pathSegment(child.ID) + "/handovers/ (state.yaml chain lists it)."
 	return res, nil
 }
 

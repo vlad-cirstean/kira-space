@@ -1,5 +1,5 @@
 import { adeReaderKey } from '@ade/reader';
-import { repoNamesKey } from '@ade/readQueries';
+import { repoNamesKey, taskReviewPrefix } from '@ade/readQueries';
 import { installAdeReadSignals } from '@ade/readSignals';
 import { agentInfoSchema } from '@shared/domain/agent';
 import { i18n } from '@theme/i18n';
@@ -25,6 +25,10 @@ installAdeReadSignals(queryClient, sseSignalSource);
 installPhoneReadSignals(queryClient);
 onChannel('kira:adetask:repos', () => {
   void queryClient.invalidateQueries({ queryKey: repoNamesKey, exact: true });
+});
+// The push names a git repo and branch, not a task.
+onChannel('kira:adetask:review', () => {
+  void queryClient.invalidateQueries({ queryKey: taskReviewPrefix });
 });
 
 const pinia = createPinia();

@@ -98,8 +98,6 @@ impl LiveRuns {
             .focus_key(format!("run-row-{}", run.id))
             .look(RowLook {
                 gap: Some(Space::S2),
-                ring: true,
-                plain_cursor: true,
                 ..RowLook::default()
             })
             .inset(Space::S0)

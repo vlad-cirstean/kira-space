@@ -3,7 +3,7 @@
 use kira_core::view::query_state::{QueryState, QueryVariant, query_state};
 use kira_ui::column;
 use kira_ui::controls::clipped;
-use kira_ui::controls::{Tone, muted_sm, toned, tool_button};
+use kira_ui::controls::{Tone, inked_of, muted_sm, toned, tool_button};
 use kira_ui::panel::toolbar;
 use kira_ui::row;
 use kira_ui::scale::ICON_BOX;
@@ -24,6 +24,7 @@ use kira_ui::controls::{ButtonSize, ButtonVariant, action_button, badge};
 use kira_ui::list::{ListRow, RowCtx, virtual_list};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
+use kira_ui::tree::row_box;
 use kira_ui::{icon, mark, text};
 
 use super::BrowseView;
@@ -58,12 +59,11 @@ impl BrowseView {
             let view = cx.entity();
             let crumb = action_button("browse-crumb")
                 .name(name.clone())
-                .content(
-                    div()
-                        .pad_x(Space::S1)
-                        .when(at + 1 == count, |el| el.text_color(colours::FG.hsla()))
-                        .child(text(name)),
-                )
+                .content(div().pad_x(Space::S1).child(if at + 1 == count {
+                    inked_of(colours::FG, text(name)).into_any_element()
+                } else {
+                    text(name).into_any_element()
+                }))
                 .variant(ButtonVariant::Toolbar)
                 .size(ButtonSize::Inline)
                 .focus_key(format!("browse-crumb-{at}"))
@@ -126,16 +126,13 @@ impl BrowseView {
             .and_then(|k| type_icon(k))
             .unwrap_or_else(|| node_icon(&node.kind));
         let selected = self.selected.as_ref() == Some(&node.path);
-        let mut row = row(Space::S2)
-            .id(("browse-row", at))
+        let mut row = row_box(("browse-row", at), 0, selected)
+            .gap_by(Space::S2)
+            .pad_x(Space::S4)
             .role(Role::ListBoxOption)
             .aria_label(node.name.clone())
             .aria_selected(selected)
             .track_focus(&stop.focus)
-            .size_full()
-            .pad_x(Space::S4)
-            .when(selected, |el| el.bg(colours::SELECT.hsla()))
-            .hover(|el| el.bg(colours::BG_INPUT.hsla()))
             .child(
                 row(Space::S0)
                     .flex_none()

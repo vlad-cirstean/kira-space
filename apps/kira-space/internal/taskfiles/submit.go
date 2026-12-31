@@ -127,17 +127,99 @@ func writerName(r Role, key string) string {
 // Submit validates and diffs each changed task file, applies every change and restores the files
 // Kira owns.
 func (s *Service) Submit(ctx context.Context, req Request) (Result, error) {
-	st, err := s.cfg.Open(req.TaskID)
+	run, err := s.newRun(ctx, req)
 	if err != nil {
 		return Result{}, err
+	}
+	entries, err := run.list()
+	if err != nil {
+		return Result{}, err
+	}
+	paths, bad := s.targets(ctx, run.st, req, run.present, run.byPath, run.truncated)
+	run.out = append(run.out, bad...)
+	run.over = s.sizeProblems(entries)
+	units := run.units(paths)
+	run.files(paths, units)
+	return Result{Files: run.out}, nil
+}
+
+const (
+	outsideChanged = "changed outside an agent's tool call, not applied. If the change is yours, save the file again."
+	outsideRemoved = "removed outside an agent's tool call, not applied. If you removed it, restore it and remove it again."
+)
+
+// Unapplied names which of paths differ from the accepted copy. It reads only: nothing is applied
+// and no row is written.
+func (s *Service) Unapplied(ctx context.Context, taskID string, paths []string) ([]FileResult, error) {
+	run, err := s.newRun(ctx, Request{TaskID: taskID})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := run.list(); err != nil {
+		return nil, err
+	}
+	var out []FileResult
+	for _, rel := range paths {
+		if fr := run.unapplied(rel); fr.Path != "" {
+			out = append(out, fr)
+		}
+	}
+	return out, nil
+}
+
+func (r *submitRun) unapplied(rel string) FileResult {
+	e, exists := r.present[rel]
+	if !exists && r.truncated {
+		return FileResult{}
+	}
+	row := r.byPath[rel]
+	class := Classify(rel)
+	if res, done := skipPath(rel, e, exists, class, r.s.cfg.Handlers[class.Kind]); done {
+		if res.Status == StatusInvalid {
+			return res
+		}
+		return FileResult{}
+	}
+	if res, done := settledFile(rel, e, exists, row); done {
+		if res.Status == StatusInvalid {
+			return res
+		}
+		return FileResult{}
+	}
+	invalid := func(msg string) FileResult { return FileResult{Path: rel, Status: StatusInvalid, Message: msg} }
+	want, open := r.intents[rel]
+	if !exists {
+		if row.TaskID == "" || (open && want == "") {
+			return FileResult{}
+		}
+		return invalid(rel + ": " + outsideRemoved)
+	}
+	if row.Review == model.TaskFileInvalid && row.Size == e.Size && row.Version == string(e.Version) {
+		return invalid(row.Problem)
+	}
+	raw, _, err := r.st.Read(r.ctx, rel, MaxBytes(class.Kind, rel))
+	if err == nil {
+		hash := sum(raw)
+		if (open && want == hash) || (row.TaskID != "" && hash == row.AcceptedSHA256) {
+			return FileResult{}
+		}
+	}
+	return invalid(rel + ": " + outsideChanged)
+}
+
+// newRun loads the task's store, index rows and open writes.
+func (s *Service) newRun(ctx context.Context, req Request) (*submitRun, error) {
+	st, err := s.cfg.Open(req.TaskID)
+	if err != nil {
+		return nil, err
 	}
 	rows, err := s.cfg.Index.Files(req.TaskID)
 	if err != nil {
-		return Result{}, err
+		return nil, err
 	}
 	intents, err := s.cfg.Index.Intents()
 	if err != nil {
-		return Result{}, err
+		return nil, err
 	}
 	run := &submitRun{s: s, ctx: ctx, st: st, req: req, byPath: make(map[string]model.TaskFile, len(rows)), intents: map[string]string{}}
 	for _, in := range intents {
@@ -148,16 +230,7 @@ func (s *Service) Submit(ctx context.Context, req Request) (Result, error) {
 	for _, r := range rows {
 		run.byPath[r.RelPath] = r
 	}
-	entries, err := run.list()
-	if err != nil {
-		return Result{}, err
-	}
-	paths, bad := s.targets(ctx, st, req, run.present, run.byPath, run.truncated)
-	run.out = append(run.out, bad...)
-	run.over = s.sizeProblems(entries)
-	units := run.units(paths)
-	run.files(paths, units)
-	return Result{Files: run.out}, nil
+	return run, nil
 }
 
 type submitRun struct {

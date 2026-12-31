@@ -253,6 +253,15 @@ func (s *Service) Path(name string) (string, error) {
 	return t.abs, nil
 }
 
+// Spellings are the ways a host path can be named: as given and, when it resolves elsewhere, with
+// its symlinks resolved. Permission rules match text, so they list both (/var is /private/var).
+func Spellings(name string) []string {
+	if real, err := Host().Resolve(name); err == nil && real != name {
+		return []string{name, real}
+	}
+	return []string{name}
+}
+
 // ValidName reports whether name passes the strict rooted rule, for callers keeping their own check
 // ahead of a Service.
 func ValidName(name string) error {

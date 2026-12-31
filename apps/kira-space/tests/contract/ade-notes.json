@@ -96,8 +96,7 @@
         "kind": "task",
         "notes": "Ship on Friday.\n\nUse the **new** API.\n\nCheck the error states.",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -107,9 +106,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Login form",
-        "waitingOn": ""
+        "title": "Login form"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

@@ -356,7 +356,7 @@ func (b *TaskBoard) quickRepoArtifacts(ctx context.Context, sc ArtifactScope, re
 	for _, r := range named {
 		var cr *adewire.ChangeRequest
 		if entry != nil {
-			if c, ok := entry.CachedBranchChangeRequest(ctx, r.Name); ok {
+			if c, _, ok := entry.CachedBranchChangeRequest(ctx, r.Name); ok {
 				cr = &adewire.ChangeRequest{Number: c.Number, Title: c.Title, State: c.State, URL: c.URL}
 			}
 		}
@@ -435,7 +435,7 @@ func (b *TaskBoard) repoArtifacts(ctx context.Context, sc ArtifactScope, repoID,
 func cachedRepoHost(ctx context.Context, entry *gitsession.RepoEntry, named []model.AdeTaskBranch) (crs map[string]adewire.ChangeRequest, urls map[string]string) {
 	crs, urls = map[string]adewire.ChangeRequest{}, map[string]string{}
 	for _, r := range named {
-		if c, ok := entry.CachedBranchChangeRequest(ctx, r.Name); ok {
+		if c, _, ok := entry.CachedBranchChangeRequest(ctx, r.Name); ok {
 			crs[r.ID] = wireChangeRequest(c)
 		}
 		if u, ok := entry.BranchURL(ctx, r.Name); ok {

@@ -16,6 +16,7 @@ const CHANNELS = [
   CHANNEL.adeTaskRepos,
   CHANNEL.adeTaskLog,
   CHANNEL.adeTaskSessions,
+  CHANNEL.adeTaskReview,
   CHANNEL.agentSessions,
   CHANNEL.agentEvent,
   CHANNEL.approvalsChanged,

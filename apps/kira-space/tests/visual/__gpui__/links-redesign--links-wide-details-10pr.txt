@@ -1,197 +1,217 @@
-"(root)" {"box":[0,0,1064,494],"bg":"#1b1b1e"}
-  "ade-links-title" {"box":[0,0,1064,18],"bg":"#1b1b1e"}
+"(root)" {"box":[0,0,456,564],"bg":"#1b1b1e"}
+  "ade-links-title" {"box":[0,0,456,18],"bg":"#1b1b1e"}
     text "LINKS" {"x":0,"right":31.8,"cy":8.75,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
-    "ade-links-add" {"box":[1042,-2,22,22],"bg":"#1b1b1e"}
-      "icon" {"attrs":{"data-icon":"add"},"box":[1046.5,2.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
+    text "22" {"x":38,"right":51.42,"cy":8.75,"runs":[[0,2,"#8e8e97",11,400,"ui"]]}
+    "ade-links-add" {"box":[434,-2,22,22],"bg":"#1b1b1e"}
+      "icon" {"attrs":{"data-icon":"add"},"box":[438.5,2.5,13,13],"bg":"#1b1b1e","ink":"#a1a1aa"}
   "ade-links-hint" {"box":[0,0,1,1],"bg":"#1b1b1e"}
     text "Enter opens the link in the browser. Space shows its details." {"x":0,"right":1,"cy":9,"cut":[0,0,1,1],"runs":[[0,61,"#1b1b1e~",12,400,"ui"]]}
-  "ade-links-flow" {"box":[0,24,1064,470],"bg":"#1b1b1e"}
-    "ade-links-section" {"box":[0,24,245,270.5],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[0,24,245,270.5],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[0,24,245,18],"bg":"#1b1b1e"}
-          text "PULL REQUESTS" {"x":22,"right":110.86,"cy":33,"runs":[[0,13,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[0,25,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-main" {"box":[0,46,245,226.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
-          "ade-links-row" {"box":[7,53,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[15,57,148,18],"bg":"#1b1b1e"}
-              text "Retry policy for webhooks" {"x":15,"right":162.92,"cy":66,"runs":[[0,25,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[189,57,41,18],"bg":"#1b1b1e"}
-              text "Merged" {"x":189,"right":229.2,"cy":65.25,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[15,75,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":15,"right":140.4,"cy":83.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[7,95.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[15,99.5,100,18],"bg":"#1b1b1e"}
-              text "Webhook retry UI" {"x":15,"right":114.22,"cy":108.5,"runs":[[0,16,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[201,99.5,29,18],"bg":"#1b1b1e"}
-              text "Open" {"x":201,"right":229.06,"cy":107.75,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[15,117.5,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/web" {"x":15,"right":140.4,"cy":125.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[7,138,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[15,142,99,18],"bg":"#1b1b1e"}
-              text "Retry hardening 1" {"x":15,"right":113.49,"cy":151,"runs":[[0,17,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[189,142,41,18],"bg":"#1b1b1e"}
-              text "Merged" {"x":189,"right":229.2,"cy":150.25,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[15,160,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":15,"right":140.4,"cy":168.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[7,180.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[15,184.5,101,18],"bg":"#1b1b1e"}
-              text "Retry hardening 2" {"x":15,"right":115.93,"cy":193.5,"runs":[[0,17,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[201,184.5,29,18],"bg":"#1b1b1e"}
-              text "Open" {"x":201,"right":229.06,"cy":192.75,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[15,202.5,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":15,"right":140.4,"cy":210.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[7,223,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[15,227,102,18],"bg":"#1b1b1e"}
-              text "Retry hardening 3" {"x":15,"right":116.02,"cy":236,"runs":[[0,17,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[189,227,41,18],"bg":"#1b1b1e"}
-              text "Merged" {"x":189,"right":229.2,"cy":235.25,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[15,245,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":15,"right":140.4,"cy":253.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[273,24,245,270.5],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[273,24,245,270.5],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[273,24,245,18],"bg":"#1b1b1e"}
-          text "PULL REQUESTS" {"x":295,"right":383.86,"cy":33,"runs":[[0,13,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[273,25,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-main" {"box":[273,46,245,226.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
-          "ade-links-row" {"box":[280,53,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[288,57,102,18],"bg":"#1b1b1e"}
-              text "Retry hardening 4" {"x":288,"right":389.36,"cy":66,"runs":[[0,17,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[474,57,29,18],"bg":"#1b1b1e"}
-              text "Open" {"x":474,"right":502.06,"cy":65.25,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[288,75,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":288,"right":413.4,"cy":83.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[280,95.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[288,99.5,101,18],"bg":"#1b1b1e"}
-              text "Retry hardening 5" {"x":288,"right":388.9,"cy":108.5,"runs":[[0,17,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[462,99.5,41,18],"bg":"#1b1b1e"}
-              text "Merged" {"x":462,"right":502.2,"cy":107.75,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[288,117.5,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":288,"right":413.4,"cy":125.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[280,138,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[288,142,102,18],"bg":"#1b1b1e"}
-              text "Retry hardening 6" {"x":288,"right":389.05,"cy":151,"runs":[[0,17,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[474,142,29,18],"bg":"#1b1b1e"}
-              text "Open" {"x":474,"right":502.06,"cy":150.25,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[288,160,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":288,"right":413.4,"cy":168.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[280,180.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[288,184.5,101,18],"bg":"#1b1b1e"}
-              text "Retry hardening 7" {"x":288,"right":388.4,"cy":193.5,"runs":[[0,17,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[462,184.5,41,18],"bg":"#1b1b1e"}
-              text "Merged" {"x":462,"right":502.2,"cy":192.75,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[288,202.5,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":288,"right":413.4,"cy":210.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[280,223,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[288,227,102,18],"bg":"#1b1b1e"}
-              text "Retry hardening 8" {"x":288,"right":389.03,"cy":236,"runs":[[0,17,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[474,227,29,18],"bg":"#1b1b1e"}
-              text "Open" {"x":474,"right":502.06,"cy":235.25,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[288,245,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":288,"right":413.4,"cy":253.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[273,294.5,245,199.5],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[273,294.5,245,199.5],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[273,294.5,245,18],"bg":"#1b1b1e"}
-          text "TICKETS" {"x":295,"right":341.25,"cy":303.5,"runs":[[0,7,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"issues"},"box":[273,295.5,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-main" {"box":[273,316.5,245,56.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
-          "ade-links-row" {"box":[280,323.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[288,327.5,65,18],"bg":"#1b1b1e"}
-              text "KIRA-1291" {"x":288,"right":352.8,"cy":336.5,"runs":[[0,9,"#d4d4d8",12,400,"data"]]}
-            "ade-links-row-host" {"box":[288,345.5,119,16.5],"bg":"#1b1b1e"}
-              text "acme.atlassian.net" {"x":288,"right":406.8,"cy":353.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
-        "ade-links-related" {"box":[273,373,245,99],"bg":"#1b1b1e"}
-          "ade-links-row" {"box":[280,380,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[288,384,51,18],"bg":"#1b1b1e"}
-              text "PAY-130" {"x":288,"right":338.4,"cy":393,"runs":[[0,7,"#a1a1aa",12,400,"data"]]}
-            "ade-links-row-host" {"box":[288,402,119,16.5],"bg":"#1b1b1e"}
-              text "acme.atlassian.net" {"x":288,"right":406.8,"cy":410.25,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[280,422.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[288,426.5,144,18],"bg":"#1b1b1e"}
-              text "Duplicate charge on retry" {"x":288,"right":431.89,"cy":435.5,"runs":[[0,25,"#a1a1aa",12,400,"ui"]]}
-            "ade-links-row-host" {"box":[288,444.5,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":288,"right":413.4,"cy":452.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[546,24,245,100.5],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[546,24,245,100.5],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[546,24,245,18],"bg":"#1b1b1e"}
-          text "BRANCHES" {"x":568,"right":628.03,"cy":33,"runs":[[0,8,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"git-branch"},"box":[546,25,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-main" {"box":[546,46,245,56.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
-          "ade-links-row" {"box":[553,53,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[561,57,130,18],"bg":"#1b1b1e"}
-              text "feat/webhook-retry" {"x":561,"right":690.6,"cy":66,"runs":[[0,18,"#d4d4d8",12,400,"data"]]}
-            "ade-links-row-state" {"box":[737,57,39,18],"bg":"#1b1b1e"}
-              text "Pushed" {"x":737,"right":775.99,"cy":65.25,"runs":[[0,6,"#69a1e8",11,400,"ui"]]}
-            "ade-links-row-host" {"box":[561,75,126,16.5],"bg":"#1b1b1e"}
-              text "github.com/acme/api" {"x":561,"right":686.4,"cy":83.25,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[546,124.5,245,100.5],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[546,124.5,245,100.5],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[546,124.5,245,18],"bg":"#1b1b1e"}
-          text "DEPLOYMENTS" {"x":568,"right":649.98,"cy":133.5,"runs":[[0,11,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"rocket"},"box":[546,125.5,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-main" {"box":[546,146.5,245,56.5],"bg":"#1b1b1e","borders":{"top":[1,"#323237"],"right":[1,"#323237"],"bottom":[1,"#323237"],"left":[1,"#323237"]},"radius":[6,6,6,6]}
-          "ade-links-row" {"box":[553,153.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[561,157.5,42,18],"bg":"#1b1b1e"}
-              text "staging" {"x":561,"right":602.77,"cy":166.5,"runs":[[0,7,"#d4d4d8",12,400,"ui"]]}
-            "ade-links-row-state" {"box":[726,157.5,50,18],"bg":"#1b1b1e"}
-              text "Deployed" {"x":726,"right":775.25,"cy":165.75,"runs":[[0,8,"#57bc8a",11,400,"ui"]]}
-            "ade-links-row-secondary" {"box":[729,175.5,47,16.5],"bg":"#1b1b1e"}
-              text "a41c9e2" {"x":729,"right":775.2,"cy":183.75,"runs":[[0,7,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[546,225,245,143],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[546,225,245,143],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[546,225,245,18],"bg":"#1b1b1e"}
-          text "DOCS" {"x":568,"right":599.44,"cy":234,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"book"},"box":[546,226,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-related" {"box":[546,247,245,99],"bg":"#1b1b1e"}
-          "ade-links-row" {"box":[553,254,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[561,258,68,18],"bg":"#1b1b1e"}
-              text "Retry policy" {"x":561,"right":628.01,"cy":267,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
-            "ade-links-row-host" {"box":[561,276,60,16.5],"bg":"#1b1b1e"}
-              text "notion.so" {"x":561,"right":620.4,"cy":284.25,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[553,296.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[561,300.5,215,18],"bg":"#1b1b1e"}
-              text "wiki/spaces/PAY/pages/88213/Runbook" {"x":561,"right":762.6,"cy":309.5,"truncated":true,"runs":[[0,35,"#a1a1aa",12,400,"data"]]}
-            "ade-links-row-host" {"box":[561,318.5,119,16.5],"bg":"#1b1b1e"}
-              text "acme.atlassian.net" {"x":561,"right":679.8,"cy":326.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[819,24,245,143],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[819,24,245,143],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[819,24,245,18],"bg":"#1b1b1e"}
-          text "CHAT" {"x":841,"right":870.97,"cy":33,"runs":[[0,4,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"comment-discussion"},"box":[819,25,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-related" {"box":[819,46,245,99],"bg":"#1b1b1e"}
-          "ade-links-row" {"box":[826,53,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[834,57,101,18],"bg":"#1b1b1e"}
-              text "archives/C1/p2" {"x":834,"right":934.8,"cy":66,"runs":[[0,14,"#a1a1aa",12,400,"data"]]}
-            "ade-links-row-host" {"box":[834,75,93,16.5],"bg":"#1b1b1e"}
-              text "acme.slack.com" {"x":834,"right":926.4,"cy":83.25,"runs":[[0,14,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[826,95.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[834,99.5,80,18],"bg":"#1b1b1e"}
-              text "l/message/x" {"x":834,"right":913.2,"cy":108.5,"runs":[[0,11,"#a1a1aa",12,400,"data"]]}
-            "ade-links-row-host" {"box":[834,117.5,126,16.5],"bg":"#1b1b1e"}
-              text "teams.microsoft.com" {"x":834,"right":959.4,"cy":125.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[819,167,245,100.5],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[819,167,245,100.5],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[819,167,245,18],"bg":"#1b1b1e"}
-          text "DESIGN" {"x":841,"right":882.06,"cy":176,"runs":[[0,6,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"symbol-color"},"box":[819,168,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-related" {"box":[819,189,245,56.5],"bg":"#1b1b1e"}
-          "ade-links-row" {"box":[826,196,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[834,200,68,18],"bg":"#1b1b1e"}
-              text "Retry dialog" {"x":834,"right":901.75,"cy":209,"runs":[[0,12,"#a1a1aa",12,400,"ui"]]}
-            "ade-links-row-host" {"box":[834,218,60,16.5],"bg":"#1b1b1e"}
-              text "figma.com" {"x":834,"right":893.4,"cy":226.25,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
-    "ade-links-section" {"box":[819,267.5,245,143],"bg":"#1b1b1e"}
-      "ade-links-box" {"box":[819,267.5,245,143],"bg":"#1b1b1e"}
-        "ade-links-section-title" {"box":[819,267.5,245,18],"bg":"#1b1b1e"}
-          text "OTHER" {"x":841,"right":878.05,"cy":276.5,"runs":[[0,5,"#8e8e97",11,400,"ui"]]}
-          "icon" {"attrs":{"data-icon":"link"},"box":[819,268.5,16,16],"bg":"#1b1b1e","ink":"#a1a1aa"}
-        "ade-links-related" {"box":[819,289.5,245,99],"bg":"#1b1b1e"}
-          "ade-links-row" {"box":[826,296.5,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[834,300.5,44,18],"bg":"#1b1b1e"}
-              text "health" {"x":834,"right":877.2,"cy":309.5,"runs":[[0,6,"#a1a1aa",12,400,"data"]]}
-            "ade-links-row-host" {"box":[834,318.5,93,16.5],"bg":"#1b1b1e"}
-              text "status.acme.io" {"x":834,"right":926.4,"cy":326.75,"runs":[[0,14,"#8e8e97",11,400,"data"]]}
-          "ade-links-row" {"box":[826,339,231,42.5],"bg":"#1b1b1e"}
-            "ade-links-row-primary" {"box":[834,343,65,18],"bg":"#1b1b1e"}
-              text "d/retries" {"x":834,"right":898.8,"cy":352,"runs":[[0,9,"#a1a1aa",12,400,"data"]]}
-            "ade-links-row-host" {"box":[834,361,99,16.5],"bg":"#1b1b1e"}
-              text "grafana.acme.io" {"x":834,"right":933,"cy":369.25,"runs":[[0,15,"#8e8e97",11,400,"data"]]}
+  "ade-links-flow" {"box":[0,24,456,540],"bg":"#1b1b1e"}
+    "ade-links-section" {"box":[0,24,456,220],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,24,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,27,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":51.25,"cut":[4,43,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,29,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,26.5,247,16.5],"bg":"#1b1b1e"}
+          text "Retry policy for webhooks" {"x":26,"right":161.59,"cy":34.75,"runs":[[0,25,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[279,26.5,41,16.5],"bg":"#1b1b1e"}
+          text "Merged" {"x":279,"right":319.2,"cy":34.75,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,26.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":34.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,46,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,49,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":73.25,"cut":[4,65,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,51,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,48.5,259,16.5],"bg":"#1b1b1e"}
+          text "Webhook retry UI" {"x":26,"right":116.95,"cy":56.75,"runs":[[0,16,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[291,48.5,29,16.5],"bg":"#1b1b1e"}
+          text "Open" {"x":291,"right":319.06,"cy":56.75,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,48.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/web" {"x":326,"right":451.4,"cy":56.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,68,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,71,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":95.25,"cut":[4,87,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,73,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,70.5,247,16.5],"bg":"#1b1b1e"}
+          text "Retry hardening 1" {"x":26,"right":116.28,"cy":78.75,"runs":[[0,17,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[279,70.5,41,16.5],"bg":"#1b1b1e"}
+          text "Merged" {"x":279,"right":319.2,"cy":78.75,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,70.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":78.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,90,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,93,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":117.25,"cut":[4,109,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,95,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,92.5,259,16.5],"bg":"#1b1b1e"}
+          text "Retry hardening 2" {"x":26,"right":118.52,"cy":100.75,"runs":[[0,17,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[291,92.5,29,16.5],"bg":"#1b1b1e"}
+          text "Open" {"x":291,"right":319.06,"cy":100.75,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,92.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":100.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,112,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,115,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":139.25,"cut":[4,131,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,117,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,114.5,247,16.5],"bg":"#1b1b1e"}
+          text "Retry hardening 3" {"x":26,"right":118.6,"cy":122.75,"runs":[[0,17,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[279,114.5,41,16.5],"bg":"#1b1b1e"}
+          text "Merged" {"x":279,"right":319.2,"cy":122.75,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,114.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":122.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,134,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,137,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":161.25,"cut":[4,153,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,139,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,136.5,259,16.5],"bg":"#1b1b1e"}
+          text "Retry hardening 4" {"x":26,"right":118.91,"cy":144.75,"runs":[[0,17,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[291,136.5,29,16.5],"bg":"#1b1b1e"}
+          text "Open" {"x":291,"right":319.06,"cy":144.75,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,136.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":144.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,156,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,159,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":183.25,"cut":[4,175,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,161,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,158.5,247,16.5],"bg":"#1b1b1e"}
+          text "Retry hardening 5" {"x":26,"right":118.5,"cy":166.75,"runs":[[0,17,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[279,158.5,41,16.5],"bg":"#1b1b1e"}
+          text "Merged" {"x":279,"right":319.2,"cy":166.75,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,158.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":166.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,178,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,181,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":205.25,"cut":[4,197,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,183,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,180.5,259,16.5],"bg":"#1b1b1e"}
+          text "Retry hardening 6" {"x":26,"right":118.63,"cy":188.75,"runs":[[0,17,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[291,180.5,29,16.5],"bg":"#1b1b1e"}
+          text "Open" {"x":291,"right":319.06,"cy":188.75,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,180.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":188.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,200,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,203,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":227.25,"cut":[4,219,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,205,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,202.5,247,16.5],"bg":"#1b1b1e"}
+          text "Retry hardening 7" {"x":26,"right":118.03,"cy":210.75,"runs":[[0,17,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[279,202.5,41,16.5],"bg":"#1b1b1e"}
+          text "Merged" {"x":279,"right":319.2,"cy":210.75,"runs":[[0,6,"#57bc8a",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,202.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":210.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,222,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,225,16,16],"bg":"#1b1b1e"}
+          text "Pull request, main" {"x":4,"right":5,"cy":249.25,"cut":[4,241,1,1],"runs":[[0,18,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-pull-request"},"box":[6,227,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,224.5,259,16.5],"bg":"#1b1b1e"}
+          text "Retry hardening 8" {"x":26,"right":118.61,"cy":232.75,"runs":[[0,17,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-state" {"box":[291,224.5,29,16.5],"bg":"#1b1b1e"}
+          text "Open" {"x":291,"right":319.06,"cy":232.75,"runs":[[0,4,"#69a1e8",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,224.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":232.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,252,456,66],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,252,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,255,16,16],"bg":"#1b1b1e"}
+          text "Ticket, main" {"x":4,"right":5,"cy":279.25,"cut":[4,271,1,1],"runs":[[0,12,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"issues"},"box":[6,257,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,254.5,301,16.5],"bg":"#1b1b1e"}
+          text "KIRA-1291" {"x":26,"right":85.4,"cy":262.75,"runs":[[0,9,"#d4d4d8",11,400,"data"]]}
+        "ade-links-row-host" {"box":[333,254.5,119,16.5],"bg":"#1b1b1e"}
+          text "acme.atlassian.net" {"x":333,"right":451.8,"cy":262.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,274,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,277,16,16],"bg":"#1b1b1e"}
+          text "Ticket, related" {"x":4,"right":5,"cy":301.25,"cut":[4,293,1,1],"runs":[[0,15,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"issues"},"box":[6,279,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,276.5,301,16.5],"bg":"#1b1b1e"}
+          text "PAY-130" {"x":26,"right":72.2,"cy":284.75,"runs":[[0,7,"#a1a1aa",11,400,"data"]]}
+        "ade-links-row-host" {"box":[333,276.5,119,16.5],"bg":"#1b1b1e"}
+          text "acme.atlassian.net" {"x":333,"right":451.8,"cy":284.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,296,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,299,16,16],"bg":"#1b1b1e"}
+          text "Ticket, related" {"x":4,"right":5,"cy":323.25,"cut":[4,315,1,1],"runs":[[0,15,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"issues"},"box":[6,301,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,298.5,294,16.5],"bg":"#1b1b1e"}
+          text "Duplicate charge on retry" {"x":26,"right":157.9,"cy":306.75,"runs":[[0,25,"#a1a1aa",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,298.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":306.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,326,456,22],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,326,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,329,16,16],"bg":"#1b1b1e"}
+          text "Branch, main" {"x":4,"right":5,"cy":353.25,"cut":[4,345,1,1],"runs":[[0,12,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"git-branch"},"box":[6,331,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,328.5,249,16.5],"bg":"#1b1b1e"}
+          text "feat/webhook-retry" {"x":26,"right":144.8,"cy":336.75,"runs":[[0,18,"#d4d4d8",11,400,"data"]]}
+        "ade-links-row-state" {"box":[281,328.5,39,16.5],"bg":"#1b1b1e"}
+          text "Pushed" {"x":281,"right":319.99,"cy":336.75,"runs":[[0,6,"#69a1e8",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[326,328.5,126,16.5],"bg":"#1b1b1e"}
+          text "github.com/acme/api" {"x":326,"right":451.4,"cy":336.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,356,456,22],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,356,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,359,16,16],"bg":"#1b1b1e"}
+          text "Deployment, main" {"x":4,"right":5,"cy":383.25,"cut":[4,375,1,1],"runs":[[0,16,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"rocket"},"box":[6,361,12,12],"bg":"#1b1b1e","ink":"#3b6ed1"}
+        "ade-links-row-primary" {"box":[26,358.5,317,16.5],"bg":"#1b1b1e"}
+          text "staging" {"x":26,"right":64.29,"cy":366.75,"runs":[[0,7,"#d4d4d8",11,400,"ui"]]}
+        "ade-links-row-secondary" {"box":[349,358.5,47,16.5],"bg":"#1b1b1e"}
+          text "a41c9e2" {"x":349,"right":395.2,"cy":366.75,"runs":[[0,7,"#a1a1aa",11,400,"data"]]}
+        "ade-links-row-state" {"box":[402,358.5,50,16.5],"bg":"#1b1b1e"}
+          text "Deployed" {"x":402,"right":451.25,"cy":366.75,"runs":[[0,8,"#57bc8a",11,400,"ui"]]}
+    "ade-links-section" {"box":[0,386,456,44],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,386,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,389,16,16],"bg":"#1b1b1e"}
+          text "Doc, related" {"x":4,"right":5,"cy":413.25,"cut":[4,405,1,1],"runs":[[0,12,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"book"},"box":[6,391,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,388.5,360,16.5],"bg":"#1b1b1e"}
+          text "Retry policy" {"x":26,"right":87.43,"cy":396.75,"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[392,388.5,60,16.5],"bg":"#1b1b1e"}
+          text "notion.so" {"x":392,"right":451.4,"cy":396.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,408,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,411,16,16],"bg":"#1b1b1e"}
+          text "Doc, related" {"x":4,"right":5,"cy":435.25,"cut":[4,427,1,1],"runs":[[0,12,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"book"},"box":[6,413,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,410.5,301,16.5],"bg":"#1b1b1e"}
+          text "wiki/spaces/PAY/pages/88213/Runbook" {"x":26,"right":257,"cy":418.75,"runs":[[0,35,"#a1a1aa",11,400,"data"]]}
+        "ade-links-row-host" {"box":[333,410.5,119,16.5],"bg":"#1b1b1e"}
+          text "acme.atlassian.net" {"x":333,"right":451.8,"cy":418.75,"runs":[[0,18,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,438,456,44],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,438,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,441,16,16],"bg":"#1b1b1e"}
+          text "Chat, related" {"x":4,"right":5,"cy":465.25,"cut":[4,457,1,1],"runs":[[0,13,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"comment-discussion"},"box":[6,443,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,440.5,327,16.5],"bg":"#1b1b1e"}
+          text "archives/C1/p2" {"x":26,"right":118.4,"cy":448.75,"runs":[[0,14,"#a1a1aa",11,400,"data"]]}
+        "ade-links-row-host" {"box":[359,440.5,93,16.5],"bg":"#1b1b1e"}
+          text "acme.slack.com" {"x":359,"right":451.4,"cy":448.75,"runs":[[0,14,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,460,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,463,16,16],"bg":"#1b1b1e"}
+          text "Chat, related" {"x":4,"right":5,"cy":487.25,"cut":[4,479,1,1],"runs":[[0,13,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"comment-discussion"},"box":[6,465,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,462.5,294,16.5],"bg":"#1b1b1e"}
+          text "l/message/x" {"x":26,"right":98.6,"cy":470.75,"runs":[[0,11,"#a1a1aa",11,400,"data"]]}
+        "ade-links-row-host" {"box":[326,462.5,126,16.5],"bg":"#1b1b1e"}
+          text "teams.microsoft.com" {"x":326,"right":451.4,"cy":470.75,"runs":[[0,19,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,490,456,22],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,490,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,493,16,16],"bg":"#1b1b1e"}
+          text "Design, related" {"x":4,"right":5,"cy":517.25,"cut":[4,509,1,1],"runs":[[0,15,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"symbol-color"},"box":[6,495,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,492.5,360,16.5],"bg":"#1b1b1e"}
+          text "Retry dialog" {"x":26,"right":88.1,"cy":500.75,"runs":[[0,12,"#a1a1aa",11,400,"ui"]]}
+        "ade-links-row-host" {"box":[392,492.5,60,16.5],"bg":"#1b1b1e"}
+          text "figma.com" {"x":392,"right":451.4,"cy":500.75,"runs":[[0,9,"#8e8e97",11,400,"data"]]}
+    "ade-links-section" {"box":[0,520,456,44],"bg":"#1b1b1e"}
+      "ade-links-row" {"box":[0,520,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,523,16,16],"bg":"#1b1b1e"}
+          text "Other, related" {"x":4,"right":5,"cy":547.25,"cut":[4,539,1,1],"runs":[[0,14,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"link"},"box":[6,525,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,522.5,327,16.5],"bg":"#1b1b1e"}
+          text "health" {"x":26,"right":65.6,"cy":530.75,"runs":[[0,6,"#a1a1aa",11,400,"data"]]}
+        "ade-links-row-host" {"box":[359,522.5,93,16.5],"bg":"#1b1b1e"}
+          text "status.acme.io" {"x":359,"right":451.4,"cy":530.75,"runs":[[0,14,"#8e8e97",11,400,"data"]]}
+      "ade-links-row" {"box":[0,542,456,22],"bg":"#1b1b1e"}
+        "ade-links-row-glyph" {"box":[4,545,16,16],"bg":"#1b1b1e"}
+          text "Other, related" {"x":4,"right":5,"cy":569.25,"cut":[4,561,1,1],"runs":[[0,14,"#1b1b1e~",11,400,"ui"]]}
+          "icon" {"attrs":{"data-icon":"link"},"box":[6,547,12,12],"bg":"#1b1b1e","ink":"#8e8e97"}
+        "ade-links-row-primary" {"box":[26,544.5,321,16.5],"bg":"#1b1b1e"}
+          text "d/retries" {"x":26,"right":85.4,"cy":552.75,"runs":[[0,9,"#a1a1aa",11,400,"data"]]}
+        "ade-links-row-host" {"box":[353,544.5,99,16.5],"bg":"#1b1b1e"}
+          text "grafana.acme.io" {"x":353,"right":452,"cy":552.75,"runs":[[0,15,"#8e8e97",11,400,"data"]]}

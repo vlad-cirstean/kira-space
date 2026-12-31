@@ -14,8 +14,8 @@
         "hosts": [],
         "network": "on"
       },
-      "title": null,
-      "waitingOn": null
+      "status": null,
+      "title": null
     },
     "taskId": "<id:1>"
   }

@@ -21,8 +21,7 @@
     "kind": "task",
     "notes": "",
     "orchestrator": {
-      "state": "off",
-      "waiting": 0
+      "state": "off"
     },
     "owner": "",
     "sandbox": {
@@ -32,8 +31,8 @@
       "network": "on"
     },
     "sandboxDenial": null,
+    "status": "",
     "step": "",
-    "title": "first",
-    "waitingOn": ""
+    "title": "first"
   }
 }

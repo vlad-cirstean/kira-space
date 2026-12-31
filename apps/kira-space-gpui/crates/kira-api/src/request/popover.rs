@@ -33,6 +33,7 @@ use kira_core::actions::{Actions, OpenEnvironments};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::text::t;
+use kira_core::view::confirm::ask_discard;
 use kira_core::view::inline_edit::applied_edit;
 use kira_core::view::overlays::open_menu;
 use kira_i18n::messages::catalog::{common, studio};
@@ -40,7 +41,7 @@ use kira_studio::api::reference::is_dynamic;
 use kira_ui::controls::{ButtonSize, ButtonVariant, Hue, action_button, colour_chip};
 use kira_ui::forms::{InlineEdit, InputSize, form_input};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::{point_popover, tooltip_card, tooltip_of};
+use kira_ui::overlay::{Draft, point_popover, tooltip_card, tooltip_of};
 use kira_ui::tokens::colours;
 use kira_wire::environments::VariableEdit;
 use kira_wire::model::{Variable, VariableScope};
@@ -399,16 +400,39 @@ pub(crate) trait VarPopover: RequestView {
             list = list.child(self.variable_row(row, &scope, window, cx));
         }
 
-        if known
-            && let Some(name) = &first_fix
+        // The first fix input, once it is known to stay: the surface takes the focus until then.
+        let first_input = first_fix.filter(|_| known).and_then(|name| {
+            let (input, _) = self.panel()?.fix.get(&name)?;
+            Some(input.read(cx).presentation().focus_handle().clone())
+        });
+        if let Some(focus) = first_input.clone()
             && let Some(panel) = self.panel_mut()
             && !panel.focused
-            && let Some((input, _)) = panel.fix.get(name)
         {
-            let focus = input.read(cx).presentation().focus_handle().clone();
             panel.focused = true;
             window.defer(cx, move |window, cx| focus.focus(window, cx));
         }
+        let typed = self.panel().is_some_and(|panel| {
+            panel
+                .fix
+                .values()
+                .any(|(input, _)| !input.read(cx).value().is_empty())
+        });
+        let discard = cx.weak_entity();
+        let dismissal = Draft::Asks {
+            dirty: typed,
+            on_discard: Rc::new(move |window, cx| {
+                let discard = discard.clone();
+                ask_discard(window, cx, move |cx| {
+                    discard
+                        .update(cx, |view, cx| {
+                            *view.panel_mut() = None;
+                            cx.notify();
+                        })
+                        .ok();
+                });
+            }),
+        };
 
         let all = cx.weak_entity();
         let collection = collection_id.clone();
@@ -441,11 +465,13 @@ pub(crate) trait VarPopover: RequestView {
             .width(f32::from(Width::W120.px()))
             .align_end(true)
             .flush(true)
-            .holds_draft(true)
+            .draft(dismissal)
             .toggle(self.core().popover_toggles[0].clone())
             .toggle(self.core().popover_toggles[1].clone())
-            .body_focus(first_fix.is_some())
             .child(head);
+        if let Some(handle) = &first_input {
+            popover = popover.initial_focus(handle);
+        }
         let error = self.core().error.as_deref().map(str::to_owned);
         popover = error_alert("request-variables-error", error)
             .into_iter()

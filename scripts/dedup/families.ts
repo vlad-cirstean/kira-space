@@ -848,6 +848,15 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    // `tabs` and `tab_strip` own the tab list, and the close and middle press of a tab.
+    id: 'gpui-hand-tabs',
+    rs: {
+      body: /\bRole::TabList\b|^(?=[\s\S]*(?:MouseButton::Middle|\bis_middle_click\b))(?=[\s\S]*(?:\bicon\(\s*"close"|_button\([^;]*"close"))/,
+      notIn: /(?:^|\/)crates\/kira-ui\/src\/panel\//,
+    },
+    lib: { rs: /\b(?:tabs|tab_strip)\(/ },
+  },
+  {
     id: 'gpui-list-keys',
     // `NavRow` only, not `navigate(`: git review has an unrelated one.
     rs: { body: /\bNavRow\b/, notIn: /(?:^|\/)crates\/kira-ui\// },
@@ -1153,6 +1162,15 @@ export const FAMILIES: readonly Family[] = [
       // The terminal, grid and graph canvases hit-test their own menus.
       notIn: /(?:^|\/)crates\/kira-(?:ui|terminal|grid|graph)\//,
     },
+  },
+  {
+    // A context menu is the window's: its host holds the layer and returns the focus.
+    id: 'gpui-direct-menu',
+    rs: {
+      body: /(?<![\w.]|fn )context_menu\(/,
+      notIn: /(?:^|\/)crates\/(?:kira-ui\/|kira-core\/src\/view\/menu\.rs$)/,
+    },
+    lib: { rs: /\bopen(?:_named)?_menu\(/ },
   },
 ];
 

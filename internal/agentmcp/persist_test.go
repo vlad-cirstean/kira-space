@@ -106,6 +106,19 @@ func TestRunnerGrantRestore(t *testing.T) {
 	}
 }
 
+// A grant stored without the field reads as confirmation off, the default.
+func TestStoredGrantWithoutConfirm(t *testing.T) {
+	s := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}, Provider: func(string) harness.Provider { return claude.New() }})
+	t.Cleanup(func() { _ = s.Close() })
+	g, err := s.decodeGrant([]byte(`{"TaskID":"t","Space":true,"Role":"orchestrator","Spawn":true,"Agent":"claude"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.ConfirmCreate || s.toolSetOf(g).confirm {
+		t.Fatalf("grant = %+v, want confirmation off", g)
+	}
+}
+
 func cfgEntry(t *testing.T, path string) (url, token string) {
 	t.Helper()
 	raw, err := os.ReadFile(path)

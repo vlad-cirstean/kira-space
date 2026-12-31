@@ -12,6 +12,7 @@ use gpui::{
     Role, SharedString, Styled as _, Subscription, TextAlign, TextRun, WeakEntity, Window, actions,
     canvas, div, point, px, size as size_of,
 };
+use gpui_base::DeferredPopover;
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity, SyntaxHighlighter};
 use gpui_component::input::{
     CompletionLook, Copy, Cut, EditorState, Enter, Escape, GutterStyle, IndentInline, InputEvent,
@@ -21,7 +22,7 @@ use gpui_component::input::{
 };
 use gpui_component::{ActiveTheme as _, Sizable as _, Size};
 use kira_ui::mark::mark;
-use kira_ui::overlay::{DelayedTooltip as _, tooltip_card, tooltip_of};
+use kira_ui::overlay::{DelayedTooltip as _, popup_token, tooltip_card, tooltip_of};
 use kira_ui::scale;
 use kira_ui::search_match;
 use kira_ui::style::unpainted;
@@ -380,6 +381,8 @@ pub struct Editor {
     file_viewer: bool,
     line_numbers: bool,
     probed: Rc<RefCell<Option<Probed>>>,
+    /// Held while the library draws a popup of its own, which it registers nowhere.
+    popup: Option<DeferredPopover>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -460,6 +463,7 @@ impl Editor {
                     this.engaged |= this.focused;
                 }
                 this.mark_around(cx);
+                this.hold_popup(cx);
             });
             Self {
                 state,
@@ -489,9 +493,22 @@ impl Editor {
                 file_viewer: false,
                 line_numbers: true,
                 probed: Rc::default(),
+                popup: None,
                 _subscriptions: [changes, moves],
             }
         })
+    }
+
+    /// Keeps the layers under an open completion list, hover or diagnostic from taking its
+    /// presses and Escape.
+    fn hold_popup(&mut self, cx: &mut Context<Self>) {
+        let state = self.state.read(cx);
+        let open = state.completion_menu_state().open
+            || state.hover_popover().is_some()
+            || state.diagnostic_popover().is_some();
+        if open != self.popup.is_some() {
+            self.popup = open.then(|| popup_token(cx));
+        }
     }
 
     fn on_input(&mut self, state: Entity<EditorState>, event: &InputEvent, cx: &mut Context<Self>) {

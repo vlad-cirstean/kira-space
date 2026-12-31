@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import { Button } from '@theme/components/ui/button';
 import { cn } from '@theme/lib/utils';
 
 // Section heading: default slot is right-aligned actions; `data` sets font-data, `collapsible` adds
@@ -16,14 +17,16 @@ const emit = defineEmits<(e: 'toggle') => void>();
 </script>
 
 <template>
-  <button
+  <Button
     v-if="collapsible"
     type="button"
+    variant="toolbar"
+    size="status"
     data-slot="section-heading"
     :class="
       cn(
-        'flex w-full items-center justify-between h-control-sm text-kira-sm text-subtle uppercase tracking-wider cursor-default',
-        flush ? 'px-0' : 'px-1.5',
+        'flex w-full justify-between font-normal text-subtle uppercase tracking-wider aria-expanded:bg-transparent aria-expanded:text-subtle',
+        flush && 'px-0',
       )
     "
     :aria-expanded="expanded ?? false"
@@ -37,7 +40,7 @@ const emit = defineEmits<(e: 'toggle') => void>();
     <span v-if="$slots.default" class="ml-auto flex items-center gap-1 normal-case tracking-normal">
       <slot />
     </span>
-  </button>
+  </Button>
   <div
     v-else
     data-slot="section-heading"

@@ -1,32 +1,25 @@
-//! A task's tag and status cell: the step, the wait chips and what each waits on.
+//! A task's tag and status cell: the step, the status and the untracked badge.
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Role, SharedString, StatefulInteractiveElement as _, Styled as _, div,
 };
-use kira_ade_state::board::needs::{NeedsItem, WaitKind, WaitTone, What};
 use kira_ade_state::board::tags::Tone;
-use kira_core::clock::Clock;
 use kira_core::text::t;
+use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_i18n::{Arg, Translator, format};
-use kira_query::client;
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge, inked_of};
+use kira_ui::controls::{badge, inked_of, medium_of, muted};
 use kira_ui::overlay::DelayedTooltip as _;
 use kira_ui::overlay::{tooltip_card, tooltip_of};
 use kira_ui::row;
-use kira_ui::scale::{IconSize, Space, Width};
+use kira_ui::scale::{IconSize, Leading, Space, Width};
 use kira_ui::style::{KiraStyle as _, TextSize};
-use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
-use kira_wire::adewire::FocusSessionArgs;
-use kira_wire::bridge;
 
 use super::PlanView;
 use super::model::Card;
 use super::row::tone_colour;
-use crate::text::keyed;
 
 /// Why a task stands where it does.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,6 +27,15 @@ pub(super) enum TaskTag {
     Review,
     Untracked,
     Done,
+}
+
+/// A task's status in plain words; the step gives way before it does.
+pub(crate) fn status_text(status: &str, cx: &App) -> impl IntoElement + use<> {
+    let words = div()
+        .max_chars(20, TextSize::Sm, cx)
+        .truncate()
+        .child(text(status.to_string()));
+    mark("ade-task-status-text", medium_of(words).flex_none())
 }
 
 impl TaskTag {
@@ -92,276 +94,67 @@ impl TaskTag {
     }
 }
 
-/// Where a status cell stands: a card holds a column for it; a shelf row does not say that a
-/// parked task has no tracking.
+/// Where a status cell stands. The panel caps it at `max`; a shelf row does not say that a parked
+/// task has no tracking.
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(crate) enum CellPlace {
     Card,
-    Panel,
+    Panel { max: Pixels },
     Shelf,
 }
 
 impl PlanView {
-    /// The step, the wait chips, the untracked badge of a parked task and the waiting mark; the
-    /// card under it tells every wait.
+    /// The step, the task's status and the untracked badge of a parked task; the tip over them
+    /// tells the step and the whole status. The step alone gives way to the width.
     pub(crate) fn status_cell(
         &self,
         card: &Card,
         place: CellPlace,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
-        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
-            let testid = if i == 0 {
-                "ade-task-status"
-            } else {
-                "ade-task-status-extra"
-            };
-            self.chip(testid, *kind, card, cx)
+        let parked = (card.parked && place != CellPlace::Shelf).then(|| {
+            badge("ade-task-status")
+                .attr("kind", "parked")
+                .attr("tone", "")
+                .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[]))
+                .into_any_element()
         });
+        let step = (!card.step.is_empty()).then(|| {
+            // The web's `max-w-[20ch]`: cut with an ellipsis, never pushed under the badge.
+            let step = div()
+                .min_w_0()
+                .max_chars(20, TextSize::Sm, cx)
+                .truncate()
+                .child(text(card.step.clone()));
+            mark("ade-task-step", step)
+        });
+        let status = (!card.status.is_empty()).then(|| status_text(&card.status, cx));
+        let dot = (step.is_some() && status.is_some()).then(|| muted("·").flex_none());
         let cell = row(Space::S2)
             .id(SharedString::from(format!("ade-status-{}", card.task_id)))
-            .flex_none()
-            .when(place == CellPlace::Card, |cell| cell.wide(Width::W20))
-            .overflow_hidden()
-            .when(!card.step.is_empty(), |cell| {
-                // The web's `max-w-[20ch]`: cut with an ellipsis, never pushed under the chips.
-                let step = div()
-                    .flex_none()
-                    .max_chars(20, TextSize::Sm, cx)
-                    .truncate()
-                    .child(text(card.step.clone()));
-                cell.child(mark("ade-task-step", step))
-            })
-            .children(chips)
-            .when(
-                card.chips.is_empty() && card.parked && place != CellPlace::Shelf,
-                |cell| {
-                    cell.child(
-                        badge("ade-task-status")
-                            .attr("kind", "parked")
-                            .attr("tone", "")
-                            .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
-                    )
-                },
-            )
-            .when(card.more_chips > 0, |cell| {
-                cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
-            })
-            .when(!card.waiting_on.is_empty(), |cell| {
-                cell.child(mark(
-                    "ade-task-waiting-on",
-                    div().child(
-                        icon("watch")
-                            .sized(IconSize::Sm)
-                            .ink(colours::FG_MUTED.hsla()),
-                    ),
-                ))
-            });
-        let has_tip =
-            !card.step.is_empty() || !card.waits.is_empty() || !card.waiting_on.is_empty();
+            .h(Leading::L18.px());
+        // A card gives the cell its line's free room and the panel a share; a shelf row is as
+        // wide as its words.
+        let cell = match place {
+            // Room for the status and the badge, whatever shares the line.
+            CellPlace::Card => cell.flex_1().min_w(Width::W36.px()).overflow_hidden(),
+            CellPlace::Panel { max } => cell.flex_none().max_w(max).overflow_hidden(),
+            CellPlace::Shelf => cell.flex_none(),
+        };
+        let cell = cell
+            .children(step)
+            .children(dot)
+            .children(status)
+            .children(parked.map(|badge| div().flex_none().child(badge)));
+        let has_tip = !card.step.is_empty() || !card.status.is_empty();
         let cell = cell.when(has_tip, |cell| {
             let mut tip = tooltip_card(card.step.clone()).titled();
-            let agent = self.agent_args(cx);
-            for wait in &card.waits {
-                tip = tip.row(keyed(wait.kind.label_key(), cx), subject(wait, &agent, cx));
-            }
-            if !card.waiting_on.is_empty() {
-                let what = [("what", Arg::Text(card.waiting_on.clone()))];
-                tip = tip.hint(t(cx, space::ADE_WAITING_ON_WHAT_LABEL, &what));
+            if !card.status.is_empty() {
+                let label = t(cx, common::FIELD_STATUS_LABEL, &[]);
+                tip = tip.row(label, card.status.clone());
             }
             cell.delayed_tooltip(tooltip_of(tip))
         });
         mark("ade-status-cell", cell)
-    }
-
-    /// A question chip opens the session that asks; every other chip only tells.
-    fn chip(
-        &self,
-        testid: &'static str,
-        kind: WaitKind,
-        card: &Card,
-        cx: &Context<Self>,
-    ) -> AnyElement {
-        let (variant, tone) = match kind.tone() {
-            WaitTone::Error => (BadgeVariant::Error, "error"),
-            WaitTone::Warn => (BadgeVariant::Warn, "warn"),
-            WaitTone::Info => (BadgeVariant::Info, "info"),
-        };
-        let label = keyed(kind.label_key(), cx);
-        let ask = (kind == WaitKind::Question)
-            .then(|| card.waits.iter().find(|w| w.kind == WaitKind::Question))
-            .flatten();
-        let Some(ask) = ask else {
-            return badge(testid)
-                .variant(variant)
-                .attr("kind", kind.name())
-                .attr("tone", tone)
-                .label(label)
-                .into_any_element();
-        };
-        let view = cx.entity();
-        let (task_id, session_id) = (ask.task_id.clone(), ask.session_id.clone());
-        action_button(testid)
-            .focus_key(format!("ade-question-{task_id}"))
-            .content(badge("ade-question-face").variant(variant).label(label))
-            .name(what_text(ask, &self.agent_args(cx), cx))
-            .variant(ButtonVariant::Toolbar)
-            .size(ButtonSize::Inline)
-            .disabled(self.opening.pending())
-            .data("kind", kind.name())
-            .data("tone", tone)
-            .on_press(move |_: &mut Window, cx| {
-                // The card under the chip must not select.
-                cx.stop_propagation();
-                view.update(cx, |this, cx| {
-                    this.focus_asking(task_id.clone(), session_id.clone(), cx);
-                });
-            })
-            .into_any_element()
-    }
-
-    /// Raises the window that holds the session; with none, the task is selected here.
-    fn focus_asking(&mut self, task_id: String, session_id: String, cx: &mut Context<Self>) {
-        let args = FocusSessionArgs {
-            session_id: session_id.clone(),
-            task_id: task_id.clone(),
-        };
-        self.opening.run(
-            cx,
-            |this: &mut Self| &mut this.opening,
-            move |cx| {
-                let call = client::call(bridge::ADE_TASK_SERVICE_FOCUS_SESSION, (args,), cx);
-                async move { Ok(call.await.unwrap_or(false)) }
-            },
-            move |shown, this, cx| {
-                if !shown {
-                    this.panel.reveal_session(&task_id, &session_id);
-                    this.selected = Some(task_id);
-                    cx.notify();
-                }
-            },
-        );
-    }
-}
-
-/// The row value of a wait: its branch where it has one, else the sentence.
-fn subject(wait: &NeedsItem, agent: &[(&str, Arg)], cx: &App) -> String {
-    match &wait.what {
-        What::Question { branch: Some(name) }
-        | What::Finished { branch: Some(name) }
-        | What::RebasePending { branch: Some(name) }
-        | What::PushPending { branch: Some(name) }
-        | What::CiFailed {
-            branch: Some(name), ..
-        }
-        | What::CiRunning {
-            branch: Some(name), ..
-        }
-        | What::PrAwaitingMerge {
-            branch: Some(name), ..
-        }
-        | What::SetupFailed { branch: Some(name) } => branch_name(Some(name), cx),
-        What::Finished { branch: None } => branch_name(None, cx),
-        _ => what_text(wait, agent, cx),
-    }
-}
-
-/// A branch as a wait names it: no branch is the task folder, an empty name a new branch.
-fn branch_name(branch: Option<&str>, cx: &App) -> String {
-    match branch {
-        None => t(cx, space::ADE_STEP_BLOCK_TASK_FOLDER_LABEL, &[]),
-        Some("") => t(cx, common::NEW_BRANCH_LABEL, &[]),
-        Some(name) => name.to_string(),
-    }
-}
-
-fn what_text(wait: &NeedsItem, agent: &[(&str, Arg)], cx: &App) -> String {
-    let say = |message, args: &[(&str, Arg)]| t(cx, message, &[args, agent].concat());
-    let named = |b: &Option<String>| Arg::Text(branch_name(b.as_deref(), cx));
-    let number = |n: i64| ("number", Arg::Text(n.to_string()));
-    match &wait.what {
-        What::Unattached { path, branch } => say(
-            space::ADE_NEEDS_WHAT_WORKTREE_UNATTACHED_LABEL,
-            &[
-                ("path", Arg::Text(path.clone())),
-                ("branch", Arg::Text(branch.clone())),
-            ],
-        ),
-        What::RequestQueued { count } => say(
-            space::ADE_NEEDS_WHAT_REQUEST_QUEUED_LABEL,
-            &[("count", Arg::Count(*count))],
-        ),
-        What::Approval => say(space::ADE_NEEDS_WHAT_APPROVAL_LABEL, &[]),
-        What::SandboxDenied { op, target } => say(
-            space::ADE_TIMELINE_KIND_SANDBOX_DENIED_LABEL,
-            &[
-                ("op", Arg::Text(op.clone())),
-                ("target", Arg::Text(target.clone())),
-            ],
-        ),
-        What::ReviewRequested => say(space::ADE_NEEDS_WHAT_REVIEW_REQUESTED_LABEL, &[]),
-        What::StopSync => say(space::ADE_TIMELINE_KIND_STOP_REMINDER_SYNC_LABEL, &[]),
-        What::StopStep { step } => say(
-            space::ADE_TIMELINE_KIND_STOP_REMINDER_STEP_LABEL,
-            &[("step", Arg::Text(step.clone()))],
-        ),
-        What::Question { branch: None } => say(space::ADE_NEEDS_WHAT_QUESTION_SPEC_LABEL, &[]),
-        What::Question { branch } => say(
-            space::ADE_NEEDS_WHAT_QUESTION_LABEL,
-            &[("branch", named(branch))],
-        ),
-        What::Finished { branch } => say(
-            space::ADE_NEEDS_WHAT_FINISHED_LABEL,
-            &[("branch", named(branch))],
-        ),
-        What::IdleLong { branch, idle_ms } => {
-            let translator = Translator::new(Clock::locale(cx).clone());
-            let idle = format::duration(&translator, *idle_ms as f64);
-            say(
-                space::ADE_NEEDS_WHAT_IDLE_LONG_LABEL,
-                &[("branch", named(branch)), ("duration", Arg::Text(idle))],
-            )
-        }
-        What::RebasePending { branch } => say(
-            space::ADE_NEEDS_WHAT_REBASE_PENDING_LABEL,
-            &[("branch", named(branch))],
-        ),
-        What::Uncommitted { branch, count } => say(
-            space::ADE_NEEDS_WHAT_UNCOMMITTED_LABEL,
-            &[
-                ("branch", named(branch)),
-                (
-                    "count",
-                    Arg::Count(i64::try_from(*count).unwrap_or(i64::MAX)),
-                ),
-            ],
-        ),
-        What::PushPending { branch } => say(
-            space::ADE_NEEDS_WHAT_PUSH_PENDING_LABEL,
-            &[("branch", named(branch))],
-        ),
-        What::CiFailed { branch, number: n } => say(
-            space::ADE_NEEDS_WHAT_CI_FAILED_LABEL,
-            &[("branch", named(branch)), number(*n)],
-        ),
-        What::CiRunning { branch, number: n } => say(
-            space::ADE_NEEDS_WHAT_CI_RUNNING_LABEL,
-            &[("branch", named(branch)), number(*n)],
-        ),
-        What::PrAwaitingMerge { branch, number: n } => say(
-            space::ADE_NEEDS_WHAT_PR_AWAITING_MERGE_LABEL,
-            &[("branch", named(branch)), number(*n)],
-        ),
-        What::SetupFailed { branch } => say(
-            space::ADE_NEEDS_WHAT_SETUP_FAILED_LABEL,
-            &[("branch", named(branch))],
-        ),
-        What::StaleMerge { branch, target } => say(
-            space::ADE_NEEDS_WHAT_STALE_MERGE_LABEL,
-            &[
-                ("branch", named(branch)),
-                ("target", Arg::Text(target.clone())),
-            ],
-        ),
     }
 }

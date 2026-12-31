@@ -2,14 +2,15 @@
 // half is `kira-ade-state/tests/twins.rs`.
 import { describe, expect, test } from 'bun:test';
 import { t } from '@theme/i18n';
+import { reviewThreadState } from '../../frontend/mobile/state/reviewThreadState';
 import { activityKind, activityLabel, withTuiActivity } from '../../frontend/src/ade/v2/activity';
 import { branchTag } from '../../frontend/src/ade/v2/board/actions';
 import { foldBranchRows, keepShown } from '../../frontend/src/ade/v2/board/branchFold';
 import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
-import { buildNeedsYou, needsKindLabel, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
 import { shelfIds, withShelved } from '../../frontend/src/ade/v2/board/shelf';
 import { lastSaidOf, taskSessionsOf } from '../../frontend/src/ade/v2/board/taskSessions';
-import type { ChangeRequest, Session } from '../../frontend/src/ade/v2/wire';
+import { sessionTitle } from '../../frontend/src/ade/v2/sessions/sessionView';
+import type { Session } from '../../frontend/src/ade/v2/wire';
 import { mkBranch, mkPlan, mkTask } from '../unit/support/adeV2Fixtures';
 import cases from './cases.json';
 
@@ -31,9 +32,6 @@ test('session state', () => {
 });
 
 test('labels', () => {
-  expect(Object.keys(cases.waitKinds)).toEqual([...WAIT_RANK]);
-  for (const [kind, key] of Object.entries(cases.waitKinds))
-    expect(needsKindLabel(kind as never)).toBe(t(key as never));
   for (const [kind, key] of Object.entries(cases.activityKinds))
     expect(activityLabel(kind as never)).toBe(t(key as never));
 });
@@ -54,33 +52,6 @@ describe('branch fold', () => {
   });
 });
 
-describe('needs you', () => {
-  for (const c of cases.needsYou) {
-    test(c.name, () => {
-      const items = buildNeedsYou({
-        board: {
-          tasks: c.tasks.map((task) => mkTask(task as never)),
-          branches: c.branches.map((b) => mkBranch(b as never)),
-          unattached: c.unattached,
-        },
-        sessions: c.sessions.map(session),
-        changeRequests: c.changeRequests as unknown as Record<string, ChangeRequest>,
-        approvalTaskIds: new Set(c.approvalTaskIds),
-        nowMs: c.nowMs,
-      });
-      expect(
-        items.map(({ id, action, branchId, sessionId, ageMs }) => ({
-          id,
-          action,
-          branchId,
-          sessionId,
-          ageMs,
-        })),
-      ).toEqual(c.expect as never);
-    });
-  }
-});
-
 describe('branch tags', () => {
   for (const c of cases.branchTags) {
     test(c.name, () => {
@@ -96,6 +67,17 @@ describe('branch tags', () => {
         mainName: 'main',
       });
       expect([tag.kind, tag.tone]).toEqual([c.kind, c.tone] as never);
+    });
+  }
+});
+
+describe('session titles', () => {
+  for (const c of cases.sessionTitles) {
+    test(c.name, () => {
+      const sessions = c.sessions.map(session);
+      expect(sessions.map((s) => Object.values(sessionTitle(s, sessions)))).toEqual(
+        c.titles as never,
+      );
     });
   }
 });
@@ -134,6 +116,14 @@ describe('terminal activity', () => {
       const hooks = new Map(c.hook ? [[c.session.terminalId, c.hook as never]] : []);
       const [out] = withTuiActivity([session(c.session)], hooks);
       expect([out?.activity, out?.lastActiveAt]).toEqual([c.activity, c.lastActiveAt] as never);
+    });
+  }
+});
+
+describe('review thread state', () => {
+  for (const c of cases.threadState) {
+    test(c.name, () => {
+      expect(reviewThreadState(c.comment as never)).toBe(c.state as never);
     });
   }
 });

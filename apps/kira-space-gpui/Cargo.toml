@@ -133,6 +133,26 @@ opt-level = 3
 [profile.dev.package.kira-backend]
 opt-level = 2
 
+# The UI test host runs these on every draw, GPUI's generic element code among them.
+[profile.dev.package.harness]
+opt-level = 1
+
+[profile.dev.package.kira-core]
+opt-level = 1
+
+[profile.dev.package.kira-css]
+opt-level = 1
+
+[profile.dev.package.kira-i18n]
+opt-level = 1
+
+[profile.dev.package.kira-testhost]
+opt-level = 1
+
+[profile.dev.package.kira-ui]
+opt-level = 1
+
 [patch.crates-io]
-gpui-base = { path = "vendor/gpui-base-0243e8b0f857" }
-gpui-component = { path = "vendor/gpui-component-3406832300b8" }
+gpui = { path = "vendor/gpui-393026395276" }
+gpui-base = { path = "vendor/gpui-base-83b0b1e5131d" }
+gpui-component = { path = "vendor/gpui-component-528e2ff42889" }

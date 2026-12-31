@@ -292,6 +292,7 @@ func (b *TaskBoard) RecordMerge(ctx context.Context, branchID, target string) er
 		return err
 	}
 	b.mergeGrants.Delete(sb.TaskID)
+	b.repoMoved(sb.CodeRepoID)
 	b.notifyBoard()
 	return nil
 }

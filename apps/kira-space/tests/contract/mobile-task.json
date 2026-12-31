@@ -6,9 +6,9 @@
   "args:POST /api/ade/tasks/start": {
     "taskId": "<id:1>"
   },
-  "args:POST /api/ade/tasks/waiting": {
-    "taskId": "<id:1>",
-    "waitingOn": "a reply"
+  "args:POST /api/ade/tasks/status": {
+    "status": "a reply",
+    "taskId": "<id:1>"
   },
   "http:GET /api/ade/board#task-detail": {
     "autofetchMinutes": 0,
@@ -134,8 +134,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "busy",
-          "waiting": 0
+          "state": "busy"
         },
         "owner": "",
         "sandbox": {
@@ -145,9 +144,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Fix login",
-        "waitingOn": ""
+        "title": "Fix login"
       },
       {
         "branchIds": [],
@@ -163,8 +162,7 @@
         "kind": "task",
         "notes": "check the cache layer",
         "orchestrator": {
-          "state": "off",
-          "waiting": 0
+          "state": "off"
         },
         "owner": "",
         "sandbox": {
@@ -174,9 +172,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Noted task",
-        "waitingOn": ""
+        "title": "Noted task"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"
@@ -241,8 +239,8 @@
   "http:POST /api/ade/tasks/start": {
     "sessionId": "<masked>"
   },
-  "http:POST /api/ade/tasks/waiting": {
-    "taskId": "<id:1>",
-    "waitingOn": "a reply"
+  "http:POST /api/ade/tasks/status": {
+    "status": "a reply",
+    "taskId": "<id:1>"
   }
 }

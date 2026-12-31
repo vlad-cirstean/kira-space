@@ -50,7 +50,7 @@ func (b *TaskBoard) AskOrchestrator(ctx context.Context, args adewire.AskArgs) (
 	}
 	// Checked before any base write: a refused duplicate, no-op or not, must not rewrite the base
 	// the queued request still targets.
-	if open, err := b.openRequest(tc.task.ID, p.root.ID, args.Request); err != nil || open {
+	if open, err := b.openRequest(tc.task.ID, mailOrchestrator, p.root.ID, args.Request, false); err != nil || open {
 		if err != nil {
 			return adewire.AskResult{}, err
 		}
@@ -93,14 +93,15 @@ func (b *TaskBoard) AskOrchestrator(ctx context.Context, args adewire.AskArgs) (
 	return adewire.AskResult{Delivered: len(delivered) > 0}, nil
 }
 
-// openRequest reports an undelivered request of the same kind for the branch.
-func (b *TaskBoard) openRequest(taskID, branchID, request string) (bool, error) {
-	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
+// openRequest reports an undelivered request of the same kind for the branch, waiting for `to`;
+// unsentOnly ignores one already pasted.
+func (b *TaskBoard) openRequest(taskID, to, branchID, request string, unsentOnly bool) (bool, error) {
+	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, to)
 	if err != nil {
 		return false, err
 	}
 	for _, r := range rows {
-		if ev := decodeEvent(r); ev.Request == request && ev.BranchID == branchID {
+		if ev := decodeEvent(r); ev.Request == request && ev.BranchID == branchID && (!unsentOnly || ev.SentAt == 0) {
 			return true, nil
 		}
 	}

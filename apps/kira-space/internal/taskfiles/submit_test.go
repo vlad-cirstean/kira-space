@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -167,5 +168,60 @@ func TestSubmitSkipsOpenIntent(t *testing.T) {
 	e.disk(rel, "agent edit\n")
 	if f := e.submit(RoleStep, "s1", rel).find(rel); f.Status != StatusAccepted {
 		t.Fatalf("a file that is not what Kira writes: %+v", f)
+	}
+}
+
+// Unapplied names what differs from the accepted copy and writes no row.
+func TestUnapplied(t *testing.T) {
+	e := newEnv(t)
+	const (
+		settled = "notes/20261101T090000-settled.md"
+		writing = "notes/20261101T090001-writing.md"
+		changed = "notes/20261101T090002-changed.md"
+		gone    = "notes/20261101T090003-gone.md"
+		invalid = "links.yaml"
+		fresh   = "notes/20261101T090004-new.md"
+	)
+	for _, rel := range []string{settled, writing, changed, gone} {
+		e.seed(rel, "kept\n")
+	}
+	e.disk(writing, "kira rewrite\n")
+	err := e.svc.cfg.Index.InTx(func(tx Tx) error {
+		return tx.PutIntent(model.TaskFileIntent{TaskID: e.taskID, RelPath: writing, SHA256: sum([]byte("kira rewrite\n")), Writer: string(RoleKira), CreatedAt: 1})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.disk(changed, "edited outside\n")
+	if err := os.Remove(filepath.Join(e.local.Root(), gone)); err != nil {
+		t.Fatal(err)
+	}
+	e.disk(invalid, "BAD here\n")
+	e.submit(RoleStep, "s1", invalid)
+	e.disk(fresh, "never applied\n")
+	before, err := e.repo.Files(e.taskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := e.svc.Unapplied(context.Background(), e.taskID, []string{settled, writing, changed, gone, invalid, fresh})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := Result{Files: got}
+	if len(got) != 4 {
+		t.Fatalf("results %+v", got)
+	}
+	for rel, want := range map[string]string{changed: "changed outside", gone: "removed outside", invalid: "bad token", fresh: "changed outside"} {
+		if f := res.find(rel); f.Status != StatusInvalid || !strings.Contains(f.Message, want) {
+			t.Fatalf("%s: %+v, want %q", rel, f, want)
+		}
+	}
+	after, err := e.repo.Files(e.taskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(before, after) {
+		t.Fatalf("rows changed: %+v -> %+v", before, after)
 	}
 }

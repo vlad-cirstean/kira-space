@@ -85,7 +85,7 @@ jobs:
 
   # The compiled dependency sets pr.yml and pages.yml restore on Linux, and the download cache. Each
   # job fetches every crate and installs both cargo tools, so whichever saves that entry saves it
-  # full.
+  # full. `setup` comes first: `kira-ui`'s build script reads `node_modules`.
   rust:
     name: warm rust ${{ matrix.set }} (Linux)
     runs-on: ubuntu-24.04
@@ -96,6 +96,7 @@ jobs:
         set: [dev, release]
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
       - uses: ./.github/actions/rust
         with:
           target: ${{ matrix.set }}
@@ -136,7 +137,7 @@ jobs:
           done
 
   # Mirrors the bun and tsbuildinfo caches of pr.yml `checks (Linux)`, plus the browser caches of
-  # `visual` (webkit) and `ui-extra` (webkit, chromium); apt system libraries are not cached, so not
+  # `visual` (webkit, chromium) and pages.yml (webkit); apt system libraries are not cached, so not
   # installed here.
   checks-linux:
     name: warm checks (Linux)
@@ -181,3 +182,33 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-webkit-chromium-${{ hashFiles('bun.lock') }}
+
+  # Each warm saves a Go build cache per commit; only the newest two per OS on main stay. `always`:
+  # a run superseded or cancelled while `macos` waits for a Mac has still saved the Linux one.
+  trim-go-caches:
+    name: trim Go build caches
+    needs: [go-linux, macos]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      # The API reaches every ref from any run, so a run from another branch only prints
+      # main's plan.
+      - name: Delete all but the newest two per OS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            sh scripts/trim-go-caches.sh
+          else
+            sh scripts/trim-go-caches.sh --dry-run
+          fi

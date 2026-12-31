@@ -3,9 +3,10 @@
 
 use kira_wire::adewire::{BaseChoice, Branch, BranchRisk, RebaseBlocker, RebasePreview, Session};
 
-use crate::activity::{ActivityKind, activity_kind, short_id};
+use crate::activity::{ActivityKind, activity_kind};
 use crate::board::graph::BranchGraph;
 use crate::board::rebase::{Act, ActKind, stack_ids};
+use crate::sessions::{SessionTitle, session_title};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Kind {
@@ -157,7 +158,7 @@ pub fn resolved_choice(sessions: &[Session], target: &Target) -> String {
 /// A running session of a branch the rebase would move under its feet.
 pub struct Busy<'a> {
     pub branch: &'a Branch,
-    pub session: &'a str,
+    pub session: SessionTitle<'a>,
     pub kind: ActivityKind,
 }
 
@@ -178,7 +179,7 @@ pub fn busy<'a>(spec: &Spec, graph: &BranchGraph<'a>, sessions: &'a [Session]) -
             if matches!(kind, ActivityKind::Working | ActivityKind::Waiting) {
                 out.push(Busy {
                     branch,
-                    session: short_id(&session.id),
+                    session: session_title(session, sessions),
                     kind,
                 });
             }

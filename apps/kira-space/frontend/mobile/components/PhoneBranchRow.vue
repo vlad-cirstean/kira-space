@@ -68,7 +68,6 @@ defineProps<{ branch: PhoneBranch }>();
       }}</span>
       <PrGlyph
         v-if="branch.pr"
-        variant="inline"
         :status="branch.pr"
         :base-ref="branch.pr.baseRef"
         line-prefix="phone-branch-pr"

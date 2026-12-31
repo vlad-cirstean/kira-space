@@ -153,8 +153,7 @@
         "kind": "task",
         "notes": "Check the error states.",
         "orchestrator": {
-          "state": "busy",
-          "waiting": 0
+          "state": "busy"
         },
         "owner": "",
         "sandbox": {
@@ -164,9 +163,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Login form",
-        "waitingOn": ""
+        "title": "Login form"
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

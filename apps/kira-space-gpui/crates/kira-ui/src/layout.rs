@@ -10,7 +10,7 @@ use gpui::{
 };
 use gpui_component::{h_flex, v_flex};
 
-use crate::controls::tint;
+use crate::controls::{Face, FaceKind, Faced as _, tint};
 use crate::mark::mark;
 use crate::scale::{
     BODY_LINE, ELBOW_H, ELBOW_LINE, ELBOW_OUT, HAIRLINE, HATCH_GAP, HATCH_LINE, Height, Radius,
@@ -121,7 +121,7 @@ pub fn ruled_row(side: Side, gap: Space, fill: impl Into<Option<Hsla>>) -> Div {
     hairline(row(gap), side, fill.into())
 }
 
-/// A focusable cell in a grid of rows: a rule on its right, the accent edge when keys reach it.
+/// A focusable cell in a grid of rows: a rule on its right, the focus ring when keys reach it.
 /// The host handles its keys and, on a click, its focus.
 pub fn focus_cell(
     id: impl Into<ElementId>,
@@ -139,7 +139,7 @@ pub fn focus_cell(
         .px(Space::S4.px())
         .border_r(px(HAIRLINE))
         .edge()
-        .focus_visible(|s| s.border(px(HAIRLINE)).border_color(colours::ACCENT.hsla()))
+        .face(Face::new(FaceKind::Cell).hover(None))
         .on_click(on_click)
 }
 

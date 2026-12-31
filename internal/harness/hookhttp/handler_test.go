@@ -40,4 +40,11 @@ func TestBlockedStopIsNotDelivered(t *testing.T) {
 	if _, body := do("PreToolUse"); body != "" || len(delivered) != 2 {
 		t.Fatalf("tool start is not answerable: %q delivered %v", body, delivered)
 	}
+	if _, body := do("PermissionRequest"); body != "said ctx" || len(delivered) != 2 {
+		t.Fatalf("allowed read: %q delivered %v", body, delivered)
+	}
+	answer = ""
+	if code, body := do("PermissionRequest"); code != 200 || body != "" || len(delivered) != 2 {
+		t.Fatalf("unanswered read: %d %q delivered %v", code, body, delivered)
+	}
 }

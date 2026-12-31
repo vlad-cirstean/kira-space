@@ -3,6 +3,7 @@ package gitsession
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
@@ -27,10 +28,17 @@ type CommentEntry struct {
 	CreatedAt int64                   `json:"createdAt"`
 	Kind      string                  `json:"kind"`
 	State     string                  `json:"state"`
-	Reply     string                  `json:"reply"`
-	RepliedAt *int64                  `json:"repliedAt"`
+	Replies   []CommentReply          `json:"replies"`
 	SentAt    *int64                  `json:"sentAt"`
 	Origin    string                  `json:"origin"`
+}
+
+// CommentReply mirrors @kira/git-ipc's ReviewReply.
+type CommentReply struct {
+	ID     string `json:"id"`
+	Author string `json:"author"` // agent | user
+	Body   string `json:"body"`
+	At     int64  `json:"at"`
 }
 
 // CommentListResult mirrors @kira/git-ipc's review.comment.list result.
@@ -38,6 +46,9 @@ type CommentListResult struct {
 	At       string         `json:"at"`
 	Comments []CommentEntry `json:"comments"`
 }
+
+// ToCommentEntry is the wire form of an anchored comment.
+func ToCommentEntry(ac gitreview.AnchoredComment) CommentEntry { return toCommentEntry(ac) }
 
 func toCommentEntry(ac gitreview.AnchoredComment) CommentEntry {
 	origin := ac.Origin
@@ -47,9 +58,17 @@ func toCommentEntry(ac gitreview.AnchoredComment) CommentEntry {
 	return CommentEntry{
 		ID: ac.ID, Origin: origin, Path: ac.Path, Range: ac.Range, Body: ac.Body,
 		Anchor: ac.Anchor, AnchorSHA: ac.AnchorSHA, CreatedAt: ac.CreatedAt.UnixMilli(),
-		Kind: ac.Kind, State: ac.State, Reply: ac.Reply,
-		RepliedAt: millisPtr(ac.RepliedAt), SentAt: millisPtr(ac.SentAt),
+		Kind: ac.Kind, State: ac.State, Replies: toCommentReplies(ac.Replies),
+		SentAt: millisPtr(ac.SentAt),
 	}
+}
+
+func toCommentReplies(rs []gitreview.Reply) []CommentReply {
+	out := make([]CommentReply, len(rs))
+	for i, r := range rs {
+		out[i] = CommentReply{ID: r.ID, Author: r.Author, Body: r.Body, At: r.At.UnixMilli()}
+	}
+	return out
 }
 
 func millisPtr(t *time.Time) *int64 {
@@ -160,6 +179,30 @@ func (e *RepoEntry) SetCommentState(ctx context.Context, branch string, id strin
 		return false, err
 	}
 	return changed, nil
+}
+
+// ReplyComment is review.comment.reply: the owner's reply, anchored at the branch tip.
+func (e *RepoEntry) ReplyComment(ctx context.Context, branch, id, body string) (CommentEntry, error) {
+	c, err := e.review.UserReply(ctx, e.Summary.RepoID, branch, id, body, time.Now())
+	if err != nil {
+		return CommentEntry{}, err
+	}
+	// The reply is stored: an error from here on would make the owner send it a second time.
+	ac := gitreview.AnchoredComment{Comment: c, Anchor: gitreview.AnchorStale, Range: c.Range}
+	tip, err := e.branchTip(ctx, branch)
+	if err == nil {
+		var anchored gitreview.AnchoredComment
+		if anchored, err = e.anchorOne(ctx, tip, c, map[string]int{}, map[string][]porcelain.DiffHunk{}); err == nil {
+			ac = anchored
+		}
+	}
+	if err != nil {
+		slog.Warn("gitsession: anchor replied comment", "scope", "git", "branch", branch, "err", err)
+	}
+	if err := e.review.Touch(ctx, e.Summary.RepoID, branch); err != nil {
+		slog.Warn("gitsession: touch review session", "scope", "git", "branch", branch, "err", err)
+	}
+	return toCommentEntry(ac), nil
 }
 
 // EditComment is review.comment.edit.

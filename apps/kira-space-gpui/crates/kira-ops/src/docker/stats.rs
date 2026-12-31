@@ -4,6 +4,7 @@ use super::common::figure;
 use gpui_component::h_flex;
 use kira_ui::controls::inked;
 use kira_ui::controls::muted_sm;
+use kira_ui::controls::sparkline;
 use kira_ui::layout::{column, row};
 use kira_ui::scale::SPARK_TALL_H;
 use kira_ui::scale::Space;
@@ -22,7 +23,7 @@ use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::colours;
 use kira_wire::docker::StatsSample;
 
-use super::common::{Measurement, measured_section, section, sparkline, two_columns, usage_bar};
+use super::common::{Measurement, measured_section, section, two_columns, usage_bar};
 use super::detail::scroller;
 use super::store::Docker;
 

@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"sync"
 	"time"
 
@@ -41,8 +42,8 @@ func (c CRWatchConfig) withDefaults() CRWatchConfig {
 	return c
 }
 
-// crWatcher compares each task branch's change request against its last snapshot in
-// ade_tracked_items.
+// crWatcher compares each task branch's change request and conflict state against their last
+// snapshots in ade_tracked_items.
 type crWatcher struct {
 	b   *TaskBoard
 	cfg CRWatchConfig
@@ -54,6 +55,9 @@ type crWatcher struct {
 	lastRun time.Time
 	timer   *time.Timer
 	pending *time.Timer // the board-change trigger waiting out MinGap
+
+	// watching is the repos whose pending checks are watched; guarded by runMu.
+	watching map[string]bool
 }
 
 func newCRWatcher(b *TaskBoard, cfg CRWatchConfig) *crWatcher {
@@ -167,12 +171,21 @@ func (w *crWatcher) pass(ctx context.Context) error {
 		}
 	}
 
+	// wakeable are the rows Kira still sends notices about.
+	wakeable := map[string]bool{}
+	for _, br := range created {
+		if task := live[br.TaskID]; wakes(task, br) {
+			wakeable[br.ID] = true
+		}
+	}
+
 	// wanted is every item to keep; observed the subset readable this pass.
 	wanted := map[model.AdeTrackedKey]bool{}
 	for _, br := range created {
 		wanted[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}] = true
+		wanted[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "rebase:" + br.ID}] = true
 	}
-	observed := w.crObservations(ctx, created)
+	observed := append(w.crObservations(ctx, created), b.conflictObservations(ctx, created)...)
 
 	obs := make([]model.AdeTrackedObservation, len(observed))
 	for i, o := range observed {
@@ -199,7 +212,54 @@ func (w *crWatcher) pass(ctx context.Context) error {
 		return err
 	}
 	b.recordCRTransitions(created, transitions)
+	snaps := make(map[model.AdeTrackedKey]string, len(prev))
+	for k, it := range prev {
+		snaps[k] = it.CurrentJSON
+	}
+	for _, o := range observed {
+		snaps[model.AdeTrackedKey{TaskID: o.taskID, ItemKey: o.key}] = o.snap
+	}
+	b.wakeConflicts(created, transitions, snaps)
+	if err := b.dropEndedNotices(snaps, wakeable); err != nil {
+		slog.Warn("ade crwatch: drop ended notices", "scope", "ade", "err", err)
+	}
+	b.readdressNotices()
+	w.followChecks(ctx, created, snaps)
+	// A pass fills the change request cache of a repo without an index; nothing else says so.
+	b.markAllStateDirty()
 	return nil
+}
+
+// followChecks has each repo read pending checks fast while a running agent's change request has
+// them or awaits them, and stops it otherwise, a repo that left the board included.
+func (w *crWatcher) followChecks(ctx context.Context, created []model.AdeTaskBranch, snaps map[model.AdeTrackedKey]string) {
+	want := map[string]bool{}
+	for _, br := range created {
+		var snap crsnap.CRSnap
+		if !crsnap.DecodeCR(snaps[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}], &snap) ||
+			!snap.Live() || !w.b.agentLive(br.TaskID) {
+			continue
+		}
+		if snap.ChecksRunning() {
+			want[br.CodeRepoID] = true
+			continue
+		}
+		// An open failure here is logged by the loop below only for a repo it follows.
+		if entry, err := w.b.openRepo(ctx, br.CodeRepoID); err == nil && entry.ChecksAwaited(snap.Number) {
+			want[br.CodeRepoID] = true
+		}
+	}
+	all := maps.Clone(want)
+	maps.Copy(all, w.watching)
+	for id := range all {
+		entry, err := w.b.openRepo(ctx, id)
+		if err != nil {
+			slog.Warn("ade crwatch: watch checks", "scope", "ade", "repo", id, "err", err)
+			continue
+		}
+		entry.FollowChecks(want[id])
+	}
+	w.watching = want
 }
 
 // prChangeStatus maps a change request transition to its pr.change Status.
@@ -247,9 +307,13 @@ func (b *TaskBoard) recordCRTransitions(created []model.AdeTaskBranch, transitio
 				if concept == "checksFailed" {
 					ci.Status = adewire.CIFailed
 				}
+				ci.Head = snap.Head
 				b.appendKiraEvent(br.TaskID, model.AdeEventCIChange, kiraActor, ci, func(p adewire.TimelineEvent) bool {
-					return p.BranchID == br.ID && p.Status == ci.Status
+					return p.BranchID == br.ID && p.Status == ci.Status && p.Head == ci.Head
 				})
+			}
+			if kind := wakeOfTransition[concept]; kind != "" && snap.Live() {
+				b.repoWake(br, kind)
 			}
 		}
 	}
@@ -295,7 +359,7 @@ func crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.Ad
 	if len(res.ChangeRequests) > 0 {
 		cr := res.ChangeRequests[0]
 		snap = crsnap.CRSnap{Present: true, Number: cr.Number, State: cr.State, Title: cr.Title, ChecksState: cr.ChecksState,
-			ReviewDecision: cr.ReviewDecision,
+			ReviewDecision: cr.ReviewDecision, Head: cr.HeadSha,
 		}
 	}
 	return observation{taskID: br.TaskID, key: "cr:" + br.ID, snap: snap.Encode()}, true

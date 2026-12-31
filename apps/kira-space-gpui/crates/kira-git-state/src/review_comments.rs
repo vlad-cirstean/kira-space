@@ -1,10 +1,14 @@
 //! The review comments of a branch.
 
+use std::collections::HashMap;
+
 use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
 use kira_backend::CallError;
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::git;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, git};
 use kira_query::error::error_text;
 use kira_wire::gitrpc;
 use kira_wire::gitsession::CommentEntry;
@@ -17,6 +21,63 @@ use crate::scope::{TargetListing, follows_refs, on_refs_changed, request, target
 pub struct Target {
     pub repo_id: String,
     pub branch: String,
+}
+
+/// Where a comment stands, as every surface words it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CommentState {
+    Open,
+    /// Sent and not answered.
+    Sent,
+    /// The agent replied and left it for the user.
+    Answered,
+    Resolved,
+}
+
+impl CommentState {
+    pub fn of(comment: &CommentEntry) -> Self {
+        if comment.state == "addressed" {
+            Self::Resolved
+        } else if let Some(sent) = comment.sent_at {
+            // A reply older than the send answered an earlier one.
+            match comment.replies.last() {
+                Some(r) if r.author == "agent" && r.at >= sent => Self::Answered,
+                _ => Self::Sent,
+            }
+        } else {
+            Self::Open
+        }
+    }
+
+    pub fn label(self) -> Message {
+        match self {
+            Self::Open => common::ACTION_OPEN_LABEL,
+            Self::Sent => common::REVIEW_THREAD_STATE_SENT_LABEL,
+            Self::Answered => common::REVIEW_THREAD_STATE_ANSWERED_LABEL,
+            Self::Resolved => common::REVIEW_THREAD_STATE_RESOLVED_LABEL,
+        }
+    }
+
+    /// The state a press of the state button asks for.
+    pub fn toggled(self) -> &'static str {
+        match self {
+            Self::Resolved => "open",
+            _ => "addressed",
+        }
+    }
+}
+
+/// Whether the comment goes out with the next send.
+pub fn is_unsent(comment: &CommentEntry) -> bool {
+    comment.state == "open" && comment.sent_at.is_none()
+}
+
+/// The word over a reply.
+pub fn author_label(author: &str) -> Message {
+    match author {
+        "agent" => common::ORIGIN_AGENT_LABEL,
+        _ => common::PICKER_YOU_LABEL,
+    }
 }
 
 /// The review comments of one file-bearing branch, resolved against `at` when it is set.
@@ -88,6 +149,12 @@ comment_write!(
     GitReviewCommentEditArgs
 );
 comment_write!(
+    reply,
+    ReviewCommentReplyParams,
+    GIT_SERVICE_REVIEW_COMMENT_REPLY,
+    GitReviewCommentReplyArgs
+);
+comment_write!(
     set_state,
     ReviewCommentSetStateParams,
     GIT_SERVICE_REVIEW_COMMENT_SET_STATE,
@@ -112,6 +179,8 @@ pub struct ReviewComments {
     announcement: String,
     loading: Option<Task<()>>,
     writing: Option<Task<()>>,
+    /// The state write of each comment that has had one.
+    states: HashMap<String, AsyncAction>,
     _changed: Subscription,
     _written: Subscription,
 }
@@ -161,6 +230,7 @@ impl ReviewComments {
             announcement: String::new(),
             loading: None,
             writing: None,
+            states: HashMap::new(),
             _changed: changed,
             _written: written,
         }
@@ -183,6 +253,32 @@ impl ReviewComments {
         self.writing.is_some()
     }
 
+    /// The state write of one comment: whether it runs, and what it failed with.
+    pub fn state_write(&self, id: &str) -> Option<&AsyncAction> {
+        self.states.get(id)
+    }
+
+    /// Resolves or reopens one comment.
+    pub fn set_comment_state(&mut self, id: String, state: &str, cx: &mut Context<Self>) {
+        let Some(target) = self.target.clone() else {
+            return;
+        };
+        let params = gitrpc::ReviewCommentSetStateParams {
+            repo_id: target.repo_id,
+            branch: target.branch,
+            id: id.clone(),
+            state: state.to_owned(),
+        };
+        let window = self.window.clone();
+        // Its repaint reads the list again, here and in every open diff.
+        self.states.entry(id.clone()).or_default().run(
+            cx,
+            move |this: &mut Self| this.states.entry(id.clone()).or_default(),
+            move |cx| set_state(&window, params, cx),
+            |(), _, _| {},
+        );
+    }
+
     pub fn confirming_clear(&self) -> bool {
         self.confirming_clear
     }
@@ -200,6 +296,7 @@ impl ReviewComments {
         self.loading = None;
         self.writing = None;
         self.comments.clear();
+        self.states.clear();
         self.confirming_clear = false;
         self.retarget(target, cx);
     }

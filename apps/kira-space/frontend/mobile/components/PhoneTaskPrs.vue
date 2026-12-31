@@ -24,7 +24,7 @@ const items = computed(() =>
       data-testid="plan-task-pr"
     >
       <span class="truncate text-kira-sm text-fg">#{{ pr.number }} {{ pr.title }}</span>
-      <PrGlyph variant="inline" :status="pr" :base-ref="pr.baseRef" />
+      <PrGlyph :status="pr" :base-ref="pr.baseRef" />
     </span>
   </span>
 </template>

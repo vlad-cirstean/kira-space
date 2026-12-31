@@ -24,6 +24,7 @@
  *   arithmetic left out, so a size passed indirectly (an argument, array, match arm or unread
  *   constant) counts.
  * - `look`: each screen's own-look sites in parts per thousand of its shared and own-look sites.
+ * - `own-look`: each screen's own-look sites, counted. Target 0.
  * - `floor`: how far a screen's `look` stands above 100 (under a 90 % component share). A screen
  *   without an entry is held to 90 %; an entry goes away once the screen reaches it.
  *
@@ -467,12 +468,13 @@ async function main(): Promise<number> {
       const metrics: Metrics = {};
       for (const s of sites) metrics[metricKey(s)] = (metrics[metricKey(s)] ?? 0) + 1;
       const owned = ownLook(crates);
-      for (const [name, { rate, excess }] of owned) {
+      for (const [name, { rate, excess, sites: looks }] of owned) {
         metrics[`look/${name}`] = rate;
+        if (looks.length > 0) metrics[`own-look/${name}`] = looks.length;
         if (excess > 0) metrics[`floor/${name}`] = excess;
       }
       const detail = (key: string) => {
-        const name = /^(?:look|floor)\/(.*)$/.exec(key)?.[1];
+        const name = /^(?:look|own-look|floor)\/(.*)$/.exec(key)?.[1];
         const own = name ? owned.get(name) : undefined;
         if (own) return own.sites.map((s) => `${s.file}:${s.line}: ${s.text}  -> a component`);
         const changed = changedSinceBaseline();

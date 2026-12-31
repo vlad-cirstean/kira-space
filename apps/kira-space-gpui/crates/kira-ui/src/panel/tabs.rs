@@ -6,16 +6,17 @@
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, FocusHandle, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Toggled, Window, div, px,
+    App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
-use crate::controls::{BadgeVariant, Tone, badge};
+use crate::controls::{
+    BadgeVariant, DISABLED_ALPHA, FaceKind, Tone, badge, pointer_press, segment,
+};
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
-use crate::scale::{CHIP_MAX_W, Radius, Space, TAB_GLYPH};
-use crate::style::{KiraStyle as _, TextSize};
+use crate::scale::{CHIP_MAX_W, TAB_GLYPH};
+use crate::style::KiraStyle as _;
 use crate::tokens::{colours, lengths};
 use gpui::prelude::FluentBuilder as _;
 
@@ -163,20 +164,16 @@ impl RenderOnce for Tabs {
         for tab in &self.tabs {
             let on = tab.id == self.selected;
             let (id, on_select, disabled) = (tab.id.clone(), self.on_select.clone(), tab.disabled);
-            let mut item = div()
-                .id(ElementId::Name(format!("tab-{}", tab.id).into()))
-                .role(Role::Button)
-                .aria_toggled(if on { Toggled::True } else { Toggled::False })
+            let kind = if chips {
+                FaceKind::Tab
+            } else {
+                FaceKind::Control
+            };
+            let item = div().id(ElementId::Name(format!("tab-{}", tab.id).into()));
+            let mut item = segment(item, kind, on, disabled, colours::FG_MUTED)
+                .role(Role::Tab)
+                .aria_selected(on)
                 .flex_none()
-                .radius_sm()
-                .text_scale(TextSize::Md)
-                .text_color(if tab.disabled {
-                    colours::FG_SUBTLE.hsla()
-                } else if on {
-                    colours::FG.hsla()
-                } else {
-                    colours::FG_MUTED.hsla()
-                })
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_2))
@@ -196,24 +193,14 @@ impl RenderOnce for Tabs {
                 item.h(px(lengths::CONTROL_H_LG))
                     .max_w(px(CHIP_MAX_W))
                     .px(px(lengths::S_3))
-                    .border_1()
+                    .regular()
+                    .framed()
                     .border_color(gpui::transparent_black())
-                    .when(on, |el| el.bg(colours::BG_ELEVATED.hsla()))
             } else {
-                item.h(px(lengths::CONTROL_H))
-                    .px(px(lengths::S_4))
-                    .font_weight(FontWeight::MEDIUM)
-                    .when(on, |el| el.bg(colours::SELECT.hsla()))
+                item.h(px(lengths::CONTROL_H)).px(px(lengths::S_4))
             };
-            if !on && !disabled {
-                item = item.hover(|style| {
-                    style
-                        .bg(colours::BG_INPUT.hsla())
-                        .text_color(colours::FG.hsla())
-                });
-            }
             if !disabled {
-                item = item.on_click(move |_, window, cx| {
+                item = pointer_press(item, move |_, window, cx| {
                     if let Some(f) = &on_select {
                         f(&id, window, cx);
                     }
@@ -232,6 +219,9 @@ impl RenderOnce for Tabs {
                 disabled: tab.disabled,
                 ..Widget::default()
             });
+            if disabled {
+                marked = marked.alpha(DISABLED_ALPHA);
+            }
             // The web window strip names its shown chip.
             if chips {
                 marked = marked.flag("active", on);
@@ -249,31 +239,4 @@ impl RenderOnce for Tabs {
             ..Widget::default()
         })
     }
-}
-
-/// A free-standing tab drawn as a chip, the web's `tabChipVariants` on a `TabsTrigger`.
-pub fn tab_chip(
-    testid: &'static str,
-    label: String,
-    on: bool,
-    press: impl Fn(&mut Window, &mut App) + 'static,
-) -> impl IntoElement {
-    let body = div()
-        .id(testid)
-        .role(Role::Tab)
-        .aria_selected(on)
-        .focusable()
-        .tab_stop(true)
-        .pad_x(Space::S5)
-        .pad_y(Space::S2)
-        .round(Radius::Sm)
-        .text_color(if on {
-            colours::FG.hsla()
-        } else {
-            colours::FG_MUTED.hsla()
-        })
-        .when(on, |tab| tab.bg(colours::SELECT.hsla()))
-        .on_click(move |_, window, cx| press(window, cx))
-        .child(text(label.clone()));
-    mark(testid, body).role(Role::Tab, label).selected(on)
 }

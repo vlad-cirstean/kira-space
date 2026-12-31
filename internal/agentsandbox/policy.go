@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -28,9 +29,11 @@ type Policy struct {
 	RunID  string
 	Access Access
 	// Write are the delegated worktrees (write access); a rebase run lists its whole stack.
-	Write     []string
-	RunDir    string
-	Read      []string
+	Write  []string
+	RunDir string
+	Read   []string
+	// ReadGiven are the read worktrees as the caller spelled them, where that differs from Read.
+	ReadGiven []string
 	Allow     []string
 	DenyWrite []string
 	Network   NetworkMode
@@ -156,6 +159,7 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 		p.Read = appendUnique(p.Read, wts...)
 	}
 	p.Read = appendUnique(p.Read, ro...)
+	p.ReadGiven = readGiven(in, rt.Home, p.Read)
 	p.RunDir = wts[0]
 	if in.RunDir != "" {
 		r, err := real(in.RunDir)
@@ -289,16 +293,9 @@ func newGuard(rt Runtime) guard {
 	if home == "" {
 		return guard{}
 	}
-	both := func(p string) []string {
-		out := []string{p}
-		if r, err := filepath.EvalSymlinks(p); err == nil && r != p {
-			out = append(out, r)
-		}
-		return out
-	}
-	g := guard{keychain: both(filepath.Join(home, "Library", "Keychains"))}
+	g := guard{keychain: fileservice.Spellings(filepath.Join(home, "Library", "Keychains"))}
 	for _, d := range rt.Agent.ConfigDirs {
-		g.config = append(g.config, both(d)...)
+		g.config = append(g.config, fileservice.Spellings(d)...)
 	}
 	return g
 }
@@ -336,6 +333,21 @@ func extraPaths(real func(string) (string, error), list []string, g guard) ([]st
 }
 
 // realAll canonicalizes worktree paths, dropping duplicates.
+// readGiven are the read worktrees' own spellings that resolved does not hold.
+func readGiven(in Input, home string, resolved []string) []string {
+	given := in.ReadWorktrees
+	if in.Access == AccessRead {
+		given = append(slices.Clone(in.Worktrees), given...)
+	}
+	var out []string
+	for _, w := range given {
+		if abs, err := ExpandHome(w, home); err == nil && !slices.Contains(resolved, abs) {
+			out = appendUnique(out, abs)
+		}
+	}
+	return out
+}
+
 func realAll(real func(string) (string, error), list []string) ([]string, error) {
 	var out []string
 	for _, w := range list {

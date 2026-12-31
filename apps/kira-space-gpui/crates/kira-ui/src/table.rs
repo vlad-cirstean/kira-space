@@ -16,11 +16,13 @@ mod sizes;
 pub use sizes::{ColumnDrag, ColumnGrip, ColumnSizes};
 
 use crate::ScrollThumbs as _;
-use crate::controls::{DATA_FONT, MenuAt, Press, RowMenu as _, Tone, focus_for, pressable};
+use crate::controls::{
+    DATA_FONT, Face, FaceKind, Faced as _, MenuAt, Press, RowMenu as _, Tone, focus_for, pressable,
+};
 use crate::list::Roving;
 use crate::mark::{Mark, Widget, mark, text};
 use crate::scale::Height;
-use crate::style::{Density, FocusRing as _, KiraStyle as _, TextSize, Truncate, row_height};
+use crate::style::{Density, KiraStyle as _, TextSize, Truncate, row_height};
 use crate::tokens::{Colour, colours, lengths};
 
 /// The fill and quiet small text of a head row, for a list that draws its own head.
@@ -746,6 +748,15 @@ fn row_fill<E: Styled + InteractiveElement + FluentBuilder>(
     .when(selected, |el| el.bg(colours::SELECT.hsla()))
 }
 
+/// [`row_fill`] for the rows of [`table`]: one that answers a press takes the row face.
+fn row_face(row: Stateful<Div>, selected: bool, interactive: bool) -> Stateful<Div> {
+    if interactive {
+        row.face(Face::new(FaceKind::Row).selected(selected))
+    } else {
+        row_fill(row, selected, false)
+    }
+}
+
 /// What one column does to every one of its cells.
 #[derive(Clone, Copy)]
 struct Slot {
@@ -784,7 +795,7 @@ fn slot<E: Styled + FluentBuilder>(base: E, slot: Slot) -> E {
         .when(slot.end, |el| el.justify_end())
         .when(slot.wrap, |el| el.py(px(lengths::S_2)))
         .when_some(slot.max, |el, max| el.max_w(max))
-        .when(slot.divider, |el| el.border_r_1().edge());
+        .when(slot.divider, |el| el.rule_right().edge());
     match slot.width {
         ColumnWidth::Fixed(width) if slot.share => {
             let mut el = el.flex_basis(width);
@@ -864,7 +875,8 @@ fn cell_element(cell: Cell, column: Slot) -> AnyElement {
     };
     match cell.press {
         Some((focus, press)) => {
-            let base = pressable(testid.clone(), &focus, false, Some(press)).focus_ring();
+            let face = Face::new(FaceKind::Cell).hover(None);
+            let base = crate::controls::press(testid.clone(), &focus, face, Some(press));
             let el = dress(base, look).child(content);
             cell_mark(
                 mark(testid, el).focus(&focus),
@@ -941,11 +953,10 @@ fn row_element(
         Some(focus) => pressable(id, focus, false, row.on_press),
         None => div().id(id),
     };
-    let line = row_fill(band(base, size), selected, interactive)
+    let line = row_face(band(base, size), selected, interactive)
         .role(Role::Row)
         .when(interactive, |el| el.aria_selected(selected))
-        .when(ruled, |el| el.border_t_1().edge())
-        .when(focus.is_some(), |el| el.focus_ring())
+        .when(ruled, |el| el.rule_top().edge())
         .when_some(row.on_menu.zip(focus.clone()), |el, (open, focus)| {
             el.row_menu(&focus, open)
         })

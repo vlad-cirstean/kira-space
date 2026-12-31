@@ -80,6 +80,11 @@ func TestGitServiceBoundReview(t *testing.T) {
 	cid := added.Comment.ID
 	_, err = svc.ReviewCommentEdit(ctx, bridge.GitReviewCommentEditArgs{WindowKey: "w1", Params: gitrpc.ReviewCommentEditParams{RepoID: id, Branch: "feat", ID: cid, Body: "tighten more", Kind: "change"}})
 	chk(err)
+	replied, err := svc.ReviewCommentReply(ctx, bridge.GitReviewCommentReplyArgs{WindowKey: "w1", Params: gitrpc.ReviewCommentReplyParams{RepoID: id, Branch: "feat", ID: cid, Body: "not yet"}})
+	chk(err)
+	if c := replied.Comment; c.State != "open" || len(c.Replies) != 1 {
+		t.Fatalf("ReviewCommentReply = %+v", replied)
+	}
 	_, err = svc.ReviewCommentSetState(ctx, bridge.GitReviewCommentSetStateArgs{WindowKey: "w1", Params: gitrpc.ReviewCommentSetStateParams{RepoID: id, Branch: "feat", ID: cid, State: "addressed"}})
 	chk(err)
 	listParams := gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"}

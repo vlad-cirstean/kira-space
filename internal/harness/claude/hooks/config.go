@@ -10,7 +10,7 @@ import (
 // which fired, so one identical entry per event suffices.
 var hookEvents = []string{
 	"SessionStart", "SessionEnd", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Notification", "Stop",
-	"UserPromptSubmit", "SubagentStop",
+	"UserPromptSubmit", "SubagentStop", "PermissionRequest",
 }
 
 const hookCommandTimeoutSeconds = 5

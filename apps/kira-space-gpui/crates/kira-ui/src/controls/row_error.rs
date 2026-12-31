@@ -5,14 +5,14 @@ use std::rc::Rc;
 
 use gpui::{
     App, Bounds, Div, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Point,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 
-use super::{MenuAt, Press, clipped, clipped_tip, focus_for, measured, pressable};
+use super::{Face, FaceKind, MenuAt, Press, clipped, clipped_tip, focus_for, measured};
 use crate::icon::icon;
 use crate::mark::{mark, text};
 use crate::scale::{IconSize, Space};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::colours;
 
 /// The key context of a control inside a row that answers Enter itself. A host that binds Enter to
@@ -52,15 +52,13 @@ impl RenderOnce for ErrorChip {
         let drawn = Rc::new(Cell::new(Bounds::default()));
         let (under, open) = (drawn.clone(), self.open);
         let press: Press = Rc::new(move |window, cx| open(under.get().bottom_left(), window, cx));
-        let chip = pressable(self.key, &focus, false, Some(press))
+        let chip = super::press(self.key, &focus, Face::new(FaceKind::Control), Some(press))
             .key_context(ROW_CONTROL)
-            .role(Role::Button)
             .aria_label(self.label)
             .flex()
             .items_center()
             .gap_by(Space::S1)
             .min_w_0()
-            .focus_ring()
             .text_color(colours::ERROR.hsla())
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(icon("error").sized(IconSize::Sm))

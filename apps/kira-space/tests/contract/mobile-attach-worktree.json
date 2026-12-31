@@ -93,8 +93,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "busy",
-          "waiting": 0
+          "state": "busy"
         },
         "owner": "",
         "sandbox": {
@@ -104,9 +103,9 @@
           "network": "on"
         },
         "sandboxDenial": null,
+        "status": "",
         "step": "",
-        "title": "Fix login",
-        "waitingOn": ""
+        "title": "Fix login"
       }
     ],
     "unattached": [

@@ -3,24 +3,26 @@
 //! gpui-component's `Progress` and `Skeleton` take the theme's colours and have no `data-*`
 //! values or the 4 px track of the web; they are drawn here from tokens.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, App, Div, ElementId, InteractiveElement as _,
-    IntoElement, ParentElement as _, PathBuilder, Role, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Toggled, Window, canvas, div, px, relative,
+    Animation, AnimationExt as _, AnyElement, App, Div, Hsla, InteractiveElement as _, IntoElement,
+    ParentElement as _, PathBuilder, Pixels, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, canvas, div, point, px, relative,
 };
 
+use super::press::{Face, FaceKind, Press, focus_for, radio_press};
 use super::tone::{Tone, tint};
 use crate::mark::{Mark, Widget, mark};
 use crate::overlay::{DelayedTooltip as _, tooltip};
-use crate::scale::{SWATCH, SWATCH_RING_INSET};
-use crate::style::KiraStyle as _;
+use crate::scale::{HAIRLINE, SPARK_AREA_ALPHA, SWATCH, SWATCH_RING_INSET};
+use crate::style::{KiraStyle as _, faded};
 use crate::tokens::{Colour, colours, lengths};
 
 const PULSE: Duration = Duration::from_millis(2000);
-const SLASH: f32 = 1.5;
+use crate::scale::STATUS_SLASH as SLASH;
 
 /// The web's `animate-pulse`: full at both ends, half in the middle. Reduced motion rests at an
 /// end, so a pulsing mark stays solid.
@@ -28,13 +30,46 @@ fn pulse_alpha(delta: f32) -> f32 {
     0.75 + 0.25 * (delta * std::f32::consts::TAU).cos()
 }
 
+/// How a status dot is drawn, so states differ in more than their colour.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum DotShape {
+    #[default]
+    Filled,
+    /// An outline: waiting or idle.
+    Ring,
+    /// A small square: stopped.
+    Square,
+}
+
+impl DotShape {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Filled => "filled",
+            Self::Ring => "ring",
+            Self::Square => "square",
+        }
+    }
+}
+
 /// One 8 px status dot. `pulse` marks a transitional state; `label` names it for a spec.
 pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<AnyElement> {
-    let dot = div()
-        .flex_none()
-        .size(px(lengths::S_4))
-        .rounded_full()
-        .bg(tone.colour().hsla());
+    shaped_dot(tone, DotShape::Filled, pulse, label)
+}
+
+/// [`status_dot`] in another shape.
+pub fn shaped_dot(
+    tone: Tone,
+    shape: DotShape,
+    pulse: bool,
+    label: Option<SharedString>,
+) -> Mark<AnyElement> {
+    let colour = tone.colour().hsla();
+    let dot = div().flex_none().size(px(lengths::S_4));
+    let dot = match shape {
+        DotShape::Filled => dot.rounded_full().bg(colour),
+        DotShape::Ring => dot.rounded_full().framed().border_color(colour),
+        DotShape::Square => dot.size(px(lengths::S_3)).radius_sm().bg(colour),
+    };
     let drawn = if pulse {
         dot.with_animation(
             "status-pulse",
@@ -47,6 +82,7 @@ pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<
     };
     mark("status-dot", drawn)
         .data("slot", "status-dot")
+        .data("shape", shape.name())
         .tone(tone.name())
         .flag("pulse", pulse)
         .widget(Widget {
@@ -191,40 +227,141 @@ pub fn colour_dot(size: f32, fill: Option<Colour>) -> Div {
     }
 }
 
+#[derive(IntoElement)]
+pub struct Swatch {
+    id: SharedString,
+    fill: Option<Colour>,
+    checked: bool,
+    label: SharedString,
+    press: Press,
+    testid: Option<SharedString>,
+}
+
 /// One radio of a row of record colours: the dot, ringed while chosen, named by its tooltip.
+/// `id` is unique in the window: it also keys the focus handle.
 pub fn swatch(
-    id: impl Into<ElementId>,
+    id: impl Into<SharedString>,
     fill: Option<Colour>,
     checked: bool,
     label: impl Into<SharedString>,
     press: impl Fn(&mut Window, &mut App) + 'static,
-) -> Stateful<Div> {
-    let label = label.into();
-    let ring = checked.then(|| {
-        div()
-            .absolute()
-            .inset(px(SWATCH_RING_INSET))
+) -> Swatch {
+    Swatch {
+        id: id.into(),
+        fill,
+        checked,
+        label: label.into(),
+        press: Rc::new(press),
+        testid: None,
+    }
+}
+
+impl Swatch {
+    /// The dot's mark, for a spec.
+    #[must_use]
+    pub fn testid(mut self, testid: impl Into<SharedString>) -> Self {
+        self.testid = Some(testid.into());
+        self
+    }
+}
+
+impl RenderOnce for Swatch {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = focus_for(&self.id, window, cx);
+        let ring = self.checked.then(|| {
+            div()
+                .absolute()
+                .inset(px(SWATCH_RING_INSET))
+                .rounded_full()
+                .framed_thick()
+                .border_color(colours::FG.hsla())
+        });
+        let dot = colour_dot(SWATCH, self.fill)
+            .relative()
+            .when(self.fill.is_some(), |el| {
+                el.framed().border_color(colours::BORDER.hsla())
+            })
+            .children(ring);
+        // The dot is its own fill: no hover.
+        let face = Face::new(FaceKind::Control).hover(None);
+        let radio = radio_press(self.id, &focus, self.checked, face, Some(self.press))
             .rounded_full()
-            .framed_thick()
-            .border_color(colours::FG.hsla())
-    });
-    colour_dot(SWATCH, fill)
+            .aria_label(self.label.clone())
+            .delayed_tooltip(tooltip(self.label, None))
+            .child(dot);
+        match self.testid {
+            Some(testid) => mark(testid, radio).focus(&focus).into_any_element(),
+            None => radio.into_any_element(),
+        }
+    }
+}
+
+/// The last samples as a filled line against `top`, or against the highest of them without one.
+pub fn sparkline(values: Vec<f64>, top: Option<f64>, colour: Hsla, height: Pixels) -> AnyElement {
+    let top = top
+        .filter(|t| *t > 0.0)
+        .unwrap_or_else(|| values.iter().copied().fold(1.0_f64, f64::max));
+    let area = div()
+        .absolute()
+        .size_full()
+        .child(trace(values.clone(), top, colour, Trace::Area));
+    div()
         .relative()
-        .when(fill.is_some(), |el| {
-            el.framed().border_color(colours::BORDER.hsla())
-        })
-        .children(ring)
-        .id(id.into())
-        .role(Role::RadioButton)
-        .aria_toggled(if checked {
-            Toggled::True
-        } else {
-            Toggled::False
-        })
-        .aria_label(label.clone())
-        .tab_index(0)
-        .delayed_tooltip(tooltip(label, None))
-        .on_click(move |_, window, cx| press(window, cx))
+        .w_full()
+        .h(height)
+        .radius_sm()
+        .bg(colours::BG_INPUT.hsla())
+        .child(faded(area, SPARK_AREA_ALPHA))
+        .child(trace(values, top, colour, Trace::Line))
+        .into_any_element()
+}
+
+#[derive(Clone, Copy)]
+enum Trace {
+    Area,
+    Line,
+}
+
+fn trace(values: Vec<f64>, top: f64, colour: Hsla, kind: Trace) -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        move |bounds, (), window, _| {
+            if values.len() < 2 {
+                return;
+            }
+            let step = bounds.size.width / (values.len() - 1) as f32;
+            let at = |i: usize| {
+                let level = (values[i] / top).clamp(0.0, 1.0) as f32;
+                point(
+                    bounds.origin.x + step * i as f32,
+                    bounds.origin.y + bounds.size.height * (1.0 - level),
+                )
+            };
+            let mut path = match kind {
+                Trace::Area => {
+                    let mut area = PathBuilder::fill();
+                    area.move_to(point(bounds.origin.x, bounds.bottom()));
+                    area.line_to(at(0));
+                    area
+                }
+                Trace::Line => {
+                    let mut line = PathBuilder::stroke(px(HAIRLINE));
+                    line.move_to(at(0));
+                    line
+                }
+            };
+            for i in 1..values.len() {
+                path.line_to(at(i));
+            }
+            if matches!(kind, Trace::Area) {
+                path.line_to(point(bounds.right(), bounds.bottom()));
+            }
+            if let Ok(path) = path.build() {
+                window.paint_path(path, colour);
+            }
+        },
+    )
+    .size_full()
 }
 
 #[cfg(test)]

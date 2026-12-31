@@ -30,9 +30,8 @@ pub fn drop_line(after: bool, colour: Colour) -> Div {
     if after { line.bottom_0() } else { line.top_0() }
 }
 
-/// How near an edge a drag scrolls, and by how much a frame.
-const EDGE: f32 = 56.;
-const STEP: f32 = 14.;
+use crate::scale::DRAG_EDGE as EDGE;
+use crate::scale::DRAG_EDGE_STEP as STEP;
 
 /// One frame of edge scrolling for the box of `scroll`, asking for the next one while it moves.
 /// False when the pointer is not near an edge or the box is at its end.

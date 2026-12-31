@@ -2,7 +2,7 @@
 
 use gpui_component::h_flex;
 use gpui_component::v_flex;
-use kira_ui::controls::{clipped, muted};
+use kira_ui::controls::{Face, FaceKind, Faced as _, clipped, muted, pointer_press};
 use kira_ui::scale::REVIEW_HEAD_H;
 use kira_ui::scale::REVIEW_NOTE_H;
 use kira_ui::scale::Space;
@@ -36,7 +36,7 @@ use kira_ui::controls::{
     ButtonSize, ButtonVariant, Press, action_button, is_menu_key, tool_button,
 };
 use kira_ui::icon::icon;
-use kira_ui::list::{ListHandle, ListRow, Roving, row_action, row_press, virtual_list};
+use kira_ui::list::{ListHandle, ListRow, Roving, row_action, virtual_list};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 
@@ -549,8 +549,7 @@ impl ReviewView {
             .flex_none()
             .h(px(REVIEW_HEAD_H))
             .pad_x(Space::S2)
-            .cursor_pointer()
-            .hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
+            .face(Face::new(FaceKind::Row))
             .child(icon(if open {
                 "chevron-down"
             } else {
@@ -558,7 +557,7 @@ impl ReviewView {
             }))
             .child(lines)
             .child(row_action(mark("review-row-actions", actions)));
-        let header = row_press(header, move |window, cx| press(window, cx));
+        let header = pointer_press(header, move |_, window, cx| press(window, cx));
         let expanded = body.map(|height| {
             let detail = self.review.read(cx).expanded(&sha).cloned();
             let (read, error) = detail.map_or((false, None), |detail| {

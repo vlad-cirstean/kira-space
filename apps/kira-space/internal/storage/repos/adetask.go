@@ -1434,8 +1434,9 @@ func setDoneTx(tx *sql.Tx, d sqlb.Dialect, taskID string, done bool, now int64) 
 }
 
 // SetDone marks the task done or open again and reports that the flag changed. A child going from
-// open to done mirrors that into its parent's chain.
-func (r *AdeTaskRepo) SetDone(taskID string, done bool) (bool, error) {
+// open to done mirrors that into its parent's chain and stores parent, the message telling it, in
+// the same transaction.
+func (r *AdeTaskRepo) SetDone(taskID string, done bool, parent *model.AdeTaskEvent) (bool, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
 		return false, fmt.Errorf("repos: begin set ade task done %s: %w", taskID, err)
@@ -1449,6 +1450,11 @@ func (r *AdeTaskRepo) SetDone(taskID string, done bool) (bool, error) {
 	if changed && done {
 		if err := mirrorFinish(tx, r.Dialect, taskID, "", "", now); err != nil {
 			return false, err
+		}
+		if parent != nil {
+			if err := appendEvent(tx, r.Dialect, *parent); err != nil {
+				return false, err
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {

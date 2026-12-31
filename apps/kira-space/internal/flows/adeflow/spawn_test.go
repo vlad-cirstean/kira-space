@@ -59,6 +59,13 @@ func TestAgentSpawn(t *testing.T) {
 	if f.openedCount() != 1 {
 		t.Fatalf("opened %d windows, want 1", f.openedCount())
 	}
+	listed, err := f.app.W.AdeTask.Sessions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(listed.Sessions, func(s adewire.Session) bool { return s.Name == "helper" }) {
+		t.Fatalf("sessions = %+v, want one named helper", listed.Sessions)
+	}
 	if _, err := spawn(agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err == nil || !strings.Contains(err.Error(), "already running") {
 		t.Fatalf("second spawn of helper = %v, want already running", err)
 	}
@@ -134,7 +141,12 @@ func TestAgentSpawnDeclaresRepo(t *testing.T) {
 	if !strings.Contains(res.Note, "is now on this task") {
 		t.Fatalf("note = %q, want the repo-added note", res.Note)
 	}
-	rows := rowsOf()
+	// The state writer may have started the conflict check already: read the row once it settled.
+	var rows []adewire.Branch
+	testx.WaitUntil(t, waitFor, func() bool {
+		rows = rowsOf()
+		return len(rows) == 1 && rows[0].ConflictCheck == "done"
+	})
 	if len(rows) != 1 || rows[0].Name == "" || rows[0].Worktree != res.Worktree {
 		t.Fatalf("docs rows = %+v, want one named row at %s", rows, res.Worktree)
 	}

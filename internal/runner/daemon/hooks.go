@@ -34,9 +34,9 @@ const DefaultDecisionTimeout = 60 * time.Second
 const maxDecisionTimeout = time.Hour
 
 // decisionEvents are the hook events that wait for the desktop. No reply in time, or none
-// possible, answers fallbackBody: proceed with no added text. Kira never answers a permission
-// request, so that event is journaled like any status hook.
-var decisionEvents = map[string]struct{}{"Stop": {}, "SessionStart": {}}
+// possible, answers fallbackBody: proceed with no added text. For a permission request that is the
+// normal prompt; the desktop only ever answers allow, never deny.
+var decisionEvents = map[string]struct{}{"Stop": {}, "SessionStart": {}, "PermissionRequest": {}}
 
 var fallbackBody = []byte("{}")
 

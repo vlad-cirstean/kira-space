@@ -15,20 +15,25 @@ const syncPageSize = 100
 
 const checksBatch = 50
 
-const syncPRFields = `id number title url state isDraft reviewDecision mergeable autoMergeRequest{enabledAt} comments{totalCount} reviews{totalCount} updatedAt headRefName headRefOid baseRefName headRepositoryOwner{login} commits(last:1){nodes{commit{statusCheckRollup{state}}}}`
+const syncPRFields = `id number title url state isDraft reviewDecision latestOpinionatedReviews(first:50,writersOnly:true){nodes{state}} mergeable autoMergeRequest{enabledAt} comments{totalCount} reviews{totalCount} updatedAt headRefName headRefOid baseRefName headRepositoryOwner{login} commits(last:1){nodes{commit{statusCheckRollup{state}}}}`
 
 const syncPageQuery = `query($owner:String!,$name:String!,$first:Int!,$after:String){repository(owner:$owner,name:$name){pullRequests(states:[OPEN,CLOSED,MERGED],orderBy:{field:UPDATED_AT,direction:DESC},first:$first,after:$after){pageInfo{endCursor hasNextPage} nodes{` + syncPRFields + `}}} rateLimit{remaining resetAt cost}}`
 
 const syncChecksQuery = `query($ids:[ID!]!){nodes(ids:$ids){... on PullRequest{` + syncPRFields + `}} rateLimit{remaining resetAt cost}}`
 
 type gqlPR struct {
-	ID               string `json:"id"`
-	Number           int    `json:"number"`
-	Title            string `json:"title"`
-	URL              string `json:"url"`
-	State            string `json:"state"`
-	IsDraft          bool   `json:"isDraft"`
-	ReviewDecision   string `json:"reviewDecision"`
+	ID             string `json:"id"`
+	Number         int    `json:"number"`
+	Title          string `json:"title"`
+	URL            string `json:"url"`
+	State          string `json:"state"`
+	IsDraft        bool   `json:"isDraft"`
+	ReviewDecision string `json:"reviewDecision"`
+	Opinions       *struct {
+		Nodes []struct {
+			State string `json:"state"`
+		} `json:"nodes"`
+	} `json:"latestOpinionatedReviews"`
 	Mergeable        string `json:"mergeable"`
 	UpdatedAt        string `json:"updatedAt"`
 	HeadRefName      string `json:"headRefName"`
@@ -69,7 +74,7 @@ func (g gqlPR) toPR() PR {
 	}
 	pr := PR{
 		Number: g.Number, Title: g.Title, URL: g.URL, HeadRef: g.HeadRefName, HeadSha: g.HeadRefOid,
-		BaseRef: g.BaseRefName, UpdatedAt: updated, NodeID: g.ID, ReviewDecision: g.ReviewDecision,
+		BaseRef: g.BaseRefName, UpdatedAt: updated, NodeID: g.ID, ReviewDecision: g.decision(),
 	}
 	if g.HeadOwner != nil {
 		pr.HeadRepoOwner = g.HeadOwner.Login
@@ -103,6 +108,24 @@ func (g gqlPR) toPR() PR {
 		pr.State = "closed"
 	}
 	return pr
+}
+
+// decision is GitHub's reviewDecision, which is empty where the base branch asks for no review:
+// then each writer's latest opinion decides, requested changes first, as on the other hosts.
+func (g gqlPR) decision() string {
+	if g.ReviewDecision != "" || g.Opinions == nil {
+		return g.ReviewDecision
+	}
+	out := ""
+	for _, review := range g.Opinions.Nodes {
+		switch review.State {
+		case "CHANGES_REQUESTED":
+			return review.State
+		case "APPROVED":
+			out = review.State
+		}
+	}
+	return out
 }
 
 func (r gqlRateLimit) parse() (remaining int, resetAt time.Time) {

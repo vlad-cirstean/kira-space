@@ -31,12 +31,13 @@
         "icon" {"attrs":{"data-icon":"search"},"box":[17,76.5,13,13],"bg":"#27272c","ink":"#a1a1aa"}
       "http-response-headers-filter" {"box":[34,72,1119,22],"bg":"#27272c"}
         text "Filter headers" {"x":43,"right":120.91,"cy":83,"runs":[[0,14,"#a1a1aa",12,400,"ui"]]}
-    "response-header-row" {"box":[6,100,1150,16.5],"bg":"#1b1b1e"}
-      text "Content-Type" {"x":6,"right":85.2,"cy":108.25,"runs":[[0,12,"#a1a1aa",11,400,"data"]]}
-      text "application/json" {"x":172,"right":277.6,"cy":108.25,"runs":[[0,16,"#d4d4d8",11,400,"data"]]}
-    "response-header-row" {"box":[6,116.5,1150,16.5],"bg":"#1b1b1e"}
-      text "X-Total" {"x":6,"right":52.2,"cy":124.75,"runs":[[0,7,"#a1a1aa",11,400,"data"]]}
-      text "12" {"x":172,"right":185.2,"cy":124.75,"runs":[[0,2,"#d4d4d8",11,400,"data"]]}
-    "response-header-row" {"box":[6,133,1150,16.5],"bg":"#1b1b1e"}
-      text "X-New" {"x":6,"right":39,"cy":141.25,"runs":[[0,5,"#a1a1aa",11,400,"data"]]}
-      text "yes" {"x":172,"right":191.8,"cy":141.25,"runs":[[0,3,"#d4d4d8",11,400,"data"]]}
+    "key-value-list" {"box":[6,100,1150,53.5],"bg":"#1b1b1e"}
+      "response-header-row" {"box":[6,100,1150,16.5],"bg":"#1b1b1e"}
+        text "Content-Type" {"x":6,"right":85.2,"cy":108.25,"runs":[[0,12,"#a1a1aa",11,400,"data"]]}
+        text "application/json" {"x":98,"right":203.6,"cy":108.25,"runs":[[0,16,"#d4d4d8",11,400,"data"]]}
+      "response-header-row" {"box":[6,118.5,1150,16.5],"bg":"#1b1b1e"}
+        text "X-Total" {"x":6,"right":52.2,"cy":126.75,"runs":[[0,7,"#a1a1aa",11,400,"data"]]}
+        text "12" {"x":98,"right":111.2,"cy":126.75,"runs":[[0,2,"#d4d4d8",11,400,"data"]]}
+      "response-header-row" {"box":[6,137,1150,16.5],"bg":"#1b1b1e"}
+        text "X-New" {"x":6,"right":39,"cy":145.25,"runs":[[0,5,"#a1a1aa",11,400,"data"]]}
+        text "yes" {"x":98,"right":117.8,"cy":145.25,"runs":[[0,3,"#d4d4d8",11,400,"data"]]}

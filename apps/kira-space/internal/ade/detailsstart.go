@@ -9,6 +9,7 @@ func (b *TaskBoard) startDetails() {
 	if df == nil {
 		return
 	}
+	b.dropTaskYAML()
 	if err := df.svc.Recover(b.ctx); err != nil {
 		slog.Error("ade: recover task files", "scope", "ade", "err", err)
 	}

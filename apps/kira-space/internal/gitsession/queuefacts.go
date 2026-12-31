@@ -403,6 +403,16 @@ func (e *RepoEntry) Remotes(ctx context.Context) ([]string, error) {
 	return strings.Fields(string(raw)), nil
 }
 
+// RemoteNames is the remotes with a URL, origin first, cached until refsChanged.
+func (e *RepoEntry) RemoteNames(ctx context.Context) []string {
+	list := e.remoteURLList(ctx)
+	out := make([]string, len(list))
+	for i, ru := range list {
+		out[i] = ru.name
+	}
+	return out
+}
+
 // RemoteFor names the remote whose URL points at host repo r under provider p, origin first; false
 // when none matches.
 func (e *RepoEntry) RemoteFor(ctx context.Context, p githost.Provider, r githost.Repo) (string, bool) {

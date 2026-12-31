@@ -246,7 +246,9 @@ test('contract: stored review comments come back in the Review pane', async ({ r
   await expect(host.getByText(list.comments[0].body)).toBeVisible();
 });
 
-test('the Review pane shows each comment kind, state and the agent reply', async ({ relaunch }) => {
+test('the Review pane words each comment state, folds the resolved and toggles them', async ({
+  relaunch,
+}) => {
   const base = {
     path: 'src/a.ts',
     anchor: 'exact',
@@ -263,8 +265,7 @@ test('the Review pane shows each comment kind, state and the agent reply', async
       body: 'Rename it.',
       kind: 'change',
       state: 'addressed',
-      reply: 'Renamed.',
-      repliedAt: 2,
+      replies: [{ id: 'r3', author: 'agent', body: 'Renamed.', at: 2 }],
     },
     {
       ...base,
@@ -273,19 +274,34 @@ test('the Review pane shows each comment kind, state and the agent reply', async
       body: 'Why cents?',
       kind: 'question',
       state: 'open',
-      reply: '',
-      repliedAt: null,
+      replies: [],
     },
   ];
   const page = await openReviewListing(relaunch, {
-    results: { 'review.comment.list': { at: SHA_A, comments } },
+    results: {
+      'review.comment.list': { at: SHA_A, comments },
+      'review.comment.setState': { changed: true },
+    },
   });
   const host = page.locator('[data-testid="repo-review-host"]');
   await host.locator('[data-testid="review-pane-comments"]').click();
   const chips = host.locator('[data-testid="review-comment-chips"]');
-  await expect(chips.nth(0)).toHaveText('Change · Addressed');
-  await expect(chips.nth(1)).toHaveText('Question · Open');
-  await expect(host.getByText('Renamed.')).toBeVisible();
+  // Resolved rows wait in a closed group under the rest.
+  await expect(chips).toHaveText(['Question · Sent']);
+  const resolved = host.locator('[data-testid="review-comments-resolved"]');
+  await resolved.click();
+  await expect(resolved).toContainText('Resolved · 1');
+  await expect(chips).toHaveText(['Question · Sent', 'Change · Resolved']);
+  await expect(host.locator('[data-testid="review-comment-reply"]')).toHaveText(/Agent.*Renamed\./);
+
+  await host.locator('[data-testid="review-comment-state-2"]').click();
+  await host.locator('[data-testid="review-comment-state-1"]').click();
+  await expect
+    .poll(() => gitStreamParams(page, 'review.comment.setState'))
+    .toEqual([
+      expect.objectContaining({ id: '2', state: 'addressed' }),
+      expect.objectContaining({ id: '1', state: 'open' }),
+    ]);
 });
 
 test('the Review pane warns on a comment whose lines are gone', async ({ relaunch }) => {
@@ -297,8 +313,7 @@ test('the Review pane warns on a comment whose lines are gone', async ({ relaunc
     origin: 'commit',
     kind: 'change',
     state: 'open',
-    reply: '',
-    repliedAt: null,
+    replies: [],
   };
   const comments = [
     { ...comment, id: '1', range: { start: 3, end: 3 }, body: 'Gone.', anchor: 'removed' },
@@ -334,8 +349,7 @@ test('showing the Comments pane reads again after a failed read', async ({ relau
     body: 'Rename it.',
     kind: 'change',
     state: 'open',
-    reply: '',
-    repliedAt: null,
+    replies: [],
     anchor: 'exact',
     anchorSha: SHA_A,
     createdAt: 1,

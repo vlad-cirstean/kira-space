@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EmptyState from '@theme/components/EmptyState.vue';
+import InlineState from '@theme/components/InlineState.vue';
 import { Alert } from '@theme/components/ui/alert';
 import { t } from '@theme/i18n';
 import QueryState from '@workbench/components/QueryState.vue';
@@ -49,14 +50,9 @@ const { model, boardQuery, settingsQuery, nowMs } = usePhoneBoard();
           <PhonePlanBand :band="band" />
           <ul class="m-0 flex list-none flex-col gap-2 px-3 pb-1.5 pt-1">
             <PhoneTaskRow v-for="task in tasks" :key="task.task.id" :task="task" :now-ms="nowMs" />
-            <li
-              v-if="!tasks.length"
-              class="py-3 text-kira-md text-subtle"
-              data-testid="plan-band-empty"
-              >{{
-                t('mobile.plan.band.today.empty')
-              }}</li
-            >
+            <li v-if="!tasks.length" class="-mx-1.5" data-testid="plan-band-empty">
+              <InlineState kind="empty">{{ t('mobile.plan.band.today.empty') }}</InlineState>
+            </li>
           </ul>
         </div>
       </template>

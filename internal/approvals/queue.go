@@ -46,7 +46,8 @@ type Item struct {
 type Origin struct {
 	Client string `json:"client"`
 	Cwd    string `json:"cwd"`
-	Task   string `json:"task"`
+	Task   string `json:"task"` // shown; a title where the producer has one
+	TaskID string `json:"taskId,omitempty"`
 	Step   string `json:"step"`
 	// Source is session, run, automation or "".
 	Source string `json:"source"`

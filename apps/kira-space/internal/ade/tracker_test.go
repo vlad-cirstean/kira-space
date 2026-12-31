@@ -692,14 +692,14 @@ func TestTracker_ComposeFailureReleasesLaunch(t *testing.T) {
 func TestTracker_StopGateOncePerStop(t *testing.T) {
 	tr, _, live, _ := newTestTracker(t)
 	res := composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo"})
-	tr.SetAnswerHandlers(func(string) string { return "gate" }, func(string) string { return "folder" })
+	tr.SetAnswerHandlers(func(string) string { return "gate" }, func(string) string { return "folder" }, nil, nil)
 	stop := harness.AgentEvent{TerminalID: res.TerminalID, Event: harness.EventTurnEnd}
 	for i, want := range []string{"gate", "", "gate", ""} {
 		if got := tr.Answer(stop); got != want {
 			t.Fatalf("stop %d answer = %q, want %q", i, got, want)
 		}
 	}
-	start := harness.AgentEvent{TerminalID: res.TerminalID, Event: harness.EventSessionStart}
+	start := harness.AgentEvent{TerminalID: res.TerminalID, Event: harness.EventSessionStart, Source: "compact"}
 	if got := tr.Answer(start); got != "folder" {
 		t.Fatalf("compact answer = %q, want folder", got)
 	}

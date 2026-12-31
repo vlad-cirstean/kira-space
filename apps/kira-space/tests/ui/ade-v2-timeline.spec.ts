@@ -2,7 +2,6 @@ import { compareNatural } from '@workbench/behaviour/match';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { expect, test } from './fixtures';
 import {
-  adeBoard,
   openActivity,
   openPlan,
   openSessionsMenu,
@@ -29,6 +28,8 @@ interface TimelineFx {
     at: number;
     offRoute?: boolean;
     deliveredAt?: number;
+    mailState?: string;
+    fromTitle?: string;
     step?: string;
     decision?: string;
     finishOf?: string;
@@ -42,8 +43,7 @@ interface TimelineFx {
   stepsText: string;
   closed?: number;
   total?: number;
-  waitingOn: string;
-  needsYou: boolean;
+  status: string;
 }
 
 const fx = () => contract<TimelineFx>('ade-timeline', 'TaskTimeline');
@@ -187,50 +187,33 @@ test('contract: a message to the user about a branch opens its review', async ({
   });
 });
 
-test('contract: queued and delivered messages are told apart', async ({ relaunch }) => {
+test('contract: a message shows how far it got and the task it came from', async ({ relaunch }) => {
+  const states = ['queued', 'held', 'sent', 'unconfirmed', 'delivered'];
   const { window: page } = await openPlan(relaunch, [
     timelineSnapshot((tl) => {
-      const msgs = tl.events.filter((e) => e.kind === 'message');
-      msgs.forEach((m, i) => {
-        m.deliveredAt = i === 0 ? 0 : 1_790_000_000_000;
-      });
+      const msg = tl.events.find((e) => e.kind === 'message');
+      if (!msg) throw new Error('the contract timeline has no message');
+      tl.events = [
+        ...tl.events.filter((e) => e.kind !== 'message'),
+        ...states.map((mailState, i) => ({
+          ...msg,
+          id: `e_m${i}`,
+          at: msg.at + i,
+          mailState,
+          fromTitle: mailState === 'delivered' ? 'Alerts API' : undefined,
+        })),
+      ];
     }),
   ]);
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
   const rows = page.locator(`${t('ade-details-timeline-entry')}[data-event="message"]`);
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0).locator(t('ade-timeline-delivery'))).toBeVisible();
+  await expect(rows).toHaveCount(states.length);
   const texts = await rows.locator(t('ade-timeline-delivery')).allTextContents();
-  expect(new Set(texts)).toEqual(new Set(['Queued', 'Delivered']));
-});
-
-test('needs you shows a badge on the Main tab', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    timelineSnapshot((tl) => {
-      tl.needsYou = true;
-    }),
-  ]);
-  await openTask(page, TASK);
-  await expect(page.locator(t('ade-needs-you'))).toBeVisible();
-});
-
-test('a board task flagged needsYou shows the review requested chip on its card', async ({
-  relaunch,
-}) => {
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === TASK);
-    if (task) Object.assign(task, { needsYou: true });
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  const chip = page.locator(
-    `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="review requested"]`,
+  expect(new Set(texts)).toEqual(
+    new Set(['Queued', 'Waiting on unsent text', 'Sent', 'Not confirmed', 'Delivered']),
   );
-  // The card can sit below the board's fold.
-  await chip.scrollIntoViewIfNeeded();
-  await expect(chip).toBeVisible();
+  await expect(rows.filter({ hasText: 'From task Alerts API' })).toHaveCount(1);
 });
 
 test('contract: off playbook and divergence badges, decision and forwarded finish lines', async ({
@@ -278,33 +261,16 @@ test('no playbook file means no off playbook badge', async ({ relaunch }) => {
   await expect(page.locator(t('ade-step-rail-off-playbook'))).toHaveCount(0);
 });
 
-test('contract: a stop reminder shows a timeline line and a stopped chip on the card', async ({
-  relaunch,
-}) => {
+test('contract: a stop reminder shows a timeline line', async ({ relaunch }) => {
   const event = contract<TimelineFx['events'][number] & { reminder: string }>(
     'ade-stop-reminder',
     'Event#reminder',
   );
-  const reminder = contract<{ kind: string; step: string; at: number }>(
-    'ade-stop-reminder',
-    'Task#reminder',
-  );
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === TASK);
-    if (task) Object.assign(task, { reminder: { ...reminder, at: Date.now() } });
-  });
   const { window: page } = await openPlan(relaunch, [
     timelineSnapshot((tl) => {
       tl.events = [{ ...event, id: 'e_rem', taskId: TASK, at: Date.now() }];
     }),
-    { channel: IPC.adeTaskBoard, response: board },
   ]);
-  const chip = page.locator(
-    `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="stopped"]`,
-  );
-  // The card can sit below the board's fold.
-  await chip.scrollIntoViewIfNeeded();
-  await expect(chip).toBeVisible();
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
   await expect(
@@ -351,9 +317,14 @@ const KIRA_LINES = [
   'Orchestrator finished · last tool Bash',
   'PR #7 opened on feat/KIRA-12-login',
   'CI failed on feat/KIRA-12-login',
+  'Kira told the agent: CI failed on feat/KIRA-12-login',
+  'CI failed on feat/KIRA-12-login',
+  'Kira told the agent: CI failed on feat/KIRA-12-login',
   'CI passed on feat/KIRA-12-login',
   'Changes requested on PR #7',
+  'Kira told the agent: feat/KIRA-12-login has changes requested',
   'PR #7 approved',
+  'Kira told the agent: feat/KIRA-12-login is approved',
   'PR #7 closed without merge',
   'PR #7 merged',
   'Orchestrator closed',
@@ -385,12 +356,9 @@ test('contract: Kira events show their lines, icons and the failed CI status', a
   await expect(records).toHaveCount(KIRA_LINES.length);
   const newestFirst = [...KIRA_LINES].reverse();
   for (const [i, line] of newestFirst.entries()) await expect(records.nth(i)).toContainText(line);
-  await expect(
-    page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`),
-  ).toHaveCount(1);
-  await expect(
-    page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`),
-  ).toContainText('CI failed on');
+  const failed = page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`);
+  await expect(failed).toHaveCount(2);
+  for (const i of [0, 1]) await expect(failed.nth(i)).toContainText('CI failed on');
 });
 
 test('contract: a session row shows its last tool', async ({ relaunch }) => {
@@ -401,4 +369,24 @@ test('contract: a session row shows its last tool', async ({ relaunch }) => {
   const sessions = kira.sessions.map((s) => ({ ...s, taskId: 'T_bill', state: 'running' }));
   const page = await openSessionsMenu(relaunch, sessions);
   await expect(page.locator(t('ade-session-last-tool'))).toHaveText('Last tool Bash');
+});
+
+// Contract ade-repo-wake; backend half: flows/adeflow TestRepoWake.
+test('contract: each notice Kira sends an agent has its own line', async ({ relaunch }) => {
+  const wake = contract<{ events: TimelineFx['events'] }>('ade-repo-wake', 'RepoWake#timeline');
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = wake.events.map((e, i) => ({ ...e, id: `w_${i}`, taskId: TASK, at: i + 1 }));
+    }),
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const rows = page.locator(`${t('ade-details-timeline-entry')}[data-event="message"]`);
+  for (const line of [
+    'CI failed on feat/api-sup',
+    'feat/api-sup has changes requested',
+    'feat/api-sup is approved',
+    'feat/api-sup conflicts with its base',
+  ])
+    await expect(rows.filter({ hasText: `Kira told the agent: ${line}` }).first()).toBeVisible();
 });

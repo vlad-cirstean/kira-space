@@ -12,6 +12,7 @@ mod drag;
 pub(crate) mod edit;
 pub(crate) mod family;
 mod finder;
+mod fit;
 mod flow;
 pub(crate) mod fold;
 mod jump;
@@ -24,7 +25,7 @@ mod rowact;
 pub(crate) mod said;
 mod sandbox;
 pub(crate) mod shell;
-mod status;
+pub(crate) mod status;
 pub(crate) use status::CellPlace;
 pub(crate) mod tip;
 
@@ -71,7 +72,7 @@ use gpui::{
     ParentElement as _, Render, ScrollHandle, StatefulInteractiveElement as _, Styled as _,
     Subscription, WeakEntity, Window, WindowId, div, px,
 };
-use kira_ade_state::activity::{HookState, with_tui_activity};
+use kira_ade_state::activity::{HookState, with_held, with_tui_activity};
 use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::drop::DropTarget;
 use kira_core::agents::{AgentSessions, Phase};
@@ -202,14 +203,14 @@ pub(crate) struct PlanView {
     tick: Option<Interval>,
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
     estimating: Option<Estimating>,
+    /// The estimate chip that opened the popover, which a press on it closes.
+    estimate_chip_at: Bounds<Pixels>,
     estimate: AsyncAction,
     /// The task whose sandbox popover is open, and where.
-    sandbox_popover_at: Option<(String, Point<Pixels>)>,
+    sandbox_popover_at: Option<(String, Bounds<Pixels>)>,
     /// The bottom right of the Add button, which the Add popover hangs from.
-    add_anchor: std::rc::Rc<std::cell::Cell<Option<Point<Pixels>>>>,
+    add_anchor: std::rc::Rc<std::cell::Cell<Bounds<Pixels>>>,
     sandbox_ack: AsyncAction,
-    /// The session a question chip is opening.
-    opening: AsyncAction,
     /// Branches whose review window is being asked for.
     pub(crate) reviewing: HashMap<String, AsyncAction>,
     /// The send of each dialog by instance; it outlives its dialog.
@@ -222,7 +223,7 @@ pub(crate) struct PlanView {
     hooks: Entity<AgentSessions>,
     pub(crate) selected: Option<String>,
     /// The archived-children list that is open: its owner and where it opened.
-    pub(crate) archived_children: Option<(String, Point<Pixels>)>,
+    pub(crate) archived_children: Option<(String, Bounds<Pixels>)>,
     pub(crate) panel: Panel,
     pub(crate) layout: Entity<LayoutStore>,
     /// Tasks whose folded branch rows are open.
@@ -248,12 +249,18 @@ pub(crate) struct PlanView {
     /// `app.new`, held while Agents is the active module.
     new_chord: Option<Registration>,
     review_chord: Option<Registration>,
+    side_chord: Option<Registration>,
     view: WeakEntity<PlanView>,
     _subscriptions: Vec<Subscription>,
 }
 
-/// The listed sessions, a terminal agent's activity taken from its hooks.
-pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Session> {
+/// The listed sessions as they stand: a terminal agent's activity taken from its hooks, and a
+/// session with a request held for approval asking for the user.
+pub(crate) fn live_sessions(
+    listed: &[Session],
+    hooks: &AgentSessions,
+    queue: &[Item],
+) -> Vec<Session> {
     let mut sessions = listed.to_vec();
     for session in &mut sessions {
         let hook = hooks.activity_for(&session.terminal_id).map(|a| HookState {
@@ -269,6 +276,7 @@ pub(crate) fn with_hooks(listed: &[Session], hooks: &AgentSessions) -> Vec<Sessi
         });
         with_tui_activity(session, hook.as_ref());
     }
+    with_held(&mut sessions, queue);
     sessions
 }
 
@@ -297,6 +305,7 @@ impl PlanView {
         if !ade {
             self.new_chord = None;
             self.review_chord = None;
+            self.side_chord = None;
         } else if self.new_chord.is_none() {
             let view = cx.weak_entity();
             self.review_chord = Some(Commands::register(
@@ -304,6 +313,16 @@ impl PlanView {
                 ShortcutId::AdeReviewCode,
                 move |window, cx| {
                     view.update(cx, |this, cx| this.review_code(window, cx))
+                        .ok();
+                },
+                cx,
+            ));
+            let view = cx.weak_entity();
+            self.side_chord = Some(Commands::register(
+                window,
+                ShortcutId::AdeToggleTaskPanel,
+                move |window, cx| {
+                    view.update(cx, |this, cx| this.toggle_side(window, cx))
                         .ok();
                 },
                 cx,
@@ -393,6 +412,7 @@ impl PlanView {
         let mut view = Self {
             new_chord: None,
             review_chord: None,
+            side_chord: None,
             expanded_run: None,
             tab: Tab::Plan,
             focus_marks: RefCell::new(HashMap::new()),
@@ -431,11 +451,11 @@ impl PlanView {
             renaming: None,
             archived_children: None,
             estimating: None,
+            estimate_chip_at: Bounds::default(),
             estimate: AsyncAction::default(),
             sandbox_popover_at: None,
             add_anchor: std::rc::Rc::default(),
             sandbox_ack: AsyncAction::default(),
-            opening: AsyncAction::default(),
             reviewing: HashMap::new(),
             sends: HashMap::new(),
             pending_estimate: None,
@@ -556,7 +576,7 @@ impl PlanView {
         if let Some((task, session)) = ask {
             self.tab = Tab::Plan;
             if let Some(session) = session {
-                self.panel.reveal_session(&task, &session);
+                self.panel.reveal_session(&task, &session, cx);
             }
             self.selected = Some(task);
             cx.notify();
@@ -608,7 +628,12 @@ impl PlanView {
         else {
             return Vec::new();
         };
-        with_hooks(&data.sessions, self.hooks.read(cx))
+        let queue = self
+            .queries
+            .as_ref()
+            .and_then(|q| q.approvals.state(cx).data);
+        let queue = queue.map_or(&[][..], Vec::as_slice);
+        live_sessions(&data.sessions, self.hooks.read(cx), queue)
     }
 
     pub(crate) fn repo_name(&self, code_repo_id: &str, cx: &App) -> String {
@@ -635,6 +660,12 @@ impl PlanView {
             .as_ref()
             .and_then(|q| q.agent.state(cx).data)
             .map_or_else(|| self.agent_label(cx), |info| info.product_label.clone())
+    }
+
+    /// The provider id of the configured coding agent; "" before it is read.
+    pub(crate) fn agent_provider(&self, cx: &App) -> String {
+        let info = self.queries.as_ref().and_then(|q| q.agent.state(cx).data);
+        info.map_or_else(String::new, |info| info.id.clone())
     }
 
     /// The installed coding agents, as id and product name.
@@ -692,7 +723,7 @@ impl PlanView {
             .data
             .into_iter()
             .flatten()
-            .map(|item| item.origin.task.clone())
+            .map(|item| item.origin.task_id.clone())
             .filter(|task| !task.is_empty())
             .collect();
         let requests = queries.change_requests.state(cx).data;
@@ -1002,14 +1033,12 @@ impl PlanView {
                     .button()
                     .look(RowLook {
                         ground: selected.then(|| colours::SELECT.hsla()),
-                        hover: (!selected).then(|| colours::BG_INPUT.hsla()),
                         radius: Some(Radius::Sm),
                         edge: Some(if selected {
                             colours::FG.hsla()
                         } else {
                             span.hue.bands().0.hsla()
                         }),
-                        ring: true,
                         ..RowLook::default()
                     })
                     .height_px(row_height(cx))

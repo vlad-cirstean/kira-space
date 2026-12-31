@@ -3,12 +3,23 @@
 //! with its error.
 
 use gpui::{
-    App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    App, AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
 };
-use gpui_component::input::{InputEvent, InputState};
+use gpui_base::input::InputBaseState;
+use gpui_component::input::{Enter, InputEvent, InputModeKind, InputState, TextareaState};
 
-use super::input::{InputAppearance, InputSize, error_text, form_input, sync_placeholder};
+use super::input::{
+    InputAppearance, InputSize, error_text, form_input, form_textarea, sync_placeholder,
+};
+
+/// The lines a wrapping field grows to before it scrolls.
+const WRAP_ROWS: usize = 6;
+
+enum Editor {
+    Line(Entity<InputState>),
+    Area(Entity<TextareaState>),
+}
 
 /// What a key or blur asks the owner to do.
 #[derive(Debug, Eq, PartialEq)]
@@ -98,6 +109,16 @@ impl EditLogic {
         self.pending
     }
 
+    /// A typed change that no commit has taken: closing now would drop it.
+    pub fn is_changed(&self) -> bool {
+        let next = if self.trim {
+            self.text.trim()
+        } else {
+            &self.text
+        };
+        self.dirty && !self.pending && !self.settled && next != self.source
+    }
+
     /// The owner took (`true`) or refused the committed text.
     pub fn committed(&mut self, accepted: bool) {
         self.pending = false;
@@ -114,12 +135,13 @@ type Cancel = Box<dyn Fn(&mut Window, &mut App)>;
 pub struct InlineEdit {
     testid: SharedString,
     label: SharedString,
-    state: Entity<InputState>,
+    state: Editor,
     logic: EditLogic,
     error: Option<SharedString>,
     /// Numbers the commits, so a result outlived by a cancel is dropped.
     attempt: u64,
     strong: bool,
+    commits_on_blur: bool,
     on_commit: Commit,
     on_cancel: Cancel,
     _subscription: Subscription,
@@ -139,31 +161,56 @@ impl InlineEdit {
         cx: &mut Context<Self>,
     ) -> Self {
         let state = cx.new(|cx| InputState::new(window, cx).default_value(name.to_owned()));
-        let subscription =
-            cx.subscribe_in(
-                &state,
-                window,
-                |this, state, event, window, cx| match event {
-                    InputEvent::Change => {
-                        let value = state.read(cx).value();
-                        this.logic.input(value.to_string());
-                    }
-                    InputEvent::PressEnter { .. } | InputEvent::Blur => this.commit(window, cx),
-                    InputEvent::Focus => {}
-                },
-            );
+        let subscription = Self::follow(&state, window, cx);
         Self {
             testid: testid.into(),
             label: label.into(),
-            state,
+            state: Editor::Line(state),
             logic: EditLogic::new(name, true, false, true),
             error: None,
             attempt: 0,
             strong: false,
+            commits_on_blur: true,
             on_commit: Box::new(on_commit),
             on_cancel: Box::new(on_cancel),
             _subscription: subscription,
         }
+    }
+
+    fn follow<M: InputModeKind>(
+        state: &Entity<InputBaseState<M>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Subscription
+    where
+        InputBaseState<M>: EventEmitter<InputEvent>,
+    {
+        cx.subscribe_in(
+            state,
+            window,
+            |this, state, event, window, cx| match event {
+                InputEvent::Change => {
+                    let value = state.read(cx).value();
+                    this.logic.input(value.to_string());
+                }
+                InputEvent::PressEnter { .. } => this.commit(window, cx),
+                InputEvent::Blur if this.commits_on_blur => this.commit(window, cx),
+                InputEvent::Blur | InputEvent::Focus => {}
+            },
+        )
+    }
+
+    /// Long text takes more lines instead of scrolling out of its box; Enter still commits.
+    pub fn wrapping(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.logic.text().to_string();
+        let state = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .auto_grow(1, WRAP_ROWS)
+                .submit_on_enter(true)
+                .default_value(text)
+        });
+        self._subscription = Self::follow(&state, window, cx);
+        self.state = Editor::Area(state);
     }
 
     /// Whether the field closes after its first commit or cancel. Off for a settings field.
@@ -187,6 +234,13 @@ impl InlineEdit {
         self
     }
 
+    /// Off where its host asks before dropping a change: only Enter commits.
+    #[must_use]
+    pub fn commits_on_blur(mut self, commits: bool) -> Self {
+        self.commits_on_blur = commits;
+        self
+    }
+
     /// A record's title: larger, medium weight.
     #[must_use]
     pub fn strong(mut self) -> Self {
@@ -198,6 +252,10 @@ impl InlineEdit {
         self.logic.is_pending()
     }
 
+    pub fn is_changed(&self) -> bool {
+        self.logic.is_changed()
+    }
+
     /// Follows the stored value and its placeholder; an unsaved edit stays.
     pub fn sync(
         &mut self,
@@ -206,7 +264,10 @@ impl InlineEdit {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        sync_placeholder(&self.state, placeholder, window, cx);
+        match &self.state {
+            Editor::Line(state) => sync_placeholder(state, placeholder, window, cx),
+            Editor::Area(state) => sync_placeholder(state, placeholder, window, cx),
+        }
         let held = self.logic.text().to_string();
         self.logic.set_source(source);
         if self.logic.text() != held {
@@ -216,16 +277,28 @@ impl InlineEdit {
 
     fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let text = self.logic.text().to_string();
-        self.state
-            .update(cx, |state, cx| state.set_value(text, window, cx));
+        match &self.state {
+            Editor::Line(state) => {
+                state.update(cx, |state, cx| state.set_value(text, window, cx));
+            }
+            Editor::Area(state) => {
+                state.update(cx, |state, cx| state.set_value(text, window, cx));
+            }
+        }
     }
 
     /// Focuses the field with its whole text selected, as a rename opens.
     pub fn focus(&self, window: &mut Window, cx: &mut App) {
-        self.state.update(cx, |state, cx| {
-            state.focus(window, cx);
-            state.select_all(window, cx);
-        });
+        match &self.state {
+            Editor::Line(state) => state.update(cx, |state, cx| {
+                state.focus(window, cx);
+                state.select_all(window, cx);
+            }),
+            Editor::Area(state) => state.update(cx, |state, cx| {
+                state.focus(window, cx);
+                state.select_all(window, cx);
+            }),
+        }
     }
 
     pub fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -266,15 +339,36 @@ impl InlineEdit {
 
 impl Render for InlineEdit {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let input = form_input(self.testid.clone(), &self.state)
-            .label(self.label.clone())
-            .size(InputSize::Kira)
-            .appearance(InputAppearance::Inline)
-            .invalid(self.error.is_some())
-            .readonly(self.logic.is_pending());
-        let input = if self.strong { input.strong() } else { input };
+        let invalid = self.error.is_some();
+        let pending = self.logic.is_pending();
+        let input = match &self.state {
+            Editor::Line(state) => {
+                let input = form_input(self.testid.clone(), state)
+                    .label(self.label.clone())
+                    .size(InputSize::Kira)
+                    .appearance(InputAppearance::Inline)
+                    .invalid(invalid)
+                    .readonly(pending);
+                let input = if self.strong { input.strong() } else { input };
+                input.into_any_element()
+            }
+            Editor::Area(state) => form_textarea(self.testid.clone(), state)
+                .label(self.label.clone())
+                .size(InputSize::Fluid)
+                .appearance(InputAppearance::Inline)
+                .invalid(invalid)
+                .readonly(pending)
+                .into_any_element(),
+        };
         div()
             .flex_1()
+            .min_w_0()
+            // Shift+Enter would break the line of a box that only wraps.
+            .capture_action(|action: &Enter, _, cx| {
+                if action.shift {
+                    cx.stop_propagation();
+                }
+            })
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     cx.stop_propagation();

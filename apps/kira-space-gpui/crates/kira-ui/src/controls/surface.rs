@@ -11,19 +11,19 @@ use std::panic::Location;
 
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, App, ElementId, FontWeight, HighlightStyle, Hsla, InteractiveElement as _,
-    IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, Styled, Toggled, Window, div, px,
+    AnyElement, App, Div, ElementId, FocusHandle, FontWeight, HighlightStyle, Hsla,
+    InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
+    Stateful, StatefulInteractiveElement as _, Styled, Toggled, Window, div, px,
 };
 
-use super::press::{Press, focus_for, pressable};
+use super::press::{Face, FaceKind, Press, focus_for, press, radio_press};
 use super::spinner::{SpinnerIcon, delayed, spinner_unmarked};
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, caps, mark, text};
 use crate::scale::Width;
 use crate::setters::{Fit, fit_method, fitted, setters};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, faded};
+use crate::style::{KiraStyle as _, TextSize, Truncate, faded};
 use crate::tokens::{Colour, colours, lengths};
 
 macro_rules! parent {
@@ -154,7 +154,7 @@ pub(super) fn inset<E: Styled>(el: E) -> E {
 }
 
 fn edged<E: Styled>(el: E, edge: Hsla) -> E {
-    el.border_1().border_color(edge)
+    el.framed().border_color(edge)
 }
 
 /// What a card looks like, apart from what presses it.
@@ -249,16 +249,14 @@ impl RenderOnce for Card {
             Some(press) => {
                 let key = self.key.unwrap_or_else(|| testid.clone());
                 let focus = focus_for(&key, window, cx);
-                let button = pressable(key, &focus, false, Some(press)).focus_ring();
+                // A card is filled: only an unchosen radio card answers the pointer.
+                let face = Face::new(FaceKind::Control).hover(None);
                 let button = if look.variant == CardVariant::Radio {
-                    button
-                        .role(Role::RadioButton)
-                        .aria_toggled(toggled(look.selected))
-                        .when(look.selected != Some(true), |el| {
-                            el.hover(|el| el.bg(colours::BG_INPUT.hsla()))
-                        })
+                    let chosen = look.selected == Some(true);
+                    let face = face.hover((!chosen).then(|| colours::BG_INPUT.hsla()));
+                    radio_press(key, &focus, chosen, face, Some(press))
                 } else {
-                    button.role(Role::Button)
+                    super::press::press(key, &focus, face, Some(press))
                 };
                 let button = match self.label {
                     Some(label) => button.aria_label(label),
@@ -555,8 +553,7 @@ impl RenderOnce for Alert {
     }
 }
 
-/// The web's `w-105`.
-const START_W: f32 = 420.0;
+use crate::scale::START_W;
 
 /// The one empty or unavailable view. `loading` shows a spinner after the spinner delay and stays
 /// invisible before it, so the box does not jump.
@@ -936,6 +933,17 @@ impl Disclosure {
 
 parent!(Disclosure);
 
+/// The pressed head of something that folds: a [`disclosure`], or a field section's title.
+pub(crate) fn fold_head(
+    testid: impl Into<SharedString>,
+    focus: &FocusHandle,
+    open: bool,
+    on_press: Option<Press>,
+) -> Stateful<Div> {
+    let face = Face::new(FaceKind::Control).hover(None);
+    press(testid.into(), focus, face, on_press).aria_expanded(open)
+}
+
 impl RenderOnce for Disclosure {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focus = focus_for(&self.testid, window, cx);
@@ -943,9 +951,7 @@ impl RenderOnce for Disclosure {
         let press: Option<Press> = self.on_toggle.map(|toggle| {
             std::rc::Rc::new(move |w: &mut Window, c: &mut App| toggle(!open, w, c)) as Press
         });
-        let header = pressable(self.testid.clone(), &focus, false, press)
-            .role(Role::Button)
-            .aria_expanded(open)
+        let header = fold_head(self.testid.clone(), &focus, open, press)
             .flex()
             .items_center()
             .gap(px(lengths::S_2))
@@ -968,7 +974,6 @@ impl RenderOnce for Disclosure {
                 el.h(px(lengths::CONTROL_H_SM)).px(px(lengths::S_3))
             })
             .when(self.section, |el| el.section_head().medium())
-            .focus_ring()
             .child(
                 // The part a spec presses, as the web's collapsible names it.
                 mark(

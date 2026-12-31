@@ -1,7 +1,7 @@
 // ADE v2 wire contract; mirrors apps/kira-space/internal/bridge/adewire. Changing a key, type or
 // value set is a contract change.
 
-import type { GitHostInfo } from '@kira/git-ipc';
+import type { GitHostInfo, ReviewComment } from '@kira/git-ipc';
 
 interface Jira {
   key: string;
@@ -257,9 +257,9 @@ export interface Task {
   color: number;
   branchIds: string[];
   createdAt: number;
-  /** The step the task is on, '' when none; waitingOn is the newest orchestrator or user wait. */
+  /** The step the task is on, '' when none; status is the newest by the orchestrator or user. */
   step: string;
-  waitingOn: string;
+  status: string;
   /** The orchestrator finished the task, or the user marked it done. */
   done: boolean;
   handoverDrafts: Handover[];
@@ -273,10 +273,6 @@ export interface Task {
   sandbox: LaunchSandbox;
   /** The standing sandbox refusal; null when none. */
   sandboxDenial: SandboxDenial | null;
-  /** Derived: the latest message to the user has no later orchestrator or user event. */
-  needsYou?: boolean;
-  /** Derived: the newest stop reminder nobody but Kira wrote after. */
-  reminder?: TaskReminder;
   /** Derived: whether an orchestrator can take a Kira request now. */
   orchestrator: OrchestratorInfo;
 }
@@ -284,8 +280,6 @@ export interface Task {
 type OrchestratorState = 'live' | 'busy' | 'off';
 interface OrchestratorInfo {
   state: OrchestratorState;
-  /** Kira requests the orchestrator has not received. */
-  waiting: number;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
 interface Handover {
@@ -328,7 +322,6 @@ type TimelineEventKind =
   | 'step.finish'
   | 'workflow.pick'
   | 'status.set'
-  | 'waiting.set'
   | 'message'
   | 'divergence'
   | 'spawn'
@@ -370,7 +363,7 @@ export interface TimelineActor {
   sessionId?: string;
   name?: string;
 }
-/** One append-only task record; offRoute is derived, deliveredAt is set on a received message. */
+/** One append-only task record; offRoute and mailState are derived. */
 export interface TimelineEvent {
   id: string;
   taskId: string;
@@ -386,9 +379,12 @@ export interface TimelineEvent {
   workflow?: string;
   /** `ci.change`: passed | failed. `pr.change`: closed | approved | changesRequested. */
   status?: string;
-  waitingOn?: string;
   text?: string;
   deliveredAt?: number;
+  /** A message's last paste, how far it got, and the other task it came from. */
+  sentAt?: number;
+  mailState?: 'queued' | 'held' | 'sent' | 'unconfirmed' | 'delivered';
+  fromTitle?: string;
   offRoute?: boolean;
   /** The orchestrator's answer to a finished step. */
   decision?: StepDecision;
@@ -426,13 +422,16 @@ export interface TimelineEvent {
   sandbox?: LaunchSandbox;
 }
 type StopReminderKind = 'step' | 'sync' | 'compact';
-/** A standing stop reminder: the open step and when the agent stopped. */
-interface TaskReminder {
-  kind: StopReminderKind;
-  step?: string;
-  at: number;
-}
-type KiraRequestKind = 'rebase' | 'queue' | 'changeBase' | 'review' | 'approve';
+type KiraRequestKind =
+  | 'rebase'
+  | 'queue'
+  | 'changeBase'
+  | 'review'
+  | 'approve'
+  | 'ciFailed'
+  | 'changesRequested'
+  | 'approved'
+  | 'conflicts';
 /** An agent the orchestrator started; model and effort are what it asked for. */
 interface Spawned {
   name: string;
@@ -464,11 +463,23 @@ export interface TaskTimeline {
   closed: number;
   total: number;
   current: string;
-  waitingOn: string;
-  needsYou: boolean;
+  status: string;
   /** The latest workflow.pick value; playbookFound says it names a playbook file. */
   playbook?: string;
   playbookFound?: boolean;
+}
+/** One branch's review comment threads; `sendBlocked` is why Send is refused, '' when it works. */
+export interface ReviewBranchComments {
+  branchId: string;
+  repo: string;
+  branch: string;
+  gitRepoId: string;
+  unsent: number;
+  sendBlocked: string;
+  comments: ReviewComment[];
+}
+export interface TaskReviewComments {
+  branches: ReviewBranchComments[];
 }
 export interface Plan {
   day: Record<string, string> /* taskId -> ISO date; absent = Later */;
@@ -565,6 +576,7 @@ export interface Session {
   id: string;
   agentSessionId: string;
   provider: string;
+  name?: string /* spawned agent; absent for every other session */;
   mode: 'tui' | 'headless';
   state: 'running' | 'stopped';
   activity:
@@ -576,8 +588,6 @@ export interface Session {
   terminalId: string /* tui */;
   taskId: string;
   branchId: string /* '' = task-level */;
-  stepId: string;
-  runId: string /* headless */;
   resumes: string /* headless claude id */;
   cwd: string;
   sandbox: RunSandboxBadge | null /* tui manual step */;
@@ -585,13 +595,10 @@ export interface Session {
   lastActiveAt: number;
   background: number /* running tui: live background task count */;
   lastTool?: string /* last tool name the session ran */;
-  lastToolAt?: number;
   /** Newest main Stop text at lastMessageAt ms. */
   lastMessage?: string;
   lastMessageAt?: number;
   unseen: boolean /* finished, not viewed since */;
-  /** The session's own newest wait; absent before any. */
-  waitingOn?: string;
 }
 export interface SessionsResult {
   sessions: Session[];

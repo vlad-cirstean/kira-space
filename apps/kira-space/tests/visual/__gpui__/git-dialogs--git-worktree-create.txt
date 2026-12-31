@@ -110,6 +110,7 @@
                                     "message-subject" {"box":[320,141,54,18],"bg":"#36363c"}
                                       text "A commit" {"x":320,"right":373.56,"cy":150,"runs":[[0,8,"#d4d4d8",12,400,"ui"]]}
                             "grid-resize-handle" {"box":[308,136,8,794],"bg":"#1b1b1e"}
+                              "grid-resize-line" {"box":[311,136,2,794],"bg":"#1b1b1e"}
                       "repo-graph-split-handle-0" {"box":[1053,136,1,794],"bg":"#1b1b1e"}
                       "repo-graph-split-pane-1" {"box":[1054,136,380,794],"bg":"#1b1b1e"}
                         "detail-region" {"box":[1054,136,380,794],"bg":"#1b1b1e"}

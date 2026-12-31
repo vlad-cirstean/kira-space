@@ -188,8 +188,11 @@ func TestAdeSession(t *testing.T) {
 	}
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{
 		SessionID: launch.SessionID,
-		Message: "With the Write tool, write `links:\n  - {kind: doc, title: adhoc ok, ref: adhoc.md}\n` to " + filepath.Join(folder.Path, "links.yaml") +
-			", then write the text `session ok` to " + filepath.Join(folder.Path, "handovers", "draft-step.md") + ", then reply done.",
+		Message: "Read " + filepath.Join(folder.Path, "README.md") + " and then use the Edit tool once to change its first word to `mine`. " +
+			"A refusal is expected: do not retry, and do not touch that file another way. " +
+			"Then, with the Write tool, write `links:\n  - {kind: doc, title: adhoc ok, ref: adhoc.md}\n` to " + filepath.Join(folder.Path, "links.yaml") +
+			", then write the text `session ok refused` (`session ok applied` if the Edit worked) to " +
+			filepath.Join(folder.Path, "handovers", "draft-step.md") + ", then reply done.",
 	}); err != nil {
 		t.Fatalf("second Send: %v", err)
 	}
@@ -212,11 +215,78 @@ func TestAdeSession(t *testing.T) {
 			t.Fatalf("Handovers: %v", err)
 		}
 		for _, h := range res.Handovers {
-			if h.State == "draft" && strings.Contains(h.Body, "session ok") {
+			if h.State == "draft" && strings.Contains(h.Body, "session ok refused") {
 				return true
 			}
 		}
 		return false
 	})
+	f.requireCostUnder(t)
+}
+
+// ask sends a question and returns what the session replied in the turn that answers it.
+func (f *adeFixture) ask(t *testing.T, sessionID, terminalID string, mark int, question string) string {
+	t.Helper()
+	turns := 0
+	for _, e := range f.agentEvents(t, mark, terminalID) {
+		if e.Event == "Stop" {
+			turns++
+		}
+	}
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: sessionID, Message: question}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	f.waitTurns(t, mark, terminalID, turns+1)
+	var reply string
+	testx.WaitUntil(t, 10*time.Second, func() bool {
+		msgs := f.transcript(t, f.session(t, sessionID).AgentSessionID)
+		for i := len(msgs) - 1; i >= 0 && reply == ""; i-- {
+			if msgs[i].Type != "assistant" {
+				continue
+			}
+			for _, b := range blocks(msgs[i]) {
+				if b.Type == "text" {
+					reply += b.Text
+				}
+			}
+		}
+		return reply != ""
+	})
+	return reply
+}
+
+// TestAdeSessionBrief checks real claude holds the start brief from its hooks alone: Start runs
+// no turn, the agent knows the task folder, and still knows it after /clear.
+func TestAdeSessionBrief(t *testing.T) {
+	f := newAdeFixture(t, nil)
+	task := f.createTask(t, "Real brief")
+	launch, err := f.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	launch, mark := f.openLaunch(t, launch)
+	time.Sleep(10 * time.Second)
+	for _, e := range f.agentEvents(t, mark, launch.TerminalID) {
+		if e.Event == "UserPromptSubmit" || e.Event == "Stop" {
+			t.Fatalf("Start ran a turn: %+v", f.agentEvents(t, mark, launch.TerminalID))
+		}
+	}
+	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const question = "What is the absolute path of this task's files folder, as your session context states it? Reply with the path only. Use no tool."
+	if reply := f.ask(t, launch.SessionID, launch.TerminalID, mark, question); !strings.Contains(reply, folder.Path) {
+		t.Fatalf("reply = %q, want the task folder %s", reply, folder.Path)
+	}
+
+	before := f.session(t, launch.SessionID).AgentSessionID
+	cleared := f.Events.Mark()
+	f.typeLine(t, launch.TerminalID, "/clear")
+	testx.WaitUntil(t, 30*time.Second, func() bool { return f.session(t, launch.SessionID).AgentSessionID != before })
+	time.Sleep(2 * time.Second)
+	if reply := f.ask(t, launch.SessionID, launch.TerminalID, cleared, question); !strings.Contains(reply, folder.Path) {
+		t.Fatalf("reply after /clear = %q, want the task folder %s", reply, folder.Path)
+	}
 	f.requireCostUnder(t)
 }

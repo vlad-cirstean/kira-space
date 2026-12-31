@@ -33,6 +33,8 @@ type InteractiveSpec struct {
 	// ContextFile is the absolute path of the app's agent context (Markdown) for this launch; "" =
 	// none.
 	ContextFile string
+	// BriefFile is the absolute path of the session's brief, for a BriefFiler; "" = none.
+	BriefFile string
 	// App is the app's agent settings rendered for this launch; nil = none. Only the provider maps
 	// it.
 	App *AppConfig
