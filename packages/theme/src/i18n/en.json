@@ -6165,6 +6165,9 @@
       },
       "rebaseReview": {
         "label": "Rebase and review"
+      },
+      "taskSessions": {
+        "label": "Task sessions"
       }
     },
     "args": {

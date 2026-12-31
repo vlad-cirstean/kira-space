@@ -61,9 +61,10 @@ use super::rows::agent_names;
 /// Quiet time before a draft renders, so typing does not render per keystroke.
 const PREVIEW_DELAY: Duration = Duration::from_millis(250);
 
-const AREAS: [(&str, Message); 3] = [
+const AREAS: [(&str, Message); 4] = [
     ("headless.", prompts::AREA_AGENT_RUNS_LABEL),
     ("ade.", prompts::AREA_REBASE_REVIEW_LABEL),
+    ("space.", prompts::AREA_TASK_SESSIONS_LABEL),
     ("dbmcp.", common::MODULE_STUDIO_MCP_LABEL),
 ];
 
