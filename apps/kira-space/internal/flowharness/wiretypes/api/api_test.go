@@ -11,13 +11,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/api"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/reporoot"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/testseam"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/jsonx"
+	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
 // TestParity holds the typed services to the bound ones, both ways: the same services under the
-// wired struct's names, the same methods, the same argument count.
+// wired struct's names, the same methods, the same argument count. Service Test, which only a test
+// build binds, is held to its table instead.
 func TestParity(t *testing.T) {
 	bound := map[string]int{}
 	for _, m := range boundmethods.Of((&appwire.Wired{}).Bound()) {
@@ -27,13 +30,20 @@ func TestParity(t *testing.T) {
 		}
 		bound[m.FullName()] = n
 	}
+	for _, m := range testseam.Calls {
+		n := 1 // ctx
+		if _, none := m.Args.(hostcall.Empty); !none {
+			n++
+		}
+		bound[m.Name] = n
+	}
 	typed := map[string]int{}
 	services := reflect.ValueOf(api.New(nil)).Elem()
 	wired := reflect.TypeFor[appwire.Wired]()
 	for i := range services.NumField() {
 		field := services.Type().Field(i)
 		of, ok := wired.FieldByName(field.Name)
-		if !ok || of.Type.Elem().Name() != field.Type.Elem().Name() {
+		if field.Name != testseam.Service && (!ok || of.Type.Elem().Name() != field.Type.Elem().Name()) {
 			t.Errorf("api.Services.%s is no field of the same service in appwire.Wired", field.Name)
 		}
 		for j := range field.Type.NumMethod() {
