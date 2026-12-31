@@ -153,6 +153,10 @@
     "HttpService.Send": { "partial": "httpclient.Response" },
     "KiraTimeline#sessions": { "type": "adewire.SessionsResult" },
     "KiraTimeline#timeline": { "type": "adewire.TaskTimeline" },
+    "LlmPromptsService.List#brief": {
+      "partial": "llmprompts.PromptView",
+      "from": "LlmPromptsService.List/prompts/0"
+    },
     "LlmPromptsService.List#entry": {
       "partial": "llmprompts.PromptView",
       "from": "LlmPromptsService.List/prompts/0"
