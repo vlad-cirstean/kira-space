@@ -1,0 +1,12 @@
+# Trial code only, outside the app workspace (that one is `harness` and `crates/*`).
+[workspace]
+resolver = "3"
+members = ["mux", "static", "proc"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+
+[profile.release]
+debug = false
+strip = true
