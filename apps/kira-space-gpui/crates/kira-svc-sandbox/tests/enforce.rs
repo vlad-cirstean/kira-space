@@ -3,18 +3,19 @@
 #![cfg(target_os = "macos")]
 
 #[cfg(test)]
+mod support;
+
+#[cfg(test)]
 mod seatbelt {
+    use super::support;
+
     use std::fs;
     use std::net::TcpListener;
-    use std::path::Path;
     use std::process::{Command, Output};
     use std::sync::{Arc, mpsc};
     use std::time::Duration;
 
     use kira_base::clock::SystemClock;
-    use kira_svc_agents::claude::Claude;
-    use kira_svc_agents::lookup::{Environ, LoginShell, Lookup};
-    use kira_svc_agents::sandbox::Sandboxed;
     use kira_svc_sandbox::denials::{Denial, Hub};
     use kira_svc_sandbox::launch;
     use kira_svc_sandbox::owner::NetworkMode;
@@ -54,18 +55,6 @@ mod seatbelt {
         assert!(status.success(), "git {args:?}");
     }
 
-    fn claude(home: &str) -> Runtime {
-        let environ: Environ = Arc::new(Vec::new);
-        let lookup = Arc::new(Lookup::new(environ, Arc::new(LoginShell)));
-        let agent: Arc<dyn Sandboxed> = Arc::new(Claude::new(lookup, Vec::new()));
-        Runtime {
-            home: home.to_owned(),
-            agent: agent.sandbox_needs(Path::new(home), None),
-            provider: Some(agent),
-            ..Runtime::default()
-        }
-    }
-
     impl Machine {
         fn new() -> Self {
             let temp = tempfile::tempdir().expect("temporary folder");
@@ -89,7 +78,7 @@ mod seatbelt {
             git(&repo, &["worktree", "add", "-q", "-b", "task/a", &wt]);
             let runtime = Runtime {
                 user_temp: format!("{root}/usertemp"),
-                ..claude(&home)
+                ..support::runtime(support::claude(), &home, "")
             };
             let mut machine = Self {
                 _temp: temp,
@@ -252,8 +241,8 @@ mod seatbelt {
     }
 
     /// A worktree that exists at launch removes cleanly under the profile (its pointer files are
-    /// denied rewrite and create, not unlink), while neither the common dir nor its worktrees folder
-    /// moves aside, which would let a link stand in for them.
+    /// denied rewrite and create, not unlink), while neither the common dir nor its worktrees
+    /// folder moves aside, which would let a link stand in for them.
     #[test]
     fn enforce_git_pointers() {
         let mut m = Machine::new();

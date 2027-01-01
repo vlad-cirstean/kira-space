@@ -20,7 +20,7 @@ use kira_base::sync::lock;
 use kira_base::{random, token};
 use kira_local_http::reply::status;
 use kira_local_http::serve::{HEADER_LIMIT, serve};
-use kira_process::socket::serve_connections;
+use kira_process::socket::serve_listener;
 use kira_runner_proto::relay;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
@@ -79,11 +79,6 @@ impl Dial for Direct {
 pub struct ProxyUrl(String);
 
 impl ProxyUrl {
-    #[cfg(test)]
-    pub(crate) fn of(url: &str) -> Self {
-        Self(url.to_owned())
-    }
-
     pub fn expose(&self) -> &str {
         &self.0
     }
@@ -160,17 +155,13 @@ impl Proxy {
 
     async fn serve(self: Arc<Self>, listener: TcpListener, stop: CancellationToken) {
         let listener = match tokio::net::TcpListener::from_std(listener) {
-            Ok(listener) => Arc::new(listener),
+            Ok(listener) => listener,
             Err(error) => {
                 tracing::warn!(scope = "agentsandbox", err = %error, "sandbox: proxy not served");
                 return;
             }
         };
-        let accept = move || {
-            let listener = Arc::clone(&listener);
-            async move { listener.accept().await.map(|(stream, _)| stream) }
-        };
-        serve_connections(accept, stop.clone(), |stream| {
+        serve_listener(listener, stop.clone(), |stream| {
             Arc::clone(&self).connection(stream, stop.clone())
         })
         .await;
