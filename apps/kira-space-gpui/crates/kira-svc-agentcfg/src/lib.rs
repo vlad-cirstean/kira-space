@@ -2,13 +2,17 @@
 
 #![forbid(unsafe_code)]
 
-pub mod build;
+mod build;
 pub mod docs;
+pub mod error;
 pub mod model;
 pub mod prepare;
-pub mod rules;
-pub mod schema;
+mod rules;
+mod schema;
 pub mod secrets;
 pub mod servers;
 pub mod store;
-pub mod view;
+mod view;
+
+#[cfg(test)]
+mod tests;

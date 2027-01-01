@@ -4997,7 +4997,21 @@ dependencies = [
 name = "kira-svc-agentcfg"
 version = "0.0.0"
 dependencies = [
+ "futures-util",
+ "kira-base",
+ "kira-config",
+ "kira-files",
+ "kira-messages",
+ "kira-process",
+ "kira-svc-agents",
+ "kira-wire",
+ "regex",
+ "serde",
+ "serde_json",
  "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
 ]
 
 [[package]]
