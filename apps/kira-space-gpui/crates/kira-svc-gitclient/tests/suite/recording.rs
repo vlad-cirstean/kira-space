@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -8,12 +8,18 @@ use kira_svc_gitclient::{Input, RecordingRunner, Runner, Spec};
 use kira_svc_oplog::{Log, Meta, Origin, status};
 use tokio::time::timeout;
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_run_is_a_record_of_its_own_or_a_step() {
-    let (world, sandbox) = (world(), Sandbox::new());
+/// A repository and a runner that records into the log.
+fn recorded(sandbox: &Sandbox) -> (PathBuf, Log, RecordingRunner) {
     let repo = sandbox.init("repo");
     let log = Log::new(Arc::new(SystemClock));
     let runner = RecordingRunner::new(sandbox.runner(), log.clone());
+    (repo, log, runner)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_is_a_record_of_its_own_or_a_step() {
+    let (world, sandbox) = (world(), Sandbox::new());
+    let (repo, log, runner) = recorded(&sandbox);
     let git = Path::new("git");
     let spec = |list: &[&str], ok: &[i32]| Spec {
         dir: Some(repo.clone()),
@@ -92,9 +98,7 @@ async fn a_run_is_a_record_of_its_own_or_a_step() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_dropped_run_is_cancelled() {
     let (world, sandbox) = (world(), Sandbox::new());
-    let repo = sandbox.init("repo");
-    let log = Log::new(Arc::new(SystemClock));
-    let runner = RecordingRunner::new(sandbox.runner(), log.clone());
+    let (repo, log, runner) = recorded(&sandbox);
     let spec = Spec {
         dir: Some(repo),
         args: args(&["-c", "alias.wait=!sleep 30", "wait"]),
