@@ -1,0 +1,152 @@
+[
+  {
+    "source": "name: a\ntarget:\n  headers: {}\n",
+    "line": 2,
+    "path": "/target/url",
+    "message": "target.url is required."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\n  headers:\n    a: 1\n",
+    "line": 5,
+    "path": "/target/headers/a",
+    "message": "target.headers.a must be of type string."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\ntags:\n  - ok\n  - BAD\n",
+    "line": 6,
+    "path": "/tags/1",
+    "message": "tags.1 has an invalid format."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\nbogus: 1\n",
+    "line": 4,
+    "path": "/bogus",
+    "message": "bogus is not a known option."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\nretries: 9\n",
+    "line": 4,
+    "path": "/retries",
+    "message": "retries must be at most 5."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\nretries: -1\n",
+    "line": 4,
+    "path": "/retries",
+    "message": "retries must be at least 0."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\nretries: 1.5\n",
+    "line": 4,
+    "path": "/retries",
+    "message": "retries must be of type integer."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\nretries: one\n",
+    "line": 4,
+    "path": "/retries",
+    "message": "retries must be of type integer."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\nmode: wild\n",
+    "line": 4,
+    "path": "/mode",
+    "message": "mode must be one of \"fast\", \"safe\"."
+  },
+  {
+    "source": "name: ''\ntarget:\n  url: x\n",
+    "line": 1,
+    "path": "/name",
+    "message": "name needs at least 1 characters."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\ntags: x\n",
+    "line": 4,
+    "path": "/tags",
+    "message": "tags must be of type array."
+  },
+  {
+    "source": "name: &n a\ntarget:\n  url: x\n",
+    "line": 1,
+    "path": "/name",
+    "message": "YAML anchors, aliases and merge keys are not allowed."
+  },
+  {
+    "source": "name: a\ntarget: &t\n  url: x\ncopy: *t\n",
+    "line": 2,
+    "path": "/target",
+    "message": "YAML anchors, aliases and merge keys are not allowed."
+  },
+  {
+    "source": "name: a\ntarget:\n  <<: {url: x}\n",
+    "line": 3,
+    "path": "/target",
+    "message": "YAML anchors, aliases and merge keys are not allowed."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\n1: x\n",
+    "line": 4,
+    "path": "",
+    "message": "Keys must be text."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\n? [a]\n: 1\n",
+    "line": 4,
+    "path": "",
+    "message": "Keys must be text."
+  },
+  {
+    "source": "- a\n",
+    "line": 1,
+    "path": "",
+    "message": "The top level must be of type object."
+  },
+  {
+    "source": "",
+    "line": 0,
+    "path": "",
+    "message": "The top level must be of type object."
+  },
+  {
+    "source": "# only\n",
+    "line": 0,
+    "path": "",
+    "message": "The top level must be of type object."
+  },
+  {
+    "source": "just text\n",
+    "line": 0,
+    "path": "",
+    "message": "The top level must be of type object."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: ${bad name}\n",
+    "line": 3,
+    "path": "/target/url",
+    "message": "Invalid reference at column 1. Use ${NAME} or ${secret:name}."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: ${HOST\n",
+    "line": 3,
+    "path": "/target/url",
+    "message": "Invalid reference at column 1. Use ${NAME} or ${secret:name}."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: é ${1}\n",
+    "line": 3,
+    "path": "/target/url",
+    "message": "Invalid reference at column 4. Use ${NAME} or ${secret:name}."
+  },
+  {
+    "source": "name: a\ntarget:\n  url: x\n  headers:\n    auth: Bearer abc123\n",
+    "line": 5,
+    "path": "/target/headers/auth",
+    "message": "target.headers.auth must be exactly one secret reference such as ${secret:name}, never the secret itself."
+  },
+  {
+    "source": "name: a\n  bad: [\n",
+    "line": 2,
+    "path": "",
+    "message": "Invalid YAML syntax: mapping values are not allowed in this context."
+  }
+]

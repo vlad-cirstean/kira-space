@@ -1,0 +1,437 @@
+[
+  {
+    "text": "k: !!str 1",
+    "tag": "!!str",
+    "json": "\"1\""
+  },
+  {
+    "text": "k: '1'",
+    "tag": "!!str",
+    "json": "\"1\""
+  },
+  {
+    "text": "k: \"1\"",
+    "tag": "!!str",
+    "json": "\"1\""
+  },
+  {
+    "text": "k: !!int 5",
+    "tag": "!!int",
+    "json": "5"
+  },
+  {
+    "text": "k: !!float 5",
+    "tag": "!!float",
+    "json": "5"
+  },
+  {
+    "text": "k: !!bool true",
+    "tag": "!!bool",
+    "json": "true"
+  },
+  {
+    "text": "k: !custom x",
+    "tag": "!custom",
+    "json": "\"x\""
+  },
+  {
+    "text": "k: 0777",
+    "tag": "!!int",
+    "json": "511"
+  },
+  {
+    "text": "k: 0_7",
+    "tag": "!!int",
+    "json": "7"
+  },
+  {
+    "text": "k: -0b10",
+    "tag": "!!int",
+    "json": "-2"
+  },
+  {
+    "text": "k: -0o7",
+    "tag": "!!int",
+    "json": "-7"
+  },
+  {
+    "text": "k: -0x1F",
+    "tag": "!!int",
+    "json": "-31"
+  },
+  {
+    "text": "k: 1.5e+3",
+    "tag": "!!float",
+    "json": "1500"
+  },
+  {
+    "text": "k: 1e400",
+    "tag": "!!str",
+    "json": "\"1e400\""
+  },
+  {
+    "text": "k: 18446744073709551615",
+    "tag": "!!int",
+    "json": "18446744073709551615"
+  },
+  {
+    "text": "k: 18446744073709551616",
+    "tag": "!!float",
+    "json": "1.8446744073709552e+19"
+  },
+  {
+    "text": "k: -9223372036854775809",
+    "tag": "!!float",
+    "json": "-9.223372036854776e+18"
+  },
+  {
+    "text": "k: 1_0.5",
+    "tag": "!!float",
+    "json": "10.5"
+  },
+  {
+    "text": "k: 12345678.0",
+    "tag": "!!float",
+    "json": "1.2345678e+07"
+  },
+  {
+    "text": "k: -0",
+    "tag": "!!int",
+    "json": "0"
+  },
+  {
+    "text": "k: +.5",
+    "tag": "!!float",
+    "json": "0.5"
+  },
+  {
+    "text": "k: .Inf",
+    "tag": "!!float",
+    "json": "\".Inf\""
+  },
+  {
+    "text": "k: |\n  a",
+    "tag": "!!str",
+    "json": "\"a\""
+  },
+  {
+    "text": "k: >\n  a\n  b",
+    "tag": "!!str",
+    "json": "\"a b\""
+  },
+  {
+    "text": "k: plain",
+    "tag": "!!str",
+    "json": "\"plain\""
+  },
+  {
+    "text": "k: two words",
+    "tag": "!!str",
+    "json": "\"two words\""
+  },
+  {
+    "text": "k: yes",
+    "tag": "!!str",
+    "json": "\"yes\""
+  },
+  {
+    "text": "k: no",
+    "tag": "!!str",
+    "json": "\"no\""
+  },
+  {
+    "text": "k: on",
+    "tag": "!!str",
+    "json": "\"on\""
+  },
+  {
+    "text": "k: off",
+    "tag": "!!str",
+    "json": "\"off\""
+  },
+  {
+    "text": "k: y",
+    "tag": "!!str",
+    "json": "\"y\""
+  },
+  {
+    "text": "k: true",
+    "tag": "!!bool",
+    "json": "true"
+  },
+  {
+    "text": "k: TRUE",
+    "tag": "!!bool",
+    "json": "true"
+  },
+  {
+    "text": "k: null",
+    "tag": "!!null",
+    "json": "null"
+  },
+  {
+    "text": "k: Null",
+    "tag": "!!null",
+    "json": "null"
+  },
+  {
+    "text": "k: ~",
+    "tag": "!!null",
+    "json": "null"
+  },
+  {
+    "text": "k: ",
+    "tag": "!!null",
+    "json": "null"
+  },
+  {
+    "text": "k: 1.0",
+    "tag": "!!float",
+    "json": "1"
+  },
+  {
+    "text": "k: 1.",
+    "tag": "!!float",
+    "json": "1"
+  },
+  {
+    "text": "k: .5",
+    "tag": "!!float",
+    "json": "0.5"
+  },
+  {
+    "text": "k: -.5e3",
+    "tag": "!!float",
+    "json": "-500"
+  },
+  {
+    "text": "k: 1e3",
+    "tag": "!!float",
+    "json": "1000"
+  },
+  {
+    "text": "k: 0x10",
+    "tag": "!!int",
+    "json": "16"
+  },
+  {
+    "text": "k: 0x",
+    "tag": "!!str",
+    "json": "\"0x\""
+  },
+  {
+    "text": "k: 0b11",
+    "tag": "!!int",
+    "json": "3"
+  },
+  {
+    "text": "k: 0o7",
+    "tag": "!!int",
+    "json": "7"
+  },
+  {
+    "text": "k: 007",
+    "tag": "!!int",
+    "json": "7"
+  },
+  {
+    "text": "k: 08",
+    "tag": "!!float",
+    "json": "8"
+  },
+  {
+    "text": "k: 09",
+    "tag": "!!float",
+    "json": "9"
+  },
+  {
+    "text": "k: +1",
+    "tag": "!!int",
+    "json": "1"
+  },
+  {
+    "text": "k: -1",
+    "tag": "!!int",
+    "json": "-1"
+  },
+  {
+    "text": "k: 1_000",
+    "tag": "!!int",
+    "json": "1000"
+  },
+  {
+    "text": "k: 1:30",
+    "tag": "!!str",
+    "json": "\"1:30\""
+  },
+  {
+    "text": "k: 2001-01-01",
+    "tag": "!!timestamp",
+    "json": "\"2001-01-01\""
+  },
+  {
+    "text": "k: 2001-1-1t1:2:3Z",
+    "tag": "!!timestamp",
+    "json": "\"2001-1-1t1:2:3Z\""
+  },
+  {
+    "text": "k: 2001-13-01",
+    "tag": "!!str",
+    "json": "\"2001-13-01\""
+  },
+  {
+    "text": "k: 2001-01-01 10:00:00",
+    "tag": "!!timestamp",
+    "json": "\"2001-01-01 10:00:00\""
+  },
+  {
+    "text": "k: +.inf",
+    "tag": "!!float",
+    "json": "\"+.inf\""
+  },
+  {
+    "text": "k: nan",
+    "tag": "!!str",
+    "json": "\"nan\""
+  },
+  {
+    "text": "k: NaN",
+    "tag": "!!str",
+    "json": "\"NaN\""
+  },
+  {
+    "text": "k: .nan",
+    "tag": "!!float",
+    "json": "\".nan\""
+  },
+  {
+    "text": "k: <<",
+    "tag": "!!merge",
+    "json": "\"\\u003c\\u003c\""
+  },
+  {
+    "text": "k: =",
+    "tag": "!!str",
+    "json": "\"=\""
+  },
+  {
+    "text": "k: <",
+    "tag": "!!str",
+    "json": "\"\\u003c\""
+  },
+  {
+    "text": "k:  leading",
+    "tag": "!!str",
+    "json": "\"leading\""
+  },
+  {
+    "text": "k: trailing ",
+    "tag": "!!str",
+    "json": "\"trailing\""
+  },
+  {
+    "text": "k: # hash",
+    "tag": "!!null",
+    "json": "null"
+  },
+  {
+    "text": "k: a:b",
+    "tag": "!!str",
+    "json": "\"a:b\""
+  },
+  {
+    "text": "k: a #b",
+    "tag": "!!str",
+    "json": "\"a\""
+  },
+  {
+    "text": "k: a,b",
+    "tag": "!!str",
+    "json": "\"a,b\""
+  },
+  {
+    "text": "k: -x",
+    "tag": "!!str",
+    "json": "\"-x\""
+  },
+  {
+    "text": "k: ?x",
+    "tag": "!!str",
+    "json": "\"?x\""
+  },
+  {
+    "text": "k: &amp",
+    "tag": "!!null",
+    "json": "null"
+  },
+  {
+    "text": "k: !bang",
+    "tag": "!bang",
+    "json": "\"\""
+  },
+  {
+    "text": "k: quote\"s'",
+    "tag": "!!str",
+    "json": "\"quote\\\"s'\""
+  },
+  {
+    "text": "k: back\\slash",
+    "tag": "!!str",
+    "json": "\"back\\\\slash\""
+  },
+  {
+    "text": "k: ---x",
+    "tag": "!!str",
+    "json": "\"---x\""
+  },
+  {
+    "text": "k: ...",
+    "tag": "!!str",
+    "json": "\"...\""
+  },
+  {
+    "text": "k: ünï ✓",
+    "tag": "!!str",
+    "json": "\"ünï ✓\""
+  },
+  {
+    "text": "k: emoji 😀",
+    "tag": "!!str",
+    "json": "\"emoji 😀\""
+  },
+  {
+    "text": "k: tab\there",
+    "tag": "!!str",
+    "json": "\"tab\\there\""
+  },
+  {
+    "text": "k: a b",
+    "tag": "!!str",
+    "json": "\"a b\""
+  },
+  {
+    "text": "k: keep\n\n",
+    "tag": "!!str",
+    "json": "\"keep\""
+  },
+  {
+    "text": "k: \n",
+    "tag": "!!null",
+    "json": "null"
+  },
+  {
+    "text": "k: a\n b\n",
+    "tag": "!!str",
+    "json": "\"a b\""
+  },
+  {
+    "text": "k: end space \n",
+    "tag": "!!str",
+    "json": "\"end space\""
+  },
+  {
+    "text": "k: ${secret:a}",
+    "tag": "!!str",
+    "json": "\"${secret:a}\""
+  }
+]

@@ -101,6 +101,9 @@
       "block2": {
         "reviewed": "2026-12-26"
       },
+      "boon": {
+        "reviewed": "2027-01-01"
+      },
       "cap-fs-ext": {
         "reviewed": "2027-01-01"
       },
@@ -148,6 +151,9 @@
       },
       "gpui_renderer_wgpu": {
         "reviewed": "2026-12-22"
+      },
+      "granit-parser": {
+        "reviewed": "2027-01-01"
       },
       "hdrhistogram": {
         "reviewed": "2026-12-22"

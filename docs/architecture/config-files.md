@@ -6,6 +6,7 @@ Config folders: runs, API, repo, connection, agent files, forms, config sync.
 
 Config lives as plain files in app-home folders; `internal/configfs` is the one foundation every module uses. Terse facts, decisions in `docs/HISTORY.md` (v0.2.26 P450).
 
+- The Rust backend ports the foundation to `kira-config` (on `kira-files`); no app method runs on it yet. Its YAML reader, writer and edits answer as Go's do: recorded answers in `crates/kira-config/testdata`, rewritten by `go test ./internal/configfs -run TestRecordedAnswers -update`. Two deliberate differences: a block scalar at a wide indent gets a header hint its reader accepts, and a YAML 1.2 line break character stays quoted.
 - Layout (P540): every config folder is `<home>/config/<module>/`. `configfs.Root(home)` and `configfs.ModuleDir(home, module)` are the one resolver; no other code joins a home and a module name. Module names are package constants: `connfiles.Folder`, `apifiles.Folder`, `scripts.Folder` (`runs`), `adeflow.WorkflowsFolder`, `adeflow.StepsFolder`, `repocfg.Folder`, `agentctx.Folder` (`agent`), `llmprompts.Folder` (`prompts`). `config.EnsureLayoutAt` creates `<home>/config` before any watcher starts. A process projects files only into its own DB.
 - `agentctx` and `agentcfg` share `<home>/config/agent/`; both resolve it through `ModuleDir(home, agentctx.Folder)`.
 - Exception: `<home>/config/prompts/llm-prompts.json` is JSON and not a `configfs` module. It holds prompt overrides, no secrets.

@@ -1,0 +1,3204 @@
+[
+  {
+    "value": "{\"name\":\"plain\",\"tags\":[\"plain\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: plain\ntags:\n  - plain\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"plain\",\"tags\":[\"plain\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: plain\ntags:\n    - plain\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"plain\",\"tags\":[\"plain\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: plain, tags: [plain, x]}\n"
+  },
+  {
+    "value": "\"plain\"",
+    "indent": 2,
+    "yaml": "plain\n"
+  },
+  {
+    "value": "\"plain\"",
+    "indent": 4,
+    "yaml": "plain\n"
+  },
+  {
+    "value": "\"plain\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "plain\n"
+  },
+  {
+    "value": "{\"name\":\"two words\",\"tags\":[\"two words\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: two words\ntags:\n  - two words\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"two words\",\"tags\":[\"two words\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: two words\ntags:\n    - two words\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"two words\",\"tags\":[\"two words\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: two words, tags: [two words, x]}\n"
+  },
+  {
+    "value": "\"two words\"",
+    "indent": 2,
+    "yaml": "two words\n"
+  },
+  {
+    "value": "\"two words\"",
+    "indent": 4,
+    "yaml": "two words\n"
+  },
+  {
+    "value": "\"two words\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "two words\n"
+  },
+  {
+    "value": "{\"name\":\"yes\",\"tags\":[\"yes\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: yes\ntags:\n  - yes\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"yes\",\"tags\":[\"yes\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: yes\ntags:\n    - yes\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"yes\",\"tags\":[\"yes\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: yes, tags: [yes, x]}\n"
+  },
+  {
+    "value": "\"yes\"",
+    "indent": 2,
+    "yaml": "yes\n"
+  },
+  {
+    "value": "\"yes\"",
+    "indent": 4,
+    "yaml": "yes\n"
+  },
+  {
+    "value": "\"yes\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "yes\n"
+  },
+  {
+    "value": "{\"name\":\"no\",\"tags\":[\"no\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: no\ntags:\n  - no\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"no\",\"tags\":[\"no\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: no\ntags:\n    - no\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"no\",\"tags\":[\"no\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: no, tags: [no, x]}\n"
+  },
+  {
+    "value": "\"no\"",
+    "indent": 2,
+    "yaml": "no\n"
+  },
+  {
+    "value": "\"no\"",
+    "indent": 4,
+    "yaml": "no\n"
+  },
+  {
+    "value": "\"no\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "no\n"
+  },
+  {
+    "value": "{\"name\":\"on\",\"tags\":[\"on\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: on\ntags:\n  - on\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"on\",\"tags\":[\"on\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: on\ntags:\n    - on\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"on\",\"tags\":[\"on\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: on, tags: [on, x]}\n"
+  },
+  {
+    "value": "\"on\"",
+    "indent": 2,
+    "yaml": "on\n"
+  },
+  {
+    "value": "\"on\"",
+    "indent": 4,
+    "yaml": "on\n"
+  },
+  {
+    "value": "\"on\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "on\n"
+  },
+  {
+    "value": "{\"name\":\"off\",\"tags\":[\"off\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: off\ntags:\n  - off\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"off\",\"tags\":[\"off\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: off\ntags:\n    - off\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"off\",\"tags\":[\"off\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: off, tags: [off, x]}\n"
+  },
+  {
+    "value": "\"off\"",
+    "indent": 2,
+    "yaml": "off\n"
+  },
+  {
+    "value": "\"off\"",
+    "indent": 4,
+    "yaml": "off\n"
+  },
+  {
+    "value": "\"off\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "off\n"
+  },
+  {
+    "value": "{\"name\":\"y\",\"tags\":[\"y\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: y\ntags:\n  - y\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"y\",\"tags\":[\"y\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: y\ntags:\n    - y\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"y\",\"tags\":[\"y\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: y, tags: [y, x]}\n"
+  },
+  {
+    "value": "\"y\"",
+    "indent": 2,
+    "yaml": "y\n"
+  },
+  {
+    "value": "\"y\"",
+    "indent": 4,
+    "yaml": "y\n"
+  },
+  {
+    "value": "\"y\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "y\n"
+  },
+  {
+    "value": "{\"name\":\"true\",\"tags\":[\"true\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"true\"\ntags:\n  - \"true\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"true\",\"tags\":[\"true\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"true\"\ntags:\n    - \"true\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"true\",\"tags\":[\"true\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"true\", tags: [\"true\", x]}\n"
+  },
+  {
+    "value": "\"true\"",
+    "indent": 2,
+    "yaml": "\"true\"\n"
+  },
+  {
+    "value": "\"true\"",
+    "indent": 4,
+    "yaml": "\"true\"\n"
+  },
+  {
+    "value": "\"true\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"true\"\n"
+  },
+  {
+    "value": "{\"name\":\"TRUE\",\"tags\":[\"TRUE\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"TRUE\"\ntags:\n  - \"TRUE\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"TRUE\",\"tags\":[\"TRUE\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"TRUE\"\ntags:\n    - \"TRUE\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"TRUE\",\"tags\":[\"TRUE\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"TRUE\", tags: [\"TRUE\", x]}\n"
+  },
+  {
+    "value": "\"TRUE\"",
+    "indent": 2,
+    "yaml": "\"TRUE\"\n"
+  },
+  {
+    "value": "\"TRUE\"",
+    "indent": 4,
+    "yaml": "\"TRUE\"\n"
+  },
+  {
+    "value": "\"TRUE\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"TRUE\"\n"
+  },
+  {
+    "value": "{\"name\":\"null\",\"tags\":[\"null\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"null\"\ntags:\n  - \"null\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"null\",\"tags\":[\"null\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"null\"\ntags:\n    - \"null\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"null\",\"tags\":[\"null\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"null\", tags: [\"null\", x]}\n"
+  },
+  {
+    "value": "\"null\"",
+    "indent": 2,
+    "yaml": "\"null\"\n"
+  },
+  {
+    "value": "\"null\"",
+    "indent": 4,
+    "yaml": "\"null\"\n"
+  },
+  {
+    "value": "\"null\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"null\"\n"
+  },
+  {
+    "value": "{\"name\":\"Null\",\"tags\":[\"Null\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"Null\"\ntags:\n  - \"Null\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"Null\",\"tags\":[\"Null\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"Null\"\ntags:\n    - \"Null\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"Null\",\"tags\":[\"Null\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"Null\", tags: [\"Null\", x]}\n"
+  },
+  {
+    "value": "\"Null\"",
+    "indent": 2,
+    "yaml": "\"Null\"\n"
+  },
+  {
+    "value": "\"Null\"",
+    "indent": 4,
+    "yaml": "\"Null\"\n"
+  },
+  {
+    "value": "\"Null\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"Null\"\n"
+  },
+  {
+    "value": "{\"name\":\"~\",\"tags\":[\"~\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"~\"\ntags:\n  - \"~\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"~\",\"tags\":[\"~\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"~\"\ntags:\n    - \"~\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"~\",\"tags\":[\"~\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"~\", tags: [\"~\", x]}\n"
+  },
+  {
+    "value": "\"~\"",
+    "indent": 2,
+    "yaml": "\"~\"\n"
+  },
+  {
+    "value": "\"~\"",
+    "indent": 4,
+    "yaml": "\"~\"\n"
+  },
+  {
+    "value": "\"~\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"~\"\n"
+  },
+  {
+    "value": "{\"name\":\"\",\"tags\":[\"\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"\"\ntags:\n  - \"\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"\",\"tags\":[\"\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"\"\ntags:\n    - \"\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"\",\"tags\":[\"\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"\", tags: [\"\", x]}\n"
+  },
+  {
+    "value": "\"\"",
+    "indent": 2,
+    "yaml": "\"\"\n"
+  },
+  {
+    "value": "\"\"",
+    "indent": 4,
+    "yaml": "\"\"\n"
+  },
+  {
+    "value": "\"\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"\"\n"
+  },
+  {
+    "value": "{\"name\":\"1.0\",\"tags\":[\"1.0\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"1.0\"\ntags:\n  - \"1.0\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"1.0\",\"tags\":[\"1.0\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"1.0\"\ntags:\n    - \"1.0\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"1.0\",\"tags\":[\"1.0\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"1.0\", tags: [\"1.0\", x]}\n"
+  },
+  {
+    "value": "\"1.0\"",
+    "indent": 2,
+    "yaml": "\"1.0\"\n"
+  },
+  {
+    "value": "\"1.0\"",
+    "indent": 4,
+    "yaml": "\"1.0\"\n"
+  },
+  {
+    "value": "\"1.0\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"1.0\"\n"
+  },
+  {
+    "value": "{\"name\":\"1.\",\"tags\":[\"1.\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"1.\"\ntags:\n  - \"1.\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"1.\",\"tags\":[\"1.\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"1.\"\ntags:\n    - \"1.\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"1.\",\"tags\":[\"1.\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"1.\", tags: [\"1.\", x]}\n"
+  },
+  {
+    "value": "\"1.\"",
+    "indent": 2,
+    "yaml": "\"1.\"\n"
+  },
+  {
+    "value": "\"1.\"",
+    "indent": 4,
+    "yaml": "\"1.\"\n"
+  },
+  {
+    "value": "\"1.\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"1.\"\n"
+  },
+  {
+    "value": "{\"name\":\".5\",\"tags\":[\".5\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \".5\"\ntags:\n  - \".5\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\".5\",\"tags\":[\".5\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \".5\"\ntags:\n    - \".5\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\".5\",\"tags\":[\".5\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \".5\", tags: [\".5\", x]}\n"
+  },
+  {
+    "value": "\".5\"",
+    "indent": 2,
+    "yaml": "\".5\"\n"
+  },
+  {
+    "value": "\".5\"",
+    "indent": 4,
+    "yaml": "\".5\"\n"
+  },
+  {
+    "value": "\".5\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\".5\"\n"
+  },
+  {
+    "value": "{\"name\":\"-.5e3\",\"tags\":[\"-.5e3\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"-.5e3\"\ntags:\n  - \"-.5e3\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"-.5e3\",\"tags\":[\"-.5e3\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"-.5e3\"\ntags:\n    - \"-.5e3\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"-.5e3\",\"tags\":[\"-.5e3\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"-.5e3\", tags: [\"-.5e3\", x]}\n"
+  },
+  {
+    "value": "\"-.5e3\"",
+    "indent": 2,
+    "yaml": "\"-.5e3\"\n"
+  },
+  {
+    "value": "\"-.5e3\"",
+    "indent": 4,
+    "yaml": "\"-.5e3\"\n"
+  },
+  {
+    "value": "\"-.5e3\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"-.5e3\"\n"
+  },
+  {
+    "value": "{\"name\":\"1e3\",\"tags\":[\"1e3\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"1e3\"\ntags:\n  - \"1e3\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"1e3\",\"tags\":[\"1e3\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"1e3\"\ntags:\n    - \"1e3\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"1e3\",\"tags\":[\"1e3\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"1e3\", tags: [\"1e3\", x]}\n"
+  },
+  {
+    "value": "\"1e3\"",
+    "indent": 2,
+    "yaml": "\"1e3\"\n"
+  },
+  {
+    "value": "\"1e3\"",
+    "indent": 4,
+    "yaml": "\"1e3\"\n"
+  },
+  {
+    "value": "\"1e3\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"1e3\"\n"
+  },
+  {
+    "value": "{\"name\":\"0x10\",\"tags\":[\"0x10\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"0x10\"\ntags:\n  - \"0x10\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"0x10\",\"tags\":[\"0x10\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"0x10\"\ntags:\n    - \"0x10\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"0x10\",\"tags\":[\"0x10\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"0x10\", tags: [\"0x10\", x]}\n"
+  },
+  {
+    "value": "\"0x10\"",
+    "indent": 2,
+    "yaml": "\"0x10\"\n"
+  },
+  {
+    "value": "\"0x10\"",
+    "indent": 4,
+    "yaml": "\"0x10\"\n"
+  },
+  {
+    "value": "\"0x10\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"0x10\"\n"
+  },
+  {
+    "value": "{\"name\":\"0x\",\"tags\":[\"0x\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: 0x\ntags:\n  - 0x\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"0x\",\"tags\":[\"0x\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: 0x\ntags:\n    - 0x\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"0x\",\"tags\":[\"0x\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 0x, tags: [0x, x]}\n"
+  },
+  {
+    "value": "\"0x\"",
+    "indent": 2,
+    "yaml": "0x\n"
+  },
+  {
+    "value": "\"0x\"",
+    "indent": 4,
+    "yaml": "0x\n"
+  },
+  {
+    "value": "\"0x\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "0x\n"
+  },
+  {
+    "value": "{\"name\":\"0b11\",\"tags\":[\"0b11\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"0b11\"\ntags:\n  - \"0b11\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"0b11\",\"tags\":[\"0b11\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"0b11\"\ntags:\n    - \"0b11\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"0b11\",\"tags\":[\"0b11\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"0b11\", tags: [\"0b11\", x]}\n"
+  },
+  {
+    "value": "\"0b11\"",
+    "indent": 2,
+    "yaml": "\"0b11\"\n"
+  },
+  {
+    "value": "\"0b11\"",
+    "indent": 4,
+    "yaml": "\"0b11\"\n"
+  },
+  {
+    "value": "\"0b11\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"0b11\"\n"
+  },
+  {
+    "value": "{\"name\":\"0o7\",\"tags\":[\"0o7\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"0o7\"\ntags:\n  - \"0o7\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"0o7\",\"tags\":[\"0o7\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"0o7\"\ntags:\n    - \"0o7\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"0o7\",\"tags\":[\"0o7\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"0o7\", tags: [\"0o7\", x]}\n"
+  },
+  {
+    "value": "\"0o7\"",
+    "indent": 2,
+    "yaml": "\"0o7\"\n"
+  },
+  {
+    "value": "\"0o7\"",
+    "indent": 4,
+    "yaml": "\"0o7\"\n"
+  },
+  {
+    "value": "\"0o7\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"0o7\"\n"
+  },
+  {
+    "value": "{\"name\":\"007\",\"tags\":[\"007\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"007\"\ntags:\n  - \"007\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"007\",\"tags\":[\"007\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"007\"\ntags:\n    - \"007\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"007\",\"tags\":[\"007\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"007\", tags: [\"007\", x]}\n"
+  },
+  {
+    "value": "\"007\"",
+    "indent": 2,
+    "yaml": "\"007\"\n"
+  },
+  {
+    "value": "\"007\"",
+    "indent": 4,
+    "yaml": "\"007\"\n"
+  },
+  {
+    "value": "\"007\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"007\"\n"
+  },
+  {
+    "value": "{\"name\":\"08\",\"tags\":[\"08\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"08\"\ntags:\n  - \"08\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"08\",\"tags\":[\"08\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"08\"\ntags:\n    - \"08\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"08\",\"tags\":[\"08\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"08\", tags: [\"08\", x]}\n"
+  },
+  {
+    "value": "\"08\"",
+    "indent": 2,
+    "yaml": "\"08\"\n"
+  },
+  {
+    "value": "\"08\"",
+    "indent": 4,
+    "yaml": "\"08\"\n"
+  },
+  {
+    "value": "\"08\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"08\"\n"
+  },
+  {
+    "value": "{\"name\":\"09\",\"tags\":[\"09\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"09\"\ntags:\n  - \"09\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"09\",\"tags\":[\"09\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"09\"\ntags:\n    - \"09\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"09\",\"tags\":[\"09\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"09\", tags: [\"09\", x]}\n"
+  },
+  {
+    "value": "\"09\"",
+    "indent": 2,
+    "yaml": "\"09\"\n"
+  },
+  {
+    "value": "\"09\"",
+    "indent": 4,
+    "yaml": "\"09\"\n"
+  },
+  {
+    "value": "\"09\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"09\"\n"
+  },
+  {
+    "value": "{\"name\":\"+1\",\"tags\":[\"+1\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"+1\"\ntags:\n  - \"+1\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"+1\",\"tags\":[\"+1\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"+1\"\ntags:\n    - \"+1\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"+1\",\"tags\":[\"+1\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"+1\", tags: [\"+1\", x]}\n"
+  },
+  {
+    "value": "\"+1\"",
+    "indent": 2,
+    "yaml": "\"+1\"\n"
+  },
+  {
+    "value": "\"+1\"",
+    "indent": 4,
+    "yaml": "\"+1\"\n"
+  },
+  {
+    "value": "\"+1\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"+1\"\n"
+  },
+  {
+    "value": "{\"name\":\"-1\",\"tags\":[\"-1\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"-1\"\ntags:\n  - \"-1\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"-1\",\"tags\":[\"-1\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"-1\"\ntags:\n    - \"-1\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"-1\",\"tags\":[\"-1\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"-1\", tags: [\"-1\", x]}\n"
+  },
+  {
+    "value": "\"-1\"",
+    "indent": 2,
+    "yaml": "\"-1\"\n"
+  },
+  {
+    "value": "\"-1\"",
+    "indent": 4,
+    "yaml": "\"-1\"\n"
+  },
+  {
+    "value": "\"-1\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"-1\"\n"
+  },
+  {
+    "value": "{\"name\":\"1_000\",\"tags\":[\"1_000\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"1_000\"\ntags:\n  - \"1_000\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"1_000\",\"tags\":[\"1_000\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"1_000\"\ntags:\n    - \"1_000\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"1_000\",\"tags\":[\"1_000\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"1_000\", tags: [\"1_000\", x]}\n"
+  },
+  {
+    "value": "\"1_000\"",
+    "indent": 2,
+    "yaml": "\"1_000\"\n"
+  },
+  {
+    "value": "\"1_000\"",
+    "indent": 4,
+    "yaml": "\"1_000\"\n"
+  },
+  {
+    "value": "\"1_000\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"1_000\"\n"
+  },
+  {
+    "value": "{\"name\":\"1:30\",\"tags\":[\"1:30\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: 1:30\ntags:\n  - 1:30\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"1:30\",\"tags\":[\"1:30\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: 1:30\ntags:\n    - 1:30\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"1:30\",\"tags\":[\"1:30\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '1:30', tags: ['1:30', x]}\n"
+  },
+  {
+    "value": "\"1:30\"",
+    "indent": 2,
+    "yaml": "1:30\n"
+  },
+  {
+    "value": "\"1:30\"",
+    "indent": 4,
+    "yaml": "1:30\n"
+  },
+  {
+    "value": "\"1:30\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "1:30\n"
+  },
+  {
+    "value": "{\"name\":\"2001-01-01\",\"tags\":[\"2001-01-01\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"2001-01-01\"\ntags:\n  - \"2001-01-01\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"2001-01-01\",\"tags\":[\"2001-01-01\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"2001-01-01\"\ntags:\n    - \"2001-01-01\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"2001-01-01\",\"tags\":[\"2001-01-01\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"2001-01-01\", tags: [\"2001-01-01\", x]}\n"
+  },
+  {
+    "value": "\"2001-01-01\"",
+    "indent": 2,
+    "yaml": "\"2001-01-01\"\n"
+  },
+  {
+    "value": "\"2001-01-01\"",
+    "indent": 4,
+    "yaml": "\"2001-01-01\"\n"
+  },
+  {
+    "value": "\"2001-01-01\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"2001-01-01\"\n"
+  },
+  {
+    "value": "{\"name\":\"2001-1-1t1:2:3Z\",\"tags\":[\"2001-1-1t1:2:3Z\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"2001-1-1t1:2:3Z\"\ntags:\n  - \"2001-1-1t1:2:3Z\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"2001-1-1t1:2:3Z\",\"tags\":[\"2001-1-1t1:2:3Z\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"2001-1-1t1:2:3Z\"\ntags:\n    - \"2001-1-1t1:2:3Z\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"2001-1-1t1:2:3Z\",\"tags\":[\"2001-1-1t1:2:3Z\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"2001-1-1t1:2:3Z\", tags: [\"2001-1-1t1:2:3Z\", x]}\n"
+  },
+  {
+    "value": "\"2001-1-1t1:2:3Z\"",
+    "indent": 2,
+    "yaml": "\"2001-1-1t1:2:3Z\"\n"
+  },
+  {
+    "value": "\"2001-1-1t1:2:3Z\"",
+    "indent": 4,
+    "yaml": "\"2001-1-1t1:2:3Z\"\n"
+  },
+  {
+    "value": "\"2001-1-1t1:2:3Z\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"2001-1-1t1:2:3Z\"\n"
+  },
+  {
+    "value": "{\"name\":\"2001-13-01\",\"tags\":[\"2001-13-01\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: 2001-13-01\ntags:\n  - 2001-13-01\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"2001-13-01\",\"tags\":[\"2001-13-01\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: 2001-13-01\ntags:\n    - 2001-13-01\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"2001-13-01\",\"tags\":[\"2001-13-01\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 2001-13-01, tags: [2001-13-01, x]}\n"
+  },
+  {
+    "value": "\"2001-13-01\"",
+    "indent": 2,
+    "yaml": "2001-13-01\n"
+  },
+  {
+    "value": "\"2001-13-01\"",
+    "indent": 4,
+    "yaml": "2001-13-01\n"
+  },
+  {
+    "value": "\"2001-13-01\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "2001-13-01\n"
+  },
+  {
+    "value": "{\"name\":\"2001-01-01 10:00:00\",\"tags\":[\"2001-01-01 10:00:00\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"2001-01-01 10:00:00\"\ntags:\n  - \"2001-01-01 10:00:00\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"2001-01-01 10:00:00\",\"tags\":[\"2001-01-01 10:00:00\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"2001-01-01 10:00:00\"\ntags:\n    - \"2001-01-01 10:00:00\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"2001-01-01 10:00:00\",\"tags\":[\"2001-01-01 10:00:00\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"2001-01-01 10:00:00\", tags: [\"2001-01-01 10:00:00\", x]}\n"
+  },
+  {
+    "value": "\"2001-01-01 10:00:00\"",
+    "indent": 2,
+    "yaml": "\"2001-01-01 10:00:00\"\n"
+  },
+  {
+    "value": "\"2001-01-01 10:00:00\"",
+    "indent": 4,
+    "yaml": "\"2001-01-01 10:00:00\"\n"
+  },
+  {
+    "value": "\"2001-01-01 10:00:00\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"2001-01-01 10:00:00\"\n"
+  },
+  {
+    "value": "{\"name\":\"+.inf\",\"tags\":[\"+.inf\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"+.inf\"\ntags:\n  - \"+.inf\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"+.inf\",\"tags\":[\"+.inf\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"+.inf\"\ntags:\n    - \"+.inf\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"+.inf\",\"tags\":[\"+.inf\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"+.inf\", tags: [\"+.inf\", x]}\n"
+  },
+  {
+    "value": "\"+.inf\"",
+    "indent": 2,
+    "yaml": "\"+.inf\"\n"
+  },
+  {
+    "value": "\"+.inf\"",
+    "indent": 4,
+    "yaml": "\"+.inf\"\n"
+  },
+  {
+    "value": "\"+.inf\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"+.inf\"\n"
+  },
+  {
+    "value": "{\"name\":\"nan\",\"tags\":[\"nan\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: nan\ntags:\n  - nan\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"nan\",\"tags\":[\"nan\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: nan\ntags:\n    - nan\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"nan\",\"tags\":[\"nan\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: nan, tags: [nan, x]}\n"
+  },
+  {
+    "value": "\"nan\"",
+    "indent": 2,
+    "yaml": "nan\n"
+  },
+  {
+    "value": "\"nan\"",
+    "indent": 4,
+    "yaml": "nan\n"
+  },
+  {
+    "value": "\"nan\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "nan\n"
+  },
+  {
+    "value": "{\"name\":\"NaN\",\"tags\":[\"NaN\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: NaN\ntags:\n  - NaN\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"NaN\",\"tags\":[\"NaN\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: NaN\ntags:\n    - NaN\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"NaN\",\"tags\":[\"NaN\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: NaN, tags: [NaN, x]}\n"
+  },
+  {
+    "value": "\"NaN\"",
+    "indent": 2,
+    "yaml": "NaN\n"
+  },
+  {
+    "value": "\"NaN\"",
+    "indent": 4,
+    "yaml": "NaN\n"
+  },
+  {
+    "value": "\"NaN\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "NaN\n"
+  },
+  {
+    "value": "{\"name\":\".nan\",\"tags\":[\".nan\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \".nan\"\ntags:\n  - \".nan\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\".nan\",\"tags\":[\".nan\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \".nan\"\ntags:\n    - \".nan\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\".nan\",\"tags\":[\".nan\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \".nan\", tags: [\".nan\", x]}\n"
+  },
+  {
+    "value": "\".nan\"",
+    "indent": 2,
+    "yaml": "\".nan\"\n"
+  },
+  {
+    "value": "\".nan\"",
+    "indent": 4,
+    "yaml": "\".nan\"\n"
+  },
+  {
+    "value": "\".nan\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\".nan\"\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003c\\u003c\",\"tags\":[\"\\u003c\\u003c\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"<<\"\ntags:\n  - \"<<\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003c\\u003c\",\"tags\":[\"\\u003c\\u003c\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"<<\"\ntags:\n    - \"<<\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003c\\u003c\",\"tags\":[\"\\u003c\\u003c\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"<<\", tags: [\"<<\", x]}\n"
+  },
+  {
+    "value": "\"\\u003c\\u003c\"",
+    "indent": 2,
+    "yaml": "\"<<\"\n"
+  },
+  {
+    "value": "\"\\u003c\\u003c\"",
+    "indent": 4,
+    "yaml": "\"<<\"\n"
+  },
+  {
+    "value": "\"\\u003c\\u003c\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"<<\"\n"
+  },
+  {
+    "value": "{\"name\":\"=\",\"tags\":[\"=\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: =\ntags:\n  - =\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"=\",\"tags\":[\"=\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: =\ntags:\n    - =\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"=\",\"tags\":[\"=\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: =, tags: [=, x]}\n"
+  },
+  {
+    "value": "\"=\"",
+    "indent": 2,
+    "yaml": "=\n"
+  },
+  {
+    "value": "\"=\"",
+    "indent": 4,
+    "yaml": "=\n"
+  },
+  {
+    "value": "\"=\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "=\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003c\",\"tags\":[\"\\u003c\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: <\ntags:\n  - <\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003c\",\"tags\":[\"\\u003c\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: <\ntags:\n    - <\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003c\",\"tags\":[\"\\u003c\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: <, tags: [<, x]}\n"
+  },
+  {
+    "value": "\"\\u003c\"",
+    "indent": 2,
+    "yaml": "<\n"
+  },
+  {
+    "value": "\"\\u003c\"",
+    "indent": 4,
+    "yaml": "<\n"
+  },
+  {
+    "value": "\"\\u003c\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "<\n"
+  },
+  {
+    "value": "{\"name\":\" leading\",\"tags\":[\" leading\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: ' leading'\ntags:\n  - ' leading'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\" leading\",\"tags\":[\" leading\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: ' leading'\ntags:\n    - ' leading'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\" leading\",\"tags\":[\" leading\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: ' leading', tags: [' leading', x]}\n"
+  },
+  {
+    "value": "\" leading\"",
+    "indent": 2,
+    "yaml": "' leading'\n"
+  },
+  {
+    "value": "\" leading\"",
+    "indent": 4,
+    "yaml": "' leading'\n"
+  },
+  {
+    "value": "\" leading\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "' leading'\n"
+  },
+  {
+    "value": "{\"name\":\"trailing \",\"tags\":[\"trailing \",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: 'trailing '\ntags:\n  - 'trailing '\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"trailing \",\"tags\":[\"trailing \",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: 'trailing '\ntags:\n    - 'trailing '\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"trailing \",\"tags\":[\"trailing \",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 'trailing ', tags: ['trailing ', x]}\n"
+  },
+  {
+    "value": "\"trailing \"",
+    "indent": 2,
+    "yaml": "'trailing '\n"
+  },
+  {
+    "value": "\"trailing \"",
+    "indent": 4,
+    "yaml": "'trailing '\n"
+  },
+  {
+    "value": "\"trailing \"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'trailing '\n"
+  },
+  {
+    "value": "{\"name\":\"# hash\",\"tags\":[\"# hash\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '# hash'\ntags:\n  - '# hash'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"# hash\",\"tags\":[\"# hash\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '# hash'\ntags:\n    - '# hash'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"# hash\",\"tags\":[\"# hash\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '# hash', tags: ['# hash', x]}\n"
+  },
+  {
+    "value": "\"# hash\"",
+    "indent": 2,
+    "yaml": "'# hash'\n"
+  },
+  {
+    "value": "\"# hash\"",
+    "indent": 4,
+    "yaml": "'# hash'\n"
+  },
+  {
+    "value": "\"# hash\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'# hash'\n"
+  },
+  {
+    "value": "{\"name\":\"a: b\",\"tags\":[\"a: b\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: 'a: b'\ntags:\n  - 'a: b'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a: b\",\"tags\":[\"a: b\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: 'a: b'\ntags:\n    - 'a: b'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a: b\",\"tags\":[\"a: b\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 'a: b', tags: ['a: b', x]}\n"
+  },
+  {
+    "value": "\"a: b\"",
+    "indent": 2,
+    "yaml": "'a: b'\n"
+  },
+  {
+    "value": "\"a: b\"",
+    "indent": 4,
+    "yaml": "'a: b'\n"
+  },
+  {
+    "value": "\"a: b\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'a: b'\n"
+  },
+  {
+    "value": "{\"name\":\"a:b\",\"tags\":[\"a:b\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: a:b\ntags:\n  - a:b\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a:b\",\"tags\":[\"a:b\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: a:b\ntags:\n    - a:b\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a:b\",\"tags\":[\"a:b\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 'a:b', tags: ['a:b', x]}\n"
+  },
+  {
+    "value": "\"a:b\"",
+    "indent": 2,
+    "yaml": "a:b\n"
+  },
+  {
+    "value": "\"a:b\"",
+    "indent": 4,
+    "yaml": "a:b\n"
+  },
+  {
+    "value": "\"a:b\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "a:b\n"
+  },
+  {
+    "value": "{\"name\":\"x:\",\"tags\":[\"x:\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: 'x:'\ntags:\n  - 'x:'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"x:\",\"tags\":[\"x:\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: 'x:'\ntags:\n    - 'x:'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"x:\",\"tags\":[\"x:\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 'x:', tags: ['x:', x]}\n"
+  },
+  {
+    "value": "\"x:\"",
+    "indent": 2,
+    "yaml": "'x:'\n"
+  },
+  {
+    "value": "\"x:\"",
+    "indent": 4,
+    "yaml": "'x:'\n"
+  },
+  {
+    "value": "\"x:\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'x:'\n"
+  },
+  {
+    "value": "{\"name\":\": x\",\"tags\":[\": x\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: ': x'\ntags:\n  - ': x'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\": x\",\"tags\":[\": x\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: ': x'\ntags:\n    - ': x'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\": x\",\"tags\":[\": x\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: ': x', tags: [': x', x]}\n"
+  },
+  {
+    "value": "\": x\"",
+    "indent": 2,
+    "yaml": "': x'\n"
+  },
+  {
+    "value": "\": x\"",
+    "indent": 4,
+    "yaml": "': x'\n"
+  },
+  {
+    "value": "\": x\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "': x'\n"
+  },
+  {
+    "value": "{\"name\":\"a #b\",\"tags\":[\"a #b\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: 'a #b'\ntags:\n  - 'a #b'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a #b\",\"tags\":[\"a #b\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: 'a #b'\ntags:\n    - 'a #b'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a #b\",\"tags\":[\"a #b\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 'a #b', tags: ['a #b', x]}\n"
+  },
+  {
+    "value": "\"a #b\"",
+    "indent": 2,
+    "yaml": "'a #b'\n"
+  },
+  {
+    "value": "\"a #b\"",
+    "indent": 4,
+    "yaml": "'a #b'\n"
+  },
+  {
+    "value": "\"a #b\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'a #b'\n"
+  },
+  {
+    "value": "{\"name\":\"a,b\",\"tags\":[\"a,b\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: a,b\ntags:\n  - a,b\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a,b\",\"tags\":[\"a,b\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: a,b\ntags:\n    - a,b\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a,b\",\"tags\":[\"a,b\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 'a,b', tags: ['a,b', x]}\n"
+  },
+  {
+    "value": "\"a,b\"",
+    "indent": 2,
+    "yaml": "a,b\n"
+  },
+  {
+    "value": "\"a,b\"",
+    "indent": 4,
+    "yaml": "a,b\n"
+  },
+  {
+    "value": "\"a,b\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "a,b\n"
+  },
+  {
+    "value": "{\"name\":\"[x]\",\"tags\":[\"[x]\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '[x]'\ntags:\n  - '[x]'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"[x]\",\"tags\":[\"[x]\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '[x]'\ntags:\n    - '[x]'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"[x]\",\"tags\":[\"[x]\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '[x]', tags: ['[x]', x]}\n"
+  },
+  {
+    "value": "\"[x]\"",
+    "indent": 2,
+    "yaml": "'[x]'\n"
+  },
+  {
+    "value": "\"[x]\"",
+    "indent": 4,
+    "yaml": "'[x]'\n"
+  },
+  {
+    "value": "\"[x]\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'[x]'\n"
+  },
+  {
+    "value": "{\"name\":\"{flow}\",\"tags\":[\"{flow}\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '{flow}'\ntags:\n  - '{flow}'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"{flow}\",\"tags\":[\"{flow}\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '{flow}'\ntags:\n    - '{flow}'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"{flow}\",\"tags\":[\"{flow}\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '{flow}', tags: ['{flow}', x]}\n"
+  },
+  {
+    "value": "\"{flow}\"",
+    "indent": 2,
+    "yaml": "'{flow}'\n"
+  },
+  {
+    "value": "\"{flow}\"",
+    "indent": 4,
+    "yaml": "'{flow}'\n"
+  },
+  {
+    "value": "\"{flow}\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'{flow}'\n"
+  },
+  {
+    "value": "{\"name\":\"- dash\",\"tags\":[\"- dash\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '- dash'\ntags:\n  - '- dash'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"- dash\",\"tags\":[\"- dash\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '- dash'\ntags:\n    - '- dash'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"- dash\",\"tags\":[\"- dash\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '- dash', tags: ['- dash', x]}\n"
+  },
+  {
+    "value": "\"- dash\"",
+    "indent": 2,
+    "yaml": "'- dash'\n"
+  },
+  {
+    "value": "\"- dash\"",
+    "indent": 4,
+    "yaml": "'- dash'\n"
+  },
+  {
+    "value": "\"- dash\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'- dash'\n"
+  },
+  {
+    "value": "{\"name\":\"-\",\"tags\":[\"-\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '-'\ntags:\n  - '-'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"-\",\"tags\":[\"-\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '-'\ntags:\n    - '-'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"-\",\"tags\":[\"-\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '-', tags: ['-', x]}\n"
+  },
+  {
+    "value": "\"-\"",
+    "indent": 2,
+    "yaml": "'-'\n"
+  },
+  {
+    "value": "\"-\"",
+    "indent": 4,
+    "yaml": "'-'\n"
+  },
+  {
+    "value": "\"-\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'-'\n"
+  },
+  {
+    "value": "{\"name\":\"-x\",\"tags\":[\"-x\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: -x\ntags:\n  - -x\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"-x\",\"tags\":[\"-x\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: -x\ntags:\n    - -x\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"-x\",\"tags\":[\"-x\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: -x, tags: [-x, x]}\n"
+  },
+  {
+    "value": "\"-x\"",
+    "indent": 2,
+    "yaml": "-x\n"
+  },
+  {
+    "value": "\"-x\"",
+    "indent": 4,
+    "yaml": "-x\n"
+  },
+  {
+    "value": "\"-x\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "-x\n"
+  },
+  {
+    "value": "{\"name\":\"?\",\"tags\":[\"?\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '?'\ntags:\n  - '?'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"?\",\"tags\":[\"?\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '?'\ntags:\n    - '?'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"?\",\"tags\":[\"?\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '?', tags: ['?', x]}\n"
+  },
+  {
+    "value": "\"?\"",
+    "indent": 2,
+    "yaml": "'?'\n"
+  },
+  {
+    "value": "\"?\"",
+    "indent": 4,
+    "yaml": "'?'\n"
+  },
+  {
+    "value": "\"?\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'?'\n"
+  },
+  {
+    "value": "{\"name\":\"?x\",\"tags\":[\"?x\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: ?x\ntags:\n  - ?x\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"?x\",\"tags\":[\"?x\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: ?x\ntags:\n    - ?x\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"?x\",\"tags\":[\"?x\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '?x', tags: ['?x', x]}\n"
+  },
+  {
+    "value": "\"?x\"",
+    "indent": 2,
+    "yaml": "?x\n"
+  },
+  {
+    "value": "\"?x\"",
+    "indent": 4,
+    "yaml": "?x\n"
+  },
+  {
+    "value": "\"?x\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "?x\n"
+  },
+  {
+    "value": "{\"name\":\"|x\",\"tags\":[\"|x\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '|x'\ntags:\n  - '|x'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"|x\",\"tags\":[\"|x\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '|x'\ntags:\n    - '|x'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"|x\",\"tags\":[\"|x\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '|x', tags: ['|x', x]}\n"
+  },
+  {
+    "value": "\"|x\"",
+    "indent": 2,
+    "yaml": "'|x'\n"
+  },
+  {
+    "value": "\"|x\"",
+    "indent": 4,
+    "yaml": "'|x'\n"
+  },
+  {
+    "value": "\"|x\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'|x'\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003ex\",\"tags\":[\"\\u003ex\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '>x'\ntags:\n  - '>x'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003ex\",\"tags\":[\"\\u003ex\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '>x'\ntags:\n    - '>x'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\u003ex\",\"tags\":[\"\\u003ex\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '>x', tags: ['>x', x]}\n"
+  },
+  {
+    "value": "\"\\u003ex\"",
+    "indent": 2,
+    "yaml": "'>x'\n"
+  },
+  {
+    "value": "\"\\u003ex\"",
+    "indent": 4,
+    "yaml": "'>x'\n"
+  },
+  {
+    "value": "\"\\u003ex\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'>x'\n"
+  },
+  {
+    "value": "{\"name\":\"@at\",\"tags\":[\"@at\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '@at'\ntags:\n  - '@at'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"@at\",\"tags\":[\"@at\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '@at'\ntags:\n    - '@at'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"@at\",\"tags\":[\"@at\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '@at', tags: ['@at', x]}\n"
+  },
+  {
+    "value": "\"@at\"",
+    "indent": 2,
+    "yaml": "'@at'\n"
+  },
+  {
+    "value": "\"@at\"",
+    "indent": 4,
+    "yaml": "'@at'\n"
+  },
+  {
+    "value": "\"@at\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'@at'\n"
+  },
+  {
+    "value": "{\"name\":\"*star\",\"tags\":[\"*star\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '*star'\ntags:\n  - '*star'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"*star\",\"tags\":[\"*star\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '*star'\ntags:\n    - '*star'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"*star\",\"tags\":[\"*star\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '*star', tags: ['*star', x]}\n"
+  },
+  {
+    "value": "\"*star\"",
+    "indent": 2,
+    "yaml": "'*star'\n"
+  },
+  {
+    "value": "\"*star\"",
+    "indent": 4,
+    "yaml": "'*star'\n"
+  },
+  {
+    "value": "\"*star\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'*star'\n"
+  },
+  {
+    "value": "{\"name\":\"\\u0026amp\",\"tags\":[\"\\u0026amp\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '&amp'\ntags:\n  - '&amp'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\u0026amp\",\"tags\":[\"\\u0026amp\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '&amp'\ntags:\n    - '&amp'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\u0026amp\",\"tags\":[\"\\u0026amp\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '&amp', tags: ['&amp', x]}\n"
+  },
+  {
+    "value": "\"\\u0026amp\"",
+    "indent": 2,
+    "yaml": "'&amp'\n"
+  },
+  {
+    "value": "\"\\u0026amp\"",
+    "indent": 4,
+    "yaml": "'&amp'\n"
+  },
+  {
+    "value": "\"\\u0026amp\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'&amp'\n"
+  },
+  {
+    "value": "{\"name\":\"!bang\",\"tags\":[\"!bang\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '!bang'\ntags:\n  - '!bang'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"!bang\",\"tags\":[\"!bang\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '!bang'\ntags:\n    - '!bang'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"!bang\",\"tags\":[\"!bang\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '!bang', tags: ['!bang', x]}\n"
+  },
+  {
+    "value": "\"!bang\"",
+    "indent": 2,
+    "yaml": "'!bang'\n"
+  },
+  {
+    "value": "\"!bang\"",
+    "indent": 4,
+    "yaml": "'!bang'\n"
+  },
+  {
+    "value": "\"!bang\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'!bang'\n"
+  },
+  {
+    "value": "{\"name\":\"%pct\",\"tags\":[\"%pct\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '%pct'\ntags:\n  - '%pct'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"%pct\",\"tags\":[\"%pct\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '%pct'\ntags:\n    - '%pct'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"%pct\",\"tags\":[\"%pct\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '%pct', tags: ['%pct', x]}\n"
+  },
+  {
+    "value": "\"%pct\"",
+    "indent": 2,
+    "yaml": "'%pct'\n"
+  },
+  {
+    "value": "\"%pct\"",
+    "indent": 4,
+    "yaml": "'%pct'\n"
+  },
+  {
+    "value": "\"%pct\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'%pct'\n"
+  },
+  {
+    "value": "{\"name\":\"`tick\",\"tags\":[\"`tick\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '`tick'\ntags:\n  - '`tick'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"`tick\",\"tags\":[\"`tick\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '`tick'\ntags:\n    - '`tick'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"`tick\",\"tags\":[\"`tick\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '`tick', tags: ['`tick', x]}\n"
+  },
+  {
+    "value": "\"`tick\"",
+    "indent": 2,
+    "yaml": "'`tick'\n"
+  },
+  {
+    "value": "\"`tick\"",
+    "indent": 4,
+    "yaml": "'`tick'\n"
+  },
+  {
+    "value": "\"`tick\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'`tick'\n"
+  },
+  {
+    "value": "{\"name\":\"'q\",\"tags\":[\"'q\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '''q'\ntags:\n  - '''q'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"'q\",\"tags\":[\"'q\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '''q'\ntags:\n    - '''q'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"'q\",\"tags\":[\"'q\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '''q', tags: ['''q', x]}\n"
+  },
+  {
+    "value": "\"'q\"",
+    "indent": 2,
+    "yaml": "'''q'\n"
+  },
+  {
+    "value": "\"'q\"",
+    "indent": 4,
+    "yaml": "'''q'\n"
+  },
+  {
+    "value": "\"'q\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'''q'\n"
+  },
+  {
+    "value": "{\"name\":\"quote\\\"s'\",\"tags\":[\"quote\\\"s'\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: quote\"s'\ntags:\n  - quote\"s'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"quote\\\"s'\",\"tags\":[\"quote\\\"s'\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: quote\"s'\ntags:\n    - quote\"s'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"quote\\\"s'\",\"tags\":[\"quote\\\"s'\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: quote\"s', tags: [quote\"s', x]}\n"
+  },
+  {
+    "value": "\"quote\\\"s'\"",
+    "indent": 2,
+    "yaml": "quote\"s'\n"
+  },
+  {
+    "value": "\"quote\\\"s'\"",
+    "indent": 4,
+    "yaml": "quote\"s'\n"
+  },
+  {
+    "value": "\"quote\\\"s'\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "quote\"s'\n"
+  },
+  {
+    "value": "{\"name\":\"back\\\\slash\",\"tags\":[\"back\\\\slash\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: back\\slash\ntags:\n  - back\\slash\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"back\\\\slash\",\"tags\":[\"back\\\\slash\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: back\\slash\ntags:\n    - back\\slash\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"back\\\\slash\",\"tags\":[\"back\\\\slash\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: back\\slash, tags: [back\\slash, x]}\n"
+  },
+  {
+    "value": "\"back\\\\slash\"",
+    "indent": 2,
+    "yaml": "back\\slash\n"
+  },
+  {
+    "value": "\"back\\\\slash\"",
+    "indent": 4,
+    "yaml": "back\\slash\n"
+  },
+  {
+    "value": "\"back\\\\slash\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "back\\slash\n"
+  },
+  {
+    "value": "{\"name\":\"---x\",\"tags\":[\"---x\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '---x'\ntags:\n  - '---x'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"---x\",\"tags\":[\"---x\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '---x'\ntags:\n    - '---x'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"---x\",\"tags\":[\"---x\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '---x', tags: ['---x', x]}\n"
+  },
+  {
+    "value": "\"---x\"",
+    "indent": 2,
+    "yaml": "'---x'\n"
+  },
+  {
+    "value": "\"---x\"",
+    "indent": 4,
+    "yaml": "'---x'\n"
+  },
+  {
+    "value": "\"---x\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'---x'\n"
+  },
+  {
+    "value": "{\"name\":\"...\",\"tags\":[\"...\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: '...'\ntags:\n  - '...'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"...\",\"tags\":[\"...\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: '...'\ntags:\n    - '...'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"...\",\"tags\":[\"...\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '...', tags: ['...', x]}\n"
+  },
+  {
+    "value": "\"...\"",
+    "indent": 2,
+    "yaml": "'...'\n"
+  },
+  {
+    "value": "\"...\"",
+    "indent": 4,
+    "yaml": "'...'\n"
+  },
+  {
+    "value": "\"...\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'...'\n"
+  },
+  {
+    "value": "{\"name\":\"ünï ✓\",\"tags\":[\"ünï ✓\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: ünï ✓\ntags:\n  - ünï ✓\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"ünï ✓\",\"tags\":[\"ünï ✓\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: ünï ✓\ntags:\n    - ünï ✓\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"ünï ✓\",\"tags\":[\"ünï ✓\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: ünï ✓, tags: [ünï ✓, x]}\n"
+  },
+  {
+    "value": "\"ünï ✓\"",
+    "indent": 2,
+    "yaml": "ünï ✓\n"
+  },
+  {
+    "value": "\"ünï ✓\"",
+    "indent": 4,
+    "yaml": "ünï ✓\n"
+  },
+  {
+    "value": "\"ünï ✓\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "ünï ✓\n"
+  },
+  {
+    "value": "{\"name\":\"é: 1\",\"tags\":[\"é: 1\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: 'é: 1'\ntags:\n  - 'é: 1'\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"é: 1\",\"tags\":[\"é: 1\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: 'é: 1'\ntags:\n    - 'é: 1'\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"é: 1\",\"tags\":[\"é: 1\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: 'é: 1', tags: ['é: 1', x]}\n"
+  },
+  {
+    "value": "\"é: 1\"",
+    "indent": 2,
+    "yaml": "'é: 1'\n"
+  },
+  {
+    "value": "\"é: 1\"",
+    "indent": 4,
+    "yaml": "'é: 1'\n"
+  },
+  {
+    "value": "\"é: 1\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "'é: 1'\n"
+  },
+  {
+    "value": "{\"name\":\"emoji 😀\",\"tags\":[\"emoji 😀\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"emoji \\U0001F600\"\ntags:\n  - \"emoji \\U0001F600\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"emoji 😀\",\"tags\":[\"emoji 😀\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"emoji \\U0001F600\"\ntags:\n    - \"emoji \\U0001F600\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"emoji 😀\",\"tags\":[\"emoji 😀\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"emoji \\U0001F600\", tags: [\"emoji \\U0001F600\", x]}\n"
+  },
+  {
+    "value": "\"emoji 😀\"",
+    "indent": 2,
+    "yaml": "\"emoji \\U0001F600\"\n"
+  },
+  {
+    "value": "\"emoji 😀\"",
+    "indent": 4,
+    "yaml": "\"emoji \\U0001F600\"\n"
+  },
+  {
+    "value": "\"emoji 😀\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"emoji \\U0001F600\"\n"
+  },
+  {
+    "value": "{\"name\":\"tab\\there\",\"tags\":[\"tab\\there\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"tab\\there\"\ntags:\n  - \"tab\\there\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"tab\\there\",\"tags\":[\"tab\\there\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"tab\\there\"\ntags:\n    - \"tab\\there\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"tab\\there\",\"tags\":[\"tab\\there\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"tab\\there\", tags: [\"tab\\there\", x]}\n"
+  },
+  {
+    "value": "\"tab\\there\"",
+    "indent": 2,
+    "yaml": "\"tab\\there\"\n"
+  },
+  {
+    "value": "\"tab\\there\"",
+    "indent": 4,
+    "yaml": "\"tab\\there\"\n"
+  },
+  {
+    "value": "\"tab\\there\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"tab\\there\"\n"
+  },
+  {
+    "value": "{\"name\":\"a b\",\"tags\":[\"a b\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: a b\ntags:\n  - a b\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a b\",\"tags\":[\"a b\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: a b\ntags:\n    - a b\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a b\",\"tags\":[\"a b\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: a b, tags: [a b, x]}\n"
+  },
+  {
+    "value": "\"a b\"",
+    "indent": 2,
+    "yaml": "a b\n"
+  },
+  {
+    "value": "\"a b\"",
+    "indent": 4,
+    "yaml": "a b\n"
+  },
+  {
+    "value": "\"a b\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "a b\n"
+  },
+  {
+    "value": "{\"name\":\"bell\\u0007\",\"tags\":[\"bell\\u0007\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"bell\\a\"\ntags:\n  - \"bell\\a\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"bell\\u0007\",\"tags\":[\"bell\\u0007\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"bell\\a\"\ntags:\n    - \"bell\\a\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"bell\\u0007\",\"tags\":[\"bell\\u0007\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"bell\\a\", tags: [\"bell\\a\", x]}\n"
+  },
+  {
+    "value": "\"bell\\u0007\"",
+    "indent": 2,
+    "yaml": "\"bell\\a\"\n"
+  },
+  {
+    "value": "\"bell\\u0007\"",
+    "indent": 4,
+    "yaml": "\"bell\\a\"\n"
+  },
+  {
+    "value": "\"bell\\u0007\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"bell\\a\"\n"
+  },
+  {
+    "value": "{\"name\":\"line1\\nline2\",\"tags\":[\"line1\\nline2\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: |-\n  line1\n  line2\ntags:\n  - |-\n    line1\n    line2\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"line1\\nline2\",\"tags\":[\"line1\\nline2\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: |-\n    line1\n    line2\ntags:\n    - |-\n      line1\n      line2\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"line1\\nline2\",\"tags\":[\"line1\\nline2\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"line1\\nline2\", tags: [\"line1\\nline2\", x]}\n"
+  },
+  {
+    "value": "\"line1\\nline2\"",
+    "indent": 2,
+    "yaml": "|-\n  line1\n  line2\n"
+  },
+  {
+    "value": "\"line1\\nline2\"",
+    "indent": 4,
+    "yaml": "|-\n    line1\n    line2\n"
+  },
+  {
+    "value": "\"line1\\nline2\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "|-\n  line1\n  line2\n"
+  },
+  {
+    "value": "{\"name\":\"line1\\nline2\\n\",\"tags\":[\"line1\\nline2\\n\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: |\n  line1\n  line2\ntags:\n  - |\n    line1\n    line2\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"line1\\nline2\\n\",\"tags\":[\"line1\\nline2\\n\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: |\n    line1\n    line2\ntags:\n    - |\n      line1\n      line2\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"line1\\nline2\\n\",\"tags\":[\"line1\\nline2\\n\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"line1\\nline2\\n\", tags: [\"line1\\nline2\\n\", x]}\n"
+  },
+  {
+    "value": "\"line1\\nline2\\n\"",
+    "indent": 2,
+    "yaml": "|\n  line1\n  line2\n"
+  },
+  {
+    "value": "\"line1\\nline2\\n\"",
+    "indent": 4,
+    "yaml": "|\n    line1\n    line2\n"
+  },
+  {
+    "value": "\"line1\\nline2\\n\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "|\n  line1\n  line2\n"
+  },
+  {
+    "value": "{\"name\":\"keep\\n\\n\",\"tags\":[\"keep\\n\\n\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: |+\n  keep\n\ntags:\n  - |+\n    keep\n\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"keep\\n\\n\",\"tags\":[\"keep\\n\\n\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: |+\n    keep\n\ntags:\n    - |+\n      keep\n\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"keep\\n\\n\",\"tags\":[\"keep\\n\\n\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"keep\\n\\n\", tags: [\"keep\\n\\n\", x]}\n"
+  },
+  {
+    "value": "\"keep\\n\\n\"",
+    "indent": 2,
+    "yaml": "|+\n  keep\n\n"
+  },
+  {
+    "value": "\"keep\\n\\n\"",
+    "indent": 4,
+    "yaml": "|+\n    keep\n\n"
+  },
+  {
+    "value": "\"keep\\n\\n\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "|+\n  keep\n\n"
+  },
+  {
+    "value": "{\"name\":\"\\n\",\"tags\":[\"\\n\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: |2+\n\ntags:\n  - |2+\n\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\n\",\"tags\":[\"\\n\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: |4+\n\ntags:\n    - |4+\n\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\n\",\"tags\":[\"\\n\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"\\n\", tags: [\"\\n\", x]}\n"
+  },
+  {
+    "value": "\"\\n\"",
+    "indent": 2,
+    "yaml": "|2+\n\n"
+  },
+  {
+    "value": "\"\\n\"",
+    "indent": 4,
+    "yaml": "|4+\n\n"
+  },
+  {
+    "value": "\"\\n\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "|2+\n\n"
+  },
+  {
+    "value": "{\"name\":\"\\nstartsnl\",\"tags\":[\"\\nstartsnl\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: |2-\n\n  startsnl\ntags:\n  - |2-\n\n    startsnl\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"\\nstartsnl\",\"tags\":[\"\\nstartsnl\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"\\nstartsnl\", tags: [\"\\nstartsnl\", x]}\n"
+  },
+  {
+    "value": "\"\\nstartsnl\"",
+    "indent": 2,
+    "yaml": "|2-\n\n  startsnl\n"
+  },
+  {
+    "value": "\"\\nstartsnl\"",
+    "indent": 4,
+    "yaml": "|4-\n\n    startsnl\n"
+  },
+  {
+    "value": "\"\\nstartsnl\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "|2-\n\n  startsnl\n"
+  },
+  {
+    "value": "{\"name\":\"  indented\\nsecond\",\"tags\":[\"  indented\\nsecond\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: |2-\n    indented\n  second\ntags:\n  - |2-\n      indented\n    second\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"  indented\\nsecond\",\"tags\":[\"  indented\\nsecond\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"  indented\\nsecond\", tags: [\"  indented\\nsecond\", x]}\n"
+  },
+  {
+    "value": "\"  indented\\nsecond\"",
+    "indent": 2,
+    "yaml": "|2-\n    indented\n  second\n"
+  },
+  {
+    "value": "\"  indented\\nsecond\"",
+    "indent": 4,
+    "yaml": "|4-\n      indented\n    second\n"
+  },
+  {
+    "value": "\"  indented\\nsecond\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "|2-\n    indented\n  second\n"
+  },
+  {
+    "value": "{\"name\":\"\\tindent\\nx\",\"tags\":[\"\\tindent\\nx\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"\\tindent\\nx\", tags: [\"\\tindent\\nx\", x]}\n"
+  },
+  {
+    "value": "{\"name\":\"a \\nb\",\"tags\":[\"a \\nb\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"a \\nb\"\ntags:\n  - \"a \\nb\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a \\nb\",\"tags\":[\"a \\nb\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"a \\nb\"\ntags:\n    - \"a \\nb\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a \\nb\",\"tags\":[\"a \\nb\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"a \\nb\", tags: [\"a \\nb\", x]}\n"
+  },
+  {
+    "value": "\"a \\nb\"",
+    "indent": 2,
+    "yaml": "\"a \\nb\"\n"
+  },
+  {
+    "value": "\"a \\nb\"",
+    "indent": 4,
+    "yaml": "\"a \\nb\"\n"
+  },
+  {
+    "value": "\"a \\nb\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"a \\nb\"\n"
+  },
+  {
+    "value": "{\"name\":\"a\\n \\nb\",\"tags\":[\"a\\n \\nb\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"a\\n \\nb\"\ntags:\n  - \"a\\n \\nb\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a\\n \\nb\",\"tags\":[\"a\\n \\nb\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"a\\n \\nb\"\ntags:\n    - \"a\\n \\nb\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a\\n \\nb\",\"tags\":[\"a\\n \\nb\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"a\\n \\nb\", tags: [\"a\\n \\nb\", x]}\n"
+  },
+  {
+    "value": "\"a\\n \\nb\"",
+    "indent": 2,
+    "yaml": "\"a\\n \\nb\"\n"
+  },
+  {
+    "value": "\"a\\n \\nb\"",
+    "indent": 4,
+    "yaml": "\"a\\n \\nb\"\n"
+  },
+  {
+    "value": "\"a\\n \\nb\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"a\\n \\nb\"\n"
+  },
+  {
+    "value": "{\"name\":\"a\\n b\\n\",\"tags\":[\"a\\n b\\n\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: |\n  a\n   b\ntags:\n  - |\n    a\n     b\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a\\n b\\n\",\"tags\":[\"a\\n b\\n\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: |\n    a\n     b\ntags:\n    - |\n      a\n       b\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a\\n b\\n\",\"tags\":[\"a\\n b\\n\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"a\\n b\\n\", tags: [\"a\\n b\\n\", x]}\n"
+  },
+  {
+    "value": "\"a\\n b\\n\"",
+    "indent": 2,
+    "yaml": "|\n  a\n   b\n"
+  },
+  {
+    "value": "\"a\\n b\\n\"",
+    "indent": 4,
+    "yaml": "|\n    a\n     b\n"
+  },
+  {
+    "value": "\"a\\n b\\n\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "|\n  a\n   b\n"
+  },
+  {
+    "value": "{\"name\":\"a\\r\\nb\",\"tags\":[\"a\\r\\nb\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"a\\r\\nb\"\ntags:\n  - \"a\\r\\nb\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"a\\r\\nb\",\"tags\":[\"a\\r\\nb\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"a\\r\\nb\"\ntags:\n    - \"a\\r\\nb\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"a\\r\\nb\",\"tags\":[\"a\\r\\nb\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"a\\r\\nb\", tags: [\"a\\r\\nb\", x]}\n"
+  },
+  {
+    "value": "\"a\\r\\nb\"",
+    "indent": 2,
+    "yaml": "\"a\\r\\nb\"\n"
+  },
+  {
+    "value": "\"a\\r\\nb\"",
+    "indent": 4,
+    "yaml": "\"a\\r\\nb\"\n"
+  },
+  {
+    "value": "\"a\\r\\nb\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"a\\r\\nb\"\n"
+  },
+  {
+    "value": "{\"name\":\"end space \\n\",\"tags\":[\"end space \\n\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: \"end space \\n\"\ntags:\n  - \"end space \\n\"\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"end space \\n\",\"tags\":[\"end space \\n\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: \"end space \\n\"\ntags:\n    - \"end space \\n\"\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"end space \\n\",\"tags\":[\"end space \\n\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"end space \\n\", tags: [\"end space \\n\", x]}\n"
+  },
+  {
+    "value": "\"end space \\n\"",
+    "indent": 2,
+    "yaml": "\"end space \\n\"\n"
+  },
+  {
+    "value": "\"end space \\n\"",
+    "indent": 4,
+    "yaml": "\"end space \\n\"\n"
+  },
+  {
+    "value": "\"end space \\n\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "\"end space \\n\"\n"
+  },
+  {
+    "value": "{\"name\":\"x\\n\\ny\",\"tags\":[\"x\\n\\ny\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: |-\n  x\n\n  y\ntags:\n  - |-\n    x\n\n    y\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"x\\n\\ny\",\"tags\":[\"x\\n\\ny\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: |-\n    x\n\n    y\ntags:\n    - |-\n      x\n\n      y\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"x\\n\\ny\",\"tags\":[\"x\\n\\ny\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: \"x\\n\\ny\", tags: [\"x\\n\\ny\", x]}\n"
+  },
+  {
+    "value": "\"x\\n\\ny\"",
+    "indent": 2,
+    "yaml": "|-\n  x\n\n  y\n"
+  },
+  {
+    "value": "\"x\\n\\ny\"",
+    "indent": 4,
+    "yaml": "|-\n    x\n\n    y\n"
+  },
+  {
+    "value": "\"x\\n\\ny\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "|-\n  x\n\n  y\n"
+  },
+  {
+    "value": "{\"name\":\"${secret:a}\",\"tags\":[\"${secret:a}\",\"x\"]}",
+    "indent": 2,
+    "yaml": "name: ${secret:a}\ntags:\n  - ${secret:a}\n  - x\n"
+  },
+  {
+    "value": "{\"name\":\"${secret:a}\",\"tags\":[\"${secret:a}\",\"x\"]}",
+    "indent": 4,
+    "yaml": "name: ${secret:a}\ntags:\n    - ${secret:a}\n    - x\n"
+  },
+  {
+    "value": "{\"name\":\"${secret:a}\",\"tags\":[\"${secret:a}\",\"x\"]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{name: '${secret:a}', tags: ['${secret:a}', x]}\n"
+  },
+  {
+    "value": "\"${secret:a}\"",
+    "indent": 2,
+    "yaml": "${secret:a}\n"
+  },
+  {
+    "value": "\"${secret:a}\"",
+    "indent": 4,
+    "yaml": "${secret:a}\n"
+  },
+  {
+    "value": "\"${secret:a}\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "${secret:a}\n"
+  },
+  {
+    "value": "{\"a b\":1}",
+    "indent": 2,
+    "yaml": "a b: 1\n"
+  },
+  {
+    "value": "{\"a b\":1}",
+    "indent": 4,
+    "yaml": "a b: 1\n"
+  },
+  {
+    "value": "{\"a b\":1}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{a b: 1}\n"
+  },
+  {
+    "value": "{\"a b\":[1,2]}",
+    "indent": 2,
+    "yaml": "a b:\n  - 1\n  - 2\n"
+  },
+  {
+    "value": "{\"a b\":[1,2]}",
+    "indent": 4,
+    "yaml": "a b:\n    - 1\n    - 2\n"
+  },
+  {
+    "value": "{\"a b\":[1,2]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{a b: [1, 2]}\n"
+  },
+  {
+    "value": "{\"yes\":1}",
+    "indent": 2,
+    "yaml": "yes: 1\n"
+  },
+  {
+    "value": "{\"yes\":1}",
+    "indent": 4,
+    "yaml": "yes: 1\n"
+  },
+  {
+    "value": "{\"yes\":1}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{yes: 1}\n"
+  },
+  {
+    "value": "{\"yes\":[1,2]}",
+    "indent": 2,
+    "yaml": "yes:\n  - 1\n  - 2\n"
+  },
+  {
+    "value": "{\"yes\":[1,2]}",
+    "indent": 4,
+    "yaml": "yes:\n    - 1\n    - 2\n"
+  },
+  {
+    "value": "{\"yes\":[1,2]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{yes: [1, 2]}\n"
+  },
+  {
+    "value": "{\"1\":1}",
+    "indent": 2,
+    "yaml": "\"1\": 1\n"
+  },
+  {
+    "value": "{\"1\":1}",
+    "indent": 4,
+    "yaml": "\"1\": 1\n"
+  },
+  {
+    "value": "{\"1\":1}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{\"1\": 1}\n"
+  },
+  {
+    "value": "{\"1\":[1,2]}",
+    "indent": 2,
+    "yaml": "\"1\":\n  - 1\n  - 2\n"
+  },
+  {
+    "value": "{\"1\":[1,2]}",
+    "indent": 4,
+    "yaml": "\"1\":\n    - 1\n    - 2\n"
+  },
+  {
+    "value": "{\"1\":[1,2]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{\"1\": [1, 2]}\n"
+  },
+  {
+    "value": "{\"\":1}",
+    "indent": 2,
+    "yaml": "\"\": 1\n"
+  },
+  {
+    "value": "{\"\":1}",
+    "indent": 4,
+    "yaml": "\"\": 1\n"
+  },
+  {
+    "value": "{\"\":1}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{\"\": 1}\n"
+  },
+  {
+    "value": "{\"\":[1,2]}",
+    "indent": 2,
+    "yaml": "\"\":\n  - 1\n  - 2\n"
+  },
+  {
+    "value": "{\"\":[1,2]}",
+    "indent": 4,
+    "yaml": "\"\":\n    - 1\n    - 2\n"
+  },
+  {
+    "value": "{\"\":[1,2]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{\"\": [1, 2]}\n"
+  },
+  {
+    "value": "{\"a\\nb\":1}",
+    "indent": 2,
+    "yaml": "? |-\n  a\n  b\n: 1\n"
+  },
+  {
+    "value": "{\"a\\nb\":1}",
+    "indent": 4,
+    "yaml": "? |-\n    a\n    b\n: 1\n"
+  },
+  {
+    "value": "{\"a\\nb\":1}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{? \"a\\nb\" : 1}\n"
+  },
+  {
+    "value": "{\"a\\nb\":[1,2]}",
+    "indent": 2,
+    "yaml": "? |-\n  a\n  b\n: - 1\n  - 2\n"
+  },
+  {
+    "value": "{\"a\\nb\":[1,2]}",
+    "indent": 4,
+    "yaml": "? |-\n    a\n    b\n:   - 1\n    - 2\n"
+  },
+  {
+    "value": "{\"a\\nb\":[1,2]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{? \"a\\nb\" : [1, 2]}\n"
+  },
+  {
+    "value": "{\"\\u003c\\u003c\":1}",
+    "indent": 2,
+    "yaml": "\"<<\": 1\n"
+  },
+  {
+    "value": "{\"\\u003c\\u003c\":1}",
+    "indent": 4,
+    "yaml": "\"<<\": 1\n"
+  },
+  {
+    "value": "{\"\\u003c\\u003c\":1}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{\"<<\": 1}\n"
+  },
+  {
+    "value": "{\"\\u003c\\u003c\":[1,2]}",
+    "indent": 2,
+    "yaml": "\"<<\":\n  - 1\n  - 2\n"
+  },
+  {
+    "value": "{\"\\u003c\\u003c\":[1,2]}",
+    "indent": 4,
+    "yaml": "\"<<\":\n    - 1\n    - 2\n"
+  },
+  {
+    "value": "{\"\\u003c\\u003c\":[1,2]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{\"<<\": [1, 2]}\n"
+  },
+  {
+    "value": "{\"k: v\":1}",
+    "indent": 2,
+    "yaml": "'k: v': 1\n"
+  },
+  {
+    "value": "{\"k: v\":1}",
+    "indent": 4,
+    "yaml": "'k: v': 1\n"
+  },
+  {
+    "value": "{\"k: v\":1}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{'k: v': 1}\n"
+  },
+  {
+    "value": "{\"k: v\":[1,2]}",
+    "indent": 2,
+    "yaml": "'k: v':\n  - 1\n  - 2\n"
+  },
+  {
+    "value": "{\"k: v\":[1,2]}",
+    "indent": 4,
+    "yaml": "'k: v':\n    - 1\n    - 2\n"
+  },
+  {
+    "value": "{\"k: v\":[1,2]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{'k: v': [1, 2]}\n"
+  },
+  {
+    "value": "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":1}",
+    "indent": 2,
+    "yaml": "? kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\n: 1\n"
+  },
+  {
+    "value": "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":1}",
+    "indent": 4,
+    "yaml": "? kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\n: 1\n"
+  },
+  {
+    "value": "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":1}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{? kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk : 1}\n"
+  },
+  {
+    "value": "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":[1,2]}",
+    "indent": 2,
+    "yaml": "? kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\n: - 1\n  - 2\n"
+  },
+  {
+    "value": "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":[1,2]}",
+    "indent": 4,
+    "yaml": "? kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\n:   - 1\n    - 2\n"
+  },
+  {
+    "value": "{\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\":[1,2]}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{? kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk : [1, 2]}\n"
+  },
+  {
+    "value": "{\"z\":1,\"a\":{\"b\":[1,{\"c\":[],\"d\":{}},[[1,2],[]],{\"e\":{\"f\":null,\"g\":true},\"h\":[false]}]},\"m\":{}}",
+    "indent": 2,
+    "yaml": "z: 1\na:\n  b:\n    - 1\n    - c: []\n      d: {}\n    - - - 1\n        - 2\n      - []\n    - e:\n        f: null\n        g: true\n      h:\n        - false\nm: {}\n"
+  },
+  {
+    "value": "{\"z\":1,\"a\":{\"b\":[1,{\"c\":[],\"d\":{}},[[1,2],[]],{\"e\":{\"f\":null,\"g\":true},\"h\":[false]}]},\"m\":{}}",
+    "indent": 4,
+    "yaml": "z: 1\na:\n    b:\n        - 1\n        - c: []\n          d: {}\n        - - - 1\n            - 2\n          - []\n        - e:\n            f: null\n            g: true\n          h:\n            - false\nm: {}\n"
+  },
+  {
+    "value": "{\"z\":1,\"a\":{\"b\":[1,{\"c\":[],\"d\":{}},[[1,2],[]],{\"e\":{\"f\":null,\"g\":true},\"h\":[false]}]},\"m\":{}}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{z: 1, a: {b: [1, {c: [], d: {}}, [[1, 2], []], {e: {f: null, g: true}, h: [false]}]}, m: {}}\n"
+  },
+  {
+    "value": "[{\"id\":\"a\",\"run\":\"x\\ny\\n\"},{\"id\":\"b\",\"items\":[{\"n\":1}]}]",
+    "indent": 2,
+    "yaml": "- id: a\n  run: |\n    x\n    y\n- id: b\n  items:\n    - n: 1\n"
+  },
+  {
+    "value": "[{\"id\":\"a\",\"run\":\"x\\ny\\n\"},{\"id\":\"b\",\"items\":[{\"n\":1}]}]",
+    "indent": 4,
+    "yaml": "- id: a\n  run: |\n    x\n    y\n- id: b\n  items:\n    - n: 1\n"
+  },
+  {
+    "value": "[{\"id\":\"a\",\"run\":\"x\\ny\\n\"},{\"id\":\"b\",\"items\":[{\"n\":1}]}]",
+    "indent": 2,
+    "flow": true,
+    "yaml": "[{id: a, run: \"x\\ny\\n\"}, {id: b, items: [{n: 1}]}]\n"
+  },
+  {
+    "value": "{}",
+    "indent": 2,
+    "yaml": "{}\n"
+  },
+  {
+    "value": "{}",
+    "indent": 4,
+    "yaml": "{}\n"
+  },
+  {
+    "value": "{}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{}\n"
+  },
+  {
+    "value": "[]",
+    "indent": 2,
+    "yaml": "[]\n"
+  },
+  {
+    "value": "[]",
+    "indent": 4,
+    "yaml": "[]\n"
+  },
+  {
+    "value": "[]",
+    "indent": 2,
+    "flow": true,
+    "yaml": "[]\n"
+  },
+  {
+    "value": "null",
+    "indent": 2,
+    "yaml": "null\n"
+  },
+  {
+    "value": "null",
+    "indent": 4,
+    "yaml": "null\n"
+  },
+  {
+    "value": "null",
+    "indent": 2,
+    "flow": true,
+    "yaml": "null\n"
+  },
+  {
+    "value": "12",
+    "indent": 2,
+    "yaml": "12\n"
+  },
+  {
+    "value": "12",
+    "indent": 4,
+    "yaml": "12\n"
+  },
+  {
+    "value": "12",
+    "indent": 2,
+    "flow": true,
+    "yaml": "12\n"
+  },
+  {
+    "value": "\"root\"",
+    "indent": 2,
+    "yaml": "root\n"
+  },
+  {
+    "value": "\"root\"",
+    "indent": 4,
+    "yaml": "root\n"
+  },
+  {
+    "value": "\"root\"",
+    "indent": 2,
+    "flow": true,
+    "yaml": "root\n"
+  },
+  {
+    "value": "{\"a\":{\"b\":{\"c\":\"d\\ne\"}}}",
+    "indent": 2,
+    "yaml": "a:\n  b:\n    c: |-\n      d\n      e\n"
+  },
+  {
+    "value": "{\"a\":{\"b\":{\"c\":\"d\\ne\"}}}",
+    "indent": 4,
+    "yaml": "a:\n    b:\n        c: |-\n            d\n            e\n"
+  },
+  {
+    "value": "{\"a\":{\"b\":{\"c\":\"d\\ne\"}}}",
+    "indent": 2,
+    "flow": true,
+    "yaml": "{a: {b: {c: \"d\\ne\"}}}\n"
+  },
+  {
+    "value": "{\"a\":1}",
+    "header": "Kira test.\nSecond line.\n",
+    "indent": 2,
+    "yaml": "# Kira test.\n# Second line.\na: 1\n"
+  }
+]

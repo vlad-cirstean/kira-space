@@ -24,22 +24,23 @@ apps/kira-space/internal/filesearch.TestScanFile_ZeroWidthPatternTerminates: P10
 apps/kira-space/internal/openedfiles.TestCoalescer: P1032 port
 apps/kira-space/internal/storage/repos.TestApplyFolderHiddenSkipsChangedRepos: P1032 port
 apps/kira-space/internal/storage/repos.TestCodeReposRepo_Reorder: P1032 port
-internal/configfs.TestAgentsDocCoversSchema: P1020 port
-internal/configfs.TestAgentsDocKeyedBy: P1020 port
-internal/configfs.TestEditYAML: P1020 port
-internal/configfs.TestEditYAMLUnset: P1020 port
-internal/configfs.TestFolderEdit: P1020 port
-internal/configfs.TestRefs: P1020 port
-internal/configfs.TestRenderYAML_roundTrip: P1020 port
-internal/configfs.TestSchema_problemLines: P1020 port
-internal/configfs.TestSchema_referenceFields: P1020 port
-internal/configfs.TestSchema_validAndRules: P1020 port
-internal/configfs.TestWatch_atomicWriteFiresOnce: P1020 port
-internal/configfs.TestWatch_burstsAndFiltering: P1020 port
-internal/configfs.TestWatch_dirCreatedLater: P1020 port
-internal/configfs.TestWholeSecretAndResolve: P1020 port
-internal/configfs.TestYAMLSchemaSkip: P1020 port
-internal/configfs.TestYAMLSchemaZeroSkipFailsFirstProblem: P1020 port
+internal/configfs.TestAgentsDocCoversSchema: P1020 ported kira-config the_doc_covers_the_schema
+internal/configfs.TestAgentsDocKeyedBy: P1020 ported kira-config a_key_can_name_the_item
+internal/configfs.TestEditYAML: P1020 ported kira-config sets_in_order_creating_parents
+internal/configfs.TestEditYAMLUnset: P1020 ported kira-config unsets_and_prunes
+internal/configfs.TestFolderEdit: P1020 ported kira-config edit_retries_one_conflict
+internal/configfs.TestRecordedAnswers: P1020 drop writes the answers the Rust tests of kira-config read
+internal/configfs.TestRefs: P1020 ported kira-config finds_references
+internal/configfs.TestRenderYAML_roundTrip: P1020 ported kira-config renders_as_go_does
+internal/configfs.TestSchema_problemLines: P1020 ported kira-config problems_are_those_of_go
+internal/configfs.TestSchema_referenceFields: P1020 ported kira-config reference_fields
+internal/configfs.TestSchema_validAndRules: P1020 ported kira-config rules_run_after_the_schema_and_take_their_line
+internal/configfs.TestWatch_atomicWriteFiresOnce: P1020 ported kira-config an_atomic_write_fires_once
+internal/configfs.TestWatch_burstsAndFiltering: P1020 ported kira-config one_call_per_burst_for_config_files_only
+internal/configfs.TestWatch_dirCreatedLater: P1020 ported kira-config a_folder_created_later_is_watched
+internal/configfs.TestWholeSecretAndResolve: P1020 ported kira-config whole_secret_and_resolve
+internal/configfs.TestYAMLSchemaSkip: P1020 ported kira-config drops_bad_items
+internal/configfs.TestYAMLSchemaZeroSkipFailsFirstProblem: P1020 ported kira-config without_skipping_the_first_problem_fails
 internal/fileservice.TestContainSymlinks: P1020 ported kira-files contained_links
 internal/fileservice.TestErrorsArePathErrors: P1020 ported kira-files errors_name_the_call_and_not_the_root
 internal/fileservice.TestExclusiveWriteRace: P1020 ported kira-files one_exclusive_writer_wins

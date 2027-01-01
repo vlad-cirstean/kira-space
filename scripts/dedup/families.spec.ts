@@ -171,6 +171,26 @@ describe('Rust families', () => {
       'fn go() {\n    notify::recommended_watcher(f);\n}',
       [],
     ],
+    [
+      'crates/kira-x/src/a.rs',
+      'fn go() {\n    granit_parser::Parser::new_from_str(t);\n}',
+      ['yaml-edit:go'],
+    ],
+    [
+      'crates/kira-config/src/yaml/tree.rs',
+      'fn go() {\n    granit_parser::Parser::new_from_str(t);\n}',
+      [],
+    ],
+    [
+      'crates/kira-x/src/a.rs',
+      'fn go() {\n    let out = edit_yaml(t, &e)?;\n    folder.save(f, h, out);\n}',
+      ['config-edit:go'],
+    ],
+    [
+      'crates/kira-config/src/folder.rs',
+      'fn go() {\n    let out = edit_yaml(t, &e)?;\n    self.save(f, h, out);\n}',
+      [],
+    ],
     ['a.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', ['frame-prefix:f']],
     ['internal/lenframe/x.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', []],
   ];

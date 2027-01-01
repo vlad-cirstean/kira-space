@@ -633,7 +633,14 @@ export const FAMILIES: readonly Family[] = [
       body: /yaml\.NewEncoder\(/,
       notIn: /(?:^|\/)internal\/configfs\//,
     },
-    lib: { go: /configfs\.(?:EncodeYAML|ParseMapping|MapIndex|SetKey|RemoveKey|ValueNode)\(/ },
+    rs: {
+      body: /\bgranit_parser::/,
+      notIn: /(?:^|\/)crates\/kira-config\/src\/yaml\//,
+    },
+    lib: {
+      go: /configfs\.(?:EncodeYAML|ParseMapping|MapIndex|SetKey|RemoveKey|ValueNode)\(/,
+      rs: /\bedit_yaml\(/,
+    },
   },
   {
     id: 'config-edit',
@@ -641,7 +648,12 @@ export const FAMILIES: readonly Family[] = [
       body: /ErrConflict\)\s*&&\s*attempt|\.Read\(\w+\)[\s\S]*EditYAML\([\s\S]*\.Save\(\w+,\s*hash/,
       notIn: /(?:^|\/)internal\/configfs\//,
     },
-    lib: { go: /\.Edit\(\w+,/ },
+    rs: {
+      // An edited text saved by hand, without the folder's check and conflict retry.
+      body: /\bedit_yaml\([\s\S]*\.save\(/,
+      notIn: /(?:^|\/)crates\/kira-config\/src\//,
+    },
+    lib: { go: /\.Edit\(\w+,/, rs: /\.edit\(/ },
   },
   {
     id: 'byte-lru',
