@@ -148,14 +148,13 @@ mod cases {
         no_stray_groups(&groups).await.expect("no stray group");
     }
 
-    /// The exit code and the output of the released `kira-runner`.
-    async fn cli(args: &[&str]) -> (i32, String) {
+    /// The exit code, output and complaints of the released `kira-runner`.
+    async fn cli(args: &[&str]) -> (i32, String, String) {
         let runner = program::runner(Kind::Released).await.expect("runner");
         let argv: Vec<OsString> = std::iter::once(runner.into_os_string())
             .chain(args.iter().map(OsString::from))
             .collect();
-        let (code, out, _) = capture(&argv, None, own_env()).await;
-        (code, out)
+        capture(&argv, None, own_env()).await
     }
 
     /// `kira-runner list` and `kira-runner stop` reach every running daemon under a home.
@@ -168,8 +167,8 @@ mod cases {
             .mode(0o700)
             .create(proc.launcher.home.join("stale"))
             .expect("stale folder");
-        let (code, list) = cli(&["list", "--home", home]).await;
-        assert_eq!(code, 0, "{list}");
+        let (code, list, errors) = cli(&["list", "--home", home]).await;
+        assert_eq!(code, 0, "{list} {errors}");
         let lines: Vec<&str> = list.lines().collect();
         let starts = [
             "chaos agent1 agent t1 pid ",
@@ -180,8 +179,8 @@ mod cases {
         for (line, start) in lines.iter().zip(starts) {
             assert!(line.starts_with(start), "{list}");
         }
-        let (code, out) = cli(&["stop", "--home", home, "--grace", "300ms"]).await;
-        assert_eq!((code, out.as_str()), (0, "chaos: stopped 3"));
+        let (code, out, errors) = cli(&["stop", "--home", home, "--grace", "300ms"]).await;
+        assert_eq!((code, out.as_str()), (0, "chaos: stopped 3"), "{errors}");
         daemon_gone(&proc).await;
         no_stray_groups(&groups).await.expect("no stray group");
     }
