@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehost"
@@ -169,7 +170,7 @@ func TestRowLookupFlush(t *testing.T) {
 	send := func(branch string) error {
 		t.Helper()
 		res := await(t, callTool(agent, "state", map[string]any{"action": "message.send", "args": map[string]any{"to": "user", "text": "look", "branch": branch}}))
-		if text := resultText(res); res.IsError || strings.Contains(text, "no branch named") {
+		if text := wireapp.ToolText(res); res.IsError || strings.Contains(text, "no branch named") {
 			return errors.New(text)
 		}
 		return nil

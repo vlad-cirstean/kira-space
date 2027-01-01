@@ -68,7 +68,7 @@ func deliver(t *testing.T, app *wireapp.App, sessionID string, seen map[string]b
 // stepEvents is the timeline without the events the sessions' launches add.
 func stepEvents(tl adewire.TaskTimeline) adewire.TaskTimeline {
 	tl.Events = slices.DeleteFunc(tl.Events, func(e adewire.TimelineEvent) bool {
-		return e.Kind == adewire.EventSpawn || e.Actor.Role == model.AdeActorKira
+		return e.Kind == adewire.EventSpawn || e.Kind == adewire.EventSessionStart && e.Actor.Role == model.AdeActorKira
 	})
 	return tl
 }

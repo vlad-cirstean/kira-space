@@ -61,6 +61,22 @@ var fileCallFiles = map[string]string{
 	"internal/terminal/validate.go":                   "probes the shell binary",
 }
 
+// codeLiteralDirs are directory prefixes (on "/" boundaries) exempt from G2, each with its reason;
+// an entry with no G2 hit fails as stale.
+var codeLiteralDirs = map[string]string{
+	"apps/kira-space/internal/flowharness/wiretypes": "generated wire types repeat each code as an enum literal",
+}
+
+// codeLiteralAllowed returns the allowlist key that exempts rel from G2, or "".
+func codeLiteralAllowed(rel string) string {
+	for dir := range codeLiteralDirs {
+		if strings.HasPrefix(filepath.ToSlash(rel), dir+"/") {
+			return dir
+		}
+	}
+	return ""
+}
+
 var fileCalls = map[string]bool{
 	"ReadFile": true, "WriteFile": true, "Open": true, "OpenFile": true, "Create": true, "CreateTemp": true,
 	"MkdirTemp": true, "Mkdir": true, "MkdirAll": true, "Remove": true, "RemoveAll": true, "Rename": true,
@@ -596,6 +612,12 @@ func TestGoConventions(t *testing.T) {
 	var failures []string
 	for _, rel := range goFiles(t, root) {
 		for _, f := range scan(t, root, rel) {
+			if f.rule == "G2" {
+				if allow := codeLiteralAllowed(f.path); allow != "" {
+					hit["G2 "+allow] = true
+					continue
+				}
+			}
 			if f.rule == "G8" {
 				if allow := fileCallAllowed(f.path); allow != "" {
 					hit["G8 "+allow] = true
@@ -613,6 +635,11 @@ func TestGoConventions(t *testing.T) {
 	for key := range permanentExemptions {
 		if !hit[key] {
 			failures = append(failures, "stale exemption: "+key)
+		}
+	}
+	for key := range codeLiteralDirs {
+		if !hit["G2 "+key] {
+			failures = append(failures, "stale exemption: G2 "+key)
 		}
 	}
 	for _, list := range []map[string]string{fileCallDirs, fileCallFiles} {

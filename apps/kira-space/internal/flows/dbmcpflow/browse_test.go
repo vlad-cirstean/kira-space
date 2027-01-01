@@ -24,15 +24,15 @@ import (
 // browse_table. UI half: tests/ui/connection-mcp-masked.spec.ts, contract dbmcp-browse.
 
 func tablePath(db string, parts ...string) string {
-	segs := []pathSegment{{Kind: "database", Name: db}}
 	kinds := []string{"schema", "table"}
 	if len(parts) == 1 {
 		kinds = []string{"table"}
 	}
+	kindName := []string{"database", db}
 	for i, p := range parts {
-		segs = append(segs, pathSegment{Kind: kinds[i], Name: p})
+		kindName = append(kindName, kinds[i], p)
 	}
-	return encodePath(segs)
+	return flowtest.NodePath(kindName...)
 }
 
 func (f *fixture) seedPeople(t *testing.T) {

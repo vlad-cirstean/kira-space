@@ -684,8 +684,8 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
 - **Go suite split.** `bun run test:go:containers` and `bun run test:go:rest` split `go test ./...`
   for CI; leave `-count=1` off to reuse the test cache. `flows/dbmcpflow` starts containers, so it sits
   in the containers group. Both groups have shards: `rest/<adeflow1|adeflow2|other>`, run in turn by
-  CI (`--each rest`), and `containers/<adapters|other>`, of which CI runs `other` since `test-matrix`
-  holds the adapters. `--list <group>[/<shard>]` lists packages, `--check` validates the table. A
+  CI (`--each rest`), and `containers/<adapters|dbmcpflow1|dbmcpflow2|other>`, of which CI runs all but `adapters`,
+  since `test-matrix` holds those. `--list <group>[/<shard>]` lists packages, `--check` validates the table. A
   slice shard refuses `-run`, `-list` and `-exec`.
 - **UI suites run in PR CI**, not as a full local run. Run single specs with
   `sh scripts/test-ui-gpui.sh <spec>`; `bun run test:ui:changed` runs only the suites a change can

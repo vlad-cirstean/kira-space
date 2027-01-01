@@ -13,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 	goredis "github.com/redis/go-redis/v9"
 )
@@ -93,7 +94,7 @@ func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
 
 // redisKeyPath is the node path of a key in db0.
 func redisKeyPath(name string) string {
-	return nodePath("database", "db0", "key", name)
+	return flowtest.NodePath("database", "db0", "key", name)
 }
 
 // J-KV-010: non-string edits are refused naming the type; a huge hash pages by cursor without

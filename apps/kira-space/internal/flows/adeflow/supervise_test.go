@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -343,7 +344,12 @@ func TestQuitEndsPendingRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	receive(t, waiting, "no restart reached the window")
-	f.app.Quit(t) // returns only if the quit ends the wait for the window
+	// The product gives up on a window after 20 s by itself, and a quit waits for that.
+	asked := time.Now()
+	f.app.Quit(t)
+	if d := time.Since(asked); d > 10*time.Second {
+		t.Fatalf("quit took %s, want it to end the wait for the window", d)
+	}
 	f.offeredAfterQuit(t, first.SessionID)
 }
 
@@ -405,8 +411,14 @@ func TestQuitEndsPendingAgentSpawn(t *testing.T) {
 	case <-time.After(waitFor):
 		t.Fatal("agent.spawn did not reach the window")
 	}
-	f.app.Quit(t) // returns only if the quit ends the wait for the window
-	if err := receive(t, spawned, "agent.spawn did not return"); err == nil {
+	f.app.Quit(t)
+	// Only a wait the quit ended gets a reply from Kira: one left open is cut at the transport.
+	err := receive(t, spawned, "agent.spawn did not return")
+	if err == nil {
 		t.Fatal("agent.spawn succeeded without a window")
+	}
+	if msg := err.Error(); !strings.Contains(msg, "its run or session is gone") &&
+		!strings.Contains(msg, "did not open the agent: context canceled") {
+		t.Fatalf("agent.spawn = %q, want the quit to end the wait for the window", msg)
 	}
 }

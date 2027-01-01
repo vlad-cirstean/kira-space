@@ -2,7 +2,6 @@ package adeflow_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"regexp"
 	"strings"
@@ -36,7 +35,7 @@ func grantArgs(call agentmcp.SpaceCall) testseam.AgentGrantArgs {
 	orchestrator := call.Role == agentmcp.RoleOrchestrator
 	return testseam.AgentGrantArgs{
 		TaskID: call.TaskID, RunID: call.RunID, StepID: call.StepID, SessionID: call.SessionID, Role: call.Role,
-		Space: true, Spawn: orchestrator, SpawnAgents: true,
+		Space: true, Spawn: orchestrator,
 	}
 }
 
@@ -128,13 +127,10 @@ func (b *boardTools) state(ctx context.Context, call agentmcp.SpaceCall, action 
 	if err != nil {
 		return agentmcp.Item{}, err
 	}
-	if res.IsError {
-		return agentmcp.Item{}, errors.New(resultText(res))
-	}
 	var reply struct {
 		Items []agentmcp.Item `json:"items"`
 	}
-	if err := structured(res, &reply); err != nil {
+	if err := wireapp.DecodeResult(res, &reply); err != nil {
 		return agentmcp.Item{}, err
 	}
 	if len(reply.Items) == 0 {
@@ -145,14 +141,6 @@ func (b *boardTools) state(ctx context.Context, call agentmcp.SpaceCall, action 
 		return it, errors.New(it.Message)
 	}
 	return it, nil
-}
-
-func structured(res *mcp.CallToolResult, into any) error {
-	raw, err := json.Marshal(res.StructuredContent)
-	if err != nil {
-		return err
-	}
-	return json.Unmarshal(raw, into)
 }
 
 // said is the message of a done item, less the lead-in the tool puts before the step list.
@@ -286,13 +274,10 @@ func (b *boardTools) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, a a
 	b.t.Helper()
 	res, err := b.session(call).CallTool(ctx, &mcp.CallToolParams{Name: "create_task", Arguments: a})
 	var out agentmcp.CreateTaskResult
-	switch {
-	case err != nil:
+	if err != nil {
 		return out, err
-	case res.IsError:
-		return out, errors.New(resultText(res))
 	}
-	return out, structured(res, &out)
+	return out, wireapp.DecodeResult(res, &out)
 }
 
 // agentEvent reports what an agent's hook reports.

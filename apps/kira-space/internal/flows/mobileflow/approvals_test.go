@@ -53,7 +53,7 @@ func apSpawn(t *testing.T, app *wireapp.App, parentID, title string) <-chan apOu
 	args := agentmcp.CreateTaskArgs{Title: title, Workflow: "manual", Brief: "Wire the login form to the API.\n\nHand back the endpoint list."}
 	go func() {
 		var res agentmcp.CreateTaskResult
-		err := callTool(callCtx, tools, "create_task", args, &res)
+		err := wireapp.CallTool(callCtx, tools, "create_task", args, &res)
 		out <- apOutcome{res, err}
 	}()
 	return out
@@ -165,23 +165,6 @@ func orchestratorTools(t *testing.T, app *wireapp.App, taskID string) *mcp.Clien
 		t.Fatalf("AgentGrant: %v", err)
 	}
 	return app.AgentTools(grant)
-}
-
-// callTool calls one MCP tool and decodes its structured reply into out.
-func callTool(ctx context.Context, tools *mcp.ClientSession, name string, args, out any) error {
-	res, err := tools.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
-	if err != nil {
-		return err
-	}
-	raw, err := json.Marshal(res.StructuredContent)
-	if err != nil {
-		return err
-	}
-	if res.IsError {
-		text, _ := json.Marshal(res.Content)
-		return fmt.Errorf("%s: %s", name, text)
-	}
-	return json.Unmarshal(raw, out)
 }
 
 // studioRequests raises one db.query and one exec.run approval as an agent of the desktop does,
@@ -552,7 +535,7 @@ func TestPhoneWorktreePrepareApproval(t *testing.T) {
 	t.Cleanup(cancel)
 	go func() {
 		var r prepareReply
-		err := callTool(callCtx, tools, "state", map[string]any{"action": "worktree.prepare", "args": map[string]any{}}, &r)
+		err := wireapp.CallTool(callCtx, tools, "state", map[string]any{"action": "worktree.prepare", "args": map[string]any{}}, &r)
 		out <- outcome{r, err}
 	}()
 	var item approvals.Item

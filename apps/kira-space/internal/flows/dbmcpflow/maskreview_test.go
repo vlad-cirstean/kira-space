@@ -206,7 +206,7 @@ func TestDbMcpColumnReviewNewColumnWithinFreshness(t *testing.T) {
 	// A new table whose column shares a reviewed column's name.
 	f.execSQL(t, "create table other (id integer)", "alter table other add column body text", "insert into other (id, body) values (1, '"+leak+"')")
 	// A browse finds only tables the cached tree lists.
-	main := encodePath([]pathSegment{{Kind: "database", Name: "main"}})
+	main := flowtest.NodePath("database", "main")
 	if d := callTool(t, sess, "describe", map[string]any{"connectionId": f.connID, "path": main, "refresh": true}); d.IsError {
 		t.Fatalf("describe = %s", text(d))
 	}

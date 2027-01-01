@@ -13,6 +13,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -189,7 +190,7 @@ func TestDbMcpEngineModes(t *testing.T) {
 			}
 			unlisted := e.customersPathOr()
 			if e.kind == "mongodb" {
-				unlisted = encodePath([]pathSegment{{Kind: "database", Name: "kira"}, {Kind: "collection", Name: "p602_unlisted"}})
+				unlisted = flowtest.NodePath("database", "kira", "collection", "p602_unlisted")
 			}
 			if r := browse(t, sess, connID, map[string]any{"path": unlisted}); !r.IsError || !strings.Contains(text(r), "not listed") {
 				t.Fatalf("browse_table on an unlisted relation = %q, want a not-listed refusal", text(r))

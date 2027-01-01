@@ -15,10 +15,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 func s3ObjectPath(bucket, key string) string {
-	return nodePath("bucket", bucket, "object", key)
+	return flowtest.NodePath("bucket", bucket, "object", key)
 }
 
 func s3FlowConn(t *testing.T, app *wireapp.App, fx *testsupport.S3Fixture, endpoint string) model.ConnectionSummary {

@@ -74,9 +74,7 @@ func runStatusLine(t *testing.T, app *wireapp.App, doc map[string]any, env []str
 		t.Fatalf("no statusLine in %v", doc)
 	}
 	cmd := exec.Command("sh", "-c", cmdText)
-	for name, value := range app.Dirs.Env() {
-		cmd.Env = append(cmd.Env, name+"="+value)
-	}
+	cmd.Env = append(cmd.Env, app.Dirs.Environ()...)
 	tmp, _ := tmpDirs.Load(app)
 	cmd.Env = append(append(cmd.Env, "TMPDIR="+tmp.(string)), env...)
 	cmd.Stdin = strings.NewReader(payload)

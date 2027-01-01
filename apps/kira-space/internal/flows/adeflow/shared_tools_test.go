@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"io/fs"
 	"net/http"
 	"os"
@@ -86,16 +85,8 @@ func spawnTask(t *testing.T, app *wireapp.App, who testseam.AgentGrantArgs, args
 	go func() {
 		var o spawnOutcome
 		res, err := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "create_task", Arguments: args})
-		switch {
-		case err != nil:
-			o.err = err
-		case res.IsError:
-			o.err = errors.New(resultText(res))
-		default:
-			var raw []byte
-			if raw, o.err = json.Marshal(res.StructuredContent); o.err == nil {
-				o.err = json.Unmarshal(raw, &o.res)
-			}
+		if o.err = err; err == nil {
+			o.err = wireapp.DecodeResult(res, &o.res)
 		}
 		out <- o
 	}()
@@ -250,16 +241,6 @@ func callTool(sess *mcp.ClientSession, tool string, args map[string]any) chan *m
 	return ch
 }
 
-func resultText(res *mcp.CallToolResult) string {
-	var b strings.Builder
-	for _, c := range res.Content {
-		if tc, ok := c.(*mcp.TextContent); ok {
-			b.WriteString(tc.Text)
-		}
-	}
-	return b.String()
-}
-
 func await(t *testing.T, ch chan *mcp.CallToolResult) *mcp.CallToolResult {
 	t.Helper()
 	select {
@@ -300,16 +281,14 @@ func grantGit(t *testing.T, app *wireapp.App, id, taskID, cwd string) *mcp.Clien
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = app.Test.Release(context.Background(), testseam.HoldArgs{ID: grant.ID}) })
-	sess := dialSession(t, grant)
-	t.Cleanup(func() { _ = sess.Close() })
-	return sess
+	return dialSession(t, app, grant)
 }
 
 // git runs one command through exec and returns its result text and refusal or failure.
 func (f *gitFixture) git(t *testing.T, command string) (string, bool) {
 	t.Helper()
 	res := await(t, callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test"}))
-	return resultText(res), res.IsError
+	return wireapp.ToolText(res), res.IsError
 }
 
 func (f *gitFixture) mustGit(t *testing.T, command string) string {
@@ -341,7 +320,7 @@ func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (strin
 	}
 	answerItem(t, f.app, it, approve)
 	res := await(t, ch)
-	return resultText(res), res.IsError
+	return wireapp.ToolText(res), res.IsError
 }
 
 func (f *gitFixture) call() agentmcp.SpaceCall { return agentmcp.SpaceCall{TaskID: f.task.ID} }

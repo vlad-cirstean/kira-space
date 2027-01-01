@@ -4,10 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"net/url"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
@@ -111,16 +109,6 @@ func opRunning(t *testing.T, app *wireapp.App, opID string) bool {
 // mutateWire is the request a contract records for ops, its operation id fixed.
 func mutateWire(connID, path string, ops []model.MutationRowOp) adapterhost.MutateRequestWire {
 	return adapterhost.MutateRequestWire{OpID: "<op>", ConnectionID: connID, Path: path, Ops: ops}
-}
-
-// nodePath encodes kind, name pairs as a tree path, names escaped as encodeURIComponent does.
-func nodePath(kindName ...string) string {
-	unescape := strings.NewReplacer("+", "%20", "%21", "!", "%27", "'", "%28", "(", "%29", ")", "%2A", "*")
-	var parts []string
-	for i := 0; i+1 < len(kindName); i += 2 {
-		parts = append(parts, kindName[i]+":"+unescape.Replace(url.QueryEscape(kindName[i+1])))
-	}
-	return strings.Join(parts, "/")
 }
 
 // formValue decodes the untyped value of a form result.

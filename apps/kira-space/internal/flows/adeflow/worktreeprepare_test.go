@@ -2,8 +2,6 @@ package adeflow_test
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,16 +91,8 @@ func (f *prepFixture) prepareAs(t *testing.T, call agentmcp.SpaceCall, repo stri
 	go func() {
 		var o prepOutcome
 		res, err := agent.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "worktree.prepare", "args": args}})
-		switch {
-		case err != nil:
-			o.err = err
-		case res.IsError:
-			o.err = errors.New(resultText(res))
-		default:
-			var raw []byte
-			if raw, o.err = json.Marshal(res.StructuredContent); o.err == nil {
-				o.err = json.Unmarshal(raw, &o.res)
-			}
+		if o.err = err; err == nil {
+			o.err = wireapp.DecodeResult(res, &o.res)
 		}
 		out <- o
 	}()

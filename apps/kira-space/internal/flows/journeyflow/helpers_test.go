@@ -90,9 +90,7 @@ func taskOf(t *testing.T, b adewire.Board, taskID string) adewire.Task {
 func gitCmd(app *wireapp.App, dir string, args ...string) *exec.Cmd {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	for name, value := range app.Dirs.Env() {
-		cmd.Env = append(cmd.Env, name+"="+value)
-	}
+	cmd.Env = append(cmd.Env, app.Dirs.Environ()...)
 	return cmd
 }
 

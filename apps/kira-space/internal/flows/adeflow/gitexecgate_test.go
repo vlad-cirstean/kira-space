@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -222,7 +223,7 @@ func TestGitExecRedirect(t *testing.T) {
 	f := newGateFixture(t)
 	redirect := func(target string) (string, bool) {
 		res := await(t, callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " ls-remote origin > " + target, "intent": "flow test"}))
-		return resultText(res), res.IsError
+		return wireapp.ToolText(res), res.IsError
 	}
 	out, bad := redirect("log.txt")
 	got, err := os.ReadFile(filepath.Join(f.repo.Dir, "log.txt"))
@@ -264,19 +265,19 @@ func TestGitExecPassThrough(t *testing.T) {
 		return await(t, callTool(f.sess, "exec", args))
 	}
 	ran := func(res *mcp.CallToolResult) bool {
-		return !res.IsError && strings.Contains(resultText(res), `"exitCode":0`)
+		return !res.IsError && strings.Contains(wireapp.ToolText(res), `"exitCode":0`)
 	}
 	g := "git -C " + wt + " "
 
 	f.mustGit(t, g+"push -u --no-verify origin feat/p")
 	if res := exec(g+"pull", "", nil); !ran(res) {
-		t.Fatalf("pull without --ff-only = %s", resultText(res))
+		t.Fatalf("pull without --ff-only = %s", wireapp.ToolText(res))
 	}
 	if res := exec(g+"fetch --prune --tags origin", "", nil); !ran(res) {
-		t.Fatalf("fetch --prune --tags = %s", resultText(res))
+		t.Fatalf("fetch --prune --tags = %s", wireapp.ToolText(res))
 	}
 	if res := exec(g+"push origin feat/p", "read", nil); !ran(res) {
-		t.Fatalf("push with an old client's effect read = %s", resultText(res))
+		t.Fatalf("push with an old client's effect read = %s", wireapp.ToolText(res))
 	}
 
 	for _, c := range []string{"fetch --upload-pack=true origin", "fetch --upload-p=true origin", "push --receive-pack=true origin feat/p"} {
@@ -293,8 +294,8 @@ func TestGitExecPassThrough(t *testing.T) {
 	}
 	res := exec(g+"fetch origin", "", map[string]any{"confirm": "refresh"})
 	// The git scope's schema has no confirm; a full-scope session answers "do not apply to git".
-	if !res.IsError || !strings.Contains(resultText(res), "confirm") {
-		t.Fatalf("git with confirm = %s, want the refusal", resultText(res))
+	if !res.IsError || !strings.Contains(wireapp.ToolText(res), "confirm") {
+		t.Fatalf("git with confirm = %s, want the refusal", wireapp.ToolText(res))
 	}
 	f.noApprovalItems(t)
 

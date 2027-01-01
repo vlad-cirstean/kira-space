@@ -20,7 +20,7 @@ import (
 const kafkaBrowseScenario = "studio-kafka-browse"
 
 func kafkaTopicPath(topic string) string {
-	return nodePath("topic", topic)
+	return flowtest.NodePath("topic", topic)
 }
 
 func kafkaTopic(t *testing.T, fx *testsupport.KafkaFixture, name string, partitions int32) string {

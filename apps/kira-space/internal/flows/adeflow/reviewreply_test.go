@@ -1,7 +1,6 @@
 package adeflow_test
 
 import (
-	"encoding/json"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/agentmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/testseam"
 
@@ -139,15 +139,11 @@ func TestReviewCommentThreads(t *testing.T) {
 		t.Helper()
 		res := replies[n-1]
 		if res.IsError {
-			t.Fatalf("comment.reply %d: MCP error %q", n, resultText(res))
-		}
-		raw, err := json.Marshal(res.StructuredContent)
-		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("comment.reply %d: MCP error %q", n, wireapp.ToolText(res))
 		}
 		var out map[string]any
-		if err := json.Unmarshal(raw, &out); err != nil {
-			t.Fatalf("comment.reply %d: %v\n%s", n, err, raw)
+		if err := wireapp.DecodeResult(res, &out); err != nil {
+			t.Fatalf("comment.reply %d: %v", n, err)
 		}
 		return replyItem(t, out)
 	}

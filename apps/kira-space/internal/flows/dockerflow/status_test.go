@@ -2,6 +2,7 @@ package dockerflow
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"net"
@@ -23,9 +24,8 @@ func TestStatusClasses(t *testing.T) {
 		t.Helper()
 		app.Setenv("DOCKER_HOST", host)
 		app.Restart()
-		// Called by name: the generated client panics on an error, which would end the package.
-		var st docker.Status
-		if err := app.Call(context.Background(), "DockerService.Status", []any{docker.StatusArgs{Refresh: true}}, &st); err != nil {
+		st, err := app.W.Docker.Status(docker.StatusArgs{Refresh: true})
+		if err != nil {
 			t.Fatal(err)
 		}
 		return st
@@ -90,4 +90,41 @@ func TestStatusClasses(t *testing.T) {
 			t.Fatalf("engine facts empty: %+v", st.Engine)
 		}
 	})
+}
+
+// A `docker context use` in a terminal reaches the running app only through Refresh.
+func TestStatusRefreshFollowsCLIContext(t *testing.T) {
+	app, d := boot(t)
+	gone := "unix://" + filepath.Join(t.TempDir(), "none.sock")
+	writeContext(t, app.Home, "flow-gone", gone)
+	writeContext(t, app.Home, "flow-live", d.Host)
+	use := func(name string) {
+		t.Helper()
+		config := fmt.Sprintf(`{"currentContext":%q}`, name)
+		if err := os.WriteFile(filepath.Join(app.Home, ".docker", "config.json"), []byte(config), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status := func(refresh bool) docker.Status {
+		t.Helper()
+		st, err := app.W.Docker.Status(docker.StatusArgs{Refresh: refresh})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return st
+	}
+
+	use("flow-gone")
+	app.Setenv("DOCKER_HOST", "")
+	app.Restart()
+	if st := status(false); st.State != "unavailable" || st.Endpoint.Context != "flow-gone" {
+		t.Fatalf("status = %+v, want unavailable via flow-gone", st)
+	}
+	use("flow-live")
+	if st := status(false); st.Endpoint.Context != "flow-gone" {
+		t.Fatalf("status without refresh = %+v, want the cached flow-gone", st)
+	}
+	if st := status(true); st.State != "ok" || st.Endpoint.Context != "flow-live" || st.Endpoint.Source != "context" {
+		t.Fatalf("status with refresh = %+v, want ok via flow-live", st)
+	}
 }

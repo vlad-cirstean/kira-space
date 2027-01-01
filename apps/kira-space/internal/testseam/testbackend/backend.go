@@ -49,8 +49,8 @@ type Backend struct {
 	standIn *standin.Host
 
 	wired *appwire.Wired
-	// execScale is the app's own exec time cap scale, execPath the test's search path.
-	execScale float64
+	// execScale and execPath are the test's exec time cap scale and search path.
+	execScale atomic.Pointer[float64]
 	execPath  atomic.Pointer[string]
 
 	mu     sync.Mutex

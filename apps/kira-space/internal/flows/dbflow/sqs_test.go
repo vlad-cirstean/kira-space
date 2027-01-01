@@ -17,6 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
 const sqsScenario = "studio-sqs"
@@ -49,7 +50,7 @@ func (r *sqsRig) queue(t *testing.T, name string, attrs map[string]string) (queu
 	if err != nil {
 		t.Fatalf("create queue %s: %v", name, err)
 	}
-	return aws.ToString(out.QueueUrl), nodePath("queue", name)
+	return aws.ToString(out.QueueUrl), flowtest.NodePath("queue", name)
 }
 
 func (r *sqsRig) send(t *testing.T, url, body string) string {
