@@ -96,6 +96,10 @@ pub(super) fn list() -> io::Result<Vec<Entry>> {
         .collect())
 }
 
+pub(super) fn parent(pid: i32) -> Option<i32> {
+    bsd_info(pid).map(|info| info.pbi_ppid.cast_signed())
+}
+
 /// Mach ticks to seconds: 1/1 on Intel, 125/3 on Apple silicon.
 fn seconds(ticks: u64) -> f64 {
     static TIMEBASE: LazyLock<f64> = LazyLock::new(|| {

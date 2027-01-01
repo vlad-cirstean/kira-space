@@ -42,21 +42,18 @@ pub fn parse_denial(line: &[u8]) -> Option<(i32, Denial)> {
     Some((pid, Denial::new(group(3), group(4), group(1))))
 }
 
-/// The live processes, asked once for a batch of refusals.
+/// The live processes, asked one parent at a time: listing them all would hold up the tunnels
+/// that share the task.
 pub trait Processes: Send + Sync {
-    /// Each live process id with its parent's.
-    fn parents(&self) -> HashMap<i32, i32>;
+    /// `None` when the process is gone.
+    fn parent(&self, pid: i32) -> Option<i32>;
 }
 
 pub struct System;
 
 impl Processes for System {
-    fn parents(&self) -> HashMap<i32, i32> {
-        kira_os::procs::list()
-            .unwrap_or_default()
-            .into_iter()
-            .map(|entry| (entry.pid, entry.parent))
-            .collect()
+    fn parent(&self, pid: i32) -> Option<i32> {
+        kira_os::procs::parent(pid)
     }
 }
 
@@ -250,9 +247,8 @@ impl Watcher {
         if found.is_empty() {
             return;
         }
-        let parents = self.processes.parents();
         for (pid, denial) in found {
-            match self.attribute(pid, &denial.process, &parents) {
+            match self.attribute(pid, &denial.process) {
                 Some(run) => {
                     self.hub.emit(&run, denial);
                 }
@@ -268,7 +264,7 @@ impl Watcher {
 
     /// The run that owns `pid`, found by walking its parents up to a watched root. A process that
     /// is gone is taken by a name already seen, and only when one run could own it.
-    fn attribute(&self, pid: i32, process: &str, parents: &HashMap<i32, i32>) -> Option<String> {
+    fn attribute(&self, pid: i32, process: &str) -> Option<String> {
         let mut state = lock(&self.state);
         let roots: HashMap<i32, &String> =
             state.roots.iter().map(|(run, pid)| (*pid, run)).collect();
@@ -279,7 +275,7 @@ impl Watcher {
                 run = Some((*owner).clone());
                 break;
             }
-            let Some(parent) = parents.get(&current).copied() else {
+            let Some(parent) = self.processes.parent(current) else {
                 if current == pid && roots.len() == 1 {
                     run = roots
                         .values()
@@ -325,8 +321,8 @@ mod tests {
     struct NoProcesses;
 
     impl Processes for NoProcesses {
-        fn parents(&self) -> HashMap<i32, i32> {
-            HashMap::new()
+        fn parent(&self, _: i32) -> Option<i32> {
+            None
         }
     }
 
@@ -360,18 +356,14 @@ mod tests {
     fn attribute_vanished_process() {
         let watcher = watcher(Arc::default());
         lock(&watcher.state).roots.insert("run-1".to_owned(), 10);
-        let none = HashMap::new();
-        assert_eq!(watcher.attribute(42, "cat", &none), None);
+        assert_eq!(watcher.attribute(42, "cat"), None);
         lock(&watcher.state)
             .names
             .entry("run-1".to_owned())
             .or_default()
             .insert("cat".to_owned());
-        assert_eq!(
-            watcher.attribute(42, "cat", &none),
-            Some("run-1".to_owned())
-        );
-        assert_eq!(watcher.attribute(43, "Safari", &none), None);
+        assert_eq!(watcher.attribute(42, "cat"), Some("run-1".to_owned()));
+        assert_eq!(watcher.attribute(43, "Safari"), None);
     }
 
     #[tokio::test(start_paused = true)]

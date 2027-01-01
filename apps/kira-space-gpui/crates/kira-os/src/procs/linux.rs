@@ -24,6 +24,10 @@ pub(super) fn list() -> io::Result<Vec<Entry>> {
         .collect())
 }
 
+pub(super) fn parent(pid: i32) -> Option<i32> {
+    Some(Process::new(pid).ok()?.stat().ok()?.ppid)
+}
+
 pub(super) fn folder(pid: i32) -> Option<PathBuf> {
     Process::new(pid).ok()?.cwd().ok()
 }

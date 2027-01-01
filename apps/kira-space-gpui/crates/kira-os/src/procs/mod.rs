@@ -33,6 +33,11 @@ pub fn list() -> io::Result<Vec<Entry>> {
     platform::list()
 }
 
+/// The parent of `pid`. `None` when the process is gone or cannot be read.
+pub fn parent(pid: i32) -> Option<i32> {
+    platform::parent(pid)
+}
+
 /// `None` when the process is gone or cannot be read.
 pub fn sample(pid: i32) -> Option<Reading> {
     platform::sample(pid)
@@ -65,6 +70,13 @@ mod tests {
             listed
                 .iter()
                 .any(|entry| entry.pid == own() && !entry.exe.is_empty())
+        );
+
+        let above = parent(own()).expect("own parent");
+        assert!(
+            listed
+                .iter()
+                .any(|entry| entry.pid == own() && entry.parent == above)
         );
 
         let before = sample(own()).expect("own reading");

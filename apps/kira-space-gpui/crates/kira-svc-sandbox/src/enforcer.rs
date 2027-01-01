@@ -379,8 +379,8 @@ mod tests {
     struct Silent;
 
     impl Processes for Silent {
-        fn parents(&self) -> std::collections::HashMap<i32, i32> {
-            std::collections::HashMap::new()
+        fn parent(&self, _: i32) -> Option<i32> {
+            None
         }
     }
 
