@@ -18,11 +18,12 @@ own program. The app does not start it yet. Doors: package `door`.
 
 - Only `DoorLife.Start` and `DoorKey.Read` are answered until Start finished; other calls wait. The core answers door calls while Start is
   pending.
-- Start opens the log folder of the home, takes `data.lock` (tried for 5 seconds, as the program before can still be
+- Start opens the log folder of the home, takes `data.lock` (tried for 10 seconds, as the program before can still be
   closing), opens and migrates `data.db`, builds the cipher, then the block.
 - A failed Start answers its error to every later call. The program does not end by itself; quit still works. A second
   Start is refused with `E_CONTRACT`.
-- `DoorLife.Stop`, quit, a closed pipe and a signal stop the block once, then close the file and the lock.
+- `DoorLife.Stop`, quit, a closed pipe and a signal stop the block once, then close the file and the lock. A block
+  still closing after 8 seconds loses both, so the successor's wait always covers the stop.
 
 ## Key
 

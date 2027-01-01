@@ -15,13 +15,19 @@ import (
 )
 
 // buildBlock assembles the Go block over the core's doors and starts it.
-func buildBlock(ctx context.Context, o blockOptions) (*block, error) {
+func buildBlock(ctx context.Context, o blockOptions) (built *block, err error) {
 	surface, err := goblock.New(goblock.Options{
-		DB: o.DB, Cipher: o.Cipher, Home: o.Home, Port: blockPort(), Out: coreOut(o.Core),
+		DB: o.DB, Cipher: o.Cipher, Home: o.Home, Port: blockPort(), Out: blockcore.Out(o.Core),
 	})
 	if err != nil {
 		return nil, err
 	}
+	// Nothing else stops a block that failed or panicked on the way up.
+	defer func() {
+		if built == nil {
+			_, _ = surface.In.Life.Stop(context.Background(), door.Empty{})
+		}
+	}()
 	// The core applies the level to its own log only.
 	settings, err := o.Core.Settings.Get(ctx, door.Empty{})
 	if err != nil {
@@ -51,13 +57,4 @@ type leveled struct{ in.Settings }
 func (l leveled) Changed(ctx context.Context, s door.Settings) (door.Empty, error) {
 	logging.SetLevel(s.LogLevel)
 	return l.Settings.Changed(ctx, s)
-}
-
-func coreOut(c doorwire.Core) blockcore.Out {
-	return blockcore.Out{
-		Events: c.Events, Settings: c.Settings, Ops: c.Ops, Scripts: c.Scripts, Git: c.Git,
-		Installer: c.Installer, Auth: c.Auth, Docker: c.Docker, Tasks: c.Tasks, UserEnv: c.UserEnv,
-		Approvals: c.Approvals, Prompts: c.Prompts, DbOps: c.DbOps, Connections: c.Connections,
-		Processes: c.Processes,
-	}
 }

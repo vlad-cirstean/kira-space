@@ -16,8 +16,10 @@ const Prefix = "Door"
 // IsDoor reports a door name, which never reaches a window.
 func IsDoor(name string) bool { return strings.HasPrefix(name, Prefix) }
 
-// Core is the block's view of the core: one value per group of package out, and the events.
+// Core is the block's view of the core: one value per group of package out, and the events. Its
+// fields keep blockcore.Out's order, so the two convert.
 type Core struct {
+	Events      out.Events
 	Settings    out.Settings
 	Ops         out.Ops
 	Scripts     out.Scripts
@@ -32,7 +34,6 @@ type Core struct {
 	DbOps       out.DbOps
 	Connections out.Connections
 	Processes   out.Processes
-	Events      out.Events
 }
 
 // Block is what the core asks of the block: one value per group of package in.

@@ -30,8 +30,10 @@ import (
 const (
 	lockFile = "data.lock"
 	logName  = "data"
+	// stopBound cuts a block that does not close; the drains inside it run one after another.
+	stopBound = 8 * time.Second
 	// The program before this one can still be closing when its successor starts.
-	lockWait = 5 * time.Second
+	lockWait = stopBound + 2*time.Second
 	lockPoll = 50 * time.Millisecond
 )
 
@@ -76,6 +78,7 @@ type program struct {
 	settled    chan struct{}
 	settleOnce sync.Once
 	stopOnce   sync.Once
+	stopBound  time.Duration
 
 	mu      sync.Mutex
 	state   state
@@ -86,7 +89,7 @@ type program struct {
 }
 
 func newProgram(server *sidecar.Server, newBlock newBlockFunc, readKey keyReader) *program {
-	return &program{server: server, newBlock: newBlock, readKey: readKey, settled: make(chan struct{})}
+	return &program{server: server, newBlock: newBlock, readKey: readKey, settled: make(chan struct{}), stopBound: stopBound}
 }
 
 // unstarted reports that no Start arrived yet.
@@ -250,14 +253,24 @@ func (p *program) handlers() (sidecar.Handlers, []any) {
 	}, p.block.Services
 }
 
-// stop closes the block, then the file and the lock, once.
+// stop closes the block, then the file and the lock, once. A block still closing after stopBound
+// loses the file and the lock, so the next program can start.
 func (p *program) stop() {
 	p.stopOnce.Do(func() {
 		p.mu.Lock()
 		b := p.block
 		p.mu.Unlock()
 		if b != nil && b.Close != nil {
-			b.Close()
+			closed := make(chan struct{})
+			go func() {
+				defer close(closed)
+				b.Close()
+			}()
+			select {
+			case <-closed:
+			case <-time.After(p.stopBound):
+				slog.Warn("the block did not close in time", "scope", "lifecycle", "bound", p.stopBound)
+			}
 		}
 		p.mu.Lock()
 		defer p.mu.Unlock()

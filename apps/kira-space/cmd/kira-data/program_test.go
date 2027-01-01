@@ -21,6 +21,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/door"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/doorwire"
+	"github.com/kirathecat/kira-studio/internal/filelock"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/sidecar/client"
@@ -446,4 +447,26 @@ func fakeKey(mode string) keyReader {
 		}
 		return bytes.Clone(testKey), secrets.KeyOK, nil
 	}
+}
+
+// A block that does not close must not keep the home's lock from the next program.
+func TestStopFreesTheLockOfAStuckBlock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), lockFile)
+	lock, ok, err := filelock.TryLock(path)
+	if err != nil || !ok {
+		t.Fatalf("lock: %v %v", ok, err)
+	}
+	stuck := make(chan struct{})
+	defer close(stuck)
+	p := newProgram(nil, nil, nil)
+	p.stopBound = 10 * time.Millisecond
+	p.lock = lock
+	p.block = &block{Close: func() { <-stuck }}
+
+	p.stop()
+	next, ok, err := filelock.TryLock(path)
+	if err != nil || !ok {
+		t.Fatalf("lock after stop: %v %v", ok, err)
+	}
+	_ = next.Close()
 }

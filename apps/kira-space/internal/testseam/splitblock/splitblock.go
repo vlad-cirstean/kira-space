@@ -55,7 +55,7 @@ func New(program string, cipher *secrets.Cipher) *Remote {
 
 // Build starts the program and answers its doors with out; it is appwire.Options.Block.
 func (r *Remote) Build(out blockcore.Out) (goblock.Surface, error) {
-	core := doorpeer.ServeOut(doorCore(out))
+	core := doorpeer.ServeOut(doorwire.Core(out))
 	r.cmd = exec.Command(r.program)
 	r.cmd.Stderr = os.Stderr
 	stdin, err := r.cmd.StdinPipe()
@@ -113,14 +113,6 @@ func deliver(core doorpeer.Core, events interface {
 		events.EmitTo(e.Window, e.Channel, e.Payload)
 	default:
 		events.Emit(e.Channel, e.Payload)
-	}
-}
-
-func doorCore(o blockcore.Out) doorwire.Core {
-	return doorwire.Core{
-		Settings: o.Settings, Ops: o.Ops, Scripts: o.Scripts, Git: o.Git, Installer: o.Installer, Auth: o.Auth,
-		Docker: o.Docker, Tasks: o.Tasks, UserEnv: o.UserEnv, Approvals: o.Approvals, Prompts: o.Prompts,
-		DbOps: o.DbOps, Connections: o.Connections, Processes: o.Processes, Events: o.Events,
 	}
 }
 
