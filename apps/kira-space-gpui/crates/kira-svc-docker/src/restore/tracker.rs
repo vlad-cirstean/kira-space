@@ -1,6 +1,6 @@
 //! Records each engine's running set and notices an engine restart, with no window open.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -385,10 +385,14 @@ impl Tracker {
             }
             out.push(seen);
         }
-        let live: HashSet<&str> = out.iter().map(|c| c.id.as_str()).collect();
-        lock(&self.cache)
-            .inspected
-            .retain(|id, _| live.contains(id.as_str()));
+        // What was inspected carries over for the containers still listed, and for no other.
+        let mut cache = lock(&self.cache);
+        let mut before = std::mem::take(&mut cache.inspected);
+        cache.inspected = out
+            .iter()
+            .filter_map(|c| before.remove_entry(&c.id))
+            .collect();
+        drop(cache);
         out
     }
 

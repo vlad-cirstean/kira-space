@@ -155,6 +155,7 @@ nix = { version = "0.32", default-features = false, features = ["process"] }
 notify = { version = "9.0.1", default-features = false, features = ["macos_fsevent"] }
 bollard = { version = "=0.22.0", default-features = false, features = ["http"] }
 hyper = { version = "1.13.1", features = ["client", "http1"] }
+tower = { version = "0.5.3", default-features = false, features = ["util"] }
 hyper-util = { version = "0.1.22", features = ["client", "client-legacy", "http1", "tokio"] }
 percent-encoding = "2.3.2"
 # The agent texts: Go text/template syntax, which stored overrides use.
