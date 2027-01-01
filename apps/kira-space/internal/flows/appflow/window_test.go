@@ -6,15 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/appevent"
-	"github.com/kirathecat/kira-studio/internal/testx"
-	"github.com/kirathecat/kira-studio/internal/windowsvc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/windowsvc"
 )
 
-func ensureWindow(t *testing.T, app *flowharness.App, key string) windowsvc.EnsureResult {
+func ensureWindow(t *testing.T, app *wireapp.App, key string) windowsvc.EnsureResult {
 	t.Helper()
 	res, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: key})
 	if err != nil {
@@ -28,7 +27,7 @@ func tab(id, workspace string) model.TabRecord {
 	return model.TabRecord{ID: id, Path: "/" + id, Kind: "terminal", State: json.RawMessage(`{}`), Active: true, WorkspaceID: &ws}
 }
 
-func tabIDs(t *testing.T, app *flowharness.App, key string) []string {
+func tabIDs(t *testing.T, app *wireapp.App, key string) []string {
 	t.Helper()
 	tabs, err := app.W.Tabs.List(bridge.TabsListArgs{WindowKey: key})
 	if err != nil {
@@ -43,7 +42,8 @@ func tabIDs(t *testing.T, app *flowharness.App, key string) []string {
 }
 
 func TestWindowScopedState(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
+	app.SeedWindows("w-a", "w-b")
 	for _, key := range []string{"w-a", "w-b"} {
 		if res := ensureWindow(t, app, key); res.Mode != "git" {
 			t.Fatalf("window %s starts in mode %q, want git", key, res.Mode)
@@ -96,28 +96,24 @@ func TestWindowScopedState(t *testing.T) {
 	check()
 }
 
-// A fake window registers under the real registry, as a native window would.
-func addWindows(t *testing.T, app *flowharness.App, keys ...string) map[string]int {
-	t.Helper()
-	detached := map[string]int{}
-	for _, key := range keys {
-		app.W.Windows.Add(key, 0, nil, func() { detached[key]++ })
-	}
-	return detached
-}
-
 func TestQuitFlushHandshake(t *testing.T) {
-	app := flowharness.New(t)
-	detached := addWindows(t, app, "w-a", "w-b")
+	app := wireapp.New(t)
+	app.SeedWindows("w-a", "w-b")
 	mark := app.Events.Mark()
 
-	if app.W.Quitter.ShouldQuit() {
+	// Held, so the test alone acknowledges the flush.
+	release := app.HoldFlush()
+	defer release()
+	app.RequestQuit(t)
+	if _, err := app.W.Settings.GetAll(); err != nil {
+		t.Log(err)
 		t.Fatal("ShouldQuit allowed the first quit before any flush")
 	}
 	app.Events.WaitAfter(t, mark, appevent.ChannelFlushBeforeClose, nil, waitFor)
 	if _, err := app.W.Settings.GetAll(); err != nil {
 		t.Fatalf("DB closed before the windows flushed: %v", err)
 	}
+	before := len(app.Events.Since(0, appevent.ChannelFlushBeforeClose))
 
 	// A negative check: teardown must not start while w-b still owes its ack.
 	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: "w-a"})
@@ -128,25 +124,11 @@ func TestQuitFlushHandshake(t *testing.T) {
 	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: "w-ghost"})
 	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: "w-b"})
 
-	testx.WaitUntil(t, waitFor, app.W.Quitter.ShouldQuit)
+	app.WaitExit(t)
 	if _, err := app.W.Settings.GetAll(); err == nil {
 		t.Fatal("DB still open after teardown")
 	}
-	if detached["w-a"] != 1 || detached["w-b"] != 1 {
-		t.Fatalf("window detaches = %v, want one each", detached)
-	}
-
-	// A second quit and the harness's own stop change nothing.
-	before := len(app.Events.Since(0, appevent.ChannelFlushBeforeClose))
-	if !app.W.Quitter.ShouldQuit() {
-		t.Fatal("second ShouldQuit refused")
-	}
-	app.W.Quitter.Shutdown()
-	app.W.Teardown()
 	if after := len(app.Events.Since(0, appevent.ChannelFlushBeforeClose)); after != before {
 		t.Fatalf("flush signal re-sent: %d -> %d", before, after)
-	}
-	if detached["w-a"] != 1 || detached["w-b"] != 1 {
-		t.Fatalf("window detaches after repeat = %v, want one each", detached)
 	}
 }

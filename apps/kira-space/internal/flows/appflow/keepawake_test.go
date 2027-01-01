@@ -5,15 +5,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestKeepAwakeManualAndAgents(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -55,7 +55,7 @@ func TestKeepAwakeManualAndAgents(t *testing.T) {
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return len(app.W.TermRegistry.AgentSessions()) == 0 })
+	testx.WaitUntil(t, waitFor, func() bool { return len(app.W.Terminal.AgentSessions().Sessions) == 0 })
 	if !app.KeepAwake.Held() {
 		t.Fatal("assertion released with the manual reason still on")
 	}

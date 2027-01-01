@@ -6,13 +6,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 func TestDataGripScan(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	var ie *ipcerr.Error
 	if _, err := app.W.DataGrip.Scan(bridge.DataGripScanArgs{}); !errors.As(err, &ie) || ie.Code != "E_CONTRACT" {
 		t.Fatalf("Scan without a path = %v, want E_CONTRACT", err)

@@ -4,13 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 func TestDateFormatReachesGit(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	gs := app.OpenGitStream()
 	if got := gitStatusOf(gs).DateFormat; got != "relative" {
 		t.Fatalf("default dateFormat = %q, want relative", got)
@@ -31,7 +31,7 @@ func TestDateFormatReachesGit(t *testing.T) {
 }
 
 func TestOpenLinks(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	open := func(url string) error { return app.W.Link.OpenExternal(bridge.LinkOpenExternalArgs{URL: url}) }
 
 	if err := open("https://example.com/docs?q=1"); err != nil {
@@ -75,7 +75,7 @@ func TestOpenLinks(t *testing.T) {
 }
 
 func TestTerminalLinkOpen(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const url = "https://github.com/acme/api/pull/7"
 	args := bridge.LinkOpenExternalArgs{URL: url}
 	app.Contract(t, "terminal-link", "args:LinkService.OpenExternal", args)

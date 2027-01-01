@@ -5,19 +5,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
-func gitStatusOf(gs *flowharness.GitStream) gitrpc.AppInitResult {
+func gitStatusOf(gs *wirestream.GitStream) gitrpc.AppInitResult {
 	var init gitrpc.AppInitResult
 	gs.MustRequest("app.init", nil, &init)
 	return init
 }
 
-func refreshErrors(t *testing.T, app *flowharness.App) []*adewire.RemoteOpError {
+func refreshErrors(t *testing.T, app *wireapp.App) []*adewire.RemoteOpError {
 	t.Helper()
 	res, err := app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{})
 	if err != nil {
@@ -30,7 +32,7 @@ func refreshErrors(t *testing.T, app *flowharness.App) []*adewire.RemoteOpError 
 	return out
 }
 
-func importErr(app *flowharness.App, dir string) error {
+func importErr(app *wireapp.App, dir string) error {
 	_, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: dir})
 	return err
 }
@@ -38,7 +40,7 @@ func importErr(app *flowharness.App, dir string) error {
 // Guards Discovery's cache and settings propagation: one git.gitPath change reaches the git stream,
 // repo import and ADE refresh without a restart.
 func TestGitPathSettingEverywhere(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	createTask(t, app, "Fix login", rec.ID)
@@ -53,7 +55,7 @@ func TestGitPathSettingEverywhere(t *testing.T) {
 	writeExecutable(t, bad, "#!/bin/sh\necho not-git\n")
 	setGitPath(t, app, bad)
 
-	app.Contract(t, "git-path", "git:app.init#unusable", gitStatusOf(gs), flowharness.Mask("serverVersion"))
+	app.Contract(t, "git-path", "git:app.init#unusable", gitStatusOf(gs), flowtest.Mask("serverVersion"))
 	if got := gitStatusOf(gs).Git; got.Kind != "unusable" || got.Path != bad {
 		t.Fatalf("git status after bad path = %+v, want unusable at %s", got, bad)
 	}

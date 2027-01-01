@@ -5,16 +5,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/metrics"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/metrics"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Backend half of the status bar metrics scenario: a running agent shows in Agents, totals sum App,
 // Agents and Scripts.
 func TestAppMetricsCountsAgents(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -30,7 +30,7 @@ func TestAppMetricsCountsAgents(t *testing.T) {
 	s := app.WaitMetrics(t, mark, func(s metrics.Sample) bool {
 		return s.Agents.ProcessCount >= 1 && s.Agents.MemoryBytes > 0
 	}, waitFor)
-	flowharness.CheckMetricsTotals(t, s)
+	wireapp.CheckMetricsTotals(t, s)
 	if s.Scripts.ProcessCount != 0 {
 		t.Fatalf("agent filed under Scripts: %+v", s)
 	}

@@ -4,15 +4,15 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // the ADE panel width is a layout leaf, patched alone, kept across a restart and range-checked.
 func TestLayoutAdePanelWidth(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	width := 480.0
 	patch := model.LayoutPatch{Panel: &model.PanelsPatch{Ade: &model.PanelAdePatch{Width: &width}}}
 	merged, err := app.W.Layout.Set(bridge.LayoutSetArgs{Patch: patch})
@@ -41,7 +41,7 @@ func TestLayoutAdePanelWidth(t *testing.T) {
 // the task details side is open by default; its state and width are kept across a restart, and a
 // width outside the drag range is refused.
 func TestLayoutAdeSide(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	set := func(p model.PanelAdePatch) (model.Layout, error) {
 		return app.W.Layout.Set(bridge.LayoutSetArgs{Patch: model.LayoutPatch{Panel: &model.PanelsPatch{Ade: &p}}})
 	}
@@ -75,7 +75,7 @@ func TestLayoutAdeSide(t *testing.T) {
 
 // the cell editor dock height is a layout leaf, kept across a restart and range-checked.
 func TestLayoutCellEditorHeight(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	set := func(h float64) (model.Layout, error) {
 		return app.W.Layout.Set(bridge.LayoutSetArgs{Patch: model.LayoutPatch{Panel: &model.PanelsPatch{CellEditor: &model.PanelCellEditorPatch{Height: &h}}}})
 	}
@@ -104,7 +104,7 @@ func TestLayoutCellEditorHeight(t *testing.T) {
 
 // panel sizes are per module; a patch to one module leaves the others at their own values.
 func TestLayoutPanelSizesPerModule(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	width, height, userSet := 410.0, 310.0, true
 	patch := model.LayoutPatch{Modes: map[string]model.PanelSizesPatch{
 		"git": {Project: &model.ProjectSizePatch{Width: &width, WidthUserSet: &userSet}, Operations: &model.OperationsSizePatch{Height: &height}},
@@ -113,13 +113,13 @@ func TestLayoutPanelSizesPerModule(t *testing.T) {
 	if err != nil || merged.Modes["git"].Project.Width != width || merged.Modes["git"].Operations.Height != height {
 		t.Fatalf("Layout.Set = %+v, %v, want 410/310", merged.Modes["git"], err)
 	}
-	if got := merged.Modes["automations"]; got != model.DefaultPanelSizes() {
+	if got := merged.Modes["automations"]; got != defaultSizes(t) {
 		t.Errorf("automations sizes = %+v, want the defaults untouched", got)
 	}
 
 	app.Restart()
 	got, err := app.W.Layout.GetAll()
-	if err != nil || got.Modes["git"].Project.Width != width || !got.Modes["git"].Project.WidthUserSet || got.Modes["automations"] != model.DefaultPanelSizes() {
+	if err != nil || got.Modes["git"].Project.Width != width || !got.Modes["git"].Project.WidthUserSet || got.Modes["automations"] != defaultSizes(t) {
 		t.Fatalf("Layout.GetAll after restart = %+v, %v", got.Modes, err)
 	}
 

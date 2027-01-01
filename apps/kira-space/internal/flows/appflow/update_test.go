@@ -6,8 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/appupdate"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/testopts"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/releaseline"
 )
@@ -44,9 +45,9 @@ func indexServer(t *testing.T, rels []releaseline.Release, failWith func(http.Re
 	return srv
 }
 
-func updateChecker(srv *httptest.Server, running string) *appupdate.Checker {
-	return appupdate.NewCheckerFrom(appupdate.CheckerOptions{
-		AppName: "Kira Space", Version: running, IndexURL: srv.URL, Asset: updateAsset,
+func updateChecker(srv *httptest.Server, running string) wireapp.Opt {
+	return wireapp.WithOptions(func(d *testopts.Document) {
+		d.Update = testopts.Update{Running: running, Server: srv.URL, Asset: updateAsset}
 	})
 }
 
@@ -72,7 +73,7 @@ func TestUpdateStepsOneMinorAtATime(t *testing.T) {
 		{"0.4.3", "0.5.1"},
 		{"0.5.1", ""},
 	} {
-		app := flowharness.New(t, flowharness.WithUpdateChecker(updateChecker(srv, tc.running)))
+		app := wireapp.New(t, updateChecker(srv, tc.running))
 		st, err := app.W.Update.Status(ctx)
 		if err != nil {
 			t.Fatal(err)
@@ -88,7 +89,7 @@ func TestUpdateCheckFailsClosed(t *testing.T) {
 	var ie *ipcerr.Error
 
 	srv := indexServer(t, rels, func(w http.ResponseWriter) { w.WriteHeader(http.StatusInternalServerError) })
-	app := flowharness.New(t, flowharness.WithUpdateChecker(updateChecker(srv, "0.3.9")))
+	app := wireapp.New(t, updateChecker(srv, "0.3.9"))
 	if _, err := app.W.Update.Check(ctx); !errors.As(err, &ie) || ie.Code != "E_UNAVAILABLE" {
 		t.Fatalf("Check with a failing index = %v, want E_UNAVAILABLE", err)
 	}
@@ -97,7 +98,7 @@ func TestUpdateCheckFailsClosed(t *testing.T) {
 	}
 
 	srv = indexServer(t, rels, func(w http.ResponseWriter) { _, _ = w.Write([]byte("<html>not an index</html>")) })
-	app = flowharness.New(t, flowharness.WithUpdateChecker(updateChecker(srv, "0.3.9")))
+	app = wireapp.New(t, updateChecker(srv, "0.3.9"))
 	if _, err := app.W.Update.Check(ctx); !errors.As(err, &ie) || ie.Code != "E_UNAVAILABLE" {
 		t.Fatalf("Check with a malformed index = %v, want E_UNAVAILABLE", err)
 	}
@@ -106,14 +107,14 @@ func TestUpdateCheckFailsClosed(t *testing.T) {
 		w.Header().Set("X-RateLimit-Remaining", "0")
 		w.WriteHeader(http.StatusForbidden)
 	})
-	app = flowharness.New(t, flowharness.WithUpdateChecker(updateChecker(srv, "0.3.9")))
+	app = wireapp.New(t, updateChecker(srv, "0.3.9"))
 	if _, err := app.W.Update.Check(ctx); !errors.As(err, &ie) || ie.Message != "Couldn’t check for updates (rate limited)." {
 		t.Fatalf("Check when rate limited = %v, want the rate limited message", err)
 	}
 }
 
 func TestUpdateRefusedInDevBuild(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	st, err := app.W.Update.Status(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -130,7 +131,7 @@ func TestUpdateRefusedInDevBuild(t *testing.T) {
 }
 
 func TestCheckForUpdatesRefusedInDevBuild(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	var ie *ipcerr.Error
 	if _, err := app.W.Update.Check(ctx); !errors.As(err, &ie) || ie.Code != "E_CONFLICT" || ie.Message != "Updates are available only in release builds." {
 		t.Fatalf("Check in a dev build = %v, want the coded notRelease error", err)

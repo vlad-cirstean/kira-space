@@ -3,15 +3,15 @@ package appflow_test
 import (
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/model"
 )
 
 // Guards the one settings surface: database sections save through SettingsService, persist, and
 // broadcast one settings:changed.
 func TestSettingsCarryDatabaseSections(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	mark := app.Events.Mark()
 	budget, off := 128, false
 	got, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{

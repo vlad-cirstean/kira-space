@@ -1,21 +1,25 @@
 package appflow_test
 
 import (
+	"database/sql"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wirestream"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitrpc"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/oplog"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func openRepo(t *testing.T, gs *flowharness.GitStream, dir string) string {
+func openRepo(t *testing.T, gs *wirestream.GitStream, dir string) string {
 	t.Helper()
 	var res gitrpc.RepoOpenResult
 	gs.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: dir}, &res)
@@ -25,7 +29,7 @@ func openRepo(t *testing.T, gs *flowharness.GitStream, dir string) string {
 	return res.Repo.RepoID
 }
 
-func recent(t *testing.T, app *flowharness.App) []oplog.Record {
+func recent(t *testing.T, app *wireapp.App) []oplog.Record {
 	t.Helper()
 	rows, err := app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 50})
 	if err != nil {
@@ -48,7 +52,7 @@ func kinds(rows []oplog.Record) []string {
 }
 
 func TestOpsLogAndCancel(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	gs := app.OpenGitStream()
 	id := openRepo(t, gs, repo.Dir)
@@ -105,7 +109,7 @@ func TestOpsLogAndCancel(t *testing.T) {
 	}
 
 	t.Run("cancel a slow fetch", func(t *testing.T) {
-		flowharness.Complete(t)
+		flowtest.Complete(t)
 		slow := filepath.Join(app.Work, "slow-upload-pack")
 		writeExecutable(t, slow, "#!/bin/sh\nexec sleep 60\n")
 		repo.Git("config", "remote.origin.uploadpack", slow)
@@ -151,7 +155,7 @@ func TestOpsLogAndCancel(t *testing.T) {
 
 // Backend half of the Operations panel contract; UI half: tests/ui/operations.spec.ts.
 func TestOpsEveryGitSpawn(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	gs := app.OpenGitStream()
 	mark := app.Events.Mark()
@@ -159,7 +163,8 @@ func TestOpsEveryGitSpawn(t *testing.T) {
 
 	t.Run("background", func(t *testing.T) {
 		batch := app.Events.WaitAfter(t, mark, "kira:op:batch", nil, 1500*time.Millisecond)
-		rows, _ := batch.Data.([]oplog.Record)
+		var rows []oplog.Record
+		batch.Decode(t, &rows)
 		var bare []oplog.Record
 		for _, r := range rows {
 			if r.Command != nil && *r.Command == "git rev-parse --is-bare-repository" {
@@ -169,7 +174,7 @@ func TestOpsEveryGitSpawn(t *testing.T) {
 		if len(bare) != 1 {
 			t.Fatalf("batch rows = %d, want one --is-bare-repository read in %+v", len(rows), rows)
 		}
-		app.Contract(t, "space-ops", "event:kira:op:batch#background", []oplog.Record{bare[0]}, flowharness.Mask("id", "startedAt", "durationMs", "parentId"), flowharness.Replace(repo.Dir, "<repo>"))
+		app.Contract(t, "space-ops", "event:kira:op:batch#background", []oplog.Record{bare[0]}, flowtest.Mask("id", "startedAt", "durationMs", "parentId"), flowtest.Replace(repo.Dir, "<repo>"))
 		for _, r := range recent(t, app) {
 			if !r.Background || r.Module != oplog.ModuleGit {
 				t.Errorf("repo open row %+v is not a background git read", r)
@@ -197,7 +202,7 @@ func TestOpsEveryGitSpawn(t *testing.T) {
 		if reads == 0 || writes != 1 || row.Command == nil || strings.Contains(*row.Command, "rev-parse") {
 			t.Fatalf("steps reads=%d writes=%d command=%v", reads, writes, row.Command)
 		}
-		app.Contract(t, "space-ops", "record#write", row, flowharness.Mask("id", "startedAt", "durationMs"), flowharness.Replace(repo.Dir, "<repo>"))
+		app.Contract(t, "space-ops", "record#write", row, flowtest.Mask("id", "startedAt", "durationMs"), flowtest.Replace(repo.Dir, "<repo>"))
 	})
 
 	t.Run("redacted", func(t *testing.T) {
@@ -217,15 +222,17 @@ func TestOpsEveryGitSpawn(t *testing.T) {
 		if strings.Contains(blob, "tok3n") || !strings.Contains(blob, "***") {
 			t.Fatalf("credentials in op row: %s", blob)
 		}
-		app.Contract(t, "space-ops", "record#redacted", row, flowharness.Mask("id", "startedAt", "durationMs", "error", "steps"), flowharness.Replace(repo.Dir, "<repo>"))
+		app.Contract(t, "space-ops", "record#redacted", row, flowtest.Mask("id", "startedAt", "durationMs", "error", "steps"), flowtest.Replace(repo.Dir, "<repo>"))
 	})
 
 	t.Run("restarted", func(t *testing.T) {
-		if _, err := app.DB().Exec(`INSERT INTO op_log (id, started_ms, category, kind, status, module, trigger_, source, subject, repo_root, repo_name, task_id, parent_id, steps_json) VALUES ('stale', CAST(strftime('%s','now') AS INTEGER) * 1000 - 600000, 'git', 'push', 'running', 'git', 'user', '', '', '/x', 'x', '', '', '[]')`); err != nil {
-			t.Fatal(err)
-		}
-		before := kinds(foreground(recent(t, app)))
-		app.Restart()
+		// The stale row is the oldest, so it lists after every row already there.
+		before := append(kinds(foreground(recent(t, app))), "push")
+		app.RestartAfter(func(db *sql.DB) {
+			if _, err := db.Exec(`INSERT INTO op_log (id, started_ms, category, kind, status, module, trigger_, source, subject, repo_root, repo_name, task_id, parent_id, steps_json) VALUES ('stale', CAST(strftime('%s','now') AS INTEGER) * 1000 - 600000, 'git', 'push', 'running', 'git', 'user', '', '', '/x', 'x', '', '', '[]')`); err != nil {
+				t.Fatal(err)
+			}
+		})
 		rows := foreground(recent(t, app))
 		if got := kinds(rows); !slices.Equal(got[:len(before)], before) {
 			t.Fatalf("kinds after restart = %v, want prefix %v", got, before)
@@ -234,16 +241,18 @@ func TestOpsEveryGitSpawn(t *testing.T) {
 		if last.ID != "stale" || last.Status != oplog.StatusError || last.Error == nil {
 			t.Fatalf("interrupted row = %+v, want reconciled to error", last)
 		}
-		app.Contract(t, "space-ops", "record#restarted", last, flowharness.Mask("startedAt"))
+		app.Contract(t, "space-ops", "record#restarted", last, flowtest.Mask("startedAt"))
 	})
 }
 
-func persisted(t *testing.T, app *flowharness.App, where string) int {
+func persisted(t *testing.T, app *wireapp.App, where string) int {
 	t.Helper()
 	q := "SELECT COUNT(*) FROM op_log WHERE background = 1"
 	var n int
-	if err := app.DB().QueryRow(q).Scan(&n); err != nil {
-		t.Fatal(err)
-	}
+	app.ReadDB(func(db *sql.DB) {
+		if err := db.QueryRow(q).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+	})
 	return n
 }

@@ -5,13 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
 	"github.com/kirathecat/kira-studio/internal/appupdate"
 )
 
 func TestAppInfo(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	info, err := app.W.App.Info()
 	if err != nil {
@@ -24,7 +24,7 @@ func TestAppInfo(t *testing.T) {
 
 // UI half: tests/ui/settings-about.spec.ts.
 func TestAboutGitHubLink(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 
 	info, err := app.W.App.Info()
 	if err != nil {

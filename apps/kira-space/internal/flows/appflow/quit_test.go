@@ -4,30 +4,19 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/appevent"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scriptruns"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/scripts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/shell"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/prompts"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func quitPrompts(app *flowharness.App) []prompts.Routed {
-	var out []prompts.Routed
-	for _, p := range app.W.Prompts.List() {
-		if p.Kind == prompts.KindQuit {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
 func TestQuitConfirm(t *testing.T) {
-	app := flowharness.New(t)
-	addWindows(t, app, "main")
+	app := wireapp.New(t)
+	main := app.FirstWindow()
 	hold := filepath.Join(t.TempDir(), "hold")
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "done"}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -56,15 +45,20 @@ func TestQuitConfirm(t *testing.T) {
 		return st
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return status().Agents == 1 && status().Scripts == 1 })
-	if quitPrompts(app) != nil {
+	if quitPrompts(t, app) != nil {
 		t.Fatal("a quit prompt exists before any quit")
 	}
 
-	if app.W.Quitter.ShouldQuit() {
+	// Held, so the test alone acknowledges the flush.
+	release := app.HoldFlush()
+	defer release()
+	app.RequestQuit(t)
+	if _, err := app.W.Settings.GetAll(); err != nil {
+		t.Log(err)
 		t.Fatal("ShouldQuit allowed a quit with live work")
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(app)) == 1 })
-	if p := quitPrompts(app)[0]; p.Target != "main" {
+	testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(t, app)) == 1 })
+	if p := quitPrompts(t, app)[0]; p.Target != main {
 		t.Fatalf("quit prompt = %+v, want it on the main window", p)
 	}
 	asking := status()
@@ -77,28 +71,30 @@ func TestQuitConfirm(t *testing.T) {
 	}
 
 	app.W.Lifecycle.CancelQuit()
-	testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(app)) == 0 })
+	testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(t, app)) == 0 })
 	if status().Asking {
 		t.Fatal("QuitStatus still asking after Cancel")
 	}
 	if _, err := app.W.Settings.GetAll(); err != nil {
 		t.Fatalf("bound calls dead after Cancel: %v", err)
 	}
-	if app.W.Quitter.ShouldQuit() {
+	app.RequestQuit(t)
+	if _, err := app.W.Settings.GetAll(); err != nil {
+		t.Log(err)
 		t.Fatal("ShouldQuit allowed a quit after Cancel")
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(app)) == 1 })
+	testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(t, app)) == 1 })
 
 	mark := app.Events.Mark()
 	if err := app.W.Lifecycle.ConfirmQuit(bridge.LifecycleConfirmQuitArgs{Work: bridge.QuitWorkStop}); err != nil {
 		t.Fatal(err)
 	}
 	app.Events.WaitAfter(t, mark, appevent.ChannelFlushBeforeClose, nil, waitFor)
-	if len(quitPrompts(app)) != 0 {
+	if len(quitPrompts(t, app)) != 0 {
 		t.Fatal("the quit prompt outlived Stop all")
 	}
-	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: "main"})
-	testx.WaitUntil(t, waitFor, app.W.Quitter.ShouldQuit)
+	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: main})
+	app.WaitExit(t)
 
 	app.Restart()
 	if got, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: scriptRun.RunID}); err != nil || !got.Resumable {
@@ -108,18 +104,21 @@ func TestQuitConfirm(t *testing.T) {
 
 // A quit with nothing live raises no prompt.
 func TestQuitWithoutLiveWorkAsksNothing(t *testing.T) {
-	app := flowharness.New(t)
-	addWindows(t, app, "main")
-	if app.W.Quitter.ShouldQuit() {
+	app := wireapp.New(t)
+	release := app.HoldFlush()
+	defer release()
+	app.RequestQuit(t)
+	if _, err := app.W.Settings.GetAll(); err != nil {
+		t.Log(err)
 		t.Fatal("first ShouldQuit allowed the quit before the flush")
 	}
 	app.Events.Wait(t, appevent.ChannelFlushBeforeClose, nil, waitFor)
-	if p := quitPrompts(app); p != nil {
+	if p := quitPrompts(t, app); p != nil {
 		t.Fatalf("quit prompts = %+v, want none", p)
 	}
 	if st, _ := app.W.Lifecycle.QuitStatus(); st.Asking {
 		t.Fatalf("QuitStatus = %+v, want not asking", st)
 	}
-	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: "main"})
-	testx.WaitUntil(t, waitFor, app.W.Quitter.ShouldQuit)
+	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: app.FirstWindow()})
+	app.WaitExit(t)
 }

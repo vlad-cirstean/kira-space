@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/clisetup"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakeaz"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/azure"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/clisetup"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -39,7 +39,7 @@ func purposes(s clisetup.Setup) []string {
 func TestCliTools(t *testing.T) {
 	az := fakeaz.New()
 	az.SetLoggedIn(false)
-	app := flowharness.New(t, flowharness.WithAzure(azure.Options{Locator: az, Runner: az}))
+	app := wireapp.New(t, wireapp.WithAzure(az))
 	write := func(name, body string) string {
 		p := filepath.Join(app.FakeDir, name)
 		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
@@ -85,7 +85,7 @@ func TestCliTools(t *testing.T) {
 	if st := azure0.Status; st.Kind != "unauthenticated" || !strings.Contains(st.Reason, "az devops configure") {
 		t.Fatalf("az without defaults = %+v, want unauthenticated naming az devops configure", st)
 	}
-	app.Contract(t, "space-cli-tools", "GitHostService.Tools#azure-no-defaults", first, flowharness.Mask("path"))
+	app.Contract(t, "space-cli-tools", "GitHostService.Tools#azure-no-defaults", first, flowtest.Mask("path"))
 
 	az.SetDefaults("https://dev.azure.com/acme", "Web App")
 	app.Contract(t, "space-cli-tools", "args:GitHostService.Tools#azure-refresh", bridge.ToolsArgs{Refresh: true})
@@ -93,7 +93,7 @@ func TestCliTools(t *testing.T) {
 	if st := toolOf(t, signedOut, "azure").Status; st.Kind != "unauthenticated" || !strings.Contains(st.Reason, "az login") || st.Site != "https://dev.azure.com/acme" {
 		t.Fatalf("az signed out = %+v, want unauthenticated naming az login", st)
 	}
-	app.Contract(t, "space-cli-tools", "GitHostService.Tools#signed-out", signedOut, flowharness.Mask("path"))
+	app.Contract(t, "space-cli-tools", "GitHostService.Tools#signed-out", signedOut, flowtest.Mask("path"))
 	az.SetLoggedIn(true)
 	if st := toolOf(t, tools(false), "azure").Status; st.Kind != "unauthenticated" {
 		t.Fatalf("cached az status = %+v, want the signed-out probe", st)
@@ -102,14 +102,14 @@ func TestCliTools(t *testing.T) {
 	if st := toolOf(t, azReady, "azure").Status; st.Kind != "ok" || st.Site != "https://dev.azure.com/acme" || st.Account != "me@acme.test" || st.Version != "2.91.0 (azure-devops 1.0.10)" {
 		t.Fatalf("az refreshed = %+v", st)
 	}
-	app.Contract(t, "space-cli-tools", "GitHostService.Tools#azure-ready", azReady, flowharness.Mask("path"))
+	app.Contract(t, "space-cli-tools", "GitHostService.Tools#azure-ready", azReady, flowtest.Mask("path"))
 
 	az.SetExtension(false)
 	noExt := tools(true)
 	if st := toolOf(t, noExt, "azure").Status; st.Kind != "notFound" || !strings.Contains(st.Reason, "az extension add") {
 		t.Fatalf("az without the extension = %+v, want notFound naming az extension add", st)
 	}
-	app.Contract(t, "space-cli-tools", "GitHostService.Tools#azure-no-extension", noExt, flowharness.Mask("path"))
+	app.Contract(t, "space-cli-tools", "GitHostService.Tools#azure-no-extension", noExt, flowtest.Mask("path"))
 
 	// 3. A missing CLI lists the paths looked at.
 	az.SetInstalled(false)
@@ -117,5 +117,5 @@ func TestCliTools(t *testing.T) {
 	if st := toolOf(t, missing, "azure").Status; st.Kind != "notFound" || len(st.Probed) == 0 {
 		t.Fatalf("missing status = %+v, want notFound with probed paths", st)
 	}
-	app.Contract(t, "space-cli-tools", "GitHostService.Tools#not-installed", missing, flowharness.Mask("path"))
+	app.Contract(t, "space-cli-tools", "GitHostService.Tools#not-installed", missing, flowtest.Mask("path"))
 }

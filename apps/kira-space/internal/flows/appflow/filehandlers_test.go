@@ -4,11 +4,13 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp/fakehandlers"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/filehandlers"
 )
 
-func handlerStatus(t *testing.T, app *flowharness.App) filehandlers.StatusResult {
+func handlerStatus(t *testing.T, app *wireapp.App) filehandlers.StatusResult {
 	t.Helper()
 	res, err := app.W.FileHandlersSvc.Status()
 	if err != nil {
@@ -30,12 +32,12 @@ func stateOf(res filehandlers.StatusResult, ext string) filehandlers.ExtStatus {
 
 func TestFileHandlersSetAndRestore(t *testing.T) {
 	editor := filehandlers.App{Path: "/Applications/Example Editor.app", BundleID: "com.example.Editor", Name: "Example Editor"}
-	fake := flowharness.NewFakeHandlers()
+	fake := fakehandlers.New()
 	fake.Install(editor)
 	fake.Declare("json", editor)
 	fake.Declare("yaml", editor)
 	fake.Declare("go", filehandlers.App{})
-	app := flowharness.New(t, flowharness.WithFileHandlers(fake))
+	app := wireapp.New(t, wireapp.WithFileHandlers(fake))
 
 	before := handlerStatus(t, app)
 	app.Contract(t, "file-handlers", "FileHandlersService.Status#before", before)
@@ -100,7 +102,7 @@ func TestFileHandlersSetAndRestore(t *testing.T) {
 }
 
 func TestFileHandlersUnsupportedByDefault(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	res, err := app.W.FileHandlersSvc.Status()
 	if err != nil || res.Supported || len(res.Groups) != 0 {
 		t.Fatalf("Status = %+v, %v, want unsupported and empty", res, err)
@@ -113,12 +115,12 @@ func TestFileHandlersUnsupportedByDefault(t *testing.T) {
 
 func TestFileHandlersSharedTypeRestoresFromSibling(t *testing.T) {
 	editor := filehandlers.App{Path: "/Applications/Example Editor.app", BundleID: "com.example.Editor", Name: "Example Editor"}
-	fake := flowharness.NewFakeHandlers()
+	fake := fakehandlers.New()
 	fake.Install(editor)
 	fake.Share("yml", "yaml")
 	fake.Declare("yaml", editor)
 	fake.Declare("yml", filehandlers.App{})
-	app := flowharness.New(t, flowharness.WithFileHandlers(fake))
+	app := wireapp.New(t, wireapp.WithFileHandlers(fake))
 
 	if _, err := app.W.FileHandlersSvc.Set(filehandlers.SetArgs{Exts: []string{"yml"}, On: true}); err != nil {
 		t.Fatalf("Set on yml: %v", err)
@@ -135,14 +137,14 @@ func TestFileHandlersSharedTypeRestoresFromSibling(t *testing.T) {
 func TestFileHandlersStaleRowReplacedWhenFinderChangedHandler(t *testing.T) {
 	editor := filehandlers.App{Path: "/Applications/Example Editor.app", BundleID: "com.example.Editor", Name: "Example Editor"}
 	other := filehandlers.App{Path: "/Applications/Other.app", BundleID: "com.example.Other", Name: "Other"}
-	fake := flowharness.NewFakeHandlers()
+	fake := fakehandlers.New()
 	fake.Install(editor)
 	fake.Install(other)
 	fake.Share("yml", "yaml")
 	fake.Declare("py", editor)
 	fake.Declare("yaml", editor)
 	fake.Declare("yml", filehandlers.App{})
-	app := flowharness.New(t, flowharness.WithFileHandlers(fake))
+	app := wireapp.New(t, wireapp.WithFileHandlers(fake))
 	set := func(ext string, on bool) {
 		t.Helper()
 		if res, err := app.W.FileHandlersSvc.Set(filehandlers.SetArgs{Exts: []string{ext}, On: on}); err != nil || len(res.Unrestored) != 0 {
