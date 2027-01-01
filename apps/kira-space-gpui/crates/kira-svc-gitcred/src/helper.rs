@@ -5,6 +5,7 @@ use std::io::{self, Read as _, Write};
 use std::os::unix::net::UnixStream;
 use std::time::{Duration, Instant};
 
+use kira_base::clock::{Clock as _, SystemClock};
 use zeroize::Zeroizing;
 
 use crate::broker::DEFAULT_TIMEOUT;
@@ -58,7 +59,7 @@ fn exchange(
         .and_then(|ms| ms.parse().ok())
         .filter(|ms| *ms > 0)
         .map_or(DEFAULT_TIMEOUT, Duration::from_millis);
-    let ends = Instant::now().checked_add(timeout)?;
+    let ends = SystemClock.instant().checked_add(timeout)?;
 
     let mut stream = UnixStream::connect(path).ok()?;
     stream.set_write_timeout(Some(timeout)).ok()?;
@@ -75,7 +76,7 @@ fn read_line(stream: &mut UnixStream, ends: Instant) -> Option<Zeroizing<Vec<u8>
     let mut line = Zeroizing::new(Vec::with_capacity(4096));
     let mut chunk = Zeroizing::new([0u8; 4096]);
     while line.last() != Some(&b'\n') {
-        let left = ends.checked_duration_since(Instant::now())?;
+        let left = ends.checked_duration_since(SystemClock.instant())?;
         // A zero timeout is refused by the socket, which ends the wait too.
         stream.set_read_timeout(Some(left)).ok()?;
         match stream.read(&mut chunk[..]) {
