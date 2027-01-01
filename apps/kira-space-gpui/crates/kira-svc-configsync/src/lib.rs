@@ -12,6 +12,8 @@ pub mod manifest;
 pub mod merge;
 pub mod modules;
 pub mod plan;
+#[cfg(test)]
+mod recorded;
 pub mod repos;
 pub mod rows;
 pub mod schedule;

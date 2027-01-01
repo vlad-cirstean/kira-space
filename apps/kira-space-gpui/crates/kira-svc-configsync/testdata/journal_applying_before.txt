@@ -1,0 +1,8 @@
+{
+ "config/.sync/state.json": "{\n  \"fetched\": \"369b2181e13e1b4e8f88082bd66e09fe6f3024eb\",\n  \"applied\": \"\",\n  \"fetchedAt\": \"2026-05-04T03:02:01Z\",\n  \"appliedAt\": \"\",\n  \"dismissed\": \"\",\n  \"manifest\": [\n    \"connections\",\n    \"api\",\n    \"agent\",\n    \"prompts\",\n    \"repos\",\n    \"workflows\"\n  ]\n}",
+ "config/.sync/sync.yaml": "repo:\n  url: file:///shared/config\n  branch: main\n",
+ "config/agent/settings.yaml": "# mine\nenv:\n  MINE: \"1\"\npermissions:\n  allow: [Bash(pwd)]\n",
+ "config/connections/mine.yaml": "name: mine\n",
+ "config/repos/app.yaml": "# notes\npath: /work/app\nintegration_branches: [trunk]\n",
+ "config/workflows/release.yaml": "name: my release\n"
+}

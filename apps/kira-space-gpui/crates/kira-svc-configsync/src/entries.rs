@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 
 use crate::merge::{Verdict, decide, effective};
 use crate::state::{indented, object, quoted};
-use crate::value::{self, Ordered, Val};
+use crate::value::{self, Ordered, Val, plain_dates};
 
 pub(crate) const NOT_MAP: &str = "settings must be a mapping";
 const BAD_PROMPTS: &str = "not a valid prompt overrides file";
@@ -211,12 +211,14 @@ pub fn apply_agent_entries(
             });
         }
     }
-    if ours.trim_ascii().is_empty() {
-        return render_new(&edits);
-    }
-    edit_yaml(utf8(ours)?, &edits)
-        .map(String::into_bytes)
-        .map_err(|error| error.to_string())
+    let text = if ours.trim_ascii().is_empty() {
+        render_new(&edits)?
+    } else {
+        edit_yaml(utf8(ours)?, &edits)
+            .map_err(|error| error.to_string())?
+            .into_bytes()
+    };
+    Ok(plain_dates(utf8(&text)?).into_bytes())
 }
 
 /// The overrides file with the taken ids set to the shared text or removed.

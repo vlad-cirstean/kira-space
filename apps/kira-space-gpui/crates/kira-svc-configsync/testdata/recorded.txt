@@ -1,0 +1,1382 @@
+{
+ "entries": [
+  {
+   "module": "agent",
+   "source": "x: null\n",
+   "canon": {
+    "x": "null"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - null\n",
+   "canon": {
+    "permissions/allow/\u003cnil\u003e": "null"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: ~\n",
+   "canon": {
+    "x": "null"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - ~\n",
+   "canon": {
+    "permissions/allow/\u003cnil\u003e": "null"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: Null\n",
+   "canon": {
+    "x": "null"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - Null\n",
+   "canon": {
+    "permissions/allow/\u003cnil\u003e": "null"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"\"\n",
+   "canon": {
+    "x": "\"\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"\"\n",
+   "canon": {
+    "permissions/allow/": "\"\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: ''\n",
+   "canon": {
+    "x": "\"\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - ''\n",
+   "canon": {
+    "permissions/allow/": "\"\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: true\n",
+   "canon": {
+    "x": "true"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - true\n",
+   "canon": {
+    "permissions/allow/true": "true"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: TRUE\n",
+   "canon": {
+    "x": "true"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - TRUE\n",
+   "canon": {
+    "permissions/allow/true": "true"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: False\n",
+   "canon": {
+    "x": "false"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - False\n",
+   "canon": {
+    "permissions/allow/false": "false"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: yes\n",
+   "canon": {
+    "x": "\"yes\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - yes\n",
+   "canon": {
+    "permissions/allow/yes": "\"yes\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: off\n",
+   "canon": {
+    "x": "\"off\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - off\n",
+   "canon": {
+    "permissions/allow/off": "\"off\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 0\n",
+   "canon": {
+    "x": "0"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 0\n",
+   "canon": {
+    "permissions/allow/0": "0"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: -1\n",
+   "canon": {
+    "x": "-1"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - -1\n",
+   "canon": {
+    "permissions/allow/-1": "-1"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: +12\n",
+   "canon": {
+    "x": "12"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - +12\n",
+   "canon": {
+    "permissions/allow/12": "12"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 017\n",
+   "canon": {
+    "x": "15"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 017\n",
+   "canon": {
+    "permissions/allow/15": "15"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 0o17\n",
+   "canon": {
+    "x": "15"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 0o17\n",
+   "canon": {
+    "permissions/allow/15": "15"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 0x1F\n",
+   "canon": {
+    "x": "31"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 0x1F\n",
+   "canon": {
+    "permissions/allow/31": "31"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 0b101\n",
+   "canon": {
+    "x": "5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 0b101\n",
+   "canon": {
+    "permissions/allow/5": "5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1_000\n",
+   "canon": {
+    "x": "1000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1_000\n",
+   "canon": {
+    "permissions/allow/1000": "1000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 9223372036854775807\n",
+   "canon": {
+    "x": "9223372036854775807"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 9223372036854775807\n",
+   "canon": {
+    "permissions/allow/9223372036854775807": "9223372036854775807"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 18446744073709551615\n",
+   "canon": {
+    "x": "18446744073709551615"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 18446744073709551615\n",
+   "canon": {
+    "permissions/allow/18446744073709551615": "18446744073709551615"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 18446744073709551616\n",
+   "canon": {
+    "x": "18446744073709552000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 18446744073709551616\n",
+   "canon": {
+    "permissions/allow/1.8446744073709552e+19": "18446744073709552000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: -9223372036854775809\n",
+   "canon": {
+    "x": "-9223372036854776000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - -9223372036854775809\n",
+   "canon": {
+    "permissions/allow/-9.223372036854776e+18": "-9223372036854776000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1.5\n",
+   "canon": {
+    "x": "1.5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1.5\n",
+   "canon": {
+    "permissions/allow/1.5": "1.5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: -0.0\n",
+   "canon": {
+    "x": "-0"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - -0.0\n",
+   "canon": {
+    "permissions/allow/-0": "-0"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 0.0\n",
+   "canon": {
+    "x": "0"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 0.0\n",
+   "canon": {
+    "permissions/allow/0": "0"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1e6\n",
+   "canon": {
+    "x": "1000000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1e6\n",
+   "canon": {
+    "permissions/allow/1e+06": "1000000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1.0e+06\n",
+   "canon": {
+    "x": "1000000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1.0e+06\n",
+   "canon": {
+    "permissions/allow/1e+06": "1000000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1e20\n",
+   "canon": {
+    "x": "100000000000000000000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1e20\n",
+   "canon": {
+    "permissions/allow/1e+20": "100000000000000000000"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1e21\n",
+   "canon": {
+    "x": "1e+21"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1e21\n",
+   "canon": {
+    "permissions/allow/1e+21": "1e+21"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1e-6\n",
+   "canon": {
+    "x": "0.000001"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1e-6\n",
+   "canon": {
+    "permissions/allow/1e-06": "0.000001"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1e-7\n",
+   "canon": {
+    "x": "1e-7"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1e-7\n",
+   "canon": {
+    "permissions/allow/1e-07": "1e-7"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 100.0\n",
+   "canon": {
+    "x": "100"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 100.0\n",
+   "canon": {
+    "permissions/allow/100": "100"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: .5\n",
+   "canon": {
+    "x": "0.5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - .5\n",
+   "canon": {
+    "permissions/allow/0.5": "0.5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: +.5\n",
+   "canon": {
+    "x": "0.5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - +.5\n",
+   "canon": {
+    "permissions/allow/0.5": "0.5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 3.\n",
+   "canon": {
+    "x": "3"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 3.\n",
+   "canon": {
+    "permissions/allow/3": "3"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1_000.5\n",
+   "canon": {
+    "x": "1000.5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1_000.5\n",
+   "canon": {
+    "permissions/allow/1000.5": "1000.5"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1.7976931348623157e308\n",
+   "canon": {
+    "x": "1.7976931348623157e+308"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1.7976931348623157e308\n",
+   "canon": {
+    "permissions/allow/1.7976931348623157e+308": "1.7976931348623157e+308"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 5e-324\n",
+   "canon": {
+    "x": "5e-324"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 5e-324\n",
+   "canon": {
+    "permissions/allow/5e-324": "5e-324"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: .inf\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - .inf\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "x: -.Inf\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - -.Inf\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "x: .nan\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - .nan\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "x: 2024-01-01\n",
+   "canon": {
+    "x": "\"2024-01-01T00:00:00Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 2024-01-01\n",
+   "canon": {
+    "permissions/allow/2024-01-01 00:00:00 +0000 UTC": "\"2024-01-01T00:00:00Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 2024-1-2\n",
+   "canon": {
+    "x": "\"2024-01-02T00:00:00Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 2024-1-2\n",
+   "canon": {
+    "permissions/allow/2024-01-02 00:00:00 +0000 UTC": "\"2024-01-02T00:00:00Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 2001-12-14t21:59:43.10-05:00\n",
+   "canon": {
+    "x": "\"2001-12-14T21:59:43.1-05:00\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 2001-12-14t21:59:43.10-05:00\n",
+   "canon": {
+    "permissions/allow/2001-12-14 21:59:43.1 -0500 -0500": "\"2001-12-14T21:59:43.1-05:00\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 2001-12-14 21:59:43.10 -5\n",
+   "canon": {
+    "x": "\"2001-12-14 21:59:43.10 -5\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 2001-12-14 21:59:43.10 -5\n",
+   "canon": {
+    "permissions/allow/2001-12-14 21:59:43.10 -5": "\"2001-12-14 21:59:43.10 -5\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 2001-12-15T02:59:43.1Z\n",
+   "canon": {
+    "x": "\"2001-12-15T02:59:43.1Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 2001-12-15T02:59:43.1Z\n",
+   "canon": {
+    "permissions/allow/2001-12-15 02:59:43.1 +0000 UTC": "\"2001-12-15T02:59:43.1Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 2024-01-01T10:20:30+00:00\n",
+   "canon": {
+    "x": "\"2024-01-01T10:20:30Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 2024-01-01T10:20:30+00:00\n",
+   "canon": {
+    "permissions/allow/2024-01-01 10:20:30 +0000 +0000": "\"2024-01-01T10:20:30Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 2024-01-01 10:20:30\n",
+   "canon": {
+    "x": "\"2024-01-01T10:20:30Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 2024-01-01 10:20:30\n",
+   "canon": {
+    "permissions/allow/2024-01-01 10:20:30 +0000 UTC": "\"2024-01-01T10:20:30Z\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"2024-01-01\"\n",
+   "canon": {
+    "x": "\"2024-01-01\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"2024-01-01\"\n",
+   "canon": {
+    "permissions/allow/2024-01-01": "\"2024-01-01\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: plain text\n",
+   "canon": {
+    "x": "\"plain text\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - plain text\n",
+   "canon": {
+    "permissions/allow/plain text": "\"plain text\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"\u003ca href='x'\u003e\u0026y\u003c/a\u003e\"\n",
+   "canon": {
+    "x": "\"\\u003ca href='x'\\u003e\\u0026y\\u003c/a\\u003e\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"\u003ca href='x'\u003e\u0026y\u003c/a\u003e\"\n",
+   "canon": {
+    "permissions/allow/\u003ca href='x'\u003e\u0026y\u003c/a\u003e": "\"\\u003ca href='x'\\u003e\\u0026y\\u003c/a\\u003e\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"tab\\there\\nline\\r\\b\\f\"\n",
+   "canon": {
+    "x": "\"tab\\there\\nline\\r\\b\\f\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"tab\\there\\nline\\r\\b\\f\"\n",
+   "canon": {
+    "permissions/allow/tab\there\nline\r\b\f": "\"tab\\there\\nline\\r\\b\\f\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"\\x01\\x7f\"\n",
+   "canon": {
+    "x": "\"\\u0001\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"\\x01\\x7f\"\n",
+   "canon": {
+    "permissions/allow/\u0001": "\"\\u0001\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"sep\\u2028and\\u2029\"\n",
+   "canon": {
+    "x": "\"sep\\u2028and\\u2029\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"sep\\u2028and\\u2029\"\n",
+   "canon": {
+    "permissions/allow/sep\u2028and\u2029": "\"sep\\u2028and\\u2029\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"héllo ∆ 😀\"\n",
+   "canon": {
+    "x": "\"héllo ∆ 😀\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"héllo ∆ 😀\"\n",
+   "canon": {
+    "permissions/allow/héllo ∆ 😀": "\"héllo ∆ 😀\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"back\\\\slash \\\"q\\\"\"\n",
+   "canon": {
+    "x": "\"back\\\\slash \\\"q\\\"\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"back\\\\slash \\\"q\\\"\"\n",
+   "canon": {
+    "permissions/allow/back\\slash \"q\"": "\"back\\\\slash \\\"q\\\"\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: !!str 5\n",
+   "canon": {
+    "x": "\"5\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - !!str 5\n",
+   "canon": {
+    "permissions/allow/5": "\"5\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: !!int \"7\"\n",
+   "canon": {
+    "x": "7"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - !!int \"7\"\n",
+   "canon": {
+    "permissions/allow/7": "7"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: !!float 3\n",
+   "canon": {
+    "x": "3"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - !!float 3\n",
+   "canon": {
+    "permissions/allow/3": "3"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: \"123\"\n",
+   "canon": {
+    "x": "\"123\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - \"123\"\n",
+   "canon": {
+    "permissions/allow/123": "\"123\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 0123abc\n",
+   "canon": {
+    "x": "\"0123abc\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 0123abc\n",
+   "canon": {
+    "permissions/allow/0123abc": "\"0123abc\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: 1:20\n",
+   "canon": {
+    "x": "\"1:20\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - 1:20\n",
+   "canon": {
+    "permissions/allow/1:20": "\"1:20\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: []\n",
+   "canon": {
+    "x": "[]"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - []\n",
+   "canon": {
+    "permissions/allow/[]": "[]"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: {}\n",
+   "canon": {
+    "x": "{}"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - {}\n",
+   "canon": {
+    "permissions/allow/map[]": "{}"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: [1, two, [3.5, null]]\n",
+   "canon": {
+    "x": "[1,\"two\",[3.5,null]]"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - [1, two, [3.5, null]]\n",
+   "canon": {
+    "permissions/allow/[1 two [3.5 \u003cnil\u003e]]": "[1,\"two\",[3.5,null]]"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: {b: 2, a: 1, \"\u003ck\u003e\": {z: 1, Z: 2, é: 3}}\n",
+   "canon": {
+    "x": "{\"\\u003ck\\u003e\":{\"Z\":2,\"z\":1,\"é\":3},\"a\":1,\"b\":2}"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - {b: 2, a: 1, \"\u003ck\u003e\": {z: 1, Z: 2, é: 3}}\n",
+   "canon": {
+    "permissions/allow/map[\u003ck\u003e:map[Z:2 z:1 é:3] a:1 b:2]": "{\"\\u003ck\\u003e\":{\"Z\":2,\"z\":1,\"é\":3},\"a\":1,\"b\":2}"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: {true: x}\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - {true: x}\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "x: {null: x}\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - {null: x}\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "x: {1.5: x}\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - {1.5: x}\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "x: !!null null\n",
+   "canon": {
+    "x": "null"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - !!null null\n",
+   "canon": {
+    "permissions/allow/\u003cnil\u003e": "null"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "x: !!bool \"true\"\n",
+   "canon": {
+    "x": "true"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - !!bool \"true\"\n",
+   "canon": {
+    "permissions/allow/true": "true"
+   }
+  },
+  {
+   "module": "agent",
+   "source": ""
+  },
+  {
+   "module": "agent",
+   "source": "   \n"
+  },
+  {
+   "module": "agent",
+   "source": "null\n"
+  },
+  {
+   "module": "agent",
+   "source": "- a\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "a: 1\na: 2\n",
+   "failed": true
+  },
+  {
+   "module": "agent",
+   "source": "env:\n  B: x\n  A: ${secret:k}\nmcp_servers:\n  s:\n    command: run\n    args: [a]\nhooks:\n  stop:\n    - command: x\n",
+   "canon": {
+    "env/A": "\"${secret:k}\"",
+    "env/B": "\"x\"",
+    "hooks/stop": "[{\"command\":\"x\"}]",
+    "mcp_servers/s": "{\"args\":[\"a\"],\"command\":\"run\"}"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions:\n  allow:\n    - Bash(ls)\n    - true\n    - 1e6\n    - 1e21\n    - null\n    - 5\n    - 1.5\n    - 2024-01-01\n    - [a, 2]\n    - {b: 1, a: 2}\n    - \"\u003cx\u003e\"\n    - 0.000001\n    - 0.0000001\n    - 100.0\n    - -0.0\n    - 2001-12-14t21:59:43.10-05:00\n  deny: none\n  defaultMode: plan\n",
+   "canon": {
+    "permissions/allow/-0": "-0",
+    "permissions/allow/1.5": "1.5",
+    "permissions/allow/100": "100",
+    "permissions/allow/1e+06": "1000000",
+    "permissions/allow/1e+21": "1e+21",
+    "permissions/allow/1e-06": "0.000001",
+    "permissions/allow/1e-07": "1e-7",
+    "permissions/allow/2001-12-14 21:59:43.1 -0500 -0500": "\"2001-12-14T21:59:43.1-05:00\"",
+    "permissions/allow/2024-01-01 00:00:00 +0000 UTC": "\"2024-01-01T00:00:00Z\"",
+    "permissions/allow/5": "5",
+    "permissions/allow/\u003cnil\u003e": "null",
+    "permissions/allow/\u003cx\u003e": "\"\\u003cx\\u003e\"",
+    "permissions/allow/Bash(ls)": "\"Bash(ls)\"",
+    "permissions/allow/[a 2]": "[\"a\",2]",
+    "permissions/allow/map[a:2 b:1]": "{\"a\":2,\"b\":1}",
+    "permissions/allow/true": "true",
+    "permissions/defaultMode": "\"plan\"",
+    "permissions/deny": "\"none\""
+   }
+  },
+  {
+   "module": "agent",
+   "source": "permissions: 3\nenv: x\n",
+   "canon": {
+    "env": "\"x\"",
+    "permissions": "3"
+   }
+  },
+  {
+   "module": "agent",
+   "source": "text: |\n  line one\n  line two\nfolded: \u003e-\n  a\n  b\n",
+   "canon": {
+    "folded": "\"a b\"",
+    "text": "\"line one\\nline two\\n\""
+   }
+  },
+  {
+   "module": "prompts",
+   "source": "{\"version\":1,\"overrides\":{}}"
+  },
+  {
+   "module": "prompts",
+   "source": "not json",
+   "failed": true
+  },
+  {
+   "module": "repos",
+   "source": ""
+  },
+  {
+   "module": "repos",
+   "source": "origin: https://example.com/acme/app.git\nworktree:\n  prepare_script: bun install\n  prepare_timeout: 15m\n  base_path: /x\nintegration_branches: [develop]\nservices:\n  - script: Dev DB\nenvironments:\n  - name: staging\n    url: \"https://a/?x=1\u0026y=\u003c2\u003e\"\n  - name: 5\n  - plain\n  - name: prod\n    since: 2024-01-01\nreview:\n  base_candidates: [main]\n  other: 1\n",
+   "canon": {
+    "environments/prod": "{\"name\":\"prod\",\"since\":\"2024-01-01T00:00:00Z\"}",
+    "environments/staging": "{\"name\":\"staging\",\"url\":\"https://a/?x=1\\u0026y=\\u003c2\\u003e\"}",
+    "integration_branches": "[\"develop\"]",
+    "review/base_candidates": "[\"main\"]",
+    "services": "[{\"script\":\"Dev DB\"}]",
+    "worktree/prepare": "{\"prepare_script\":\"bun install\"}",
+    "worktree/prepare_timeout": "\"15m\""
+   },
+   "order": [
+    "staging",
+    "prod"
+   ]
+  },
+  {
+   "module": "repos",
+   "source": "worktree: 3\nenvironments: {}\nreview: []\n"
+  }
+ ],
+ "base": [
+  {
+   "input": {
+    "B": "[]",
+    "a": "{\"k\":1}",
+    "a/b": "null",
+    "b": "\"\u003c\u0026\u003e\"",
+    "sep\u2028": "\"x\"",
+    "é": "1"
+   },
+   "text": "{\n  \"B\": \"[]\",\n  \"a\": \"{\\\"k\\\":1}\",\n  \"a/b\": \"null\",\n  \"b\": \"\\\"\\u003c\\u0026\\u003e\\\"\",\n  \"sep\\u2028\": \"\\\"x\\\"\",\n  \"é\": \"1\"\n}"
+  },
+  {
+   "input": {
+    "env": "\"x\"",
+    "permissions": "3"
+   },
+   "text": "{\n  \"env\": \"\\\"x\\\"\",\n  \"permissions\": \"3\"\n}"
+  },
+  {
+   "input": {
+    "env/A": "\"${secret:k}\"",
+    "env/B": "\"x\"",
+    "hooks/stop": "[{\"command\":\"x\"}]",
+    "mcp_servers/s": "{\"args\":[\"a\"],\"command\":\"run\"}"
+   },
+   "text": "{\n  \"env/A\": \"\\\"${secret:k}\\\"\",\n  \"env/B\": \"\\\"x\\\"\",\n  \"hooks/stop\": \"[{\\\"command\\\":\\\"x\\\"}]\",\n  \"mcp_servers/s\": \"{\\\"args\\\":[\\\"a\\\"],\\\"command\\\":\\\"run\\\"}\"\n}"
+  },
+  {
+   "input": {
+    "environments/prod": "{\"name\":\"prod\",\"since\":\"2024-01-01T00:00:00Z\"}",
+    "environments/staging": "{\"name\":\"staging\",\"url\":\"https://a/?x=1\\u0026y=\\u003c2\\u003e\"}",
+    "integration_branches": "[\"develop\"]",
+    "review/base_candidates": "[\"main\"]",
+    "services": "[{\"script\":\"Dev DB\"}]",
+    "worktree/prepare": "{\"prepare_script\":\"bun install\"}",
+    "worktree/prepare_timeout": "\"15m\""
+   },
+   "text": "{\n  \"environments/prod\": \"{\\\"name\\\":\\\"prod\\\",\\\"since\\\":\\\"2024-01-01T00:00:00Z\\\"}\",\n  \"environments/staging\": \"{\\\"name\\\":\\\"staging\\\",\\\"url\\\":\\\"https://a/?x=1\\\\u0026y=\\\\u003c2\\\\u003e\\\"}\",\n  \"integration_branches\": \"[\\\"develop\\\"]\",\n  \"review/base_candidates\": \"[\\\"main\\\"]\",\n  \"services\": \"[{\\\"script\\\":\\\"Dev DB\\\"}]\",\n  \"worktree/prepare\": \"{\\\"prepare_script\\\":\\\"bun install\\\"}\",\n  \"worktree/prepare_timeout\": \"\\\"15m\\\"\"\n}"
+  },
+  {
+   "input": {
+    "folded": "\"a b\"",
+    "text": "\"line one\\nline two\\n\""
+   },
+   "text": "{\n  \"folded\": \"\\\"a b\\\"\",\n  \"text\": \"\\\"line one\\\\nline two\\\\n\\\"\"\n}"
+  },
+  {
+   "input": {
+    "permissions/allow/-0": "-0",
+    "permissions/allow/1.5": "1.5",
+    "permissions/allow/100": "100",
+    "permissions/allow/1e+06": "1000000",
+    "permissions/allow/1e+21": "1e+21",
+    "permissions/allow/1e-06": "0.000001",
+    "permissions/allow/1e-07": "1e-7",
+    "permissions/allow/2001-12-14 21:59:43.1 -0500 -0500": "\"2001-12-14T21:59:43.1-05:00\"",
+    "permissions/allow/2024-01-01 00:00:00 +0000 UTC": "\"2024-01-01T00:00:00Z\"",
+    "permissions/allow/5": "5",
+    "permissions/allow/\u003cnil\u003e": "null",
+    "permissions/allow/\u003cx\u003e": "\"\\u003cx\\u003e\"",
+    "permissions/allow/Bash(ls)": "\"Bash(ls)\"",
+    "permissions/allow/[a 2]": "[\"a\",2]",
+    "permissions/allow/map[a:2 b:1]": "{\"a\":2,\"b\":1}",
+    "permissions/allow/true": "true",
+    "permissions/defaultMode": "\"plan\"",
+    "permissions/deny": "\"none\""
+   },
+   "text": "{\n  \"permissions/allow/-0\": \"-0\",\n  \"permissions/allow/1.5\": \"1.5\",\n  \"permissions/allow/100\": \"100\",\n  \"permissions/allow/1e+06\": \"1000000\",\n  \"permissions/allow/1e+21\": \"1e+21\",\n  \"permissions/allow/1e-06\": \"0.000001\",\n  \"permissions/allow/1e-07\": \"1e-7\",\n  \"permissions/allow/2001-12-14 21:59:43.1 -0500 -0500\": \"\\\"2001-12-14T21:59:43.1-05:00\\\"\",\n  \"permissions/allow/2024-01-01 00:00:00 +0000 UTC\": \"\\\"2024-01-01T00:00:00Z\\\"\",\n  \"permissions/allow/5\": \"5\",\n  \"permissions/allow/\\u003cnil\\u003e\": \"null\",\n  \"permissions/allow/\\u003cx\\u003e\": \"\\\"\\\\u003cx\\\\u003e\\\"\",\n  \"permissions/allow/Bash(ls)\": \"\\\"Bash(ls)\\\"\",\n  \"permissions/allow/[a 2]\": \"[\\\"a\\\",2]\",\n  \"permissions/allow/map[a:2 b:1]\": \"{\\\"a\\\":2,\\\"b\\\":1}\",\n  \"permissions/allow/true\": \"true\",\n  \"permissions/defaultMode\": \"\\\"plan\\\"\",\n  \"permissions/deny\": \"\\\"none\\\"\"\n}"
+  },
+  {
+   "input": {},
+   "text": "{}"
+  }
+ ],
+ "state": [
+  {
+   "input": {
+    "fetched": "",
+    "applied": "",
+    "fetchedAt": "",
+    "appliedAt": "",
+    "dismissed": ""
+   },
+   "text": "{\n  \"fetched\": \"\",\n  \"applied\": \"\",\n  \"fetchedAt\": \"\",\n  \"appliedAt\": \"\",\n  \"dismissed\": \"\"\n}"
+  },
+  {
+   "input": {
+    "fetched": "abc",
+    "applied": "def",
+    "fetchedAt": "2026-05-04T03:02:01Z",
+    "appliedAt": "2026-05-04T03:02:02Z",
+    "dismissed": "abc",
+    "manifest": [
+     "api",
+     "repos"
+    ]
+   },
+   "text": "{\n  \"fetched\": \"abc\",\n  \"applied\": \"def\",\n  \"fetchedAt\": \"2026-05-04T03:02:01Z\",\n  \"appliedAt\": \"2026-05-04T03:02:02Z\",\n  \"dismissed\": \"abc\",\n  \"manifest\": [\n    \"api\",\n    \"repos\"\n  ]\n}"
+  },
+  {
+   "input": {
+    "fetched": "",
+    "applied": "",
+    "fetchedAt": "",
+    "appliedAt": "",
+    "problem": {
+     "kind": "git",
+     "message": "fatal: \u003cbad\u003e \u0026 \"worse\""
+    },
+    "dismissed": ""
+   },
+   "text": "{\n  \"fetched\": \"\",\n  \"applied\": \"\",\n  \"fetchedAt\": \"\",\n  \"appliedAt\": \"\",\n  \"problem\": {\n    \"kind\": \"git\",\n    \"message\": \"fatal: \\u003cbad\\u003e \\u0026 \\\"worse\\\"\"\n  },\n  \"dismissed\": \"\"\n}"
+  }
+ ],
+ "journal": [
+  {
+   "input": {
+    "state": "applying",
+    "backup": "",
+    "commit": "abc",
+    "appliedAt": "2026-05-04T03:02:01Z",
+    "files": null
+   },
+   "text": "{\n  \"state\": \"applying\",\n  \"backup\": \"\",\n  \"commit\": \"abc\",\n  \"appliedAt\": \"2026-05-04T03:02:01Z\",\n  \"files\": null\n}"
+  },
+  {
+   "input": {
+    "state": "committed",
+    "backup": "/h/backups/configsync-20260504T030201Z",
+    "commit": "abc",
+    "appliedAt": "2026-05-04T03:02:01Z",
+    "files": [
+     {
+      "module": "agent",
+      "file": "settings.yaml",
+      "existed": true
+     },
+     {
+      "module": "api",
+      "file": "\u003ca\u003e.yaml",
+      "existed": false
+     }
+    ]
+   },
+   "text": "{\n  \"state\": \"committed\",\n  \"backup\": \"/h/backups/configsync-20260504T030201Z\",\n  \"commit\": \"abc\",\n  \"appliedAt\": \"2026-05-04T03:02:01Z\",\n  \"files\": [\n    {\n      \"module\": \"agent\",\n      \"file\": \"settings.yaml\",\n      \"existed\": true\n    },\n    {\n      \"module\": \"api\",\n      \"file\": \"\\u003ca\\u003e.yaml\",\n      \"existed\": false\n    }\n  ]\n}"
+  }
+ ],
+ "settings": [
+  {
+   "input": {},
+   "text": "{}\n"
+  },
+  {
+   "input": {
+    "repo": {
+     "url": "https://example.com/team/config.git"
+    }
+   },
+   "text": "repo:\n  url: https://example.com/team/config.git\n"
+  },
+  {
+   "input": {
+    "repo": {
+     "url": "git@example.com:team/config.git",
+     "branch": "main"
+    },
+    "fetch_minutes": 30,
+    "modules": {
+     "agent": "shared",
+     "repos": "local"
+    },
+    "deactivated": {
+     "agent": [
+      "settings.yaml#env/TEAM",
+      "context.md"
+     ],
+     "api": [
+      "users.yaml"
+     ]
+    }
+   },
+   "text": "repo:\n  url: git@example.com:team/config.git\n  branch: main\nfetch_minutes: 30\nmodules:\n  agent: shared\n  repos: local\ndeactivated:\n  agent:\n    - context.md\n    - settings.yaml#env/TEAM\n  api:\n    - users.yaml\n"
+  },
+  {
+   "input": {
+    "repo": {
+     "url": "file:///tmp/a:",
+     "branch": "team/x"
+    },
+    "fetch_minutes": 0
+   },
+   "text": "repo:\n  url: 'file:///tmp/a:'\n  branch: team/x\nfetch_minutes: 0\n"
+  }
+ ],
+ "gate": [
+  {
+   "module": "connections",
+   "file": "a.yaml",
+   "source": "password: hunter2\n",
+   "problem": "Literal credential at /password (line 1). Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "connections",
+   "file": "a.yaml",
+   "source": "a:\n  - b:\n      client-secret: abc\n",
+   "problem": "Literal credential at /a/0/b/client-secret (line 3). Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "connections",
+   "file": "a.yaml",
+   "source": "password: ${secret:db}\ntoken: ${TOKEN}\n",
+   "problem": ""
+  },
+  {
+   "module": "connections",
+   "file": "a.yaml",
+   "source": "url: postgres://u:p@h/db\n",
+   "problem": "Literal credential at /url (line 1). Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "connections",
+   "file": "a.yaml",
+   "source": "env:\n  API_TOKEN: abc\n",
+   "problem": "Literal credential at /env/API_TOKEN (line 2). Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "connections",
+   "file": "a.yaml",
+   "source": "- postgres://u:p@h/db\n",
+   "problem": "Literal credential at /0 (line 1). Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "api",
+   "file": "dev.environment.yaml",
+   "source": "name: dev\n",
+   "problem": "Environments moved out of the api folder. Move this file to the environments folder of the shared repository."
+  },
+  {
+   "module": "api",
+   "file": "c.yaml",
+   "source": "auth:\n  type: bearer\n  token: abcdef\n",
+   "problem": "Literal credential at /auth/token (line 3). Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "agent",
+   "file": "context.md",
+   "source": "use ghp_0123456789abcdefghijklmnopqrstuvwxyz here\n",
+   "problem": "Literal credential at line 1. Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "agent",
+   "file": "context.md",
+   "source": "line\nAKIAIOSFODNN7EXAMPLE\n",
+   "problem": "Literal credential at line 2. Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "agent",
+   "file": "context.md",
+   "source": "nothing to see\n",
+   "problem": ""
+  },
+  {
+   "module": "workflows",
+   "file": "w.yaml",
+   "source": "steps:\n  - run: curl -H 'Authorization: Bearer abcdefghijklmnop' x\n",
+   "problem": "The file is not valid (yaml: line 2: mapping values are not allowed in this context)."
+  },
+  {
+   "module": "repos",
+   "file": "app.yaml",
+   "source": "worktree:\n  prepare_script: |\n    export PASSWORD=hunter2hunter2\n",
+   "problem": ""
+  },
+  {
+   "module": "repos",
+   "file": "app.yaml",
+   "source": "environments:\n  - name: s\n    deployed_sha_script: psql postgres://u:pw@h/d\n",
+   "problem": "Literal credential at /environments/0/deployed_sha_script (line 3). Use a secret reference instead. The shared repository must not hold one."
+  },
+  {
+   "module": "repos",
+   "file": "app.yaml",
+   "source": "worktree:\n  prepare_run:\n    args: [--token, abcdefgh]\n",
+   "problem": ""
+  }
+ ],
+ "repoBase": {
+  "/home/é x/repo": "ac59320bbced8caa.entries.json",
+  "/work/app": "70467eff2e0a2364.entries.json"
+ },
+ "originKey": {
+  "origin: 5\n": "",
+  "origin: git@Example.com:Acme/App.git\n": "example.com/acme/app",
+  "origin: https://example.com/acme/app.git\n": "example.com/acme/app",
+  "x: 1\n": ""
+ },
+ "fingerprintParts": [
+  "/b\u0000\u0000\u000000",
+  "/work/app\u0000app.yaml\u0000example.com/acme/app\u000010"
+ ],
+ "fingerprint": "cb3fd384f3ef84c4b06ca85d6e03ed2e802c540e3a4477935016bac50487a830"
+}

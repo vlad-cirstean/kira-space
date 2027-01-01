@@ -2,9 +2,11 @@
 //! (`fmt.Sprint`) and what is written back (the source's own text).
 
 use std::collections::{BTreeMap, HashSet};
+use std::sync::LazyLock;
 
 use kira_base::json::{float_text, go_text};
 use kira_config::{Doc, Kind, Node, read_yaml};
+use regex::{Captures, Regex};
 use serde::ser::{Serialize, SerializeMap as _, SerializeSeq as _, Serializer};
 use serde_json::{Number, Value};
 
@@ -158,6 +160,35 @@ impl Stamp {
     }
 }
 
+/// A date goes through the YAML writer as one plain word: a string that reads as a date would be
+/// quoted, and then no longer be a date.
+const DATE_MARK: &str = "kiradate0";
+
+static MARKED: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r"kiradate0((?:[0-9a-f]{2})+)").ok());
+
+fn mark_date(source: &str) -> String {
+    let hex: String = source.bytes().map(|b| format!("{b:02x}")).collect();
+    format!("{DATE_MARK}{hex}")
+}
+
+/// Puts each marked date of a written text back as its source wrote it.
+pub(crate) fn plain_dates(text: &str) -> String {
+    let Some(marked) = MARKED.as_ref() else {
+        return text.to_owned();
+    };
+    marked
+        .replace_all(text, |found: &Captures<'_>| {
+            let hex = &found[1];
+            let bytes: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .filter_map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
+                .collect();
+            String::from_utf8_lossy(&bytes).into_owned()
+        })
+        .into_owned()
+}
+
 /// As Go's `time.Time` marshals to JSON.
 fn rfc3339(source: &str) -> String {
     let Some(stamp) = stamp(source) else {
@@ -238,9 +269,9 @@ impl Val {
         Ok(go_text(&self.json_with(rfc3339)?))
     }
 
-    /// The value to write back: a date as its source wrote it.
+    /// The value to write back. A date is marked, so that `plain_dates` can write it unquoted.
     pub(crate) fn source(&self) -> Value {
-        self.json_with(str::to_owned).unwrap_or(Value::Null)
+        self.json_with(mark_date).unwrap_or(Value::Null)
     }
 
     /// Go's `fmt.Sprint`, for the name of a permission rule.

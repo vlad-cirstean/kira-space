@@ -1,0 +1,425 @@
+// Records the answers kira-svc-configsync is compared with. Reference commit: 7ef692cd76.
+// Copy to apps/kira-space/internal/configsync/generator_test.go in a scratch worktree of that
+// commit and run:
+//
+// TZ is a zone no recorded date names: Go prints a date's zone by the machine's own.
+//
+//	OUT=<crate>/testdata TZ=Asia/Kolkata go test -count=1 -run TestRecord ./apps/kira-space/internal/configsync/
+package configsync
+
+import (
+	"context"
+	"encoding/json"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
+)
+
+var recordNow = time.Date(2026, 5, 4, 3, 2, 1, 0, time.UTC)
+
+const recordOrigin = "https://example.com/acme/app.git"
+
+var recordValues = []string{
+	`null`, `~`, `Null`, `""`, `''`, `true`, `TRUE`, `False`, `yes`, `off`,
+	`0`, `-1`, `+12`, `017`, `0o17`, `0x1F`, `0b101`, `1_000`, `9223372036854775807`,
+	`18446744073709551615`, `18446744073709551616`, `-9223372036854775809`,
+	`1.5`, `-0.0`, `0.0`, `1e6`, `1.0e+06`, `1e20`, `1e21`, `1e-6`, `1e-7`, `100.0`, `.5`, `+.5`, `3.`,
+	`1_000.5`, `1.7976931348623157e308`, `5e-324`, `.inf`, `-.Inf`, `.nan`,
+	`2024-01-01`, `2024-1-2`, `2001-12-14t21:59:43.10-05:00`, `2001-12-14 21:59:43.10 -5`,
+	`2001-12-15T02:59:43.1Z`, `2024-01-01T10:20:30+00:00`, `2024-01-01 10:20:30`, `"2024-01-01"`,
+	`plain text`, `"<a href='x'>&y</a>"`, `"tab\there\nline\r\b\f"`, `"\x01\x7f"`,
+	`"sep\u2028and\u2029"`, `"héllo ∆ 😀"`, `"back\\slash \"q\""`, `!!str 5`, `!!int "7"`,
+	`!!float 3`, `"123"`, `0123abc`, `1:20`, `[]`, `{}`, `[1, two, [3.5, null]]`,
+	`{b: 2, a: 1, "<k>": {z: 1, Z: 2, é: 3}}`, `{true: x}`, `{null: x}`, `{1.5: x}`,
+	 `!!null null`, `!!bool "true"`,
+}
+
+var recordDocs = []struct{ Module, Source string }{
+	{"agent", ""},
+	{"agent", "   \n"},
+	{"agent", "null\n"},
+	{"agent", "- a\n"},
+	{"agent", "a: 1\na: 2\n"},
+	{"agent", "env:\n  B: x\n  A: ${secret:k}\nmcp_servers:\n  s:\n    command: run\n    args: [a]\nhooks:\n  stop:\n    - command: x\n"},
+	{"agent", "permissions:\n  allow:\n    - Bash(ls)\n    - true\n    - 1e6\n    - 1e21\n    - null\n    - 5\n    - 1.5\n    - 2024-01-01\n    - [a, 2]\n    - {b: 1, a: 2}\n    - \"<x>\"\n    - 0.000001\n    - 0.0000001\n    - 100.0\n    - -0.0\n    - 2001-12-14t21:59:43.10-05:00\n  deny: none\n  defaultMode: plan\n"},
+	{"agent", "permissions: 3\nenv: x\n"},
+	{"agent", "text: |\n  line one\n  line two\nfolded: >-\n  a\n  b\n"},
+	{"prompts", `{"version":1,"overrides":{}}`},
+	{"prompts", `not json`},
+	{"repos", ""},
+	{"repos", "origin: https://example.com/acme/app.git\nworktree:\n  prepare_script: bun install\n  prepare_timeout: 15m\n  base_path: /x\nintegration_branches: [develop]\nservices:\n  - script: Dev DB\nenvironments:\n  - name: staging\n    url: \"https://a/?x=1&y=<2>\"\n  - name: 5\n  - plain\n  - name: prod\n    since: 2024-01-01\nreview:\n  base_candidates: [main]\n  other: 1\n"},
+	{"repos", "worktree: 3\nenvironments: {}\nreview: []\n"},
+}
+
+var recordGate = []struct{ Module, File, Source string }{
+	{"connections", "a.yaml", "password: hunter2\n"},
+	{"connections", "a.yaml", "a:\n  - b:\n      client-secret: abc\n"},
+	{"connections", "a.yaml", "password: ${secret:db}\ntoken: ${TOKEN}\n"},
+	{"connections", "a.yaml", "url: postgres://u:p@h/db\n"},
+	{"connections", "a.yaml", "env:\n  API_TOKEN: abc\n"},
+	{"connections", "a.yaml", "- postgres://u:p@h/db\n"},
+	{"api", "dev.environment.yaml", "name: dev\n"},
+	{"api", "c.yaml", "auth:\n  type: bearer\n  token: abcdef\n"},
+	{"agent", "context.md", "use ghp_0123456789abcdefghijklmnopqrstuvwxyz here\n"},
+	{"agent", "context.md", "line\nAKIAIOSFODNN7EXAMPLE\n"},
+	{"agent", "context.md", "nothing to see\n"},
+	{"workflows", "w.yaml", "steps:\n  - run: curl -H 'Authorization: Bearer abcdefghijklmnop' x\n"},
+	{"repos", "app.yaml", "worktree:\n  prepare_script: |\n    export PASSWORD=hunter2hunter2\n"},
+	{"repos", "app.yaml", "environments:\n  - name: s\n    deployed_sha_script: psql postgres://u:pw@h/d\n"},
+	{"repos", "app.yaml", "worktree:\n  prepare_run:\n    args: [--token, abcdefgh]\n"},
+}
+
+type recordEntry struct {
+	Module string            `json:"module"`
+	Source string            `json:"source"`
+	Canon  map[string]string `json:"canon,omitempty"`
+	Order  []string          `json:"order,omitempty"`
+	Failed bool              `json:"failed,omitempty"`
+}
+
+type recordText struct {
+	Input json.RawMessage `json:"input"`
+	Text  string          `json:"text"`
+}
+
+type recordProblem struct {
+	Module  string `json:"module"`
+	File    string `json:"file"`
+	Source  string `json:"source"`
+	Problem string `json:"problem"`
+}
+
+type recorded struct {
+	Entries     []recordEntry     `json:"entries"`
+	Base        []recordText      `json:"base"`
+	State       []recordText      `json:"state"`
+	Journal     []recordText      `json:"journal"`
+	Settings    []recordText      `json:"settings"`
+	Gate        []recordProblem   `json:"gate"`
+	RepoBase    map[string]string `json:"repoBase"`
+	OriginKey   map[string]string `json:"originKey"`
+	Fingerprint []string          `json:"fingerprintParts"`
+	Print       string            `json:"fingerprint"`
+}
+
+type recordRunner struct {
+	gitclient.Runner
+	repo string
+}
+
+func (r recordRunner) Start(ctx context.Context, path string, spec gitclient.Spec) (gitclient.Process, error) {
+	if spec.Dir == "/work/app" {
+		spec.Dir = r.repo
+	}
+	return r.Runner.Start(ctx, path, spec)
+}
+
+type recordRepos struct{}
+
+func (recordRepos) Targets() []RepoTarget                  { return []RepoTarget{{RepoID: "/work/app", File: "app.yaml"}} }
+func (recordRepos) CheckShared([]byte) string              { return "" }
+func (recordRepos) CheckLocal(string, []byte) string       { return "" }
+func (recordRepos) SharedText(string, string) ([]byte, error) { return nil, nil }
+func (recordRepos) Reload()                                {}
+func (recordRepos) NewFile(string, map[string]bool) (string, []byte, error) {
+	return "app.yaml", []byte("path: /work/app\n"), nil
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func put(t *testing.T, root, name, text string) {
+	t.Helper()
+	path := filepath.Join(root, name)
+	must(t, os.MkdirAll(filepath.Dir(path), 0o755))
+	must(t, os.WriteFile(path, []byte(text), 0o644))
+}
+
+// copyHome copies config and backups without the mirror, the home path made portable.
+func copyHome(t *testing.T, home, url, to string) {
+	t.Helper()
+	must(t, filepath.WalkDir(home, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if d.Name() == mirrorDir {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(home, path)
+		text := strings.ReplaceAll(string(data), url, "file:///shared/config")
+		put(t, to, rel, strings.ReplaceAll(text, home, "{HOME}"))
+		return nil
+	}))
+}
+
+var sharedFiles = map[string]string{
+	"kira-config.yaml":         "version: 1\nmodules: [connections, api, agent, prompts, repos, workflows]\n",
+	"connections/db.yaml":      "# shared\nname: db\nhost: db.example.com\npassword: ${secret:db}\n",
+	"api/users.yaml":           "name: users\nsince: 2024-01-01\n",
+	"workflows/release.yaml":   "name: release\n",
+	"agent/context.md":         "# Team context\n<&>\n",
+	"agent/settings.yaml":      "model: opus\nenv:\n  TEAM: \"<a&b>\"\n  SINCE: 2024-01-01\nhooks:\n  stop:\n    - command: notify\npermissions:\n  allow: [Bash(ls), true, 1e6]\n",
+	"prompts/llm-prompts.json": "{\"version\":1,\"overrides\":{}}\n",
+	"repos/app.yaml":           "origin: " + recordOrigin + "\nworktree:\n  prepare_script: bun install\nintegration_branches: [develop]\nenvironments:\n  - name: staging\n    url: https://staging.example.com/?a=1&b=<2>\n",
+}
+
+var localFiles = map[string]string{
+	"connections/mine.yaml": "name: mine\n",
+	"workflows/release.yaml": "name: my release\n",
+	"agent/settings.yaml":   "# mine\nenv:\n  MINE: \"1\"\npermissions:\n  allow: [Bash(pwd)]\n",
+	"repos/app.yaml":        "# notes\npath: /work/app\nintegration_branches: [trunk]\n",
+}
+
+func gitRun(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@example.com", "GIT_COMMITTER_NAME=a",
+		"GIT_COMMITTER_EMAIL=a@example.com", "GIT_AUTHOR_DATE=2026-01-01T00:00:00Z", "GIT_COMMITTER_DATE=2026-01-01T00:00:00Z",
+		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
+func recordService(t *testing.T, home string) (*Service, string) {
+	t.Helper()
+	git, err := exec.LookPath("git")
+	must(t, err)
+	repo := t.TempDir()
+	gitRun(t, repo, "init", "-q")
+	gitRun(t, repo, "remote", "add", "origin", recordOrigin)
+	shared := t.TempDir()
+	gitRun(t, shared, "init", "-q", "-b", "main")
+	for name, text := range sharedFiles {
+		put(t, shared, name, text)
+	}
+	gitRun(t, shared, "add", "-A")
+	gitRun(t, shared, "commit", "-qm", "shared")
+	for name, text := range localFiles {
+		put(t, home, "config/"+name, text)
+	}
+	s := New(Options{Home: home, Runner: recordRunner{gitclient.NewExecRunner(), repo}, Repos: recordRepos{},
+		GitPath: func(context.Context) (string, error) { return git, nil }, Now: func() time.Time { return recordNow },
+		StartDelay: time.Hour})
+	t.Cleanup(s.Stop)
+	return s, "file://" + shared
+}
+
+func recordSession(t *testing.T, home string) (*Service, string) {
+	t.Helper()
+	s, url := recordService(t, home)
+	st, err := s.SetRepo(context.Background(), url, "main", "")
+	must(t, err)
+	if st.Problem != nil {
+		t.Fatalf("fetch: %+v", st.Problem)
+	}
+	return s, url
+}
+
+// pack writes each recording under `from` as `to`/<name>.txt: a JSON file as it is, a folder as a
+// JSON object of its files' texts.
+func pack(t *testing.T, from, to string) {
+	t.Helper()
+	must(t, os.MkdirAll(to, 0o755))
+	for _, name := range []string{"recorded", "first-preview"} {
+		data, err := os.ReadFile(filepath.Join(from, name+".json"))
+		must(t, err)
+		put(t, to, name+".txt", string(data))
+	}
+	for _, name := range []string{"shared", "home", "journal_applying/before", "journal_applying/cut", "journal_committed/cut"} {
+		files := map[string]string{}
+		root := filepath.Join(from, name)
+		must(t, filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			data, err := os.ReadFile(path)
+			rel, _ := filepath.Rel(root, path)
+			files[rel] = string(data)
+			return err
+		}))
+		text, err := json.MarshalIndent(files, "", " ")
+		must(t, err)
+		put(t, to, strings.ReplaceAll(name, "/", "_")+".txt", string(text)+"\n")
+	}
+}
+
+func TestRecord(t *testing.T) {
+	testdata := os.Getenv("OUT")
+	if testdata == "" {
+		t.Skip("OUT is the testdata folder")
+	}
+	out := t.TempDir()
+	// Each recorded folder is packed into one text file: a formatter must never touch these bytes.
+	defer pack(t, out, testdata)
+	var rec recorded
+
+	entries := func(module, source string) {
+		parse := agentSettingsEntries
+		switch module {
+		case "prompts":
+			parse = promptEntries
+		case "repos":
+			parse = repoEntries
+		}
+		set, err := parse([]byte(source))
+		e := recordEntry{Module: module, Source: source, Failed: err != nil}
+		if err == nil {
+			e.Canon, e.Order = set.canon, set.order
+		}
+		rec.Entries = append(rec.Entries, e)
+	}
+	for _, v := range recordValues {
+		entries("agent", "x: "+v+"\n")
+		entries("agent", "permissions:\n  allow:\n    - "+v+"\n")
+	}
+	for _, d := range recordDocs {
+		entries(d.Module, d.Source)
+	}
+
+	for _, canon := range []map[string]string{{}, {"b": `"<&>"`, "a": `{"k":1}`, "B": `[]`, "é": `1`, "a/b": "null", "sep\u2028": `"x"`}} {
+		in, _ := json.Marshal(canon)
+		text, err := encodeBaseEntries(canon)
+		must(t, err)
+		rec.Base = append(rec.Base, recordText{in, string(text)})
+	}
+	for _, e := range rec.Entries {
+		if len(e.Canon) > 1 {
+			in, _ := json.Marshal(e.Canon)
+			text, err := encodeBaseEntries(e.Canon)
+			must(t, err)
+			rec.Base = append(rec.Base, recordText{in, string(text)})
+		}
+	}
+
+	scratch := t.TempDir()
+	read := func(name string) string {
+		data, err := os.ReadFile(filepath.Join(syncDir(scratch), name))
+		must(t, err)
+		return string(data)
+	}
+	for _, st := range []State{
+		{},
+		{Fetched: "abc", Applied: "def", FetchedAt: "2026-05-04T03:02:01Z", AppliedAt: "2026-05-04T03:02:02Z", Dismissed: "abc", Manifest: []string{"api", "repos"}},
+		{Problem: &Problem{Kind: "git", Message: "fatal: <bad> & \"worse\""}, Manifest: []string{}},
+	} {
+		in, _ := json.Marshal(st)
+		must(t, saveState(scratch, st))
+		rec.State = append(rec.State, recordText{in, read(stateFile)})
+	}
+	js := New(Options{Home: scratch})
+	for _, jr := range []journal{
+		{State: journalApplying, Commit: "abc", AppliedAt: "2026-05-04T03:02:01Z"},
+		{State: journalCommitted, Backup: "/h/backups/configsync-20260504T030201Z", Commit: "abc", AppliedAt: "2026-05-04T03:02:01Z",
+			Files: []journalEntry{{"agent", "settings.yaml", true}, {"api", "<a>.yaml", false}}},
+	} {
+		in, _ := json.Marshal(jr)
+		must(t, js.writeJournal(jr))
+		rec.Journal = append(rec.Journal, recordText{in, read(journalFile)})
+	}
+	thirty, zero := 30, 0
+	for _, set := range []Settings{
+		{},
+		{Repo: &Repo{URL: "https://example.com/team/config.git"}},
+		{Repo: &Repo{URL: "git@example.com:team/config.git", Branch: "main"}, FetchMinutes: &thirty,
+			Modules:     map[string]string{"repos": "local", "agent": "shared"},
+			Deactivated: map[string][]string{"agent": {"settings.yaml#env/TEAM", "context.md"}, "api": {"users.yaml"}}},
+		{Repo: &Repo{URL: "file:///tmp/a:", Branch: "team/x"}, FetchMinutes: &zero},
+	} {
+		in, _ := json.Marshal(set)
+		must(t, saveSettings(scratch, set))
+		rec.Settings = append(rec.Settings, recordText{in, read(settingsFile)})
+	}
+
+	gate := New(Options{Home: scratch, Repos: recordRepos{}})
+	for _, c := range recordGate {
+		rec.Gate = append(rec.Gate, recordProblem{c.Module, c.File, c.Source, gate.sharedProblem(c.Module, c.File, []byte(c.Source))})
+	}
+
+	rec.RepoBase, rec.OriginKey = map[string]string{}, map[string]string{}
+	for _, id := range []string{"/work/app", "/home/é x/repo"} {
+		rec.RepoBase[id] = repoBaseName(id)
+	}
+	for _, s := range []string{"origin: " + recordOrigin + "\n", "origin: git@Example.com:Acme/App.git\n", "origin: 5\n", "x: 1\n"} {
+		rec.OriginKey[s] = sharedOriginKey([]byte(s))
+	}
+	rec.Fingerprint = []string{"/b\x00\x00\x0000", "/work/app\x00app.yaml\x00example.com/acme/app\x0010"}
+	rec.Print = repoFingerprint(append([]string(nil), rec.Fingerprint...))
+
+	must(t, os.MkdirAll(out, 0o755))
+	sort.SliceStable(rec.Base, func(i, j int) bool { return string(rec.Base[i].Input) < string(rec.Base[j].Input) })
+	text, err := json.MarshalIndent(rec, "", " ")
+	must(t, err)
+	put(t, out, "recorded.json", string(text)+"\n")
+	for name, data := range sharedFiles {
+		put(t, out, "shared/"+name, data)
+	}
+
+	// A home after one real pull.
+	home := t.TempDir()
+	s, url := recordSession(t, home)
+	prev, err := s.Preview(context.Background())
+	must(t, err)
+	res, err := s.Apply(context.Background(), prev.Token, nil)
+	must(t, err)
+	if res.Applied == 0 || res.Kept == 0 {
+		t.Fatalf("apply: %+v rows %+v", res, prev.Rows)
+	}
+	copyHome(t, home, url, filepath.Join(out, "home"))
+	rows, err := json.MarshalIndent(prev, "", " ")
+	must(t, err)
+	text2 := strings.ReplaceAll(string(rows), prev.Token, "token")
+	put(t, out, "first-preview.json", text2+"\n")
+
+	// An apply cut short before and after the committed journal, by the reference's own steps.
+	for _, committed := range []bool{false, true} {
+		home := t.TempDir()
+		s, url := recordSession(t, home)
+		prev, err := s.Preview(context.Background())
+		must(t, err)
+		name := "journal_applying"
+		if committed {
+			name = "journal_committed"
+		}
+		copyHome(t, home, url, filepath.Join(out, name, "before"))
+		p, err := s.takeSession(context.Background(), prev.Token)
+		must(t, err)
+		work, skip, _ := s.collect(p, nil)
+		jr := journal{State: journalApplying, Commit: p.commit, AppliedAt: recordNow.Format(time.RFC3339)}
+		for _, w := range work {
+			jr.Files = append(jr.Files, journalEntry{Module: w.fp.module, File: w.fp.file, Existed: w.fp.oursOK})
+			if w.fp.oursOK && jr.Backup == "" {
+				jr.Backup = s.freshBackupDir(recordNow)
+			}
+		}
+		must(t, s.backup(jr, work))
+		must(t, s.writeJournal(jr))
+		must(t, s.stageBase(p, skip))
+		for _, w := range work {
+			must(t, s.writeOne(w))
+		}
+		if committed {
+			jr.State = journalCommitted
+			must(t, s.writeJournal(jr))
+		}
+		copyHome(t, home, url, filepath.Join(out, name, "cut"))
+	}
+}

@@ -1,0 +1,21 @@
+{
+ "backups/configsync-20260504T030201Z/agent/settings.yaml": "# mine\nenv:\n  MINE: \"1\"\npermissions:\n  allow: [Bash(pwd)]\n",
+ "backups/configsync-20260504T030201Z/repos/app.yaml": "# notes\npath: /work/app\nintegration_branches: [trunk]\n",
+ "config/.sync/apply.json": "{\n  \"state\": \"applying\",\n  \"backup\": \"{HOME}/backups/configsync-20260504T030201Z\",\n  \"commit\": \"369b2181e13e1b4e8f88082bd66e09fe6f3024eb\",\n  \"appliedAt\": \"2026-05-04T03:02:01Z\",\n  \"files\": [\n    {\n      \"module\": \"connections\",\n      \"file\": \"db.yaml\",\n      \"existed\": false\n    },\n    {\n      \"module\": \"api\",\n      \"file\": \"users.yaml\",\n      \"existed\": false\n    },\n    {\n      \"module\": \"agent\",\n      \"file\": \"context.md\",\n      \"existed\": false\n    },\n    {\n      \"module\": \"agent\",\n      \"file\": \"settings.yaml\",\n      \"existed\": true\n    },\n    {\n      \"module\": \"repos\",\n      \"file\": \"app.yaml\",\n      \"existed\": true\n    }\n  ]\n}",
+ "config/.sync/base.next/agent/context.md": "# Team context\n\u003c\u0026\u003e\n",
+ "config/.sync/base.next/agent/settings.yaml.entries.json": "{\n  \"env/SINCE\": \"\\\"2024-01-01T00:00:00Z\\\"\",\n  \"env/TEAM\": \"\\\"\\\\u003ca\\\\u0026b\\\\u003e\\\"\",\n  \"hooks/stop\": \"[{\\\"command\\\":\\\"notify\\\"}]\",\n  \"model\": \"\\\"opus\\\"\",\n  \"permissions/allow/1e+06\": \"1000000\",\n  \"permissions/allow/Bash(ls)\": \"\\\"Bash(ls)\\\"\",\n  \"permissions/allow/true\": \"true\"\n}",
+ "config/.sync/base.next/api/users.yaml": "name: users\nsince: 2024-01-01\n",
+ "config/.sync/base.next/connections/db.yaml": "# shared\nname: db\nhost: db.example.com\npassword: ${secret:db}\n",
+ "config/.sync/base.next/repos/app.yaml/70467eff2e0a2364.entries.json": "{\n  \"environments/staging\": \"{\\\"name\\\":\\\"staging\\\",\\\"url\\\":\\\"https://staging.example.com/?a=1\\\\u0026b=\\\\u003c2\\\\u003e\\\"}\",\n  \"integration_branches\": \"[\\\"develop\\\"]\",\n  \"worktree/prepare\": \"{\\\"prepare_script\\\":\\\"bun install\\\"}\"\n}",
+ "config/.sync/base.next/repos/app.yaml/origin": "example.com/acme/app\n",
+ "config/.sync/base.next/workflows/release.yaml": "name: release\n",
+ "config/.sync/state.json": "{\n  \"fetched\": \"369b2181e13e1b4e8f88082bd66e09fe6f3024eb\",\n  \"applied\": \"\",\n  \"fetchedAt\": \"2026-05-04T03:02:01Z\",\n  \"appliedAt\": \"\",\n  \"dismissed\": \"\",\n  \"manifest\": [\n    \"connections\",\n    \"api\",\n    \"agent\",\n    \"prompts\",\n    \"repos\",\n    \"workflows\"\n  ]\n}",
+ "config/.sync/sync.yaml": "repo:\n  url: file:///shared/config\n  branch: main\n",
+ "config/agent/context.md": "# Team context\n\u003c\u0026\u003e\n",
+ "config/agent/settings.yaml": "# mine\nenv:\n  MINE: \"1\"\n  SINCE: \"2024-01-01T00:00:00Z\"\n  TEAM: \u003ca\u0026b\u003e\npermissions:\n  allow:\n    - Bash(pwd)\n    - \"1e+06\"\n    - Bash(ls)\n    - \"true\"\nhooks:\n  stop:\n    - command: notify\nmodel: opus\n",
+ "config/api/users.yaml": "name: users\nsince: 2024-01-01\n",
+ "config/connections/db.yaml": "# shared\nname: db\nhost: db.example.com\npassword: ${secret:db}\n",
+ "config/connections/mine.yaml": "name: mine\n",
+ "config/repos/app.yaml": "# notes\npath: /work/app\nintegration_branches: [trunk]\nworktree:\n  prepare_script: bun install\nenvironments:\n  - name: staging\n    url: https://staging.example.com/?a=1\u0026b=\u003c2\u003e\n",
+ "config/workflows/release.yaml": "name: my release\n"
+}

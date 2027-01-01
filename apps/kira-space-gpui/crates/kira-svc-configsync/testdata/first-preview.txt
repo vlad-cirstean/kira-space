@@ -1,0 +1,211 @@
+{
+ "token": "token",
+ "commit": "369b2181e13e1b4e8f88082bd66e09fe6f3024eb",
+ "rows": [
+  {
+   "id": "connections/db.yaml",
+   "module": "connections",
+   "file": "db.yaml",
+   "entry": "",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "api/users.yaml",
+   "module": "api",
+   "file": "users.yaml",
+   "entry": "",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "workflows/release.yaml",
+   "module": "workflows",
+   "file": "release.yaml",
+   "entry": "",
+   "kind": "conflict",
+   "deactivated": false,
+   "runsCommands": true,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "agent/context.md",
+   "module": "agent",
+   "file": "context.md",
+   "entry": "",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "agent/settings.yaml#env/SINCE",
+   "module": "agent",
+   "file": "settings.yaml",
+   "entry": "env/SINCE",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "agent/settings.yaml#env/TEAM",
+   "module": "agent",
+   "file": "settings.yaml",
+   "entry": "env/TEAM",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "agent/settings.yaml#hooks/stop",
+   "module": "agent",
+   "file": "settings.yaml",
+   "entry": "hooks/stop",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": true,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "agent/settings.yaml#model",
+   "module": "agent",
+   "file": "settings.yaml",
+   "entry": "model",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "agent/settings.yaml#permissions/allow/1e+06",
+   "module": "agent",
+   "file": "settings.yaml",
+   "entry": "permissions/allow/1e+06",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "agent/settings.yaml#permissions/allow/Bash(ls)",
+   "module": "agent",
+   "file": "settings.yaml",
+   "entry": "permissions/allow/Bash(ls)",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "agent/settings.yaml#permissions/allow/true",
+   "module": "agent",
+   "file": "settings.yaml",
+   "entry": "permissions/allow/true",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": []
+  },
+  {
+   "id": "repos/app.yaml#environments/staging@app.yaml",
+   "module": "repos",
+   "file": "app.yaml",
+   "entry": "environments/staging",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": true,
+   "problem": "",
+   "unsetSecrets": [],
+   "target": "app.yaml",
+   "repo": "/work/app",
+   "origin": "example.com/acme/app"
+  },
+  {
+   "id": "repos/app.yaml#integration_branches@app.yaml",
+   "module": "repos",
+   "file": "app.yaml",
+   "entry": "integration_branches",
+   "kind": "conflict",
+   "deactivated": false,
+   "runsCommands": false,
+   "problem": "",
+   "unsetSecrets": [],
+   "target": "app.yaml",
+   "repo": "/work/app",
+   "origin": "example.com/acme/app"
+  },
+  {
+   "id": "repos/app.yaml#worktree/prepare@app.yaml",
+   "module": "repos",
+   "file": "app.yaml",
+   "entry": "worktree/prepare",
+   "kind": "add",
+   "deactivated": false,
+   "runsCommands": true,
+   "problem": "",
+   "unsetSecrets": [],
+   "target": "app.yaml",
+   "repo": "/work/app",
+   "origin": "example.com/acme/app"
+  }
+ ],
+ "files": [
+  {
+   "module": "connections",
+   "file": "db.yaml",
+   "current": "",
+   "after": "# shared\nname: db\nhost: db.example.com\npassword: ${secret:db}\n",
+   "currentExists": false,
+   "afterExists": true
+  },
+  {
+   "module": "api",
+   "file": "users.yaml",
+   "current": "",
+   "after": "name: users\nsince: 2024-01-01\n",
+   "currentExists": false,
+   "afterExists": true
+  },
+  {
+   "module": "agent",
+   "file": "context.md",
+   "current": "",
+   "after": "# Team context\n\u003c\u0026\u003e\n",
+   "currentExists": false,
+   "afterExists": true
+  },
+  {
+   "module": "agent",
+   "file": "settings.yaml",
+   "current": "# mine\nenv:\n  MINE: \"1\"\npermissions:\n  allow: [Bash(pwd)]\n",
+   "after": "# mine\nenv:\n  MINE: \"1\"\n  SINCE: \"2024-01-01T00:00:00Z\"\n  TEAM: \u003ca\u0026b\u003e\npermissions:\n  allow:\n    - Bash(pwd)\n    - \"1e+06\"\n    - Bash(ls)\n    - \"true\"\nhooks:\n  stop:\n    - command: notify\nmodel: opus\n",
+   "currentExists": true,
+   "afterExists": true
+  },
+  {
+   "module": "repos",
+   "file": "app.yaml",
+   "current": "# notes\npath: /work/app\nintegration_branches: [trunk]\n",
+   "after": "# notes\npath: /work/app\nintegration_branches: [trunk]\nworktree:\n  prepare_script: bun install\nenvironments:\n  - name: staging\n    url: https://staging.example.com/?a=1\u0026b=\u003c2\u003e\n",
+   "currentExists": true,
+   "afterExists": true
+  }
+ ]
+}

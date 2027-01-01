@@ -1,0 +1,10 @@
+{
+ "agent/context.md": "# Team context\n\u003c\u0026\u003e\n",
+ "agent/settings.yaml": "model: opus\nenv:\n  TEAM: \"\u003ca\u0026b\u003e\"\n  SINCE: 2024-01-01\nhooks:\n  stop:\n    - command: notify\npermissions:\n  allow: [Bash(ls), true, 1e6]\n",
+ "api/users.yaml": "name: users\nsince: 2024-01-01\n",
+ "connections/db.yaml": "# shared\nname: db\nhost: db.example.com\npassword: ${secret:db}\n",
+ "kira-config.yaml": "version: 1\nmodules: [connections, api, agent, prompts, repos, workflows]\n",
+ "prompts/llm-prompts.json": "{\"version\":1,\"overrides\":{}}\n",
+ "repos/app.yaml": "origin: https://example.com/acme/app.git\nworktree:\n  prepare_script: bun install\nintegration_branches: [develop]\nenvironments:\n  - name: staging\n    url: https://staging.example.com/?a=1\u0026b=\u003c2\u003e\n",
+ "workflows/release.yaml": "name: release\n"
+}

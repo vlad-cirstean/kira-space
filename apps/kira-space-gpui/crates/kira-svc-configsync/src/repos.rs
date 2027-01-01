@@ -8,7 +8,7 @@ use kira_git_porcelain::remote;
 use serde_json::Value;
 
 use crate::entries::{EntrySet, mapping, utf8};
-use crate::value::{Ordered, Val};
+use crate::value::{Ordered, Val, plain_dates};
 
 const PREPARE: [&str; 2] = ["prepare_script", "prepare_run"];
 const BASE_NAME_DIGITS: usize = 16;
@@ -175,7 +175,7 @@ pub fn apply_repo_entries(
         };
         edited.map_err(|error| error.to_string())?;
     }
-    Ok(doc.into_text().into_bytes())
+    Ok(plain_dates(&doc.into_text()).into_bytes())
 }
 
 /// What a repository's origin remote says: its distinct normalized keys, and whether it is one
