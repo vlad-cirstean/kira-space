@@ -9,8 +9,13 @@ backon.workspace = true
 futures-util = { workspace = true, features = ["alloc"] }
 kira-base.workspace = true
 kira-files.workspace = true
+kira-os.workspace = true
 kira-process.workspace = true
+kira-release.workspace = true
 kira-runner-proto.workspace = true
+rustix = { workspace = true, features = ["process"] }
+semver.workspace = true
+serde_json.workspace = true
 tokio = { workspace = true, features = ["io-util", "net", "sync", "time", "macros"] }
 tokio-util.workspace = true
 tracing.workspace = true

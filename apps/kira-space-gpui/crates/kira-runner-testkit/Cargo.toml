@@ -12,6 +12,7 @@ http-body-util.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
 kira-base.workspace = true
+kira-files.workspace = true
 kira-process.workspace = true
 kira-runner-client.workspace = true
 kira-runner-journal.workspace = true

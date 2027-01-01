@@ -26,6 +26,46 @@ pub const BIN_NAME: &str = "kira-runner";
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_VERSION_NAME: usize = 64;
 
+/// A version folder whose daemon holds its lock.
+#[derive(Debug)]
+pub struct Daemon {
+    pub version: String,
+    pub dir: PathBuf,
+}
+
+/// Calls the daemon of `dir` once: dials within `dial`, runs `work` on the link within `limit`,
+/// closes the link and drives it to its end. Never starts a daemon.
+pub async fn visit<T>(
+    cancel: &CancellationToken,
+    dir: &Path,
+    options: Options,
+    dial: Duration,
+    limit: Duration,
+    work: impl AsyncFnOnce(Conn) -> Result<T, Error>,
+) -> Result<T, Error> {
+    let socket = UnixSocket {
+        path: sock_path(dir),
+    };
+    let late = |what: &str| Error::io(io::Error::new(io::ErrorKind::TimedOut, what.to_owned()));
+    let (conn, driver) = timeout(dial, Conn::dial(cancel, &socket, options))
+        .await
+        .map_err(|_| late("the daemon did not answer the dial"))?
+        .map_err(|error| Error::Refused(Arc::new(error)))?;
+    drive(driver, async move {
+        let answer = tokio::select! {
+            () = cancel.cancelled() => {
+                Err(Error::io(io::Error::from(io::ErrorKind::Interrupted)))
+            }
+            answer = timeout(limit, work(conn.clone())) => {
+                answer.unwrap_or_else(|_| Err(late("the daemon did not answer")))
+            }
+        };
+        conn.close();
+        answer
+    })
+    .await
+}
+
 /// One version folder on disk.
 #[derive(Debug)]
 pub struct Version {
@@ -152,6 +192,20 @@ impl Launcher {
         Ok(versions)
     }
 
+    /// The versions whose daemon runs, by name. Nothing is asked of a daemon.
+    pub fn running(&self) -> Result<Vec<Daemon>, Error> {
+        let mut names = self.version_names()?;
+        names.sort_unstable();
+        Ok(names
+            .into_iter()
+            .map(|version| Daemon {
+                dir: self.dir(&version),
+                version,
+            })
+            .filter(|daemon| !lock_free(&daemon.dir))
+            .collect())
+    }
+
     fn version_names(&self) -> Result<Vec<String>, Error> {
         let entries = match Service::host_private().read_dir(&self.home) {
             Ok(entries) => entries,
@@ -167,22 +221,11 @@ impl Launcher {
     }
 
     async fn probe(&self, cancel: &CancellationToken, dir: &Path) -> Option<HelloAck> {
-        let socket = UnixSocket {
-            path: sock_path(dir),
-        };
+        let info = async |conn: Conn| Ok(conn.info().clone());
         let options = self.options.clone();
-        let ask = async {
-            let (conn, driver) = Conn::dial(cancel, &socket, options).await.ok()?;
-            Some(
-                drive(driver, async move {
-                    let info = conn.info().clone();
-                    conn.close();
-                    info
-                })
-                .await,
-            )
-        };
-        timeout(PROBE_TIMEOUT, ask).await.ok().flatten()
+        visit(cancel, dir, options, PROBE_TIMEOUT, PROBE_TIMEOUT, info)
+            .await
+            .ok()
     }
 
     /// Deletes the folders of versions with no running daemon, except those in `keep`: the

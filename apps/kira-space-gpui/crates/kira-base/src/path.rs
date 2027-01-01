@@ -1,4 +1,15 @@
-//! Text rules for slash paths. No file access.
+//! Text rules for slash paths, and where the Kira home is. No file access.
+
+use std::path::PathBuf;
+
+/// The Kira home: `KIRA_SPACE_HOME` when set, else `.kira-space` in the user's home. `None`
+/// without either.
+pub fn space_home() -> Option<PathBuf> {
+    std::env::var_os("KIRA_SPACE_HOME")
+        .filter(|home| !home.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| Some(std::env::home_dir()?.join(".kira-space")))
+}
 
 /// The shortest spelling of a slash path by its text alone, as Go's `path.Clean`.
 pub fn clean(path: &[u8]) -> Vec<u8> {

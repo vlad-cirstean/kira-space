@@ -215,6 +215,9 @@
       "jiff": {
         "reviewed": "2026-12-23"
       },
+      "lexopt": {
+        "reviewed": "2027-01-01"
+      },
       "libc": {
         "reviewed": "2026-12-26"
       },
@@ -235,6 +238,9 @@
       },
       "merman": {
         "reviewed": "2026-12-22"
+      },
+      "mimalloc": {
+        "reviewed": "2027-01-01"
       },
       "nix": {
         "reviewed": "2027-01-01"

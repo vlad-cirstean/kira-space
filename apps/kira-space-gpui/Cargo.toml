@@ -39,7 +39,9 @@ kira-messages = { path = "crates/kira-messages" }
 kira-ops = { path = "crates/kira-ops" }
 kira-os = { path = "crates/kira-os" }
 kira-query = { path = "crates/kira-query" }
+kira-release = { path = "crates/kira-release" }
 kira-review = { path = "crates/kira-review" }
+kira-runner = { path = "crates/kira-runner" }
 kira-runner-client = { path = "crates/kira-runner-client" }
 kira-runner-daemon = { path = "crates/kira-runner-daemon" }
 kira-runner-journal = { path = "crates/kira-runner-journal" }
@@ -163,6 +165,9 @@ hyper-util = { version = "0.1.22", features = ["client", "client-legacy", "http1
 percent-encoding = "2.3.2"
 # The agent texts: Go text/template syntax, which stored overrides use.
 gotmpl = { version = "=0.6.1", default-features = false, features = ["std"] }
+# The runner program's command line, and its allocator on musl.
+lexopt = "0.3.2"
+mimalloc = "=3.7.3"
 
 [workspace.lints.rust]
 dead_code = "warn"
