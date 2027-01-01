@@ -32,3 +32,8 @@ Cross-session notes (`requests-W<n>.md`).
 - P1028's git-run guard: its opening commit allows `kira-runner-client/src/git.rs`.
 - P1034: `SpawnSpec`, `Spawn` and `GitExec` derive `Debug` over environment lists that can carry credentials; never format
   them outside tests, or redact in that phase.
+
+## For the chapter close
+
+- Check with the other recorded guard changes: `watchPromptTexts` was renamed `followPromptTexts` so that the `file-watch`
+  family would not count a function that only calls `configfs.WatchDir`.
