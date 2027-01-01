@@ -13,7 +13,7 @@ internal/bytelru.TestSetBudgetShrinksImmediately: P1019 ported kira-base set_bud
 internal/bytelru.TestUpdateKeepsPositionAndTimestamp: P1019 ported kira-base update_keeps_position_and_timestamp
 internal/redact.TestArgv: P1018 port
 internal/redact.TestJSON: P1018 port
-internal/textloss.TestLost: P1024 port
+internal/textloss.TestLost: P1024 ported kira-agent-texts a_rewrite_is_reported_by_what_it_dropped
 packages/theme/src/i18n.TestBackendMessagesUseNamedPlaceholdersOnly: P1019 keep checks the shared message catalog, stays with the helper
 packages/theme/src/i18n.TestEveryGoCallNamesBackendKeyWithAllPlaceholders: P1019 drop the compiler checks the key and placeholders of each Rust call
 packages/theme/src/i18n.TestTReplacesPlaceholdersAndPanicsOnUnknownKey: P1019 ported kira-messages a_value_is_not_read_for_placeholders

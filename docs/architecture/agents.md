@@ -253,7 +253,7 @@ never a deny.
   descriptions); dynamic reminders append at the tail only (`SessionStart:compact`, tool results). No per-turn hook
   (`UserPromptSubmit`, `PostToolUse`) carries reminder or state text.
 - internal/llmprompts holds every LLM prompt and LLM-facing instruction both apps send; internal/prompts is the P246 popup router, not this package.
-- registry.go is the only file with prompt text; it has 139 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
+- registry.go is the only file with prompt text; it has 140 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
 - User-authored text (smart-script bodies, workflow step prompts), tool and server names, tool error strings and result data formatting are kept out of the prompt registry.
 - Prompt kinds are system, message, suffix, instructions, tool, argument (one MCP tool property description, with Parent tool and Field), toolResult, and fragment (included via {{template}}).
 - Each agent-facing rule is stated once, as a `space.rule.*` fragment (git local, bookkeeping, network, rebase base, finish, folder, links); composites include it with `{{template}}`. `RequiredFragments` keep only finish, status, folder, links, playbooks and stopAgain where listed; the git fragments are optional in an override, so one that drops them is accepted. `TestOneRuleSource` fails when another entry restates a rule phrase.
@@ -283,6 +283,9 @@ never a deny.
 - promptsizes (under go run ./internal/llmprompts/cmd/...) prints sizes; -snapshot f.json writes defaults and sizes; -compare f.json prints before/after per id and fails on a lost protected token, with allowed losses in internal/llmprompts/testdata/P289-runs/allowed-losses.tsv.
 - Protected tokens checked by -compare are actions, numbers, quoted spans, identifiers, tool argument names and negations.
 - The P289 terse rewrite reduced the registry from 126 entries' 30567 to 29507 characters (-3.5 %), -6.0 % over the 52 rewritten entries.
+- The Rust backend owns the same texts in `kira-agent-texts` (registry, templates, checks, store) and `kira-svc-agent-texts` (`LlmPromptsService`, and the overrides published for the Go program). The 69 `dbmcp.*` texts live once in `internal/llmprompts/block.json`. The app still answers from Go until the Go block takes these texts through its door.
+- Rust renders the same Go template syntax with `gotmpl`, which only `kira-agent-texts` uses. Differences from Go: `urlquery` takes one argument; a record printed whole (`{{.Files}}`) shows as a map; only an unknown field's render error has Go's line and column; output is capped at 1 MiB and a `range` at 100,000 rounds.
+- `cargo run -p kira-agent-texts --bin prompt-sizes` is the Rust `promptsizes`, with the same flags and snapshot format. `kira-agent-texts/testdata/registry.json` holds every default as data; rewrite it with `KIRA_CONTRACT=write`.
 
 ## Agent MCP grants on a runner (P842 Part 13)
 

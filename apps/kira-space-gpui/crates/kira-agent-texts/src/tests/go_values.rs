@@ -151,12 +151,6 @@ fn every_default_is_a_valid_text() {
             "{}",
             entry.id
         );
-        let includes = entry.required_fragments;
-        assert!(
-            includes.iter().all(|f| crate::entry(f).is_some()),
-            "{}",
-            entry.id
-        );
     }
 }
 

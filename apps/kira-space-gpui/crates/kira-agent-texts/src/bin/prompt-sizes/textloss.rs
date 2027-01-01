@@ -119,4 +119,41 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_rewrite_is_reported_by_what_it_dropped() {
+        let cases: &[(&str, &str, &[&str], &[&str])] = &[
+            ("Set `max` to 30 s.", "Set `max` 30 s.", &[], &[]),
+            (
+                "Timeout is 30 s in `cfg.go`.",
+                "Timeout in file.",
+                &[],
+                &["30", "`cfg.go`", "cfg.go"],
+            ),
+            (
+                "Never retry; do not wait.",
+                "Never retry; wait.",
+                &[],
+                &["negation \"not\" (1 to 0)"],
+            ),
+            ("No retry. Not twice.", "No retry; not twice.", &[], &[]),
+            (
+                "Fill reason and fact.",
+                "Fill fact.",
+                &["reason", "fact"],
+                &["field reason"],
+            ),
+            (
+                "Hello {{.Name}}.",
+                "Hello.",
+                &[],
+                &["actions {{.Name}} changed to "],
+            ),
+            ("Use Postgres at a/b.", "Use it.", &[], &[]),
+        ];
+        let loss = Loss::new().unwrap();
+        for (old, new, fields, want) in cases {
+            assert_eq!(loss.lost(old, new, fields), *want, "{old}");
+        }
+    }
 }

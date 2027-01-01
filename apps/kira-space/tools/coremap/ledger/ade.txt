@@ -144,19 +144,19 @@ apps/kira-space/internal/taskfiles/store.TestLocalAtomicWrite: P1044 port
 apps/kira-space/internal/taskfiles/store.TestLocalCaps: P1044 port
 apps/kira-space/internal/taskfiles/store.TestLocalPaths: P1044 port
 apps/kira-space/internal/taskfiles/store.TestLocalRemoveRename: P1044 port
-internal/llmprompts.TestGolden: P1024 port
-internal/llmprompts.TestOneRuleSource: P1024 port
-internal/llmprompts.TestRenderPartsEmptyAndMarkers: P1024 port
-internal/llmprompts.TestRenderPartsNestedNames: P1024 port
-internal/llmprompts.TestRenderPartsSelfCheckFallsBack: P1024 port
-internal/llmprompts.TestRenderPartsWrapsValues: P1024 port
-internal/llmprompts.TestStoreConflictAndProblems: P1024 port
-internal/llmprompts.TestStoreCorruptFileUsesDefaults: P1024 port
-internal/llmprompts.TestStoreInvalidOverrideFallsBack: P1024 port
-internal/llmprompts.TestStoreOverrideAndReset: P1024 port
-internal/llmprompts.TestStoreSeesExternalRewrite: P1024 port
-internal/llmprompts.TestValidateChangesFragmentBreaksIncluder: P1024 port
-internal/llmprompts.TestValidateText: P1024 port
+internal/llmprompts.TestGolden: P1024 ported kira-agent-texts golden_texts_render_as_go
+internal/llmprompts.TestOneRuleSource: P1024 ported kira-agent-texts each_rule_has_one_source
+internal/llmprompts.TestRenderPartsEmptyAndMarkers: P1024 ported kira-agent-texts an_empty_value_and_a_marker_in_a_value_are_not_marked
+internal/llmprompts.TestRenderPartsNestedNames: P1024 ported kira-agent-texts a_nested_value_is_named_by_its_path
+internal/llmprompts.TestRenderPartsSelfCheckFallsBack: P1024 ported kira-agent-texts a_text_that_reads_a_value_is_not_marked
+internal/llmprompts.TestRenderPartsWrapsValues: P1024 ported kira-agent-texts values_are_marked
+internal/llmprompts.TestStoreConflictAndProblems: P1024 ported kira-agent-texts a_stale_or_invalid_save_changes_nothing
+internal/llmprompts.TestStoreCorruptFileUsesDefaults: P1024 ported kira-agent-texts a_corrupt_file_gives_the_defaults
+internal/llmprompts.TestStoreInvalidOverrideFallsBack: P1024 ported kira-agent-texts a_file_is_pruned_and_judged_as_go_does
+internal/llmprompts.TestStoreOverrideAndReset: P1024 ported kira-agent-texts an_override_is_saved_and_reset
+internal/llmprompts.TestStoreSeesExternalRewrite: P1024 ported kira-agent-texts an_outside_rewrite_is_read
+internal/llmprompts.TestValidateChangesFragmentBreaksIncluder: P1024 ported kira-agent-texts a_change_is_judged_with_its_includers
+internal/llmprompts.TestValidateText: P1024 ported kira-agent-texts odd_texts_are_judged_as_go
 
 # testdata folders, with the phase that moves them
 apps/kira-space/internal/taskfiles/testdata: P1044
