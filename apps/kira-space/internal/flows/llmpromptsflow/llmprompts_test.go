@@ -1,6 +1,8 @@
 package llmpromptsflow_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
@@ -11,10 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wireapp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/wiretypes/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	corellm "github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
 const (
@@ -36,7 +40,7 @@ func find(t *testing.T, l llmprompts.PromptList, id llmprompts.ID) llmprompts.Pr
 	return llmprompts.PromptView{}
 }
 
-func list(t *testing.T, app *flowharness.App) llmprompts.PromptList {
+func list(t *testing.T, app *wireapp.App) llmprompts.PromptList {
 	t.Helper()
 	l, err := app.W.LlmPromptsSvc.List()
 	if err != nil {
@@ -62,20 +66,26 @@ func failure(t *testing.T, err error) map[string]any {
 	return out
 }
 
+// textHash is what a Save takes as the base of a change.
+func textHash(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:])
+}
+
 // List returns every entry, all at their defaults on a fresh home.
 func TestList(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	l := list(t, app)
 	if len(l.Prompts) != 140 {
 		t.Fatalf("listed %d prompts, want 140", len(l.Prompts))
 	}
 	for _, p := range l.Prompts {
-		if p.Overridden || p.Text != p.DefaultText || p.Hash != llmprompts.Hash(p.Text) {
+		if p.Overridden || p.Text != p.DefaultText || p.Hash != textHash(p.Text) {
 			t.Fatalf("%s not at default: %+v", p.ID, p)
 		}
 	}
-	app.Contract(t, scenario, "LlmPromptsService.List#entry", find(t, l, editID), flowharness.Omit("defaultText", "text"))
-	app.Contract(t, scenario, "LlmPromptsService.List#brief", find(t, l, "space.session.brief"), flowharness.Omit("defaultText", "text"))
+	app.Contract(t, scenario, "LlmPromptsService.List#entry", find(t, l, editID), flowtest.Omit("defaultText", "text"))
+	app.Contract(t, scenario, "LlmPromptsService.List#brief", find(t, l, "space.session.brief"), flowtest.Omit("defaultText", "text"))
 	preview, err := app.W.LlmPromptsSvc.Preview(llmprompts.PreviewArgs{ID: "space.session.brief"})
 	if err != nil || len(preview.Errors) != 0 {
 		t.Fatalf("preview of the brief = %+v, %v", preview, err)
@@ -85,7 +95,7 @@ func TestList(t *testing.T) {
 
 // Preview renders a draft without saving it and reports a broken one without failing.
 func TestPreview(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	draft := editText
 	got, err := app.W.LlmPromptsSvc.Preview(llmprompts.PreviewArgs{ID: editID, Text: &draft})
 	if err != nil {
@@ -113,7 +123,7 @@ func TestPreview(t *testing.T) {
 
 // Save overrides a prompt, pushes the revision, and saving the default text resets it.
 func TestSaveAndReset(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cur := find(t, list(t, app), editID)
 	mark := app.Events.Mark()
 	saved, err := app.W.LlmPromptsSvc.Save(llmprompts.SaveArgs{Changes: []llmprompts.Change{{ID: editID, Text: editText, BaseHash: cur.Hash}}})
@@ -129,7 +139,7 @@ func TestSaveAndReset(t *testing.T) {
 	}
 	ev := app.Events.WaitAfter(t, mark, bridge.ChannelLlmPromptsChanged, nil, wait)
 	app.Contract(t, scenario, "event:"+ev.Channel, ev.Data)
-	app.Contract(t, scenario, "LlmPromptsService.Save#entry", got, flowharness.Mask("updatedAt"), flowharness.Omit("defaultText"))
+	app.Contract(t, scenario, "LlmPromptsService.Save#entry", got, flowtest.Mask("updatedAt"), flowtest.Omit("defaultText"))
 
 	reset, err := app.W.LlmPromptsSvc.Save(llmprompts.SaveArgs{Changes: []llmprompts.Change{{ID: editID, Text: cur.DefaultText, BaseHash: got.Hash}}})
 	if err != nil {
@@ -142,7 +152,7 @@ func TestSaveAndReset(t *testing.T) {
 
 // An invalid change is refused with its findings and changes nothing.
 func TestSaveInvalid(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cur := find(t, list(t, app), statusID)
 	mark := app.Events.Mark()
 	_, err := app.W.LlmPromptsSvc.Save(llmprompts.SaveArgs{Changes: []llmprompts.Change{{ID: statusID, Text: "{{range .Results}}{{.Nope}}{{end}}", BaseHash: cur.Hash}}})
@@ -157,7 +167,7 @@ func TestSaveInvalid(t *testing.T) {
 
 // A change made from a stale text is refused.
 func TestSaveConflict(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	cur := find(t, list(t, app), editID)
 	if _, err := app.W.LlmPromptsSvc.Save(llmprompts.SaveArgs{Changes: []llmprompts.Change{{ID: editID, Text: editText, BaseHash: cur.Hash}}}); err != nil {
 		t.Fatal(err)
@@ -170,8 +180,8 @@ func TestSaveConflict(t *testing.T) {
 
 // An override of a prompt a release removed is dropped on load, so sync never meets an unknown id.
 func TestLLMPromptsPruneUnknown(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(app.ConfigDir(llmprompts.Folder), llmprompts.File)
+	app := wireapp.New(t)
+	path := filepath.Join(app.ConfigDir("prompts"), "llm-prompts.json")
 	doc := `{"version":1,"revision":4,"overrides":{` +
 		`"dbmcp.tool.kube_read":{"text":"x","defaultHash":"h","updatedAt":1},` +
 		`"dbmcp.tool.api_request":{"text":"x","defaultHash":"h","updatedAt":1},` +
@@ -202,12 +212,12 @@ func TestLLMPromptsPruneUnknown(t *testing.T) {
 	for id, r := range d.Overrides {
 		texts[id] = r.Text
 	}
-	if msg := llmprompts.ValidateOverrides(texts); msg != "" {
+	if msg := corellm.ValidateOverrides(texts); msg != "" {
 		t.Fatalf("sync validation = %q", msg)
 	}
 }
 
-func previewText(t *testing.T, app *flowharness.App, args llmprompts.PreviewArgs) string {
+func previewText(t *testing.T, app *wireapp.App, args llmprompts.PreviewArgs) string {
 	t.Helper()
 	got, err := app.W.LlmPromptsSvc.Preview(args)
 	if err != nil || len(got.Errors) != 0 {
@@ -226,12 +236,13 @@ var forbids = regexp.MustCompile(`(?i)\bnever\b|only through|not in bash|change 
 // Space prompts offer paths and forbid none; the task worktree folder is offered where a task
 // starts, a session begins or an agent compacts.
 func TestSpacePromptsOffer(t *testing.T) {
-	app := flowharness.New(t)
-	for _, in := range llmprompts.All() {
-		if !slices.Contains(in.Apps, llmprompts.Space) {
+	app := wireapp.New(t)
+	// The bound list holds every app's prompts; which are Space's is the registry's fact.
+	for _, in := range corellm.All() {
+		if !slices.Contains(in.Apps, corellm.Space) {
 			continue
 		}
-		if hit := forbids.FindString(previewText(t, app, llmprompts.PreviewArgs{ID: in.ID})); hit != "" {
+		if hit := forbids.FindString(previewText(t, app, llmprompts.PreviewArgs{ID: llmprompts.ID(in.ID)})); hit != "" {
 			t.Errorf("%s forbids: %q", in.ID, hit)
 		}
 	}
@@ -248,7 +259,7 @@ func TestSpacePromptsOffer(t *testing.T) {
 // The git fragments are offers, not requirements: an override of the notice, the instructions and
 // the reminder without them is accepted and stored valid.
 func TestOverrideWithoutGitFragments(t *testing.T) {
-	app := flowharness.New(t)
+	app := wireapp.New(t)
 	const (
 		suffixID = llmprompts.ID("headless.space.suffix")
 		instrID  = llmprompts.ID("headless.space.instructions")
@@ -259,7 +270,7 @@ func TestOverrideWithoutGitFragments(t *testing.T) {
 			"{{template \"space.rule.playbooks\" .}}"
 	)
 	l := list(t, app)
-	app.Contract(t, scenario, "LlmPromptsService.List#suffix", find(t, l, suffixID), flowharness.Omit("defaultText", "text"))
+	app.Contract(t, scenario, "LlmPromptsService.List#suffix", find(t, l, suffixID), flowtest.Omit("defaultText", "text"))
 	draft := suffix
 	got, err := app.W.LlmPromptsSvc.Preview(llmprompts.PreviewArgs{ID: suffixID, Text: &draft})
 	if err != nil || len(got.Errors) != 0 {
@@ -279,11 +290,11 @@ func TestOverrideWithoutGitFragments(t *testing.T) {
 			t.Fatalf("%s = %+v", id, p)
 		}
 	}
-	app.Contract(t, scenario, "LlmPromptsService.Save#suffixNoGit", find(t, saved, suffixID), flowharness.Mask("updatedAt"), flowharness.Omit("defaultText"))
+	app.Contract(t, scenario, "LlmPromptsService.Save#suffixNoGit", find(t, saved, suffixID), flowtest.Mask("updatedAt"), flowtest.Omit("defaultText"))
 	if got := previewText(t, app, llmprompts.PreviewArgs{ID: suffixID}); got != suffix {
 		t.Fatalf("suffix renders %q", got)
 	}
-	b, err := os.ReadFile(filepath.Join(app.ConfigDir(llmprompts.Folder), llmprompts.File))
+	b, err := os.ReadFile(filepath.Join(app.ConfigDir("prompts"), "llm-prompts.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +308,7 @@ func TestOverrideWithoutGitFragments(t *testing.T) {
 	for id, r := range d.Overrides {
 		texts[id] = r.Text
 	}
-	if msg := llmprompts.ValidateOverrides(texts); msg != "" {
+	if msg := corellm.ValidateOverrides(texts); msg != "" {
 		t.Fatalf("sync validation = %q", msg)
 	}
 }
