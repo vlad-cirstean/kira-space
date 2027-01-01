@@ -4,8 +4,8 @@
 adeflow.TestAgentStatusRefused: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
 adeflow.TestFirstWindowsAfterRestart: no window row is written by hand: each window is opened through the app.
 adeflow.TestKiraTimelineGateReminder: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
-adeflow.TestQuitEndsPendingAgentSpawn: App.Quit returns only once the quit ended the wait for the window, and fails the test otherwise.
-adeflow.TestQuitEndsPendingRestart: App.Quit returns only once the quit ended the wait for the window, and fails the test otherwise.
+adeflow.TestQuitEndsPendingAgentSpawn: the wait is inside the backend; only one the quit ended gets Kira's reply, which the test reads, else the call is cut at the transport.
+adeflow.TestQuitEndsPendingRestart: the wait is inside the backend; the test bounds the quit at 10 s, half the product's own give-up on the window.
 adeflow.TestRAMProbeAgents: the probe reads the backend process from outside, so the three profile write checks are gone.
 adeflow.TestStepDecisions: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
 adeflow.TestStopGate: InsertTUI is gone: the test's sessions are real ones, started and spawned through the app.
