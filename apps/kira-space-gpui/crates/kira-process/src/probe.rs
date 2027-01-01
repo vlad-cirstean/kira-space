@@ -68,6 +68,19 @@ impl<V: Clone> Cache<V> {
         value
     }
 
+    /// Stores a value the caller got by other means.
+    pub fn put(&self, key: &str, value: V) {
+        let stored = (value, self.clock.instant());
+        self.lock().insert(key.to_owned(), stored);
+    }
+
+    /// The value of `key` when it is younger than `age`, whatever its own time to live.
+    pub fn within(&self, key: &str, age: Duration) -> Option<V> {
+        let entries = self.lock();
+        let (value, at) = entries.get(key)?;
+        (self.clock.instant().saturating_duration_since(*at) < age).then(|| value.clone())
+    }
+
     /// The value of `key` at any age.
     pub fn peek(&self, key: &str) -> Option<V> {
         self.lock().get(key).map(|(value, _)| value.clone())
